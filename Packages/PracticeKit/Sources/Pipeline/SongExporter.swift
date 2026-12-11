@@ -216,7 +216,7 @@ extension SongExporter {
     public static func plan(
         _ songs: ExportPlan.Songs, in library: LibraryLocation, options: Options
     ) async -> ExportPlan {
-        var plan = ExportPlan(songs: songs)
+        var plan = ExportPlan(songs: songs, slowerSpeeds: options.slowerSpeeds)
         for song in songs.all {
             guard !Task.isCancelled else { break }
             do {
@@ -224,7 +224,9 @@ extension SongExporter {
                 let every = ExportVariant.all(
                     transpose: songOptions.transpose, speeds: songOptions.slowerSpeeds)
                 let toMake = try SongExporter(options: songOptions).pending(for: song).count
-                plan.add(toMake: toMake, kept: every.count - toMake)
+                plan.add(
+                    toMake: toMake, kept: every.count - toMake,
+                    isRetuned: songOptions.transpose.value != 0)
             } catch {
                 // Not counted, and said so: its export says what to do.
                 plan.addUncounted()

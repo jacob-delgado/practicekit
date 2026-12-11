@@ -4,9 +4,14 @@ import Library
 import Pipeline
 import Testing
 
-/// What an export says it will make before it begins: how many files,
+/// What an export says it will make before it begins: how many mixes,
 /// what they are, and where they go.
 struct ExportPlanTests {
+    /// The mixes, in plain words, those slowed first.
+    private static let mixes =
+        "no guitar, guitar quiet, guitar left with the band right, guitar only, drums and bass, "
+        + "guitar and drums, drums only, and vocals only"
+
     /// A song named `name` in `workspace`'s library, with `mixesMade` of
     /// its practice mixes already exported.
     private static func song(
@@ -40,9 +45,8 @@ struct ExportPlanTests {
         #expect(plan.filesToMake == 12)
         #expect(
             plan.sentence
-                == "Makes 12 files of Harbor Road: practice mixes, each leaving out or turning "
-                + "down some instruments. They go in “mixes” in the song's folder in your "
-                + "library.")
+                == "Makes 12 mixes of Harbor Road: \(Self.mixes); the first four also at 75% "
+                + "speed. They go in “mixes” in the song's folder in your library.")
     }
 
     @Test func mixesAlreadyMadeAreKeptAndSaidSo() async throws {
@@ -86,11 +90,12 @@ struct ExportPlanTests {
         let plan = await SongExporter.plan(
             .chosen(song), in: workspace.library, options: SongExporter.Options())
 
-        // Assert
+        // Assert: and Export has nothing to do
         #expect(
             plan.sentence
                 == "Every mix of Harbor Road is already made. To make them again, turn on "
                 + "“Make mixes again that already exist”.")
+        #expect(plan.makesNothing)
     }
 
     @Test func everySongIsCountedTogether() async throws {
@@ -107,9 +112,60 @@ struct ExportPlanTests {
         // Assert
         #expect(
             plan.sentence
-                == "Makes 16 files of your 2 songs: practice mixes, each leaving out or turning "
-                + "down some instruments. Each song's go in “mixes” in its folder in your "
-                + "library.")
+                == "Makes 16 mixes of your 2 songs: \(Self.mixes). Each song's mixes go in "
+                + "“mixes” in its folder in your library.")
+    }
+
+    @Test func everySongSaysSongsThatCantPlayAreLeftOut() async throws {
+        // Arrange: a third song can't play
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = try ["Harbor Road", "Morning Tone"].map { try Self.song($0, in: workspace) }
+
+        // Act
+        let plan = await SongExporter.plan(
+            .every(songs, cantPlay: 1), in: workspace.library, options: SongExporter.Options())
+
+        // Assert
+        #expect(plan.sentence.hasPrefix("Makes 24 mixes of your 2 songs that can play: "))
+    }
+
+    @Test func aSongNotInStandardTuningAddsMixesInStandardTuning() async throws {
+        // Arrange: recorded a half step down
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try Self.song("Harbor Road", in: workspace)
+        try SongTuning(tuning: .halfStepDown).save(to: song.folder)
+
+        // Act
+        let plan = await SongExporter.plan(
+            .chosen(song), in: workspace.library, options: SongExporter.Options())
+
+        // Assert: the 12, then all but drums only again, 11, in standard tuning
+        #expect(plan.filesToMake == 23)
+        #expect(
+            plan.sentence
+                == "Makes 23 mixes of Harbor Road: \(Self.mixes); the first four also at 75% "
+                + "speed. It isn't in standard tuning, so each mix but drums only is made in "
+                + "standard tuning too. They go in “mixes” in the song's folder in your library.")
+    }
+
+    @Test func songsNotInStandardTuningAreCountedAmongEverySong() async throws {
+        // Arrange: one of two songs recorded with a capo
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = try ["Harbor Road", "Morning Tone"].map { try Self.song($0, in: workspace) }
+        try SongTuning(recordedCapo: 2).save(to: songs[0].folder)
+
+        // Act
+        let plan = await SongExporter.plan(
+            .every(songs), in: workspace.library, options: SongExporter.Options())
+
+        // Assert
+        #expect(
+            plan.sentence.contains(
+                "The song not in standard tuning gets each mix but drums only in standard tuning "
+                    + "too."))
     }
 
     @Test func aSongWhoseMixesCantBeReadIsSaidNotCounted() async throws {
@@ -147,5 +203,22 @@ struct ExportPlanTests {
 
         // Assert
         #expect(plan.sentence == "There are no songs to export yet. Import a song first.")
+        #expect(plan.makesNothing)
+    }
+
+    @Test func noSongThatCanPlaySaysToImportOneAgain() async {
+        // Arrange
+        let library = LibraryLocation(
+            folder: URL(filePath: "/nowhere", directoryHint: .isDirectory))
+
+        // Act
+        let plan = await SongExporter.plan(
+            .every([], cantPlay: 2), in: library, options: SongExporter.Options())
+
+        // Assert
+        #expect(
+            plan.sentence
+                == "No song can play yet, so there's nothing to export. Import a song, or import "
+                + "one again whose separated tracks are missing.")
     }
 }

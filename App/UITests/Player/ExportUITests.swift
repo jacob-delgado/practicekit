@@ -25,12 +25,12 @@ final class ExportUITests: XCTestCase {
         app.buttons["Export"].click()
 
         // Assert
-        XCTAssertTrue(app.staticTexts["Made 8 files."].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.staticTexts["Made 8 mixes."].waitForExistence(timeout: 60))
         XCTAssertTrue(app.buttons["Show in Finder"].exists)
     }
 
     @MainActor
-    func testTheSheetSaysHowManyFilesItMakesAndWhere() throws {
+    func testTheSheetSaysHowManyMixesItMakesAndWhere() throws {
         // Arrange
         let app = openExportSheet()
         let said = { (start: String) in
@@ -39,13 +39,13 @@ final class ExportUITests: XCTestCase {
             ).firstMatch
         }
         XCTAssertTrue(
-            said("Makes 12 files of Song A: practice mixes").waitForExistence(timeout: 10))
+            said("Makes 12 mixes of Song A: no guitar,").waitForExistence(timeout: 10))
 
         // Act
         app.checkBoxes["Also make copies at 75% speed"].click()
 
         // Assert: counted again, with where they go
-        let counted = said("Makes 8 files of Song A: practice mixes")
+        let counted = said("Makes 8 mixes of Song A: no guitar,")
         XCTAssertTrue(counted.waitForExistence(timeout: 10))
         let text = (counted.value as? String) ?? counted.label
         XCTAssertTrue(text.hasSuffix("They go in “mixes” in the song's folder in your library."))

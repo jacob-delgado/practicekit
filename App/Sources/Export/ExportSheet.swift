@@ -30,7 +30,7 @@ struct ExportSheet: View {
         }
     }
 
-    /// What the count of files depends on, which counts again as it changes.
+    /// What the count of mixes depends on, which counts again as it changes.
     private struct Choices: Equatable {
         let scope: ExportModel.Scope
         let format: AudioFileFormat
@@ -73,14 +73,17 @@ struct ExportSheet: View {
             Toggle("Also make copies at 75% speed", isOn: $model.makesSlowerCopies)
             Toggle("Make every mix equally loud", isOn: $model.matchesLoudness)
             Toggle("Make mixes again that already exist", isOn: $model.replacesExisting)
-            Text(model.plan?.sentence ?? "Counting the files to make…")
+            Text(model.plan?.sentence ?? "Counting the mixes to make…")
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    /// All songs chosen, and none of them can be played.
-    private var isEmptyLibrary: Bool {
-        model.scope == .library && !songs.contains(where: \.isPlayable)
+    /// Whether Export would make nothing: no song chosen to export, no
+    /// song that can play, or every mix made already, as counted.
+    private var makesNothing: Bool {
+        if model.scope == .song, selected == nil { return true }
+        if model.scope == .library, !songs.contains(where: \.isPlayable) { return true }
+        return model.plan?.makesNothing ?? false
     }
 
     private func finished(_ report: ExportReport) -> some View {
@@ -121,7 +124,7 @@ struct ExportSheet: View {
                     .keyboardShortcut(.cancelAction)
                 Button("Export") { model.start(selected: selected, all: songs) }
                     .keyboardShortcut(.defaultAction)
-                    .disabled((model.scope == .song && selected == nil) || isEmptyLibrary)
+                    .disabled(makesNothing)
             case .exporting:
                 Button("Stop", role: .cancel) { model.cancel() }
                     .keyboardShortcut(.cancelAction)
@@ -152,6 +155,16 @@ struct ExportSheet: View {
 
 #Preview("No song chosen: all songs") {
     ExportSheet(model: .preview(), selected: nil, songs: PreviewLibrary.songs)
+}
+
+#Preview("A song not in standard tuning chosen") {
+    ExportSheet(
+        model: .preview(retuned: 1), selected: PreviewLibrary.typicalSong,
+        songs: PreviewLibrary.songs)
+}
+
+#Preview("All songs, one not in standard tuning") {
+    ExportSheet(model: .preview(retuned: 1), selected: nil, songs: PreviewLibrary.songs)
 }
 
 #Preview("A long title chosen") {
@@ -217,7 +230,7 @@ struct ExportSheet: View {
 }
 
 extension ExportReport {
-    /// A report of `made` files, stopped or not, with `problems`, for previews.
+    /// A report of `made` mixes, stopped or not, with `problems`, for previews.
     fileprivate static func preview(
         made: Int, stopped: Bool = false, problems: [String] = []
     ) -> ExportReport {

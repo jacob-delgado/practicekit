@@ -28,6 +28,9 @@ public struct MixRecipe: Equatable, Sendable {
 
     /// The name, which is also the file name's label.
     public let name: String
+    /// What it is in plain words, for saying what an export makes: "no
+    /// guitar", "guitar left with the band right".
+    public let said: String
     /// The stems it holds; any stem not listed is left out.
     public let parts: [Part]
     /// Whether it also gets slowed-down versions.
@@ -36,8 +39,12 @@ public struct MixRecipe: Equatable, Sendable {
     /// drums alone).
     public let isTransposed: Bool
 
-    init(_ name: String, _ parts: [Part], slowed: Bool = false, transposed: Bool = true) {
+    init(
+        _ name: String, said: String, _ parts: [Part], slowed: Bool = false,
+        transposed: Bool = true
+    ) {
         self.name = name
+        self.said = said
         self.parts = parts
         isSlowed = slowed
         isTransposed = transposed
@@ -45,27 +52,27 @@ public struct MixRecipe: Equatable, Sendable {
 
     /// Every mix, in the script's order. The guitar is in `other`.
     public static let all: [MixRecipe] = [
-        MixRecipe("drums+bass", [Part(.drums), Part(.bass)]),
+        MixRecipe("drums+bass", said: "drums and bass", [Part(.drums), Part(.bass)]),
         MixRecipe(
-            "drums+bass+vocals (no guitar)", [Part(.drums), Part(.bass), Part(.vocals)],
-            slowed: true),
+            "drums+bass+vocals (no guitar)", said: "no guitar",
+            [Part(.drums), Part(.bass), Part(.vocals)], slowed: true),
         // The guitar quiet but audible, as a guide to play over.
         MixRecipe(
-            "guitar quiet (-12dB)", [Part(.drums), Part(.bass), Part(.vocals), Part(.other, -12)],
-            slowed: true),
+            "guitar quiet (-12dB)", said: "guitar quiet",
+            [Part(.drums), Part(.bass), Part(.vocals), Part(.other, -12)], slowed: true),
         // The guitar in the left ear and the band in the right: the balance
         // control fades the guitar anywhere from full to gone.
         MixRecipe(
-            "split - guitar L, band R",
+            "split - guitar L, band R", said: "guitar left with the band right",
             [
                 Part(.other, side: .left), Part(.drums, side: .right), Part(.bass, side: .right),
                 Part(.vocals, side: .right),
             ], slowed: true),
-        MixRecipe("guitar only", [Part(.other)], slowed: true),
-        MixRecipe("guitar+drums", [Part(.other), Part(.drums)]),
+        MixRecipe("guitar only", said: "guitar only", [Part(.other)], slowed: true),
+        MixRecipe("guitar+drums", said: "guitar and drums", [Part(.other), Part(.drums)]),
         // A musical metronome for strumming patterns.
-        MixRecipe("drums only", [Part(.drums)], transposed: false),
+        MixRecipe("drums only", said: "drums only", [Part(.drums)], transposed: false),
         // Campfire style: the singer alone.
-        MixRecipe("vocals only", [Part(.vocals)]),
+        MixRecipe("vocals only", said: "vocals only", [Part(.vocals)]),
     ]
 }
