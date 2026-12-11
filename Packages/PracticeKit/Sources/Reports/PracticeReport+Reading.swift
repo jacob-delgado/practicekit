@@ -5,14 +5,16 @@ import Theory
 
 extension PracticeReport.Step {
     /// What the step came to, for a teacher to judge readiness by: a
-    /// review's run through or the cold run, then each clean and each
-    /// missed rep's tempo over the step's own stretch of the song, then
+    /// review's run through or the cold run, then its reps over the
+    /// step's own stretch of the song in the order played, each run of
+    /// clean or missed reps by their tempos, ending on its result, the
+    /// tempo `cleanInARow` clean in a row held or else its best run; then
     /// what else its reps were over, then its minutes of chord changes.
-    /// "Cold run clean at 60 BPM ·
-    /// clean at 61, 63, 65, 65 BPM · miss at 67 BPM · loop 1:02–1:08: 5
+    /// "Cold run clean at 60 BPM · clean at 61, 62 BPM · miss at 63 BPM ·
+    /// clean at 64, 65 ×4 BPM · held 5 in a row at 64 · loop 1:02–1:08: 5
     /// clean at 70 BPM, 1 miss, 8 min"; from a report made before reps
     /// were kept, its tally's line. Nil when nothing was played or timed.
-    public var line: String? {
+    public func line(cleanInARow: Int) -> String? {
         guard let reps else { return tally.line }
         // The run through, its first rep, is said on its own.
         let after = runThrough == nil ? reps : Array(reps.dropFirst())
@@ -20,16 +22,72 @@ extension PracticeReport.Step {
         let parts =
             (runThrough.map { [$0.line] } ?? [])
             + reps.filter(\.isColdRun).map { Self.coldRun($0, lastHeldBPM: lastHeldBPM) }
-            + [
-                Self.say(clean: warm.filter(\.isClean)),
-                Self.say(misses: warm.filter { !$0.isClean }),
-            ].compactMap { $0 }
+            + Self.inOrder(warm)
+            + [Self.result(of: after, cleanInARow: cleanInARow)].compactMap { $0 }
             + tally.passages.map(\.line)
             + (runThrough?.onceMoreLine.map { [$0] } ?? [])
             + tally.changeLines
         guard let first = parts.first else { return nil }
         return ([first.prefix(1).uppercased() + first.dropFirst()] + parts.dropFirst())
             .joined(separator: " · ")
+    }
+
+    /// `reps` in the order played, each run of clean or of missed reps
+    /// said by their tempos: "clean at 61, 62 BPM", "miss at 63 BPM". Said
+    /// all clean, then all missed, they read as a climb that wasn't.
+    private static func inOrder(_ reps: [PracticeReport.Rep]) -> [String] {
+        var runs: [[PracticeReport.Rep]] = []
+        for rep in reps {
+            if let last = runs.last?.last, last.isClean == rep.isClean {
+                runs[runs.count - 1].append(rep)
+            } else {
+                runs.append([rep])
+            }
+        }
+        return runs.compactMap { run in
+            run.first?.isClean == true ? say(clean: run) : say(misses: run)
+        }
+    }
+
+    /// What the step's own warm `reps` came to: "held 5 in a row at 64",
+    /// the fastest tempo `cleanInARow` clean in a row held, at the slowest
+    /// of them, as Progress holds a tempo; else its longest run of clean
+    /// reps, "best 4 in a row at 65" (at its slowest), or "best 4 in a
+    /// row" when one had no tempo. A miss, a cold run, or a rep over
+    /// anything else ends a run. Nil with no run of two.
+    private static func result(of reps: [PracticeReport.Rep], cleanInARow: Int) -> String? {
+        var runs: [[PracticeReport.Rep]] = [[]]
+        for rep in reps {
+            if rep.isClean, !rep.isColdRun, rep.isOwn {
+                runs[runs.count - 1].append(rep)
+            } else if runs.last?.isEmpty == false {
+                runs.append([])
+            }
+        }
+        if let held = runs.flatMap({ heldTempos(of: $0, inARow: cleanInARow) }).max() {
+            return "held \(cleanInARow) in a row at \(held)"
+        }
+        guard
+            let best = runs.max(by: { ($0.count, slowest($0) ?? 0) < ($1.count, slowest($1) ?? 0) }
+            ),
+            best.count > 1
+        else { return nil }
+        return "best \(best.count) in a row" + (slowest(best).map { " at \($0)" } ?? "")
+    }
+
+    /// The tempo each `inARow` reps in a row of `run`, each with a tempo,
+    /// held: the slowest of them.
+    private static func heldTempos(of run: [PracticeReport.Rep], inARow: Int) -> [Int] {
+        guard inARow > 0, run.count >= inARow else { return [] }
+        return (0...(run.count - inARow)).compactMap { start in
+            slowest(Array(run[start..<(start + inARow)]))
+        }
+    }
+
+    /// The slowest tempo of `reps`; nil when one had none.
+    private static func slowest(_ reps: [PracticeReport.Rep]) -> Int? {
+        let tempos = reps.compactMap(\.tempoBPM)
+        return tempos.count == reps.count ? tempos.min() : nil
     }
 
     /// "cold run clean at 60 BPM", or without a tempo "cold run not

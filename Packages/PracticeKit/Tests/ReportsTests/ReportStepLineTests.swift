@@ -39,7 +39,7 @@ struct ReportStepLineTests {
         Rep(isClean: false, isColdRun: false, tempoBPM: tempo)
     }
 
-    @Test func aStepSaysTheColdRunThenEachRepsTempo() throws {
+    @Test func aStepSaysTheColdRunThenEachRepInTheOrderPlayedThenItsResult() throws {
         // Arrange
         let report = try Self.report(ofReps: [
             Rep(isClean: true, isColdRun: true, tempoBPM: 60), Self.clean(at: 61),
@@ -47,10 +47,30 @@ struct ReportStepLineTests {
         ])
 
         // Act
-        let line = report.sessions.first?.steps.first?.line
+        let line = report.sessions.first?.steps.first?.line(cleanInARow: 5)
 
         // Assert
-        #expect(line == "Cold run clean at 60 BPM · clean at 61, 63, 65, 65 BPM · miss at 67 BPM")
+        #expect(
+            line
+                == "Cold run clean at 60 BPM · clean at 61, 63 BPM · miss at 67 BPM"
+                + " · clean at 65, 65 BPM · best 2 in a row at 65")
+    }
+
+    @Test func aStepThatHeldATempoEndsWithIt() throws {
+        // Arrange: two clean, a miss, then five clean from 64 up
+        let report = try Self.report(
+            ofReps: [Self.clean(at: 61), Self.clean(at: 62), Self.missed(at: 63)]
+                + [64, 65, 65, 65, 65].map { Self.clean(at: $0) })
+
+        // Act
+        let line = report.sessions.first?.steps.first?.line(cleanInARow: 5)
+
+        // Assert: in the order played, a run of one tempo as one, then the
+        // five in a row held at the slowest of them
+        #expect(
+            line
+                == "Clean at 61, 62 BPM · miss at 63 BPM · clean at 64, 65 ×4 BPM"
+                + " · held 5 in a row at 64")
     }
 
     @Test func aReviewSaysItsRunThroughThenTheRepsAfter() throws {
@@ -84,13 +104,13 @@ struct ReportStepLineTests {
         // Act
         let report = try PracticeReport.make(
             from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 86_400))
-        let line = report.sessions.first?.steps.first?.line
+        let line = report.sessions.first?.steps.first?.line(cleanInARow: 5)
 
         // Assert
         #expect(
             line
                 == "Once through at full speed (92 BPM), the song's guitar off: miss, kept going,"
-                + " slipped in the Bridge · clean at 82, 82 BPM")
+                + " slipped in the Bridge · clean at 82, 82 BPM · best 2 in a row at 82")
     }
 
     @Test func aReviewSaysItsRunOnceMoreAfterTheLoop() throws {
@@ -126,13 +146,13 @@ struct ReportStepLineTests {
         // Act
         let report = try PracticeReport.make(
             from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 86_400))
-        let line = report.sessions.first?.steps.first?.line
+        let line = report.sessions.first?.steps.first?.line(cleanInARow: 5)
 
         // Assert
         #expect(
             line
                 == "Once through at full speed (92 BPM), the song's guitar off: miss, stopped"
-                + " · clean at 83 ×3 BPM · then once more: clean at 92 BPM")
+                + " · clean at 83 ×3 BPM · best 3 in a row at 83 · then once more: clean at 92 BPM")
     }
 
     @Test func aColdRunInAnotherKeySaysHowFar() throws {
@@ -155,7 +175,7 @@ struct ReportStepLineTests {
 
         // Assert
         #expect(
-            report.sessions.first?.steps.first?.line
+            report.sessions.first?.steps.first?.line(cleanInARow: 5)
                 == "Cold run clean at 60 BPM, with Key a half step up")
     }
 
@@ -188,7 +208,7 @@ struct ReportStepLineTests {
 
         // Assert: under it, a clean cold run would read as a success
         #expect(
-            report.sessions.map { $0.steps.first?.line } == [
+            report.sessions.map { $0.steps.first?.line(cleanInARow: 5) } == [
                 "Cold run clean at 64 BPM (last held 70)", "Cold run clean at 72 BPM",
             ])
     }
@@ -225,8 +245,9 @@ struct ReportStepLineTests {
         // Assert: each against what was held before it began, the report's
         // own sessions included
         #expect(
-            report.sessions.map { $0.steps.first?.line } == [
-                "Cold run clean at 64 BPM (last held 70) · clean at 76 ×5 BPM",
+            report.sessions.map { $0.steps.first?.line(cleanInARow: 5) } == [
+                "Cold run clean at 64 BPM (last held 70) · clean at 76 ×5 BPM"
+                    + " · held 5 in a row at 76",
                 "Cold run clean at 72 BPM (last held 76)",
                 "Cold run clean at 74 BPM (last held 76)",
             ])
@@ -239,10 +260,11 @@ struct ReportStepLineTests {
                 + Array(repeating: Self.clean(at: 80), count: 6))
 
         // Act
-        let line = report.sessions.first?.steps.first?.line
+        let line = report.sessions.first?.steps.first?.line(cleanInARow: 5)
 
         // Assert
-        #expect(line == "Cold run not clean at 76 BPM · clean at 80 ×6 BPM")
+        #expect(
+            line == "Cold run not clean at 76 BPM · clean at 80 ×6 BPM · held 5 in a row at 80")
     }
 
     @Test func repsWithoutATempoAreCounted() throws {
@@ -252,10 +274,10 @@ struct ReportStepLineTests {
         ])
 
         // Act
-        let line = report.sessions.first?.steps.first?.line
+        let line = report.sessions.first?.steps.first?.line(cleanInARow: 5)
 
         // Assert
-        #expect(line == "2 clean, 1 at 70 BPM · 1 miss")
+        #expect(line == "2 clean, 1 at 70 BPM · 1 miss · best 2 in a row")
     }
 
     @Test func twoMissesAreSaidAsMisses() throws {
@@ -265,7 +287,7 @@ struct ReportStepLineTests {
         ])
 
         // Act
-        let line = report.sessions.first?.steps.first?.line
+        let line = report.sessions.first?.steps.first?.line(cleanInARow: 5)
 
         // Assert
         #expect(line == "Clean at 61 BPM · misses at 67, 70 BPM")
