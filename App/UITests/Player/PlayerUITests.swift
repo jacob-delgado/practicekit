@@ -323,15 +323,16 @@ final class PlayerUITests: XCTestCase {
         // Act
         app.outlines["Songs"].staticTexts["Song Damaged"].click()
 
-        // Assert: said once, with where it is kept, and nothing to try again
+        // Assert: said once, with what to do and where it is kept, and
+        // nothing to try again
         let problem = app.groups["Library problem"]
         XCTAssertTrue(problem.waitForExistence(timeout: 10))
-        let said = problem.staticTexts.matching(
-            NSPredicate(
-                format: "label CONTAINS %@ OR value CONTAINS %@", "sections.damaged.json",
-                "sections.damaged.json")
+        let said = "Couldn't read Song Damaged's sections, so they start empty."
+        let sentence = problem.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said)
         ).firstMatch
-        XCTAssertTrue(said.exists)
+        XCTAssertTrue(sentence.exists)
+        XCTAssertTrue(problem.buttons["Show in Finder"].exists)
         XCTAssertFalse(problem.buttons["Try Again"].exists)
     }
 

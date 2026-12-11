@@ -1373,9 +1373,14 @@ suggestion the user takes is recorded.
   However many windows show the notice, VoiceOver says each problem once.
 - **A song's own file found damaged** is set aside beside the song (its
   sections as `sections.damaged.json`), and said once with *Show in
-  Finder*, which selects it; several are said in one sentence naming
-  each, and *Show in Finder* selects them all. A damaged list of takes is
-  said without *Show in Finder* for now.
+  Finder*, which selects it. The banner says each song's in a sentence of
+  its own, without file names: "Couldn't read Harbor Road's sections and
+  chords, so they start empty. Mark them again in the song." (lyrics and
+  tab are added again; the key, tuning and mix and speed set again; takes
+  have nothing to say). The names the files were kept under are in its
+  help ("Harbor Road's damaged files are kept as sections.damaged.json and
+  chords.damaged.json."), and *Show in Finder* selects them all, a
+  damaged list of takes in the song's takes folder too.
 - **Waveform** (#31): the mix, or with *Show Each Instrument* (⇧⌘L) a
   lane for what you hear (following mute and solo) above a lane per stem,
   a stem not heard drawn faint. Under it, beside zoom, checkboxes show

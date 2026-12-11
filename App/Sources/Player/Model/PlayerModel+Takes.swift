@@ -238,7 +238,7 @@ extension PlayerModel {
         Task {
             do {
                 if let setAside = try await saving.value {
-                    problems.noteDamaged("\(song.name)'s takes", keptAs: setAside)
+                    noteTakesDamaged(keptAs: setAside)
                 }
             } catch {
                 Self.sayTakeNotSaved(error, recordedWith: name)
@@ -283,6 +283,14 @@ extension PlayerModel {
         return try TakeFiles.save(recording.take(), in: song.folder, sampleRate: player.sampleRate)
     }
 
+    /// Says that the song's list of takes was damaged and set aside as
+    /// `name`, in its takes folder, where Show in Finder selects it.
+    private func noteTakesDamaged(keptAs name: String) {
+        problems.noteDamaged(
+            "\(song.name)'s takes", keptAs: name,
+            in: TakeFiles.index(in: song.folder).deletingLastPathComponent())
+    }
+
     /// Says in an alert that the take recorded along with the song `name`
     /// couldn't be saved, for `error`, its screen gone.
     private static func sayTakeNotSaved(_ error: any Error, recordedWith name: String) {
@@ -312,7 +320,7 @@ extension PlayerModel {
         Task {
             do {
                 if let setAside = try await saving.value {
-                    problems.noteDamaged("\(song.name)'s takes", keptAs: setAside)
+                    noteTakesDamaged(keptAs: setAside)
                 }
                 takeProblem = nil
             } catch {

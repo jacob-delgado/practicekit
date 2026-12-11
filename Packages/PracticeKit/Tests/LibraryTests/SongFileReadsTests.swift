@@ -260,7 +260,7 @@ struct SongFileReadsTests {
         reads.sayUnread()
 
         // Assert
-        #expect(problems.message?.hasSuffix("as sections.damaged.json.") == true)
+        #expect(problems.help == "Song A's damaged file is kept as sections.damaged.json.")
         #expect(problems.toShowInFinder.map(\.lastPathComponent) == ["sections.damaged.json"])
         #expect(reads.allowsChange(to: Self.sections, .isNotMade))
     }

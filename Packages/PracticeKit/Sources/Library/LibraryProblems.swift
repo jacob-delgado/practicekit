@@ -227,18 +227,8 @@ public final class LibraryProblems {
     /// Whether the journal didn't open, so nothing is saved at all.
     public private(set) var isNotOpened = false
 
-    /// A song's file set aside as damaged: what it held, its new name, and
-    /// the folder it was kept in, when known, to show in Finder.
-    private struct SetAside {
-        let what: String
-        let name: String
-        let folder: URL?
-
-        var file: URL? { folder?.appending(path: name) }
-    }
-
     /// The song files set aside, each said until dismissed.
-    private var setAside: [SetAside] = []
+    private var damaged = DamagedSongFiles()
 
     /// Nothing has gone wrong.
     public init() {}
@@ -251,21 +241,14 @@ public final class LibraryProblems {
                 + "saved. Connect the drive your library is on and reopen PracticeKit, or choose "
                 + "another library folder."
         }
-        guard let latest = failed.last else { return setAsideSentence }
+        guard let latest = failed.last else { return damaged.sentence }
         return latest.sentence + " " + latest.advice
     }
 
-    /// The song files set aside, said in one sentence however many.
-    private var setAsideSentence: String? {
-        guard let first = setAside.first else { return nil }
-        guard setAside.count > 1 else {
-            return "Couldn't read \(first.what): its file was damaged, so that part starts "
-                + "empty. The damaged file is kept beside the song as \(first.name)."
-        }
-        let what = setAside.map(\.what).formatted(.list(type: .and))
-        let names = setAside.map(\.name).formatted(.list(type: .and))
-        return "Couldn't read \(what): their files were damaged, so those parts start empty. "
-            + "The damaged files are kept in their songs' folders as \(names)."
+    /// More on what's said, for its help: the names damaged files set
+    /// aside were kept under, while they are said; nil otherwise.
+    public var help: String? {
+        isNotOpened || !failed.isEmpty ? nil : damaged.help
     }
 
     /// What to show in Finder, as what's said is there: the folders of the
@@ -273,7 +256,7 @@ public final class LibraryProblems {
     /// read, or the damaged files set aside; none otherwise.
     public var toShowInFinder: [URL] {
         guard !isNotOpened else { return [] }
-        guard let latest = failed.last else { return setAside.compactMap(\.file) }
+        guard let latest = failed.last else { return damaged.urls }
         if let unopened = latest.unopened { return unopened.urls }
         return latest.problem.songFile.map { [$0] } ?? []
     }
@@ -380,7 +363,7 @@ public final class LibraryProblems {
     public func dismiss() {
         guard canDismiss else { return }
         guard !failed.isEmpty else {
-            setAside = []
+            damaged = DamagedSongFiles()
             return
         }
         failed = []
@@ -463,6 +446,6 @@ extension LibraryProblems {
     /// saving a take over a damaged list of takes, say. Show in Finder
     /// selects it in `folder`, the song's, when given.
     public func noteDamaged(_ what: String, keptAs name: String, in folder: URL? = nil) {
-        setAside.append(SetAside(what: what, name: name, folder: folder))
+        damaged.add(.init(what: what, name: name, folder: folder))
     }
 }
