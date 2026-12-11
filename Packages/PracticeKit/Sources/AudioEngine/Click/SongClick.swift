@@ -273,6 +273,30 @@ struct SongClick {
         }
     }
 
+    /// The source frame of the first click `grid` plays at or after
+    /// `frame`; nil past the last.
+    func clickFrame(atOrAfter frame: Int, grid: ClickGrid) -> Int? {
+        guard let beats else { return nil }
+        var index = max(beats.firstIndex(atOrAfter: frame) - 1, 0)
+        while index < beats.frames.count {
+            if grid.clicks(beat: index) {
+                let start = beats.frames[index]
+                let gap = index + 1 < beats.frames.count ? beats.frames[index + 1] - start : 0
+                let parts = gap > 0 ? grid.clicksPerBeat : 1
+                for part in 0..<parts where start + gap * part / parts >= frame {
+                    return start + gap * part / parts
+                }
+            }
+            index += 1
+        }
+        return nil
+    }
+
+    /// Whether a click sounds, or waits to.
+    var isSounding: Bool {
+        pendingCount > 0 || voicePosition < (voiceIsAccent ? accent.count : normal.count)
+    }
+
     /// Mixes the clicks due in the next `frames` into `destination`.
     mutating func render(into destination: StereoDestination, frames: Int, volume: Float) {
         for frame in 0..<frames {

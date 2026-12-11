@@ -275,10 +275,23 @@ public final class PracticePlayer {
             outputLatency: engine.outputNode.presentationLatency, songRate: sampleRate)
     }
 
-    /// Starts playing.
+    /// Whether the song's click plays on while it is paused, from where
+    /// it stands (``PlaybackControl/previewsClick``); Play hands it to the
+    /// song's own.
+    public var previewsClick: Bool {
+        get { control.previewsClick }
+        set { control.previewsClick = newValue }
+    }
+
+    /// Starts playing; a click played on while paused hands over to the
+    /// song's own in the same change, so the audio thread never sees it
+    /// stop before the song plays.
     public func play() {
         noteOutputLatency()
-        control.isPlaying = true
+        var playing = control
+        playing.isPlaying = true
+        playing.previewsClick = false
+        control = playing
     }
 
     /// Pauses, keeping the position.

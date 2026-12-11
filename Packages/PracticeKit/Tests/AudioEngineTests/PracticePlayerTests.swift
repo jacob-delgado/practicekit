@@ -34,6 +34,21 @@ struct PracticePlayerTests {
         #expect(player.position == 8_192)
     }
 
+    /// The click played on while paused hands over to the song's own as
+    /// it plays, in the same change of the controls, so the audio thread
+    /// never sees it stop first.
+    @Test func playEndsTheClickPlayedOnWhilePaused() throws {
+        // Arrange
+        let player = try player()
+        player.previewsClick = true
+
+        // Act
+        player.play()
+
+        // Assert
+        #expect(!player.previewsClick)
+    }
+
     @Test func playingToTheEndSaysSoUntilASeek() throws {
         // Arrange: the two-second song, played past its end
         let player = try player()
