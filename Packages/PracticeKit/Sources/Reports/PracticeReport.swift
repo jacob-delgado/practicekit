@@ -233,8 +233,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     public var id: UUID
     /// The person the report is about.
     public var personID: UUID, personName: String
-    /// The days it covers: from the start of the first to where the last
-    /// ends, now, or as the next day begins.
+    /// The days it covers: from its start to where its last day ends, now
+    /// or as the next day begins.
     public var from: Date, to: Date
     /// When it was made.
     public var createdAt: Date
