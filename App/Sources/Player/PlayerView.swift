@@ -258,16 +258,6 @@ struct PlayerView: View {
         .padding(24)
     }
 
-    /// What playing records now (docs/design.md, *Songs*: a banner says
-    /// what is being recorded).
-    private var recording: (text: String, symbol: String) {
-        if !recordsPlaying { return ("In today's session", "checklist") }
-        if songStatus?.status(of: model.song)?.canPlay == true {
-            return ("Revisiting a song you can play", "arrow.counterclockwise")
-        }
-        return ("Just playing: counted as playing, not practice", "music.note")
-    }
-
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         if let practice {
@@ -299,6 +289,18 @@ struct PlayerView: View {
             try? await Task.sleep(for: .milliseconds(33))
         }
         model.refreshPosition()
+    }
+}
+
+extension PlayerView {
+    /// What playing records now (docs/design.md, *Songs*: a banner says
+    /// what is being recorded).
+    fileprivate var recording: (text: String, symbol: String) {
+        if !recordsPlaying { return ("In today's session", "checklist") }
+        if songStatus?.status(of: model.song)?.canPlay == true {
+            return ("Revisiting a song you can play", "arrow.counterclockwise")
+        }
+        return ("Just playing: counted as playing, not practice", "music.note")
     }
 
     /// "2 hr 10 min practiced, 35 min just playing, back 2 times since you could play it".
