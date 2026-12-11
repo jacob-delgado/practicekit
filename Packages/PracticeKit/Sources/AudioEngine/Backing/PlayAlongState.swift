@@ -23,8 +23,9 @@ public enum PlayAlongState: Equatable, Sendable {
     }
 
     /// It stops, as asked, as another choice is made or as Play is left;
-    /// why the last start failed is still said.
+    /// a start that failed is no longer said, as it was another choice's,
+    /// or the person moved on from it.
     public mutating func stop() {
-        if self == .playing { self = .stopped }
+        self = .stopped
     }
 }

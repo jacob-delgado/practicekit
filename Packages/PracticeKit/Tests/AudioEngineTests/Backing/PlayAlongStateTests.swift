@@ -40,14 +40,14 @@ struct PlayAlongStateTests {
         #expect(state == .stopped)
     }
 
-    @Test func stoppingAfterAFailedStartStillSaysWhy() {
-        // Arrange
+    @Test func stoppingAfterAFailedStartSaysNothingMoreOfIt() {
+        // Arrange: the drone couldn't reach the speakers
         var state = PlayAlongState.couldNotStart
 
-        // Act
+        // Act: a groove chosen instead, or Play left
         state.stop()
 
-        // Assert
-        #expect(state == .couldNotStart)
+        // Assert: no old failure under the new choice
+        #expect(state == .stopped)
     }
 }
