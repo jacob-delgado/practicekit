@@ -54,7 +54,7 @@ final class PlayUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Play"].click()
         let groove = app.radioButtons["Groove"]
         XCTAssertTrue(groove.waitForExistence(timeout: 5))
-        app.scrollPlayToItsEnd()
+        app.scrollPlay(toShow: groove)
         groove.click()
 
         // Act
@@ -230,10 +230,11 @@ final class PlayUITests: XCTestCase {
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
         app.outlines["Songs"].staticTexts["Play"].click()
         XCTAssertTrue(app.radioButtons["Song"].waitForExistence(timeout: 5))
-        app.scrollPlayToItsEnd()
+        app.scrollPlay(toShow: app.radioButtons["Song"])
         app.radioButtons["Song"].click()
         let songs = app.descendants(matching: .any)["Songs to play along with"]
         XCTAssertTrue(songs.waitForExistence(timeout: 5))
+        app.scrollPlay(toShow: songs.staticTexts["Song A"])
         songs.staticTexts["Song A"].click()
         try app.auditAccessibility()
 
@@ -300,11 +301,18 @@ final class PlayUITests: XCTestCase {
 }
 
 extension XCUIApplication {
-    /// Scrolls Play to its end, where Play Along and the looper sit under
-    /// the rig.
+    /// Scrolls Play until `element`, below the rig, is in sight, its
+    /// middle brought to the page's. One long scroll to the page's end
+    /// left a control where a click straight after could miss it (CI's
+    /// "Not hittable: RadioButton 'Song'"), whose place there depends on
+    /// the window's height.
     @MainActor
-    func scrollPlayToItsEnd() {
-        scrollViews.containing(.button, identifier: "Turn Amp On").firstMatch
-            .scroll(byDeltaX: 0, deltaY: -3_000)
+    func scrollPlay(toShow element: XCUIElement) {
+        let page = scrollViews.containing(.button, identifier: "Turn Amp On").firstMatch
+        XCTAssertTrue(element.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !element.isHittable {
+            page.scroll(byDeltaX: 0, deltaY: page.frame.midY - element.frame.midY)
+        }
+        XCTAssertTrue(element.isHittable, "\(element) is in sight on Play")
     }
 }

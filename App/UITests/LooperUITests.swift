@@ -12,13 +12,13 @@ final class LooperUITests: XCTestCase {
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
         app.outlines["Songs"].staticTexts["Play"].click()
         XCTAssertTrue(app.buttons["Turn Amp On"].waitForExistence(timeout: 5))
-        app.scrollPlayToItsEnd()
         // Closed until opened: a test's settings start empty.
-        app.scrollViews.containing(.button, identifier: "Turn Amp On").firstMatch
-            .disclosureTriangles.firstMatch.click()
+        let looper = app.scrollViews.containing(.button, identifier: "Turn Amp On").firstMatch
+            .disclosureTriangles.firstMatch
+        app.scrollPlay(toShow: looper)
+        looper.click()
         let start = app.buttons["Start Looper"]
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
-        app.scrollPlayToItsEnd()
+        app.scrollPlay(toShow: start)
         app.radioButtons["1 bar"].click()
         start.click()
         return app
