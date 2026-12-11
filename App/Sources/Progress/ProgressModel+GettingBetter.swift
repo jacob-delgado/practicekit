@@ -32,20 +32,26 @@ extension ProgressModel {
         ]
     }
 
+    /// The tempo held for the method's clean runs in a row, as the tempo
+    /// chart draws it: one lucky run, which the verdict once compared,
+    /// overstated it.
     private func bestCleanTempo(
         recent: [PracticeSession], before: [PracticeSession]
     ) throws -> Measure {
         let tempos = GettingBetter.sharesOfOwnAverage(
-            recent: try bestCleanTempos(in: recent), before: try bestCleanTempos(in: before))
+            recent: try heldTempos(in: recent), before: try heldTempos(in: before))
         let comparison = Comparison(recent: tempos.recent, before: tempos.before)
+        let inARow = AppSettings.rules.cleanToPass
         return Measure(
             name: "Best clean tempo", comparison: comparison,
             figures: comparison.changeFigure(more: "faster", fewer: "slower"),
             wording: Measure.Wording(
                 about:
-                    "Fastest clean run each day on the same songs, scales and changes, against their own earlier best",
-                things: "runs",
-                toStart: "Play one this week that you played in the month before to start it."))
+                    "Tempo held for \(inARow) clean runs in a row each day, the slowest of the \(inARow), on the same songs, scales and changes, against their own earlier average",
+                things: "days held",
+                toStart:
+                    "Play a song, scale or change \(inARow) times clean in a row this week, as you did in the month before, to start it."
+            ))
     }
 
     private static func cleanReps(recent: [PracticeSession], before: [PracticeSession]) -> Measure {
@@ -121,22 +127,20 @@ extension ProgressModel {
                 toStart: "Answer flash cards in Theory and Cards to start it."))
     }
 
-    /// Each item's fastest clean run, cold runs aside, on each day of
-    /// `sessions`.
-    private func bestCleanTempos(in sessions: [PracticeSession]) throws -> [PracticeItem: [Int]] {
+    /// Each item's fastest tempo held for the method's clean runs in a
+    /// row, cold runs aside, on each day of `sessions`.
+    private func heldTempos(in sessions: [PracticeSession]) throws -> [PracticeItem: [Int]] {
         guard let journal else { return [:] }
-        var best: [PracticeItem: [Date: Int]] = [:]
+        var held: [PracticeItem: [Date: Int]] = [:]
         for session in sessions {
             for (item, reps) in try journal.itemReps(of: session) {
                 guard let item else { continue }
-                for rep in reps where rep.isClean && !rep.isColdRun {
-                    guard let bpm = rep.tempoBPM else { continue }
-                    let day = calendar.startOfDay(for: rep.playedAt)
-                    best[item, default: [:]][day] = max(best[item]?[day] ?? bpm, bpm)
-                }
+                let days = Journal.heldTempoEachDay(
+                    of: reps, inARow: AppSettings.rules.cleanToPass, calendar: calendar)
+                held[item, default: [:]].merge(days, uniquingKeysWith: max)
             }
         }
-        return best.mapValues { Array($0.values) }
+        return held.mapValues { Array($0.values) }
     }
 
     /// Each day's share of `person`'s flash cards right the first time in

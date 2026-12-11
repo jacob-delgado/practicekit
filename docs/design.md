@@ -1780,9 +1780,11 @@ suggestion the user takes is recorded.
   them, for best clean tempo (first: it answers the question most
   directly), clean reps, cold runs clean, chord changes per minute and
   cards right first time. Best clean tempo takes each song, part, scale or
-  change's fastest clean run each day, cold runs aside, against that
-  item's own earlier average, so a scale at 60 BPM and a song at 120 count
-  alike; only items played in both spans count. A looped section's runs
+  change's tempo held for 5 clean runs in a row each day (the slowest of
+  the 5, cold runs aside, as the tempo chart draws it; one lucky run would
+  overstate it), against that item's own earlier average held, so a scale
+  at 60 BPM and a song at 120 count alike; only items held in both spans
+  count, and it says so: "…, against their own earlier average". A looped section's runs
   are that section's, and a plain loop's are left out, as for goals.
   Chord changes per minute is read the same way, each pair against its
   own earlier drills, so a hard new pair isn't the old one slipping. Cards right first time is
