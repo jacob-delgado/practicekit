@@ -16,7 +16,9 @@ final class SongStatusModel {
     /// The songs the person spent time with, by path, the latest first, as
     /// last read (``readLastTimes()``).
     private(set) var byLastTime: [String] = []
-    private(set) var person: Person?
+    /// Whom the songs' groups and times are read for: work for someone
+    /// else leaves them as they are.
+    private var shown = PersonShown()
     private let journal: Journal?
     private let problems: LibraryProblems
 
@@ -26,17 +28,18 @@ final class SongStatusModel {
     }
 
     func refresh(for person: Person?) {
-        if person?.id != self.person?.id {
+        if person?.id != shown.person?.id {
             times = [:]
             byLastTime = []
         }
-        self.person = person
+        shown.person = person
         guard let journal, let person else {
             statuses = [:]
             since = [:]
             return
         }
         problems.attempt(.notRead("your songs' progress")) { [self] in
+            guard shown.shows(person) else { return }
             statuses = try journal.statuses(for: person)
             since = try journal.statusDates(for: person)
         }
@@ -60,19 +63,20 @@ final class SongStatusModel {
     }
 
     func set(_ status: SongProgress.Status, for song: Song) {
-        guard let journal, let person else { return }
+        guard let journal, let person = shown.person else { return }
         let path = song.relativePath
         problems.attempt(.notSaved("\(song.name)'s group", of: path)) { [self] in
             try journal.setStatus(status, of: path, for: person)
-            refresh(for: person)
+            if shown.shows(person) { refresh(for: person) }
         }
     }
 
     /// Reads the person's time with `song` into ``times``.
     func readTime(on song: Song) {
-        guard let journal, let person else { return }
+        guard let journal, let person = shown.person else { return }
         let path = song.relativePath
         problems.attempt(.notRead("your time with this song")) { [self] in
+            guard shown.shows(person) else { return }
             times[path] = try journal.time(on: path, for: person)
         }
     }
@@ -80,8 +84,9 @@ final class SongStatusModel {
     /// Reads which songs the person spent time with last into
     /// ``byLastTime``.
     func readLastTimes() {
-        guard let journal, let person else { return }
+        guard let journal, let person = shown.person else { return }
         problems.attempt(.notRead("the songs you practiced last")) { [self] in
+            guard shown.shows(person) else { return }
             byLastTime = try journal.songsByLastTime(for: person)
         }
     }
@@ -96,7 +101,7 @@ final class SongStatusModel {
 
     /// Records time just playing `song` outside a session.
     func recordPlay(of song: Song, from start: Date, seconds: Double) {
-        guard let journal, let person else { return }
+        guard let journal, let person = shown.person else { return }
         let path = song.relativePath
         problems.attempt(.notSaved("your time just playing")) {
             try journal.recordPlay(of: path, for: person, from: start, seconds: seconds)
