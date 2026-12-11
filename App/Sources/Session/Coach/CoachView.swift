@@ -342,7 +342,7 @@ private struct HelpCard: View {
         // Set up as the step sets it, with no engine.
         let player = PlayerModel.preview()
         player.turnGuitarOff()
-        player.recording = .armed
+        player.preview(.paused(.armed))
         return coachPreview(on: .song) { session in
             session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent)
         } prepared: { library in
