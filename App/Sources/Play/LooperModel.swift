@@ -81,7 +81,7 @@ final class LooperModel {
     /// Off, on or paused, and why: in the rig, it plays while the rig
     /// plays and waits while it doesn't, as the rig's state says.
     var power: Power {
-        guard case .engaged(let droppedLayer) = engagement else { return .off }
+        guard case .engaged(let droppedLayer, _) = engagement else { return .off }
         return switch play.state {
         case .playing: .on
         case .stopped: .paused(.turnedOff, droppedLayer: droppedLayer)
@@ -123,7 +123,7 @@ final class LooperModel {
             play.attach(looper, wet: throughRig)
         }
         do {
-            try engagement.start(rigPlaying: play.isPlaying)
+            try engagement.start(rigPlaying: play.isPlaying, rigStops: play.stops)
         } catch {
             // A rig whose engine couldn't start again once rewired stopped,
             // Play saying why: with nothing recorded, the looper stays off.
@@ -167,41 +167,54 @@ final class LooperModel {
     private func followRig() -> Task<Void, Never> {
         let play = play
         return Task { [weak self, weak play] in
-            var wasPlaying = play?.isPlaying ?? false
-            for await isPlaying in Observations({ [weak play] in play?.isPlaying ?? false }) {
+            let rig = Observations { [weak play] in
+                (stops: play?.stops ?? 0, playing: play?.isPlaying ?? false)
+            }
+            for await seen in rig {
                 guard let self else { return }
-                guard isPlaying != wasPlaying else { continue }
-                wasPlaying = isPlaying
-                if isPlaying { rigStarted() } else { rigStopped() }
+                follow(rigStops: seen.stops, playing: seen.playing)
             }
         }
     }
 
-    /// The rig stopped: the loop's clock stops with its engine, so the
-    /// looper pauses, keeping its layers, and leaves out the layer armed or
-    /// being recorded, which the guitar no longer reaches.
-    private func rigStopped() {
-        // The engine has stopped, so the looper's own reading is final,
-        // where the last poll's can be one poll old: a layer finished or a
-        // Record armed since.
+    /// The rig as the looper looks at it, stopped `stops` times so far and
+    /// playing or not: a stop not seen yet pauses the looper, keeping its
+    /// layers and leaving out the one armed or being recorded, and the rig
+    /// playing again plays it on from where it waited.
+    private func follow(rigStops stops: Int, playing: Bool) {
+        // A stopped engine makes the looper's own reading final, where the
+        // last poll's can be one poll old: a layer finished or a Record
+        // armed since.
         readLooper()
-        guard engagement.rigStopped(at: phase) else { return }
+        switch engagement.followRig(stops: stops, playing: playing, at: phase) {
+        case .unchanged: break
+        case .plays: poll()
+        case .stopped(let droppedLayer, let playsAgain):
+            rigStopped(droppedLayer: droppedLayer)
+            if playsAgain { poll() } else { announcePause() }
+        }
+    }
+
+    /// The rig stopped: the loop's clock stopped with its engine, so
+    /// polling stops, and the layer armed or being recorded, which the
+    /// guitar no longer reached, is left out, with a Record asked since
+    /// the last poll. Sent while the rig is stopped, the track takes it up
+    /// before it records any more.
+    private func rigStopped(droppedLayer: Bool) {
         polling?.cancel()
-        // A Record asked since the last poll is left out too.
         control.recordsDropped = control.record
         sendControl()
-        guard case .paused(let reason, let droppedLayer) = power else { return }
         if droppedLayer { phase = layers > 0 ? .looping : .empty }
+    }
+
+    /// Says the looper paused, and what it left out, as the rig's state
+    /// says why.
+    private func announcePause() {
+        guard case .paused(let reason, let droppedLayer) = power else { return }
         AccessibilityNotification.Announcement(
             reason.announcement(
                 droppedLayer: droppedLayer, layers: layers, switchName: rigSwitchName)
         ).post()
-    }
-
-    /// The rig plays again: the loop plays on from where it paused.
-    private func rigStarted() {
-        guard engagement.rigStarted() else { return }
-        poll()
     }
 
     /// Records the first loop, or overdubs a layer, from the next bar or
