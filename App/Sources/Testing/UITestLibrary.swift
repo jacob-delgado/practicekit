@@ -45,17 +45,28 @@
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_SOUND"] == "unavailable"
         }
 
+        /// Whether the test quit the app and opened it again: this launch
+        /// keeps the library and settings the one before it left, as a
+        /// person's relaunch does.
+        static var isRelaunch: Bool {
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_RELAUNCH"] == "YES"
+        }
+
         /// The requested library's folder, built once per launch so every
         /// window and Settings see the same songs; nil when not under UI test.
         static let folder: URL? = make(from: ProcessInfo.processInfo.environment)
 
+        /// How each launch's library folder is named, with a UUID after.
+        private static let libraryPrefix = "PracticeKitUITests-"
+
         private static func make(from environment: [String: String]) -> URL? {
             guard let spec = environment[variable] else { return nil }
+            if isRelaunch, let earlier = latestLibrary() { return earlier }
             sweepEarlierLaunches()
             let parts = spec.split(separator: "|", omittingEmptySubsequences: false)
             let folder = FileManager.default.temporaryDirectory
                 .appending(
-                    path: "PracticeKitUITests-\(UUID().uuidString)", directoryHint: .isDirectory)
+                    path: "\(libraryPrefix)\(UUID().uuidString)", directoryHint: .isDirectory)
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             // A journal that can't be opened: a file stands where its
             // folder would go.
@@ -191,6 +202,22 @@
             if song.hasSuffix("Unsaved") {
                 try? Data().write(to: folder.appending(path: "\(song)/takes"))
             }
+        }
+
+        /// The library the launch before this one wrote, for a relaunch:
+        /// the newest, as each launch sweeps away those before it.
+        private static func latestLibrary() -> URL? {
+            let manager = FileManager.default
+            let items =
+                (try? manager.contentsOfDirectory(
+                    at: manager.temporaryDirectory, includingPropertiesForKeys: [.creationDateKey]))
+                ?? []
+            let created = { (item: URL) in
+                (try? item.resourceValues(forKeys: [.creationDateKey]))?.creationDate
+                    ?? .distantPast
+            }
+            return items.filter { $0.lastPathComponent.hasPrefix(libraryPrefix) }
+                .max { created($0) < created($1) }
         }
 
         /// What every UI-test launch writes to the temporary folder: its

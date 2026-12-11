@@ -3,8 +3,8 @@
 /// person marks done lesson by lesson; the Modes lessons are told on the
 /// home the page shows.
 public struct TheoryLesson: Hashable, Sendable, Identifiable {
-    /// Which chapter a lesson is in.
-    public enum Chapter: Hashable, Sendable, CaseIterable, Identifiable {
+    /// Which chapter a lesson is in, named as it is kept.
+    public enum Chapter: String, Hashable, Sendable, CaseIterable, Identifiable {
         /// The circle of fifths and the keys.
         case keys
         /// The seven modes.

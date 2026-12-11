@@ -89,7 +89,8 @@ struct LearnView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker(
-                    "Show", selection: Binding(get: { model.showing }, set: { model.show($0) })
+                    "Show",
+                    selection: Binding(get: { model.showing }, set: { model.chooseView($0) })
                 ) {
                     ForEach(LearnModel.Showing.allCases) { Text($0.title).tag($0) }
                 }

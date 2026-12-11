@@ -148,7 +148,8 @@ struct Lessons: View {
 @MainActor
 private func lessonsPreview(done: Int = 0, width: CGFloat = 712) -> some View {
     let library = PreviewLibrary.empty()
-    let model = LearnModel(journal: library.journal, problems: library.problems, silent: true)
+    let model = LearnModel(
+        journal: library.journal, problems: library.problems, silent: true, defaults: .previews)
     model.refresh(for: library.person)
     for lesson in model.lessons.prefix(done) { model.markDone(lesson) }
     model.refresh(for: library.person)

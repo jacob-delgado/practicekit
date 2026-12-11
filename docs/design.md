@@ -1962,6 +1962,9 @@ read as written.
 
 - **Keys or Modes**, a segmented switch in the toolbar, Keys first, as
   a Mac app switches views, with *Keys* and *Modes* in the View menu.
+  The view a person last chose there comes back for them after
+  switching people or relaunching; with none chosen, the page opens on
+  the chapter of the lesson they are on.
 - **Keys: circle of fifths** (major outer, relative minor inner, each
   key's count of sharps or flats outside it: "1♯", "3♭", none for C;
   where its notes are written both ways, both counts, stacked in the
@@ -2560,7 +2563,9 @@ verdicts and charts are derived from them, never stored as the truth.
 | `TidyDone` | a one-time change to what the journal keeps, by name, made when it first opens in the version that needs it, kept so it is made once | the journal |
 
 Settings that are not per person (appearance, library folder, keep awake)
-live in `UserDefaults`, not the journal.
+live in `UserDefaults`, not the journal. So does where a page was left for
+each person, by their ID (Theory's Keys or Modes): it is this Mac's, not
+a fact of practice, so no backup or report carries it.
 
 A backup holds the journal as plain values in a numbered format, raised
 when a field changes meaning; a backup in an older format restores as

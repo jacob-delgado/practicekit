@@ -135,3 +135,15 @@ struct FixtureLibrary {
         return quizShowsChordBoxes ? "chord-boxes" : nil
     }
 }
+
+extension XCUIApplication {
+    /// Quits the app and opens it again on the library and settings the
+    /// launch before left, as a person relaunching it would: the same
+    /// people, and what they chose.
+    @MainActor
+    func relaunch() {
+        terminate()
+        launchEnvironment["PRACTICEKIT_UI_TEST_RELAUNCH"] = "YES"
+        launch()
+    }
+}
