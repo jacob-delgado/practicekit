@@ -211,7 +211,7 @@ final class TempoChartUITests: XCTestCase {
 
         // Act: search for 9
         chooser.click()
-        let search = app.sheets.textFields["Search songs and sections"]
+        let search = app.sheets.searchFields["Search songs and sections"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.click()
         search.typeText("9")
@@ -232,11 +232,29 @@ final class TempoChartUITests: XCTestCase {
     }
 
     @MainActor
+    func testFindPutsTheKeysInTheSearch() throws {
+        // Arrange: the chooser open, the list holding the keys
+        let (app, chooser) = chartingTwoSongs()
+        chooser.click()
+        let search = app.sheets.searchFields["Search songs and sections"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+
+        // Act: Edit › Find…, then 9
+        app.typeKey("f", modifierFlags: .command)
+        app.typeText("9")
+
+        // Assert: searched, so only Song 90 is listed
+        XCTAssertEqual(search.value as? String, "9")
+        XCTAssertTrue(app.sheets.staticTexts["Song 90"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.sheets.staticTexts["Song 120"].exists)
+    }
+
+    @MainActor
     func testTheSongToChartIsChosenByKeys() throws {
         // Arrange
         let (app, chooser) = chartingTwoSongs()
         chooser.click()
-        let search = app.sheets.textFields["Search songs and sections"]
+        let search = app.sheets.searchFields["Search songs and sections"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
 
         // Act: the next song down, and Return
@@ -273,7 +291,7 @@ final class TempoChartUITests: XCTestCase {
         // Arrange
         let (app, chooser) = chartingTwoSongs()
         chooser.click()
-        let search = app.sheets.textFields["Search songs and sections"]
+        let search = app.sheets.searchFields["Search songs and sections"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
 
         // Act
