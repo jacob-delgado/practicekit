@@ -57,7 +57,8 @@ disagree, fix one of them in the same change.
    on the window leaves the tuner for that screen. Left that way, the
    guitar counts as tuned, as *I'm in tune* does, when the last string the
    tuner heard was in tune, so a plan made then leaves Tune out.
-2. **Play** opens with the person's current rig on.
+2. **Play** opens with the person's current rig: on after *I'm in tune*,
+   off after *Skip* or *I'll use my own tuner*.
 3. Today's session, Progress and everything else are one click away in the
    sidebar.
 
