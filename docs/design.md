@@ -114,7 +114,8 @@ Two strips stay visible on every screen, and the bar holds the click:
    stop; a display with the song or current step, a progress strip, BPM, key
    and clean count. The key reads as the Key control says it: the key
    heard, or with the recording's key unknown "Original", "Up 2" or "Down
-   1", never a bare "+2". During a session it adds *Pause/Resume* for the session
+   1", never a bare "+2". With no song open it says "Choose a song in the
+   sidebar to play it here." During a session it adds *Pause/Resume* for the session
    timer, *Stop*, *‹ Previous*, *Next ›* and *Focus*.
 3. **The click**, in the same bar: *Start the Click* (⌘K, also in the
    Playback menu, with *Click Slower*, *Click Faster* and *Tap Tempo*,
@@ -1350,8 +1351,14 @@ suggestion the user takes is recorded.
   day without them, before then. A read again keeps the songs listed
   meanwhile. A first read that fails lists none, and the banner says why
   with *Try Again*.
-- **No song chosen** says *Choose a Song*, with *Go to Today* to plan a
-  session; with no songs at all, *No Songs Yet*, with *Import Songs…*.
+- **No song chosen** says *Choose a Song*, with *Continue Harbor Road*,
+  the song the person spent time with last that can play (in a session
+  or played outside one, from the journal), as its default button, and
+  *Go to Today* beside it to plan a session; with nothing practiced yet,
+  *Go to Today* alone, the default. While a session is on neither is the
+  default, as Return marks a run clean. With no songs at all, *No Songs
+  Yet*: "Drag songs into this window, or click Import Songs.", with
+  *Import Songs…*.
 - **A song's own file that can't be read** (its sections, mix and speed,
   key, tuning, chords, lyrics or tab; not one damaged, which is set aside)
   is said with *Show in Finder* and *Try Again*, and the song opens
@@ -1716,8 +1723,8 @@ suggestion the user takes is recorded.
 ### Import
 
 - Drop or choose M4A, MP3, WAV, FLAC, AIFF or video. An empty list says
-  *Drop Songs Here* with *Choose Songs…*, which sits above the list once
-  it holds a song.
+  *Drop Songs Here* with *Import Songs…*, which sits above the list once
+  it holds a song: one name for it everywhere, the File menu's too.
 - **The separation model** downloads once, when the first song is
   imported, with its progress and *Cancel Download*. A cancelled download
   keeps what came, and the next carries on from there.
@@ -1762,7 +1769,8 @@ suggestion the user takes is recorded.
   192 kbps, or a mono recording gets a note saying the instruments may
   separate less cleanly, and imports anyway. 48 and 96 kHz files are fine:
   the model runs at 44.1 kHz and the separator resamples.
-- *Keep this Mac awake while importing*, *Tell me when each song is ready*,
+- *Keep this Mac awake while importing* (worded so in Settings › Storage
+  too), *Tell me when each song is ready*,
   where it is saved and how much space it will take.
 - VoiceOver says each song's import ending, once, on whatever screen is
   showing: "Harbor Road is in your library", or that it couldn't be

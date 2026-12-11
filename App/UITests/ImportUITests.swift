@@ -54,7 +54,7 @@ final class ImportUITests: XCTestCase {
 
         // Assert: the button in the empty list, not doubled above it
         XCTAssertTrue(app.staticTexts["Drop Songs Here"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.buttons.matching(identifier: "Choose Songs…").count, 1)
+        XCTAssertEqual(app.buttons.matching(identifier: "Import Songs…").count, 1)
     }
 
     @MainActor

@@ -72,6 +72,42 @@ struct PlayTimeTests {
         #expect(time.playingSeconds == 60)
     }
 
+    @Test func theSongsLastSpentTimeWithComeLatestFirst() throws {
+        // Arrange: a session on Song A, then Song B played, then Song A
+        // played again, and free play with no song last
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 5, songPath: "Song A", steps: [("song", 5)], at: Self.start)
+        try journal.finish(session, at: Self.start + 300, pausedSeconds: 0)
+        try journal.recordPlay(of: "Song B", for: sam, from: Self.start + 600, seconds: 120)
+        try journal.recordPlay(of: "Song C", for: sam, from: Self.start + 700, seconds: 60)
+        try journal.recordPlay(of: "Song A", for: sam, from: Self.start + 900, seconds: 60)
+        try journal.recordPlay(of: "", for: sam, from: Self.start + 1_200, seconds: 600)
+
+        // Act
+        let songs = try journal.songsByLastTime(for: sam)
+
+        // Assert: each once, at its latest
+        #expect(songs == ["Song A", "Song C", "Song B"])
+    }
+
+    @Test func theSongsLastSpentTimeWithAreThePersonsOwn() throws {
+        // Arrange: Alex's song, and a session of Sam's not finished
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        try journal.recordPlay(of: "Song A", for: alex, from: Self.start, seconds: 60)
+        _ = try journal.startSession(
+            for: sam, plannedMinutes: 5, songPath: "Song B", steps: [("song", 5)], at: Self.start)
+
+        // Act
+        let songs = try journal.songsByLastTime(for: sam)
+
+        // Assert
+        #expect(songs.isEmpty)
+    }
+
     @Test func playUnderASecondIsNotRecorded() throws {
         // Arrange
         let journal = try Journal(url: nil)
