@@ -32,13 +32,17 @@ final class ImportModel {
 
     private let library: LibraryLocation
     private let importer: SongImporter
-    private let notifier = ReadyNotifier()
+    private let notifier: any ReadyNotifying
     private var runner: Task<Void, Never>?
     private var current: (id: ImportQueue.Item.ID, work: Task<URL, any Error>)?
 
-    init(library: LibraryLocation, separation: SeparationModel) {
+    init(
+        library: LibraryLocation, separation: SeparationModel,
+        notifier: any ReadyNotifying = ReadyNotifier()
+    ) {
         self.library = library
         self.separation = separation
+        self.notifier = notifier
         importer = SongImporter(
             library: library, separator: LoadOnFirstUseSeparator(model: separation))
     }
@@ -223,15 +227,20 @@ extension ImportModel {
     /// The queue as if `songs` had been added and had come as far as each
     /// says, with the separation model in `separation`, for previews. The
     /// library is the sample songs' (``PreviewLibrary/folder``); nothing is
-    /// read, separated or saved, and an imported song's instruments are
-    /// sample shapes.
+    /// read, separated or saved, an imported song's instruments are sample
+    /// shapes, and notifications are allowed or not as
+    /// `notificationsAllowed` says, without asking the system: as if it
+    /// had been asked, as a static render never runs the view's task.
     static func preview(
         _ songs: [PreviewSong] = [],
-        separation: SeparationModel.State = .ready(PreviewLibrary.folder)
+        separation: SeparationModel.State = .ready(PreviewLibrary.folder),
+        notificationsAllowed: Bool = true
     ) -> ImportModel {
         let model = ImportModel(
             library: LibraryLocation(folder: PreviewLibrary.folder),
-            separation: .preview(separation))
+            separation: .preview(separation),
+            notifier: PreviewNotifier(isAllowed: notificationsAllowed))
+        model.notificationsBlocked = !notificationsAllowed
         let downloads = URL(filePath: "/Previews/Downloads", directoryHint: .isDirectory)
         model.queue.add(songs.map { downloads.appending(path: $0.file) }) { _ in nil }
         for (item, song) in zip(model.queue.items, songs) {
