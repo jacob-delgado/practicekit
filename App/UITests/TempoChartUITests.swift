@@ -172,6 +172,11 @@ final class TempoChartUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts[song].waitForExistence(timeout: 10))
         let chorus = app.buttons.matching(
             NSPredicate(format: "label BEGINSWITH 'Chart Chorus, held at '"))
+        // Under the chart, in a grid built only as it scrolls into sight.
+        let page = app.descendants(matching: .any)["Detail"].firstMatch
+        for _ in 0..<10 where !chorus.firstMatch.exists {
+            page.scroll(byDeltaX: 0, deltaY: -400)
+        }
         XCTAssertTrue(chorus.firstMatch.exists, "listed with the tempo it last held")
 
         // Act
