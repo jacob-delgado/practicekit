@@ -117,6 +117,29 @@ struct GuitarTuningTests {
         #expect(tuning.place(ofNote: midi, capo: 0) == place)
     }
 
+    /// What retuning asks of a guitar in standard, string by string.
+    @Test(arguments: [
+        (GuitarTuning.dropD, "tune your low E string down to D (2 frets lower)"),
+        (GuitarTuning.halfStepDown, "tune every string down 1 fret"),
+        (
+            GuitarTuning.openG,
+            "tune your low E string down to D (2 frets lower), your A string down to G (2 frets lower) and your high E string down to D (2 frets lower)"
+        ),
+        (
+            GuitarTuning.openE,
+            "tune your A string up to B (2 frets higher), your D string up to E (2 frets higher) and your G string up to G♯ (1 fret higher)"
+        ),
+    ])
+    func retuningSaysWhichStringsMoveAndHowFar(tuning: GuitarTuning, words: String) {
+        // Act & Assert
+        #expect(tuning.retuning(from: .standard) == words)
+    }
+
+    @Test func aTuningNeedsNoRetuningFromItself() {
+        // Act & Assert
+        #expect(GuitarTuning.dropD.retuning(from: .dropD) == nil)
+    }
+
     @Test(arguments: [30, 90])
     func aNoteOffTheNeckHasNoPlace(midi: Int) {
         // Act & Assert: below the low string, or past fret 12
