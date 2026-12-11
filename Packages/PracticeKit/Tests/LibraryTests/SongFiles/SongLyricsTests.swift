@@ -111,6 +111,39 @@ struct SongLyricsTests {
         #expect(lyrics.lrc == "[00:05.25]Line one\n[01:05.50]\n[01:10.00]Line two\n")
     }
 
+    /// So they aren't looked up again on their own.
+    @Test func lyricsRemovedAreRememberedUntilLyricsAreSavedAgain() throws {
+        // Arrange
+        let song = try TemporaryFolder()
+        defer { song.remove() }
+        let lyrics = SongLyrics(lines: [.init(time: 5, text: "Line one")])
+        try lyrics.save(to: song.url)
+
+        // Act: removed
+        try SongLyrics.remove(from: song.url)
+
+        // Assert
+        #expect(SongLyrics.wereRemoved(in: song.url))
+
+        // Act: saved again
+        try lyrics.save(to: song.url)
+
+        // Assert
+        #expect(!SongLyrics.wereRemoved(in: song.url))
+    }
+
+    @Test func lyricsNeverSavedWereNeverRemoved() throws {
+        // Arrange
+        let song = try TemporaryFolder()
+        defer { song.remove() }
+
+        // Act
+        let removed = SongLyrics.wereRemoved(in: song.url)
+
+        // Assert
+        #expect(!removed)
+    }
+
     @Test func removedLyricsAreGone() throws {
         // Arrange
         let song = try TemporaryFolder()
