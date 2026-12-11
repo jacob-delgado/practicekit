@@ -188,12 +188,14 @@ final class DrillStepUITests: XCTestCase {
         // to check by ear
         XCTAssertTrue(app.staticTexts["Key: G major (probably)"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Found in the song: G D C F"].exists)
+        let checkByEar =
+            "F isn't in G major. Songs often use chords outside their key, but finding chords can go wrong"
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(
-                    format: "label BEGINSWITH 'Check F by ear' OR value BEGINSWITH 'Check F by ear'"
-                )
+                    format: "label BEGINSWITH %@ OR value BEGINSWITH %@", checkByEar, checkByEar)
             ).firstMatch.exists)
+        XCTAssertTrue(app.buttons["Hear C to F"].exists)
         try app.auditAccessibility()
 
         // Act: take them as the song's chords
@@ -202,7 +204,7 @@ final class DrillStepUITests: XCTestCase {
         // Assert
         XCTAssertTrue(app.staticTexts["Chords: G D C F"].waitForExistence(timeout: 5))
 
-        // Act: change the key
+        // Act: change the key to G major
         app.buttons["Change Key…"].click()
 
         // Assert: the chooser, which passes the audit
@@ -210,15 +212,83 @@ final class DrillStepUITests: XCTestCase {
         XCTAssertTrue(chooser.waitForExistence(timeout: 5))
         try app.auditAccessibility()
 
+        // Act
+        chooseKey(in: app, mode: "Major")
+
+        // Assert: chosen, so no longer a guess, and the F the song keeps
+        // named under its chords with what to play while it sounds
+        XCTAssertTrue(app.staticTexts["Key: G major"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Confirm Key"].exists)
+        XCTAssertTrue(
+            text(
+                in: app, written: "F isn't in G major. Songs do this often: play it as written.",
+                spoken: "F major isn't in G major. Songs do this often: play it as written."
+            ).exists)
+        let borrowedF = text(
+            in: app,
+            written:
+                "F (♭VII) is borrowed. While F plays, play the note F in place of F♯, a fret lower.",
+            spoken:
+                "F major (flat 7) is borrowed. While F major plays, play the note F in place of F sharp, a fret lower."
+        )
+        XCTAssertTrue(borrowedF.exists)
+        try app.auditAccessibility()
+
+        // Act: ask why it fits
+        app.buttons["Why F major fits"].click()
+
+        // Assert: what its numeral counts and where it comes from
+        let why = "♭VII is built on F, a fret below F♯, the 7th note of the G major scale."
+        let spokenWhy = "flat 7 is built on F, a fret below F sharp,"
+        XCTAssertTrue(text(in: app, beginning: why, spoken: spokenWhy).waitForExistence(timeout: 5))
+        try app.auditAccessibility()
+        app.typeKey(.escape, modifierFlags: [])
+
         // Act: it's G Mixolydian, the F being its own
+        app.buttons["Change Key…"].click()
+        chooseKey(in: app, mode: "Mixolydian")
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Key: G Mixolydian"].waitForExistence(timeout: 5))
+        XCTAssertFalse(borrowedF.exists)
+    }
+
+    /// A text that begins with `written`, or with `spoken` as VoiceOver
+    /// says it, in its label or its value: which macOS fills differs from
+    /// one release to the next (CI's put the spoken words in the value).
+    @MainActor
+    private func text(
+        in app: XCUIApplication, beginning written: String, spoken: String
+    )
+        -> XCUIElement
+    {
+        app.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "label BEGINSWITH %@ OR value BEGINSWITH %@ OR label BEGINSWITH %@ OR value BEGINSWITH %@",
+                written, written, spoken, spoken)
+        ).firstMatch
+    }
+
+    /// A text showing `written`, or saying `spoken` to VoiceOver, which
+    /// macOS reports as its label or its value.
+    @MainActor
+    private func text(in app: XCUIApplication, written: String, spoken: String) -> XCUIElement {
+        app.staticTexts.matching(
+            NSPredicate(
+                format: "label IN %@ OR value IN %@", [written, spoken], [written, spoken])
+        ).firstMatch
+    }
+
+    /// Chooses G and `mode` in the open key chooser, and uses them.
+    @MainActor
+    private func chooseKey(in app: XCUIApplication, mode: String) {
+        let chooser = app.sheets.firstMatch
+        XCTAssertTrue(chooser.waitForExistence(timeout: 5))
         chooser.radioButtons["G"].click()
         chooser.radioGroups["Mode"].radioButtons
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Mixolydian")).firstMatch.click()
+            .matching(NSPredicate(format: "label BEGINSWITH %@", mode)).firstMatch.click()
         chooser.buttons["Use This Key"].click()
-
-        // Assert: chosen, so no longer a guess
-        XCTAssertTrue(app.staticTexts["Key: G Mixolydian"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Confirm Key"].exists)
     }
 
     @MainActor

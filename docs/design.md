@@ -1165,9 +1165,64 @@ suggestion the user takes is recorded.
   note; major, minor, Mixolydian or Dorian). The guess weighs the song's
   chords (typed, or else found) against the key heard in its sound; a key
   chosen is kept beside the song, backed up, and never replaced by analysis.
+  Under the song's chords, its own chords outside the key are named
+  ("C and E7 aren't in D major. Songs do this often: play them as
+  written.", or "now and then" when one is outside every mode the key
+  borrows from), then each gets a line saying what it does and what to play
+  while it sounds, as a musician names it; past three, the rest fold
+  behind *Show N More*. The numeral counts from the major scale on the
+  home note in every mode (C is ♭VII in D major and D minor alike), from
+  the root's degree: ♭2, ♭3, ♭6 and ♭7 for borrowed chords, ♭5 for a major,
+  power or dominant seventh chord on the tritone, as the blues writes them
+  (B♭ and B♭7, never A♯, in E), ♯4 for a minor one, which leads up to the
+  5th, and a diminished chord's raised. Where that would bring a double
+  sharp or flat, or but for a minor chord C♭ or F♭, the other is used: G
+  (♯IV), not A𝄫, in D♭; F♯7, not G♭7, in C; Cm, not B♯m, in F♯; Ddim
+  (♭vii°), not C𝄪dim, in E. The chord is named as it sounds where its letter would read C♭ or F♭
+  ("B (♭VI)" in E♭), and its notes keep their letters with the sounding
+  note after ("C♭ (B)"). The first rule that fits names it:
+  - **V of …:** a dominant seventh, or a major chord on home or that
+    no everyday mode holds, a fifth above the next chord, which isn't home
+    or diminished, and which the key or a parallel mode holds or which
+    leads on itself, as dominants chain (E7 A7 D7 G7 in C). It keeps the
+    key's letter where the key has its root (G♭7 into B in D♭), else is
+    written a fifth above that chord as shown: "F♯7 (V of vii) leads to
+    Bm", and F♯7 into B in E♭. "E7 (V of V) leads to A".
+  - **Passing:** a diminished chord a half step below or above the next,
+    on whichever of the key's own letter, where the key has its root, the
+    letter beside the chord it passes into, or that chord's own letter
+    reads easiest, in that order among equals: Bdim into B♭ in D, D♯dim
+    up into Em and Fdim down into it, F♯m7♭5 into F and Adim into A♭ in
+    a minor key. "D♯dim (passing) steps up into Em".
+  - **Borrowed:** the parallel major, minor, Mixolydian or Dorian holds
+    it, or Lydian in a major key, Phrygian in a minor one, each a note
+    away. It names a mode a note from the key's first, else the parallel
+    major or minor, as a teacher would: C from D Mixolydian, F from D
+    minor, in D major. "C (♭VII) is borrowed".
+  - **Outside the key:** anything else. "E♭ (♭II) is outside the key".
+
+  A minor key holds its major V and V7 and the diminished chord on its
+  raised 7th. Each line then says which of the key's notes the chord
+  changes, letter by letter, and by a fret when every change is one way:
+  "While C plays, play the note C in place of C♯, a fret lower." A
+  leading or passing chord's changed note says where it goes: "G♯ steps
+  up to A." When every time the chord sounds falls in sections of one
+  name the person kept, worked out from the found chords' times and never
+  saved, the line names it: "The verse borrows C (♭VII)". It adds "so it
+  sounds Mixolydian" only when that mode changes one note of the key's
+  and has every chord played in the section, and never for a diminished
+  chord, which colors a moment but sets no mode. Beside each line a button
+  (ⓘ, "Why C major fits") opens why: what the numeral counts ("♭VII is
+  built on C, a fret below C♯, the 7th note of the D major scale") and
+  where the chord comes from. Only chords the person kept are named;
+  per-section keys, for a song that really changes its home note, are
+  #315.
+
   With no chords typed, the loop the found chords repeat most is offered
-  (*Use These Chords*), any chord in it outside the key marked to check by
-  ear, as songs borrow chords and finding them can be wrong. Then each chord
+  (*Use These Chords*), and any chord in it outside the key is marked to
+  check by ear: "F isn't in G major. Songs often use chords outside their
+  key, but finding chords can go wrong: hear the change, then listen for
+  it in the song", with *Hear C to F* to strum the change into it. Then each chord
   of the song with its ways to play it (full barre, smaller shape, easier
   voicing, capo with open shapes; for G, its 3-2-4 fingering beside the
   2-1-3, as the ring and middle fingers keep their shape into C), each

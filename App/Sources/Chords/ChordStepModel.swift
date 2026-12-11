@@ -31,9 +31,11 @@ final class ChordStepModel {
     /// The song's key file, as the recording has it: the key heard in its
     /// sound, and the one chosen.
     private(set) var songKey = SongKey(heard: nil)
-    /// The chords Find Chords found through the song, in order, as the
-    /// recording has them.
-    private(set) var found: [Chord] = []
+    /// The chords Find Chords found through the song, with their times, as
+    /// the recording has them.
+    private(set) var foundTimeline = ChordTimeline()
+    /// The song's sections, to say where a chord outside the key sounds.
+    private(set) var sections = SongSections()
     private(set) var scores: [String: ChangeScore] = [:]
     /// The minute: the change chosen and where its minute is.
     private(set) var drill = MinuteDrill.none
@@ -104,8 +106,12 @@ final class ChordStepModel {
         }
         let foundFile = ChordTimeline.url(in: folder)
         reads.read("the chords found in \(name)", file: foundFile) { [weak self] in
-            let found = try ChordTimeline.load(from: folder)?.changes.map(\.chord) ?? []
-            self?.found = found
+            let found = try ChordTimeline.load(from: folder) ?? ChordTimeline()
+            self?.foundTimeline = found
+        }
+        reads.read("\(name)'s sections", file: SongSections.url(in: folder)) { [weak self] in
+            let sections = try SongSections.load(from: folder)
+            self?.sections = sections
         }
         reads.sayUnread()
     }
@@ -339,6 +345,53 @@ extension ChordStepModel {
     /// Whether the person chose the key.
     var isKeyChosen: Bool { songKey.chosen != nil }
 
+    /// The chords found through the song, in order, as the recording has
+    /// them.
+    var found: [Chord] { foundTimeline.changes.map(\.chord) }
+
+    /// The song's own chords outside its key, each once: what it does,
+    /// what to play while it sounds, and the section it sounds in when
+    /// that is the only one. Only chords the person kept: a found chord
+    /// isn't named as fact until they keep it.
+    var outsideChords: [OutsideChordLine] {
+        guard let key else { return [] }
+        return key.outsideChords(of: chords.progression).map { outside in
+            let section = onlySection(of: outside.named.chord)
+            return OutsideChordLine(
+                name: outside.name, sentence: outside.sentence(in: section),
+                spoken: outside.spokenSentence(in: section), explanation: outside.explanation,
+                spokenExplanation: outside.spokenExplanation,
+                spokenName: Spelling.spoken(chord: outside.named.chord, as: outside.name),
+                isRare: outside.role == .outside)
+        }
+    }
+
+    /// The one kind of section `chord`, as heard, sounds in, with the
+    /// chords played there, as heard; nil when it sounds in more than one.
+    private func onlySection(of chord: Chord) -> OutsideChord.Section? {
+        let asRecorded = chord.transposed(by: keyShift.reversed)
+        guard let name = foundTimeline.onlySection(of: asRecorded, in: sections) else { return nil }
+        let played = foundTimeline.chords(inSection: name, of: sections)
+        return OutsideChord.Section(name: name, chords: played.map { $0.transposed(by: keyShift) })
+    }
+
+    /// What the lines under the song's chords are about: "C and E7 aren't
+    /// in D major. Songs do this often: play them as written.", or "now
+    /// and then" when one is outside the modes the key borrows from. Nil
+    /// when every chord is in the key.
+    var outsideChordsLead: OutsideChordsLead? {
+        let lines = outsideChords
+        guard let key, !lines.isEmpty else { return nil }
+        let isOne = lines.count == 1
+        let how = lines.contains(where: \.isRare) ? "now and then" : "often"
+        let rest =
+            " \(isOne ? "isn't" : "aren't") in \(key.everydayName). Songs do this \(how): "
+            + "play \(isOne ? "it" : "them") as written."
+        return OutsideChordsLead(
+            text: lines.map(\.name).formatted(.list(type: .and)) + rest,
+            spoken: Spelling.spoken(lines.map(\.spokenName).formatted(.list(type: .and)) + rest))
+    }
+
     /// "Key: G Mixolydian (probably)", without "probably" once chosen, and
     /// how far the song is moved: "Key: A major, with the song moved up 2
     /// frets".
@@ -357,12 +410,38 @@ extension ChordStepModel {
     }
 
     /// The suggested chords outside the key, each once: to check by ear, as
-    /// songs borrow chords and finding them can be wrong.
+    /// songs use chords outside their key, and finding chords can go wrong.
     var toCheckByEar: [Chord] {
         guard let key, let suggestion else { return [] }
         return suggestion.filter { !key.holds($0) }.reduce(into: []) { unique, chord in
             if !unique.contains(chord) { unique.append(chord) }
         }
+    }
+
+    /// The suggested chords outside the key, to check by ear: "F isn't in
+    /// G major. Songs often use chords outside their key, but finding
+    /// chords can go wrong: hear the change, then listen for it in the
+    /// song." Nil when all are in it.
+    var checkByEarLine: String? {
+        guard let key, let first = toCheckByEar.first else { return nil }
+        let isOne = toCheckByEar.count == 1
+        let names = isOne ? first.symbol : toCheckByEar.map(\.symbol).formatted(.list(type: .and))
+        return "\(names) \(isOne ? "isn't" : "aren't") in \(key.everydayName). "
+            + "Songs often use chords outside their key, but finding chords can go wrong: "
+            + "hear the \(isOne ? "change" : "changes"), then listen for \(isOne ? "it" : "them") in the song."
+    }
+
+    /// The change into each suggested chord outside the key, from the
+    /// chord before it, to hear while checking it by ear.
+    var changesToCheckByEar: [ChordChange] {
+        guard let suggestion else { return [] }
+        return toCheckByEar.compactMap { chord in
+            suggestion.firstIndex(of: chord).map { index in
+                ChordChange(
+                    from: suggestion[(index + suggestion.count - 1) % suggestion.count], to: chord)
+            }
+        }
+        .filter { $0.from != $0.to }
     }
 
     /// Takes the suggested chords as the song's progression.
@@ -383,4 +462,34 @@ extension ChordStepModel {
         let (chosen, folder) = (songKey, song.folder)
         reads.save("\(song.name)'s key", file: file) { try chosen.save(to: folder) }
     }
+}
+
+/// A line under the song's chords for one of its chords outside the key.
+struct OutsideChordLine: Identifiable, Equatable {
+    /// The chord: "C".
+    let name: String
+    /// "The verse borrows C (♭VII), so it sounds Mixolydian. While C
+    /// plays, play the note C in place of C♯, a fret lower."
+    let sentence: String
+    /// The sentence as VoiceOver says it.
+    let spoken: String
+    /// Why it fits, for someone new to keys.
+    let explanation: String
+    /// The explanation as VoiceOver says it.
+    let spokenExplanation: String
+    /// The chord as VoiceOver says it: "C major".
+    let spokenName: String
+    /// Whether it's outside the modes the key borrows from, which songs do
+    /// only now and then.
+    let isRare: Bool
+
+    var id: String { name }
+}
+
+/// What the lines under the song's chords are about, written and as
+/// VoiceOver says it: "C and E7 aren't in D major. Songs do this often:
+/// play them as written."
+struct OutsideChordsLead: Equatable {
+    let text: String
+    let spoken: String
 }
