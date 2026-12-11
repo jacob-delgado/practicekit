@@ -35,6 +35,9 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// The song's tempo at full speed, in BPM; nil with no song, a
         /// tempo not known, or in a report from before it was kept.
         public var fullSpeedBPM: Int?
+        /// Each time the coach offered help, and what was tried, in order;
+        /// nil in a report from before it was kept.
+        public var help: [HelpEpisode]?
 
         /// The steps worth telling a reader about: each that worked on
         /// something ("F major, position 3") or came to something. A step
@@ -277,7 +280,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                 note: privateDays.contains(calendar.startOfDay(for: session.startedAt))
                     ? "" : session.note,
                 ending: endings[session.id]?.rawValue,
-                fullSpeedBPM: session.songPath.flatMap { fullSpeeds[$0] })
+                fullSpeedBPM: session.songPath.flatMap { fullSpeeds[$0] },
+                help: try journal.help(in: session))
         }
         report.lessons = try journal.lessonDays(for: person, in: interval).sorted().map { day in
             Lesson(
