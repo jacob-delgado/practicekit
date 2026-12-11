@@ -319,18 +319,25 @@ private let previewWaiting: [ImportModel.PreviewSong] = [
     .init(file: "Rehearsal.mov", status: .waiting, estimate: 64_000_000),
 ]
 
-/// The screen as the window shows it, `height` tall, the import settings
-/// kept apart from the app's: "Tell me when each song is ready" on as
-/// `notifies` says, whatever another preview left.
+/// The screen as the window shows it, `width` by `height`, the import
+/// settings kept apart from the app's: "Tell me when each song is ready"
+/// on as `notifies` says, whatever another preview left.
 @MainActor
 private func importPreview(
-    _ model: ImportModel, height: CGFloat = 640, notifies: Bool = false
+    _ model: ImportModel, width: CGFloat = 760, height: CGFloat = 640, notifies: Bool = false
 ) -> some View {
     UserDefaults.previews.set(notifies, forKey: ImportModel.Setting.notify)
     return ImportView(model: model)
         .defaultAppStorage(.previews)
-        .frame(width: 760, height: height)
+        .frame(width: width, height: height)
 }
+
+/// A song being separated, with a low bit rate and what was found so far.
+@MainActor
+private let previewSeparating = ImportModel.PreviewSong(
+    file: "Morning Light.mp3", status: .importing(.separating(0.37)),
+    concerns: [.lowBitRate(kilobitsPerSecond: 128, format: "MP3")],
+    found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(-0.18)))
 
 #Preview("Nothing to import") {
     importPreview(.preview())
@@ -367,20 +374,21 @@ private func importPreview(
 }
 
 #Preview("Separating, with what was found") {
-    let separating = ImportModel.PreviewSong(
-        file: "Morning Light.mp3", status: .importing(.separating(0.37)),
-        concerns: [.lowBitRate(kilobitsPerSecond: 128, format: "MP3")],
-        found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(-0.18)))
-    return importPreview(.preview([separating] + previewWaiting))
+    importPreview(.preview([previewSeparating] + previewWaiting))
 }
 
 #Preview("Separating, dark") {
-    let separating = ImportModel.PreviewSong(
-        file: "Morning Light.mp3", status: .importing(.separating(0.37)),
-        concerns: [.lowBitRate(kilobitsPerSecond: 128, format: "MP3")],
-        found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(-0.18)))
-    return importPreview(.preview([separating] + previewWaiting))
+    importPreview(.preview([previewSeparating] + previewWaiting))
         .preferredColorScheme(.dark)
+}
+
+// The smallest window (760) less the sidebar as it opens (240).
+#Preview("Separating, the smallest window") {
+    importPreview(.preview([previewSeparating] + previewWaiting), width: 520, height: 560)
+}
+
+#Preview("Nothing to import, the smallest window") {
+    importPreview(.preview(), width: 520, height: 560)
 }
 
 #Preview("Saving, two instruments saved") {

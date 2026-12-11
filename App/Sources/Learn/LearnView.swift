@@ -236,17 +236,17 @@ private func learnPreview(
         .frame(width: width, height: height)
 }
 
-/// G Mixolydian in the Modes view, its notes from the pentatonic on the
-/// neck.
+/// G Mixolydian in the Modes view, the neck showing `neckView`: its notes
+/// from the pentatonic unless said.
 @MainActor
-private func mixolydianFromPentatonic() -> LearnModel {
+private func mixolydian(showing neckView: NeckChart.View = .fromPentatonic) -> LearnModel {
     let model = LearnModel.preview()
     // Opened already, so the page's first refresh keeps Modes rather than
     // turning to the next lesson's chapter.
     model.refresh(for: nil)
     model.show(.modes)
     model.choose(ModalScale(home: PitchClass(7), mode: .mixolydian))
-    model.neckView = .fromPentatonic
+    model.neckView = neckView
     return model
 }
 
@@ -281,14 +281,26 @@ private func mixolydianFromPentatonic() -> LearnModel {
 }
 
 #Preview("Modes, from the pentatonic") {
-    learnPreview(mixolydianFromPentatonic(), height: 1300)
+    learnPreview(mixolydian(), height: 1300)
 }
 
 #Preview("Modes, from the pentatonic, dark") {
-    learnPreview(mixolydianFromPentatonic(), height: 1300)
+    learnPreview(mixolydian(), height: 1300)
         .preferredColorScheme(.dark)
 }
 
 #Preview("Modes, the smallest window") {
-    learnPreview(mixolydianFromPentatonic(), width: 520, height: 1900)
+    learnPreview(mixolydian(), width: 520, height: 1900)
+}
+
+#Preview("Modes, the neck by degree") {
+    learnPreview(mixolydian(showing: .degrees), height: 1300)
+}
+
+#Preview("Modes, the neck's home chord") {
+    learnPreview(mixolydian(showing: .homeChord), height: 1300)
+}
+
+#Preview("Modes, the neck's targets") {
+    learnPreview(mixolydian(showing: .targets), height: 1300)
 }

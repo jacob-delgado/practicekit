@@ -105,8 +105,32 @@ private func cardPreview(_ deck: LearnModel.Deck, answered: Bool = false) -> som
         .padding()
 }
 
+/// The Due deck holding a card answered right yesterday in the first box,
+/// which comes back every day: due again today.
+@MainActor
+private func dueCardPreview() -> some View {
+    let library = PreviewLibrary.empty()
+    if let journal = library.journal, let person = library.person, let card = Cards.all.first {
+        let yesterday = Date.now.addingTimeInterval(-24 * 60 * 60)
+        library.problems.attempt(.notSaved("the card's review")) {
+            try journal.review(card: card.id, wasRight: true, box: 1, for: person, at: yesterday)
+        }
+    }
+    let model = LearnModel(
+        journal: library.journal, problems: library.problems, silent: true, defaults: .previews)
+    model.refresh(for: library.person)
+    model.deck = .due
+    return FlashCard(model: model)
+        .frame(width: 280)
+        .padding()
+}
+
 #Preview("Nothing due") {
     cardPreview(.due)
+}
+
+#Preview("Due: a card from yesterday") {
+    dueCardPreview()
 }
 
 #Preview("A fifth up: a question") {
@@ -124,6 +148,10 @@ private func cardPreview(_ deck: LearnModel.Deck, answered: Bool = false) -> som
 
 #Preview("Which Mode: a question") {
     cardPreview(.modes)
+}
+
+#Preview("Which Mode: the answer shown") {
+    cardPreview(.modes, answered: true)
 }
 
 #Preview("Fretboard: the answer shown") {
