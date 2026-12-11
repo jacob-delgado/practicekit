@@ -144,7 +144,9 @@ struct HeardKeyTests {
         #expect(key.short == short)
     }
 
-    @Test(arguments: [(-1, "Down 1 fret", "−1"), (2, "Up 2 frets", "+2"), (0, "Original", "Orig.")])
+    @Test(arguments: [
+        (-1, "Down 1 fret", "Down 1"), (2, "Up 2 frets", "Up 2"), (0, "Original", "Original"),
+    ])
     func anUnknownKeyIsShownByItsShift(shift: Int, shown: String, short: String) {
         // Act
         let key = HeardKey(recorded: nil, shift: KeyShift(semitones: shift))
