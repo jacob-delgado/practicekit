@@ -10,11 +10,11 @@ struct FlashCard: View {
     @Bindable var model: LearnModel
     @FocusedValue(\.session) private var session
 
-    /// Return and Delete are the Session menu's Clean and Miss while this
-    /// window's session counts runs, so the card gives them up and its
-    /// buttons are clicked. The Metronome's trainer takes them only in its
-    /// own window, where no card is.
-    private var keysAreClean: Bool { session?.canRecordRep == true }
+    /// Return and Delete are the Session menu's while this window's
+    /// session takes them, so the card gives each up and its buttons are
+    /// clicked. The Metronome's trainer takes them only in its own window,
+    /// where no card is.
+    private var keys: CardKeys { CardKeys(beside: session) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -23,7 +23,7 @@ struct FlashCard: View {
                 deckPicker.pickerStyle(.segmented).fixedSize()
                 deckPicker.pickerStyle(.radioGroup)
             }
-            if let card = model.currentCard {
+            if let card = model.answerShown ?? model.currentCard {
                 Text("\(howOften(card)) · \(card.deck.rawValue)")
                     .font(.caption)
                 Text(card.prompt).font(.title3.weight(.semibold))
@@ -32,24 +32,24 @@ struct FlashCard: View {
                 if model.isShowingAnswer {
                     Text(card.answer).font(.title2.weight(.bold))
                     HStack {
-                        Button("Not Yet") { model.answer(card, knewIt: false) }
+                        Button("Not Yet") { model.answer(knewIt: false) }
                             .keyboardShortcut(
-                                keysAreClean ? nil : KeyboardShortcut(.delete, modifiers: []))
-                        Button("I Knew It") { model.answer(card, knewIt: true) }
-                            .keyboardShortcut(keysAreClean ? nil : .defaultAction)
+                                keys.takesDelete ? KeyboardShortcut(.delete, modifiers: []) : nil)
+                        Button("I Knew It") { model.answer(knewIt: true) }
+                            .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
                     }
                 } else {
                     Button("Show Answer") { model.showAnswer() }
-                        .keyboardShortcut(keysAreClean ? nil : .defaultAction)
+                        .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
                 }
             } else if model.deck == .due {
                 // A way on, not only a sentence: the deck about the page.
                 Text(
-                    "Nothing is due. Learn new cards about the key or mode a fifth up, or choose \(newCardDecks)."
+                    "Nothing is due. Learn new cards about the \(shownKind) a fifth up, or choose \(newCardDecks)."
                 )
                 .fixedSize(horizontal: false, vertical: true)
                 Button("Learn New Cards") { model.deck = .shown }
-                    .keyboardShortcut(keysAreClean ? nil : .defaultAction)
+                    .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
             } else {
                 Text("No cards here yet.")
             }
@@ -66,6 +66,9 @@ struct FlashCard: View {
     private func howOften(_ card: Card) -> String {
         model.isNew(card) ? "New card" : Leitner.howOften(box: model.box(of: card))
     }
+
+    /// What A Fifth Up asks about: the page's key, or its mode.
+    private var shownKind: String { model.showing == .keys ? "key" : "mode" }
 
     /// The other decks that hold new cards: "Which Mode, Fretboard or
     /// Intervals".

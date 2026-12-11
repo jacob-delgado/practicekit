@@ -36,7 +36,7 @@ final class LearnModel {
     var deck = Deck.due {
         didSet {
             position = 0
-            isShowingAnswer = false
+            answerShown = nil
             deckDay = .now
             deckStandings = standings
             drawHearing()
@@ -53,7 +53,9 @@ final class LearnModel {
     /// under the next position.
     private var deckStandings: [String: Leitner.Standing] = [:]
     private(set) var position = 0
-    private(set) var isShowingAnswer = false
+    /// The card whose answer shows, kept as it was shown: past midnight
+    /// another may become due ahead of it, and the answer is to this one.
+    private(set) var answerShown: Card?
     private(set) var reviews: [String: CardReview] = [:]
     /// The lesson chosen, on the one path of Keys then Modes.
     private(set) var lessonIndex = 0
@@ -90,8 +92,9 @@ final class LearnModel {
         hasOpened = true
         self.person = person
         position = 0
-        isShowingAnswer = false
+        answerShown = nil
         reviews = [:]
+        deckDay = .now
         deckStandings = [:]
         lessonsDone = []
         scalesPassed = []
@@ -124,7 +127,7 @@ final class LearnModel {
 
     func choose(_ key: Key) {
         self.key = key
-        if deck == .shown { position = 0; isShowingAnswer = false }
+        if deck == .shown { position = 0; answerShown = nil }
         play(chord: key.chords[0])
     }
 
@@ -138,7 +141,7 @@ final class LearnModel {
         case .modes: modal = key.mode(.ionian)
         }
         // A Fifth Up asks about the page's key or mode: a new card.
-        if deck == .shown { position = 0; isShowingAnswer = false }
+        if deck == .shown { position = 0; answerShown = nil }
         if !neckChart.views.contains(neckView) { neckView = .notes }
     }
 
@@ -158,7 +161,7 @@ final class LearnModel {
     /// Shows `modal`, and plays its home chord.
     func choose(_ modal: ModalScale) {
         self.modal = modal
-        if deck == .shown { position = 0; isShowingAnswer = false }
+        if deck == .shown { position = 0; answerShown = nil }
         play(chord: modal.chords()[0].chord)
     }
 
@@ -226,7 +229,7 @@ final class LearnModel {
     func showMode(for hear: TheoryLesson.Hear) {
         show(.modes)
         modal = hear.scale
-        if deck == .shown { position = 0; isShowingAnswer = false }
+        if deck == .shown { position = 0; answerShown = nil }
     }
 
     // MARK: Sound
@@ -372,13 +375,15 @@ extension LearnModel {
     /// Whether `card` has never been answered.
     func isNew(_ card: Card) -> Bool { reviews[card.id] == nil }
 
-    func showAnswer() { isShowingAnswer = true }
+    /// Whether a card's answer shows.
+    var isShowingAnswer: Bool { answerShown != nil }
 
-    /// Records the answer to `card`, the one shown, moves it between boxes,
-    /// and turns to the next. The card is handed in, not looked up: past
-    /// midnight another may have become due ahead of it.
-    func answer(_ card: Card, knewIt: Bool) {
-        guard isShowingAnswer else { return }
+    func showAnswer() { answerShown = currentCard }
+
+    /// Records the answer to the card whose answer shows, moves it between
+    /// boxes, and turns to the next.
+    func answer(knewIt: Bool) {
+        guard let card = answerShown else { return }
         if let journal, let person {
             let date = Date.now
             let box = Leitner.box(after: standings[card.id], wasRight: knewIt, now: date)
@@ -389,7 +394,7 @@ extension LearnModel {
                 reviews = try journal.cardReviews(for: person)
             }
         }
-        isShowingAnswer = false
+        answerShown = nil
         drawHearing()
         // A card just reviewed leaves the Due deck, so the same position is
         // already the next card there.
