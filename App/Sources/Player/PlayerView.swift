@@ -441,13 +441,8 @@ extension PlayerView {
         case .soundUnavailable:
             return [
                 tryAgain,
-                EmptyStateView.Action(title: "Open Sound Settings…") {
-                    if let sound = URL(
-                        string: "x-apple.systempreferences:com.apple.preference.sound?output")
-                    {
-                        NSWorkspace.shared.open(sound)
-                    }
-                },
+                EmptyStateView.Action(
+                    title: "Open Sound Settings…", perform: SoundSettingsButton.open),
             ]
         }
     }
