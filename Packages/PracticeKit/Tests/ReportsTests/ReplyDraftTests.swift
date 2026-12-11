@@ -31,49 +31,44 @@ struct ReplyDraftTests {
         }
     }
 
-    /// The reply to `report` that sending `draft` saves.
-    private static func sent(_ draft: ReplyDraft, to report: PracticeReport) -> PracticeReport {
-        var reply = report.reply(by: "Ms. Lee")
-        reply.comments = draft.comments
-        reply.marks = draft.marks(changing: report.songs)
-        return reply
-    }
-
     @Test func aReplySentTwiceIsTakenInOnce() throws {
-        // Arrange: a comment on the session and on Monday, and a mark,
-        // sent, then sent again
+        // Arrange: a comment on the session and on Monday, a goal and a
+        // mark, sent, then sent again
         let reported = try Reported()
         let session = try #require(reported.report.sessions.first)
         var draft = ReplyDraft()
         draft[session: session.id] = "Nice and even"
         draft[day: Self.monday] = "Lovely tone"
+        draft.suggestedGoals = [.init(day: Self.monday + 3 * 86_400, text: "Slow chorus")]
         draft.mark("Basket Case", as: "ableToPlay")
         let journal = reported.journal
-        try Self.sent(draft, to: reported.report).takeIn(
+        try draft.reply(to: reported.report, by: "Ms. Lee").takeIn(
             to: journal, songPaths: [Self.basketCase])
 
         // Act
-        let added = try Self.sent(draft, to: reported.report).takeIn(
+        let added = try draft.reply(to: reported.report, by: "Ms. Lee").takeIn(
             to: journal, songPaths: [Self.basketCase])
 
-        // Assert: each comment and the mark once
+        // Assert: each comment, the goal and the mark once
         #expect(added == 0)
         #expect(try journal.comments(for: reported.sam).count == 2)
-        #expect(try journal.pendingSuggestions(for: reported.sam).count == 1)
+        #expect(try journal.pendingSuggestions(for: reported.sam).count == 2)
     }
 
-    @Test func aCommentWrittenOnKeepsItsIdentity() {
+    @Test func aCommentWrittenOnKeepsItsIdentity() throws {
         // Arrange
+        let report = try Reported().report
         var draft = ReplyDraft()
         draft.onAllTheDays = "A steady week"
-        let before = draft.comments
+        let before = draft.reply(to: report, by: "Ms. Lee").comments
 
         // Act
         draft.onAllTheDays = "A steady week. Well done."
 
         // Assert
-        #expect(draft.comments.map(\.id) == before.map(\.id))
-        #expect(draft.comments.map(\.text) == ["A steady week. Well done."])
+        let after = draft.reply(to: report, by: "Ms. Lee").comments
+        #expect(after.map(\.id) == before.map(\.id))
+        #expect(after.map(\.text) == ["A steady week. Well done."])
     }
 
     @Test func blankCommentsAndMarksThatChangeNothingAreLeftOut() throws {
@@ -85,7 +80,7 @@ struct ReplyDraftTests {
         draft.mark("Basket Case", as: "workingOn")
 
         // Act
-        let reply = Self.sent(draft, to: report)
+        let reply = draft.reply(to: report, by: "Ms. Lee")
 
         // Assert
         #expect(reply.comments.isEmpty)

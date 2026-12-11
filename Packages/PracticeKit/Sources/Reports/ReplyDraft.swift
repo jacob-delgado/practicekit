@@ -1,10 +1,10 @@
 import Foundation
 
 /// A reviewer's reply as it is written: comments on all the report's
-/// days, on its sessions and on its days, and progress marks. Each keeps
-/// the identity it was given as it was first written, so the same reply
-/// sent twice (saved again with a word added, or after AirDrop failed) is
-/// taken in once.
+/// days, on its sessions and on its days, goals suggested and progress
+/// marks. Each keeps the identity it was given as it was first written,
+/// so the same reply sent twice (saved again with a word added, or after
+/// AirDrop failed) is taken in once.
 public struct ReplyDraft: Equatable, Sendable {
     /// What a comment is on.
     private enum Subject: Hashable, Sendable {
@@ -24,9 +24,24 @@ public struct ReplyDraft: Equatable, Sendable {
     private var sessions: [UUID] = []
     /// The marks, by song.
     private var marked: [String: PracticeReport.SongStatus] = [:]
+    /// The goals suggested, in the order suggested.
+    public var suggestedGoals: [PracticeReport.SuggestedGoal] = []
 
     /// Nothing written or marked yet.
     public init() {}
+
+    /// The reply to `report` that sending it saves, signed by `reviewer`
+    /// at `date`: the comments written, the goals suggested, and the marks
+    /// that change a song's status in the report.
+    public func reply(
+        to report: PracticeReport, by reviewer: String, at date: Date = .now
+    ) -> PracticeReport {
+        var reply = report.reply(by: reviewer, at: date)
+        reply.comments = comments
+        reply.suggestedGoals = suggestedGoals
+        reply.marks = marks(changing: report.songs)
+        return reply
+    }
 
     /// The comment on all the report's days.
     public var onAllTheDays: String {
@@ -59,7 +74,7 @@ public struct ReplyDraft: Equatable, Sendable {
 
     /// The comments written, blank ones left out: on all the days, then
     /// on sessions, then on each day in order.
-    public var comments: [PracticeReport.Comment] {
+    private var comments: [PracticeReport.Comment] {
         let days = written.keys.compactMap { subject in
             if case .day(let day) = subject { day } else { nil }
         }
@@ -94,7 +109,7 @@ public struct ReplyDraft: Equatable, Sendable {
     }
 
     /// The marks that change a status `songs` have in the report.
-    public func marks(changing songs: [PracticeReport.SongStatus]) -> [PracticeReport.SongStatus] {
+    private func marks(changing songs: [PracticeReport.SongStatus]) -> [PracticeReport.SongStatus] {
         songs.compactMap { song in
             guard let mark = marked[song.song], mark.status != song.status else { return nil }
             return mark
