@@ -8,19 +8,19 @@ struct TunerListeningTests {
 
     @Test func theFirstScreenToOpenStartsTheInput() {
         // Arrange
-        var listening = TunerListening.closed(after: nil)
+        var listening = TunerListening.closed(lastFailure: nil)
 
         // Act
         let starts = listening.open()
 
         // Assert
         #expect(starts == .start)
-        #expect(listening == .starting(screens: 1, after: nil))
+        #expect(listening == .starting(screens: 1, lastFailure: nil))
     }
 
     @Test func aScreenOpeningWhileTheInputStartsStartsNothing() {
         // Arrange: the Tuner window asking for the microphone
-        var listening = TunerListening.closed(after: nil)
+        var listening = TunerListening.closed(lastFailure: nil)
         _ = listening.open()
 
         // Act: the Tune step opens before the answer
@@ -28,7 +28,7 @@ struct TunerListeningTests {
 
         // Assert: one start, one tap on the input
         #expect(starts == .keep)
-        #expect(listening == .starting(screens: 2, after: nil))
+        #expect(listening == .starting(screens: 2, lastFailure: nil))
     }
 
     @Test func aScreenOpeningOnAHeardInputStartsNothing() {
@@ -45,7 +45,7 @@ struct TunerListeningTests {
 
     @Test func theLastScreenClosingWhileTheInputStartsLeavesItOff() {
         // Arrange: the only screen asking for the microphone
-        var listening = TunerListening.closed(after: nil)
+        var listening = TunerListening.closed(lastFailure: nil)
         _ = listening.open()
 
         // Act: closed before the answer
@@ -54,13 +54,13 @@ struct TunerListeningTests {
         // Assert: nothing to stop, and the answer starts nothing
         #expect(stops == .keep)
         #expect(!listening.isStarting)
-        #expect(listening == .closed(after: nil))
+        #expect(listening == .closed(lastFailure: nil))
     }
 
     @Test func aStartAnsweredAfterAnotherBeganGoesOnOnce() {
         // Arrange: a screen closed during its start, another opened, and
         // the first start answered and heard
-        var listening = TunerListening.closed(after: nil)
+        var listening = TunerListening.closed(lastFailure: nil)
         _ = listening.open()
         _ = listening.close()
         _ = listening.open()
@@ -75,7 +75,7 @@ struct TunerListeningTests {
 
     @Test func aStartAnsweredAfterTheLastScreenClosedChangesNothing() {
         // Arrange: the only screen closed while the microphone was asked for
-        var listening = TunerListening.starting(screens: 1, after: nil)
+        var listening = TunerListening.starting(screens: 1, lastFailure: nil)
         _ = listening.close()
 
         // Act: the answer comes, heard or not
@@ -83,13 +83,13 @@ struct TunerListeningTests {
         listening.couldNotListen(.microphoneNotAllowed)
 
         // Assert: the microphone stays off, and nothing is said
-        #expect(listening == .closed(after: nil))
+        #expect(listening == .closed(lastFailure: nil))
     }
 
     @Test(arguments: [TunerListening.Failure.microphoneNotAllowed, .noInput])
     func aStartThatFailedSaysWhyToTheScreensOpen(failure: TunerListening.Failure) {
         // Arrange
-        var listening = TunerListening.starting(screens: 2, after: nil)
+        var listening = TunerListening.starting(screens: 2, lastFailure: nil)
 
         // Act
         listening.couldNotListen(failure)
@@ -101,7 +101,7 @@ struct TunerListeningTests {
 
     @Test func aStartThatFailedIsTriedAgainByTheNextScreen() {
         // Arrange: the microphone refused
-        var listening = TunerListening.closed(after: nil)
+        var listening = TunerListening.closed(lastFailure: nil)
         _ = listening.open()
         listening.couldNotListen(.microphoneNotAllowed)
 
@@ -110,7 +110,7 @@ struct TunerListeningTests {
 
         // Assert: why the last start failed is said until this one answers
         #expect(starts == .start)
-        #expect(listening == .starting(screens: 2, after: .microphoneNotAllowed))
+        #expect(listening == .starting(screens: 2, lastFailure: .microphoneNotAllowed))
     }
 
     @Test func aStartThatFailedIsStillSaidAsTheLastScreenClosesAndOneOpens() {
@@ -128,7 +128,7 @@ struct TunerListeningTests {
 
     @Test func aStartHeardAfterOneFailedSaysNothingIsWrong() {
         // Arrange
-        var listening = TunerListening.starting(screens: 1, after: .noInput)
+        var listening = TunerListening.starting(screens: 1, lastFailure: .noInput)
 
         // Act
         listening.inputStarted()
@@ -147,7 +147,7 @@ struct TunerListeningTests {
 
         // Assert
         #expect(stops == .stop)
-        #expect(listening == .closed(after: nil))
+        #expect(listening == .closed(lastFailure: nil))
     }
 
     @Test func aScreenClosingWhileAnotherIsOpenKeepsTheInput() {
@@ -177,7 +177,7 @@ struct TunerListeningTests {
 
     @Test func aCloseWithNoneOpenLeavesTheNextOpenTheOnlyOne() {
         // Arrange: closed once more than opened
-        var listening = TunerListening.closed(after: nil)
+        var listening = TunerListening.closed(lastFailure: nil)
         _ = listening.close()
         _ = listening.open()
         listening.inputStarted()
@@ -199,13 +199,13 @@ struct TunerListeningTests {
 
         // Assert: nothing heard to stop
         #expect(stops == .keep)
-        #expect(listening == .closed(after: .noInput))
+        #expect(listening == .closed(lastFailure: .noInput))
     }
 
     @Test func aReadingShowsOnlyWhileListening() {
         // Arrange
         var listening = TunerListening.listening(screens: 1, reading: nil)
-        var starting = TunerListening.starting(screens: 1, after: nil)
+        var starting = TunerListening.starting(screens: 1, lastFailure: nil)
 
         // Act
         listening.heard(Self.a110)

@@ -9,10 +9,10 @@ public enum TunerListening: Equatable, Sendable {
     /// No screen shows the tuner, and the input is off; why the last start
     /// failed, if it did, is still said, as a screen opening again shows it
     /// until its own start is answered.
-    case closed(after: Failure?)
+    case closed(lastFailure: Failure?)
     /// `screens` open and the input starting for them, the microphone
     /// asked for; why the last start failed, if one did, is said meanwhile.
-    case starting(screens: Int, after: Failure?)
+    case starting(screens: Int, lastFailure: Failure?)
     /// `screens` open, hearing; the latest reading, while a note sounds.
     case listening(screens: Int, reading: TunerReading?)
     /// `screens` open and the input off: its start failed, for `failure`.
@@ -67,13 +67,13 @@ public enum TunerListening: Equatable, Sendable {
     public mutating func open() -> InputChange {
         switch self {
         case .closed(let failure):
-            self = .starting(screens: 1, after: failure)
+            self = .starting(screens: 1, lastFailure: failure)
             return .start
         case .unavailable(let screens, let failure):
-            self = .starting(screens: screens + 1, after: failure)
+            self = .starting(screens: screens + 1, lastFailure: failure)
             return .start
         case .starting(let screens, let failure):
-            self = .starting(screens: screens + 1, after: failure)
+            self = .starting(screens: screens + 1, lastFailure: failure)
             return .keep
         case .listening(let screens, let reading):
             self = .listening(screens: screens + 1, reading: reading)
@@ -91,15 +91,17 @@ public enum TunerListening: Equatable, Sendable {
         case .starting(let screens, let failure):
             self =
                 screens > 1
-                ? .starting(screens: screens - 1, after: failure) : .closed(after: failure)
+                ? .starting(screens: screens - 1, lastFailure: failure)
+                : .closed(lastFailure: failure)
             return .keep
         case .unavailable(let screens, let failure):
             self =
-                screens > 1 ? .unavailable(screens: screens - 1, failure) : .closed(after: failure)
+                screens > 1
+                ? .unavailable(screens: screens - 1, failure) : .closed(lastFailure: failure)
             return .keep
         case .listening(let screens, let reading):
             guard screens > 1 else {
-                self = .closed(after: nil)
+                self = .closed(lastFailure: nil)
                 return .stop
             }
             self = .listening(screens: screens - 1, reading: reading)
