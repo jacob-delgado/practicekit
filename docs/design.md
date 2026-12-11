@@ -1787,9 +1787,9 @@ suggestion the user takes is recorded.
   and drums, drums only, and vocals only; the first four also at 75%
   speed. Keeps the 8 already made. They go in “mixes” in the song's
   folder in your library." A song not in standard tuning (a capo, tuned
-  down) adds "It isn't in standard tuning, so each mix but drums only is
-  made in standard tuning too."; all songs counts them ("The 2 songs
-  not in standard tuning get…"), says "your 3 songs that can play" when
+  down) adds "It isn't in standard tuning, so every mix except drums
+  only is also made in standard tuning."; all songs counts them ("For
+  the 2 songs not in standard tuning, every mix except…"), says "your 3 songs that can play" when
   some can't, and "Each song's mixes go in “mixes” in its folder". Every
   mix already made says how to make them again, and Export is dimmed,
   as it is when no song can play; a song whose files can't be read is

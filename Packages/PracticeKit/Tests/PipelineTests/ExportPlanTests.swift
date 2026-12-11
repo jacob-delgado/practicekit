@@ -146,8 +146,9 @@ struct ExportPlanTests {
         #expect(
             plan.sentence
                 == "Makes 23 mixes of Harbor Road: \(Self.mixes); the first four also at 75% "
-                + "speed. It isn't in standard tuning, so each mix but drums only is made in "
-                + "standard tuning too. They go in “mixes” in the song's folder in your library.")
+                + "speed. It isn't in standard tuning, so every mix except drums only is also "
+                + "made in standard tuning. They go in “mixes” in the song's folder in your "
+                + "library.")
     }
 
     @Test func songsNotInStandardTuningAreCountedAmongEverySong() async throws {
@@ -164,8 +165,8 @@ struct ExportPlanTests {
         // Assert
         #expect(
             plan.sentence.contains(
-                "The song not in standard tuning gets each mix but drums only in standard tuning "
-                    + "too."))
+                "For the song not in standard tuning, every mix except drums only is also made "
+                    + "in standard tuning."))
     }
 
     @Test func aSongWhoseMixesCantBeReadIsSaidNotCounted() async throws {
