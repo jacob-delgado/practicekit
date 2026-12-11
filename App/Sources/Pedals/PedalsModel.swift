@@ -16,8 +16,10 @@ final class PedalsModel {
     private(set) var map: ControllerMap
     /// The action waiting for its pedal to be pressed, while assigning.
     private(set) var learning: ControlAction?
-    /// Why the last Assign… stopped without a pedal, to show beside it.
-    private(set) var learnProblem: String?
+    /// Why the last Assign… stopped without a pedal, and for which action,
+    /// to show in that action's row: a footer under 15 rows was out of
+    /// sight.
+    private(set) var learnProblem: LearnProblem?
     private(set) var isAvailable = false
     /// Whose pedals these are; nil before a person is known.
     private(set) var personID: UUID?
@@ -85,8 +87,13 @@ final class PedalsModel {
             try? await Task.sleep(for: .seconds(Self.learnSeconds))
             guard !Task.isCancelled, let self, self.learning == action else { return }
             self.learning = nil
-            self.learnProblem =
-                "Nothing came from a pedal. A MIDI pedal may need setting to send MIDI; a page turner should be on and paired."
+            let problem = LearnProblem(
+                action: action,
+                words:
+                    "Nothing came from a pedal. A MIDI pedal may need setting to send MIDI; a page turner should be on and paired."
+            )
+            self.learnProblem = problem
+            AccessibilityNotification.Announcement(problem.words).post()
         }
     }
 
@@ -186,4 +193,11 @@ final class PedalsModel {
 extension Notification.Name {
     /// A pedal asked for a ``ControlAction`` (its raw value is the object).
     static let controlAction = Notification.Name("PracticeKitControlAction")
+}
+
+/// Why an Assign… stopped without a pedal.
+struct LearnProblem {
+    /// The action it was for, whose row says so.
+    let action: ControlAction
+    let words: String
 }

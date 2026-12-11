@@ -3,69 +3,117 @@ import Library
 import SwiftUI
 
 /// Play's looper: what it keeps time with, the loop's length, and Record,
-/// Undo and Clear.
+/// Undo and Clear, under a disclosure at the page's end, closed until
+/// asked for, as most of Play's visits are to play through the rig. Its
+/// labels sit in a column of their own, as a Mac form's do.
 struct LooperView: View {
     @Bindable var model: LooperModel
     /// Stops anything else playing along: one backing at a time.
     let starting: () -> Void
+    @AppStorage(AppSettings.showsLooper, store: AppSettings.store) private var isShown = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Looper").fontWeight(.medium)
+        DisclosureGroup(isExpanded: $isShown) {
+            Form {
+                // What a looper is for, which its controls don't say.
+                LabeledContent {
+                    Text("Record a few bars of chords, then play over them as they loop.")
+                        .fixedSize(horizontal: false, vertical: true)
+                } label: {
+                    EmptyView()
+                }
+                settings
+                // What the next layer records: the raw input, before the
+                // gate, amp and cabinet, is a thin sound, not "dry" pedals.
+                LabeledContent("New layers") {
+                    Picker("New layers", selection: $model.throughRig) {
+                        Text("As You Hear It").tag(true)
+                        Text("Guitar Only, No Amp").tag(false)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                }
+                LabeledContent {
+                    VStack(alignment: .leading, spacing: 8) { buttons }
+                } label: {
+                    // No label of its own: the buttons say what they do.
+                    EmptyView()
+                }
+            }
+            .formStyle(.columns)
+            .padding(.top, 6)
+        } label: {
+            // Said when on, so closing it can't hide a loop that plays. The
+            // word opens it too, as a Mac disclosure's title does; SwiftUI's
+            // opens only from its arrow.
+            Text(model.isOn ? "Looper: on" : "Looper").fontWeight(.medium)
+                .contentShape(.rect)
+                .onTapGesture { isShown.toggle() }
+        }
+        .onDisappear { model.stop() }
+    }
+
+    /// What it keeps time with, how fast, and how long a loop is: fixed
+    /// once it has a layer.
+    @ViewBuilder
+    private var settings: some View {
+        LabeledContent("Keep time with") {
             Picker("Keep time with", selection: $model.backing) {
                 ForEach(DrumGroove.Style.allCases) {
                     Text($0.rawValue).tag(LooperModel.Backing.groove($0))
                 }
                 Text("Click").tag(LooperModel.Backing.click)
             }
+            .labelsHidden()
             .pickerStyle(.segmented)
             .fixedSize()
-            .disabled(!model.isEmpty)
-            HStack(spacing: 16) {
-                PlusMinus(
-                    names: .init(fewer: "Slower", more: "Faster"), value: $model.bpm,
-                    range: PlayAlongModel.bpmRange
-                ) {
-                    TempoField(bpm: $model.bpm, range: PlayAlongModel.bpmRange)
-                }
-                .fixedSize()
-                .disabled(!model.isEmpty)
-                Picker("Bars", selection: $model.bars) {
-                    ForEach([1, 2, 4], id: \.self) {
-                        Text("\($0) bar\($0 == 1 ? "" : "s")").tag($0)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .disabled(!model.isEmpty)
+        }
+        .disabled(!model.isEmpty)
+        LabeledContent("Tempo") {
+            PlusMinus(
+                names: .init(fewer: "Slower", more: "Faster"), value: $model.bpm,
+                range: PlayAlongModel.bpmRange
+            ) {
+                TempoField(bpm: $model.bpm, range: PlayAlongModel.bpmRange)
             }
-            Picker("Record", selection: $model.throughRig) {
-                Text("Through the Rig").tag(true)
-                Text("Dry").tag(false)
+            .fixedSize()
+        }
+        .disabled(!model.isEmpty)
+        LabeledContent("Length") {
+            Picker("Length", selection: $model.bars) {
+                ForEach([1, 2, 4], id: \.self) {
+                    Text("\($0) bar\($0 == 1 ? "" : "s")").tag($0)
+                }
             }
+            .labelsHidden()
             .pickerStyle(.segmented)
             .fixedSize()
-            if model.isOn {
-                HStack(spacing: 12) {
-                    Button(model.layers == 0 ? "Record" : "Overdub", systemImage: "record.circle") {
-                        model.record()
-                    }
-                    .disabled(model.phase == .armed || model.phase == .recording)
-                    Button("Undo", systemImage: "arrow.uturn.backward") { model.undo() }
-                        .disabled(model.layers == 0)
-                    Button("Clear", systemImage: "trash") { model.clear() }
-                        .disabled(model.layers == 0)
-                    Button("Stop Looper", systemImage: "stop.fill") { model.stop() }
+        }
+        .disabled(!model.isEmpty)
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        if model.isOn {
+            HStack(spacing: 12) {
+                Button(model.layers == 0 ? "Record" : "Overdub", systemImage: "record.circle") {
+                    model.record()
                 }
-                Text(status)
-            } else {
-                Button("Start Looper", systemImage: "repeat") {
-                    starting()
-                    model.start()
-                }
+                .disabled(model.phase == .armed || model.phase == .recording)
+                Button("Undo", systemImage: "arrow.uturn.backward") { model.undo() }
+                    .disabled(model.layers == 0)
+                Button("Clear", systemImage: "trash") { model.clear() }
+                    .disabled(model.layers == 0)
+                Button("Stop Looper", systemImage: "stop.fill") { model.stop() }
+            }
+            Text(status)
+        } else {
+            Button("Start Looper", systemImage: "repeat") {
+                starting()
+                model.start()
             }
         }
-        .onDisappear { model.stop() }
     }
 
     private var status: String {
@@ -81,6 +129,7 @@ struct LooperView: View {
 
 #Preview("Looper off") {
     let play = PlayModel(journal: nil, problems: LibraryProblems(), offline: true)
+    UserDefaults.previews.set(false, forKey: AppSettings.showsLooper)
     return LooperView(model: LooperModel(play: play, offline: true), starting: {})
         .frame(width: 720, alignment: .leading)
         .padding()
@@ -90,6 +139,7 @@ struct LooperView: View {
     let play = PlayModel(journal: nil, problems: LibraryProblems(), offline: true)
     let looper = LooperModel(play: play, offline: true)
     looper.start()
+    UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
     return LooperView(model: looper, starting: {})
         .frame(width: 720, alignment: .leading)
         .padding()

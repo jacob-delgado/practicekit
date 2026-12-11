@@ -11,6 +11,11 @@ final class LooperUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
         app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.buttons["Turn Amp On"].waitForExistence(timeout: 5))
+        app.scrollPlayToItsEnd()
+        // Closed until opened: a test's settings start empty.
+        app.scrollViews.containing(.button, identifier: "Turn Amp On").firstMatch
+            .disclosureTriangles.firstMatch.click()
         let start = app.buttons["Start Looper"]
         XCTAssertTrue(start.waitForExistence(timeout: 5))
         app.scrollPlayToItsEnd()

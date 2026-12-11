@@ -166,7 +166,7 @@ final class TunerUITests: XCTestCase {
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: Play, with the rig on
-        XCTAssertTrue(app.buttons["Stop Playing"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Turn Amp Off"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -182,7 +182,7 @@ final class TunerUITests: XCTestCase {
 
         // Assert: Play, with the rig off
         XCTAssertFalse(app.staticTexts["Tune Up"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.buttons["Start Playing"].exists)
+        XCTAssertTrue(app.buttons["Turn Amp On"].exists)
     }
 
     /// The setting it turns off is kept apart from the person's under UI
@@ -206,6 +206,6 @@ final class TunerUITests: XCTestCase {
         // Assert: told where to turn it back on, then Play with the rig off
         XCTAssertTrue(told, "says where to turn the tuner back on")
         XCTAssertFalse(app.staticTexts["Tune Up"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.buttons["Start Playing"].exists)
+        XCTAssertTrue(app.buttons["Turn Amp On"].exists)
     }
 }

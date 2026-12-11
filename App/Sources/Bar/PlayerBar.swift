@@ -308,9 +308,9 @@ private struct RigOn: View {
             Button("Tuner", systemImage: "tuningfork") { openWindow(id: "tuner") }
                 .labelStyle(.iconOnly)
                 .help("Open the tuner (⇧⌘T)")
-            Button("Stop Rig", systemImage: "stop.fill") { rig.toggle() }
+            Button("Turn Amp Off", systemImage: "stop.fill") { rig.toggle() }
                 .labelStyle(.iconOnly)
-                .help("Stop playing through the rig")
+                .help("Turn the amp off: stop playing through the rig")
         }
         .overlay(alignment: .top) {
             if let next = player?.upcomingRig(current: rig.slot) {
