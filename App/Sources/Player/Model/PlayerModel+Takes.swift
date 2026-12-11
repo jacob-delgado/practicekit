@@ -3,42 +3,6 @@ import AudioEngine
 import Foundation
 import Library
 
-/// What is recorded along with the song: nothing, a take, or a take of a
-/// session's run, armed to start with Play once the microphone is
-/// allowed. A take answers one pass of the loop, so it ends as the loop
-/// wraps past the pass it began in; a run's ends too as the run is marked.
-enum RecordingAlong: Equatable {
-    case off
-    /// Arming a take of the run, the microphone being asked for.
-    case arming
-    case armed
-    case take(pass: Int)
-    case run(pass: Int)
-
-    /// Whether a take of a session's run is being recorded.
-    var isTheRun: Bool {
-        guard case .run = self else { return false }
-        return true
-    }
-
-    /// Whether a take of a session's run is arming, armed or being
-    /// recorded: what Record this run for your teacher shows checked.
-    var isForTheRun: Bool {
-        switch self {
-        case .arming, .armed, .run: true
-        case .off, .take: false
-        }
-    }
-
-    /// The loop pass the take began in; nil while nothing is recorded.
-    var pass: Int? {
-        switch self {
-        case .off, .arming, .armed: nil
-        case .take(let pass), .run(let pass): pass
-        }
-    }
-}
-
 /// Recording the person playing along with the song, and the takes kept
 /// beside it (#5).
 extension PlayerModel {
@@ -218,11 +182,13 @@ extension PlayerModel {
     /// While recording, moves the input off its thread; a recording ends
     /// when the loop wraps (the take answers one pass) or playback stops.
     func followRecording(_ player: PracticePlayer) {
-        guard let pass = recording.pass else { return }
+        guard isRecording else { return }
         player.drainRecording()
-        if player.completedLoopPasses != pass || !isPlaying {
+        guard let next = recording.afterLoop(played: player.completedLoopPasses), isPlaying else {
             finishRecording(player)
+            return
         }
+        if next != recording { recording = next }
     }
 
     /// Keeps the take being recorded as the song is left, as if recording
