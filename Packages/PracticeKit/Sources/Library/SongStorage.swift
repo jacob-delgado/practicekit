@@ -40,6 +40,32 @@ public struct SongStorage: Equatable, Sendable {
         try remove(song.folder.appending(path: "mixes"), fileManager: fileManager)
     }
 
+    /// Why a song wasn't moved to the Trash.
+    public enum RemovalFailure: Error, Equatable {
+        /// The song is the library's own folder, whose tracks sit at its
+        /// top: moving it would take every song and the journal with it.
+        case isTheLibrary
+    }
+
+    /// Moves `song`'s folder, everything kept beside it, to the Trash with
+    /// `trash`, where Finder can put it back. Its practice is in the
+    /// journal, which stays, and is its again once the folder is back or
+    /// the song is imported again. Never the folder of `library` itself.
+    public static func moveToTrash(
+        _ song: Song, in library: LibraryLocation,
+        trash: (URL) throws -> Void = {
+            try FileManager.default.trashItem(at: $0, resultingItemURL: nil)
+        }
+    ) throws {
+        let folder = song.folder.standardizedFileURL.path(percentEncoded: false)
+        let top = library.folder.standardizedFileURL.path(percentEncoded: false)
+        let inside = top.hasSuffix("/") ? top : top + "/"
+        guard folder.hasPrefix(inside), folder.count > inside.count else {
+            throw RemovalFailure.isTheLibrary
+        }
+        try trash(song.folder)
+    }
+
     private static func remove(_ folder: URL, fileManager: FileManager) throws {
         guard fileManager.fileExists(atPath: folder.path(percentEncoded: false)) else { return }
         try fileManager.removeItem(at: folder)

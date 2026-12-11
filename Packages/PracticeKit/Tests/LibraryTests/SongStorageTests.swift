@@ -86,6 +86,44 @@ struct SongStorageTests {
         #expect(try Self.song(in: folder).isPlayable)
     }
 
+    @Test func removingASongMovesItsWholeFolderToTheTrash() throws {
+        // Arrange: a song in a folder of songs, beside another
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        try folder.writeStems(in: "Album/Song", fileExtension: "flac")
+        try folder.write(#"{"bpm": 90}"#, at: "Album/Song/info.json")
+        try folder.writeStems(in: "Other", fileExtension: "flac")
+        let library = LibraryLocation(folder: folder.url)
+        let song = try #require(try LibraryScanner.songs(in: library).first { $0.name == "Song" })
+        var trashed: [URL] = []
+
+        // Act
+        try SongStorage.moveToTrash(song, in: library) { url in
+            trashed.append(url)
+            try FileManager.default.moveItem(at: url, to: folder.url.appending(path: ".Trash"))
+        }
+
+        // Assert: the song's folder, all of it, and nothing else
+        #expect(trashed == [song.folder])
+        #expect(try LibraryScanner.songs(in: library).map(\.name) == ["Other"])
+    }
+
+    @Test func theLibraryFolderItselfIsNeverMovedToTheTrash() throws {
+        // Arrange: stems at the library's top, so the library lists itself
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        try folder.writeStems(in: ".", fileExtension: "flac")
+        let library = LibraryLocation(folder: folder.url)
+        let song = try #require(try LibraryScanner.songs(in: library).first)
+        var trashed: [URL] = []
+
+        // Act & Assert: the library, and the journal in it, stay
+        #expect(throws: SongStorage.RemovalFailure.isTheLibrary) {
+            try SongStorage.moveToTrash(song, in: library) { trashed.append($0) }
+        }
+        #expect(trashed.isEmpty)
+    }
+
     @Test func aMissingFolderTakesNoSpace() {
         // Act
         let bytes = FolderSize.bytes(in: URL(filePath: "/nonexistent/\(UUID().uuidString)"))
