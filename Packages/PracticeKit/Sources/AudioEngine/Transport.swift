@@ -25,8 +25,12 @@ public struct Transport: Equatable, Sendable {
     /// Rest still to come before the loop plays again.
     private var restRemaining = 0
     /// Stop reading once the loop has played this many times; nil loops
-    /// forever.
-    public var stopAfterPasses: Int?
+    /// forever. A limit the loop has already played counts its passes
+    /// again from the one playing, which is its first: it would otherwise
+    /// stop at once, and Play with it.
+    public var stopAfterPasses: Int? {
+        didSet { if hasPlayedItsPasses { completedLoopPasses = 0 } }
+    }
 
     /// A transport at the start of a song `length` frames long.
     public init(length: Int) throws(Failure) {

@@ -77,6 +77,39 @@ struct TransportTests {
         #expect(transport.completedLoopPasses == 1)
     }
 
+    @Test func aStopAfterBelowThePassesPlayedCountsThemAgain() throws {
+        // Arrange: a loop played six times and a half, with no limit
+        var transport = try Transport(length: 1_000)
+        try transport.setLoop(200..<300)
+        try transport.seek(to: 200)
+        _ = transport.advance(by: 650)
+
+        // Act: Stop after 5 chosen, then Play
+        transport.stopAfterPasses = 5
+        let reads = transport.advance(by: 1_000)
+
+        // Assert: the half pass, then 4 more, from the first time
+        #expect(reads.first == 250..<300)
+        #expect(reads.count == 5)
+        #expect(transport.completedLoopPasses == 5)
+    }
+
+    @Test func aStopAfterAboveThePassesPlayedKeepsCountingThem() throws {
+        // Arrange: a loop played twice and a half
+        var transport = try Transport(length: 1_000)
+        try transport.setLoop(200..<300)
+        try transport.seek(to: 200)
+        _ = transport.advance(by: 250)
+
+        // Act
+        transport.stopAfterPasses = 3
+        let reads = transport.advance(by: 1_000)
+
+        // Assert: the third time's half, then done
+        #expect(reads == [250..<300])
+        #expect(transport.completedLoopPasses == 3)
+    }
+
     @Test func aSeekDuringTheLoopsPassesKeepsCountingThem() throws {
         // Arrange: a loop to play twice, one pass played
         var transport = try Transport(length: 1_000)
