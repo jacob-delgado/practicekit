@@ -1703,7 +1703,12 @@ suggestion the user takes is recorded.
   filled circle, as a calendar marks it; days still to come without a
   practice mark, where an empty ring read as a day missed; lesson days marked;
   *Add a lesson…*), then the **12-week block** (full and short days, a
-  lesson day counting as full; the scale worked on and its gate's parts
+  lesson day counting as full, a day without practice a low gray mark,
+  so each differs by shape as well as color, in the system's secondary
+  gray, at least 3:1 against the window, where a fainter gray
+  disappeared; a day still to come left empty, where a gray bar read as
+  weeks missed and an outline drew the weeks ahead louder than those
+  practiced; read out as "6 days to come", a week ahead as "to come"; the scale worked on and its gate's parts
   passed by the week's end ("2 of 3"; the scale of the week's last pass,
   or the path's next scale), not a tempo, since two notes a click at 60
   outplays one at 80; and the song practiced longest, with its tempo
@@ -1729,8 +1734,8 @@ suggestion the user takes is recorded.
   and a week's figures stand alone, without a symbol each: a symbol in
   every week was too small to read and said the same twelve times. The
   weeks sit in one row when they fit, else in two or three. The legend,
-  at callout size, draws each bar as the weeks do, the gray of a day
-  without practice too, and says what parentheses and no figure mean
+  at callout size, draws each bar as the weeks do, a day without
+  practice too, and says what parentheses and no figure mean
   (each cause of no figure on a line of its own), what Full and the
   name under a week mean, that a short day
   under 10 minutes still counts as a practice day, and the scale's

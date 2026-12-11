@@ -415,4 +415,23 @@ struct BlockWeekFigureTests {
         #expect(share.figure == figure)
         #expect(tempo.said == said)
     }
+
+    @Test(arguments: [
+        (-3.0, 7), (0.5, 6), (3.5, 3), (6.5, 0), (9.0, 0),
+    ])
+    func aWeeksDaysToComeAreThoseAfterToday(daysIn: Double, toCome: Int) {
+        // Arrange: a week from Monday, in UTC
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let monday = Date(timeIntervalSince1970: 1_796_342_400)
+        let week = BlockWeek(
+            number: 2, start: monday, fullDays: 0, shortDays: 0, practicedScales: false,
+            songs: [:], metGoal: false)
+
+        // Act
+        let days = week.daysToCome(at: monday + daysIn * 86_400, calendar: calendar)
+
+        // Assert: today is one of the days past, a week ahead all to come
+        #expect(days == toCome)
+    }
 }

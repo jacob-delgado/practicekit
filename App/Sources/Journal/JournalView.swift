@@ -36,7 +36,8 @@ struct JournalView: View {
                     Text(blockText).font(.headline)
                     if !model.blockWeeks.isEmpty {
                         BlockView(
-                            weeks: model.blockWeeks, scales: model.blockScales,
+                            weeks: model.blockWeeks, daysToCome: model.blockDaysToCome,
+                            scales: model.blockScales,
                             current: model.block?.week, goalDays: model.rules.weeklyDays,
                             inARow: model.rules.cleanToPass, songs: songs)
                     }

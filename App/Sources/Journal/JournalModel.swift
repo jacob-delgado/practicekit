@@ -16,6 +16,8 @@ final class JournalModel {
     private(set) var block: BlockPosition?
     /// Every week of the current block.
     private(set) var blockWeeks: [BlockWeek] = []
+    /// The days still to come in each week of the block, by week number.
+    private(set) var blockDaysToCome: [Int: Int] = [:]
     /// The scale worked on in each week that practiced scales, by week
     /// number, with its gate's parts passed by the week's end.
     private(set) var blockScales: [Int: GateProgress] = [:]
@@ -141,6 +143,9 @@ final class JournalModel {
         blockWeeks = try journal.blockWeeks(
             for: person, at: now, blockWeeks: rules.blockWeeks, goalDays: rules.weeklyDays,
             inARow: rules.cleanToPass)
+        blockDaysToCome = blockWeeks.reduce(into: [:]) {
+            $0[$1.number] = $1.daysToCome(at: now, calendar: calendar)
+        }
         blockScales = try scalesWorkedOn(in: blockWeeks, by: person, from: journal)
     }
 
