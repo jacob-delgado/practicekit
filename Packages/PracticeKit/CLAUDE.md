@@ -52,7 +52,8 @@ established Swift practice, change the rule. Departures worth naming:
 - **Concurrency**: Swift 6 strict mode. Long work is `async` and cancellable
   (check `Task.isCancelled` / `try Task.checkCancellation()` in loops);
   shared mutable state is an `actor` or `Mutex`-guarded, except on the
-  render and input threads: see `Sources/AudioEngine/CLAUDE.md`. No
+  render and input threads: see
+  [`Sources/AudioEngine/CLAUDE.md`](Sources/AudioEngine/CLAUDE.md). No
   `@unchecked Sendable` without a comment proving why it is safe.
 - **No force unwraps** (`force_unwrapping` is lint-refused); use `guard let`
   or `#require` in tests.
