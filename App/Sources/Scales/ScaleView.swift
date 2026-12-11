@@ -73,7 +73,8 @@ struct ScaleView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(step.scale.name.capitalizedFirst).font(.pageTitle)
                 Spacer()
-                chooseButton
+                // A recall plays the scale the day worked on.
+                if model.job == .work { chooseButton }
             }
             Text(line.compactMap(\.self).joined(separator: " "))
             if let bridge = mode.flatMap(ModeGuide.bridge) { Text(bridge) }
@@ -349,7 +350,27 @@ private func scaleStepPreview(
         model = nil
     }
     if let model { setUp(model) }
-    return Group {
+    return framed(model)
+}
+
+/// A long day's last stretch: the path's first scale recalled, set up by
+/// `setUp`.
+@MainActor
+private func scaleRecallPreview(setUp: (ScaleModel) -> Void = { _ in }) -> some View {
+    let library = PreviewLibrary.empty()
+    let model = library.journal.flatMap { journal in
+        library.person.map {
+            ScaleModel(journal: journal, person: $0, recalling: ScalePath.beginner[0])
+        }
+    }
+    if let model { setUp(model) }
+    return framed(model)
+}
+
+/// `model`'s step, as a session shows it.
+@MainActor
+private func framed(_ model: ScaleModel?) -> some View {
+    Group {
         if let model { ScaleView(model: model) { model.choose($0) } }
     }
     .environment(ScaleListener(offline: true))
@@ -450,6 +471,24 @@ extension ScaleStep {
 
 #Preview("A review missed from memory") {
     scaleStepPreview(.chosen(.gMixolydian), passed: [.gMixolydian]) { model in
+        model.startReview()
+        model.recordColdRun(.miss)
+    }
+}
+
+#Preview("A long day's last stretch: from memory first") {
+    scaleRecallPreview()
+}
+
+#Preview("A long day's last stretch: phrases after a clean run") {
+    scaleRecallPreview { model in
+        model.startReview()
+        model.recordColdRun(.clean)
+    }
+}
+
+#Preview("A long day's last stretch: missed from memory") {
+    scaleRecallPreview { model in
         model.startReview()
         model.recordColdRun(.miss)
     }

@@ -69,6 +69,9 @@ final class SessionModel {
     let corrector: TempoCorrector
     /// The scale step's scale and gate, when the plan has a scale step.
     let scales: ScaleModel?
+    /// A long day's last scale step: the scale the day worked on,
+    /// recalled; made as the step is first entered, once that is known.
+    private(set) var scalesFromMemory: ScaleModel?
     /// Each chord changes step's model, by the song's path or the pair's
     /// change.
     @ObservationIgnored private var chordSteps: [String: ChordStepModel] = [:]
@@ -226,7 +229,9 @@ final class SessionModel {
         for chords in chordSteps.values {
             if run.isRunning { chords.resume(at: date) } else { chords.hold(at: date) }
         }
-        if run.isRunning { scales?.resume(at: date) } else { scales?.hold(at: date) }
+        for scales in [scales, scalesFromMemory].compactMap(\.self) {
+            if run.isRunning { scales.resume(at: date) } else { scales.hold(at: date) }
+        }
     }
 
     /// Seconds in a planned minute: 60, or fewer under UI test
@@ -256,6 +261,7 @@ final class SessionModel {
         now = date
         for chords in chordSteps.values { chords.tick(date) }
         scales?.tick(date)
+        scalesFromMemory?.tick(date)
         // The run changes only when the chime is due, so the session's
         // views (and the song's player) aren't redrawn every second.
         guard run.isChimeDue(at: date) else { return }
@@ -344,12 +350,7 @@ final class SessionModel {
     /// on a step that counts none, or on a song that can't play.
     private func mark(_ rep: Rep) {
         guard !stepSongCantPlay else { return }
-        // A passed scale's run from memory is the scale step's to judge,
-        // kept apart from the reps of the scale it works on.
-        if awaitsScaleFromMemory {
-            if run.canRecordRep { scales?.recordColdRun(rep) }
-            return
-        }
+        if markFromMemory(rep) { return }
         // Refused (paused, and pressed by a pedal, say), a run leaves what
         // was played since the last for the next to cover.
         guard run.canRecordRep else { return }
@@ -378,7 +379,7 @@ final class SessionModel {
                 covering: played.coverage,
                 over: played.covering.loop, in: step, at: date)
         }
-        if run.step.kind == .scale { scales?.record(rep, tempoBPM: tempo, at: date) }
+        if run.step.kind == .scale { stepScales?.record(rep, tempoBPM: tempo, at: date) }
         // Only a step that plays the song has a first run.
         if recorded.wasFirstRun { noteFirstRun(played: played, at: tempo, on: date) }
         keepReviewRun(recorded.run)
@@ -427,6 +428,7 @@ extension SessionModel {
         runsPlayed?.forgetPlayed()
         stepShown?.since = nil
         if ladders[run.index] == nil, run.coach.hasPassed { noteLadder() }
+        recallTheScaleIfDue()
         // While paused, at the moment the pause began: no activity falls
         // inside a pause, should the session be ended at launch instead.
         let moment = run.standing(at: date)
@@ -436,6 +438,16 @@ extension SessionModel {
             try journal.leave(left, at: moment)
             try journal.enter(entered, at: moment)
         }
+    }
+
+    /// Makes the recall of the scale the day worked on, as a long day's
+    /// last scale step is first entered.
+    private func recallTheScaleIfDue() {
+        guard case .scaleFromMemory = run.step.step, scalesFromMemory == nil,
+            let step = scales?.step, let person = record.person
+        else { return }
+        scalesFromMemory = ScaleModel(
+            journal: journal, person: person, recalling: step, rules: rules, on: now)
     }
 
     func next() { go(to: index + 1) }
@@ -471,7 +483,7 @@ extension SessionModel {
     /// Whether the Session menu's Choose Scale… opens: on the scale step,
     /// running, while it can choose.
     var canChooseScale: Bool {
-        run.step.kind == .scale && !isPaused && !isEnded && scales?.canChoose == true
+        run.step.kind == .scale && !isPaused && !isEnded && stepScales?.canChoose == true
     }
 
     /// Works on `choice` in the scale step for the rest of the session,
@@ -526,7 +538,7 @@ extension SessionModel {
     var clickTempo: Int? {
         guard !isEnded else { return nil }
         // The scale step clicks at the tempo of the gate part being played.
-        if run.step.kind == .scale, let tempo = scales?.clickTempo { return tempo }
+        if run.step.kind == .scale, let tempo = stepScales?.clickTempo { return tempo }
         if let click = stepClickInstead { return click.bpm }
         return run.step.step.clickTempo(on: record.startedAt)
     }
@@ -541,11 +553,7 @@ extension SessionModel {
     /// Whether a rep can be counted now: running, on a step that counts
     /// them, whose song can play.
     var canRecordRep: Bool { run.canRecordRep && !stepSongCantPlay }
-    /// Whether the scale step waits for a passed scale's run from memory,
-    /// which Clean or Miss judges on its own, apart from the step's count.
-    var awaitsScaleFromMemory: Bool {
-        run.step.kind == .scale && scales?.awaitsColdRun == true
-    }
+
 }
 
 /// Help: offered, asked for, taken and put away, each recorded.

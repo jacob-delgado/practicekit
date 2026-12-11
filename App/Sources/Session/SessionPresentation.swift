@@ -112,7 +112,7 @@ struct SessionPresentation: ViewModifier {
     /// each shows on the session's screen.
     private var showsOnTheSessionsScreen: Bool {
         guard let session = flow.session else { return false }
-        return session.isFocused || session.scales?.isChoosing == true
+        return session.isFocused || session.stepScales?.isChoosing == true
             || session.isChoosingChanges
     }
 

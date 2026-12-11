@@ -22,14 +22,12 @@ extension PracticeStep {
             return "\(Self.name(ofSong: path, in: songs)), start to finish"
         case .drill(.warmUp):
             return WarmUp.exercise(on: day).title
-        case .drill(.scale(.chosen(let step))):
-            return step.title
-        case .drill(.scale(.nextOnPath)):
-            return pathScale?.title ?? ScalePath.title
-        case .drill(.changes(.fromSong)):
-            return "The song's chords"
-        case .drill(.changes(.pair(let change))):
-            return "\(change.from.symbol) to \(change.to.symbol)"
+        case .drill(.scale(let choice)):
+            return Self.name(of: choice, pathScale: pathScale)
+        case .scaleFromMemory(let choice):
+            return "\(Self.name(of: choice, pathScale: pathScale)): from memory, then phrases"
+        case .drill(.changes(let choice)):
+            return Self.name(of: choice)
         case .review:
             return review?.name(in: songs)
         case .tune, .rest:
@@ -48,6 +46,23 @@ extension PracticeStep {
         case .putBackTogether: "Put it back together"
         case .review where review?.kind == .playThrough: StepKind.playThroughTitle
         default: kind.title
+        }
+    }
+
+    /// The scale `choice` plays, the path's being `pathScale`: "A minor
+    /// pentatonic, box 1".
+    private static func name(of choice: Drill.ScaleChoice, pathScale: ScaleStep?) -> String {
+        switch choice {
+        case .chosen(let step): step.title
+        case .nextOnPath: pathScale?.title ?? ScalePath.title
+        }
+    }
+
+    /// The changes `choice` drills: "G to D", or the song's.
+    private static func name(of choice: Drill.ChangeChoice) -> String {
+        switch choice {
+        case .fromSong: "The song's chords"
+        case .pair(let change): "\(change.from.symbol) to \(change.to.symbol)"
         }
     }
 

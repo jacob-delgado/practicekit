@@ -22,6 +22,10 @@ struct CleanMeansTests {
             "Clean: right notes, each clear, no stray strings, in time, no stops. Unsure? Call it a miss."
         ),
         (.review, "Clean: nothing a listener would notice. Unsure? Call it a miss."),
+        (
+            .scaleFromMemory(.nextOnPath),
+            "Clean: up and down without stopping, in the shape; one slipped note still counts. Unsure? Call it a miss."
+        ),
     ])
     func eachStepSaysWhatACleanRunOfItIs(step: PracticeStep, means: String) {
         // Act & Assert: only a chord board marks strings ×; a review's

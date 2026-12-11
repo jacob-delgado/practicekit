@@ -23,6 +23,11 @@ public enum PracticeStep: Hashable, Sendable {
     case eyesClosed(SongFocus)
     /// A drill.
     case drill(Drill)
+    /// The scale `choice` names, played once from memory, the neck hidden,
+    /// then as short phrases over a drone, each ending on home: the scale
+    /// step of a long plan's last stretch, the same scale on another job.
+    /// The journal keeps it as a scale step.
+    case scaleFromMemory(Drill.ScaleChoice)
     /// Off the guitar.
     case rest
 
@@ -35,7 +40,7 @@ public enum PracticeStep: Hashable, Sendable {
         case .review: .review
         case .eyesClosed: .eyesClosed
         case .drill(.warmUp): .warmUp
-        case .drill(.scale): .scale
+        case .drill(.scale), .scaleFromMemory: .scale
         case .drill(.changes): .chordChanges
         case .rest: .rest
         }
@@ -66,14 +71,17 @@ public enum PracticeStep: Hashable, Sendable {
     public func clickTempo(on date: Date) -> Int? {
         switch self {
         case .drill(.warmUp): WarmUp.exercise(on: date) == .loosening ? nil : WarmUp.tempoBPM
-        case .drill(.scale): GatePart.oneNotePerClick.tempoBPM
+        case .drill(.scale), .scaleFromMemory: GatePart.oneNotePerClick.tempoBPM
         default: nil
         }
     }
 
     /// The scale it works on, when it is a scale drill.
     public var scaleChoice: Drill.ScaleChoice? {
-        if case .drill(.scale(let choice)) = self { choice } else { nil }
+        switch self {
+        case .drill(.scale(let choice)), .scaleFromMemory(let choice): choice
+        default: nil
+        }
     }
 }
 
@@ -85,6 +93,10 @@ extension PracticeStep {
         switch self {
         case .drill(.scale):
             Self.clean("every note rings, no buzz, each one even, in time, no stops")
+        // From memory, the shape kept is what's judged, as a passed
+        // scale's run from memory is.
+        case .scaleFromMemory:
+            Self.clean("up and down without stopping, in the shape; one slipped note still counts")
         case .drill(.changes):
             Self.clean("every string of the new chord rings (those marked × stay silent)")
         case .drill(.warmUp): Self.clean("every note clear and even, in time, no stops")
