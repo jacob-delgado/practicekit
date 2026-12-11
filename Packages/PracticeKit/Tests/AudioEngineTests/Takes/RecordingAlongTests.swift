@@ -3,6 +3,21 @@ import Testing
 
 /// A take recorded along with the song, which answers one pass of the loop.
 struct RecordingAlongTests {
+    @Test(arguments: [
+        (PracticeRenderer.Halt?.none, RecordingAlong.Pass.playing(2)),
+        (.endOfSong, .playing(2)),
+        (.passesDone, .firstAgain(after: 2)),
+    ])
+    func aTakeBegunAfterTheLoopsTimesAnswersItsFirstTimeAgain(
+        halt: PracticeRenderer.Halt?, pass: RecordingAlong.Pass
+    ) {
+        // Act
+        let begun = RecordingAlong.Pass(begunAfter: 2, halt: halt)
+
+        // Assert
+        #expect(begun == pass)
+    }
+
     @Test func aTakeRecordsOnThroughThePassItBeganIn() {
         // Arrange
         let recording = RecordingAlong.take(.playing(1))
