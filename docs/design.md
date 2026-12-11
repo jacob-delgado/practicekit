@@ -2564,13 +2564,14 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   folder goes (its separated tracks, mixes, sections, chords, lyrics and
   tab, and "your 7 recorded takes"), what emptying the Trash frees,
   counting all of it, that the practice stays in the journal, and that
-  *File › Put Back* in the Trash brings the song back, its practice with
-  it. It never promises that importing again does: an import from
-  another place lists a new song, and sections and takes don't come back
-  that way. Finder's Put Back works for a folder the app moves with
-  `FileManager.trashItem`, one at a time (Apple DTS, macOS 15.2; several
-  in quick succession while a Trash window is open can lose it for all
-  but the first). Before the folder goes, each window showing the song
+  dragging its folder from the Trash back into the folder it was in
+  (named: "PracticeKit", or an album's folder) brings the song back, its
+  practice with it, as the song's place in the library is what the
+  journal knows it by. It doesn't promise Finder's *Put Back*, which
+  Finder doesn't reliably offer for an item an app moved to the Trash
+  (`FileManager.trashItem`), and never promises that importing again
+  does: an import from another place lists a new song, and sections and
+  takes don't come back that way. Before the folder goes, each window showing the song
   stops it, saves a take being recorded and a change to its setup into
   the folder, to go with it, and shows *Choose a Song*; a take saved
   later fails, said, rather than making the folder again. A library
