@@ -187,15 +187,6 @@ final class PlayerModel {
         }
     }
 
-    /// Beats in a bar, as the person chooses them.
-    var beatsPerBar: Int {
-        get { bar.beats }
-        set { bar.choose(beats: newValue) }
-    }
-
-    /// Moves the click's accent to the next click, around the bar.
-    func moveAccent() { bar.moveAccent() }
-
     /// 1 is as recorded.
     var speed = 1.0 {
         didSet {
