@@ -2308,7 +2308,11 @@ read as written.
   (counting runs, or a review's Kept Going and Where It Slipped), the
   card and the menu give up that key and keep their buttons for the
   pointer; behind a sheet the keys answer nothing. An answer goes to the
-  card whose answer shows, even if another has come due since.
+  card whose answer shows, even if another has come due since. While
+  the person's cards can't be read from the journal, an answer is
+  refused rather than saved from box 1, which would send a weekly card
+  back to daily: the window says it couldn't read them, with Try Again,
+  and the card keeps its answer showing to answer once they are read.
 - **Lessons**, one list, the Keys chapter then the Modes chapter, each
   numbered within its chapter, in columns that wrap to the window, and
   the chosen lesson's text; choosing a lesson shows its chapter's view,

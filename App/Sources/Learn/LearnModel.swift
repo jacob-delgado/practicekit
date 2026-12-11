@@ -59,7 +59,8 @@ final class LearnModel {
     /// The card whose answer shows, kept as it was shown: past midnight
     /// another may become due ahead of it, and the answer is to this one.
     private(set) var answerShown: Card?
-    private(set) var reviews: [String: CardReview] = [:]
+    /// The person's answered cards, as last read from the journal.
+    private var cardStandings = Leitner.Standings.unread
     /// The lesson chosen, on the one path of Keys then Modes.
     private(set) var lessonIndex = 0
     /// The lessons the person marked done, by ID.
@@ -106,7 +107,7 @@ final class LearnModel {
         shown.person = person
         position = 0
         answerShown = nil
-        reviews = [:]
+        cardStandings = .unread
         deckDay = .now
         deckStandings = [:]
         lessonsDone = []
@@ -126,11 +127,19 @@ final class LearnModel {
 
     /// Reads `person`'s card reviews, the lessons done and the scales passed.
     private func load(for person: Person, from journal: Journal) throws {
-        reviews = try journal.cardReviews(for: person)
+        try readCardStandings(for: person, from: journal)
         deckStandings = standings
         lessonsDone = try journal.theoryLessonsDone(for: person)
         scalesPassed = Set(
             try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
+    }
+
+    /// Reads where each of `person`'s answered cards stands.
+    private func readCardStandings(for person: Person, from journal: Journal) throws {
+        cardStandings = .read(
+            try journal.cardReviews(for: person).mapValues {
+                Leitner.Standing(box: $0.box, reviewed: $0.reviewedAt)
+            })
     }
 
     /// Opens the path on its first lesson not done, whose chapter the page
@@ -369,7 +378,7 @@ extension LearnModel {
         return cards.isEmpty ? nil : Cards.heard(cards[position % cards.count], as: hearing)
     }
 
-    func box(of card: Card) -> Int { reviews[card.id]?.box ?? 1 }
+    func box(of card: Card) -> Int { standings[card.id]?.box ?? 1 }
 
     /// The cards answered before that are due today.
     private var dueCards: [Card] {
@@ -379,13 +388,11 @@ extension LearnModel {
         }
     }
 
-    /// Where each card answered stands now.
-    private var standings: [String: Leitner.Standing] {
-        reviews.mapValues { Leitner.Standing(box: $0.box, reviewed: $0.reviewedAt) }
-    }
+    /// Where each card answered stands now, as far as known.
+    private var standings: [String: Leitner.Standing] { cardStandings.known }
 
     /// Whether `card` has never been answered.
-    func isNew(_ card: Card) -> Bool { reviews[card.id] == nil }
+    func isNew(_ card: Card) -> Bool { standings[card.id] == nil }
 
     /// Whether a card's answer shows.
     var isShowingAnswer: Bool { answerShown != nil }
@@ -402,10 +409,10 @@ extension LearnModel {
     /// The deck the empty Due deck offers: the Fretboard, where a
     /// beginner starts, to someone who has answered no card, else the
     /// cards a fifth up.
-    var newCardsDeck: Deck { reviews.isEmpty ? .fretboard : .shown }
+    var newCardsDeck: Deck { standings.isEmpty ? .fretboard : .shown }
 
     /// The button opening `newCardsDeck`.
-    var newCardsTitle: String { reviews.isEmpty ? "Start Fretboard Cards" : "Learn New Cards" }
+    var newCardsTitle: String { standings.isEmpty ? "Start Fretboard Cards" : "Learn New Cards" }
 
     /// Whether the card shown asks what the circle of fifths shows: a key
     /// a fifth from another, or a relative minor, inside its major.
@@ -421,18 +428,31 @@ extension LearnModel {
     func showAnswer() { answerShown = currentCard }
 
     /// Records the answer to the card whose answer shows, moves it between
-    /// boxes, and turns to the next.
+    /// boxes, and turns to the next. With the person's cards unread, it
+    /// reads them first; if they still can't be read the answer is
+    /// refused, said with Try Again, and its card stays to answer again.
     func answer(knewIt: Bool) {
         guard let card = answerShown else { return }
         if let journal, let person = shown.person {
+            if case .unread = cardStandings {
+                problems.attempt(.notRead("your flash cards")) { [self] in
+                    guard shown.shows(person) else { return }
+                    try readCardStandings(for: person, from: journal)
+                }
+            }
             let date = Date.now
-            let box = Leitner.box(after: standings[card.id], wasRight: knewIt, now: date)
+            guard
+                let box = cardStandings.box(afterAnswering: card.id, wasRight: knewIt, now: date)
+            else { return }
             problems.attempt(.notSaved("the flash card's review")) {
                 try journal.review(card: card.id, wasRight: knewIt, box: box, for: person, at: date)
             }
             problems.attempt(.notRead("your flash cards")) { [self] in
                 guard shown.shows(person) else { return }
-                reviews = try journal.cardReviews(for: person)
+                // Unread until read again: the card answered stands
+                // elsewhere now.
+                cardStandings = .unread
+                try readCardStandings(for: person, from: journal)
             }
         }
         answerShown = nil
