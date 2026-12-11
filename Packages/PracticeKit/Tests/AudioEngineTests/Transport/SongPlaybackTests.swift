@@ -61,7 +61,7 @@ struct SongPlaybackTests {
         let endsTake = try playback.pause()
 
         // Assert
-        #expect(!endsTake)
+        #expect(endsTake == .noTake)
         #expect(playback == .paused(waiting))
     }
 
@@ -77,7 +77,7 @@ struct SongPlaybackTests {
         let endsTake = try playback.pause()
 
         // Assert
-        #expect(endsTake)
+        #expect(endsTake == .takeEnds)
         #expect(playback == .paused(.off))
     }
 
@@ -166,7 +166,7 @@ struct SongPlaybackTests {
         let endsTake = playback.loopPlayed(times: 0)
 
         // Assert
-        #expect(!endsTake)
+        #expect(endsTake == .noTake)
         #expect(playback == .playing(.take(.playing(0))))
     }
 
@@ -179,7 +179,7 @@ struct SongPlaybackTests {
         let endsTake = playback.loopPlayed(times: 2)
 
         // Assert
-        #expect(endsTake)
+        #expect(endsTake == .takeEnds)
         #expect(playback == .playing(.waiting(.off)))
     }
 
@@ -194,7 +194,7 @@ struct SongPlaybackTests {
         let endsTake = changed.loopPlayed(times: 4)
 
         // Assert
-        #expect(!endsTake)
+        #expect(endsTake == .noTake)
         #expect(changed == playback)
     }
 
@@ -207,7 +207,7 @@ struct SongPlaybackTests {
         let endsTake = playback.movedElsewhere()
 
         // Assert
-        #expect(endsTake)
+        #expect(endsTake == .takeEnds)
         #expect(playback == .playing(.waiting(.off)))
     }
 
@@ -222,7 +222,7 @@ struct SongPlaybackTests {
         let endsTake = changed.movedElsewhere()
 
         // Assert
-        #expect(!endsTake)
+        #expect(endsTake == .noTake)
         #expect(changed == playback)
     }
 
@@ -351,12 +351,12 @@ struct SongPlaybackTests {
     }
 
     @Test(arguments: [
-        (SongPlayback.paused(.armed), SongPlayback.paused(.off), false),
-        (.playing(.waiting(.arming)), .playing(.waiting(.off)), false),
-        (.playing(.run(.playing(1))), .playing(.waiting(.off)), true),
+        (SongPlayback.paused(.armed), SongPlayback.paused(.off), SongPlayback.TakeEnding.noTake),
+        (.playing(.waiting(.arming)), .playing(.waiting(.off)), .noTake),
+        (.playing(.run(.playing(1))), .playing(.waiting(.off)), .takeEnds),
     ])
     func endingTheRunUnmakesOrEndsItsTake(
-        playback: SongPlayback, ended: SongPlayback, endsTake: Bool
+        playback: SongPlayback, ended: SongPlayback, endsTake: SongPlayback.TakeEnding
     ) throws {
         // Arrange
         var changed = playback

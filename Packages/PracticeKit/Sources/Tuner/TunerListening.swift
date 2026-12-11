@@ -18,6 +18,16 @@ public enum TunerListening: Equatable, Sendable {
     /// `screens` open and the input off: its start failed, for `failure`.
     case unavailable(screens: Int, Failure)
 
+    /// What opening or closing a screen does to the shared input.
+    public enum InputChange: Equatable, Sendable {
+        /// Start it: no screen heard it or was starting it.
+        case start
+        /// Stop it: the last screen closed while it was heard.
+        case stop
+        /// Leave it as it is.
+        case keep
+    }
+
     /// Why the input couldn't start.
     public enum Failure: Equatable, Sendable {
         /// The person hasn't let the app use the microphone.
@@ -52,48 +62,48 @@ public enum TunerListening: Equatable, Sendable {
         }
     }
 
-    /// A screen opens; returns whether it starts the input: none heard it
-    /// or was starting it, as at first or after a start failed.
-    public mutating func open() -> Bool {
+    /// A screen opens; it starts the input when none heard it or was
+    /// starting it, as at first or after a start failed.
+    public mutating func open() -> InputChange {
         switch self {
         case .closed(let failure):
             self = .starting(screens: 1, after: failure)
-            return true
+            return .start
         case .unavailable(let screens, let failure):
             self = .starting(screens: screens + 1, after: failure)
-            return true
+            return .start
         case .starting(let screens, let failure):
             self = .starting(screens: screens + 1, after: failure)
-            return false
+            return .keep
         case .listening(let screens, let reading):
             self = .listening(screens: screens + 1, reading: reading)
-            return false
+            return .keep
         }
     }
 
-    /// A screen closes; returns whether the input stops: the last closed
-    /// while it was heard. The last closing while it starts leaves it off
-    /// with nothing to stop, and a close with none open changes nothing.
-    public mutating func close() -> Bool {
+    /// A screen closes; the input stops as the last closes while it is
+    /// heard. The last closing while it starts leaves it off with nothing
+    /// to stop, and a close with none open changes nothing.
+    public mutating func close() -> InputChange {
         switch self {
         case .closed:
-            return false
+            return .keep
         case .starting(let screens, let failure):
             self =
                 screens > 1
                 ? .starting(screens: screens - 1, after: failure) : .closed(after: failure)
-            return false
+            return .keep
         case .unavailable(let screens, let failure):
             self =
                 screens > 1 ? .unavailable(screens: screens - 1, failure) : .closed(after: failure)
-            return false
+            return .keep
         case .listening(let screens, let reading):
             guard screens > 1 else {
                 self = .closed(after: nil)
-                return true
+                return .stop
             }
             self = .listening(screens: screens - 1, reading: reading)
-            return false
+            return .keep
         }
     }
 

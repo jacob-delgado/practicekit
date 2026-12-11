@@ -172,15 +172,13 @@ extension PlayerModel {
     /// or the song is set up otherwise: a take of it stops and is kept,
     /// and one arming or armed is not made.
     func endTheRun() {
-        let endsTake: Bool
+        let ending: SongPlayback.TakeEnding
         do {
-            endsTake = try changePlayback { playback throws(Refusal) in
-                try playback.endTheRun()
-            }
+            ending = try changePlayback { playback throws(Refusal) in try playback.endTheRun() }
         } catch {
             return Self.nothingToDo(error)
         }
-        if endsTake, let player { keepTake(from: player) }
+        if ending == .takeEnds, let player { keepTake(from: player) }
     }
 
     /// Plays take `id` along with the song, or not.
@@ -252,7 +250,7 @@ extension PlayerModel {
     /// recorded ends there and is kept, as the rest of it would play
     /// against the wrong place.
     func endTakeAtSeek() {
-        guard let player, changePlayback({ $0.movedElsewhere() }) else { return }
+        guard let player, changePlayback({ $0.movedElsewhere() }) == .takeEnds else { return }
         keepTake(from: player)
     }
 
@@ -262,7 +260,7 @@ extension PlayerModel {
         guard isRecording else { return }
         player.drainRecording()
         let passes = player.completedLoopPasses
-        if changePlayback({ $0.loopPlayed(times: passes) }) { keepTake(from: player) }
+        if changePlayback({ $0.loopPlayed(times: passes) }) == .takeEnds { keepTake(from: player) }
     }
 
     /// Keeps the take being recorded as the song is left, as if recording

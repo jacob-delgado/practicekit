@@ -544,14 +544,14 @@ extension PlayerModel {
 
     /// Pauses, if playing: a take being recorded ends there and is kept.
     func pause() {
-        let endsTake: Bool
+        let ending: SongPlayback.TakeEnding
         do {
-            endsTake = try changePlayback { playback throws(Refusal) in try playback.pause() }
+            ending = try changePlayback { playback throws(Refusal) in try playback.pause() }
         } catch {
             return Self.nothingToDo(error)
         }
         player?.pause()
-        if endsTake, let player { keepTake(from: player) }
+        if ending == .takeEnds, let player { keepTake(from: player) }
     }
 
     /// Plays the song's own click on while it is paused, from where it

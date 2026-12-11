@@ -61,7 +61,7 @@ final class TunerModel {
     /// asking for the microphone the first time, and so does one opening
     /// after listening couldn't start.
     func open() {
-        guard listening.open() else { return }
+        guard listening.open() == .start else { return }
         // Not the screen's own task: the microphone's prompt can outlast
         // the screen that asked, and the start asks after it whether a
         // screen is still open to hear.
@@ -90,7 +90,7 @@ final class TunerModel {
     /// A screen showing the tuner closed: listening stops with the last,
     /// so the Tuner window keeps hearing as a Tune step ends.
     func close() {
-        guard listening.close() else { return }
+        guard listening.close() == .stop else { return }
         source.stop()
     }
 
