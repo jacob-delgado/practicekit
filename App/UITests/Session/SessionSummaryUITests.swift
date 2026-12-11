@@ -48,8 +48,7 @@ final class SessionSummaryUITests: XCTestCase {
         ).launch()
         app.startSession("5 min", song: "Song 120")
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        app.buttons["Set Full Speed, Guitar Off"].click()
-        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
         app.buttons["Clean"].click()
         app.finishSession()
         let learned =
@@ -80,8 +79,7 @@ final class SessionSummaryUITests: XCTestCase {
         ).launch()
         app.startSession("5 min", song: "Song 120")
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        app.buttons["Set Full Speed, Guitar Off"].click()
-        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
         app.buttons["Clean"].click()
         app.finishSession()
 
@@ -105,8 +103,7 @@ final class SessionSummaryUITests: XCTestCase {
         ).launch()
         app.startSession("5 min", song: "Song 120")
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        app.buttons["Set Full Speed, Guitar Off"].click()
-        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
         app.buttons["Clean"].click()
         app.outlines["Songs"].staticTexts["Today"].click()
 

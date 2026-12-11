@@ -110,6 +110,7 @@ struct ChoosePartSheet: View {
         func takePlayed() -> PlayedSinceLastRun? { nil }
         func forgetPlayed() {}
         func loop(_ part: SongFocus.Part?) {}
+        func setUpForTheTest(looping part: SongFocus.Part?) {}
         func runMarked() {}
         func endTheRun() {}
     }

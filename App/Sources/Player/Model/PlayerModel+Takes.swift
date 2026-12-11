@@ -292,19 +292,25 @@ extension PlayerModel {
     }
 
     /// Mutes the guitar part (Guitar & Other) until it is brought back or
-    /// the mix changes, leaving the song's saved mix as it is.
+    /// the mix changes, leaving the song's saved mix as it is; before the
+    /// song has loaded, from when it does.
     func turnGuitarOff() {
-        guard let player else { return }
-        var muted = mix
-        muted[.other].isMuted = true
-        player.mix = muted
         guitarIsOff = true
+        player?.mix = heardMix
     }
 
     /// Brings the guitar part back: the song's own mix.
     func bringGuitarBack() {
-        player?.mix = mix
         guitarIsOff = false
+        player?.mix = heardMix
+    }
+
+    /// The mix the song plays with: its own, the guitar part muted while
+    /// it is off.
+    var heardMix: MixSettings {
+        var heard = mix
+        if guitarIsOff { heard[.other].isMuted = true }
+        return heard
     }
 
     /// "Take 2, from 0:12 at 75%".

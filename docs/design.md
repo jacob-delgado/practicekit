@@ -564,15 +564,30 @@ speed, it asks for the tempo it was left off at, which is what a cold
 run tests: "Play it at 80 BPM, where you left off.", the song set to
 it as the step begins, and **Set 80 BPM** while the song plays at
 another. Once the song holds full speed, its
-cold run can count toward playing it alone (*Progress*), and the coach
-says so before it, in place of "A miss is normal": "You've played
-Harbor Road 5 clean in a row at full speed. Now the cold run is the
-test: clean at full speed with the song's guitar off on 2 different
-days means you can play it. Today can be day 1.", with **Set Full
-Speed, Guitar Off**, which sets the player so, in the song's own key,
-forgets what was played before it, and goes once it is, a line in its place saying what is off,
-as the "other" stem holds keys and pads too: "The song's guitar is off,
-and keys and pads with it." Set up so, *Record this run for your
+cold run can count toward playing it alone (*Progress*). The step sets
+the player up for it as it starts, before the first note, as a novice
+won't, and a cold run can't be taken again: full speed, the song's own
+key, all of it heard (no register filtered out), its guitar off, what
+was played before forgotten. The coach says so first, in place of "A
+miss is normal", before a Space or a pedal plays it, and VoiceOver hears
+it: "Set for today's cold run, day 1 of 2: full speed, the song's own
+key, guitar off. Play the guitar part yourself.", with where Key was
+when it moved it back (" Key was a half step up: retune first if your
+guitar was tuned to match it."), then what else goes and what the
+player's **Bring the Guitar Back** costs, before it is pressed, as the
+"other" stem holds everything but drums, bass and vocals: "Everything
+but drums, bass and vocals is off too. Bring the Guitar Back makes this
+run practice, which won't count." Then why: "You've played Harbor Road 5
+clean in a row at full speed, so the cold run is the test: clean at full
+speed, in the song's own key, with its guitar off, on 2 different days
+means you can play it." Once a step: come back to it and the guitar
+brought back stays. Brought back, the coach says "Guitar back on: this
+run is practice, and won't count toward playing the song alone.", with
+**Turn the Guitar Off**, and the checkbox below stays, unavailable; set
+up otherwise (Key or speed moved), **Set Full Speed, Guitar Off** sets
+it all up again, and says "The song's guitar is off, and everything but
+drums, bass and vocals with it." once it has. Set
+up so, *Record this run for your
 teacher*, a checkbox (and **Record This Run for Your Teacher** in the
 Session menu), arms a take of it, asking for the microphone then rather
 than as the song starts: "Press Play: two bars count in, then the song
