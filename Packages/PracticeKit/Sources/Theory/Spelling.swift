@@ -70,15 +70,46 @@ public enum Spelling {
     /// A note named by its degree against the major scale on `home`
     /// (written `homeName`): the scale's own letter where it has the note,
     /// G♯ in A minor; else ♭2, ♭3, ♭6 or ♭7, as rock's borrowed chords are
-    /// written (B♭ in G, not A♯), or ♯4. Nil where that takes a double
-    /// sharp or flat.
+    /// written (B♭ in G, not A♯), or ♯4. Never C♭, F♭, E♯ or B♯, which only
+    /// a key's own scale writes: B, not C♭, in E♭. Nil where that takes a
+    /// double sharp or flat.
     public static func degreeName(
         _ pitch: PitchClass, home: PitchClass, homeName: String
     ) -> String? {
-        let steps = [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6]
+        degreeName(pitch, home: home, homeName: homeName, steps: flatDegreeSteps)
+            .map(plainLetter)
+    }
+
+    /// The root of `chord` named by its degree, as ``degreeName(_:home:homeName:)``
+    /// names a note, except a diminished chord's, which leads up to the
+    /// note above and takes the raised degree, its letter kept so it
+    /// leads up a step: C♯dim, not D♭dim, in C; E♯dim, not Fdim, in B.
+    public static func degreeName(
+        ofRootOf chord: Chord, home: PitchClass, homeName: String
+    ) -> String? {
+        guard [.diminished, .minor7Flat5].contains(chord.quality) else {
+            return degreeName(chord.root, home: home, homeName: homeName)
+        }
+        return degreeName(chord.root, home: home, homeName: homeName, steps: sharpDegreeSteps)
+    }
+
+    /// The letters above home each semitone is written on: ♭2, ♭3, ♯4,
+    /// ♭6, ♭7 between the major scale's notes.
+    private static let flatDegreeSteps = [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6]
+    /// The same, raised: ♯1, ♯2, ♯4, ♯5, ♯6.
+    private static let sharpDegreeSteps = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6]
+
+    private static func degreeName(
+        _ pitch: PitchClass, home: PitchClass, homeName: String, steps: [Int]
+    ) -> String? {
         let offset = PitchClass(pitch.value - home.value).value
         let written = name(pitch, stepsAbove: homeName, steps: steps[offset])
         return isDouble(written) ? nil : written
+    }
+
+    /// C♭, F♭, E♯ and B♯ as the white keys they sound.
+    private static func plainLetter(_ written: String) -> String {
+        ["C♭": "B", "F♭": "E", "E♯": "F", "B♯": "C"][written] ?? written
     }
 
     /// The notes of `quality` on the root named `root`, by letter: a second

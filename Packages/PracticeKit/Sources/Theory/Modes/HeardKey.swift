@@ -21,7 +21,7 @@ public struct HeardKey: Equatable, Sendable {
     public func name(of chord: Chord) -> String {
         let moved = chord.transposed(by: shift)
         guard let heard else { return moved.symbol }
-        return heard.spell(moved.root) + moved.quality.rawValue
+        return heard.spell(rootOf: moved) + moved.quality.rawValue
     }
 
     /// The song's chords as a guitar with a capo on fret `capo` plays
@@ -130,7 +130,8 @@ public struct HeardKey: Equatable, Sendable {
         }
     }
 
-    /// The octave goes with the letter: B4 written as the ♭3 of A♭ is C♭5.
+    /// The octave goes with the letter: B4 written as G♭ major's fourth is
+    /// C♭5.
     private static func spell(_ midi: Int, in key: ModalScale?) -> String {
         let pitch = PitchClass(midi)
         let name = key?.spell(pitch) ?? pitch.name(flats: false)
