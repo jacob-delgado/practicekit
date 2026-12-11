@@ -60,6 +60,40 @@ struct TransportTests {
         #expect(reads == [200..<300])
     }
 
+    @Test func aSeekAfterTheLoopsPassesPlaysThemAgain() throws {
+        // Arrange: a loop that played its one pass
+        var transport = try Transport(length: 1_000)
+        try transport.setLoop(200..<300)
+        try transport.seek(to: 200)
+        transport.stopAfterPasses = 1
+        _ = transport.advance(by: 500)
+
+        // Act: back to the loop's start, as Play does
+        try transport.seek(to: 200)
+        let reads = transport.advance(by: 500)
+
+        // Assert: its pass again, counted from the first
+        #expect(reads == [200..<300])
+        #expect(transport.completedLoopPasses == 1)
+    }
+
+    @Test func aSeekDuringTheLoopsPassesKeepsCountingThem() throws {
+        // Arrange: a loop to play twice, one pass played
+        var transport = try Transport(length: 1_000)
+        try transport.setLoop(200..<300)
+        try transport.seek(to: 200)
+        transport.stopAfterPasses = 2
+        _ = transport.advance(by: 150)
+
+        // Act: back to its start, part way through the second pass
+        try transport.seek(to: 200)
+        let reads = transport.advance(by: 500)
+
+        // Assert: the second pass, then done
+        #expect(reads == [200..<300])
+        #expect(transport.completedLoopPasses == 2)
+    }
+
     @Test func aLoopWrapsBackToItsStartAndCountsThePass() throws {
         // Arrange
         var transport = try Transport(length: 1_000)

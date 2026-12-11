@@ -84,11 +84,7 @@ public final class PracticePlayer {
     /// display frame moves smoothly. A seek's frame from the moment it is
     /// asked for, though the audio thread takes it up a block later.
     public var position: Int {
-        if let seek = control.seek,
-            shared.appliedSeek.load(ordering: .acquiring) < seek.generation
-        {
-            return seek.frame
-        }
+        if let seek = pendingSeek { return seek.frame }
         let stamp = shared.playhead.withLock { $0 }
         return min(Int(stamp.frame(atHost: RenderShared.hostNow())), length)
     }
@@ -99,18 +95,24 @@ public final class PracticePlayer {
     }
 
     /// Whether playback stopped because the loop played ``stopAfterPasses``
-    /// times.
-    public var hasStoppedAfterPasses: Bool { shared.stoppedAfterPasses.load(ordering: .relaxed) }
+    /// times; a seek plays them again, so a seek the audio thread hasn't
+    /// taken up yet already clears it.
+    public var hasStoppedAfterPasses: Bool {
+        pendingSeek == nil && shared.stoppedAfterPasses.load(ordering: .relaxed)
+    }
 
     /// Whether playback ran off the end of the song; a seek starts it again,
     /// so a seek the audio thread hasn't taken up yet already clears it.
     public var hasReachedEnd: Bool {
-        if let seek = control.seek,
+        pendingSeek == nil && shared.reachedEnd.load(ordering: .relaxed)
+    }
+
+    /// The seek asked for that the audio thread hasn't taken up yet, if any.
+    private var pendingSeek: SeekRequest? {
+        guard let seek = control.seek,
             shared.appliedSeek.load(ordering: .acquiring) < seek.generation
-        {
-            return false
-        }
-        return shared.reachedEnd.load(ordering: .relaxed)
+        else { return nil }
+        return seek
     }
 
     /// Stop after the loop plays this many times; nil loops forever.
