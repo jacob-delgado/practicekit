@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The line under the waveform: where the song is, its length, and while
 /// a loop is on, its range, the time through it, when to stop and Clear
-/// Loop; with none, how to set one, which a beginner had no way to guess.
+/// Loop; with none, how to set one, which a beginner had no way to guess,
+/// or once [ marks a start, where it is and how to end it.
 /// On one line where it fits; where it doesn't, as beside a session's
 /// steps, the loop goes on a line of its own, then splits over two, then
 /// three, so Clear Loop keeps its whole width rather than squeezing to a
@@ -93,9 +94,14 @@ struct LoopRow: View {
         .fixedSize()
     }
 
-    private var howToLoop: some View {
-        Text("To loop a part, drag across it, or press [ and ] as it plays.")
-            .font(.callout)
+    @ViewBuilder private var howToLoop: some View {
+        if let start = model.loopMarker.markedStart {
+            Text("Loop starts at \(WaveformView.preciseClock(start)). Press ] where it ends.")
+                .font(.callout)
+        } else {
+            Text("To loop a part, drag across it, or press [ and ] as it plays.")
+                .font(.callout)
+        }
     }
 
     /// The time through the loop now playing, "1st time": "pass" is a
@@ -148,5 +154,14 @@ struct LoopRow: View {
 #Preview("No loop") {
     LoopRow(model: .preview())
         .frame(width: 333)
+        .padding()
+}
+
+#Preview("A loop's start marked") {
+    let model = PlayerModel.preview()
+    model.seek(toSeconds: 32)
+    model.setLoopStart()
+    return LoopRow(model: model)
+        .frame(width: 852)
         .padding()
 }

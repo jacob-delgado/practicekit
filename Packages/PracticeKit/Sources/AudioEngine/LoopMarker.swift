@@ -14,6 +14,11 @@ public enum LoopMarker: Equatable, Sendable {
         if case .looping(let range) = self { range } else { nil }
     }
 
+    /// The start marked, in seconds, while it waits for an end.
+    public var markedStart: Double? {
+        if case .startMarked(let start) = self { start } else { nil }
+    }
+
     /// Marks the start at `seconds`: while looping, the loop starts there if
     /// that is before its end; otherwise the start waits for an end.
     public mutating func markStart(at seconds: Double) {

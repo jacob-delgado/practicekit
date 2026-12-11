@@ -36,6 +36,28 @@ final class LoopUITests: XCTestCase {
         XCTAssertTrue(hint.waitForNonExistence(timeout: 5))
     }
 
+    /// [ marks where the loop starts, which the line under the waveform
+    /// says until ] ends the loop.
+    @MainActor
+    func testMarkingALoopsStartSaysWhereItStarts() throws {
+        // Arrange
+        let app = launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.buttons["Play"].click()
+        XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
+
+        // Act
+        app.typeKey("[", modifierFlags: [])
+
+        // Assert
+        let marked = app.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH 'Loop starts at ' OR value BEGINSWITH 'Loop starts at '")
+        ).firstMatch
+        XCTAssertTrue(marked.waitForExistence(timeout: 5))
+    }
+
     /// A section's actions are on the player for the section playing, not
     /// only in its Control-click menu.
     @MainActor

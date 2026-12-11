@@ -1705,7 +1705,9 @@ suggestion the user takes is recorded.
   from it; hover shows the time; drag across the waveform to select a passage, then *Play
   selection*, *Loop*, *Save as section…*; with no loop, the line under the
   waveform says so ("To loop a part, drag across it, or press [ and ] as
-  it plays."); with one, it gives the loop's times, the time through it
+  it plays."), and once [ marks a start, where it is and how to end it
+  ("Loop starts at 0:32.0. Press ] where it ends."), the waveform shading
+  nothing until ] makes the loop; with one, it gives the loop's times, the time through it
   ("2nd time") and *Stop after* 3, 5 or 10 times, after which Play plays
   the loop again from its first time, as Play at the song's end plays
   the song again; instruments on/off ("Off: you play
