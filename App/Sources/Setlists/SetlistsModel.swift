@@ -29,6 +29,9 @@ final class SetlistsModel {
 
     private(set) var setlists: [Setlist] = []
     var selectedID: UUID?
+    /// Whether File › New Setlist… asked for a setlist to name, which the
+    /// Setlists screen asks for as it shows.
+    var isAskingForNewSetlist = false
     /// Each song's row, by its path.
     private(set) var rows: [String: Row] = [:]
     @ObservationIgnored private let journal: Journal?

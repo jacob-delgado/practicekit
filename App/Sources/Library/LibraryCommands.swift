@@ -12,20 +12,31 @@ extension FocusedValues {
     @Entry var reportSharing: ReportSharing?
     /// The window in front's way to move a song to the Trash.
     @Entry var songRemoval: SongRemoval?
+    /// The window in front's setlists, for File › New Setlist….
+    @Entry var setlists: SetlistsModel?
 }
 
-/// File → Import Songs…, Export Practice Mixes…, Move to Trash…, Back Up
-/// Library… and Restore from Backup…, beside New (HIG: "The menu bar").
+/// File → New Setlist…, Import Songs…, Export Practice Mixes…, Move to
+/// Trash…, Back Up Library… and Restore from Backup…, beside New (HIG:
+/// "The menu bar").
 struct LibraryCommands: Commands {
     @FocusedValue(\.importer) private var importer
     @FocusedValue(\.exporter) private var exporter
     @FocusedValue(\.library) private var library
     @FocusedValue(\.reportSharing) private var reportSharing
     @FocusedValue(\.songRemoval) private var songRemoval
+    @FocusedValue(\.setlists) private var setlists
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
+            // From any screen: on to Setlists, which asks for its name.
+            Button("New Setlist…") {
+                library?.selection = .setlists
+                setlists?.isAskingForNewSetlist = true
+            }
+            .keyboardShortcut("n", modifiers: [.command, .option])
+            .disabled(library == nil || setlists == nil)
             Button("Import Songs…") { importer?.chooseFiles() }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
                 .disabled(importer == nil)

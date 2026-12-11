@@ -3,8 +3,9 @@ import Library
 import SwiftUI
 
 /// Keeps the pedals on the person practicing: each person has their own.
-/// Setlists follow the person, and a run through one ends when the window
-/// goes anywhere but the song it is playing.
+/// Setlists follow the person, and are the File menu's to add to; a run
+/// through one ends when the window goes anywhere but the song it is
+/// playing.
 struct FollowsSetlists: ViewModifier {
     let selection: SidebarItem?
     let person: Person?
@@ -20,6 +21,7 @@ struct FollowsSetlists: ViewModifier {
                 }
             }
             .onChange(of: person?.id, initial: true) { setlists.refresh(for: person) }
+            .focusedSceneValue(\.setlists, setlists)
     }
 }
 

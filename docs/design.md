@@ -2371,8 +2371,10 @@ The Playback menu has *Next Song in Setlist* and *Stop Setlist* too,
 Escape left to the banner so it still closes a popover. Going anywhere
 else ends the run. Each song's time is kept as playing time, as playing it
 from the library is. With none yet, the screen says
-*No Setlists Yet* with *New Setlist…* (⌥⌘N), which sits under the list
-once there is one.
+*No Setlists Yet* with *New Setlist…*, which sits under the list once
+there is one. *File › New Setlist…* (⌥⌘N) does the same from any screen:
+it goes to Setlists and asks for the name, so the key is in the menu bar
+as every key is.
 
 ### Daily Quiz
 
@@ -2543,13 +2545,16 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
 - **General:** appearance (System, Light, Dark) for the whole app; step
   chime; break reminder; and Online, the lookups of the person practicing
   (*Online lookups*).
-- **Library and storage:** library folder (choose, show in Finder); keep the
-  Mac awake while importing; space used by separated tracks (the stems),
-  exported mixes, originals and the instrument separator (the model), in
+- **Library and storage:** library folder (choose, show in Finder); *Keep
+  this Mac awake while importing*; space used by separated tracks (the
+  stems), exported mixes and the instrument separator (the model), in
   those plain words, with a line saying what separated tracks are; a
-  per-song table to delete originals, tracks or mixes, or move the song
-  to the Trash, with what each deletion means. The model and the journal
-  are never deleted here.
+  row per song to delete its tracks or mixes, or move the song to the
+  Trash, with what each deletion means. A row is the song's name, what
+  its tracks and mixes take ("Tracks 140 MB, mixes 48 MB", in the
+  primary color, as the gray of a label's second line fails the contrast
+  audit), then its buttons on a line of their own, so every row's wrap
+  alike. The model and the journal are never deleted here.
 - **Moving a song to the Trash**: *Move to Trash…* in Settings ›
   Library, in the song's row menu in the sidebar, and *File › Move to
   Trash…* (⌘⌫) for the song the window shows, dimmed with none or while

@@ -32,6 +32,11 @@ struct SetlistsView: View {
             detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .task(id: person?.id) { model.refresh(for: person) }
+        .onChange(of: model.isAskingForNewSetlist, initial: true) { _, isAsking in
+            guard isAsking else { return }
+            model.isAskingForNewSetlist = false
+            naming = .new
+        }
         // Only songs that play: a run passes over the rest, so a retune
         // is said from the song before that plays.
         .task(id: listedSongs.map(\.relativePath)) {
@@ -60,10 +65,10 @@ struct SetlistsView: View {
                     }
             }
             .accessibilityLabel("Your saved sets")
-            // With none yet, the empty state offers it instead.
+            // With none yet, the empty state offers it instead. Its key,
+            // ⌥⌘N, is File › New Setlist…'s, which works on any screen.
             if !model.setlists.isEmpty {
                 Button("New Setlist…", systemImage: "plus") { naming = .new }
-                    .keyboardShortcut(Self.newSetlistKey)
                     .padding([.horizontal, .bottom], 16)
             }
         }
@@ -79,14 +84,10 @@ struct SetlistsView: View {
                 title: "No Setlists Yet", symbol: "music.note.list",
                 message:
                     "A setlist plays songs one after another, each with its own mix and speed.",
-                actions: [
-                    .init(title: "New Setlist…", shortcut: Self.newSetlistKey) { naming = .new }
-                ]
+                actions: [.init(title: "New Setlist…") { naming = .new }]
             )
         }
     }
-
-    private static let newSetlistKey = KeyboardShortcut("n", modifiers: [.command, .option])
 
     /// The library's songs a setlist holds.
     private var listedSongs: [Song] { model.listed(in: songs) }
