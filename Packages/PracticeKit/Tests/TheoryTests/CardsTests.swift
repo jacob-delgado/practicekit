@@ -3,6 +3,20 @@ import Testing
 import Theory
 
 struct CardsTests {
+    @Test func aFretboardCardKnowsItsPlaceOnTheNeck() throws {
+        // Arrange
+        let fretFive = try #require(
+            Cards.all.first { $0.prompt == "Which note is fret 5 on the low E string?" })
+        let openFifth = try #require(
+            Cards.all.first { $0.prompt == "Which note is the open 5th string?" })
+        let notTheNeck = try #require(Cards.all.first { $0.deck == .keySignatures })
+
+        // Act & Assert
+        #expect(Cards.place(of: fretFive) == FretNote(string: 6, fret: 5, finger: nil))
+        #expect(Cards.place(of: openFifth) == FretNote(string: 5, fret: 0, finger: nil))
+        #expect(Cards.place(of: notTheNeck) == nil)
+    }
+
     @Test func theChordNotesDeckStartsOnTheOpenChords() {
         // Act
         let order = Cards.chordNotesInDailyOrder(on: Date(timeIntervalSince1970: 0))
