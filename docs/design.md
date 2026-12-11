@@ -1735,17 +1735,20 @@ suggestion the user takes is recorded.
   selection*, *Loop*, *Save as section…*; with no loop, the line under the
   waveform says so ("To loop a part, drag across it, or press [ and ] as
   it plays."), and once [ marks a start, where it is and how to end it
-  ("Loop starts at 0:32.0. Press ] where it ends."), the waveform shading
-  nothing until ] makes the loop; ] at or before the start makes none
-  and says so in that line, or under the loop's while one is on ("The
-  end has to come after 0:32.0. Play past it, then press ]."), VoiceOver
-  hearing it with the time and key in words ("…after 32 seconds…,
-  then press the right bracket key."); VoiceOver hears that sentence as [ is
-  pressed, and the loop's times as ] sets it, since a key pressed while
-  playing moves no focus, with the times and the key in words, as it
-  reads "0:32.0" and "]" out mark by mark ("Loop starts at 32 seconds.
-  Press the right bracket key where it ends."; "Loop from 32 seconds to
-  40.5 seconds."); with one, it gives the loop's times, the time through it
+  ("Loop starts at 0:32.0. Press ] where it ends."), beside *Cancel*,
+  which clears the start, as the Playback menu's *Clear Loop* (\) does
+  (Escape isn't Cancel's: the tempo and count fields cancel typing with
+  it, and a window-wide Escape would take it from them), the waveform
+  shading nothing until ] makes the loop; ] at or before the start makes
+  none and says so in that line, or under the loop's while one is on
+  ("The end has to come after 0:32.0. Play past it, then press ].").
+  VoiceOver hears each of these as the key is pressed, and the loop's
+  times as ] sets it, since a key pressed while playing moves no focus,
+  with the times and the key in words, as it reads "0:32.0" and "]" out
+  mark by mark ("Loop starts at 32 seconds. Press the right bracket key
+  where it ends."; "The end has to come after 32 seconds. Play past it,
+  then press the right bracket key."; "Loop from 32 seconds to 40.5
+  seconds."). With a loop, the line gives the loop's times, the time through it
   ("2nd time") and *Stop after* 3, 5 or 10 times, after which Play plays
   the loop again from its first time, as Play at the song's end plays
   the song again, and so does Record, whose take answers that first

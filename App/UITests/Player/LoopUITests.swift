@@ -83,6 +83,30 @@ final class LoopUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Clear Loop"].exists, "no loop was made")
     }
 
+    /// A start [ marked by mistake has a way out on screen.
+    @MainActor
+    func testCancelClearsAMarkedStart() throws {
+        // Arrange: a start marked a moment in
+        let app = launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.buttons["Play"].click()
+        XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
+        app.typeKey("[", modifierFlags: [])
+        let cancel = app.buttons["Cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+
+        // Act
+        cancel.click()
+
+        // Assert: how to set a loop, again
+        let words = "To loop a part, drag across it, or press [ and ] as it plays."
+        let hint = app.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", words, words)
+        ).firstMatch
+        XCTAssertTrue(hint.waitForExistence(timeout: 5))
+    }
+
     /// A section's actions are on the player for the section playing, not
     /// only in its Control-click menu.
     @MainActor
