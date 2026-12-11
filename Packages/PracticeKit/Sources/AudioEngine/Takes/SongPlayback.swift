@@ -185,7 +185,9 @@ extension SongPlayback {
         switch self {
         case .paused(.arming): self = .paused(allowed ? .armed : .off)
         case .playing(.arming): self = .playing(allowed ? .armed : .off)
-        default: throw .notArming
+        case .paused(.off), .paused(.armed), .playing(.off), .playing(.armed), .playing(.take),
+            .playing(.run):
+            throw .notArming
         }
     }
 
@@ -195,7 +197,7 @@ extension SongPlayback {
         switch self {
         case .paused(.arming), .paused(.armed): self = .paused(.off)
         case .playing(.arming), .playing(.armed): self = .playing(.off)
-        default: throw .runNotArmed
+        case .paused(.off), .playing(.off), .playing(.take), .playing(.run): throw .runNotArmed
         }
     }
 
@@ -204,7 +206,9 @@ extension SongPlayback {
     public mutating func startTheRun(answering pass: RecordingAlong.Pass) throws(Refusal) {
         switch self {
         case .paused(.armed), .playing(.armed): self = .playing(.run(pass))
-        default: throw .runNotArmed
+        case .paused(.off), .paused(.arming), .playing(.off), .playing(.arming), .playing(.take),
+            .playing(.run):
+            throw .runNotArmed
         }
     }
 
