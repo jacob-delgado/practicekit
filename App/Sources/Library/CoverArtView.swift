@@ -37,8 +37,13 @@ struct CoverArtView: View {
             }
     }
 
-    /// The pixels across the cover is drawn at on this screen.
-    private var pixels: Int { Int((size * displayScale).rounded(.up)) }
+    /// The pixels across the cover is drawn at on this screen; one for a
+    /// size that draws nothing.
+    private var pixels: Int {
+        let drawn = (size * displayScale).rounded(.up)
+        guard drawn.isFinite, drawn >= 1 else { return 1 }
+        return Int(min(drawn, 4096))
+    }
 
     /// What is drawn, which a new cover or screen reads again.
     private struct Drawn: Equatable {
