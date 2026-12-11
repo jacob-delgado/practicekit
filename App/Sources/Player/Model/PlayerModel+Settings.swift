@@ -34,13 +34,24 @@ extension PlayerModel {
     }
 
     /// Plays at full speed for this visit, as a setlist played through at
-    /// full speed does, keeping the speed saved beside the song.
+    /// full speed does, keeping the speed saved beside the song: the one
+    /// kept already, when the song starts again in the same run.
     func playAtFullSpeedForThisVisit() {
         guard speed != 1 else { return }
         isApplyingSavedSettings = true
         defer { isApplyingSavedSettings = false }
-        keptSpeed = speed
+        if keptSpeed == nil { keptSpeed = speed }
         speed = 1
+    }
+
+    /// Back to the speed saved beside the song as a full-speed run ends,
+    /// so a change from here on is the person's own, and saved.
+    func returnToSavedSpeed() {
+        guard let saved = keptSpeed else { return }
+        isApplyingSavedSettings = true
+        defer { isApplyingSavedSettings = false }
+        speed = saved
+        keptSpeed = nil
     }
 
     /// Saves the setup half a second after the last change, so dragging a
