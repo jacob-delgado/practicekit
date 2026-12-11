@@ -203,6 +203,15 @@ extension Journal {
         }
     }
 
+    /// Each day's fastest tempo held for `inARow` clean runs in a row of
+    /// `reps`, played back to back, each run at its slowest rep, cold runs
+    /// aside: the method's measure, which one lucky run would overstate.
+    public static func heldTempoEachDay(
+        of reps: [RepRecord], inARow: Int, calendar: Calendar = .current
+    ) -> [Date: Int] {
+        Dictionary(heldTempos(of: reps, inARow: inARow, calendar: calendar), uniquingKeysWith: max)
+    }
+
     /// The tempo each run of `inARow` clean warm reps of `reps`, in the
     /// order played, held, by the day it ended.
     static func heldTempos(
