@@ -55,7 +55,7 @@ rules matter they live in the package as value types with tests.
 
 | Machine | States | Where | Tested in |
 | --- | --- | --- | --- |
-| Playback halt | playing, `endOfSong`, `passesDone` | `PracticeRenderer.Halt` | `PracticeRendererTests` |
+| Playback halt | playing, `endOfSong`, `passesDone`; a seek clears the halt, and after the loop's passes counts them again, so Play plays on | `PracticeRenderer.Halt`, `Transport.seek`, `PracticePlayer.pendingSeek` (AudioEngine), `PlayerModel.togglePlay` (app) | `PracticeRendererTests`, `TransportTests`, `PracticePlayerTests` |
 | Loop marking ([ and ]) | `none`, `startMarked`, `looping` | `LoopMarker` (AudioEngine) | `LoopMarkerTests` |
 | Session run | `underway(running(since:) \| paused(since:, byPerson \| macSlept))`, `askingToStop(underway, askedAt:)`, `ended(finished \| stopped \| interrupted, at:)`; every change takes its moment and throws when the state can't allow it | `SessionRun.State` (Practice) | `SessionRunTests` |
 | Planned length | `unchosen`, `preset`, `other` | `PlannedLength` (Practice) | `PlannedLengthTests` |
@@ -73,8 +73,13 @@ rules matter they live in the package as value types with tests.
 | Separation model | checking, missing, downloading, ready, failed | `SeparationModel.State` (app) | `ImportUITests` |
 | Export | choosing, exporting, finished, failed | `ExportModel.State` (app) | `ExportUITests` |
 | Player load | loading, ready, failed | `PlayerModel.Phase` (app) | `PlayerUITests` |
-| Tuner | idle, listening(reading), unavailable(reason) | `TunerModel.State` (app) | `TunerUITests` |
-| Metronome | stopped, running, unavailable(reason) | `MetronomeModel.State` (app) | `MetronomeUITests` |
+| Tuner | idle, listening(reading), unavailable(reason); the screens open share one input (`off`, `starting`, `heard`), started by the first to open and stopped as the last closes | `TunerModel.State` (app), `TunerScreens` (Tuner) | `TunerUITests`, `TunerScreensTests` |
+| Left-off tempo | `due`, `done`: taken once a step, as a player first shows the song with its full speed known | `LeftOffSetUp` (Practice) | `LeftOffSetUpTests` |
+| Recording along | `off`, `arming`, `armed`, `take(pass:)`, `run(pass:)`; a take ends as the loop wraps past its pass | `RecordingAlong` (AudioEngine) | `RecordingAlongTests` |
+| Sound file playing | `stopped`, `playing(sound)`; a sound's end stops it unless another started since | `SoundPlayback` (Audio) | `SoundPlaybackTests` |
+| Reply as written | comments by subject (`allTheDays`, `session`, `day`), each keeping the identity it was first written with, so a reply sent again is taken in once and its latest edit wins | `ReplyDraft` (Reports) | `ReplyDraftTests` |
+| Looper | `empty`, `armed`, `recording`, `looping` on the render thread; `off`, `on`, `paused(droppedLayer:)` with the amp | `LoopTrack.Phase` (AudioEngine), `LooperModel.Power` (app) | `LoopTrackTests`, `LooperUITests` |
+| Card standings | `unread`, `read(standings)`; no answer moves a card while unread | `Leitner.Standings` (Practice) | `LeitnerTests` |
 
 ## Decisions and their evidence
 
