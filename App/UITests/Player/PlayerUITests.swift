@@ -309,8 +309,8 @@ final class PlayerUITests: XCTestCase {
         // Assert
         let problem = app.staticTexts.matching(
             NSPredicate(
-                format: "value BEGINSWITH %@ OR label BEGINSWITH %@", "Couldn't save the take",
-                "Couldn't save the take")
+                format: "value BEGINSWITH %@ OR label BEGINSWITH %@", "The take couldn't be saved",
+                "The take couldn't be saved")
         ).firstMatch
         XCTAssertTrue(problem.waitForExistence(timeout: 10))
     }
