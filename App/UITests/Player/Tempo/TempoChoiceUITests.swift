@@ -16,6 +16,10 @@ final class TempoChoiceUITests: XCTestCase {
         app.typeKey("b", modifierFlags: [.command, .option])
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        // A key typed as the sheet slides in reaches the window behind it.
+        let focused = expectation(
+            for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: sheet)
+        wait(for: [focused], timeout: 5)
 
         // Act: play, to tap along: Space
         app.typeKey(" ", modifierFlags: [])
