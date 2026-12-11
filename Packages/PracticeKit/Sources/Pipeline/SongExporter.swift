@@ -206,3 +206,45 @@ public struct SongExporter: Sendable {
         return item
     }
 }
+
+extension SongExporter {
+    /// What exporting `songs` from `library` with `options` will make,
+    /// counted away from the caller's actor before the export begins: each
+    /// song's mixes not made yet, as ``pending(for:)`` finds them, in the
+    /// keys its tuning asks for. Counting stops when its task is cancelled.
+    @concurrent
+    public static func plan(
+        _ songs: ExportPlan.Songs, in library: LibraryLocation, options: Options
+    ) async -> ExportPlan {
+        var plan = ExportPlan(songs: songs)
+        for song in songs.all {
+            guard !Task.isCancelled else { break }
+            do {
+                let songOptions = try options.adapted(to: song, in: library)
+                let every = ExportVariant.all(
+                    transpose: songOptions.transpose, speeds: songOptions.slowerSpeeds)
+                let toMake = try SongExporter(options: songOptions).pending(for: song).count
+                plan.add(toMake: toMake, kept: every.count - toMake)
+            } catch {
+                // Not counted, and said so: its export says what to do.
+                plan.addUncounted()
+            }
+        }
+        return plan
+    }
+}
+
+extension SongExporter.Options {
+    /// These options for `song`, kept in `library`: with copies in
+    /// standard tuning too when it was recorded down-tuned or with a capo,
+    /// as its tuning (read from its folder, or the library's
+    /// `transpose.txt`) says. Throws when its tuning can't be read.
+    public func adapted(to song: Song, in library: LibraryLocation) throws -> Self {
+        let tuning = try SongTuning.resolve(
+            songFolder: song.folder, relativePath: song.relativePath,
+            libraryFolder: library.folder)
+        var options = self
+        options.transpose = Semitones(Double((tuning.standardShift() ?? .none).semitones))
+        return options
+    }
+}

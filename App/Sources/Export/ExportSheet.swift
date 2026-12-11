@@ -25,13 +25,38 @@ struct ExportSheet: View {
         .onAppear {
             if selected == nil { model.scope = .library }
         }
+        .task(id: Choices(model: model, selected: selected, songs: songs)) {
+            await model.countFiles(selected: selected, all: songs)
+        }
+    }
+
+    /// What the count of files depends on, which counts again as it changes.
+    private struct Choices: Equatable {
+        let scope: ExportModel.Scope
+        let format: AudioFileFormat
+        let makesSlowerCopies: Bool
+        let replacesExisting: Bool
+        let selected: Song.ID?
+        let songs: [Song.ID]
+
+        @MainActor
+        init(model: ExportModel, selected: Song?, songs: [Song]) {
+            scope = model.scope
+            format = model.format
+            makesSlowerCopies = model.makesSlowerCopies
+            replacesExisting = model.replacesExisting
+            self.selected = selected?.id
+            self.songs = songs.map(\.id)
+        }
     }
 
     private var choices: some View {
         Form {
             Picker("Songs", selection: $model.scope) {
+                // Dimmed, not hidden, with no song chosen: the choice is
+                // there once one is.
                 Text(selected.map { "\($0.name)" } ?? "This song").tag(ExportModel.Scope.song)
-                    .disabled(selected == nil)
+                    .selectionDisabled(selected == nil)
                 Text("All songs").tag(ExportModel.Scope.library)
             }
             .pickerStyle(.radioGroup)
@@ -48,9 +73,8 @@ struct ExportSheet: View {
             Toggle("Also make copies at 75% speed", isOn: $model.makesSlowerCopies)
             Toggle("Make every mix equally loud", isOn: $model.matchesLoudness)
             Toggle("Make mixes again that already exist", isOn: $model.replacesExisting)
-            if isEmptyLibrary {
-                Text("There are no songs to export yet. Import a song first.")
-            }
+            Text(model.plan?.sentence ?? "Counting the files to make…")
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
