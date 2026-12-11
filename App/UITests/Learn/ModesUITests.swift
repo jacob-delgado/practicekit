@@ -267,7 +267,7 @@ final class ModesUITests: XCTestCase {
                 .waitForExistence(timeout: 5))
 
         // Act
-        app.buttons["Hear G Mixolydian Over Its Chords"].click()
+        app.buttons["Hear G Mixolydian over Its Chords"].click()
 
         // Assert: G Mixolydian shown, its chords playing
         let chords = app.descendants(matching: .any)["Backing chords: G major, F major over G"]
