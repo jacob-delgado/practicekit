@@ -186,21 +186,6 @@ final class SessionModel {
     /// The song the step plays: a song step's, or the song the review is
     /// of.
     var stepSong: SongFocus? { song(ofStep: run.index) }
-    /// Why the session is paused, or nil while it runs.
-    var pause: SessionRun.Pause? { run.pause }
-    var isPaused: Bool { pause != nil }
-
-    /// Seconds practiced in the whole session.
-    var elapsed: Double { run.elapsed(at: now) }
-    /// Whether it practiced less than the shortest session, so it wasn't
-    /// one of the day's sittings.
-    var isFalseStart: Bool { run.isFalseStart(at: now) }
-
-    /// Seconds left in the current step's plan (negative when over).
-    var stepRemaining: Double { run.remaining(at: now) }
-
-    func stepSeconds(_ step: Int) -> Double { run.seconds(inStep: step, at: now) }
-
     /// The chord changes step for `source`, made once each; nil without a
     /// person to record for.
     func chords(for source: ChordStepModel.Source) -> ChordStepModel? {
@@ -418,6 +403,25 @@ final class SessionModel {
                 over: loop, ofSong: song, for: person, asSection: id, named: name)
         }
     }
+}
+
+/// The session's time, as the views show it.
+extension SessionModel {
+    /// Why the session is paused, or nil while it runs.
+    var pause: SessionRun.Pause? { run.pause }
+    var isPaused: Bool { pause != nil }
+
+    /// Seconds practiced in the whole session.
+    var elapsed: Double { run.elapsed(at: now) }
+    /// Whether it practiced less than the shortest session, so it wasn't
+    /// one of the day's sittings.
+    var isFalseStart: Bool { run.isFalseStart(at: now) }
+
+    /// Seconds left in the current step's plan (negative when over).
+    var stepRemaining: Double { run.remaining(at: now) }
+
+    /// Seconds practiced in step `step`.
+    func stepSeconds(_ step: Int) -> Double { run.seconds(inStep: step, at: now) }
 }
 
 /// Moving through the steps, and pausing.
