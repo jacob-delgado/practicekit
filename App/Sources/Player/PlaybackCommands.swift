@@ -16,6 +16,8 @@ struct PlaybackCommands: Commands {
     let metronome: MetronomeModel
     @FocusedValue(\.player) private var player
     @FocusedValue(\.setlistRun) private var setlistRun
+    /// The session under way, whose step may have a tempo for the click.
+    @FocusedValue(\.session) private var session
     @FocusedValue(\.theory) private var theory
     @FocusedValue(\.scaleListener) private var scaleListener
     @AppStorage(PlayerModel.LoopSetting.leadIn) private var leadIn = false
@@ -91,7 +93,8 @@ struct PlaybackCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Playback") {
-            let click = Click(metronome: metronome, player: player)
+            let click = Click(
+                metronome: metronome, player: player, stepTempoBPM: session?.clickTempo)
             Button(click.isRunning ? "Stop the Click" : "Start the Click") { click.toggle() }
                 .keyboardShortcut("k", modifiers: .command)
             Button("Move Accent") { player?.moveAccent() }

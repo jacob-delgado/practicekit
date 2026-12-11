@@ -154,6 +154,35 @@ struct ClickHandOffTests {
     }
 
     @Test(arguments: [
+        ClickHandOff.songPaused(clickIsOn: false),
+        .metronomeBesideASongWithoutBeats(isRunning: false),
+    ])
+    func inAStepAPressOverAPausedSongClicksAtTheStepsTempo(handOff: ClickHandOff) {
+        // Act: in a step whose bar says "This step plays at 80 BPM"
+        let pressed = handOff.pressed(inAStepAt: 80)
+
+        // Assert: the 80 promised, not the song's tempo
+        #expect(pressed == [.startMetronomeAtTheStepsTempo(bpm: 80)])
+    }
+
+    @Test(arguments: [
+        (ClickHandOff.metronome(isRunning: false), [ClickHandOff.Change.startMetronome]),
+        (.metronomeBesideASongWithoutBeats(isRunning: true), [.stopMetronome]),
+        (.songPlaying(clickIsOn: false, metronomeAlsoClicks: false), [.turnSongClickOn]),
+        (.songPaused(clickIsOn: true), [.turnSongClickOff]),
+    ])
+    func inAStepEveryOtherPressIsAsOutsideOne(
+        handOff: ClickHandOff, changes: [ClickHandOff.Change]
+    ) {
+        // Act
+        let pressed = handOff.pressed(inAStepAt: 80)
+
+        // Assert: with no song, the metronome's own tempo, the one the bar
+        // shows, which the step set
+        #expect(pressed == changes)
+    }
+
+    @Test(arguments: [
         (true, [ClickHandOff.Change.turnSongClickOff, .stopMetronome]),
         (false, [.stopMetronome]),
     ])

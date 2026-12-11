@@ -149,7 +149,9 @@ Two strips stay visible on every screen, and the bar holds the click:
      starts at the song's tempo at its speed, not the last one set, and
      once the search ends without beats, the *Click* row says the drums
      have no steady beat; a tempo the speed trainer or the person sets
-     after that stays when the click stops and starts again.
+     after that stays when the click stops and starts again. In a step
+     with a tempo, *Start the Click* on either song starts it at the
+     step's tempo instead, the one the bar says the step plays at.
    - The song's click is turned on in the player's controls, its *Click*
      row's box reading *On the beats found* until the tempo is confirmed
      and clicked as it is, then *On the song's beats*, as the bar says;
