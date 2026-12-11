@@ -361,7 +361,10 @@ pauses. *Stop Looper*, a Play Along, or leaving Play empties it. A looper whose
 amp can't start stays off, Play saying why: it never shows *Recording…*
 with nothing playing. The guitar is recorded as
 heard through the rig, or without its effects. Captured guitar is placed by host time, back
-by the input and output latency; tempo and length lock once a loop exists.
+by the input and output latency; as the amp comes back on, or the rig is
+rewired, capture starts afresh from the guitar played then, leaving out
+what reached the looper as the engine stopped, which would land late and
+shift every later layer; tempo and length lock once a loop exists.
 
 ### Today
 

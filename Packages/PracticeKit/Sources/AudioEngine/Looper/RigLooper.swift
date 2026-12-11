@@ -65,7 +65,8 @@ public final class RigLooper {
         shared.tapBlock()
     }
 
-    /// Starts capturing afresh: the next block's time sets where it lands.
+    /// Starts capturing afresh: the next block's time sets where it lands,
+    /// and what the ring held from before is left unread.
     func restartCapture() {
         shared.firstHost.store(0, ordering: .releasing)
     }
@@ -79,6 +80,10 @@ final class LooperShared: @unchecked Sendable {
     let groove = Mutex<[Float]?>(nil)
     let ring = SampleRing(capacity: 96_000)
     let firstHost = Atomic<UInt64>(0)
+    /// Where in the ring the block that set `firstHost` begins: what the
+    /// input wrote before it, after the render thread last read, is from
+    /// before the capture restarted.
+    let firstSample = Atomic<Int>(0)
     let latencyFrames = Atomic<Int>(0)
     let phase = Atomic<Int>(0)
     let layers = Atomic<Int>(0)
@@ -134,6 +139,7 @@ final class LooperShared: @unchecked Sendable {
                 - latencyFrames.load(ordering: .relaxed)
             captured = 0
             capturedFromHost = first
+            ring.skip(to: firstSample.load(ordering: .relaxed))
         }
         guard let start = captureStart else { return }
         ring.read { samples in
@@ -142,9 +148,11 @@ final class LooperShared: @unchecked Sendable {
         }
     }
 
-    /// Notes the first block's time, then queues the first channel.
+    /// Notes the first block's time and where it begins in the ring, then
+    /// queues the first channel.
     private func receive(_ samples: UnsafePointer<Float>, count: Int, stride: Int, host: UInt64) {
         if firstHost.load(ordering: .relaxed) == 0, host != 0 {
+            firstSample.store(ring.writtenCount, ordering: .relaxed)
             firstHost.store(host, ordering: .releasing)
         }
         ring.write(from: samples, count: count, stride: stride)
