@@ -45,7 +45,8 @@ public struct LibraryLocation: Equatable, Sendable {
             ]).volumeAvailableCapacityForImportantUsage
         } catch {
             // Unknown: the import screen leaves the free space out, and a
-            // disk that fills says so when an import writes.
+            // disk that fills says so when an import writes
+            // (ImportFailure.diskFull).
             return nil
         }
     }

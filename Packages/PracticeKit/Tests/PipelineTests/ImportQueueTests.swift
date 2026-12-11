@@ -144,6 +144,7 @@ struct ImportQueueTests {
         (ImportQueue.Status.alreadyInLibrary(as: "First"), true), (.stopped, true),
         (.imported(as: "First"), false),
         (.failed(.modelUnavailable), true), (.failed(.unexpected), true),
+        (.failed(.missing), true), (.failed(.diskFull), true),
         (.failed(.notAudio), false), (.failed(.unreadable), false), (.failed(.silent), false),
         (.waiting, false), (.importing(.saving), false),
     ])
@@ -156,8 +157,9 @@ struct ImportQueueTests {
         (SongImporter.Failure.unreadable as any Error, ImportFailure.unreadable),
         (StemSeparator.Failure.emptyAudio, .silent),
         (StemSeparator.Failure.modelUnavailable, .modelUnavailable),
+        (SongImporter.Failure.missing, .missing),
         (StemSeparator.Failure.separationFailed, .unexpected),
-        (CocoaError(.fileWriteOutOfSpace), .unexpected),
+        (CocoaError(.fileWriteOutOfSpace), .diskFull), (POSIXError(.ENOSPC), .diskFull),
     ])
     func anImportsErrorSaysWhyItFailed(error: any Error, failure: ImportFailure) {
         // Act & Assert

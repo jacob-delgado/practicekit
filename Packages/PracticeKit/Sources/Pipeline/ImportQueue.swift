@@ -12,6 +12,10 @@ public enum ImportFailure: Error, Equatable, Sendable {
     case unreadable
     /// The file has no sound in it.
     case silent
+    /// The file isn't where it was, as on a disk since disconnected.
+    case missing
+    /// The library's disk filled up.
+    case diskFull
     /// The separation model wouldn't load; importing again downloads it
     /// again.
     case modelUnavailable
@@ -22,6 +26,9 @@ public enum ImportFailure: Error, Equatable, Sendable {
     public init(_ error: any Error) {
         switch error {
         case SongImporter.Failure.unreadable: self = .unreadable
+        case SongImporter.Failure.missing: self = .missing
+        case let error as CocoaError where error.code == .fileWriteOutOfSpace: self = .diskFull
+        case let error as POSIXError where error.code == .ENOSPC: self = .diskFull
         case StemSeparator.Failure.emptyAudio: self = .silent
         case StemSeparator.Failure.modelUnavailable: self = .modelUnavailable
         default: self = .unexpected
@@ -34,6 +41,10 @@ public enum ImportFailure: Error, Equatable, Sendable {
         case .notAudio: "PracticeKit can't import this kind of file."
         case .unreadable: "This file isn't audio PracticeKit can read."
         case .silent: "This file has no sound in it."
+        case .missing:
+            "PracticeKit can't find this file. If it's on a disk that was disconnected, connect it, then import it again."
+        case .diskFull:
+            "There isn't enough free space on the disk for this song. Make room, then import it again."
         case .modelUnavailable:
             "The separation model could not be loaded. Import again to download it again."
         case .unexpected: "Something went wrong while importing. Import it again to retry."
@@ -44,7 +55,7 @@ public enum ImportFailure: Error, Equatable, Sendable {
     public var canTryAgain: Bool {
         switch self {
         case .notAudio, .unreadable, .silent: false
-        case .modelUnavailable, .unexpected: true
+        case .missing, .diskFull, .modelUnavailable, .unexpected: true
         }
     }
 }

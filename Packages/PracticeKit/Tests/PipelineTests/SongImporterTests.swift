@@ -157,6 +157,19 @@ struct SongImporterTests {
         #expect(separator.callCount == 0)
     }
 
+    @Test func aFileThatIsGoneIsMissingNotUnreadable() async throws {
+        // Arrange: as a song on a disk ejected after it was queued
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = workspace.url.appending(path: "Gone.m4a")
+        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+
+        // Act & Assert
+        await #expect(throws: SongImporter.Failure.missing) {
+            _ = try await importer.importSong(from: source)
+        }
+    }
+
     @Test func aFailedSeparationLeavesNoSongBehind() async throws {
         // Arrange
         let workspace = try Workspace()
