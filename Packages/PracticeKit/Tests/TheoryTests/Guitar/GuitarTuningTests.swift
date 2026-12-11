@@ -5,19 +5,23 @@ struct GuitarTuningTests {
     @Test(arguments: [
         (GuitarTuning.standard, "E A D G B E"), (.halfStepDown, "E♭ A♭ D♭ G♭ B♭ E♭"),
         (.wholeStepDown, "D G C F A D"), (.dropD, "D A D G B E"), (.openG, "D G D G B D"),
-        (.dadgad, "D A D G A D"), (.dropCSharp, "C♯ G♯ C♯ F♯ A♯ D♯"),
+        (.dadgad, "D A D G A D"), (.dropCSharp, "D♭ A♭ D♭ G♭ B♭ E♭"),
+        (.bStandard, "B E A D F♯ B"), (.openE, "E B E G♯ B E"), (.openA, "E A E A C♯ E"),
+        (.openC, "C G C G C E"),
     ])
     func eachTuningNamesItsStringsLowFirst(tuning: GuitarTuning, names: String) {
         // Act & Assert
         #expect(tuning.stringNames.joined(separator: " ") == names)
     }
 
-    @Test func onlyEFlatStandardIsWrittenInFlats() {
+    /// Drop C♯ is E♭ standard with its low string dropped, so the two
+    /// spell their strings alike.
+    @Test func eFlatStandardAndDropCSharpAreWrittenInFlats() {
         // Act
         let inFlats = GuitarTuning.allCases.filter(\.isWrittenInFlats)
 
         // Assert
-        #expect(inFlats == [.halfStepDown])
+        #expect(inFlats == [.halfStepDown, .dropCSharp])
     }
 
     /// Drop D keeps standard's high e, as chord boxes and tab write it.
@@ -36,7 +40,7 @@ struct GuitarTuningTests {
     /// its name; an open tuning's shapes are its own.
     @Test(arguments: [
         (GuitarTuning.standard, 0), (.halfStepDown, -1), (.wholeStepDown, -2),
-        (.cSharpStandard, -3), (.dropD, 0), (.dropCSharp, -1), (.dropC, -2),
+        (.cSharpStandard, -3), (.bStandard, -5), (.dropD, 0), (.dropCSharp, -1), (.dropC, -2),
     ])
     func chordShapesSoundAsFarAsTheUpperStringsAreTuned(tuning: GuitarTuning, offset: Int) {
         // Act & Assert
@@ -48,7 +52,7 @@ struct GuitarTuningTests {
         let own = GuitarTuning.allCases.filter { $0.shapesOffset == nil }
 
         // Assert
-        #expect(own == [.openG, .openD, .dadgad])
+        #expect(own == [.openG, .openD, .openE, .openA, .openC, .dadgad])
     }
 
     @Test func aTabsStringsGiveItsShapesOffset() {
@@ -62,7 +66,8 @@ struct GuitarTuningTests {
         let shiftable = GuitarTuning.allCases.filter { $0.offsetFromStandard != nil }
 
         // Assert
-        #expect(shiftable == [.standard, .halfStepDown, .wholeStepDown, .cSharpStandard])
+        #expect(
+            shiftable == [.standard, .halfStepDown, .wholeStepDown, .cSharpStandard, .bStandard])
     }
 
     @Test(arguments: [
