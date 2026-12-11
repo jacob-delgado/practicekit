@@ -170,6 +170,91 @@ struct ReplyGoalTests {
         #expect(try journal.statuses(for: sam) == [Self.song: .ableToPlay])
     }
 
+    @Test func aReportCarriesTheSectionsOfTheSongsItPracticed() throws {
+        // Arrange
+        let (journal, sam) = try Self.journal()
+        let parts = [
+            PracticeReport.Part(id: "verse-id", name: "Verse"),
+            PracticeReport.Part(id: "chorus-id", name: "Chorus"),
+        ]
+        let package = FileManager.default.temporaryDirectory.appending(
+            path: "Sections-\(UUID().uuidString).practicekit")
+        defer { try? FileManager.default.removeItem(at: package) }
+
+        // Act: shared, and opened
+        try PracticeReport.make(
+            from: journal, for: sam, in: Self.week, sections: [Self.song: parts]
+        ).write(to: package)
+        let read = try PracticeReport.read(from: package)
+
+        // Assert
+        #expect(read.sections(of: "Basket Case") == parts)
+        #expect(read.sections(of: "Song B").isEmpty)
+    }
+
+    @Test(arguments: [
+        (
+            PracticeReport.SuggestedGoal.Target.tempo(
+                song: "Basket Case", bpm: 90, part: .init(id: "chorus-id", name: "Chorus")),
+            "Basket Case, Chorus: 5 clean in a row at 90 BPM"
+        ),
+        (
+            .cleanStreak(
+                song: "Basket Case", count: 10, part: .init(id: "chorus-id", name: "Chorus")),
+            "Basket Case, Chorus: 10 clean in a row"
+        ),
+    ])
+    func aGoalOnASectionCountsThatSectionsReps(
+        target: PracticeReport.SuggestedGoal.Target, text: String
+    ) throws {
+        // Arrange
+        let goal = PracticeReport.SuggestedGoal(
+            day: Self.nextMonday, target: target, cleanInARow: 5)
+
+        // Act
+        let (journal, goals) = try Self.accept(goal, songPaths: [Self.song])
+
+        // Assert: said as Today says a part's, and only its reps count
+        #expect(goals.map(\.text) == [text])
+        #expect(try journal.items(of: goals).values.first == "section:chorus-id")
+    }
+
+    @Test(arguments: [
+        (84, 92, "Whole song: best held 84 BPM, full speed 92 BPM"),
+        (84, nil, "Whole song: best held 84 BPM"),
+        (nil, 92, "Whole song: full speed 92 BPM"),
+        (nil, nil, nil),
+        (-5, 0, nil),
+    ])
+    func aTempoGoalSaysWhatItIsMeasuredAgainst(
+        heldBPM: Int?, fullSpeedBPM: Int?, basis: String?
+    ) throws {
+        // Arrange: a week on Basket Case
+        let (journal, sam) = try Self.journal()
+        var report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
+        report.sessions[0].heldBPM = heldBPM
+        report.sessions[0].fullSpeedBPM = fullSpeedBPM
+
+        // Act
+        let said = report.tempoBasis(of: "Basket Case")
+
+        // Assert
+        #expect(said == basis)
+    }
+
+    @Test func aReplyFromBeforeSectionsReadsItsGoalOnTheWholeSong() throws {
+        // Arrange: a tempo goal as a reply from before sections kept it
+        let json = Data(#"{"tempo":{"song":"Basket Case","bpm":90}}"#.utf8)
+
+        // Act
+        let target = try JSONDecoder().decode(
+            PracticeReport.SuggestedGoal.Target.self, from: json)
+
+        // Assert
+        #expect(target == .tempo(song: "Basket Case", bpm: 90))
+        #expect(target.part == nil)
+    }
+
     @Test func aReplyFromBeforeGoalKindsStillReadsItsGoalsInWords() throws {
         // Arrange: reply.json without its goal's target
         let (journal, sam) = try Self.journal()

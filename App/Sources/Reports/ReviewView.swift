@@ -104,7 +104,9 @@ struct ReviewView: View {
             SuggestedGoalsSection(
                 goals: Binding(
                     get: { reply?.suggestedGoals ?? [] }, set: { reply?.suggestedGoals = $0 }),
-                songs: report.songsPracticed, cleanInARow: AppSettings.rules.cleanToPass)
+                // The person's own rule: their Today counts the goal's
+                // clean runs by it, not the reviewer's.
+                songs: GoalSong.all(in: report), cleanInARow: report.cleanInARow)
             marks(report)
             sendSection(report)
         }
