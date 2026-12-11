@@ -19,27 +19,17 @@ struct LearnView: View {
     /// Each song's likely key, read from beside it once per visit.
     @State private var songKeys: [Song.ID: ModalScale] = [:]
 
-    /// The page's width, which decides where the card goes.
-    @State private var width: CGFloat = 0
     /// The circle's size: larger for modes, whose names sit round it, than
     /// for keys, whose counts of sharps and flats do.
     private var circleSize: CGFloat { model.showing == .modes ? 360 : 320 }
-    /// Wide enough for the circle, the key's text and the card side by side.
-    private var besideWidth: CGFloat { circleSize + 24 + 220 + 24 + 280 }
-    /// Wide enough for the circle beside a column of the key's text with
-    /// the card under it.
-    private var pairWidth: CGFloat { circleSize + 24 + 280 }
-
-    private var arrangement: TheoryLayout.Arrangement {
-        if width >= besideWidth { return .side }
-        return width >= pairWidth ? .cardUnderPanel : .stacked
-    }
+    /// The narrowest the key's text gets beside the circle.
+    private static let panelMinimumWidth: CGFloat = 220
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Theory and Cards").font(.pageTitle)
-                TheoryLayout(arrangement: arrangement) {
+                TheoryLayout(panelMinimumWidth: Self.panelMinimumWidth) {
                     circle; panelColumn; card
                 }
                 // The picker beside the title, or under it when five views
@@ -76,13 +66,6 @@ struct LearnView: View {
                 Lessons(model: model)
             }
             .padding(24)
-        }
-        // The window's width, not the page's: a page measured from its own
-        // content grows to fit whatever it laid out last.
-        .onGeometryChange(for: CGFloat.self) {
-            $0.size.width - 48
-        } action: {
-            width = $0
         }
         // The page's two views, switched where a Mac app switches views:
         // the toolbar, and the View menu.
@@ -162,7 +145,7 @@ struct LearnView: View {
     }
 
     private var panelColumn: some View {
-        panel.frame(minWidth: 220, maxWidth: .infinity, alignment: .leading)
+        panel.frame(minWidth: Self.panelMinimumWidth, maxWidth: .infinity, alignment: .leading)
     }
 
     private var card: some View {

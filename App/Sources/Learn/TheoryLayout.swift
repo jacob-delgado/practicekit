@@ -1,21 +1,24 @@
 import SwiftUI
 
 /// The Theory page's circle, the key's text and the flash card, placed by
-/// the window's width as one layout: a window crossing a width moves the
-/// three, never rebuilds them, so a sound playing in the panel plays on
-/// and focus stays where it was.
+/// the width the page gives them as one layout: a window crossing a width
+/// moves the three, never rebuilds them, so a sound playing in the panel
+/// plays on and focus stays where it was. The width is the one offered,
+/// which is less than the window's where scroll bars show, so the three
+/// never claim more than there is.
 struct TheoryLayout: Layout {
     /// Where the card goes: beside the circle and the key on a wide
     /// window; under the key's text, in its column, on a medium one, so no
     /// space is left empty beside it; under everything on a 13-inch
     /// laptop's smallest window, so nothing is squeezed or cut off.
-    enum Arrangement {
+    private enum Arrangement {
         case side
         case cardUnderPanel
         case stacked
     }
 
-    var arrangement: Arrangement
+    /// The narrowest the key's text is beside the circle and the card.
+    var panelMinimumWidth: CGFloat
     var spacing: CGFloat = 24
     var rowSpacing: CGFloat = 18
 
@@ -34,6 +37,14 @@ struct TheoryLayout: Layout {
         }
     }
 
+    /// Where the card goes in `width`, beside a circle `circle` wide, for
+    /// a card `card` wide: in the panel's column only where the column is
+    /// as wide as the card.
+    private func arrangement(in width: CGFloat, circle: CGFloat, card: CGFloat) -> Arrangement {
+        if width >= circle + spacing + panelMinimumWidth + spacing + card { return .side }
+        return width >= circle + spacing + card ? .cardUnderPanel : .stacked
+    }
+
     /// The circle's, the panel's and the card's frames, in that order,
     /// across `width`, tops aligned where they sit side by side.
     private func frames(of subviews: Subviews, width: CGFloat) -> [CGRect] {
@@ -46,7 +57,7 @@ struct TheoryLayout: Layout {
                 height: subviews[1].sizeThatFits(ProposedViewSize(width: panelWidth, height: nil))
                     .height)
         }
-        switch arrangement {
+        switch arrangement(in: width, circle: circle.width, card: card.width) {
         case .side:
             let besideCircle = circle.width + spacing
             let panelSize = panel(max(width - besideCircle - card.width - spacing, 0))
