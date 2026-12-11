@@ -167,9 +167,7 @@ struct PlayAlongView: View {
 }
 
 #Preview("A drum groove that couldn't start") {
-    let model = PlayAlongModel(offline: true)
-    model.choice = .groove
-    model.preview(.couldNotStart)
+    let model = PlayAlongModel(offline: true, choice: .groove, state: .couldNotStart)
     return PlayAlongView(model: model, songs: [], playSong: { _ in }, importSongs: {})
         .frame(width: 720, alignment: .leading)
         .padding()

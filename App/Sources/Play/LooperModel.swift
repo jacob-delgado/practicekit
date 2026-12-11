@@ -66,9 +66,12 @@ final class LooperModel {
     /// Follows the rig as it plays and stops, for as long as the looper is.
     @ObservationIgnored private var following: Task<Void, Never>?
 
-    init(play: PlayModel, offline: Bool) {
+    /// A looper for `play`'s rig; `engagement` other than off shows it in
+    /// the rig with nothing started, for previews.
+    init(play: PlayModel, offline: Bool, engagement: LooperPower = .off) {
         self.play = play
         self.offline = offline
+        self.engagement = engagement
         following = followRig()
     }
 

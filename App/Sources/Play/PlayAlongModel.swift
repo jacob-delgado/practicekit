@@ -41,9 +41,14 @@ final class PlayAlongModel {
 
     static let bpmRange = 40.0...220.0
 
-    init(offline: Bool = false) {
+    /// What plays along, silent `offline`; `choice` and `state` other
+    /// than nothing and stopped show it so with nothing started, for
+    /// previews.
+    init(offline: Bool = false, choice: Choice = .nothing, state: PlayAlongState = .stopped) {
         backing = BackingPlayer(silent: offline)
         backing.volume = volume
+        self.choice = choice
+        self.state = state
     }
 
     var isPlaying: Bool { state.isPlaying }
@@ -89,10 +94,5 @@ final class PlayAlongModel {
 
     private func restartIfPlaying() {
         if isPlaying { start() }
-    }
-
-    /// Shows `state` with nothing playing. For previews.
-    func preview(_ state: PlayAlongState) {
-        self.state = state
     }
 }

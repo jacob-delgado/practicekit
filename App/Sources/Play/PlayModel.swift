@@ -42,10 +42,16 @@ final class PlayModel {
     /// waits on the microphone or hears the Mac's speakers.
     @ObservationIgnored private let offline: Bool
 
-    init(journal: Journal?, problems: LibraryProblems, offline: Bool = false) {
+    /// A rig for `journal`; `state` other than stopped shows it so with
+    /// nothing started, for previews.
+    init(
+        journal: Journal?, problems: LibraryProblems, offline: Bool = false,
+        state: State = .stopped
+    ) {
         self.journal = journal
         self.problems = problems
         self.offline = offline
+        self.state = state
     }
 
     /// The rig in the chosen slot, changed knob by knob.
@@ -221,12 +227,6 @@ final class PlayModel {
 
     func stop() {
         if isPlaying { toggle() }
-    }
-
-    /// Shows the rig as `state` without starting or stopping anything. For
-    /// previews.
-    func preview(_ state: State) {
-        self.state = state
     }
 
     private func save() {

@@ -176,11 +176,11 @@ struct LooperView: View {
 }
 
 #Preview("Looper paused, the guitar's sound stopped") {
-    let play = PlayModel(journal: nil, problems: LibraryProblems(), offline: true)
-    let looper = LooperModel(play: play, offline: true)
-    looper.start()
     // As the rig says it lost its input, which an offline rig never does.
-    play.preview(.unavailable(.inputStopped))
+    let play = PlayModel(
+        journal: nil, problems: LibraryProblems(), offline: true, state: .unavailable(.inputStopped)
+    )
+    let looper = LooperModel(play: play, offline: true, engagement: .engaged(droppedLayer: false))
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
     return LooperView(model: looper, starting: {})
         .frame(width: 720, alignment: .leading)
