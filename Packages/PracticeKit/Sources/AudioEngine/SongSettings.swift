@@ -15,8 +15,8 @@ public struct SongSettings: Equatable, Sendable, Codable {
     public var keyShift = KeyShift.none
     /// Whether the recording's tuning is corrected to A440.
     public var correctsTuning = true
-    /// The click on the song's own beats: 0 is off, 1 full.
-    public var clickVolume: Float = 0
+    /// The click on the song's own beats, on or off, and how loud.
+    public var click = SongClickSetting()
     /// Beats in a bar, so the click accents the first: 3 for a waltz.
     public var beatsPerBar = 4
     /// How many clicks after the first played the accent falls, so it
@@ -34,19 +34,23 @@ public struct SongSettings: Equatable, Sendable, Codable {
     /// The settings of `mix` and the rest.
     public init(
         mix: MixSettings, speed: Double, keyShift: KeyShift, correctsTuning: Bool,
-        clickVolume: Float = 0, beatsPerBar: Int = 4, accentOffset: Int = 0
+        click: SongClickSetting = SongClickSetting(), beatsPerBar: Int = 4, accentOffset: Int = 0
     ) {
         strips = Dictionary(uniqueKeysWithValues: Stem.allCases.map { ($0.rawValue, mix[$0]) })
         self.speed = speed
         self.keyShift = keyShift
         self.correctsTuning = correctsTuning
-        self.clickVolume = clickVolume
+        self.click = click
         self.beatsPerBar = beatsPerBar
         self.accentOffset = accentOffset
     }
 
+    /// The click is kept as the volume it plays at (0 off) and the level
+    /// it plays at when on, which a file from before the level was kept
+    /// doesn't have.
     private enum CodingKeys: String, CodingKey {
-        case strips, speed, keyShift, correctsTuning, clickVolume, beatsPerBar, accentOffset
+        case strips, speed, keyShift, correctsTuning, clickVolume, clickLevel, beatsPerBar
+        case accentOffset
     }
 
     /// Reads what was saved, taking the default for anything a file from an
@@ -58,9 +62,26 @@ public struct SongSettings: Equatable, Sendable, Codable {
         speed = min(max(saved, Self.speedRange.lowerBound), Self.speedRange.upperBound)
         keyShift = try values.decodeIfPresent(KeyShift.self, forKey: .keyShift) ?? .none
         correctsTuning = try values.decodeIfPresent(Bool.self, forKey: .correctsTuning) ?? true
-        clickVolume = try values.decodeIfPresent(Float.self, forKey: .clickVolume) ?? 0
+        click = SongClickSetting(
+            volume: try values.decodeIfPresent(Float.self, forKey: .clickVolume) ?? 0)
+        if let level = try values.decodeIfPresent(Float.self, forKey: .clickLevel) {
+            click.level = level
+        }
         beatsPerBar = try values.decodeIfPresent(Int.self, forKey: .beatsPerBar) ?? 4
         accentOffset = try values.decodeIfPresent(Int.self, forKey: .accentOffset) ?? 0
+    }
+
+    /// Writes what ``init(from:)`` reads.
+    public func encode(to encoder: any Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(strips, forKey: .strips)
+        try values.encode(speed, forKey: .speed)
+        try values.encode(keyShift, forKey: .keyShift)
+        try values.encode(correctsTuning, forKey: .correctsTuning)
+        try values.encode(click.volume, forKey: .clickVolume)
+        try values.encode(click.level, forKey: .clickLevel)
+        try values.encode(beatsPerBar, forKey: .beatsPerBar)
+        try values.encode(accentOffset, forKey: .accentOffset)
     }
 
     /// The strips applied to `mix`, keeping its stored gain.

@@ -1,9 +1,10 @@
 /// The song's own click as the person set it: on or off, and how loud it
-/// plays while on. The player hands the renderer its ``volume``.
+/// plays while on, kept while it is off, so turning it back on finds it
+/// as it was. The player hands the renderer its ``volume``.
 public struct SongClickSetting: Equatable, Sendable {
     /// How loud the click can be set, quiet to full.
     public static let levels: ClosedRange<Float> = 0.05...1
-    /// How loud a click turned on plays.
+    /// How loud a click never set plays.
     public static let startingLevel: Float = 0.8
 
     /// Whether it clicks.
@@ -26,10 +27,9 @@ public struct SongClickSetting: Equatable, Sendable {
     /// What it plays at: its level while on, 0 while off.
     public var volume: Float { isOn ? level : 0 }
 
-    /// Turns it on, at ``startingLevel``.
+    /// Turns it on, at its level.
     public mutating func turnOn() {
         isOn = true
-        level = Self.startingLevel
     }
 
     /// Turns it off.

@@ -44,7 +44,7 @@ struct SongClickSettingTests {
         #expect(setting.volume == 0)
     }
 
-    @Test func aClickTurnedBackOnPlaysAtTheStartingLevel() {
+    @Test func aClickTurnedBackOnKeepsItsLevel() {
         // Arrange: set quieter, then off
         var setting = SongClickSetting(volume: 0.3)
         setting.turnOff()
@@ -52,7 +52,7 @@ struct SongClickSettingTests {
         // Act
         setting.turnOn()
 
-        // Assert: today's, the level set before is lost
-        #expect(setting.volume == SongClickSetting.startingLevel)
+        // Assert: as loud as the person left it
+        #expect(setting.volume == 0.3)
     }
 }

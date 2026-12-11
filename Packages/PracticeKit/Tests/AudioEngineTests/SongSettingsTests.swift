@@ -66,15 +66,15 @@ struct SongSettingsTests {
         let song = try Self.folder()
         defer { try? FileManager.default.removeItem(at: song) }
         let saved = SongSettings(
-            mix: MixSettings(), speed: 1, keyShift: .none, correctsTuning: true, clickVolume: 0.5,
-            beatsPerBar: 3, accentOffset: 2)
+            mix: MixSettings(), speed: 1, keyShift: .none, correctsTuning: true,
+            click: SongClickSetting(volume: 0.5), beatsPerBar: 3, accentOffset: 2)
 
         // Act
         try saved.save(to: song)
         let loaded = try SongSettings.load(from: song)
 
         // Assert
-        #expect(loaded.clickVolume == 0.5)
+        #expect(loaded.click == SongClickSetting(volume: 0.5))
         #expect(loaded.beatsPerBar == 3)
         #expect(loaded.accentOffset == 2)
     }
@@ -91,7 +91,7 @@ struct SongSettingsTests {
 
         // Assert: the click as it was, its accent on the first click
         #expect(loaded.beatsPerBar == 3)
-        #expect(loaded.clickVolume == 0.5)
+        #expect(loaded.click == SongClickSetting(volume: 0.5))
         #expect(loaded.accentOffset == 0)
     }
 
@@ -109,8 +109,26 @@ struct SongSettingsTests {
         #expect(loaded.speed == 0.75)
         #expect(loaded.keyShift == .down(2))
         #expect(!loaded.correctsTuning)
-        #expect(loaded.clickVolume == 0)
+        #expect(loaded.click == SongClickSetting())
         #expect(loaded.beatsPerBar == 4)
+    }
+
+    @Test func aClickTurnedOffReopensAtTheLevelItWasSetTo() throws {
+        // Arrange: the click set quieter, then turned off
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        var click = SongClickSetting(volume: 0.3)
+        click.turnOff()
+        let saved = SongSettings(
+            mix: MixSettings(), speed: 1, keyShift: .none, correctsTuning: true, click: click)
+
+        // Act
+        try saved.save(to: song)
+        var loaded = try SongSettings.load(from: song).click
+        loaded.turnOn()
+
+        // Assert
+        #expect(loaded.volume == 0.3)
     }
 
     /// Down to a quarter: a beginner learning a fast passage note by note

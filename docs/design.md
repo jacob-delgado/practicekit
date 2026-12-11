@@ -148,7 +148,8 @@ Two strips stay visible on every screen, and the bar holds the click:
    - The song's click is turned on in the player's controls, its *Click*
      row's box reading *On the beats found* until the tempo is confirmed
      and clicked as it is, then *On the song's beats*, as the bar says;
-     turned on, its volume appears beside it (between two speakers) and
+     turned on, its volume appears beside it (between two speakers), as
+     the person left it when it was last on (kept with the song), and
      *Beats in a bar* (2, 3, 4 or 6) below. The row's labels keep the
      widest one's width, so nothing jumps as these rows come and go. When it plays every second or third beat
      found (Song Tempo, below), it starts from whichever of the first two
