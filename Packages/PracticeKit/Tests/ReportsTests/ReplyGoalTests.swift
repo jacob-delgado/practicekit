@@ -86,6 +86,36 @@ struct ReplyGoalTests {
         #expect(try journal.targets(of: goals).isEmpty)
     }
 
+    @Test func aGoalIsOnTheSongTheReportPracticedWhenTwoShareItsName() throws {
+        // Arrange: Covers/Basket Case beside the Green Day song practiced
+        let goal = PracticeReport.SuggestedGoal(
+            day: Self.nextMonday, target: .tempo(song: "Basket Case", bpm: 90), cleanInARow: 5)
+
+        // Act
+        let (journal, goals) = try Self.accept(
+            goal, songPaths: ["Covers/Basket Case", Self.song])
+
+        // Assert: on the song whose sessions the reviewer read
+        #expect(try journal.items(of: goals).values.first == "song:\(Self.song)")
+    }
+
+    @Test func aMarkIsOnTheSongTheReportPracticedWhenTwoShareItsName() throws {
+        // Arrange
+        let (journal, sam) = try Self.journal()
+        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
+            by: "Ms. Lee")
+        reply.marks = [.init(song: "Basket Case", status: "ableToPlay")]
+        try reply.takeIn(to: journal, songPaths: ["Covers/Basket Case", Self.song])
+
+        // Act
+        for suggestion in try journal.pendingSuggestions(for: sam) {
+            try journal.accept(suggestion, for: sam, at: Self.monday)
+        }
+
+        // Assert
+        #expect(try journal.statuses(for: sam) == [Self.song: .ableToPlay])
+    }
+
     @Test func aReplyFromBeforeGoalKindsStillReadsItsGoalsInWords() throws {
         // Arrange: reply.json without its goal's target
         let (journal, sam) = try Self.journal()

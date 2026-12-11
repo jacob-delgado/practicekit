@@ -2309,7 +2309,10 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   accepted or declined by the person. A goal accepted is Today's goal of
   its kind, from the teacher, tracked and checked off as the person's
   own are; one on a song the person's library has by no such name comes
-  in words, checked off by hand.
+  in words, checked off by hand. A goal or mark names its song as the
+  report did, by name; where two songs share it (`Green Day/Basket
+  Case`, `Covers/Basket Case`), it is the one the report's sessions
+  played.
 
 ### Settings
 
