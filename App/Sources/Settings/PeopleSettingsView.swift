@@ -8,6 +8,10 @@ struct PeopleSettingsView: View {
     let problems: LibraryProblems
     /// Shows the Library pane, where another library folder is chosen.
     let showLibrary: () -> Void
+    /// Where who is practicing is kept: the app's settings, or a
+    /// preview's own, so a click in a live preview never changes who
+    /// practices in the app.
+    var defaults: UserDefaults = .standard
     /// Made once the pane shows, not as it is made: SwiftUI makes the pane
     /// again whenever Settings redraws, and the model reads the journal.
     @State private var model: PeopleModel?
@@ -22,7 +26,9 @@ struct PeopleSettingsView: View {
             }
         }
         .task {
-            if model == nil { model = PeopleModel(journal: journal, problems: problems) }
+            if model == nil {
+                model = PeopleModel(journal: journal, problems: problems, defaults: defaults)
+            }
         }
     }
 }
@@ -97,10 +103,20 @@ private struct PeoplePane: View {
     }
 }
 
+/// The pane for `library`'s people, keeping who practices in the
+/// previews' settings: adding or removing someone in a live preview
+/// chooses who practices there, not in the app.
+@MainActor
+private func peoplePreview(_ library: PreviewLibrary) -> some View {
+    PeopleSettingsView(
+        journal: library.journal, problems: library.problems, showLibrary: {},
+        defaults: .previews
+    )
+    .settingsPane()
+}
+
 #Preview("One student") {
-    let library = PreviewLibrary.empty()
-    return PeopleSettingsView(journal: library.journal, problems: library.problems, showLibrary: {})
-        .settingsPane()
+    peoplePreview(PreviewLibrary.empty())
 }
 
 #Preview("A student and a teacher") {
@@ -108,12 +124,14 @@ private struct PeoplePane: View {
     library.problems.attempt(.notSaved("the teacher")) {
         _ = try library.journal?.addPerson(named: "Alexandra Montgomery-Rivera", role: .teacher)
     }
-    return PeopleSettingsView(journal: library.journal, problems: library.problems, showLibrary: {})
-        .settingsPane()
+    return peoplePreview(library)
 }
 
 #Preview("Journal didn't open") {
     let problems = LibraryProblems()
     problems.noteNotOpened()
-    return PeopleSettingsView(journal: nil, problems: problems, showLibrary: {}).settingsPane()
+    return PeopleSettingsView(
+        journal: nil, problems: problems, showLibrary: {}, defaults: .previews
+    )
+    .settingsPane()
 }
