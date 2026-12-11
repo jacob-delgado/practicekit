@@ -89,7 +89,7 @@ struct GuitarTuningTests {
     @Test(arguments: [
         (43, 0, "the low E string, fret 3"), (59, 0, "the open B string"),
         (64, 0, "the open high E string"), (40, 0, "the open low E string"),
-        (59, 2, "the G string, fret 4"), (61, 2, "the B string at the capo"),
+        (59, 2, "the G string, fret 4 (2 above the capo)"), (61, 2, "the B string at the capo"),
     ])
     func aNoteIsFoundLowestOnTheNeck(midi: Int, capo: Int, place: String) {
         // Act & Assert
@@ -102,6 +102,19 @@ struct GuitarTuningTests {
 
         // Assert
         #expect(place == "the open 4th string (D)")
+    }
+
+    /// Low and high are the lowest and highest strings alone: open G's
+    /// second G is its 3rd string, DADGAD's second A its 2nd.
+    @Test(arguments: [
+        (GuitarTuning.openG, 55, "the open 3rd string (G)"),
+        (GuitarTuning.openG, 43, "the open 5th string (G)"),
+        (GuitarTuning.dadgad, 57, "the open 2nd string (A)"),
+        (GuitarTuning.dadgad, 62, "the open high D string"),
+    ])
+    func onlyTheOuterStringsAreLowAndHigh(tuning: GuitarTuning, midi: Int, place: String) {
+        // Act & Assert
+        #expect(tuning.place(ofNote: midi, capo: 0) == place)
     }
 
     @Test(arguments: [30, 90])

@@ -1332,10 +1332,14 @@ suggestion the user takes is recorded.
   named for the song's key, each once and without its octave ("Now: G B"):
   a guitarist plays a note wherever the hand is. Behind a capo of the
   person's own, or on a guitar tuned down, they're named as the chords
-  are, by shape and sound ("G B (sounds A C♯)"). Their help gives each
-  note's octave and its lowest place on the person's guitar, as tuned and
-  with their capo ("G2: the low E string, fret 3", "B3: the open B
-  string", "C♯4: the B string at the capo"). Behind the notes, a faint line on each beat the
+  are, by shape and sound ("G B (sounds A C♯)"). A note alone says where
+  it's played lowest on the person's guitar, as tuned and with their capo,
+  as a riff picked note by note wants it ("Now: G, the low E string, fret
+  3"), and their help gives each note's octave and place ("G2: the low E
+  string, fret 3", "B3: the open B string", "C♯4: the B string at the
+  capo"), a fret behind a capo counted from it too ("fret 4 (2 above the
+  capo)"); low and high name the outer strings alone (open G's second G
+  is its "3rd string (G)"). Behind the notes, a faint line on each beat the
   click plays and a stronger one where it accents a bar, so a riff's rhythm
   reads against the pulse; every row is named where the names fit, else
   each C and the natural notes that fit between. Found from the stem by
