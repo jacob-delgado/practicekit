@@ -79,10 +79,18 @@ struct PlayerControls: View {
         }
         GridRow {
             Text("Key").fontWeight(.medium)
-            PlusMinus(
-                "Key", value: $model.keyShift, in: KeyShift.playable,
-                names: .init(fewer: "Lower Key", more: "Raise Key"),
-                text: model.heardKey.shown, spoken: model.heardKey.spoken, minWidth: 80)
+            HStack(spacing: 12) {
+                PlusMinus(
+                    "Key", value: $model.keyShift, in: KeyShift.playable,
+                    names: .init(fewer: "Lower Key", more: "Raise Key"),
+                    text: model.heardKey.shown, spoken: model.heardKey.spoken, minWidth: 80)
+                // A shift into a key of barre chords may be easier with a
+                // capo: said here, not only in the Tuning sheet.
+                if let capo = model.capoForTheKey {
+                    Text("Or capo \(capo.fret) and play \(capo.shapes) shapes")
+                    Button("Use Capo \(capo.fret)") { model.yourCapo = capo.fret }
+                }
+            }
         }
         GridRow {
             Text("Tuning").fontWeight(.medium)
