@@ -104,6 +104,27 @@ final class LaunchTunerUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Turn Amp On"].exists)
     }
 
+    /// The tuner the app opened on and the Tuner window hear through one
+    /// input: closing the window leaves the other hearing.
+    @MainActor
+    func testClosingTheTunerWindowLeavesTheLaunchTunerHearing() throws {
+        // Arrange: the Tuner window opened over the tuner the app opened on
+        let app = launchOnTheTuner(hearingInTune: false)
+        app.typeKey("t", modifierFlags: [.command, .shift])
+        let window = app.windows["Tuner"]
+        XCTAssertTrue(window.staticTexts["5th string, A"].waitForExistence(timeout: 10))
+
+        // Act
+        window.buttons[XCUIIdentifierCloseWindow].click()
+
+        // Assert: the tuner the app opened on still hears the string
+        XCTAssertTrue(window.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Tune Up"].exists)
+        XCTAssertFalse(
+            app.staticTexts["5th string, A"].waitForNonExistence(timeout: 3),
+            "the string is still heard")
+    }
+
     /// The app opened on the tuner, left by `key`: Return for in tune,
     /// Escape to skip; then 15 minutes on Song A from Today.
     @MainActor

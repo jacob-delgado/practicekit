@@ -38,8 +38,9 @@ struct TunerView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear { model.screenOpened() }
         .task { await model.start() }
-        .onDisappear { model.stop() }
+        .onDisappear { model.screenClosed() }
     }
 
     /// The note to tune to and, under it, the string: tuning a string, its

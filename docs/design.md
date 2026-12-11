@@ -944,7 +944,10 @@ suggestion the user takes is recorded.
   tightened up to pitch holds it; "Flat: tighten up to E"), Auto and the
   strings, then *Tuning: Standard*, which lists the ten tunings to choose
   one from, beside the pitch of A when it isn't 440 Hz (set in Settings ›
-  Advanced), and *I'll use my own tuner*.
+  Advanced), and *I'll use my own tuner*. The Tuner window (⇧⌘T), the
+  tuner the app opens on and the Tune step are one tuner, hearing the
+  guitar while any of them shows: closing one never leaves another deaf,
+  and the microphone goes off as the last closes.
 - **Warm-up** (3 minutes, the hands, not a scale): the day's exercise from a
   weekly rotation: spider (frets 5–8, 60 BPM, two notes per click), finger
   order (one permutation per day, named by its frets, "frets 5, 7, 6, 8
