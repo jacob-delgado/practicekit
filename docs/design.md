@@ -2554,7 +2554,10 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   in words, checked off by hand. A goal or mark names its song as the
   report did, by name; where two songs share it (`Green Day/Basket
   Case`, `Covers/Basket Case`), it is the one the report's sessions
-  played.
+  played. A reply taken in again adds nothing, and so does the same
+  reply sent twice (saved again with a word added, or after AirDrop
+  failed): each comment and mark keeps the identity it had as it was
+  first written, so the person never sees one twice.
 
 ### Settings
 

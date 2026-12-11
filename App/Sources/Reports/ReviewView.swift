@@ -21,13 +21,10 @@ struct ReviewView: View {
     var checkForUpdates: (() -> Void)?
     @State private var report: PracticeReport?
     @State private var reply: PracticeReport?
-    @State private var comments: [UUID: String] = [:]
-    /// Comments on whole days, by the start of the day; a comment on a
-    /// moment in a take goes on its day.
-    @State private var dayComments: [Date: String] = [:]
-    /// A comment on all the report's days.
-    @State private var periodComment = ""
-    @State private var marks: [String: String] = [:]
+    /// The comments and marks written, each keeping its identity however
+    /// often the reply is sent; a comment on a moment in a take goes on
+    /// its day.
+    @State private var draft = ReplyDraft()
     @State private var player = SoundFilePlayer()
     /// The take playing, until it is stopped or plays to its end.
     @State private var playback = SoundPlayback<UUID>.stopped
@@ -103,7 +100,7 @@ struct ReviewView: View {
             tempoTrends(report)
             sessions(report)
             recordings(report)
-            AllDaysCommentSection(text: $periodComment)
+            AllDaysCommentSection(text: $draft.onAllTheDays)
             SuggestedGoalsSection(
                 goals: Binding(
                     get: { reply?.suggestedGoals ?? [] }, set: { reply?.suggestedGoals = $0 }),
@@ -179,7 +176,7 @@ struct ReviewView: View {
                         // where two asked the same thing twice.
                         if sessions.count > 1 {
                             TextField(
-                                "Comment", text: binding(session.id),
+                                "Comment", text: $draft[session: session.id],
                                 prompt: Text("A comment on this session"),
                                 axis: .vertical
                             )
@@ -191,7 +188,7 @@ struct ReviewView: View {
                 }
                 TextField(
                     "Comment on \(day.formatted(dates.weekday(.wide).month().day()))",
-                    text: dayBinding(day), prompt: Text("A comment on the whole day"),
+                    text: $draft[day: day], prompt: Text("A comment on the whole day"),
                     axis: .vertical
                 )
                 .accessibilityLabel(
@@ -273,55 +270,22 @@ struct ReviewView: View {
         .sorted()
     }
 
-    private func dayBinding(_ day: Date) -> Binding<String> {
-        Binding {
-            dayComments[day] ?? ""
-        } set: {
-            dayComments[day] = $0
-        }
-    }
-
-    private func binding(_ id: UUID) -> Binding<String> {
-        Binding {
-            comments[id] ?? ""
-        } set: {
-            comments[id] = $0
-        }
-    }
-
     private func mark(_ song: PracticeReport.SongStatus) -> Binding<String> {
         Binding {
-            marks[song.song] ?? song.status
+            draft.status(of: song)
         } set: {
-            marks[song.song] = $0
+            draft.mark(song.song, as: $0)
         }
     }
 }
 
 /// The reply: what was written and marked, gathered and saved.
 extension ReviewView {
-    /// The comments written, blank ones left out: on all the days, then
-    /// on sessions, then on each day in order.
-    private var writtenComments: [PracticeReport.Comment] {
-        let onAllTheDays: [PracticeReport.Comment] =
-            periodComment.trimmingCharacters(in: .whitespaces).isEmpty
-            ? [] : [.init(sessionID: nil, day: nil, text: periodComment)]
-        return onAllTheDays
-            + comments.filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
-            .map { .init(sessionID: $0.key, day: nil, text: $0.value) }
-            + dayComments.filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
-            .sorted { $0.key < $1.key }
-            .map { .init(sessionID: nil, day: $0.key, text: $0.value) }
-    }
-
     private func send(_ report: PracticeReport) {
         guard var reply else { return }
         reply.reviewer = reviewer
-        reply.comments = writtenComments
-        reply.marks = report.songs.compactMap { song in
-            guard let status = marks[song.song], status != song.status else { return nil }
-            return .init(song: song.song, status: status)
-        }
+        reply.comments = draft.comments
+        reply.marks = draft.marks(changing: report.songs)
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "Reply to \(report.personName).\(PracticeReport.fileExtension)"
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -395,8 +359,8 @@ extension ReviewView {
         let at = Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
         let moment = "At \(at) in the \(recording.song) take: "
         let day = (report?.calendar ?? .current).startOfDay(for: recording.recordedAt)
-        let earlier = dayComments[day, default: ""]
-        dayComments[day] = earlier.isEmpty ? moment : earlier + "\n" + moment
+        let earlier = draft[day: day]
+        draft[day: day] = earlier.isEmpty ? moment : earlier + "\n" + moment
     }
 
     private func toggle(_ recording: PracticeReport.Recording) {
