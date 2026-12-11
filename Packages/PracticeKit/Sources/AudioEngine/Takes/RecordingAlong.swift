@@ -24,6 +24,14 @@ public enum RecordingAlong: Equatable, Sendable {
         /// loop's start, which counts them again, is still to be taken up.
         case firstAgain(after: Int)
 
+        /// The pass a take begun now answers, the loop having played
+        /// `passes` times and playback stopped by itself for `halt`, if
+        /// it did: the one playing, or, the loop having played its times,
+        /// its first time again, which Play's seek to its start counts.
+        public init(begunAfter passes: Int, halt: PracticeRenderer.Halt?) {
+            self = halt == .passesDone ? .firstAgain(after: passes) : .playing(passes)
+        }
+
         /// The pass once the loop has played `passes` times; nil once the
         /// take ends. A count that rises has moved on from the pass; one
         /// that falls was counted again by a seek or a new loop the take
