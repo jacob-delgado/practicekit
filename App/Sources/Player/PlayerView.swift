@@ -26,7 +26,8 @@ struct PlayerView: View {
     init(
         song: Song, stems: StemFiles, problems: LibraryProblems, recordsPlaying: Bool = true,
         guitarOff: Bool = false, loop: ClosedRange<Double>? = nil,
-        importAgain: (() -> Void)? = nil, loaded: ((PlayerModel.Phase) -> Void)? = nil,
+        importAgain: ((_ songName: String) -> Void)? = nil,
+        loaded: ((PlayerModel.Phase) -> Void)? = nil,
         closing: ((PlayerModel) -> Void)? = nil,
         learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
@@ -42,7 +43,7 @@ struct PlayerView: View {
     /// preview's sample) is shown as it is.
     init(
         model: PlayerModel, recordsPlaying: Bool = true, guitarOff: Bool = false,
-        loop: ClosedRange<Double>? = nil, importAgain: (() -> Void)? = nil,
+        loop: ClosedRange<Double>? = nil, importAgain: ((_ songName: String) -> Void)? = nil,
         loaded: ((PlayerModel.Phase) -> Void)? = nil,
         closing: ((PlayerModel) -> Void)? = nil,
         learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
@@ -58,8 +59,9 @@ struct PlayerView: View {
         self.practice = practice
     }
 
-    /// Opens the files to import, for a song whose tracks can't be read.
-    private let importAgain: (() -> Void)?
+    /// Opens the files to import, asking for the one the song came from,
+    /// for a song whose tracks can't be read.
+    private let importAgain: ((_ songName: String) -> Void)?
 
     /// Told each time the song loads or fails to: a session takes no runs
     /// of a song that can't play.
@@ -425,8 +427,8 @@ extension PlayerView {
     /// settings.
     fileprivate func actions(for failure: PlayerModel.LoadFailure) -> [EmptyStateView.Action] {
         let tryAgain = EmptyStateView.Action(title: "Try Again", perform: model.tryAgain)
-        let importing = importAgain.map {
-            EmptyStateView.Action(title: "Import Again…", perform: $0)
+        let importing = importAgain.map { importAgain in
+            EmptyStateView.Action(title: "Import Again…") { importAgain(model.song.name) }
         }
         switch failure {
         case .tracksUnreadable:
@@ -500,14 +502,16 @@ private struct FollowsPitchOfA: ViewModifier {
 
 #Preview("Can't reach the speakers") {
     NavigationStack {
-        PlayerView(model: .failed(PreviewLibrary.typicalSong, .soundUnavailable), importAgain: {})
+        PlayerView(
+            model: .failed(PreviewLibrary.typicalSong, .soundUnavailable), importAgain: { _ in })
     }
     .frame(width: 900, height: 640)
 }
 
 #Preview("Can't reach the speakers, dark") {
     NavigationStack {
-        PlayerView(model: .failed(PreviewLibrary.typicalSong, .soundUnavailable), importAgain: {})
+        PlayerView(
+            model: .failed(PreviewLibrary.typicalSong, .soundUnavailable), importAgain: { _ in })
     }
     .frame(width: 900, height: 640)
     .preferredColorScheme(.dark)
@@ -516,7 +520,7 @@ private struct FollowsPitchOfA: ViewModifier {
 #Preview("Tracks that can't be read, a long title") {
     NavigationStack {
         PlayerView(
-            model: .failed(PreviewLibrary.longTitleSong, .tracksUnreadable), importAgain: {})
+            model: .failed(PreviewLibrary.longTitleSong, .tracksUnreadable), importAgain: { _ in })
     }
     .frame(width: 900, height: 640)
 }

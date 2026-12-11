@@ -22,7 +22,7 @@ struct ImportView: View {
                     title: "Drop Songs Here", symbol: "square.and.arrow.down",
                     message:
                         "Drag songs (M4A, MP3, WAV, FLAC, AIFF) or videos (MOV, MP4) into this window, or choose them.",
-                    actions: [.init(title: "Choose Songs…") { model.isChoosingFiles = true }]
+                    actions: [.init(title: "Choose Songs…") { model.chooseFiles() }]
                 )
             } else {
                 queue
@@ -42,7 +42,7 @@ struct ImportView: View {
                 Button("Clear Finished") { model.clearFinished() }
             }
             if !model.queue.items.isEmpty {
-                Button("Choose Songs…") { model.isChoosingFiles = true }
+                Button("Choose Songs…") { model.chooseFiles() }
             }
         }
     }

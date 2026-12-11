@@ -94,11 +94,6 @@ private func sampleArtwork() -> URL? {
         .padding()
 }
 
-#Preview("Stems missing, a sidebar row's size") {
-    CoverArtView(url: nil, fallbackSymbol: "music.note.slash", size: 18)
-        .padding()
-}
-
 #Preview("With artwork, at the player's size") {
     CoverArtView(url: sampleArtwork(), fallbackSymbol: "music.note", size: 56)
         .padding()

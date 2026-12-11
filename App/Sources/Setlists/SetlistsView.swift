@@ -12,7 +12,7 @@ struct SetlistsView: View {
     let songs: [Song]
     let play: (Setlist, SetlistRun.Pace) -> Void
     /// Opens the files to import, for a song in a setlist that can't play.
-    let importAgain: () -> Void
+    let importAgain: (_ songName: String) -> Void
     @State private var naming: NamingSheet?
 
     /// Naming a new setlist, or renaming one.
@@ -99,7 +99,7 @@ private struct SetlistDetail: View {
     let songs: [Song]
     let play: (SetlistRun.Pace) -> Void
     let rename: () -> Void
-    let importAgain: () -> Void
+    let importAgain: (_ songName: String) -> Void
     @State private var adding = false
 
     var body: some View {
@@ -163,13 +163,14 @@ private struct SetlistDetail: View {
     /// why and offers to import it again, and Play Setlist passes over it.
     private func row(index: Int, path: String, change: String?) -> some View {
         let song = songs.first { $0.relativePath == path }
+        let name = song?.name ?? URL(filePath: path).lastPathComponent
         let canPlay = song?.isPlayable == true
         return HStack {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(index + 1)").monospacedDigit()
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(song?.name ?? URL(filePath: path).lastPathComponent)
+                    Text(name)
                     if canPlay, let row = model.rows[path] {
                         setup(row, change: change)
                     }
@@ -188,7 +189,7 @@ private struct SetlistDetail: View {
                 model.removeSong(at: index, from: setlist)
             }
             if !canPlay {
-                Button("Import Again…", action: importAgain)
+                Button("Import Again…") { importAgain(name) }
             }
         }
         // The separator runs the row's width, not from its first text.
@@ -293,7 +294,7 @@ private func setlistsPreview(
     return SetlistsView(
         model: model, person: library.person, songs: songs ?? PreviewLibrary.songs,
         play: { _, _ in },
-        importAgain: {}
+        importAgain: { _ in }
     )
     .frame(width: 900, height: 560)
 }
