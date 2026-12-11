@@ -34,6 +34,26 @@ final class FakeTransport: DownloadTransport {
     }
 }
 
+/// Serves as ``FakeTransport`` does, but the person cancels the install
+/// during its first download: the bytes written by then still land, as a
+/// real download's do.
+final class CancelledTransport: DownloadTransport {
+    let served: FakeTransport
+
+    init(serving served: FakeTransport) {
+        self.served = served
+    }
+
+    func download(
+        _ url: URL, resumingAt offset: Int64, appendingTo destination: URL,
+        progress: @escaping @Sendable (Int64) -> Void
+    ) async throws {
+        withUnsafeCurrentTask { $0?.cancel() }
+        try await served.download(
+            url, resumingAt: offset, appendingTo: destination, progress: progress)
+    }
+}
+
 struct ModelStoreTests {
     private static let weights = Data((0..<10_000).map { UInt8($0 % 251) })
     private static let metadata = Data(#"{"name":"test"}"#.utf8)
@@ -113,6 +133,23 @@ struct ModelStoreTests {
         // Assert
         #expect(transport.requests.last?.offset == 4_000)
         #expect(try Data(contentsOf: folder.appending(path: "main.mlirb")) == Self.weights)
+    }
+
+    @Test func aCancelledInstallStopsAndInstallsNothing() async throws {
+        // Arrange
+        let root = Self.makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let asset = Self.asset()
+        let transport = try Self.transport(for: asset)
+        let store = ModelStore(root: root, transport: CancelledTransport(serving: transport))
+
+        // Act
+        let result = await Task { try await store.install(asset) }.result
+
+        // Assert: the second file is never asked for
+        #expect(throws: CancellationError.self) { try result.get() }
+        #expect(await store.installedURL(for: asset) == nil)
+        #expect(transport.requests.count == 1)
     }
 
     @Test func aChecksumMismatchFailsAndInstallsNothing() async throws {

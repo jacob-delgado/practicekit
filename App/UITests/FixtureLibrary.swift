@@ -69,6 +69,8 @@ struct FixtureLibrary {
     enum ImportHold: String {
         /// Each song's separation, so the songs after it wait their turn.
         case separation
+        /// The separation model's download, which runs as the app opens.
+        case modelDownload = "model-download"
     }
 
     /// Scales passed before the test, as the app's UI-test hook passes them.

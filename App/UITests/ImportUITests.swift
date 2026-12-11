@@ -175,6 +175,21 @@ final class ImportUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheModelDownloadCanBeCancelled() throws {
+        // Arrange: the model downloads until it is cancelled
+        let app = FixtureLibrary(songs: ["Song A"], importHolds: .modelDownload).launch()
+        app.outlines["Songs"].staticTexts["Import"].click()
+        let cancel = app.buttons["Cancel Download"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10))
+
+        // Act
+        cancel.click()
+
+        // Assert: no longer downloading
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
     func testWhatAnalysisFoundIsShownWithTheSong() throws {
         // Arrange
         let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()

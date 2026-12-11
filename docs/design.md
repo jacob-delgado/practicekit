@@ -1453,6 +1453,9 @@ suggestion the user takes is recorded.
 ### Import
 
 - Drop or choose M4A, MP3, WAV, FLAC, AIFF or video.
+- **The separation model** downloads once, when the first song is
+  imported, with its progress and *Cancel Download*. A cancelled download
+  keeps what came, and the next carries on from there.
 - **Now importing:** cover art and tags from the file; stages (reading,
   separating, tempo/key/tuning/sections, saving); each instrument's waveform
   fills in as it is separated, with *Listen* when ready; found so far (tempo,
