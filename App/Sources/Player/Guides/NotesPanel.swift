@@ -23,10 +23,11 @@ struct NotesPanel: View {
                 .fixedSize()
                 Spacer()
                 if let notes = notesNow {
-                    let now = names(of: notes)
+                    let now = said(notes)
                     // "Now: G B", as the chord lane says its chord: a
                     // guitarist plays a note in any octave, so the octave
-                    // and where to play it are in the help.
+                    // and where to play each are in the help; one alone
+                    // says where, as a riff picked note by note wants.
                     Text(notes.isEmpty ? now : "Now: \(now)")
                         .accessibilityLabel("Notes now")
                         .accessibilityValue(now)
@@ -68,13 +69,25 @@ struct NotesPanel: View {
     private func places(of notes: [Int]) -> String {
         notes.map { midi in
             let name = model.heardKey.name(ofNote: midi)
-            let heard = midi + model.keyShift.semitones
-            guard let place = model.yourTuning.place(ofNote: heard, capo: model.yourCapo) else {
-                return name
-            }
-            return "\(name): \(place)"
+            return place(of: midi).map { "\(name): \($0)" } ?? name
         }
         .joined(separator: "\n")
+    }
+
+    /// The notes by name, and one alone with where it's played lowest on
+    /// the person's guitar: "G, the low E string, fret 3".
+    private func said(_ notes: [Int]) -> String {
+        let named = names(of: notes)
+        guard notes.count == 1, let note = notes.first, let place = place(of: note) else {
+            return named
+        }
+        return "\(named), \(place)"
+    }
+
+    /// Where a note heard is lowest on the person's guitar, as tuned and
+    /// with their capo: "the low E string, fret 3".
+    private func place(of midi: Int) -> String? {
+        model.yourTuning.place(ofNote: midi + model.keyShift.semitones, capo: model.yourCapo)
     }
 
     /// The notes by name, low to high, each once: "G B"; behind a capo or
