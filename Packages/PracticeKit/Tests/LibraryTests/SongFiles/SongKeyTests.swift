@@ -87,6 +87,27 @@ struct SongKeyTests {
         #expect(likely?.name == "G Mixolydian")
     }
 
+    @Test func aListOfSongsHasEachLikelyKeyReadAwayFromTheCaller() async throws {
+        // Arrange: a song with a chosen key, and one with nothing to go on
+        let keyed = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: keyed) }
+        let unknown = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: unknown) }
+        let dorian = try Self.scale("D", .dorian)
+        try SongKey(heard: nil, chosen: dorian).save(to: keyed)
+        let songs = [keyed, unknown].map { folder in
+            Song(
+                name: folder.lastPathComponent, relativePath: folder.lastPathComponent,
+                folder: folder, stems: nil, info: SongInfo(), coverArt: nil)
+        }
+
+        // Act
+        let keys = await SongKey.likelyKeys(of: songs)
+
+        // Assert: the one with a key, by its identity; none for the other
+        #expect(keys == [songs[0].id: dorian])
+    }
+
     @Test func aSongNeverAnalyzedHasNoKey() throws {
         // Arrange
         let song = try Self.folder()

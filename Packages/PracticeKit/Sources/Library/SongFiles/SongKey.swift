@@ -37,6 +37,21 @@ public struct SongKey: Equatable, Sendable {
             typed: typed?.progression ?? [], found: found?.changes.map(\.chord) ?? [])
     }
 
+    /// ``likely(forSongIn:)`` for each of `songs`, by its identity, read
+    /// away from the caller's actor: each song is up to three files to read
+    /// and parse, which a page listing songs by key mustn't wait on. A song
+    /// with nothing to go on has none. Ends early, with what it has, once
+    /// its task is cancelled.
+    @concurrent
+    public static func likelyKeys(of songs: [Song]) async -> [Song.ID: ModalScale] {
+        var keys: [Song.ID: ModalScale] = [:]
+        for song in songs {
+            guard !Task.isCancelled else { break }
+            keys[song.id] = likely(forSongIn: song.folder)
+        }
+        return keys
+    }
+
     /// The file in a song's folder.
     public static func url(in songFolder: URL) -> URL {
         songFolder.appending(path: "key.json")

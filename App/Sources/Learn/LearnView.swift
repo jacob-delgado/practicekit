@@ -16,7 +16,8 @@ struct LearnView: View {
     var openSong: (Song) -> Void = { _ in }
     /// Sets Today's scale and opens Today.
     var practice: (Drill) -> Void = { _ in }
-    /// Each song's likely key, read from beside it once per visit.
+    /// Each song's likely key, read from beside it once per visit, away
+    /// from the main thread.
     @State private var songKeys: [Song.ID: ModalScale] = [:]
 
     /// The circle's size: larger for modes, whose names sit round it, than
@@ -85,9 +86,8 @@ struct LearnView: View {
         .focusedSceneValue(\.scaleListener, listener)
         .task(id: person?.id) { model.refresh(for: person) }
         .task(id: songs.map(\.id)) {
-            songKeys = songs.reduce(into: [:]) { keys, song in
-                keys[song.id] = SongKey.likely(forSongIn: song.folder)
-            }
+            let keys = await SongKey.likelyKeys(of: songs)
+            if !Task.isCancelled { songKeys = keys }
         }
     }
 
