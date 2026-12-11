@@ -113,6 +113,7 @@ final class LearnModel {
         openPath()
         if let journal, let person {
             problems.attempt(.notRead("your flash cards and lessons")) { [self] in
+                guard shows(person) else { return }
                 try load(for: person, from: journal)
                 openPath()
             }
@@ -121,6 +122,11 @@ final class LearnModel {
         let path = lessons[lessonIndex].chapter
         if opensAnew { turn(to: page.showing(viewChoices.opening(for: person?.id, onPath: path))) }
     }
+
+    /// Whether the page shows `person` still: work for them that Try
+    /// Again redoes after it moved on to someone else saves for them, and
+    /// leaves the page as it is.
+    private func shows(_ person: Person) -> Bool { self.person?.id == person.id }
 
     /// Reads `person`'s card reviews, the lessons done and the scales passed.
     private func load(for person: Person, from journal: Journal) throws {
@@ -225,7 +231,7 @@ final class LearnModel {
         let lessonID = lesson.id
         problems.attempt(.notSaved("whether you finished the lesson", of: lessonID)) { [self] in
             try journal.markTheoryLessonDone(lesson.id, for: person, at: date)
-            lessonsDone.insert(lesson.id)
+            if shows(person) { lessonsDone.insert(lesson.id) }
         }
     }
 
@@ -235,7 +241,7 @@ final class LearnModel {
         let lessonID = lesson.id
         problems.attempt(.notSaved("whether you finished the lesson", of: lessonID)) { [self] in
             try journal.markTheoryLessonNotDone(lesson.id, for: person)
-            lessonsDone.remove(lesson.id)
+            if shows(person) { lessonsDone.remove(lesson.id) }
         }
     }
 
@@ -429,6 +435,7 @@ extension LearnModel {
                 try journal.review(card: card.id, wasRight: knewIt, box: box, for: person, at: date)
             }
             problems.attempt(.notRead("your flash cards")) { [self] in
+                guard shows(person) else { return }
                 reviews = try journal.cardReviews(for: person)
             }
         }

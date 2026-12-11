@@ -1389,6 +1389,10 @@ suggestion the user takes is recorded.
   have tried. Work done each time a song opens (its tuning taken from the
   library's old transpose.txt) is said once, and no more once it works.
   However many windows show the notice, VoiceOver says each problem once.
+  *Try Again* redoes work for the person it was done for, even after
+  the window has moved on to someone else, whose screen it then leaves
+  as it is: one person's goals, cards, lessons or month never show
+  under another's name.
 - **A song's own file found damaged** is set aside beside the song (its
   sections as `sections.damaged.json`), and said once with *Show in
   Finder*, which selects it. The banner says each song's in a sentence of

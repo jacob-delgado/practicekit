@@ -334,6 +334,13 @@ final class TodayModel {
         checkProgress()
     }
 
+    /// Reads `person`'s day again after work for them, while Today shows
+    /// them still: work Try Again redoes after Today moved on to someone
+    /// else saves for them, and leaves Today as it is.
+    func refreshIfShowing(_ person: Person?) {
+        if person?.id == self.person?.id { refresh(for: person) }
+    }
+
     /// Reads `person`'s goals, week and scale path as of `now`.
     private func load(for person: Person, from journal: Journal, now: Date) throws {
         goals = try journal.goals(for: person, on: now)
@@ -383,7 +390,7 @@ final class TodayModel {
             } else {
                 try journal.decline(suggestion)
             }
-            refresh(for: person)
+            refreshIfShowing(person)
         }
     }
 }
@@ -624,7 +631,7 @@ extension TodayModel {
         problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
             let isLesson = try journal.lesson(on: day, for: person, calendar: calendar) == nil
             try journal.setLessonDay(isLesson, on: day, for: person, calendar: calendar)
-            refresh(for: person)
+            refreshIfShowing(person)
         }
     }
 }
