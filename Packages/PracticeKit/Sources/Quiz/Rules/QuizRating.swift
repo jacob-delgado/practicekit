@@ -85,6 +85,21 @@ public struct QuizStanding: Hashable, Sendable {
         return max(Self.band(rating), floor)
     }
 
+    /// Why the rank shown sits above its rating's band, whose line the
+    /// chart draws below it: kept, one below the best reached. Nil when
+    /// the rating is in its rank's band.
+    public var keptRankSaid: String? {
+        guard rank > Self.band(rating) else { return nil }
+        return
+            "Kept at \(rank.title): a bad day can't drop you more than one rank below your best."
+    }
+
+    /// The rating `rank`'s band begins at; nil for Beginner, which has no
+    /// floor.
+    static func bandStart(of rank: QuizRank) -> Double? {
+        rank == .beginner ? nil : Double(700 + 200 * (rank.rawValue - 1))
+    }
+
     /// The chance of answering a question of `rank` right, as Elo expects.
     public func expected(at rank: QuizRank) -> Double {
         1 / (1 + pow(10, (Self.rating(of: rank) - rating) / 400))
@@ -143,8 +158,91 @@ public enum QuizRating {
         return (low / 100).rounded(.down) * 100...(high / 100).rounded(.up) * 100
     }
 
+    /// Where each rank with a band on a chart of `domain` begins, for its
+    /// named mark: Beginner at the foot, as it has no floor, and each rank
+    /// above it at its band's floor.
+    public static func rankMarks(in domain: ClosedRange<Double>) -> [RankMark] {
+        QuizRank.allCases.compactMap { rank in
+            guard let start = QuizStanding.bandStart(of: rank) else {
+                let beginnerEnds = QuizStanding.bandStart(of: .developing) ?? domain.upperBound
+                return domain.lowerBound < beginnerEnds
+                    ? RankMark(rank: rank, rating: domain.lowerBound) : nil
+            }
+            return domain.contains(start) ? RankMark(rank: rank, rating: start) : nil
+        }
+    }
+
     /// The order questions were asked in: by day, then place.
     static func asked(_ first: QuizAnswerRecord, _ second: QuizAnswerRecord) -> Bool {
         (first.day, first.order) < (second.day, second.order)
+    }
+}
+
+/// Where a rank begins on a rating chart, for its named mark.
+public struct RankMark: Equatable, Sendable {
+    /// The rank.
+    public let rank: QuizRank
+    /// The rating its mark sits at.
+    public let rating: Double
+
+    /// `rank`'s mark at `rating`.
+    public init(rank: QuizRank, rating: Double) {
+        self.rank = rank
+        self.rating = rating
+    }
+}
+
+/// A topic's rating moved by a day's quiz, said against the ranks (docs/
+/// design.md, *Daily Quiz*): "Up today, nearer Advanced", where "Up 43
+/// today" gave points the screen otherwise hides, which mean nothing to
+/// a novice.
+public struct RatingChange: Equatable, Sendable {
+    /// Which way a rating moved.
+    public enum Direction: Equatable, Sendable {
+        /// Higher.
+        case up
+        /// Lower.
+        case down
+    }
+
+    /// The standing before the day's quiz.
+    public let before: QuizStanding
+    /// The standing after it.
+    public let after: QuizStanding
+
+    /// The move from `before` to `after`.
+    public init(from before: QuizStanding, to after: QuizStanding) {
+        self.before = before
+        self.after = after
+    }
+
+    /// Which way it moved; nil for less than a whole point.
+    public var direction: Direction? {
+        switch (after.rating - before.rating).rounded() {
+        case 0: nil
+        case 0...: .up
+        default: .down
+        }
+    }
+
+    /// The move in words against the ranks: into a new rank, nearer the
+    /// next, back toward a rank kept above its rating's band, or still in
+    /// the same; nil when it didn't move.
+    public var said: String? {
+        switch direction {
+        case nil: return nil
+        case .up?:
+            let rank = after.rank
+            if rank > before.rank { return "Up today, into \(rank.title)" }
+            if rank > QuizStanding.band(after.rating) {
+                return "Up today, back toward \(rank.title)"
+            }
+            return rank.next.map { "Up today, nearer \($0.title)" }
+                ?? "Up today, higher in \(rank.title)"
+        case .down?:
+            let rank = after.rank
+            return rank < before.rank
+                ? "Down today, into \(rank.title)" : "Down a little today, still \(rank.title)"
+        }
     }
 }

@@ -2210,11 +2210,16 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   "Missing one day a week won't break it."), every question with its answer
   and why (first, as it is what a learner acts on), each topic's rating
   chart with
-  its rank and today's change under its title ("Intermediate ↑ Up 2
-  today", the arrow green up and gray down, "Up" saying what it means);
-  the charts name where each rank begins, not the rating's raw numbers,
-  which mean nothing to a novice, and share one scale, so equal slopes
-  are equal changes;
+  its rank and today's change under its title, said against the ranks,
+  never in points ("Intermediate ↑ Up today, nearer Advanced"; "Down a
+  little today, still Intermediate"; "Up today, into Advanced"; the
+  arrow green up and gray down, "Up" saying what it means); a rank kept
+  above its rating's band, one below the best reached, says so under
+  it ("Kept at Intermediate: a bad day can't drop you more than one rank
+  below your best."), as its line sits in the band below;
+  the charts name where each rank begins, Beginner at the foot, not the
+  rating's raw numbers, which mean nothing to a novice, and share one
+  scale, so equal slopes are equal changes;
   the last 30 days' score (a day left early marked *Stopped*,
   not drawn as a low score), points and time. Progress shows the rating
   charts too; the Journal shows each
