@@ -187,10 +187,14 @@ struct ChordNameSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(title).font(.title2.bold())
-            TextField("Chord", text: $symbol, prompt: Text("Am7"))
+            // No sample chord in the field: "Am7" there read as the answer.
+            TextField("Chord", text: $symbol)
                 .onSubmit(commit)
-            Text("Major, minor (m), 7, m7, maj7, sus2, sus4, 5, dim, m7♭5, 6 or add9.")
-                .font(.caption)
+            Text(
+                "Type the letter, then the kind: G, Am, D7, Cmaj7, Asus4. Add # or b for a sharp or flat: F#m, Bb. The kinds: the letter alone for major, m for minor, 7, m7, maj7, sus2, sus4, 5, dim, m7b5, 6 and add9."
+            )
+            .font(.callout)
+            .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
