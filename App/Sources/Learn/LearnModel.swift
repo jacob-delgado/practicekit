@@ -210,9 +210,9 @@ final class LearnModel {
 
     /// Shows the mode a lesson's button plays, on the Modes page, without
     /// its chord: the button's own sound starts.
-    func showMode(for hear: TheoryLesson.Hear) {
+    func showMode(_ scale: ModalScale) {
         show(.modes)
-        modal = hear.scale
+        modal = scale
         if deck == .shown { position = 0; isShowingAnswer = false }
     }
 
@@ -269,7 +269,8 @@ final class LearnModel {
         }
     }
 
-    private func playMelody(_ notes: [Int]) {
+    /// Plucks `notes`, MIDI note numbers, one after another.
+    func playMelody(_ notes: [Int]) {
         Task { [tone] in
             for note in notes {
                 tone.pluck(hertz: Self.hertz(note))

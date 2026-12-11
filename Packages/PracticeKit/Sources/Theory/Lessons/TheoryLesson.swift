@@ -26,19 +26,20 @@ public struct TheoryLesson: Hashable, Sendable, Identifiable {
 
     /// What a lesson's button plays.
     public enum Sound: Hashable, Sendable {
-        /// Home's major or minor, then the mode, over a drone.
-        case comparison
-        /// The mode's backing chords, looping.
-        case chords
+        /// Home's major or minor, then the mode, over a drone; the button
+        /// shows the mode.
+        case comparison(ModalScale)
+        /// The mode's backing chords, looping; the button shows the mode.
+        case chords(ModalScale)
+        /// Notes plucked one after another, as MIDI note numbers: a
+        /// fifth, then a major third, on the low E string.
+        case melody([Int])
     }
 
-    /// A lesson's button: what it says, which mode it shows, and what it
-    /// plays.
+    /// A lesson's button: what it says and what it plays.
     public struct Hear: Hashable, Sendable {
         /// "Hear G Major, Then G Mixolydian".
         public let label: String
-        /// The mode it shows and plays.
-        public let scale: ModalScale
         /// What it plays.
         public let sound: Sound
     }

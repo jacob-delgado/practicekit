@@ -106,4 +106,23 @@ final class LearnUITests: XCTestCase {
         XCTAssertEqual(app.buttons["2. Intervals by sound and fret"].value as? String, "Next")
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testTheIntervalsLessonPlaysItsIntervalsOnTheKeysPage() throws {
+        // Arrange: lesson 2, with the Keys page showing
+        let app = openLearn()
+        let lesson = app.buttons["2. Intervals by sound and fret"]
+        XCTAssertTrue(lesson.waitForExistence(timeout: 5))
+        lesson.click()
+        let hear = app.buttons["Hear a Fifth, Then a Major Third"]
+        XCTAssertTrue(hear.waitForExistence(timeout: 5))
+
+        // Act
+        hear.click()
+
+        // Assert: still on Keys, where the lesson's fifths and thirds are
+        XCTAssertTrue(app.radioButtons["Keys"].isSelected)
+        XCTAssertTrue(app.staticTexts["Its chords"].exists)
+        try app.auditAccessibility()
+    }
 }

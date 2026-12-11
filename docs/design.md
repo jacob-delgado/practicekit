@@ -1772,7 +1772,11 @@ read as written.
   C major, with G as home.") and saying a term where it first counts
   ("major's leading tone, F♯, a half step under G and pulling up to
   it"); three have a button that shows the mode and plays it
-  after major or minor, or over its chords. Keys then Modes is one path:
+  after major or minor, or over its chords. Keys lesson 2's button,
+  *Hear a Fifth, Then a Major Third*, plucks them on the low E string
+  (open, fret 7; open, fret 4) without leaving Keys, and its text adds
+  the power chord: a fifth is also 2 frets up on the next string (3 from
+  the G string to the B). Keys then Modes is one path:
   a lesson is done when the person ticks *Lesson done* under its text (nothing
   is inferred), the first lesson not done is *Next*, one across both
   chapters, and the page opens on it. The modes never lock; advice

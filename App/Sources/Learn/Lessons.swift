@@ -124,16 +124,22 @@ struct Lessons: View {
             set: { isDone in isDone ? model.markDone(lesson) : model.markNotDone(lesson) })
     }
 
-    /// Shows the lesson's mode and plays it: against major or minor, or
-    /// over its chords.
+    /// Plays the lesson's sound: a mode, shown, against major or minor or
+    /// over its chords; or notes plucked in turn.
     private func listen(to hear: TheoryLesson.Hear) {
-        model.showMode(for: hear)
-        let sound: StepSound =
-            switch hear.sound {
-            case .comparison: .comparison
-            case .chords: .chords(drone: false)
-            }
-        listener.play(sound, of: Hearable(hear.scale), click: metronome)
+        switch hear.sound {
+        case .comparison(let scale): play(.comparison, of: scale)
+        case .chords(let scale): play(.chords(drone: false), of: scale)
+        case .melody(let notes):
+            // Not over backing chords left looping on the Modes view.
+            listener.stop(givingClickBackTo: metronome)
+            model.playMelody(notes)
+        }
+    }
+
+    private func play(_ sound: StepSound, of scale: ModalScale) {
+        model.showMode(scale)
+        listener.play(sound, of: Hearable(scale), click: metronome)
     }
 }
 
