@@ -90,6 +90,17 @@ public enum Cards {
         return cards.sorted { mixed($0.id, day) < mixed($1.id, day) }
     }
 
+    /// The Fretboard deck in an order of the day, the low E string's cards
+    /// first and then the A string's, where a beginner learns root notes
+    /// for barre and power chords, then the rest.
+    public static func fretboardInDailyOrder(on date: Date, calendar: Calendar = .current) -> [Card]
+    {
+        let lowE = fretboard(onString: 6)
+        let aString = fretboard(onString: 5)
+        let rest = (1...4).flatMap(fretboard(onString:))
+        return [lowE, aString, rest].flatMap { inDailyOrder($0, on: date, calendar: calendar) }
+    }
+
     /// FNV-1a over the day, then the card's id: a scramble that is the same
     /// on every launch, as Swift's own hashing is not. The day goes first,
     /// so every byte after it carries it through.
@@ -100,20 +111,21 @@ public enum Cards {
     }
 
     /// The natural notes on each string, frets 0 to 12.
-    private static var fretboard: [Card] {
-        (1...6).flatMap { string in
-            (0...12).compactMap { fret -> Card? in
-                let pitch = Fretboard.pitch(string: string, fret: fret)
-                let name = pitch.name()
-                guard name.count == 1 else { return nil }
-                let place =
-                    fret == 0
-                    ? openString(string)
-                    : "fret \(fret) on the \(stringNames[string - 1]) string"
-                return card(
-                    .fretboard, "\(string)-\(fret)", "Which note is \(place)?", name,
-                    .melody([Fretboard.openStrings[string - 1] + fret]))
-            }
+    private static var fretboard: [Card] { (1...6).flatMap(fretboard(onString:)) }
+
+    /// The natural notes on string `string` (1 the high E), frets 0 to 12.
+    private static func fretboard(onString string: Int) -> [Card] {
+        (0...12).compactMap { fret -> Card? in
+            let pitch = Fretboard.pitch(string: string, fret: fret)
+            let name = pitch.name()
+            guard name.count == 1 else { return nil }
+            let place =
+                fret == 0
+                ? openString(string)
+                : "fret \(fret) on the \(stringNames[string - 1]) string"
+            return card(
+                .fretboard, "\(string)-\(fret)", "Which note is \(place)?", name,
+                .melody([Fretboard.openStrings[string - 1] + fret]))
         }
     }
 

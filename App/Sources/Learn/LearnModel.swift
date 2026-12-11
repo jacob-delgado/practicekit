@@ -33,7 +33,13 @@ final class LearnModel {
     /// The backing chord sounding now, for the targets; nil while none plays.
     var chordNow: ModeGuide.BackingChord?
     var deck = Deck.due {
-        didSet { position = 0; isShowingAnswer = false; deckDay = .now; drawHearing() }
+        didSet {
+            position = 0
+            isShowingAnswer = false
+            deckDay = .now
+            deckStandings = standings
+            drawHearing()
+        }
     }
     /// How a Which Mode card shown is heard: drawn for each showing, and
     /// the same until it is answered, so Play the Sound repeats it.
@@ -41,6 +47,10 @@ final class LearnModel {
     /// The day the deck was chosen, whose order it keeps while open: at
     /// midnight, the card shown is still the one answered.
     private var deckDay = Date.now
+    /// Where each card stood as the deck was chosen: an order by what is
+    /// due keeps it while open, so answering a card doesn't move the rest
+    /// under the next position.
+    private var deckStandings: [String: Leitner.Standing] = [:]
     private(set) var position = 0
     private(set) var isShowingAnswer = false
     private(set) var reviews: [String: CardReview] = [:]
@@ -81,6 +91,7 @@ final class LearnModel {
         position = 0
         isShowingAnswer = false
         reviews = [:]
+        deckStandings = [:]
         lessonsDone = []
         scalesPassed = []
         openPath()
@@ -96,6 +107,7 @@ final class LearnModel {
     /// Reads `person`'s card reviews, the lessons done and the scales passed.
     private func load(for person: Person, from journal: Journal) throws {
         reviews = try journal.cardReviews(for: person)
+        deckStandings = standings
         lessonsDone = try journal.theoryLessonsDone(for: person)
         scalesPassed = Set(
             try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
@@ -308,8 +320,10 @@ extension LearnModel {
         // order would give the answer before the ear did.
         case .modes:
             Cards.inDailyOrder(Cards.modes, on: deckDay)
+        // Due first, the missed first, then new from the low E string.
         case .fretboard:
-            Cards.inDailyOrder(Cards.all.filter { $0.deck == .fretboard }, on: deckDay)
+            Leitner.studyOrder(
+                Cards.fretboardInDailyOrder(on: deckDay), standings: deckStandings, now: deckDay)
         case .intervals:
             Cards.inDailyOrder(
                 Cards.all.filter { [.intervalsByEar, .intervalSizes].contains($0.deck) },
@@ -335,6 +349,11 @@ extension LearnModel {
     }
 
     func box(of card: Card) -> Int { reviews[card.id]?.box ?? 1 }
+
+    /// Where each card answered stands now.
+    private var standings: [String: Leitner.Standing] {
+        reviews.mapValues { Leitner.Standing(box: $0.box, reviewed: $0.reviewedAt) }
+    }
 
     /// Whether `card` has never been answered.
     func isNew(_ card: Card) -> Bool { reviews[card.id] == nil }
