@@ -1798,7 +1798,9 @@ read as written.
   position and the minor box it is: "The major pentatonic's position 1
   (the minor pentatonic's box 2 shape), moved to G, bright."; the key,
   "Bright: the pentatonic shape you know".
-- **Flash card** linked to everything: decks *Due*, *A Fifth Up* (the key
+- **Flash card** linked to everything: decks *Due* (the cards answered
+  before that are due today, in the day's order so no answer follows from
+  the one before, the missed first), *A Fifth Up* (the key
   or mode a fifth up from the one on the page, spelled by letter as the
   page's neighbors are, so the answer is never on the page; a key's
   leaves out any card naming the page's key, which the page answers:
