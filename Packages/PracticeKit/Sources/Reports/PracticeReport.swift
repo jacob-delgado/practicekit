@@ -175,18 +175,48 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         public var isOnAllTheDays: Bool { sessionID == nil && day == nil }
     }
 
-    /// A goal a reviewer suggests.
+    /// A goal a reviewer suggests: in words, or a number to reach, as
+    /// Today's goals are.
     public struct SuggestedGoal: Codable, Equatable, Sendable, Identifiable {
+        /// What a goal with a number reaches, on a song by its name.
+        public enum Target: Codable, Equatable, Sendable {
+            /// The method's clean runs in a row of `song` at `bpm` or faster.
+            case tempo(song: String, bpm: Int)
+            /// `count` clean runs in a row of `song`.
+            case cleanStreak(song: String, count: Int)
+            /// Minutes of practice that day.
+            case minutes(Int)
+        }
+
         /// Its identity.
         public let id: UUID
         /// The day it is for, and what it is.
         public let day: Date, text: String
+        /// The number it reaches; nil for a goal in words, and in a reply
+        /// from before goals had one.
+        public var target: Target?
 
         /// `text` as a goal for `day`.
         public init(id: UUID = UUID(), day: Date, text: String) {
             self.id = id
             self.day = day
             self.text = text
+        }
+
+        /// A goal for `day` to reach `target`, said as Today says it, with
+        /// `cleanInARow` the clean runs a tempo is held for: "Basket Case:
+        /// 5 clean in a row at 90 BPM", "Basket Case: 10 clean in a row",
+        /// "20 minutes of practice".
+        public init(id: UUID = UUID(), day: Date, target: Target, cleanInARow: Int) {
+            let text =
+                switch target {
+                case .tempo(let song, let bpm):
+                    "\(song): \(cleanInARow) clean in a row at \(bpm) BPM"
+                case .cleanStreak(let song, let count): "\(song): \(count) clean in a row"
+                case .minutes(let minutes): "\(minutes) minutes of practice"
+                }
+            self.init(id: id, day: day, text: text)
+            self.target = target
         }
     }
 

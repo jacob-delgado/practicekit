@@ -103,13 +103,43 @@ public final class ReportCommentPeriod {
     }
 }
 
-/// Version 26 adds ``ReportCommentPeriod``.
+/// A suggested goal's number, as Today's goals have one: its kind, the
+/// number to reach, and the item whose reps count, by key. Kept beside the
+/// suggestion by its identity, as a goal's target is beside the goal.
+@Model
+public final class SuggestedGoalTarget {
+    /// The suggestion's identity: a ``ReportSuggestion/id``.
+    public var suggestionID = UUID()
+    /// Whose journal: a ``Person/id``.
+    public var personID = UUID()
+    /// The goal's kind, as a ``Goal/Kind`` raw value.
+    public var kindValue = Goal.Kind.tempo.rawValue
+    /// The number: a tempo, clean runs in a row, or minutes.
+    public var value = 0
+    /// The item whose reps count, by key; nil for minutes of practice.
+    public var item: String?
+
+    /// `value` to reach in a goal of `kind` on `item`, for the suggestion
+    /// `suggestionID` in `personID`'s journal.
+    public init(suggestionID: UUID, personID: UUID, kind: Goal.Kind, value: Int, item: String?) {
+        self.suggestionID = suggestionID
+        self.personID = personID
+        kindValue = kind.rawValue
+        self.value = value
+        self.item = item
+    }
+
+    /// The goal's kind.
+    public var kind: Goal.Kind { Goal.Kind(rawValue: kindValue) ?? .text }
+}
+
+/// Version 26 adds ``ReportCommentPeriod`` and ``SuggestedGoalTarget``.
 public enum JournalSchemaV26: VersionedSchema {
     /// 26.0.0.
     public static let versionIdentifier = Schema.Version(26, 0, 0)
     /// Every model in this version.
     public static var models: [any PersistentModel.Type] {
-        JournalSchemaV25.models + [ReportCommentPeriod.self]
+        JournalSchemaV25.models + [ReportCommentPeriod.self, SuggestedGoalTarget.self]
     }
 }
 
@@ -157,9 +187,13 @@ extension Journal {
         }
     }
 
-    /// Adds `suggestion`, pending, unless one with its identity is there.
+    /// Adds `suggestion`, pending, unless one with its identity is there,
+    /// with `target`, a suggested goal's number, beside it. Returns
+    /// whether it was added.
     @discardableResult
-    public func receive(_ suggestion: ReportSuggestion) throws -> Bool {
+    public func receive(
+        _ suggestion: ReportSuggestion, target: SuggestedGoalTarget? = nil
+    ) throws -> Bool {
         let id = suggestion.id
         guard
             try context.fetchCount(
@@ -167,6 +201,7 @@ extension Journal {
                 == 0
         else { return false }
         context.insert(suggestion)
+        if let target { context.insert(target) }
         try commit()
         return true
     }
@@ -189,16 +224,21 @@ extension Journal {
                 predicate: #Predicate { $0.personID == id && $0.answerValue == pending }))
     }
 
-    /// Accepts `suggestion`: a goal joins its day as the reviewer's, a status
-    /// becomes the song's.
+    /// Accepts `suggestion`: a goal joins its day as the reviewer's, with
+    /// its number when it has one; a status becomes the song's.
     public func accept(
         _ suggestion: ReportSuggestion, for person: Person, at date: Date = .now
     ) throws {
         switch suggestion.kind {
         case .goal:
+            let id = suggestion.id
+            let target = try context.fetch(
+                FetchDescriptor<SuggestedGoalTarget>(
+                    predicate: #Predicate { $0.suggestionID == id })
+            ).first
             try addGoal(
-                suggestion.text, kind: .text, source: .teacher, for: person,
-                on: suggestion.day ?? date)
+                suggestion.text, kind: target?.kind ?? .text, target: target?.value,
+                item: target?.item, source: .teacher, for: person, on: suggestion.day ?? date)
         case .status:
             if let status = SongProgress.Status(rawValue: suggestion.status) {
                 try setStatus(status, of: suggestion.songPath, for: person, at: date)
@@ -220,6 +260,8 @@ extension Journal {
         try context.delete(model: ReportComment.self, where: #Predicate { $0.personID == id })
         try context.delete(
             model: ReportCommentPeriod.self, where: #Predicate { $0.personID == id })
+        try context.delete(
+            model: SuggestedGoalTarget.self, where: #Predicate { $0.personID == id })
         try context.delete(model: ReportSuggestion.self, where: #Predicate { $0.personID == id })
     }
 }

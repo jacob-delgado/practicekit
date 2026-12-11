@@ -65,6 +65,39 @@ final class ReportReviewUITests: XCTestCase {
         XCTAssertEqual(field.value as? String, "q")
     }
 
+    /// A suggested goal has Today's kinds, so the person's Today can
+    /// track it once accepted.
+    @MainActor
+    func testAReviewerSuggestsMinutesOfPractice() throws {
+        // Arrange: this week's report, opened for review, a goal asked for
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Review This Week’s Report"].click()
+        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
+            .firstMatch
+        let suggest = review.buttons["Suggest a Goal…"]
+        XCTAssertTrue(suggest.waitForExistence(timeout: 10))
+        suggest.click()
+        XCTAssertTrue(app.popovers.radioButtons["Minutes"].waitForExistence(timeout: 5))
+
+        // Act: twenty minutes of practice
+        app.popovers.radioButtons["Minutes"].click()
+        let minutes = app.popovers.textFields["minutes of practice"]
+        XCTAssertTrue(minutes.waitForExistence(timeout: 5))
+        minutes.doubleClick()
+        app.typeText("20")
+        app.popovers.buttons["Add"].click()
+
+        // Assert: listed as Today says it
+        XCTAssertTrue(
+            review.staticTexts.matching(
+                NSPredicate(
+                    format: "label ENDSWITH %@ OR value ENDSWITH %@", ": 20 minutes of practice",
+                    ": 20 minutes of practice")
+            ).firstMatch.waitForExistence(timeout: 5))
+    }
+
     @MainActor
     func testAReplyIsSignedAsWhoeverIsPracticingWithNoNameToType() throws {
         // Arrange: who's practicing, as the person menu says
