@@ -170,14 +170,24 @@ extension SongStorageRow {
     }
 }
 
+/// The Library pane showing `model`, with the previews' settings rather
+/// than the app's: Choose… in a live preview never moves the person's
+/// library.
+@MainActor
+private func storagePreview(_ model: StorageModel) -> some View {
+    [AppSettings.libraryFolder, ImportModel.Setting.keepAwake].forEach(
+        UserDefaults.previews.removeObject(forKey:))
+    return StorageSettingsView(model: model).settingsPane().defaultAppStorage(.previews)
+}
+
 #Preview("Songs and the separation model") {
-    StorageSettingsView(model: .preview(songs: PreviewLibrary.songs)).settingsPane()
+    storagePreview(.preview(songs: PreviewLibrary.songs))
 }
 
 #Preview("No songs yet") {
-    StorageSettingsView(model: .preview(songs: [])).settingsPane()
+    storagePreview(.preview(songs: []))
 }
 
 #Preview("Library folder unreadable") {
-    StorageSettingsView(model: .previewUnreadable()).settingsPane()
+    storagePreview(.previewUnreadable())
 }

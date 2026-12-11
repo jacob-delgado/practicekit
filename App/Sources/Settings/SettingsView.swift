@@ -139,20 +139,30 @@ struct GeneralSettingsView: View {
     }
 }
 
-#Preview("General") {
-    let library = PreviewLibrary.practiced()
-    return SettingsView(
-        storage: .preview(songs: PreviewLibrary.songs), journal: library.journal,
-        problems: library.problems, pedals: PedalsModel.preview(ControllerMap()),
-        updates: AppUpdates(enabled: false))
-}
-
-#Preview("General, dark") {
+/// The Settings window on General, with the previews' settings at their
+/// defaults rather than the app's: a click in a live preview changes
+/// neither the person's appearance nor their chime.
+@MainActor
+private func settingsPreview() -> some View {
+    let shown = [
+        AppSettings.settingsPane, AppSettings.appearance, AppSettings.stepChime,
+        AppSettings.breakReminder, AppSettings.opensOnTuner, AppSettings.recordingInput,
+    ]
+    shown.forEach(UserDefaults.previews.removeObject(forKey:))
     let library = PreviewLibrary.practiced()
     return SettingsView(
         storage: .preview(songs: PreviewLibrary.songs), journal: library.journal,
         problems: library.problems, pedals: PedalsModel.preview(ControllerMap()),
         updates: AppUpdates(enabled: false)
     )
-    .preferredColorScheme(.dark)
+    .defaultAppStorage(.previews)
+}
+
+#Preview("General") {
+    settingsPreview()
+}
+
+#Preview("General, dark") {
+    settingsPreview()
+        .preferredColorScheme(.dark)
 }
