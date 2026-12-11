@@ -45,8 +45,8 @@ public struct TempoDay: Equatable, Sendable {
     }
 
     /// Every number of the day, named, as a sentence; a fastest run no
-    /// faster than the line's is left out, as its dot sits under the
-    /// line's.
+    /// faster than the line's is left out, as it says nothing the line
+    /// doesn't.
     public var said: String {
         let held = heldBPM.map { "\(inARow) clean runs in a row at \($0) BPM" }
         let fastest = fastestBPM.flatMap { bpm in

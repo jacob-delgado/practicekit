@@ -8,8 +8,9 @@ public struct HeldTempoLines: Equatable, Sendable {
     /// Each song's sections with a line, by song path, in the order their
     /// lines start.
     public let sections: [String: [SectionTempos]]
-    /// Each day's fastest clean run alone, by line, oldest day first: a
-    /// faint dot beside the line, which one lucky run would overstate.
+    /// Each day's fastest clean run alone, by line, oldest day first: said
+    /// beside the line's day, never as the line, which one lucky run would
+    /// overstate.
     public let fastest: [TempoLine: [DayTempo]]
 
     /// Each song's line, and each of its sections', by song path, with
