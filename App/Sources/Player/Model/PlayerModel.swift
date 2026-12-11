@@ -478,8 +478,8 @@ extension PlayerModel {
     /// longer being armed.
     static func nothingToDo(_ refusal: Refusal) {
         switch refusal {
-        case .playing, .paused, .runArmed, .recording, .notRecording, .runNotArmed, .notArming,
-            .notTheRun:
+        case .alreadyPlaying, .alreadyPaused, .runArmed, .recording, .notRecording, .runNotArmed,
+            .notArming, .notTheRun:
             break
         }
     }
