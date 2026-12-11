@@ -283,9 +283,11 @@ final class LearnModel {
     private static func triad(_ chord: Chord) -> [Int] {
         chord.intervalsFromRoot.map { 48 + chord.root.value + $0 }
     }
+}
 
-    // MARK: Cards
+// MARK: Cards
 
+extension LearnModel {
     /// The cards of the chosen deck.
     var cards: [Card] {
         switch deck {
