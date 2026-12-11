@@ -291,10 +291,14 @@ final class ScaleStepUITests: XCTestCase {
 
     @MainActor
     func testWithEveryScalePassedTheStepOffersOneToReview() throws {
-        // Arrange: every scale on the path passed
+        // Arrange: every scale on the path passed, and a minute of ten
+        // seconds: long enough that a slow runner's Stop lands inside it,
+        // short enough to wait out
         var library = FixtureLibrary(songs: ["Song A"])
         library.scalesPassed = .everyOne
-        let app = library.launch()
+        let app = XCUIApplication()
+        app.launchEnvironment["PRACTICEKIT_UI_TEST_DRILL_MINUTE"] = "10"
+        _ = library.launch(app)
         let review = app.staticTexts["Review: once from memory, then a relaxed minute"]
 
         // Act
@@ -351,6 +355,6 @@ final class ScaleStepUITests: XCTestCase {
 
         // Assert: reviewed once it is up, with nothing to count
         let reviewed = app.staticTexts.matching(NSPredicate(format: "value == 'Reviewed.'"))
-        XCTAssertTrue(reviewed.firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(reviewed.firstMatch.waitForExistence(timeout: 30))
     }
 }
