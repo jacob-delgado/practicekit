@@ -35,7 +35,6 @@ struct LaunchTunerView: View {
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onDisappear { model.stop() }
         // However it is closed, on to Play: the tuner is the person's own.
         .alert(
             Self.whereToTurnItBackOn.title,

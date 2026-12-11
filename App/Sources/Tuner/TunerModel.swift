@@ -59,6 +59,8 @@ final class TunerModel {
     private let mayListen: @MainActor () async -> Bool
     private let tone: ReferenceTone
     private var quietBlocks = 0
+    /// The screens showing the tuner, which share its input.
+    @ObservationIgnored private var screens = TunerScreens()
 
     init(
         source: any SampleSource, pitchOfA: PitchOfA, silentReference: Bool = false,
@@ -68,6 +70,11 @@ final class TunerModel {
         self.pitchOfA = pitchOfA
         self.mayListen = mayListen
         tone = ReferenceTone(silent: silentReference)
+    }
+
+    /// A screen showing the tuner opened.
+    func screenOpened() {
+        screens.opened()
     }
 
     /// Starts listening, asking for the microphone the first time.
@@ -89,8 +96,11 @@ final class TunerModel {
         }
     }
 
-    func stop() {
-        guard isListening else { return }
+    /// A screen showing the tuner closed: listening stops with the last,
+    /// so the Tuner window keeps hearing as a Tune step ends.
+    func screenClosed() {
+        let wasLast = screens.closed()
+        guard wasLast, isListening else { return }
         source.stop()
         state = .idle
     }
