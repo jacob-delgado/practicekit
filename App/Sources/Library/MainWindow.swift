@@ -127,9 +127,11 @@ struct MainWindow: View {
         .focusedSceneValue(\.rigs, play)
         .focusedSceneValue(\.setlistRun, setlistRun)
         .modifier(FollowsSession(isUnderway: sessions.isUnderway, people: people, play: play))
-        // Playing along with a song is for that visit only.
+        // Playing along with a song is for that visit only. Another
+        // screen opened, by a drop or a menu, leaves the launch tuner.
         .onChange(of: library.selection) { _, selection in
             if let song = playingAlong, selection != .song(song) { playingAlong = nil }
+            if isTuningFirst { isTuningFirst = false }
         }
         .modifier(
             FollowsSetlists(
@@ -226,7 +228,7 @@ struct MainWindow: View {
     }
 
     private var sidebar: some View {
-        List(selection: $library.selection) {
+        List(selection: sidebarSelection) {
             Section("Practice") {
                 Label("Play", systemImage: "guitars")
                     .tag(SidebarItem.play)
@@ -464,6 +466,18 @@ extension MainWindow {
         case .slower: player?.nudgeSpeed(.slower)
         case .faster: player?.nudgeSpeed(.faster)
         default: break
+        }
+    }
+
+    /// What the sidebar shows chosen: nothing while the launch tuner
+    /// shows, as it is none of its screens, so a click on any, Today's
+    /// too, leaves the tuner for that screen.
+    private var sidebarSelection: Binding<SidebarItem?> {
+        Binding {
+            isTuningFirst && tuner != nil ? nil : library.selection
+        } set: { chosen in
+            isTuningFirst = false
+            library.selection = chosen
         }
     }
 

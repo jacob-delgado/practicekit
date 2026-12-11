@@ -185,6 +185,23 @@ final class TunerUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Turn Amp On"].exists)
     }
 
+    @MainActor
+    func testChoosingTodayInTheSidebarLeavesTheLaunchTuner() throws {
+        // Arrange: Today is the screen the window shows without the tuner
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.opensOnTuner = true
+        let app = library.launch()
+        XCTAssertTrue(app.staticTexts["Tune Up"].waitForExistence(timeout: 10))
+
+        // Act
+        app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Assert: the click is the person's way past the tuner, not lost
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Tune Up"].waitForNonExistence(timeout: 5))
+    }
+
     /// The setting it turns off is kept apart from the person's under UI
     /// test (`AppSettings.store`), so this never changes theirs.
     @MainActor
