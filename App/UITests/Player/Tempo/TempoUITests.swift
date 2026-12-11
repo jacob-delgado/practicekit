@@ -167,7 +167,7 @@ final class TempoUITests: XCTestCase {
         XCTAssertTrue(mixer.waitForExistence(timeout: 5))
         mixer.scroll(byDeltaX: 0, deltaY: -3_000)
         let wholeSong = app.radioButtons.matching(
-            NSPredicate(format: "label == 'Pick out a range, Whole Song' AND value == 1"))
+            NSPredicate(format: "label == 'Pick out a range, Everything' AND value == 1"))
         XCTAssertTrue(wholeSong.firstMatch.waitForExistence(timeout: 5))
     }
 
