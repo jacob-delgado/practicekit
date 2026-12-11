@@ -78,4 +78,30 @@ struct GuitarTuningTests {
         #expect(advice.fret == fret)
         #expect(advice.shapes.value == shapes)
     }
+
+    /// Where to find a note heard in the song, lowest on the neck: a
+    /// string a novice can name, and a fret.
+    @Test(arguments: [
+        (43, 0, "the low E string, fret 3"), (59, 0, "the open B string"),
+        (64, 0, "the open high E string"), (40, 0, "the open low E string"),
+        (59, 2, "the G string, fret 4"), (61, 2, "the B string at the capo"),
+    ])
+    func aNoteIsFoundLowestOnTheNeck(midi: Int, capo: Int, place: String) {
+        // Act & Assert
+        #expect(GuitarTuning.standard.place(ofNote: midi, capo: capo) == place)
+    }
+
+    @Test func aStringWhoseNameRepeatsInTheMiddleIsNumbered() {
+        // Act: D3 in open D, D A D F♯ A D
+        let place = GuitarTuning.openD.place(ofNote: 50, capo: 0)
+
+        // Assert
+        #expect(place == "the open 4th string (D)")
+    }
+
+    @Test(arguments: [30, 90])
+    func aNoteOffTheNeckHasNoPlace(midi: Int) {
+        // Act & Assert: below the low string, or past fret 12
+        #expect(GuitarTuning.standard.place(ofNote: midi, capo: 0) == nil)
+    }
 }

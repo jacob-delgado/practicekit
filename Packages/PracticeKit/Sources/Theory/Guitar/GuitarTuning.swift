@@ -129,3 +129,36 @@ public enum Capo {
         }
     }
 }
+
+extension GuitarTuning {
+    /// Where `midi` is played lowest on the neck of a guitar so tuned, with
+    /// a capo at `capo`, in words a novice can find: "the low E string,
+    /// fret 3", "the open B string", "the B string at the capo". The
+    /// lower string wins a tie. Nil for a note below the lowest string or
+    /// past 12 frets above the capo.
+    public func place(ofNote midi: Int, capo: Int) -> String? {
+        let places = self.midi.indices.compactMap { string -> (string: Int, fret: Int)? in
+            let fret = midi - self.midi[string]
+            return (capo...(capo + 12)).contains(fret) ? (string, fret) : nil
+        }
+        guard let lowest = places.min(by: { $0.fret < $1.fret }) else { return nil }
+        let string = stringWords(lowest.string)
+        if lowest.fret == 0 { return "the open \(string)" }
+        if lowest.fret == capo { return "the \(string) at the capo" }
+        return "the \(string), fret \(lowest.fret)"
+    }
+
+    /// "low E string", "A string", or "4th string (D)" for a string
+    /// between two others of its name, as open D's middle D.
+    private func stringWords(_ index: Int) -> String {
+        let names = stringNames
+        let name = names[index]
+        let same = names.indices.filter { names[$0] == name }
+        guard same.count > 1 else { return "\(name) string" }
+        if index == same.first { return "low \(name) string" }
+        if index == same.last { return "high \(name) string" }
+        let ordinals = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th"]
+        let number = names.count - index
+        return "\(ordinals[min(number, ordinals.count) - 1]) string (\(name))"
+    }
+}
