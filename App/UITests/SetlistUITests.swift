@@ -83,13 +83,40 @@ final class SetlistUITests: XCTestCase {
         // Assert: Song A plays, then counts down to Song B, which plays to
         // its end. Song B's four seconds can pass before a slow runner looks
         // for its Pause button, so its end, which stays said, is what's read.
-        XCTAssertTrue(text(app, containing: "Setlist Friday: 1 of 2").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "Friday: song 1 of 2").waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10), "Song A starts")
         XCTAssertTrue(text(app, containing: "Song B starts in").waitForExistence(timeout: 15))
         app.buttons["Play Next Now"].click()
-        XCTAssertTrue(text(app, containing: "Setlist Friday: 2 of 2").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "Friday: song 2 of 2").waitForExistence(timeout: 5))
         let ended = text(app, containing: "That was the last song.")
         XCTAssertTrue(ended.waitForExistence(timeout: 15))
+    }
+
+    @MainActor
+    func testASetlistMovesOnPlaysAgainAndStops() throws {
+        // Arrange: a setlist of two four-second songs, playing
+        let app = openSetlists()
+        makeSetlist(app, "Friday", songs: ["Song A", "Song B"])
+        XCTAssertTrue(text(app, containing: "2, Song B").waitForExistence(timeout: 5))
+        app.buttons["Play Setlist"].click()
+        XCTAssertTrue(app.buttons["Next Song"].waitForExistence(timeout: 10))
+
+        // Act: on to Song B at once
+        app.buttons["Next Song"].click()
+
+        // Assert: Song B, then at its end, Play Again goes back to Song A
+        XCTAssertTrue(text(app, containing: "Friday: song 2 of 2").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Play Again"].waitForExistence(timeout: 15))
+        app.buttons["Play Again"].click()
+        XCTAssertTrue(text(app, containing: "Friday: song 1 of 2").waitForExistence(timeout: 5))
+
+        // Act: Escape stops the setlist
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(
+            text(app, containing: "Friday: song").waitForNonExistence(timeout: 5),
+            "the banner is gone")
     }
 
     @MainActor

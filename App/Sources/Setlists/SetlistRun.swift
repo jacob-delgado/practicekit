@@ -21,14 +21,23 @@ final class SetlistRun {
     private(set) var startsWhenLoaded = true
     /// Whether the last song has played.
     private(set) var isFinished = false
+    /// How many times a song has been started, counting the same song
+    /// started again, which doesn't reopen.
+    private(set) var starts = 0
 
     @ObservationIgnored private let open: (Song) -> Void
+    @ObservationIgnored private let end: () -> Void
     @ObservationIgnored private var timer: Task<Void, Never>?
 
-    /// A run through `songs`, opening each with `open`.
-    init(name: String, songs: [Song], open: @escaping (Song) -> Void) {
+    /// A run through `songs`, opening each with `open`; `end` ends it, on
+    /// Stop Setlist or Done.
+    init(
+        name: String, songs: [Song], end: @escaping () -> Void = {},
+        open: @escaping (Song) -> Void
+    ) {
         self.name = name
         self.songs = songs
+        self.end = end
         self.open = open
     }
 
@@ -76,10 +85,31 @@ final class SetlistRun {
         advance()
     }
 
+    /// Moves on to the next song now, mid-song or counting down.
+    func playNext() {
+        guard next != nil else { return }
+        timer?.cancel()
+        advance()
+    }
+
+    /// Plays the setlist through again from its first song.
+    func playAgain() {
+        timer?.cancel()
+        countdown = nil
+        isFinished = false
+        index = 0
+        begin()
+    }
+
     private func advance() {
         countdown = nil
         index += 1
+        begin()
+    }
+
+    private func begin() {
         startsWhenLoaded = true
+        starts += 1
         if let current { open(current) }
     }
 
@@ -87,5 +117,13 @@ final class SetlistRun {
     func stop() {
         timer?.cancel()
         countdown = nil
+    }
+
+    /// Pauses `player` and leaves the run: Stop Setlist, or Done after
+    /// the last song.
+    func finish(pausing player: PlayerModel?) {
+        if let player, player.isPlaying { player.togglePlay() }
+        stop()
+        end()
     }
 }
