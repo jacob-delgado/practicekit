@@ -1,5 +1,5 @@
-import AVFoundation
 import AppKit
+import Audio
 import Journal
 import Practice
 import Reports
@@ -28,8 +28,9 @@ struct ReviewView: View {
     /// A comment on all the report's days.
     @State private var periodComment = ""
     @State private var marks: [String: String] = [:]
-    @State private var player: AVAudioPlayer?
-    @State private var playing: UUID?
+    @State private var player = SoundFilePlayer()
+    /// The take playing, until it is stopped or plays to its end.
+    @State private var playback = SoundPlayback<UUID>.stopped
     /// The take whose sound couldn't be read, when Play was pressed.
     @State private var unplayable: UUID?
     /// Who's practicing, as the person menu chose: the reply is from them,
@@ -67,6 +68,8 @@ struct ReviewView: View {
         .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { _ in
             readThePeople()
         }
+        // A take playing as the window closes stops with it.
+        .onDisappear { player.stop() }
     }
 
     /// Dates as the person lived them, in their time zone: a reviewer
@@ -367,15 +370,14 @@ extension ReviewView {
                             + recording.speed.formatted(
                                 .percent.precision(.fractionLength(0)))))
             Spacer()
+            let isPlaying = playback.sound == recording.id
             Button(
-                playing == recording.id ? "Stop" : "Play",
-                systemImage: playing == recording.id ? "stop.fill" : "play.fill"
+                isPlaying ? "Stop" : "Play", systemImage: isPlaying ? "stop.fill" : "play.fill"
             ) {
                 toggle(recording)
             }
-            .accessibilityLabel(
-                "\(playing == recording.id ? "Stop" : "Play") \(recording.song) take")
-            if playing == recording.id {
+            .accessibilityLabel("\(isPlaying ? "Stop" : "Play") \(recording.song) take")
+            if isPlaying {
                 Button("Comment on This Moment", systemImage: "text.bubble") {
                     commentOnMoment(of: recording)
                 }
@@ -389,7 +391,7 @@ extension ReviewView {
     /// Starts a comment on where the take is playing, on the take's day:
     /// "At 0:42 in the Song A take: ".
     private func commentOnMoment(of recording: PracticeReport.Recording) {
-        let seconds = Int(max(player?.currentTime ?? 0, 0))
+        let seconds = Int(max(player.currentTime, 0))
         let at = Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
         let moment = "At \(at) in the \(recording.song) take: "
         let day = (report?.calendar ?? .current).startOfDay(for: recording.recordedAt)
@@ -398,20 +400,19 @@ extension ReviewView {
     }
 
     private func toggle(_ recording: PracticeReport.Recording) {
-        if playing == recording.id {
-            player?.stop()
-            playing = nil
+        if playback.sound == recording.id {
+            player.stop()
+            playback = .stopped
             return
         }
         unplayable = nil
         do {
-            let take = try AVAudioPlayer(contentsOf: PracticeReport.file(of: recording, in: url))
-            take.play()
-            player = take
-            playing = recording.id
+            try player.play(PracticeReport.file(of: recording, in: url)) {
+                playback = playback.ended(recording.id)
+            }
+            playback = .playing(recording.id)
         } catch {
-            player = nil
-            playing = nil
+            playback = .stopped
             unplayable = recording.id
         }
     }

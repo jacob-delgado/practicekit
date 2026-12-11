@@ -2510,7 +2510,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   what got in the way is what a teacher works on next; a report from
   before help was kept says none. Each take is heard under its session (the last on its song
   that began that day before it), as "Take, 3:41 PM"; a take no session
-  claims is listed under *Recordings*. At the top, under the days and
+  claims is listed under *Recordings*. One take plays at a time, its
+  button saying Stop and *Comment on This Moment* beside it while it
+  plays, and Play again once it is stopped or plays to its end. At the top, under the days and
   the counts of sessions and lessons, the days at a glance, a line each,
   any with nothing to say left out: "Practiced on 4 days: 95 of 120
   min" (the seconds added before rounding), "Cold runs clean: 3 of 5",
