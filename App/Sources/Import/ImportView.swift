@@ -326,10 +326,14 @@ private let previewWaiting: [ImportModel.PreviewSong] = [
 ]
 
 /// The screen as the window shows it, `height` tall, the import settings
-/// kept apart from the app's.
+/// kept apart from the app's: "Tell me when each song is ready" on as
+/// `notifies` says, whatever another preview left.
 @MainActor
-private func importPreview(_ model: ImportModel, height: CGFloat = 640) -> some View {
-    ImportView(model: model)
+private func importPreview(
+    _ model: ImportModel, height: CGFloat = 640, notifies: Bool = false
+) -> some View {
+    UserDefaults.previews.set(notifies, forKey: ImportModel.Setting.notify)
+    return ImportView(model: model)
         .defaultAppStorage(.previews)
         .frame(width: 760, height: height)
 }
@@ -341,6 +345,10 @@ private func importPreview(_ model: ImportModel, height: CGFloat = 640) -> some 
 #Preview("Nothing to import, dark") {
     importPreview(.preview())
         .preferredColorScheme(.dark)
+}
+
+#Preview("Notifications aren't allowed") {
+    importPreview(.preview(previewWaiting, notificationsAllowed: false), notifies: true)
 }
 
 #Preview("Songs waiting for the model") {
