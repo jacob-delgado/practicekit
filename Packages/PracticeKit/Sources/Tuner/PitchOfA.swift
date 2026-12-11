@@ -21,6 +21,10 @@ public struct PitchOfA: Equatable, Sendable {
     /// Whether it is the standard pitch, to the hertz shown.
     public var isStandard: Bool { shownHertz == Self.standard.shownHertz }
 
+    /// How far it sits from the standard, in semitones: a song moved this
+    /// far sounds in tune with a tuner at this pitch.
+    public var semitonesFromStandard: Double { 12 * log2(hertz / Self.standard.hertz) }
+
     /// The pitch of the note `midi` (A4 is 69).
     public func hertz(ofMIDI midi: Int) -> Double {
         hertz * pow(2, Double(midi - 69) / 12)

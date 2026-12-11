@@ -186,6 +186,16 @@ struct TunerReadingTests {
         #expect(shownHertz == shown)
     }
 
+    /// How far a song is moved to sound in tune with a tuner at the pitch.
+    @Test(arguments: [(440.0, 0.0), (880.0, 12.0), (442.0, 0.0785)])
+    func aPitchOfASitsSemitonesFromTheStandard(_ hertz: Double, _ semitones: Double) {
+        // Act
+        let moved = PitchOfA(hertz: hertz).semitonesFromStandard
+
+        // Assert
+        #expect(abs(moved - semitones) < 0.0001)
+    }
+
     @Test func aStringsPitchMovesWithThePitchOfA() {
         // Act: the A string with A4 at 442 Hz
         let atFourFortyTwo = TunerReading(hertz: 110 * 442 / 440, pitchOfA: PitchOfA(hertz: 442))

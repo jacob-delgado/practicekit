@@ -1,10 +1,13 @@
 import AudioEngine
 import Library
 import SwiftUI
+import Tuner
 
 /// One fader strip per stem, in the Inspector (HIG: "Inspectors").
 struct MixerInspector: View {
     @Bindable var model: PlayerModel
+    @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var pitchOfA =
+        PitchOfA.standard.hertz
 
     var body: some View {
         Form {
@@ -64,6 +67,9 @@ struct MixerInspector: View {
                     Text(tuningWords).foregroundStyle(.primary)
                 }
                 .accessibilityLabel("Match Your Tuner")
+                // The label set above drops the second line; VoiceOver
+                // hears it here.
+                .accessibilityHint(tuningWords)
             }
         }
         .formStyle(.grouped)
@@ -72,16 +78,24 @@ struct MixerInspector: View {
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
     }
 
-    /// How far the recording is from A440, which a tuner tunes the guitar
-    /// to, as the tuner says it: "23 cents sharp".
+    /// How far the recording is from A440, as a tuner says it: "23 cents
+    /// sharp", and the pitch it's pulled to when the tuner's isn't A440.
     private var tuningWords: String {
         guard let offset = model.song.info.tuningOffset else {
             return "Its tuning hasn't been measured yet, so there's nothing to match."
         }
         let cents = Int((offset.value * 100).rounded())
-        guard cents != 0 else { return "It was recorded in tune with A440." }
-        return
-            "It was recorded \(abs(cents)) cents \(cents > 0 ? "sharp" : "flat") of A440. On, it plays in tune with a guitar tuned by a tuner."
+        let pitch = AppSettings.pitchOfA(hertz: pitchOfA)
+        let recorded =
+            cents == 0
+            ? "It was recorded in tune with A440."
+            : "It was recorded \(abs(cents)) cents \(cents > 0 ? "sharp" : "flat") of A440."
+        if !pitch.isStandard {
+            return
+                "\(recorded) On, it plays in tune with your tuner, at A = \(pitch.shownHertz) Hz."
+        }
+        return cents == 0
+            ? recorded : "\(recorded) On, it plays in tune with a guitar tuned by a tuner."
     }
 }
 

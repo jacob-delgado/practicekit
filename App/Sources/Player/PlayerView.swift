@@ -4,6 +4,7 @@ import Library
 import SongTempo
 import SwiftUI
 import Theory
+import Tuner
 
 /// The player for one song: its waveform, speed and key, with transport in
 /// the toolbar and the mixer in the Inspector.
@@ -104,6 +105,7 @@ struct PlayerView: View {
                 if ready, let startLoop { model.setLoop(startLoop) }
             }
             .onChange(of: model.phase, initial: true) { loaded?(model.phase) }
+            .modifier(FollowsPitchOfA(model: model))
             // Undo of the song's tempo changes made here can't step back
             // past one made in another window.
             .onChange(of: corrector?.corrections.count) { heard, _ in
@@ -448,6 +450,18 @@ extension PlayerView {
     /// The mixer, never beside a song that can't play.
     fileprivate var mixerShown: Binding<Bool> {
         Binding(get: { showsMixer && !model.cannotPlay }, set: { showsMixer = $0 })
+    }
+}
+
+/// Match Your Tuner follows a change of the tuner's A in Settings ›
+/// Advanced now, not at the song's next visit.
+private struct FollowsPitchOfA: ViewModifier {
+    let model: PlayerModel
+    @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var pitchOfA =
+        PitchOfA.standard.hertz
+
+    func body(content: Content) -> some View {
+        content.onChange(of: pitchOfA) { model.applyPitch() }
     }
 }
 
