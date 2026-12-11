@@ -2235,7 +2235,11 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   in a row before it says that tempo ("Cold run clean at 64 BPM (last held
   70)"), as a clean one under it would read as a success, and one played
   with Key moved says how far ("Cold run clean at 60 BPM, a half step
-  up"), as it isn't the song in the band's key. Each take is heard under its session (the last on its song
+  up"), as it isn't the song in the band's key. Under its steps, each
+  time the coach offered help and what was tried, as the journal says
+  it ("Help: Three misses in a row. Tried: Slow down 10 BPM."), since
+  what got in the way is what a teacher works on next; a report from
+  before help was kept says none. Each take is heard under its session (the last on its song
   that began that day before it), as "Take, 3:41 PM"; a take no session
   claims is listed under *Recordings*. At the top, *Best Clean Tempo Each
   Day* gives each song's fastest clean rep each day, cold runs aside, with

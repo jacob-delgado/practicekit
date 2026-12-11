@@ -139,6 +139,11 @@ struct ReviewView: View {
                                 step.line.map { "\(Self.title(of: step)): \($0)" }
                                     ?? Self.title(of: step))
                         }
+                        // What got in the way, and what was tried for it,
+                        // as the journal says it.
+                        ForEach(Array((session.help ?? []).enumerated()), id: \.offset) {
+                            Label($0.element.line, systemImage: "lifepreserver")
+                        }
                         ForEach(report.recordings(of: session)) { recording in
                             recordingRow(
                                 recording,
@@ -480,7 +485,8 @@ private let previewReportURL = URL(
     filePath: "/Previews/Sam.practicekit", directoryHint: .isDirectory)
 
 /// A report on `library`'s last 30 days with `takes` of its songs' takes
-/// along, made in memory as Share Practice Report makes one.
+/// along, made in memory as Share Practice Report makes one. Its last
+/// session took help.
 @MainActor
 private func previewReport(
     _ library: PreviewLibrary, takes: Int = 0
@@ -491,6 +497,13 @@ private func previewReport(
         }
         let end = Date.now
         let start = Calendar.current.date(byAdding: .day, value: -30, to: end) ?? end
+        let sessions = try journal.sessions(for: person, in: DateInterval(start: start, end: end))
+        if let last = sessions.max(by: { $0.startedAt < $1.startedAt }) {
+            let helped = last.startedAt.addingTimeInterval(600)
+            try journal.recordHelpShown("Three misses in a row", in: last, for: person, at: helped)
+            try journal.recordHelpTaken(
+                "Slow down 10 BPM.", in: last, for: person, at: helped.addingTimeInterval(10))
+        }
         var report = try PracticeReport.make(
             from: journal, for: person, in: DateInterval(start: start, end: end))
         let songs = PreviewLibrary.playableSongs.prefix(takes)

@@ -27,8 +27,9 @@ public final class HelpShown {
     }
 }
 
-/// One time help appeared: why, and the suggestions taken from it.
-public struct HelpEpisode: Equatable, Sendable {
+/// One time help appeared: why, and the suggestions taken from it. A
+/// report carries it as it is.
+public struct HelpEpisode: Codable, Equatable, Sendable {
     /// Why it appeared.
     public let reason: String
     /// The suggestions taken, in order.
