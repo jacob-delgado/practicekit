@@ -154,6 +154,22 @@ struct ScaleHowToTests {
         )
     }
 
+    @Test func aModeAnOctaveFromItsMajorMovesAPassedShapeOnce() throws {
+        // Arrange: C major's position 3 passed; D♭ Lydian's is played an
+        // octave above D♭ major's, 1 fret above C major's
+        let lydian = try Self.step("D♭", .lydian, .number(3))
+        let cMajor = try Self.step("C", .major, .number(3))
+
+        // Act
+        let lines = Self.lines(of: lydian, passed: [cMajor.id: Self.today - 20 * 86_400])
+
+        // Assert: one move from the shape passed, not two
+        #expect(
+            lines.first?.hasPrefix(
+                "Play your C major (position 3), passed Nov 20, 1 fret higher (D♭ major's position 3, an octave higher), with G in place of each G♭"
+            ) == true, "\(lines.first ?? "")")
+    }
+
     @Test func aModeBuiltOnAPassedShapeSaysItIsBuiltOnIt() throws {
         // Arrange
         let phrygian = try Self.step("A", .phrygian, .number(1))
