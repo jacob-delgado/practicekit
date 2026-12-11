@@ -193,7 +193,8 @@ final class ModesUITests: XCTestCase {
         let key = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Marks:'"))
             .firstMatch
         let marks = key.value as? String ?? ""
-        XCTAssertTrue(marks.contains("The note that makes the mode"), marks)
+        XCTAssertTrue(
+            marks.contains("F (♭7): the note that turns G major into G Mixolydian"), marks)
         XCTAssertTrue(marks.contains("Added to G major pentatonic"), marks)
     }
 
