@@ -75,6 +75,7 @@ rules matter they live in the package as value types with tests.
 | Player load | loading, ready, failed | `PlayerModel.Phase` (app) | `PlayerUITests` |
 | Tuner | idle, listening(reading), unavailable(reason); the screens open share one input (`off`, `starting`, `heard`), started by the first to open and stopped as the last closes | `TunerModel.State` (app), `TunerScreens` (Tuner) | `TunerUITests`, `TunerScreensTests` |
 | Launch tuner | `notShown`, `showing`, `sayingWhereToTurnItBackOn`, `left(toPlay(startsPlaying:) \| forAScreen)`; any screen chosen leaves it, and a button off it throws | `LaunchTunerScreen` (Tuner), `MainWindow` (app) | `LaunchTunerScreenTests`, `LaunchTunerUITests` |
+| Song Tempo's choice | the correction chosen and the person's own tempo, beside the field: `closed`, `opening(Opening)` with the digits pressed so far, `typing(Typing)` with what Escape puts back, whether the text is a tempo, and a refusal that goes with the field | `TempoChoice` (SongTempo), `TempoSheet` (app) | `TempoChoiceTests`, `TempoChoiceUITests`, `TempoUITests` |
 | Left-off tempo | `due`, `done`: taken once a step, as a player first shows the song with its full speed known | `LeftOffSetUp` (Practice) | `LeftOffSetUpTests` |
 | Recording along | `off`, `arming`, `armed`, `take(pass:)`, `run(pass:)`; a take ends as the loop wraps past its pass | `RecordingAlong` (AudioEngine) | `RecordingAlongTests` |
 | Sound file playing | `stopped`, `playing(sound)`; a sound's end stops it unless another started since | `SoundPlayback` (Audio) | `SoundPlaybackTests` |
