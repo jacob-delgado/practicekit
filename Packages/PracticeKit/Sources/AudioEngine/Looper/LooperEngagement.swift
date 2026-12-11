@@ -2,7 +2,12 @@
 /// the rig plays, so whether it plays or waits is the rig's to say and is
 /// never kept here: in the rig and the rig playing, it plays; in the rig
 /// and the rig stopped, it waits, its layers kept.
-public enum LooperPower: Equatable, Sendable {
+///
+/// A layer armed or being recorded as the rig stops is left out: the
+/// looper's model says so in its control while the rig is stopped, and
+/// ``LoopTrack`` applies it on its first block after the rig plays again,
+/// before it records any more.
+public enum LooperEngagement: Equatable, Sendable {
     /// Out of the rig, with no layers.
     case off
     /// In the rig, its layers kept; `droppedLayer` says whether the rig,
@@ -21,9 +26,6 @@ public enum LooperPower: Equatable, Sendable {
 
     /// Whether it is in the rig, playing or waiting.
     public var isOn: Bool { self != .off }
-
-    /// Whether it plays: in the rig, while the rig plays.
-    public func plays(rigPlaying: Bool) -> Bool { isOn && rigPlaying }
 
     /// The looper goes into a rig that plays; one that doesn't, or a looper
     /// in it already, refuses.
