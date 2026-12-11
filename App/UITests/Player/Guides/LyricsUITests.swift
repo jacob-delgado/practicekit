@@ -156,10 +156,11 @@ final class LyricsUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["First line"].waitForExistence(timeout: 3))
     }
 
-    /// Remove Lyrics, from the lines' menu.
+    /// Remove Lyrics, from the lines' menu: the window's, not the File
+    /// menu's.
     @MainActor
     private func removeLyrics(in app: XCUIApplication) {
         app.staticTexts["First line"].rightClick()
-        app.menuItems["Remove Lyrics"].click()
+        app.windows.firstMatch.menuItems["Remove Lyrics"].click()
     }
 }
