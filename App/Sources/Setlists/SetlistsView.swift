@@ -32,7 +32,11 @@ struct SetlistsView: View {
             detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .task(id: person?.id) { model.refresh(for: person) }
-        .task(id: listedSongs.map(\.relativePath)) { await model.readSetups(of: listedSongs) }
+        // Only songs that play: a run passes over the rest, so a retune
+        // is said from the song before that plays.
+        .task(id: listedSongs.map(\.relativePath)) {
+            await model.readSetups(of: listedSongs.filter(\.isPlayable))
+        }
         .sheet(item: $naming) { sheet in
             switch sheet {
             case .new:
@@ -108,12 +112,13 @@ private struct SetlistDetail: View {
             if setlist.songPaths.isEmpty {
                 Text("No songs yet. Choose Add Songs, or right-click a song in the sidebar.")
             }
+            let changes = model.guitarChanges(along: setlist.songPaths)
             List {
                 ForEach(Array(setlist.songPaths.enumerated()), id: \.offset) { index, path in
                     // In a stack of its own: a preview crashes in SwiftUI's
                     // list when a row's type is an opaque view declared in
                     // the file it previews (App/CLAUDE.md, Previews).
-                    HStack { row(index: index, path: path) }
+                    HStack { row(index: index, path: path, change: changes[index]) }
                 }
                 .onMove { model.move(in: setlist, from: $0, to: $1) }
             }
@@ -125,12 +130,18 @@ private struct SetlistDetail: View {
         }
     }
 
-    /// "Retune to Drop D" when the song needs a tuning other than the one
-    /// before it in the setlist (standard before the first).
-    private func retune(to tuning: GuitarTuning, at index: Int) -> String? {
-        let before = setlist.songPaths[..<index].reversed().lazy.compactMap { model.rows[$0] }
-        let previous = before.first?.tuning ?? .standard
-        return tuning == previous ? nil : "Retune to \(tuning.name)"
+    /// The guitar first, what changes from the song before ("Retune to
+    /// Drop D, capo on 1") or as it stays, then the key and tempo.
+    private func setup(_ row: SetlistsModel.Row, change: String?) -> some View {
+        HStack(spacing: 12) {
+            if let change {
+                Label(change, systemImage: "tuningfork")
+            } else if row.guitar != GuitarSetup() {
+                Text("Guitar: \(row.guitar.described)")
+            }
+            if let line = row.line { Text(line).monospacedDigit() }
+        }
+        .font(.callout)
     }
 
     private var playable: [Song] {
@@ -139,26 +150,27 @@ private struct SetlistDetail: View {
         }
     }
 
-    /// A song of the setlist, with its setup; one that can't play says why
-    /// and offers to import it again, and Play Setlist passes over it.
-    private func row(index: Int, path: String) -> some View {
+    /// A song of the setlist, with its setup and what the guitar needs
+    /// changed from the song before (`change`); one that can't play says
+    /// why and offers to import it again, and Play Setlist passes over it.
+    private func row(index: Int, path: String, change: String?) -> some View {
         let song = songs.first { $0.relativePath == path }
         let canPlay = song?.isPlayable == true
         return HStack {
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Text("\(index + 1)").monospacedDigit()
                     .frame(width: 24)
-                Text(song?.name ?? URL(filePath: path).lastPathComponent)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(song?.name ?? URL(filePath: path).lastPathComponent)
+                    if canPlay, let row = model.rows[path] {
+                        setup(row, change: change)
+                    }
+                }
                 Spacer()
                 if !canPlay {
                     Label(
                         song == nil ? "Not in the library" : "Can't play",
                         systemImage: "exclamationmark.triangle")
-                } else if let row = model.rows[path] {
-                    if let retune = retune(to: row.tuning, at: index) {
-                        Label(retune, systemImage: "tuningfork")
-                    }
-                    if let line = row.line { Text(line).monospacedDigit() }
                 }
             }
             .accessibilityElement(children: .combine)

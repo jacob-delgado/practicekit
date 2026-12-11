@@ -21,9 +21,7 @@ extension PlayerModel {
     /// saved, said apart when it can't be found: the song's own file was
     /// read, so changing its tuning is never refused for it.
     private func tuneByOldRules() {
-        let depth = song.relativePath.split(separator: "/").count
-        var library = song.folder
-        for _ in 0..<depth { library.deleteLastPathComponent() }
+        let library = song.libraryFolder
         let song = song
         let problem = LibraryProblems.Problem.couldNot(
             "set \(song.name)'s tuning from your library's transpose.txt",

@@ -123,6 +123,26 @@ struct SongTuningTests {
         #expect(again == first)
     }
 
+    /// For a list of songs, which only shows the tuning.
+    @Test func anOldTransposeRuleIsPeekedAtWithoutSavingIt() throws {
+        // Arrange: a song in a folder of the library
+        let library = try TemporaryFolder()
+        defer { library.remove() }
+        let folder = library.url.appending(path: "Live/Warning")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("+1 | Live/Warning\n".utf8).write(to: library.url.appending(path: "transpose.txt"))
+        let song = Song(
+            name: "Warning", relativePath: "Live/Warning", folder: folder, stems: nil,
+            info: SongInfo(), coverArt: nil)
+
+        // Act
+        let peeked = SongTuning.peek(for: song)
+
+        // Assert: the rule's tuning, and nothing saved beside the song
+        #expect(peeked.tuning == .halfStepDown)
+        #expect(!FileManager.default.fileExists(atPath: SongTuning.url(in: folder).path))
+    }
+
     @Test func aSongWithNothingSavedIsInStandardTuning() throws {
         // Arrange
         let library = try TemporaryFolder()
@@ -166,13 +186,17 @@ struct SongTuningTests {
         }
     }
 
-    /// What the guitar needs, for a setlist: the band's capo and tuning,
-    /// unless Key's saved move is the one that does without them.
+    /// What the guitar needs to play the band's shapes along with the song
+    /// as Key moved it, for a setlist: the band's capo moved with the
+    /// song, none below the nut, and standard where Key makes up for the
+    /// tuning.
     @Test(arguments: [
         (GuitarTuning.standard, 0, 0, GuitarTuning.standard, 0),
         (.standard, 2, 0, .standard, 2), (.standard, 2, -2, .standard, 0),
         (.halfStepDown, 0, 0, .halfStepDown, 0), (.halfStepDown, 0, 1, .standard, 0),
-        (.halfStepDown, 2, -2, .halfStepDown, 0), (.dropD, 0, 3, .dropD, 0),
+        (.halfStepDown, 2, -2, .halfStepDown, 0), (.dropD, 0, 3, .dropD, 3),
+        (.dropD, 2, -1, .dropD, 1), (.standard, 0, 2, .standard, 2), (.dropD, 0, -1, .dropD, 0),
+        (.halfStepDown, 0, 2, .standard, 1), (.halfStepDown, 2, 1, .standard, 2),
     ])
     func theGuitarPlayingAlongIsTheSongsUnlessKeyMakesUpForIt(
         tuning: GuitarTuning, recordedCapo: Int, shift: Int, guitar: GuitarTuning, capo: Int
