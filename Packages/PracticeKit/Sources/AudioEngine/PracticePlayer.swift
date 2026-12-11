@@ -460,14 +460,17 @@ private final class RenderShared: @unchecked Sendable {
                 into: StereoDestination(
                     left: UnsafeMutableBufferPointer(start: left, count: frames),
                     right: UnsafeMutableBufferPointer(start: right, count: frames)))
+            // Before the seek is said taken up, which releases them: a
+            // reader that sees no seek pending reads this block's halt, never
+            // the one before the seek, which would pause it right after Play.
+            stoppedAfterPasses.store(renderer.halt == .passesDone, ordering: .relaxed)
+            reachedEnd.store(renderer.halt == .endOfSong, ordering: .relaxed)
             // A seek counts as taken up once a playhead after it is out, so
             // the position never shows one from before it.
             if publishPlayhead(at: timestamp.pointee, frames: frames) {
                 appliedSeek.store(renderer.appliedSeekGeneration, ordering: .releasing)
             }
             publishAnchor(at: timestamp.pointee)
-            stoppedAfterPasses.store(renderer.halt == .passesDone, ordering: .relaxed)
-            reachedEnd.store(renderer.halt == .endOfSong, ordering: .relaxed)
             return noErr
         }
     }
