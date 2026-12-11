@@ -43,14 +43,21 @@ public struct TempoChoice: Equatable, Sendable {
         /// What was chosen as typing began, to put back on Escape.
         fileprivate let chosenBefore: TempoCorrection?
         fileprivate let ownBefore: TempoCorrection?
-        /// Whether what's typed is a song's tempo: Return can't use one
-        /// that isn't.
-        public fileprivate(set) var isATempo = true
-        /// The number Return was refused on, outside a song's tempos, or
-        /// nil when it was no number; nil too once typing goes on.
-        public fileprivate(set) var refused: Refusal?
+        /// What's typed, as Return takes it.
+        public fileprivate(set) var typed = Typed.aTempo
         /// The latest request to open the field, if it was asked to.
         public fileprivate(set) var opening: Opening?
+    }
+
+    /// What's typed in the field, as Return takes it.
+    public enum Typed: Equatable, Sendable {
+        /// A song's tempo, which Return uses.
+        case aTempo
+        /// No song's tempo, which Return can't use.
+        case noTempo
+        /// No song's tempo, which Return was refused on: said until
+        /// typing goes on.
+        case refused(Refusal)
     }
 
     /// Return refused on what was typed: a number no song's tempo is, or
@@ -71,10 +78,16 @@ public struct TempoChoice: Equatable, Sendable {
         return true
     }
 
+    /// What's typed, while the field is typed in.
+    public var typed: Typed? {
+        guard case .typing(let typing) = field else { return nil }
+        return typing.typed
+    }
+
     /// The number Return was refused on, while the field is typed in.
     public var refused: Refusal? {
-        guard case .typing(let typing) = field else { return nil }
-        return typing.refused
+        guard case .refused(let refusal)? = typed else { return nil }
+        return refusal
     }
 
     /// The latest request to open the field, until it closes.
@@ -89,19 +102,20 @@ public struct TempoChoice: Equatable, Sendable {
     /// Whether the person's own tempo is the one chosen.
     public var isOwnChosen: Bool { own != nil && chosen == own }
 
-    /// Whether Return does anything: a tempo to use, or one to keep when
-    /// the song `hasTempo`, and not while what's typed is no tempo. A
-    /// tempo can be changed only when the journal is open (`canCorrect`).
-    public func canUse(hasTempo: Bool, canCorrect: Bool) -> Bool {
-        if case .typing(let typing) = field, !typing.isATempo { return false }
-        return chosen == nil ? hasTempo : canCorrect
+    /// Whether Return does anything: a tempo to use, or the song's
+    /// `tempo` to keep when it has one, and not while what's typed is no
+    /// tempo. A tempo can be changed only when the journal is open
+    /// (`canCorrect`).
+    public func canUse(in tempo: CorrectableTempo, canCorrect: Bool) -> Bool {
+        if let typed, typed != .aTempo { return false }
+        return chosen == nil ? tempo.fullSpeed != nil : canCorrect
     }
 
     /// Whether there is anything to cancel: not with a confirmed tempo
-    /// (one the song `hasTempo` and that `isEstimated` not) and nothing
-    /// else chosen, where Done alone closes the sheet.
-    public func canCancel(hasTempo: Bool, isEstimated: Bool) -> Bool {
-        !(hasTempo && !isEstimated && chosen == nil)
+    /// (the song's `tempo`, which `isEstimated` not) and nothing else
+    /// chosen, where Done alone closes the sheet.
+    public func canCancel(in tempo: CorrectableTempo, isEstimated: Bool) -> Bool {
+        !(tempo.fullSpeed != nil && !isEstimated && chosen == nil)
     }
 }
 
@@ -123,33 +137,33 @@ extension TempoChoice {
     /// `bpm` typed, or stepped to by − and +: the tempo there is, the
     /// correction of `tempo` listed that gives it, or a tempo of the
     /// person's own.
-    public mutating func choose(typing bpm: Int, in tempo: CorrectableTempo) {
+    public mutating func choose(bpm: Int, in tempo: CorrectableTempo) {
         let typed = tempo.choice(typing: bpm)
         if case .typed = typed { own = typed }
         chosen = typed
         forgetRefusal()
     }
 
-    /// What taps came to, `reading`, for a song that `hasTempo` or not: a
-    /// tempo listed is chosen, and one of the person's own is offered.
+    /// What taps came to, `reading`, for a song at `tempo`, or with none:
+    /// a tempo listed is chosen, and one of the person's own is offered.
     /// Taps rush, so with a tempo listed a tempo of their own is chosen
     /// only once it was.
-    public mutating func hear(_ reading: TapReading?, hasTempo: Bool) {
+    public mutating func hear(_ reading: TapReading?, in tempo: CorrectableTempo) {
         switch reading {
         case .matchesTempo: chosen = nil
         case .matches(let correction): chosen = correction
         case .differs(let bpm), .near(_, let bpm):
             let ownWasChosen = isOwnChosen
             own = .tapped(bpm: bpm)
-            if !hasTempo || ownWasChosen { chosen = own }
+            if tempo.fullSpeed == nil || ownWasChosen { chosen = own }
         case .tooFast, .tooSlow, nil: break
         }
         forgetRefusal()
     }
 
     private mutating func forgetRefusal() {
-        guard case .typing(var typing) = field else { return }
-        typing.refused = nil
+        guard case .typing(var typing) = field, case .refused = typing.typed else { return }
+        typing.typed = .noTempo
         field = .typing(typing)
     }
 }
@@ -182,20 +196,19 @@ extension TempoChoice {
     /// The field's text now reads as `bpm`, or as no number: a song's
     /// tempo is chosen as it's typed, so Return uses it.
     public mutating func type(_ bpm: Double?, in tempo: CorrectableTempo) {
-        forgetRefusal()
         let isATempo = bpm.map { TempoCorrection.songTempos.contains($0.rounded()) } ?? false
         if case .typing(var typing) = field {
-            typing.isATempo = isATempo
+            typing.typed = isATempo ? .aTempo : .noTempo
             field = .typing(typing)
         }
-        if isATempo, let bpm { choose(typing: Int(bpm.rounded()), in: tempo) }
+        if isATempo, let bpm { choose(bpm: Int(bpm.rounded()), in: tempo) }
     }
 
     /// Return on what isn't a song's tempo: the field stays open, saying
     /// so.
     public mutating func refuse(_ bpm: Double?) {
         guard case .typing(var typing) = field else { return }
-        typing.refused = Refusal(bpm: bpm)
+        typing.typed = .refused(Refusal(bpm: bpm))
         field = .typing(typing)
     }
 
