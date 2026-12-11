@@ -102,6 +102,15 @@ public struct ModalScale: Hashable, Sendable {
             ?? pitch.name(flats: parent.usesFlats)
     }
 
+    /// The root of `chord` as the scale writes it: one of its notes as
+    /// spelled, any other by its degree, a diminished chord's raised
+    /// (``Spelling/degreeName(ofRootOf:home:homeName:)``).
+    public func spell(rootOf chord: Chord) -> String {
+        pitches.firstIndex(of: chord.root).map { notes[$0] }
+            ?? Spelling.degreeName(ofRootOf: chord, home: home, homeName: notes[0])
+            ?? chord.root.name(flats: parent.usesFlats)
+    }
+
     /// `pitch` as the mode circle writes it: as this scale writes it when
     /// it is one of its notes, so the family on the arc reads as its key
     /// does (C♯ and G♯ beside C♯ Phrygian, never D♭ and A♭); any other as

@@ -105,6 +105,28 @@ struct KeyTests {
         #expect(key.chords.map(key.symbol) == ["F", "Gm", "Am", "B♭", "C", "Dm", "Edim"])
     }
 
+    /// Out of the key, a chord's root is spelled as players write it: a
+    /// borrowed chord on a flat degree (B♭ in C), a diminished chord on
+    /// the raised degree it leads up from (C♯dim to Dm), and never C♭,
+    /// F♭, E♯ or B♯, which only a key's own scale writes.
+    @Test(arguments: [
+        ("C", 10, ChordQuality.major, "B♭"),
+        ("C", 1, ChordQuality.diminished, "C♯dim"),
+        ("C", 8, ChordQuality.diminished, "G♯dim"),
+        ("C", 3, ChordQuality.minor7Flat5, "D♯m7♭5"),
+        ("C", 1, ChordQuality.major, "D♭"),
+        ("E♭", 11, ChordQuality.major, "B"),
+        ("G♭", 4, ChordQuality.major, "E"),
+        // Leading up to F♯, the raised fourth keeps its sharp
+        ("B", 5, ChordQuality.diminished, "E♯dim"),
+    ])
+    func aChordOutsideTheKeyIsSpelledAsPlayersWriteIt(
+        key: String, root: Int, quality: ChordQuality, symbol: String
+    ) throws {
+        // Act & Assert
+        #expect(try Self.key(key).symbol(Chord(root: PitchClass(root), quality: quality)) == symbol)
+    }
+
     @Test func notesAreSpelledByLetter() throws {
         // Act & Assert
         #expect(try Self.key("F♯").spelledScale == ["F♯", "G♯", "A♯", "B", "C♯", "D♯", "E♯"])

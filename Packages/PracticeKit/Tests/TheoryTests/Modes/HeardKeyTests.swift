@@ -18,6 +18,9 @@ struct HeardKeyTests {
         ("C", Mode.ionian, 0, "E♭", "E♭"),
         ("A", Mode.aeolian, 0, "G♯", "G♯"),
         ("G", Mode.ionian, 0, "C♯", "C♯"),
+        ("C", Mode.ionian, 0, "C#dim", "C♯dim"),
+        ("C", Mode.ionian, 0, "G#dim", "G♯dim"),
+        ("E♭", Mode.ionian, 0, "B", "B"),
     ])
     func aRecordedChordIsNamedAsHeardAndSpelledInTheHeardKey(
         home: String, mode: Mode, shift: Int, recorded: String, heard: String
@@ -62,7 +65,7 @@ struct HeardKeyTests {
         ("G", -2, 72, "B♭4"),
         ("A", 1, 59, "C4"),
         ("G", 0, 70, "B♭4"),
-        ("A♭", 0, 71, "C♭5"),
+        ("A♭", 0, 71, "B4"),
     ])
     func aRecordedNoteIsNamedAsHeardWithItsOctave(
         home: String, shift: Int, midi: Int, heard: String
