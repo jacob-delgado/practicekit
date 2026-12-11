@@ -42,6 +42,20 @@ final class LibraryWindowUITests: XCTestCase {
     }
 
     @MainActor
+    func testADamagedFileSetAsideCanBeShownInFinder() throws {
+        // Arrange: a song whose sections file is damaged
+        let app = FixtureLibrary(songs: ["Song Damaged"]).launch()
+
+        // Act
+        app.outlines["Songs"].staticTexts["Song Damaged"].click()
+
+        // Assert: the file kept beside the song can be found
+        let banner = app.descendants(matching: .any)["Library problem"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 10))
+        XCTAssertTrue(banner.buttons["Show in Finder"].exists)
+    }
+
+    @MainActor
     func testMainWindowPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = try XCTUnwrap(library).launch()

@@ -2,10 +2,10 @@ import Library
 import SwiftUI
 
 /// Says what couldn't be done in the library, and offers the way out:
-/// Try Again for failed work, the folders or song file it couldn't open in
-/// Finder,
-/// and the library folder's setting for a journal that didn't open. Shown
-/// in every window above the player bar; nothing when all is well.
+/// Try Again for failed work; in Finder, the folders or song file it
+/// couldn't open, or the damaged files it set aside; and the library
+/// folder's setting for a journal that didn't open. Shown in every window
+/// above the player bar; nothing when all is well.
 struct LibraryProblemBanner: View {
     /// The message last said aloud by any notice, as every open window's
     /// shows the same problems.
@@ -133,9 +133,13 @@ private func failedSave() -> LibraryProblems {
     return bannerPreview(problems)
 }
 
+/// Harbor Road's folder, in a preview's library.
+private let harborRoadFolder = URL(
+    filePath: "/Music/PracticeKit/Harbor Road", directoryHint: .isDirectory)
+
 /// Harbor Road's `file`, in a preview's library.
 private func harborRoad(_ file: String) -> URL {
-    URL(filePath: "/Music/PracticeKit/Harbor Road/\(file)")
+    harborRoadFolder.appending(path: file)
 }
 
 /// Problems after the player couldn't read Harbor Road's `file`, named
@@ -172,15 +176,27 @@ private func unread(_ what: String, file: String) -> (LibraryProblems, SongFileR
 
 #Preview("A damaged file set aside") {
     let problems = LibraryProblems()
-    problems.noteDamaged("Harbor Road's sections", keptAs: "sections.damaged.json")
+    problems.noteDamaged(
+        "Harbor Road's sections", keptAs: "sections.damaged.json", in: harborRoadFolder)
     return bannerPreview(problems)
 }
 
 #Preview("Two damaged files set aside") {
     let problems = LibraryProblems()
-    problems.noteDamaged("Harbor Road's sections", keptAs: "sections.damaged.json")
-    problems.noteDamaged("Harbor Road's chords", keptAs: "chords.damaged.json")
+    problems.noteDamaged(
+        "Harbor Road's sections", keptAs: "sections.damaged.json", in: harborRoadFolder)
+    problems.noteDamaged(
+        "Harbor Road's chords", keptAs: "chords.damaged.json", in: harborRoadFolder)
     return bannerPreview(problems)
+}
+
+#Preview("Two damaged files set aside, in a sheet's width") {
+    let problems = LibraryProblems()
+    problems.noteDamaged(
+        "Harbor Road's sections", keptAs: "sections.damaged.json", in: harborRoadFolder)
+    problems.noteDamaged(
+        "Harbor Road's chords", keptAs: "chords.damaged.json", in: harborRoadFolder)
+    return bannerPreview(problems, width: 480)
 }
 
 #Preview("A journal that didn't open") {

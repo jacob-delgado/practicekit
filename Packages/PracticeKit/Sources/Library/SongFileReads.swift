@@ -32,8 +32,15 @@ public final class SongFileReads {
     private let problems: LibraryProblems
     /// The files that couldn't be read, in the order they failed.
     private var unread: [(file: URL, state: Unread)] = []
-    /// Files damaged and set aside as they were read, to say.
-    private var setAside: [(what: String, name: String)] = []
+    /// A file damaged and set aside as it was read, to say: what it held,
+    /// its new name, and the folder it was kept in.
+    private struct SetAside {
+        let what: String
+        let name: String
+        let folder: URL
+    }
+
+    private var setAside: [SetAside] = []
     /// Files read, to say no more that they couldn't be.
     private var readSinceSaid: [URL] = []
 
@@ -53,7 +60,8 @@ public final class SongFileReads {
             try read()
             readSinceSaid.append(file)
         } catch SongFile.Failure.damaged(let name) {
-            setAside.append((what, name))
+            setAside.append(
+                SetAside(what: what, name: name, folder: file.deletingLastPathComponent()))
         } catch {
             var state = Unread(what: what, error: error, read: read)
             state.isLastingChangeSaid = earlier?.isLastingChangeSaid ?? false
@@ -67,7 +75,7 @@ public final class SongFileReads {
     public func sayUnread() {
         for file in readSinceSaid { problems.noteRead(file) }
         readSinceSaid = []
-        for (what, name) in setAside { problems.noteDamaged(what, keptAs: name) }
+        for file in setAside { problems.noteDamaged(file.what, keptAs: file.name, in: file.folder) }
         setAside = []
         for index in unread.indices where !unread[index].state.isSaid {
             unread[index].state.isSaid = true
@@ -121,7 +129,7 @@ public final class SongFileReads {
         do {
             try state.read()
         } catch SongFile.Failure.damaged(let name) {
-            problems.noteDamaged(state.what, keptAs: name)
+            problems.noteDamaged(state.what, keptAs: name, in: file.deletingLastPathComponent())
         } catch {
             var state = state
             state.isLastingChangeSaid = false

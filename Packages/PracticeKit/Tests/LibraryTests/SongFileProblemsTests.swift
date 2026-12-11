@@ -80,9 +80,44 @@ struct SongFileProblemsTests {
             throw SongFile.Failure.damaged(setAside: "practice.damaged.json")
         }
 
-        // Assert: neither name is lost
-        #expect(problems.message?.contains("as sections.damaged.json.") == true)
-        #expect(problems.message?.contains("as practice.damaged.json.") == true)
+        // Assert: one sentence, and neither name is lost
+        #expect(
+            problems.message
+                == "Couldn't read the song's sections and the song's mix and speed: their files "
+                + "were damaged, so those parts start empty. The damaged files are kept in their "
+                + "songs' folders as sections.damaged.json and practice.damaged.json.")
+    }
+
+    @Test func aDamagedSongFileSetAsideIsShownInFinder() {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act
+        problems.readSongFile("the song's sections", file: Self.sections) {
+            throw SongFile.Failure.damaged(setAside: "sections.damaged.json")
+        }
+
+        // Assert: where it was kept, beside the file it was
+        #expect(problems.toShowInFinder == [Self.file("sections.damaged.json")])
+    }
+
+    @Test func everyDamagedFileSetAsideIsShownInFinder() {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act: one read where its failure is said later, one damaged on saving
+        problems.songFileFailed(
+            "the song's sections", file: Self.sections,
+            SongFile.Failure.damaged(setAside: "sections.damaged.json")
+        ) {}
+        problems.noteDamaged(
+            "the song's takes", keptAs: "takes.damaged.json", in: Self.file(""))
+
+        // Assert
+        #expect(
+            problems.toShowInFinder == [
+                Self.file("sections.damaged.json"), Self.file("takes.damaged.json"),
+            ])
     }
 
     @Test func aDamagedFileSetAsideOutsideAReadIsSaid() {
