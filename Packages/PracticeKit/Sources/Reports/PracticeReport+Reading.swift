@@ -136,8 +136,9 @@ public struct TempoTrend: Equatable, Sendable {
 extension PracticeReport {
     /// Each song's best clean tempo by day, by song name: from the steps
     /// that play the session's song, cold runs aside; a day with no clean
-    /// tempo left out, and a song with none.
-    public func tempoTrends(calendar: Calendar = .current) -> [TempoTrend] {
+    /// tempo left out, and a song with none. Days are the person's, in
+    /// their time zone.
+    public func tempoTrends() -> [TempoTrend] {
         let bySong = Dictionary(grouping: sessions.filter { $0.song != nil }) { $0.song ?? "" }
         return bySong.keys.sorted().compactMap { song in
             let sessions = bySong[song, default: []].sorted { $0.startedAt < $1.startedAt }
