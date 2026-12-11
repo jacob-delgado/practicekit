@@ -201,7 +201,7 @@ final class PlayerUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Song Long"].click()
 
         // Assert: once the beats are found, a click to turn on; and a key
-        let click = app.checkBoxes["Click on the beats found"]
+        let click = app.checkBoxes["Click following the band; tempo not checked"]
         XCTAssertTrue(click.waitForExistence(timeout: 30))
         click.click()
         XCTAssertEqual(click.value as? Int, 1)
@@ -216,7 +216,9 @@ final class PlayerUITests: XCTestCase {
         // And the click and its 3/4 are kept for the song
         app.outlines["Songs"].staticTexts["Song B"].click()
         let songBClick = app.checkBoxes.matching(
-            NSPredicate(format: "label == %@ AND value == 0", "Click on the beats found"))
+            NSPredicate(
+                format: "label == %@ AND value == 0", "Click following the band; tempo not checked")
+        )
         XCTAssertTrue(
             songBClick.firstMatch.waitForExistence(timeout: 30), "Song B has its own click, off")
         app.outlines["Songs"].staticTexts["Song Long"].click()
