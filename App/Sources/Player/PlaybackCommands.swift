@@ -5,6 +5,8 @@ import SwiftUI
 extension FocusedValues {
     /// The player of the window in front, for the Playback menu.
     @Entry var player: PlayerModel?
+    /// The setlist the window in front is playing through, if any.
+    @Entry var setlistRun: SetlistRun?
 }
 
 /// The Playback menu. Every playback action is here with its shortcut (HIG:
@@ -13,6 +15,7 @@ struct PlaybackCommands: Commands {
     /// The metronome every window's bar shows, started and stopped with ⌘K.
     let metronome: MetronomeModel
     @FocusedValue(\.player) private var player
+    @FocusedValue(\.setlistRun) private var setlistRun
     @AppStorage(PlayerModel.LoopSetting.leadIn) private var leadIn = false
     @AppStorage(PlayerModel.LoopSetting.rest) private var rest = 0.0
 
@@ -128,6 +131,13 @@ struct PlaybackCommands: Commands {
             }
             .keyboardShortcut("l", modifiers: .command)
             .disabled(player?.currentSection == nil)
+            Divider()
+            // Escape stops it from the setlist's banner, as a dialog's
+            // Cancel: in the menu, it would take Escape from a popover.
+            Button("Next Song in Setlist") { setlistRun?.playNext() }
+                .disabled(setlistRun?.next == nil)
+            Button("Stop Setlist") { setlistRun?.finish(pausing: player) }
+                .disabled(setlistRun == nil)
             Divider()
             Button("Slower") { playerWithoutASheet?.nudgeSpeed(.slower) }
                 .keyboardShortcut("-", modifiers: [])

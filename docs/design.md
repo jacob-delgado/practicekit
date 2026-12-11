@@ -1925,8 +1925,13 @@ Songs…* or a song's *Add to Setlist* menu fills it; songs can be dragged
 into order or moved with the context menu (and VoiceOver actions).
 *Play Setlist* opens each song with its own mix, speed and key and plays
 it; when it ends, the next opens after a four-second countdown (Play skips
-it). Going anywhere else ends the run. Each song's time is kept as playing
-time, as playing it from the library is.
+it). A banner over the player says where the run is ("Friday Night: song 1
+of 3", and the next song), with *Next Song* to move on at once and *Stop
+Setlist* (Escape) to stop the song and leave; after the last song, *Play
+Again* starts from the top and *Done* (Escape) leaves. The Playback menu
+has *Next Song in Setlist* and *Stop Setlist* too, Escape left to the
+banner so it still closes a popover. Going anywhere else ends the run. Each
+song's time is kept as playing time, as playing it from the library is.
 
 ### Daily Quiz
 
