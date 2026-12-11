@@ -21,6 +21,23 @@ struct StemSeparatorTests {
         }
     }
 
+    /// A Stop while the model loads must read as a stop: taken as a damaged
+    /// model, the import screen deletes the 673 MB model it just downloaded.
+    @Test func aLoadGivenUpIsAStopNotAnUnavailableModel() async throws {
+        // Arrange
+        let missing = FileManager.default.temporaryDirectory.appending(
+            path: "no-such-\(UUID().uuidString).aimodel")
+
+        // Act: a Stop pressed as the load begins
+        let load = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            _ = try await StemSeparator(model: missing)
+        }
+
+        // Assert
+        await #expect(throws: CancellationError.self) { try await load.value }
+    }
+
     @Test(.enabled(if: model != nil, "PRACTICEKIT_SEPARATION_MODEL is not set"))
     func aSongComesBackAsFourStemsOfItsOwnLengthAndRate() async throws {
         // Arrange
