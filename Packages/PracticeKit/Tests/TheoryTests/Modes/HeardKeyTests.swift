@@ -101,6 +101,18 @@ struct HeardKeyTests {
         #expect(name == "G♯4")
     }
 
+    /// "Now: G♯", which a guitarist plays in any octave.
+    @Test func aNotesPitchIsNamedWithoutItsOctaveAsTheKeySpellsIt() throws {
+        // Arrange: a song in A minor shifted up 1, to B♭ minor
+        let key = HeardKey(recorded: try Self.key("A", .aeolian), shift: .up(1))
+
+        // Act: the recording's G♯4, heard as A4
+        let name = key.pitchName(ofNote: 68)
+
+        // Assert: the 7th of B♭ minor is A
+        #expect(name == "A")
+    }
+
     @Test(arguments: [
         ("G", Mode.ionian, 2, "A (up 2 frets)", "A, up 2 frets"),
         ("G", Mode.ionian, 1, "A♭ (up 1 fret)", "A♭, up 1 fret"),
