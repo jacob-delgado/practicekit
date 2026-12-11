@@ -80,7 +80,7 @@ final class RemoveSongUITests: XCTestCase {
 
         // Act
         app.outlines["Songs"].staticTexts["Song B"].rightClick()
-        let item = app.menuItems["Move to Trash…"]
+        let item = app.outlines["Songs"].menuItems["Move to Trash…"]
         XCTAssertTrue(item.waitForExistence(timeout: 5))
         item.click()
 
