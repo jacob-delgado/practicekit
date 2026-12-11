@@ -66,12 +66,13 @@ public struct ImportQueue: Equatable, Sendable {
 
         /// Whether importing it again can help: a song in the library can
         /// be repaired, a stopped one finished, and some failures may not
-        /// happen twice.
+        /// happen twice. A song just imported would only be made again
+        /// the same.
         public var canImportAgain: Bool {
             switch self {
-            case .alreadyInLibrary, .stopped, .imported: true
+            case .alreadyInLibrary, .stopped: true
             case .failed(let failure): failure.canTryAgain
-            case .waiting, .importing: false
+            case .waiting, .importing, .imported: false
             }
         }
 

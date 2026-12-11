@@ -5,8 +5,12 @@ import XCTest
 struct FixtureLibrary {
     let songs: [String]
     var songsWithoutStems: [String] = []
-    /// Songs the app writes and queues for import at launch.
+    /// Songs the app writes and queues for import at launch: "Name" a
+    /// two-second tone, "Name+4" one as long as a fixture song, and
+    /// "Notes.pdf" a file that isn't a song.
     var imports: [String] = []
+    /// What importing waits on until it is stopped, if anything.
+    var importHolds: ImportHold?
     /// Whether the app opens on the tuner, as it does for people; most tests
     /// start past it.
     var opensOnTuner = false
@@ -64,6 +68,12 @@ struct FixtureLibrary {
     /// two days before it, if any: enough days to compare.
     var comparable: String?
 
+    /// What importing waits on, as the app's UI-test hook reads it.
+    enum ImportHold: String {
+        /// Each song's separation, so the songs after it wait their turn.
+        case separation
+    }
+
     /// Scales passed before the test, as the app's UI-test hook passes them.
     enum ScalesPassed: String {
         /// Every scale on the path, weeks ago, which takes weeks of
@@ -109,6 +119,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_REVIEW_STOPPED": reviewStopped,
             "PRACTICEKIT_UI_TEST_COMPARABLE": comparable,
             "PRACTICEKIT_UI_TEST_IMPORT": imports.isEmpty ? nil : imports.joined(separator: ";"),
+            "PRACTICEKIT_UI_TEST_IMPORT_HOLDS": importHolds?.rawValue,
         ]
         return asked.compactMapValues { $0 }
     }
