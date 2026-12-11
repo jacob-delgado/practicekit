@@ -47,6 +47,35 @@ struct LeitnerTests {
         #expect(wrong == 1)
     }
 
+    @Test func noAnswerMovesACardWhileTheStandingsAreUnread() {
+        // Arrange: the journal's reviews couldn't be read
+        let standings = Leitner.Standings.unread
+
+        // Act
+        let box = standings.box(
+            afterAnswering: "card", wasRight: true, now: Self.day(7), calendar: Self.calendar)
+
+        // Assert: none, rather than one from no standing at all
+        #expect(box == nil)
+    }
+
+    @Test func anAnswerMovesTheCardFromItsStandingAsRead() {
+        // Arrange: in the weekly box since a week ago, so due
+        let standings = Leitner.Standings.read([
+            "card": Leitner.Standing(box: 3, reviewed: Self.day(0))
+        ])
+
+        // Act
+        let right = standings.box(
+            afterAnswering: "card", wasRight: true, now: Self.day(7), calendar: Self.calendar)
+        let new = standings.box(
+            afterAnswering: "other", wasRight: true, now: Self.day(7), calendar: Self.calendar)
+
+        // Assert
+        #expect(right == 3)
+        #expect(new == 2)
+    }
+
     @Test func eachBoxComesBackAfterItsDays() {
         // Act & Assert
         #expect(

@@ -81,3 +81,32 @@ extension Leitner {
             .map(\.element)
     }
 }
+
+extension Leitner {
+    /// A person's answered cards, as read from the journal: unread until
+    /// then, and when the read failed.
+    public enum Standings: Sendable {
+        /// Not read: the boxes the cards are in aren't known.
+        case unread
+        /// Each answered card's standing, by card ID.
+        case read([String: Standing])
+
+        /// The standings known: none while unread.
+        public var known: [String: Standing] {
+            guard case .read(let standings) = self else { return [:] }
+            return standings
+        }
+
+        /// The box `cardID` moves to, answered on `now`'s day; none while
+        /// unread, as from no standing a card in the weekly box would go
+        /// back to the first.
+        public func box(
+            afterAnswering cardID: String, wasRight: Bool, now: Date,
+            calendar: Calendar = .current
+        ) -> Int? {
+            guard case .read(let standings) = self else { return nil }
+            return Leitner.box(
+                after: standings[cardID], wasRight: wasRight, now: now, calendar: calendar)
+        }
+    }
+}
