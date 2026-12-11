@@ -86,13 +86,20 @@ Two strips stay visible on every screen, and the bar holds the click:
 
 1. **Rig strip:** the current rig with ‹ and › to switch, a hint of what is
    next ("Chorus coming: B, Crunch"), **Guitar** volume with a live input
-   meter (green, yellow when too hot), **Song** volume, *Tuner*, *Rig on/off*.
+   meter (green, yellow when too hot), **Song** volume (a quiet and a loud
+   speaker at the slider's ends, as the system's volume has), *Tuner*,
+   *Rig on/off*.
 2. **Player and session bar** (iTunes-style): back to loop start, play/pause,
    stop; a display with the song or current step, a progress strip, BPM, key
-   and clean count. During a session it adds *Pause/Resume* for the session
+   and clean count. The key reads as the Key control says it: the key
+   heard, or with the recording's key unknown "Original", "Up 2" or "Down
+   1", never a bare "+2". During a session it adds *Pause/Resume* for the session
    timer, *Stop*, *‹ Previous*, *Next ›* and *Focus*.
 3. **The click**, in the same bar: *Start the Click* (⌘K, also in the
-   Playback menu), *Slower* and *Faster* by 5 BPM, *Tap*, and a light for
+   Playback menu, with *Click Slower*, *Click Faster* and *Tap Tempo*,
+   disabled while the click is the song's), *Slower* and *Faster* by 5 BPM
+   ("Click 5 BPM slower"), *Tap* (tap in time, a few taps or more), and a
+   light for
    each beat of the bar, the Metronome window's lights drawn small, a
    gap between groups.
    The tempo opens the Metronome window for the meter,
@@ -287,7 +294,8 @@ stretch of it *Count this as practice* and *Start today's session*.
 
 **Saved rigs and songs:** the person's rigs with contents and use counts; per
 song, a rig for each section; per song, switching *Automatically, by
-section* or *With my pedal*.
+section* or *With my pedal*, a choice the player's *Rig changes* row
+offers only once a section has a rig, as it means nothing before.
 
 **Pedal:** connected devices (Dual Stomp Lite, page-turner pedal, MIDI
 footswitch) with status; what each footswitch does (previous/next rig, rig A–D,
@@ -1274,18 +1282,29 @@ suggestion the user takes is recorded.
   guitar and bass (spectral-peak chroma on each beat, the bass's note for the
   root, the key favoring its own chords, a Viterbi pass so they don't
   flicker); the person corrects it: rename or remove a chord from its menu,
-  or add one at the play position as it changes (⌃⌘K). Kept beside the song
+  from *Rename G…* and *Remove G* beside the lane for the chord now, or as
+  VoiceOver actions, or add one at the play position as it changes (⌃⌘K).
+  The naming sheet says how to type one ("the letter, then the kind: G,
+  Am, D7…; # or b for a sharp or flat"), with no placeholder that reads
+  as the answer. Behind a capo of the person's own, or on a guitar tuned
+  down, a chord says both names, the shape and what it sounds as: "G
+  (sounds A)". Kept beside the song
   as `chord-timeline.json`; finding again over corrections asks first.
 - **Tab** (#36): *Show Tab* (⌃⌘T) shows a tab imported from Guitar Pro 7/8
   (`.gp`) or MusicXML (`.musicxml`, `.mxl`), kept beside the song as it came
-  with its setting in `tab.json`. Repeats and first and second endings are
+  with its setting in `tab.json`. With none, it says where one comes from:
+  tab websites offer them to download, and Guitar Pro and MuseScore save
+  them. *Remove Tab* is in the tab's menu (and a VoiceOver action on its
+  heading), never a trash can one stray click empties. Repeats and first and second endings are
   played out; quarter notes follow the song's beats from bar 1 (on the first
   beat, or wherever *Bar 1 Starts Here*, ⌃⌘B, puts it; *Bar length* Half or
   Double for beats at another pace, labeled so it doesn't read as a speed
   or as the looper's Half Time feel), so the tab keeps time as the band
   does. The song's chords, from its chord lane, are written over the
   bars, at each bar line and change, as recorded since a Key shift moves
-  the song, not the tab; where a bar picks out its chord (every note the
+  the song, not the tab, which says so while Key is moved ("The tab is as
+  recorded: Key moves the song up 2 frets, not the tab."); where a bar
+  picks out its chord (every note the
   chord's, on three strings or more, each string keeping one fret) it says
   "hold the chord", so a novice holds the shape rather than fretting note
   by note. Each bar's number sits above the staff at its bar line, as
@@ -1294,7 +1313,13 @@ suggestion the user takes is recorded.
 - **Notes** (#11): *Show Notes* (⌃⌘N) puts a piano roll under the waveform
   for Guitar & Other, Bass or Vocals, following playback (the waveform's
   window when zoomed, otherwise twelve seconds), with the notes sounding now
-  named for the song's key. Behind the notes, a faint line on each beat the
+  named for the song's key, each once and without its octave ("Now: G B"):
+  a guitarist plays a note wherever the hand is. Behind a capo of the
+  person's own, or on a guitar tuned down, they're named as the chords
+  are, by shape and sound ("G B (sounds A C♯)"). Their help gives each
+  note's octave and its lowest place on the person's guitar, as tuned and
+  with their capo ("G2: the low E string, fret 3", "B3: the open B
+  string", "C♯4: the B string at the capo"). Behind the notes, a faint line on each beat the
   click plays and a stronger one where it accents a bar, so a riff's rhythm
   reads against the pulse; every row is named where the names fit, else
   each C and the natural notes that fit between. Found from the stem by
@@ -1304,9 +1329,12 @@ suggestion the user takes is recorded.
   line being sung bold on a tinted band and kept in view, the rest in
   the primary color; untimed lyrics read as plain text.
   They come from an imported `.lrc` (or text) file, or from LRCLIB when the
-  person allows it, and are kept beside the song as `lyrics.lrc`.
+  person allows it, and are kept beside the song as `lyrics.lrc`. *Remove
+  Lyrics* is in the lines' menu (and a VoiceOver action on the heading),
+  never a trash can beside them.
 - **Tuning and capo** (#35): a song carries the tuning it was recorded in
-  (standard, E♭/D/C♯ standard, Drop D/C♯/C, Open G/D, DADGAD) and the
+  (standard, E♭/D/C♯/B standard, Drop D/C♯/C, Open G/D/E/A/C, DADGAD;
+  Drop C♯ spelled in flats as E♭ standard is, "Drop C♯ (D♭)") and the
   band's capo, in `tuning.json` beside it; an old `transpose.txt` rule is
   read into it once. *Shift the Song Up 2 Frets* shifts the song so the band's
   shapes fit the person's guitar with no capo or the band's (by −offset −
@@ -1320,7 +1348,16 @@ suggestion the user takes is recorded.
   guitar tuned down for an E♭-standard song, and says so ("Shapes for E♭
   standard (half step down)"); a tab names its chords by the shapes its
   own tuning fingers. The easiest capo for the
-  song's key is suggested with its shapes. Export shifts by the tuning.
+  song's key is suggested with its shapes, and after a shift into a key
+  whose easiest shapes need a capo, the Key row offers it too ("Or capo 1
+  and play E shapes", *Use Capo 1*). *Tuning and Capo…* starts with the
+  person's guitar (their capo), then the ways to play along, and folds
+  how the song was recorded ("How the song was recorded: Standard") under
+  "Not sure? Leave it at Standard: most songs are.", since a novice rarely
+  knows. Export shifts by the tuning.
+- **A song that can't play** ("Can't Play This Song") has no mixer: its
+  button leaves the toolbar, and an open mixer closes, with nothing to
+  mix.
 - **Tempo** (#254): the song's tempo is its full speed (to the nearest
   BPM), which Progress, the Journal's block, reports and the coach
   measure runs against. Found on import, it reads "92 BPM, estimated"
