@@ -131,7 +131,10 @@ Two strips stay visible on every screen, and the bar holds the click:
    - A step with a tempo starts the click at it: the warm-up at 60, the
      scale at the tempo of the gate part being played (80, then 60). The next step, or the
      session's end, stops a click the step started, never one the person
-     started. Turned off, the tempo reads "Click off (80 BPM)", and in
+     started. Over a song playing on its found beats, a step starts the
+     song's own click instead, and its end turns that off again; a sound
+     that borrowed the click, as a scale heard to its own beat does, gives
+     it back the same way, so two clicks never play at once. Turned off, the tempo reads "Click off (80 BPM)", and in
      such a step the bar adds "This step plays at 80 BPM".
    - On a song with found beats, the click is the song's own, following
      the band where it speeds up or slows down, and the bar shows the

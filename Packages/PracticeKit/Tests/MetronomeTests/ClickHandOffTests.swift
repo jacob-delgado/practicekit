@@ -199,6 +199,36 @@ struct ClickHandOffTests {
         #expect(pressed == changes)
     }
 
+    @Test func aClickAskedForOverASongPlayingIsItsOwn() {
+        // Arrange: a step with a tempo begins, or a sound gives the click
+        // back, as the song plays on its beats with its click off
+        let handOff = ClickHandOff.songPlaying(clickIsOn: false, metronomeAlsoClicks: false)
+
+        // Act
+        let changes = handOff.clickAskedFor()
+
+        // Assert: never the metronome beside it
+        #expect(changes == [.turnSongClickOn])
+    }
+
+    @Test(arguments: [
+        (ClickHandOff.songPlaying(clickIsOn: true, metronomeAlsoClicks: false), []),
+        (.metronome(isRunning: false), [ClickHandOff.Change.startMetronome]),
+        (.metronome(isRunning: true), []),
+        (.metronomeBesideASongWithoutBeats(isRunning: false), [.startMetronome]),
+        (.songPaused(clickIsOn: true), [.startMetronome]),
+        (.metronomeOverPausedSong(songClickIsOn: false), []),
+    ])
+    func aClickAskedForStartsTheMetronomeUnlessOneIsOn(
+        handOff: ClickHandOff, changes: [ClickHandOff.Change]
+    ) {
+        // Act
+        let asked = handOff.clickAskedFor()
+
+        // Assert: a paused song's click takes over once it plays
+        #expect(asked == changes)
+    }
+
     @Test(arguments: [false, true])
     func aSongThatStartsPlayingTakesTheClickFromTheMetronome(songClickIsOn: Bool) {
         // Arrange
