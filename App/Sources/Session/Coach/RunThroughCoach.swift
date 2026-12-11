@@ -125,6 +125,7 @@ struct RunThroughOutcome: View {
     /// The parts a preview's review asks about, in place of a player's.
     @MainActor
     private final class PreviewParts: RunsPlayed {
+        let songPath = PreviewLibrary.typicalSong.relativePath
         let songParts = SongFocus.Part.numbered([
             SongFocus.Part(id: "verse", name: "Verse", seconds: 10...40),
             SongFocus.Part(id: "chorus-1", name: "Chorus", seconds: 40...65),
@@ -133,6 +134,7 @@ struct RunThroughOutcome: View {
         ])
         func takePlayed() -> PlayedSinceLastRun? { nil }
         func forgetPlayed() {}
+        func loop(_ part: SongFocus.Part?) {}
         func runMarked() {}
         func endTheRun() {}
     }

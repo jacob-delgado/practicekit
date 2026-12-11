@@ -66,6 +66,9 @@ struct SessionCommands: Commands {
                 }
             }
             .disabled(session.map { !$0.canChooseChanges } ?? (today == nil))
+            // A long day's step on the part missed most.
+            Button("Choose Part…") { session?.openChoosePart() }
+                .disabled(session?.canChoosePart != true)
             Divider()
             Toggle(
                 "Record This Run for Your Teacher",

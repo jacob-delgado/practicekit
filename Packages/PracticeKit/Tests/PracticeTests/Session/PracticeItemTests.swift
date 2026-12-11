@@ -16,6 +16,8 @@ struct PracticeItemTests {
         return [
             (.song(.whole(path: "Song A")), .song(path: "Song A")),
             (.song(.part(path: "Song A", verse)), .section(id: "verse-id")),
+            (.partMissedMost(.part(path: "Song A", verse)), .section(id: "verse-id")),
+            (.partMissedMost(.whole(path: "Song A")), .song(path: "Song A")),
             (.eyesClosed(.part(path: "Song A", verse)), .section(id: "verse-id")),
             (.coldRun(.whole(path: "Song A")), .song(path: "Song A")),
             (.coldRun(.part(path: "Song A", verse)), .section(id: "verse-id")),

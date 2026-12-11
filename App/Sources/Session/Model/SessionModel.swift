@@ -23,8 +23,6 @@ final class SessionModel {
 
     let record: PracticeSession
     let kinds: [StepKind]
-    /// The steps, with what each works on.
-    let steps: [PracticeStep]
     /// What each step works on, in words, where it says more than its
     /// kind; the scale step's and the chord changes', as last chosen in it.
     private(set) var details: [String?]
@@ -33,6 +31,14 @@ final class SessionModel {
     private(set) var changesChosen: [Int: Drill.ChangeChoice] = [:]
     /// Whether Choose Changes is open over the chord changes step.
     var isChoosingChanges = false
+    /// What each long day's step on the part missed most found to work
+    /// on, by its place (SessionModel+PartMissedMost.swift).
+    var partsFound: [Int: PartFound] = [:]
+    /// Today's misses in each of the song's parts, by the part's identity,
+    /// as each such step read them.
+    var missesFound: [Int: [String: Int]] = [:]
+    /// Whether Choose Part is open over such a step.
+    var isChoosingPart = false
     /// The song's name as the library shows it, or its folder's when the
     /// library has it no more; nil without a song.
     let songName: String?
@@ -117,7 +123,6 @@ final class SessionModel {
             at: date)
         reviews = targets.reviewTargets(of: plan.steps.map(\.step))
         kinds = plan.steps.map(\.kind)
-        steps = plan.steps.map(\.step)
         self.details = details
         self.songName = songName ?? songPath.map { URL(filePath: $0).lastPathComponent }
         self.rules = rules
@@ -152,7 +157,7 @@ final class SessionModel {
     static func nothingToDo(_ error: SessionRun.Failure) {
         switch error {
         case .notRunning, .notPaused, .notUnderway, .notAskingToStop, .ended, .noSuchStep,
-            .notLastStep, .noReps, .asking, .noRunThrough, .notAsked:
+            .notLastStep, .noReps, .asking, .noRunThrough, .notAsked, .takesNoPart:
             break
         case .runThroughUnsaid:
             assertionFailure("A run through was marked without what it played")
@@ -314,7 +319,7 @@ final class SessionModel {
     /// chorus before the session, or in a step with no song, is none of
     /// this step's runs.
     @ObservationIgnored weak var runsPlayed: (any RunsPlayed)? {
-        didSet { if runsPlayed !== oldValue { runsPlayed?.forgetPlayed() } }
+        didSet { handedOver(from: oldValue) }
     }
     /// What the step's player showed as it closed, as the person went to
     /// another screen: a run marked there is taken as played so
@@ -429,6 +434,7 @@ extension SessionModel {
         stepShown?.since = nil
         if ladders[run.index] == nil, run.coach.hasPassed { noteLadder() }
         recallTheScaleIfDue()
+        findThePartMissedMostIfDue()
         // While paused, at the moment the pause began: no activity falls
         // inside a pause, should the session be ended at launch instead.
         let moment = run.standing(at: date)
@@ -494,6 +500,20 @@ extension SessionModel {
         // Unread, the step says so and the journal keeps what it was.
         if case .failed = scales.mode { return }
         keep(scales.step?.title ?? ScalePath.title, item: scales.step?.id, as: "the scale chosen")
+    }
+
+    /// Works on `focus` in a long day's step on the part missed most, and
+    /// keeps it as what the step was, for the report; whether it could, as
+    /// it can't while Stop is asked.
+    @discardableResult
+    func workOn(_ focus: SongFocus) -> Bool {
+        do { try run.workOn(focus) } catch {
+            Self.nothingToDo(error)
+            return false
+        }
+        let song = songName ?? URL(filePath: focus.path).lastPathComponent
+        keep(focus.part.map { "\(song), \($0.name)" } ?? song, item: focus.part?.id, as: "the part")
+        return true
     }
 
     /// Keeps `title`, `item` by identity, as what the step on now works
@@ -636,6 +656,8 @@ extension SessionModel {
         wakeLock.hold(run.isRunning)
         holdMinutes(at: date)
         now = date
+        // A part found as Stop was asked waits for practice to go on.
+        findThePartMissedMostIfDue()
     }
 
     /// Stops as of the moment Stop was asked; what was practiced is kept.

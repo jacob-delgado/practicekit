@@ -64,7 +64,7 @@ extension PracticeStep {
     public func item(pathScale: ScaleStep?, review: ReviewTarget?) -> String? {
         switch self {
         case .hearIt(.part(_, let part)), .coldRun(.part(_, let part)), .song(.part(_, let part)),
-            .eyesClosed(.part(_, let part)):
+            .eyesClosed(.part(_, let part)), .partMissedMost(.part(_, let part)):
             part.id
         case .drill(.scale(.chosen(let step))), .scaleFromMemory(.chosen(let step)): step.id
         case .drill(.scale(.nextOnPath)), .scaleFromMemory(.nextOnPath): pathScale?.id

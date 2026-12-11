@@ -14,12 +14,8 @@ extension PracticeStep {
         pathScale: ScaleStep?, review: ReviewTarget?, on day: Date, songs: [Song]
     ) -> String? {
         switch self {
-        case .hearIt(let song), .coldRun(let song), .song(let song):
-            return Self.name(of: song, in: songs)
-        case .eyesClosed(let song):
-            return "\(Self.name(of: song, in: songs)), without looking"
-        case .putBackTogether(let path):
-            return "\(Self.name(ofSong: path, in: songs)), start to finish"
+        case .hearIt, .coldRun, .song, .eyesClosed, .putBackTogether, .partMissedMost:
+            return songDetail(in: songs)
         case .drill(.warmUp):
             return WarmUp.exercise(on: day).title
         case .drill(.scale(let choice)):
@@ -32,6 +28,25 @@ extension PracticeStep {
             return review?.name(in: songs)
         case .tune, .rest:
             return nil
+        }
+    }
+
+    /// What a step on a song works on, in words: "Song A, Chorus", "Song
+    /// A, without looking".
+    private func songDetail(in songs: [Song]) -> String? {
+        switch self {
+        case .hearIt(let song), .coldRun(let song), .song(let song):
+            Self.name(of: song, in: songs)
+        case .eyesClosed(let song):
+            "\(Self.name(of: song, in: songs)), without looking"
+        case .putBackTogether(let path):
+            "\(Self.name(ofSong: path, in: songs)), start to finish"
+        case .partMissedMost(.whole(let path)):
+            "\(Self.name(ofSong: path, in: songs)), the part missed most today"
+        case .partMissedMost(let song):
+            Self.name(of: song, in: songs)
+        default:
+            nil
         }
     }
 

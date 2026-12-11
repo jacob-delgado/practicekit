@@ -95,6 +95,13 @@ extension PlayerModel: RunsPlayed {
 
     func forgetPlayed() { playedSinceRun = nil }
 
+    var songPath: String { song.relativePath }
+
+    func loop(_ part: SongFocus.Part?) {
+        setLoop(part.map { LoopPart.loop(of: $0, on: self) })
+        forgetPlayed()
+    }
+
     var songParts: [SongFocus.Part] {
         SongFocus.Part.numbered(
             sections.all.filter(\.isConfirmed).map {

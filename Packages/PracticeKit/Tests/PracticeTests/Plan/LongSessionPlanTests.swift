@@ -162,8 +162,8 @@ struct LongSessionPlanTests {
 
         // Assert: the drills open and close, before the song, the first
         // stretch's cold run kept apart from its changes; the middle is the
-        // song and the review, which the last then leaves out, ending on
-        // the scale from memory and the song put back together
+        // part missed most and the review, which the last then leaves out,
+        // ending on the scale from memory and the song put back together
         let song = Self.song
         let (scale, changes) = (
             PracticeStep.drill(.scale(.nextOnPath)), PracticeStep.drill(.changes(.fromSong))
@@ -172,12 +172,26 @@ struct LongSessionPlanTests {
         #expect(
             stretches == [
                 [.tune, .hearIt(song), scale, .coldRun(song), changes, .song(song)],
-                [.song(song), .review],
+                [.partMissedMost(song), .review],
                 [
                     .scaleFromMemory(.nextOnPath), changes, .putBackTogether(path: "Song A"),
                     .eyesClosed(song),
                 ],
             ])
+    }
+
+    @Test func aPartChosenForTheDayStaysInTheMiddleStretch() throws {
+        // Arrange
+        var focus = PracticeFocus()
+        let verse = SongFocus.Part(id: "verse-id", name: "Verse", seconds: 10...30)
+        focus.choose(.part(path: "Song A", verse))
+
+        // Act
+        let plan = try SessionPlan.suggest(minutes: 90, focus: focus)
+
+        // Assert: the person's part, not one missed most
+        let middle = plan.split { $0.step == .rest }.map { $0.map(\.step) }[1]
+        #expect(middle.first == .song(.part(path: "Song A", verse)))
     }
 
     @Test func aLongPlansLastStretchPlaysTheScaleFromMemory() throws {
