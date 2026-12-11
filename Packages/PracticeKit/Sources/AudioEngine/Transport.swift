@@ -47,9 +47,11 @@ public struct Transport: Equatable, Sendable {
         return completedLoopPasses >= stopAfterPasses
     }
 
-    /// Moves to `frame`.
+    /// Moves to `frame`. After the loop has played its passes, they start
+    /// again from there, as Play after a song's end starts it again.
     public mutating func seek(to frame: Int) throws(Failure) {
         guard (0...length).contains(frame) else { throw .positionOutsideSong }
+        if hasPlayedItsPasses { completedLoopPasses = 0 }
         position = frame
         restRemaining = 0
     }

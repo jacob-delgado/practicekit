@@ -87,6 +87,32 @@ final class LoopUITests: XCTestCase {
         try app.auditAccessibility()
     }
 
+    /// Play after the loop stopped by itself plays it again, as Play at a
+    /// song's end plays the song again, with Start Loop a Bar Early off.
+    @MainActor
+    func testPlayAfterALoopStoppedPlaysItAgain() throws {
+        // Arrange: a loop of about a second, stopped after three times
+        let app = launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.buttons["Play"].click()
+        XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
+        app.typeKey("]", modifierFlags: [])
+        XCTAssertTrue(app.radioButtons["3 Times"].waitForExistence(timeout: 5))
+        app.radioButtons["3 Times"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        let firstTime = app.staticTexts.matching(
+            NSPredicate(format: "label == '1st time' OR value == '1st time'")
+        ).firstMatch
+        XCTAssertFalse(firstTime.exists, "stopped past the first time")
+
+        // Act
+        app.buttons["Play"].click()
+
+        // Assert: through the loop from its first time again
+        XCTAssertTrue(firstTime.waitForExistence(timeout: 5))
+    }
+
     @MainActor
     func testALoopIsntSavedOverSectionsThatCouldntBeRead() throws {
         // Arrange: a song whose sections couldn't be read, its opening

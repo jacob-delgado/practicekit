@@ -1699,7 +1699,10 @@ suggestion the user takes is recorded.
   from it; hover shows the time; drag across the waveform to select a passage, then *Play
   selection*, *Loop*, *Save as section…*; with no loop, the line under the
   waveform says so ("To loop a part, drag across it, or press [ and ] as
-  it plays."); instruments on/off ("Off: you play
+  it plays."); with one, it gives the loop's times, the time through it
+  ("2nd time") and *Stop after* 3, 5 or 10 times, after which Play plays
+  the loop again from its first time, as Play at the song's end plays
+  the song again; instruments on/off ("Off: you play
   this"), with *No guitar* first in the mixer, which turns off Guitar &
   Other for playing the part yourself, saying it takes keys and anything
   else that isn't drums, bass or vocals with it, as the player's "The

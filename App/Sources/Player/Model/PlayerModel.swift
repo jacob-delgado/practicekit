@@ -493,8 +493,8 @@ extension PlayerModel {
 
 extension PlayerModel {
     /// Plays the song from where it is, if paused, whatever Play does
-    /// instead: an armed take starts its run, and a song played to its end
-    /// starts again.
+    /// instead: an armed take starts its run, a song played to its end
+    /// starts again, and a loop played its times plays the loop again.
     func play() {
         guard let player, !isPlaying else { return }
         if recording == .armed {
@@ -502,6 +502,7 @@ extension PlayerModel {
             return
         }
         if player.hasReachedEnd { seek(toSeconds: 0) }
+        if player.hasStoppedAfterPasses, let loop { seek(toSeconds: loop.lowerBound) }
         isPlaying = true
         leadIntoLoop()
         player.play()

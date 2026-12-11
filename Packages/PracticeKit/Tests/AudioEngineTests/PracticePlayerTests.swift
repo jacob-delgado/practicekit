@@ -49,6 +49,43 @@ struct PracticePlayerTests {
         #expect(!player.hasReachedEnd)
     }
 
+    @Test func stoppingAfterTheLoopsPassesSaysSoUntilASeek() throws {
+        // Arrange: a half-second loop played its one pass
+        let player = try player()
+        player.loop = 0..<22_050
+        player.stopAfterPasses = 1
+        player.play()
+        _ = try player.renderOffline(frames: 44_100)
+        let stopped = player.hasStoppedAfterPasses
+
+        // Act: before the audio thread takes the seek up
+        player.seek(toSeconds: 0)
+
+        // Assert
+        #expect(stopped)
+        #expect(!player.hasStoppedAfterPasses)
+    }
+
+    @Test func playingFromTheLoopsStartAfterItsPassesPlaysThemAgain() throws {
+        // Arrange: a half-second loop played its one pass, then paused
+        let player = try player()
+        player.loop = 0..<22_050
+        player.stopAfterPasses = 1
+        player.play()
+        _ = try player.renderOffline(frames: 44_100)
+        player.pause()
+
+        // Act: Play from the loop's start
+        player.seek(toSeconds: 0)
+        player.play()
+        let rendered = try player.renderOffline(frames: 8_192)
+
+        // Assert: it sounds and moves, and stops after the pass again
+        #expect((rendered.channels[0].map(abs).max() ?? 0) > 0.05)
+        #expect(player.position > 0)
+        #expect(!player.hasStoppedAfterPasses)
+    }
+
     @Test func pausingFadesTheSoundOutAndStopsThePosition() throws {
         // Arrange
         let player = try player()
