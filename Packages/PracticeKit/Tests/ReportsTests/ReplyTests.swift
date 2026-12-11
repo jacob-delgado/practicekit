@@ -87,6 +87,80 @@ struct ReplyTests {
         #expect(try journal.commentPeriods(for: sam) == [comment.id: Self.week])
     }
 
+    /// Ms. Lee's comment on Nov 27 to Dec 11, `end` its last day's end:
+    /// now, as the report was made, or as Dec 12 begins.
+    private static func commentOnTwoWeeks(
+        ending end: (Date) -> Date
+    ) throws -> (Journal, Person) {
+        let (journal, sam) = try journal()
+        let calendar = Calendar.current
+        let first = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 11, day: 27)))
+        let dec12 = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: 12)))
+        try journal.receive(
+            ReportComment(
+                id: UUID(), personID: sam.id, author: "Ms. Lee", text: "A steady two weeks",
+                receivedAt: dec12),
+            about: DateInterval(start: first, end: end(dec12)))
+        return (journal, sam)
+    }
+
+    /// A report runs to the start of the next day, or to when it was
+    /// made: here Dec 11 at 3 p.m.
+    @Test(arguments: [0, 9])
+    func aCommentOnAllTheDaysIsHeadedByItsAuthorAndDays(hoursBeforeDec12: Int) throws {
+        // Arrange
+        let calendar = Calendar.current
+        let (journal, sam) = try Self.commentOnTwoWeeks {
+            $0 - Double(hoursBeforeDec12) * 3_600
+        }
+        let dec1 = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 1)))
+        let december = try #require(calendar.dateInterval(of: .month, for: dec1))
+
+        // Act
+        let comments = try journal.periodComments(for: sam, in: december)
+
+        // Assert
+        #expect(comments.map { $0.heading(calendar: calendar) } == ["Ms. Lee, Nov 27 – Dec 11"])
+        #expect(comments.map(\.comment.text) == ["A steady two weeks"])
+    }
+
+    @Test(arguments: [(11, 1), (12, 1), (10, 0), (1, 0)])
+    func aCommentOnAllTheDaysIsInEachMonthItTouches(month: Int, count: Int) throws {
+        // Arrange: Nov 27 to Dec 11
+        let calendar = Calendar.current
+        let (journal, sam) = try Self.commentOnTwoWeeks { $0 }
+        let start = try #require(
+            calendar.date(
+                from: DateComponents(year: month == 1 ? 2027 : 2026, month: month, day: 1)))
+        let interval = try #require(calendar.dateInterval(of: .month, for: start))
+
+        // Act
+        let comments = try journal.periodComments(for: sam, in: interval)
+
+        // Assert
+        #expect(comments.count == count)
+    }
+
+    @Test func aCommentOnOneDayIsHeadedByThatDayAlone() throws {
+        // Arrange: about Dec 1 alone
+        let (journal, sam) = try Self.journal()
+        let calendar = Calendar.current
+        let dec1 = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 1)))
+        try journal.receive(
+            ReportComment(
+                id: UUID(), personID: sam.id, author: "Ms. Lee", text: "Good", receivedAt: dec1),
+            about: DateInterval(start: dec1, duration: 86_400))
+        let december = try #require(calendar.dateInterval(of: .month, for: dec1))
+
+        // Act
+        let comments = try journal.periodComments(for: sam, in: december)
+
+        // Assert
+        #expect(comments.map { $0.heading(calendar: calendar) } == ["Ms. Lee, Dec 1"])
+    }
+
     @Test func aVersion25JournalTakesInACommentOnAllTheDays() throws {
         // Arrange: a store written by version 25, with Sam
         let folder = FileManager.default.temporaryDirectory.appending(

@@ -45,7 +45,7 @@ struct JournalView: View {
                 daysHeader
                 // A reviewer's word on a stretch of days, above those days.
                 ForEach(model.periodComments, id: \.comment.id) {
-                    Label($0.line, systemImage: "text.bubble")
+                    PeriodCommentCallout(heading: $0.heading(), text: $0.comment.text)
                 }
                 if model.entryDates.isEmpty {
                     // An empty month says what fills it, and goes there.

@@ -1761,8 +1761,11 @@ suggestion the user takes is recorded.
   Too Hard, About Right and Too Easy, and the badge then reads "Lesson:
   Too Easy". *Expand all*, *Collapse all*. Choosing a calendar day opens
   it. Above the days, a reviewer's comment on all a report's days, in
-  each month those days touch: "Ms. Lee on Dec 1 to Dec 7: A steady
-  week."
+  each month those days touch, set apart as a callout (tinted, with a
+  comment symbol), so it doesn't read as one of the days: "Ms. Lee, Nov
+  27 – Dec 11:" over what they said, the last day the one the report
+  ended in, whether it ran to the next day's start or to when it was
+  made.
 - A lesson day is marked from the open day, a calendar day's menu
   (Control-click), or *Session › Mark Today as a Lesson Day* (*Unmark
   Today as a Lesson Day*) on Today or the Journal; the calendar's caption
