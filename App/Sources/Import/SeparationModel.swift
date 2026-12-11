@@ -26,6 +26,8 @@ final class SeparationModel {
     private let asset: ModelAsset
     private let makeSeparator: @Sendable (URL) async throws -> any StemSeparating
     private var separator: (any StemSeparating)?
+    /// The download running, if one is.
+    private var downloading: Task<URL, any Error>?
 
     init(
         store: ModelStore? = SeparationModel.standardStore(), asset: ModelAsset = .htdemucsFT,
@@ -56,20 +58,35 @@ final class SeparationModel {
         state = await store.installedURL(for: asset).map(State.ready) ?? .missing
     }
 
-    /// Downloads and verifies the model.
+    /// Downloads and verifies the model, unless it is downloading already.
+    /// A download cancelled leaves it missing, as it was.
     func download() async {
-        guard let store else { return }
+        guard let store, downloading == nil else { return }
         state = .downloading(0)
-        do {
-            let folder = try await store.install(asset) { fraction in
+        let asset = asset
+        let work = Task {
+            try await store.install(asset) { fraction in
                 Task { @MainActor in self.showDownload(fraction) }
             }
-            state = .ready(folder)
-        } catch {
-            state = .failed(
-                "The separation model couldn't be downloaded. Check your internet connection, then try again."
-            )
         }
+        downloading = work
+        defer { downloading = nil }
+        do {
+            state = .ready(try await work.value)
+        } catch {
+            state =
+                work.isCancelled
+                ? .missing
+                : .failed(
+                    "The separation model couldn't be downloaded. Check your internet connection, then try again."
+                )
+        }
+    }
+
+    /// Stops the download. What came is kept, so the next download
+    /// carries on from there.
+    func cancelDownload() {
+        downloading?.cancel()
     }
 
     /// The loaded separator, loading the model the first time.

@@ -41,7 +41,9 @@ public actor ModelStore {
     }
 
     /// Installs `asset` if it is not already, reporting progress from 0 to 1,
-    /// and returns its folder.
+    /// and returns its folder. Cancelling stops it before the next file and
+    /// installs nothing; what was downloaded is kept, so the next install
+    /// carries on from there.
     public func install(
         _ asset: ModelAsset, progress: @escaping @Sendable (Double) -> Void = { _ in }
     ) async throws -> URL {
@@ -53,9 +55,11 @@ public actor ModelStore {
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
         var done: Int64 = 0
         for file in asset.files {
+            try Task.checkCancellation()
             try await fetch(file, of: asset, into: staging, done: done, progress: progress)
             done += file.size
         }
+        try Task.checkCancellation()
         progress(1)
         return try promote(asset, from: staging)
     }
