@@ -12,6 +12,19 @@ struct LoopRow: View {
     @Bindable var model: PlayerModel
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            layouts
+            // With a loop on, the line has no room for it: under it.
+            if model.loop != nil, let refusal = model.loopEndRefusal {
+                Text(PlayerModel.loopEndRefused(refusal))
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .monospacedDigit()
+    }
+
+    private var layouts: some View {
         ViewThatFits(in: .horizontal) {
             HStack {
                 position
@@ -68,7 +81,6 @@ struct LoopRow: View {
                 }
             }
         }
-        .monospacedDigit()
     }
 
     private var clocks: some View {
@@ -92,7 +104,10 @@ struct LoopRow: View {
     }
 
     @ViewBuilder private var loopHint: some View {
-        if let start = model.loopMarker.markedStart {
+        if let refusal = model.loopEndRefusal {
+            Text(PlayerModel.loopEndRefused(refusal))
+                .font(.callout)
+        } else if let start = model.loopMarker.markedStart {
             Text(PlayerModel.loopStartMarked(at: start))
                 .font(.callout)
         } else {
@@ -160,5 +175,26 @@ struct LoopRow: View {
     model.setLoopStart()
     return LoopRow(model: model)
         .frame(width: 852)
+        .padding()
+}
+
+#Preview("An end pressed before the loop's start") {
+    let model = PlayerModel.preview()
+    model.seek(toSeconds: 32)
+    model.setLoopStart()
+    model.seek(toSeconds: 20)
+    model.setLoopEnd()
+    return LoopRow(model: model)
+        .frame(width: 852)
+        .padding()
+}
+
+#Preview("An end pressed before a loop's start, beside a session's steps") {
+    let model = PlayerModel.preview()
+    model.setLoop(32...40.5)
+    model.seek(toSeconds: 20)
+    model.setLoopEnd()
+    return LoopRow(model: model)
+        .frame(width: 333)
         .padding()
 }

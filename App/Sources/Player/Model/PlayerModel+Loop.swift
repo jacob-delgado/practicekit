@@ -6,6 +6,7 @@ import Foundation
 /// thread.
 extension PlayerModel {
     func setLoopStart() {
+        loopEndRefusal = nil
         loopMarker.markStart(at: positionSeconds)
         applyLoop()
         announceLoop()
@@ -13,12 +14,32 @@ extension PlayerModel {
 
     /// Ends the loop where playback is and goes back to its start, so the
     /// passage plays again at once (the end itself is outside the loop, and
-    /// playback would otherwise run on past it).
+    /// playback would otherwise run on past it). An end not after the
+    /// start is said, shown and aloud, as a key moves no focus.
     func setLoopEnd() {
-        guard let start = loopMarker.markEnd(at: positionSeconds) else { return }
-        applyLoop()
-        seek(toSeconds: start)
-        announceLoop()
+        do {
+            let start = try loopMarker.markEnd(at: positionSeconds)
+            loopEndRefusal = nil
+            applyLoop()
+            seek(toSeconds: start)
+            announceLoop()
+        } catch {
+            loopEndRefusal = error
+            AccessibilityNotification.Announcement(Self.loopEndRefusedAloud(error)).post()
+        }
+    }
+
+    /// Why ] made no loop, and what to do: "The end has to come after
+    /// 0:32.0. Play past it, then press ]."
+    static func loopEndRefused(_ refusal: LoopMarker.EndNotAfterStart) -> String {
+        "The end has to come after \(WaveformView.preciseClock(refusal.start)). Play past it, then press ]."
+    }
+
+    /// ``loopEndRefused(_:)`` as VoiceOver says it, the time and the key
+    /// in words.
+    private static func loopEndRefusedAloud(_ refusal: LoopMarker.EndNotAfterStart) -> String {
+        "The end has to come after \(WaveformView.spokenTime(refusal.start)). "
+            + "Play past it, then press the right bracket key."
     }
 
     /// The loop's range, as the line under the waveform says it:
@@ -44,11 +65,14 @@ extension PlayerModel {
     /// tempo is known, otherwise a quarter second.
     func nudgeLoop(_ edge: LoopMarker.Edge, later: Bool) {
         let step = song.info.tempoBPM.map { 60 / $0 } ?? 0.25
+        loopEndRefusal = nil
         loopMarker.nudge(edge, by: later ? step : -step, songLength: durationSeconds)
         applyLoop()
     }
 
+    /// Loops `range`, or with nil, stops looping and clears a start marked.
     func setLoop(_ range: ClosedRange<Double>?) {
+        loopEndRefusal = nil
         loopMarker.set(range)
         applyLoop()
     }

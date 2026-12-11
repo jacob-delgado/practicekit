@@ -58,6 +58,31 @@ final class LoopUITests: XCTestCase {
         XCTAssertTrue(marked.waitForExistence(timeout: 5))
     }
 
+    /// ] where [ marked the start makes no loop, and says why and what to
+    /// do, rather than nothing.
+    @MainActor
+    func testAnEndAtTheStartSaysItHasToComeAfter() throws {
+        // Arrange: paused a moment in, the start marked there
+        let app = launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.buttons["Play"].click()
+        XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
+        app.buttons["Pause"].click()
+        app.typeKey("[", modifierFlags: [])
+
+        // Act
+        app.typeKey("]", modifierFlags: [])
+
+        // Assert
+        let said = "The end has to come after "
+        let refused = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said)
+        ).firstMatch
+        XCTAssertTrue(refused.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Clear Loop"].exists, "no loop was made")
+    }
+
     /// A section's actions are on the player for the section playing, not
     /// only in its Control-click menu.
     @MainActor
