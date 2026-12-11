@@ -30,6 +30,7 @@ struct ImportView: View {
         }
         .padding(20)
         .navigationTitle("Import")
+        .task { await model.measureFreeSpace() }
     }
 
     private var header: some View {

@@ -41,4 +41,17 @@ struct LibraryLocationTests {
             atPath: location.folder.path(percentEncoded: false), isDirectory: &isDirectory)
         #expect(exists && isDirectory.boolValue)
     }
+
+    @Test func theSpaceFreeIsMeasuredAboveALibraryNotYetMade() async {
+        // Arrange: neither the Music folder nor the library is there yet
+        let root = FileManager.default.temporaryDirectory
+            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let location = LibraryLocation.standard(musicFolder: root)
+
+        // Act
+        let free = await location.freeBytes()
+
+        // Assert
+        #expect((free ?? 0) > 0)
+    }
 }
