@@ -235,6 +235,20 @@ public struct SongTempo: Equatable, Sendable {
 
     /// The tempo as a share of full speed: 0.5 at half speed.
     public var share: Double { Double(bpm) / Double(fullSpeedBPM) }
+
+    /// The tempo's share of full speed as it is said; nil when either is
+    /// no tempo at all.
+    public var fullSpeedShare: FullSpeedShare? {
+        FullSpeedShare(bpm: bpm, fullSpeedBPM: fullSpeedBPM)
+    }
+
+    /// The tempo against full speed, in words: "84 of 92 BPM", "92 BPM,
+    /// full speed", "96 BPM, past full speed (92)".
+    public var said: String {
+        if bpm > fullSpeedBPM { return "\(bpm) BPM, past full speed (\(fullSpeedBPM))" }
+        if bpm == fullSpeedBPM { return "\(bpm) BPM, full speed" }
+        return "\(bpm) of \(fullSpeedBPM) BPM"
+    }
 }
 
 /// A tempo's share of its song's full speed, as said: below it, a whole
@@ -263,6 +277,14 @@ public enum FullSpeedShare: Equatable, Sendable {
         switch self {
         case .percent(let percent): "\(percent)%"
         case .full: "full speed"
+        }
+    }
+
+    /// As a figure in a row of them: "78%", or "Full".
+    public var figure: String {
+        switch self {
+        case .percent(let percent): "\(percent)%"
+        case .full: "Full"
         }
     }
 }

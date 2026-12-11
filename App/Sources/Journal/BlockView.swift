@@ -7,8 +7,9 @@ import SwiftUI
 /// full and short days, the parts of its test passed of the scale it
 /// worked on, the tempo held for clean runs in a row of the song it
 /// practiced most (or, when the whole song held none, of its best section
-/// played alone), and a ring on the weeks with the practice days the
-/// method asks for. Each row of weeks names its lines once, at its left.
+/// played alone), the song's name under the week it began, and a ring on
+/// the weeks with the practice days the method asks for. Each row of
+/// weeks names its lines once, at its left.
 struct BlockView: View {
     let weeks: [BlockWeek]
     /// The scale each week worked on, by week number.
@@ -55,25 +56,33 @@ struct BlockView: View {
     /// same twelve times.
     private func weekRows(across count: Int) -> some View {
         let perRow = max(count, 1)
+        let songStarts = songStarts
         return VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(stride(from: 0, to: weeks.count, by: perRow)), id: \.self) { first in
                 HStack(alignment: .top, spacing: 4) {
                     RowNames()
                     ForEach(weeks[first..<min(first + perRow, weeks.count)], id: \.number) {
-                        cell($0)
+                        cell($0, songStart: songStarts[$0.number])
                     }
                 }
             }
         }
     }
 
-    private func cell(_ week: BlockWeek) -> some View {
+    /// `week`'s cell, `songStart` the name of the song it began, if any.
+    private func cell(_ week: BlockWeek, songStart: String?) -> some View {
         let song = week.mostPracticedSong(fullSpeeds: fullSpeeds)
         let section = week.sectionAlone(fullSpeeds: fullSpeeds)
         return WeekCell(
             week: week, scale: scales[week.number], song: song, section: section,
-            songName: (song?.path ?? section?.tempo.path).map(name(of:)),
+            songName: (song?.path ?? section?.tempo.path).map(name(of:)), songStart: songStart,
             isCurrent: week.number == current, goalDays: goalDays, inARow: inARow)
+    }
+
+    /// The name of each week's song in the week it began, by week: a
+    /// figure that drops reads as ground lost unless a new song is marked.
+    private var songStarts: [Int: String] {
+        songRuns.reduce(into: [:]) { $0[$1.first] = $1.name }
     }
 
     /// The scales the weeks worked on, each over its weeks, and the week
@@ -100,8 +109,8 @@ struct BlockView: View {
                 week.songWorkedOnLongest.map { path in
                     FigureRun.Week(
                         number: week.number, subject: path, name: name(of: path),
-                        reachedMark: (week.mostPracticedSong(fullSpeeds: fullSpeeds)?.share ?? 0)
-                            >= 1)
+                        reachedMark: week.mostPracticedSong(fullSpeeds: fullSpeeds)?
+                            .fullSpeedShare == .full)
                 }
             }, reached: "full speed")
     }
@@ -207,7 +216,7 @@ private struct BlockLegend: View {
             )
             Text("Scale: how many parts of its test were passed by the week's end")
             Text(
-                "Song: the one practiced longest, its best tempo for \(inARow) clean in a row of the whole song, as a share of its full speed"
+                "Song: the one practiced longest, its best tempo for \(inARow) clean in a row of the whole song, as a percent of its full speed, never 100% below it; Full at full speed or past it. Its name is under the week it began."
             )
             Text(
                 "In parentheses, as (78%): the whole song never played \(inARow) clean in a row that week, so its best section played on its own."
@@ -237,6 +246,8 @@ private struct WeekCell: View {
     /// Its best section played alone, when the whole song has no figure.
     let section: SectionTempo?
     let songName: String?
+    /// The song's name, in the week it began.
+    let songStart: String?
     let isCurrent: Bool
     let goalDays: Int
     let inARow: Int
@@ -255,6 +266,7 @@ private struct WeekCell: View {
             VStack(spacing: 1) {
                 FigureLine(figure: scale.map { "\($0.partsPassed) of \($0.parts)" })
                 FigureLine(figure: songFigure)
+                SongStart(name: songStart)
             }
         }
         .padding(.vertical, 4)
@@ -277,32 +289,29 @@ private struct WeekCell: View {
                 "scale \(scale.step.scale.name) in \(scale.step.placeName): \(scale.partsPassed) of \(scale.parts) parts of its test passed"
             )
         }
+        let new = songStart == nil ? "" : ", new this week"
         if let song, let songName {
-            parts.append(
-                "song \(songName): \(inARow) clean in a row at \(song.bpm) of \(song.fullSpeedBPM) BPM"
-            )
+            parts.append("song \(songName)\(new): \(inARow) clean in a row at \(song.said)")
         } else if let section, let songName {
             parts.append(
-                "song \(songName): \(section.name) alone \(inARow) clean in a row at \(section.tempo.bpm) of \(section.tempo.fullSpeedBPM) BPM, the whole song not yet"
+                "song \(songName)\(new): \(section.name) alone \(inARow) clean in a row at \(section.tempo.said), the whole song not yet"
             )
+        } else if let songStart {
+            parts.append("song \(songStart)\(new)")
         }
         if week.metGoal { parts.append("\(goalDays) or more practice days") }
         return parts.joined(separator: ", ")
     }
 
     /// The whole song's share of full speed, or its best section's in
-    /// parentheses, set apart as the legend says.
+    /// parentheses, set apart as the legend says: "78%", "Full".
     private var songFigure: String? {
-        if let song { return Self.percent(song.share) }
-        return section.map { "(\(Self.percent($0.tempo.share)))" }
+        if let song { return song.fullSpeedShare?.figure }
+        return section?.tempo.fullSpeedShare.map { "(\($0.figure))" }
     }
 
     private func days(_ count: Int, _ kind: String) -> String {
         count == 1 ? "1 \(kind) day" : "\(count) \(kind) days"
-    }
-
-    private static func percent(_ share: Double) -> String {
-        share.formatted(.percent.precision(.fractionLength(0)))
     }
 }
 
@@ -324,6 +333,7 @@ private struct RowNames: View {
             VStack(alignment: .trailing, spacing: 1) {
                 Text(FigureKind.scale.name)
                 Text(FigureKind.song.name)
+                SongStart(name: nil)
             }
         }
         .font(.caption)
@@ -339,6 +349,23 @@ private struct FigureLine: View {
 
     var body: some View {
         Text(figure ?? " ").font(.caption).monospacedDigit()
+    }
+}
+
+/// A song's name under the week it began, cut to the week's width (the
+/// whole name is in the week's help and the names below the weeks); a
+/// blank line in the other weeks, so the weeks line up.
+private struct SongStart: View {
+    let name: String?
+
+    var body: some View {
+        Text(name ?? " ")
+            .font(.caption2)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            // As wide as a week's bar of days, so a long name can't widen
+            // the week.
+            .frame(maxWidth: 44)
     }
 }
 
