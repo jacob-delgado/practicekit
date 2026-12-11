@@ -19,6 +19,28 @@ struct ModeLessonsTests {
             ])
     }
 
+    @Test func theFirstLessonNamesTheDronesCheckbox() {
+        // Act
+        let first = Self.onG[0]
+
+        // Assert: the checkbox as the Modes view writes it on G
+        #expect(
+            first.text.hasPrefix(
+                "Turn on A steady G (a drone) and play G major, then G major with its 7th lowered: G Mixolydian."
+            ))
+    }
+
+    @Test(arguments: [0, 1, 6, 10])
+    func aLessonToPlayAlongNamesTheCheckboxNotTheChords(home: Int) {
+        // Act: a novice reads "play the chords" as strumming them
+        let texts = TheoryLesson.modes(home: PitchClass(home)).map(\.text)
+
+        // Assert
+        #expect(texts.filter { $0.contains("Turn on Backing chords (Space)") }.count == 4)
+        #expect(
+            !texts.contains { $0.contains("Play the backing chords") || $0.contains("Play them") })
+    }
+
     @Test func mixolydianIsMajorWithItsSeventhLoweredOnTheHomeShown() {
         // Act
         let onE = TheoryLesson.modes(home: PitchClass(4))
@@ -26,7 +48,7 @@ struct ModeLessonsTests {
         // Assert
         #expect(
             Self.onG[1].text
-                == "G Mixolydian is G major with F♯ lowered to F: the notes of C major, with G as home. Without major’s leading tone, F♯, a half step under G and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk. Play the backing chords (G – F/G, an F chord over G in the bass) and land on F over the G chord."
+                == "G Mixolydian is G major with F♯ lowered to F: the notes of C major, with G as home. Without major’s leading tone, F♯, a half step under G and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk. Turn on Backing chords (Space): G – F/G, an F chord over G in the bass. Play G Mixolydian over them and land on F over the G chord."
         )
         #expect(
             onE[1].text.hasPrefix(
@@ -41,7 +63,7 @@ struct ModeLessonsTests {
         // Assert
         #expect(
             Self.onG[2].text
-                == "G Dorian is G minor with E♭ raised to E: the notes of F major, with G as home. Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (Gm – C/G, a C chord over G in the bass). Play them and land on E over the C chord, where the raised 6th is the chord’s 3rd."
+                == "G Dorian is G minor with E♭ raised to E: the notes of F major, with G as home. Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (Gm – C/G, a C chord over G in the bass). Turn on Backing chords (Space), play G Dorian over them, and land on E over the C chord, where the raised 6th is the chord’s 3rd."
         )
         #expect(
             onE[2].text.hasPrefix(
@@ -61,7 +83,10 @@ struct ModeLessonsTests {
                 "rubs a half step above B, the G chord’s 3rd; raised to C♯, it rings over the G chord instead"
             ))
         #expect(lydian.text.contains("Fleetwood Mac’s “Dreams”"))
-        #expect(lydian.text.contains("lean on C♯ over the G chord"))
+        #expect(
+            lydian.text.hasSuffix(
+                "Turn on Backing chords (Space): G – A/G, an A chord over G in the bass. Play G Lydian over them and lean on C♯ over the G chord."
+            ))
         #expect(lydian.hear?.label == "Hear G Major, Then G Lydian")
         #expect(lydian.hear?.sound == .comparison(ModalScale(home: PitchClass(7), mode: .lydian)))
     }
@@ -76,6 +101,10 @@ struct ModeLessonsTests {
                 "G Phrygian is G minor with A lowered to A♭: the notes of E♭ major, with G as home."
             ))
         #expect(phrygian.text.contains("A♭, a half step above G"))
+        #expect(
+            phrygian.text.hasSuffix(
+                "Turn on Backing chords (Space): Gm – A♭/G, an A♭ chord over G in the bass. Play G Phrygian over them and let A♭ fall to G."
+            ))
         #expect(phrygian.hear?.label == "Hear G Natural Minor, Then G Phrygian")
         #expect(
             phrygian.hear?.sound == .comparison(ModalScale(home: PitchClass(7), mode: .phrygian)))

@@ -29,17 +29,17 @@ extension TheoryLesson {
             id: "keys.relative-minor", chapter: .keys,
             title: "Every major key has a relative minor",
             text:
-                "Each major key shares its notes with a minor key, its relative minor, on the circle’s inner ring: the same seven notes with home on the 6th, 3 frets below the major’s home. E minor is G major’s notes from E to E, and Em is G major’s vi chord. The A minor pentatonic you know uses C major’s notes. On the circle each minor key sits inside its relative major, and choosing either shows those notes.",
+                "Each major key shares its notes with a minor key, its relative minor, on the circle’s inner ring: the same seven notes with home on the 6th, 3 frets below the major’s home. E minor is G major’s notes from E to E. The A minor pentatonic you know uses C major’s notes. On the circle each minor key sits inside its relative major, and choosing either shows those notes.",
             hear: nil),
         TheoryLesson(
             id: "keys.chords", chapter: .keys, title: "Chords that live in a key",
             text:
-                "The chord row shows the seven chords of the key you choose. Each stacks every other note of the scale, 1, 3 and 5 from its root, and is numbered by the scale note it’s built on: upper case is major (I, IV, V), lower case minor (ii, iii, vi), and ° diminished (vii°). In G major, Hear G, C, D, G plays I, IV, V and I: home, away and home again.",
+                "The chord row shows the seven chords of the key you choose. Each stacks every other note of the scale, 1, 3 and 5 from its root, and is numbered by the scale note it’s built on: upper case is major (I, IV, V), lower case minor (ii, iii, vi), and ° diminished (vii°). From a chord’s 1 to its 3 is 4 frets in a major chord and 3 in a minor one: G to B in G, E to G in Em. Em, G major’s vi chord, is its relative minor’s home chord. In G major, Hear G, C, D, G plays I, IV, V and I: home, away and home again. Play I, IV, V, I with open chords in G (G – C – D – G), then D (D – G – A – D), then A (A – D – E – A).",
             hear: nil),
         TheoryLesson(
             id: "keys.find-any-key", chapter: .keys, title: "Find any key on the neck",
             text:
-                "Show Degrees on the fretboard to see where 1, home, sits in any key. Choose D and find every 1 on the low E and A strings: those are where a shape starts. A shape with no open strings slides: put its home on the new home note and it plays the new key, so C major’s position 1 moved up two frets is D major’s.",
+                "Show Degrees on the fretboard to see where 1, home, sits in any key. Choose D and find every 1 on the low E and A strings: those are where a shape starts. A shape with no open strings slides: put its home on the new home note and it plays the new key. Your A minor pentatonic box 1 starts on A, fret 5 of the low E string: slid down to fret 3, it starts on G and plays G minor pentatonic.",
             hear: nil),
     ]
 }

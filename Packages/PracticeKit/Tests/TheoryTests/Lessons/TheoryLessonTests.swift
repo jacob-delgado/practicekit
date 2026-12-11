@@ -13,6 +13,47 @@ struct TheoryLessonTests {
         #expect(keys.last?.title == "Find any key on the neck")
     }
 
+    @Test func noLessonNumbersAChordBeforeTheLessonThatTeachesTheNumerals() throws {
+        // Arrange
+        let numerals: Set = ["ii", "iii", "iv", "vi", "vii", "II", "III", "IV", "VI", "VII"]
+        let chords = try #require(TheoryLesson.keys.firstIndex { $0.id == "keys.chords" })
+
+        // Act
+        let before = TheoryLesson.keys.prefix(chords).flatMap { lesson in
+            lesson.text.split { !$0.isLetter }.map(String.init).filter(numerals.contains)
+        }
+
+        // Assert
+        #expect(before.isEmpty)
+    }
+
+    @Test func theChordsLessonGivesOpenChordsToPlayAndTiesThemToTheThirds() throws {
+        // Act
+        let chords = try #require(TheoryLesson.keys.first { $0.id == "keys.chords" })
+
+        // Assert
+        #expect(
+            chords.text.contains(
+                "From a chord’s 1 to its 3 is 4 frets in a major chord and 3 in a minor one"))
+        #expect(chords.text.contains("Em, G major’s vi chord, is its relative minor’s home chord"))
+        #expect(
+            chords.text.hasSuffix(
+                "Play I, IV, V, I with open chords in G (G – C – D – G), then D (D – G – A – D), then A (A – D – E – A)."
+            ))
+    }
+
+    @Test func findingAKeyStartsFromTheBoxTheStudentKnows() throws {
+        // Act
+        let find = try #require(TheoryLesson.keys.first { $0.id == "keys.find-any-key" })
+
+        // Assert: no shape the Keys lessons haven't taught
+        #expect(!find.text.contains("position 1"))
+        #expect(
+            find.text.contains(
+                "Your A minor pentatonic box 1 starts on A, fret 5 of the low E string: slid down to fret 3, it starts on G and plays G minor pentatonic."
+            ))
+    }
+
     @Test(arguments: [0, 4, 7, 11])
     func everyLessonHasItsOwnIDWhateverTheHome(home: Int) {
         // Act

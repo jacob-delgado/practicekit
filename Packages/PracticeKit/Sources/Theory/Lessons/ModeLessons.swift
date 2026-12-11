@@ -45,7 +45,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.one-note-changed", chapter: .modes, title: "Same home, one note changed",
             text:
-                "Over a drone on \(home), play \(home) major, then \(home) major with its 7th lowered: \(mixolydian.name). Same home, one note changed, a different color. Without the drone your ear picks its own home.",
+                "Turn on A steady \(home) (a drone) and play \(home) major, then \(home) major with its 7th lowered: \(mixolydian.name). Same home, one note changed, a different color. Without the drone your ear picks its own home.",
             hear: Hear(
                 label: "Hear \(home) Major, Then \(mixolydian.name)",
                 sound: .comparison(mixolydian)))
@@ -55,11 +55,12 @@ extension TheoryLesson {
         let home = mixolydian.notes[0]
         let change = mixolydian.changes.first
         let bridge = ModeGuide.bridge(of: mixolydian) ?? ""
-        let chords = ModeGuide.backing(of: mixolydian).map(\.explained)
+        let along = playOver(
+            mixolydian, "land on \(change?.note ?? "") over the \(home) chord")
         return TheoryLesson(
             id: "modes.mixolydian", chapter: .modes, title: "Mixolydian: major with a flat 7th",
             text:
-                "\(bridge) Without major’s leading tone, \(change?.instead ?? ""), a half step under \(home) and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk. Play the backing chords (\(chords.joined(separator: " – "))) and land on \(change?.note ?? "") over the \(home) chord.",
+                "\(bridge) Without major’s leading tone, \(change?.instead ?? ""), a half step under \(home) and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk. \(along)",
             hear: Hear(
                 label: "Hear \(mixolydian.name) over Its Chords", sound: .chords(mixolydian))
         )
@@ -74,7 +75,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.dorian", chapter: .modes, title: "Dorian: minor with a raised 6th",
             text:
-                "\(bridge) Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (\(chords.joined(separator: " – "))). Play them and land on \(change?.note ?? "") over the \(fourth) chord, where the raised 6th is the chord’s 3rd.",
+                "\(bridge) Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (\(chords.joined(separator: " – "))). Turn on Backing chords (Space), play \(dorian.name) over them, and land on \(change?.note ?? "") over the \(fourth) chord, where the raised 6th is the chord’s 3rd.",
             hear: Hear(
                 label: "Hear \(home) Natural Minor, Then \(dorian.name)",
                 sound: .comparison(dorian))
@@ -85,11 +86,11 @@ extension TheoryLesson {
         let home = lydian.notes[0]
         let change = lydian.changes.first
         let bridge = ModeGuide.bridge(of: lydian) ?? ""
-        let chords = ModeGuide.backing(of: lydian).map(\.explained)
+        let along = playOver(lydian, "lean on \(change?.note ?? "") over the \(home) chord")
         return TheoryLesson(
             id: "modes.lydian", chapter: .modes, title: "Lydian: major with a raised 4th",
             text:
-                "\(bridge) Major’s 4th, \(change?.instead ?? ""), rubs a half step above \(lydian.notes[2]), the \(home) chord’s 3rd; raised to \(change?.note ?? ""), it rings over the \(home) chord instead, bright and floating: the brightest of the seven modes, heard in Fleetwood Mac’s “Dreams” and dreamy film themes. Play the backing chords (\(chords.joined(separator: " – "))) and lean on \(change?.note ?? "") over the \(home) chord.",
+                "\(bridge) Major’s 4th, \(change?.instead ?? ""), rubs a half step above \(lydian.notes[2]), the \(home) chord’s 3rd; raised to \(change?.note ?? ""), it rings over the \(home) chord instead, bright and floating: the brightest of the seven modes, heard in Fleetwood Mac’s “Dreams” and dreamy film themes. \(along)",
             hear: Hear(
                 label: "Hear \(home) Major, Then \(lydian.name)", sound: .comparison(lydian)))
     }
@@ -98,14 +99,25 @@ extension TheoryLesson {
         let home = phrygian.notes[0]
         let change = phrygian.changes.first
         let bridge = ModeGuide.bridge(of: phrygian) ?? ""
-        let chords = ModeGuide.backing(of: phrygian).map(\.explained)
+        let along = playOver(phrygian, "let \(change?.note ?? "") fall to \(home)")
         return TheoryLesson(
             id: "modes.phrygian", chapter: .modes, title: "Phrygian: minor with a flat 2nd",
             text:
-                "\(bridge) Its lowered 2nd, \(change?.note ?? ""), a half step above \(home), leans down onto home: the darkest mode you’ll drill, tense, heard in metal and Spanish-flavored guitar. Play the backing chords (\(chords.joined(separator: " – "))) and let \(change?.note ?? "") fall to \(home).",
+                "\(bridge) Its lowered 2nd, \(change?.note ?? ""), a half step above \(home), leans down onto home: the darkest mode you’ll drill, tense, heard in metal and Spanish-flavored guitar. \(along)",
             hear: Hear(
                 label: "Hear \(home) Natural Minor, Then \(phrygian.name)",
                 sound: .comparison(phrygian)))
+    }
+
+    /// What to play over the mode's backing chords, naming the Modes
+    /// view's checkbox and its key, as "play the backing chords" reads to
+    /// a novice as strumming them: "Turn on Backing chords (Space): G –
+    /// F/G, an F chord over G in the bass. Play G Mixolydian over them and
+    /// land on F over the G chord."
+    private static func playOver(_ scale: ModalScale, _ landing: String) -> String {
+        let chords = ModeGuide.backing(of: scale).map(\.explained).joined(separator: " – ")
+        return
+            "Turn on Backing chords (Space): \(chords). Play \(scale.name) over them and \(landing)."
     }
 
     private static func family(_ mixolydian: ModalScale) -> TheoryLesson {
