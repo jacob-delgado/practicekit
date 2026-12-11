@@ -139,6 +139,21 @@ struct ScaleHowToTests {
         #expect(lines.first == line)
     }
 
+    @Test func aModeWhoseMajorIsAShapePassedOnAnotherHomeNamesThatShape() throws {
+        // Arrange: C major's position 1 passed, which D major's moves up two
+        let mixolydian = try Self.step("D", .mixolydian, .number(1))
+        let cMajor = try Self.step("C", .major, .number(1))
+
+        // Act
+        let lines = Self.lines(of: mixolydian, passed: [cMajor.id: Self.today - 20 * 86_400])
+
+        // Assert
+        #expect(
+            lines.first
+                == "Play your C major (position 1), passed Nov 20, 2 frets higher (D major's position 1), with C in place of each C♯."
+        )
+    }
+
     @Test func aModeBuiltOnAPassedShapeSaysItIsBuiltOnIt() throws {
         // Arrange
         let phrygian = try Self.step("A", .phrygian, .number(1))

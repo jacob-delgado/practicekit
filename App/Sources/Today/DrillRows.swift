@@ -212,7 +212,8 @@ struct TwoChordsChooser: View {
         drills: [.warmUp, .scale, .changes])
     model.songScale = SongScale(
         songName: PreviewLibrary.longTitleSong.name,
-        confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian), shift: .none)
+        confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian), shift: .none,
+        passed: [])
     return DrillRows(model: model)
         .frame(width: 592)
         .padding()

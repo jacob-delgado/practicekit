@@ -98,6 +98,9 @@ final class TodayModel {
     /// What the modes build on that is still to do, said short for Choose
     /// Scale to advise when a mode is chosen; nil once all are done.
     private(set) var modesStillToDo: String?
+    /// The scales the person has passed, by id: a song's scale off the
+    /// path starts in a shape they know.
+    private(set) var scalesPassed: Set<String> = []
     /// Whether that scale is a review.
     private(set) var isPathReview = false
     /// The songs practiced, by path, most recent first: what the review
@@ -348,9 +351,10 @@ final class TodayModel {
             ).keys.min(),
             today: today)
         lessonDays = try journal.lessonDays(for: person, in: interval)
-        let passed = try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }
+        scalesPassed = Set(
+            try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
         modesStillToDo = TheoryLesson.modesStillToDo(
-            done: try journal.theoryLessonsDone(for: person), passedScales: Set(passed.keys))
+            done: try journal.theoryLessonsDone(for: person), passedScales: scalesPassed)
         let day = ScalePath.forDay(try journal.scaleHistories(for: person), on: now, rules: rules)
         pathScale = day?.step
         if case .review = day { isPathReview = true } else { isPathReview = false }
@@ -369,16 +373,6 @@ final class TodayModel {
             inARow: rules.cleanToPass, calendar: calendar)
     }
 
-    /// The chosen song's section held a tempo step or more ahead of the
-    /// whole song, with the tempo to try the song at, never past the full
-    /// speed it has in `songs`: section work the song's flat line would
-    /// hide.
-    func sectionAhead(songs: [Song]) -> SectionAhead? {
-        guard let songPath else { return nil }
-        let fullSpeed = songs.first { $0.relativePath == songPath }?.info.fullSpeedBPM
-        return heldLines?.sectionAhead(ofSong: songPath, by: rules.tempoUp, fullSpeedBPM: fullSpeed)
-    }
-
     /// Accepts or declines a reviewer's suggestion.
     func answer(_ suggestion: ReportSuggestion, accept: Bool, for person: Person?) {
         guard let journal, let person else { return }
@@ -392,7 +386,18 @@ final class TodayModel {
             refresh(for: person)
         }
     }
+}
 
+extension TodayModel {
+    /// The chosen song's section held a tempo step or more ahead of the
+    /// whole song, with the tempo to try the song at, never past the full
+    /// speed it has in `songs`: section work the song's flat line would
+    /// hide.
+    func sectionAhead(songs: [Song]) -> SectionAhead? {
+        guard let songPath else { return nil }
+        let fullSpeed = songs.first { $0.relativePath == songPath }?.info.fullSpeedBPM
+        return heldLines?.sectionAhead(ofSong: songPath, by: rules.tempoUp, fullSpeedBPM: fullSpeed)
+    }
 }
 
 /// The chosen song: whether it was played earlier today, and whether it
@@ -629,8 +634,15 @@ extension TodayModel {
     /// Reads the scale of the song to work on, among `songs`, again.
     func readSongScale(in songs: [Song]) {
         let song = songPath.flatMap { path in songs.first { $0.relativePath == path } }
-        songScale = song.flatMap(SongScale.init(of:))
+        songScale = song.flatMap { SongScale(of: $0, passed: scalesPassed) }
     }
+}
+
+/// What the song's scale is read from: the song to work on, and the scales
+/// passed, which choose the shape it starts in.
+struct SongScaleSource: Equatable {
+    let path: String?
+    let passed: Set<String>
 }
 
 /// The clean tempo a stuck song hasn't got past: the whole song's, or a

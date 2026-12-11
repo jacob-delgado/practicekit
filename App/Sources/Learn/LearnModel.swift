@@ -62,7 +62,7 @@ final class LearnModel {
     /// The lessons the person marked done, by ID.
     private(set) var lessonsDone: Set<String> = []
     /// The scale path's steps the person passed, by ID.
-    private var scalesPassed: Set<String> = []
+    private(set) var scalesPassed: Set<String> = []
     private let journal: Journal?
     private let problems: LibraryProblems
     private var person: Person?

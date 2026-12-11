@@ -517,8 +517,8 @@ struct GateProgressTests {
         let cSharpMixolydian = Scale(key: PitchClass(1), type: .mixolydian)
 
         // Act
-        let onThePath = ScalePath.step(practicing: gMixolydian)
-        let offThePath = ScalePath.step(practicing: cSharpMixolydian)
+        let onThePath = ScalePath.step(practicing: gMixolydian, passed: [])
+        let offThePath = ScalePath.step(practicing: cSharpMixolydian, passed: [])
 
         // Assert: G Mixolydian is open on the path, so its gate counts
         // there; C♯ Mixolydian, off it, in its lowest shape
@@ -534,11 +534,43 @@ struct GateProgressTests {
     ])
     func aScaleOffThePathStartsInItsLowestShape(scale: Scale, lowest: ScalePosition) {
         // Act
-        let step = ScalePath.step(practicing: scale)
+        let step = ScalePath.step(practicing: scale, passed: [])
 
         // Assert: the open position, one finger a fret; else, where a
         // numbered shape plays the open position's notes, that shape
         #expect(step == ScaleStep(scale, lowest))
+    }
+
+    /// Off the path, a scale starts in a shape the person passed its major
+    /// or minor in: a numbered one moves to any home, the open one only
+    /// stays on its own.
+    @Test(arguments: [
+        (Scale(key: PitchClass(2), type: .mixolydian), Scale(key: PitchClass(0), type: .major)),
+        (Scale(key: PitchClass(4), type: .dorian), Scale(key: PitchClass(9), type: .naturalMinor)),
+    ])
+    func aScaleOffThePathStartsInAShapeItsMajorOrMinorWasPassedIn(scale: Scale, known: Scale) {
+        // Arrange: its major or minor passed in position 1, not its lowest
+        let passed: Set = [ScaleStep(known, .number(1)).id]
+
+        // Act
+        let fresh = ScalePath.step(practicing: scale, passed: [])
+        let step = ScalePath.step(practicing: scale, passed: passed)
+
+        // Assert
+        #expect(fresh.position != .number(1))
+        #expect(step == ScaleStep(scale, .number(1)))
+    }
+
+    @Test func anOpenShapePassedOnAnotherHomeIsntOneThePersonKnows() {
+        // Arrange: G major passed open; D major's open shape is another
+        let dMixolydian = Scale(key: PitchClass(2), type: .mixolydian)
+        let passed: Set = [ScaleStep(Scale(key: PitchClass(7), type: .major), .open).id]
+
+        // Act
+        let step = ScalePath.step(practicing: dMixolydian, passed: passed)
+
+        // Assert
+        #expect(step == ScalePath.step(practicing: dMixolydian, passed: []))
     }
 
     @Test(arguments: [

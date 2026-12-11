@@ -59,9 +59,14 @@ public struct ScaleHowTo: Sendable {
         guard let passedOn = passed[yardstick.id] else {
             let modal = ModalScale(home: step.scale.key, mode: mode)
             let changes = modal.changes.map { (note: $0.note, instead: $0.instead) }
-            return
-                "Play \(yardstickName(modal, yardstick: yardstick))\(farther.isEmpty ? "" : farther + ",") with "
-                + "\(said(changes))\(moves)."
+            let named = yardstickName(modal, yardstick: yardstick) + farther
+            // The major or minor as a shape passed on another home, which
+            // the step moved there.
+            if let link = yardstick.sameShape(amongPassed: passed) {
+                return "Play your \(link.passed.titleInASentence), passed \(day(link.passedOn)), "
+                    + "\(Self.moved(link.frets)) (\(named)), with \(said(changes))\(moves)."
+            }
+            return "Play \(named)\(farther.isEmpty ? "" : ",") with \(said(changes))\(moves)."
         }
         let lead = shape.moved.isEmpty ? "Same shape as" : "Built on"
         return "\(lead) your \(yardstick.titleInASentence), passed \(day(passedOn))\(farther), "
@@ -150,6 +155,16 @@ public struct ScaleHowTo: Sendable {
         case _ where step.position == .open: "\(your), moved down to \(Self.nut)\(homeMoved)."
         case ..<0: "\(your), \(frets) lower, \(at)\(homeMoved)."
         default: "\(your), \(frets) higher, \(at)\(homeMoved)."
+        }
+    }
+
+    /// "2 frets higher", "1 fret lower", or "on the same frets".
+    private static func moved(_ frets: Int) -> String {
+        let count = abs(frets) == 1 ? "1 fret" : "\(abs(frets)) frets"
+        return switch frets {
+        case 0: "on the same frets"
+        case ..<0: "\(count) lower"
+        default: "\(count) higher"
         }
     }
 

@@ -167,7 +167,9 @@ struct ModePanel: View {
                     Text(advice).fixedSize(horizontal: false, vertical: true)
                 }
                 Button("Practice \(scale.name.titleCased) in Today") {
-                    practice(.scale(.chosen(ScalePath.step(practicing: scale))))
+                    practice(
+                        .scale(
+                            .chosen(ScalePath.step(practicing: scale, passed: model.scalesPassed))))
                 }
                 .fixedSize()
                 .accessibilityLabel(Spelling.spoken("Practice \(scale.name.titleCased) in Today"))
