@@ -345,12 +345,7 @@ extension ReviewView {
             case .notRead:
                 TintedIconLabel.problem("This take's sound couldn't be read from the report.")
             case .notStarted:
-                HStack {
-                    TintedIconLabel.problem(
-                        "Your Mac's sound output didn't start. Check it in Sound settings, then press Play again."
-                    )
-                    SoundSettingsButton()
-                }
+                SoundNotStartedNote(pressAgain: "Play")
             }
         }
     }

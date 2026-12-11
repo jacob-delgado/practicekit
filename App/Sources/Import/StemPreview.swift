@@ -137,13 +137,7 @@ struct StemPreviewView: View {
                 .font(.callout)
             }
             if model.soundNotStarted {
-                HStack {
-                    TintedIconLabel.problem(
-                        "Your Mac's sound output didn't start. Check it in Sound settings, then press Listen again."
-                    )
-                    SoundSettingsButton()
-                }
-                .font(.callout)
+                SoundNotStartedNote(pressAgain: "Listen").font(.callout)
             }
         }
         .task { await model.load() }
