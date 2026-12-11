@@ -56,7 +56,7 @@ struct KeyDetail: View {
             .accessibilityLabel(Spelling.spoken("Chords in \(key.name)"))
             // Wrapping like words, so a narrow panel never cuts a button short.
             FlowLayout(spacing: 8) {
-                Button("Play the Scale") { model.playScale() }
+                Button("Play the Scale over a Drone") { model.playScale() }
                 Button("Play \(cadence.joined(separator: ", "))") { model.playCadence() }
                     .help("I, IV, V, I: home, away and home again")
                     .accessibilityLabel(

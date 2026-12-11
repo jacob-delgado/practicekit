@@ -1972,7 +1972,8 @@ read as written.
   major's V is "G♯ (the same as A♭)"), the seven chords (each plays), the person's songs in
   the key's notes (its relative minor and modes too), then those with
   its tonic as home and other notes (*Your songs with G as home*: G
-  Mixolydian, G minor), *Play the scale*, *Play C, F, G, C* (named by its chords,
+  Mixolydian, G minor), *Play the Scale over a Drone* (up and back down, over a drone on the
+  tonic, as a mode's scale plays), *Play C, F, G, C* (named by its chords,
   "I, IV, V, I" in its help), *Show Its Modes*. Lesson 5 says what the
   numerals mean: upper case major, lower case minor, ° diminished.
 - **Modes: the key's family on the circle.** An arc covers the seven notes
