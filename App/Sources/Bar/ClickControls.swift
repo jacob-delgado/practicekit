@@ -121,7 +121,7 @@ struct ClickControls: View {
         // nothing more.
         let songs = missed.flatMap { $0 == song.clickTempoBPM ? nil : " (song's tempo: \($0))" }
         let beats = tempo + whose + (songs ?? "")
-        return Text(song.clickVolume > 0 ? "Click: \(beats)" : "Click off (\(beats))")
+        return Text(song.songClick.isOn ? "Click: \(beats)" : "Click off (\(beats))")
             .monospacedDigit()
             .help(
                 "Clicking twice a beat, or on every other? Correct the tempo in Song Tempo… (⌥⌘B)")
@@ -199,7 +199,7 @@ private func songWithBeats(clicking on: Bool) -> PlayerModel {
     let player = PlayerModel.preview(withFilesIn: "Click Controls")
     player.beatSearch = .found
     player.foundBeatsBPM = player.song.info.tempoBPM
-    if on { player.clickVolume = Click.songLevel }
+    if on { player.songClick.turnOn() }
     return player
 }
 

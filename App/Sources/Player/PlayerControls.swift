@@ -142,19 +142,19 @@ struct PlayerControls: View {
                 Toggle(
                     clickWhose,
                     isOn: Binding(
-                        get: { model.clickVolume > 0 },
-                        set: { model.clickVolume = $0 ? Click.songLevel : 0 })
+                        get: { model.songClick.isOn },
+                        set: { $0 ? model.songClick.turnOn() : model.songClick.turnOff() })
                 )
                 // The row's label said too, as the box reads alone.
                 .accessibilityLabel("Click \(clickWhose.lowercased())")
                 .help(
                     "Clicking twice a beat, or on every other? Correct the tempo in "
                         + "Song Tempo… (⌥⌘B)")
-                if model.clickVolume > 0 { clickVolume }
+                if model.songClick.isOn { clickVolume }
             }
             .gridCellColumns(2)
         }
-        if model.clickVolume > 0 {
+        if model.songClick.isOn {
             GridRow(alignment: .firstTextBaseline) {
                 Text("Beats in a bar").fontWeight(.medium)
                 FlowLayout(spacing: 16) {
@@ -295,7 +295,7 @@ extension PlayerControls {
     fileprivate var clickVolume: some View {
         HStack(spacing: 6) {
             Image(systemName: "speaker.fill").accessibilityHidden(true)
-            Slider(value: $model.clickVolume, in: 0.05...1)
+            Slider(value: $model.songClick.level, in: SongClickSetting.levels)
                 .frame(minWidth: 100, maxWidth: 160)
                 .accessibilityLabel("Click volume")
             Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
@@ -364,7 +364,7 @@ private func clicking(foundBPM: Double, savingIn name: String) -> PlayerModel {
     let model = PlayerModel.preview(withFilesIn: name)
     model.beatSearch = .found
     model.foundBeatsBPM = foundBPM
-    model.clickVolume = Click.songLevel
+    model.songClick.turnOn()
     return model
 }
 
