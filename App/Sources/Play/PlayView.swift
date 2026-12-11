@@ -157,11 +157,7 @@ struct PlayView: View {
     private var playButton: some View {
         // One verb, flipped, for what a guitarist switches: the amp, or
         // with the pedal's own sound, the sound.
-        let what = model.passesThrough ? "Sound" : "Amp"
-        return Button(
-            model.isPlaying ? "Turn \(what) Off" : "Turn \(what) On",
-            systemImage: model.isPlaying ? "stop.fill" : "guitars"
-        ) {
+        Button(model.toggleTitle, systemImage: model.isPlaying ? "stop.fill" : "guitars") {
             model.toggle()
         }
         .buttonStyle(.borderedProminent)
