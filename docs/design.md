@@ -2310,8 +2310,12 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   kinds Today's goals have, a number typed for one cleared for another:
   *In Words*, or a number to reach,
   *Tempo*, *Clean Streak* or *Minutes*, a tempo or streak on one of the
-  songs the report practiced, said as Today says it ("Basket Case: 5
-  clean in a row at 90 BPM").
+  songs the report practiced or one of its parts (the sections the
+  report carries, as Today offers them), said as Today says it ("Basket
+  Case, Chorus: 5 clean in a row at 90 BPM", the clean runs the
+  person's own rule asks for), only that part's reps counting. A tempo
+  is said beside what it is measured against: "Whole song: best held 84
+  BPM, full speed 92 BPM".
 - **Reply:** comments go into the journal, one on all the report's days
   with those days, above them; each suggested goal and progress mark is
   accepted or declined by the person, a goal said with its date ("Ms. Lee
@@ -2499,11 +2503,12 @@ shapes were rebuilt.
 
 A `.practicekit` file is a folder package: `report.json` (a version number,
 the person, the date range, the records above for that range, each with its
-UUID, and the person's time zone, which names its days) and
+UUID, the person's time zone, which names its days, and each session
+song's confirmed sections, by identity and name) and
 `recordings/`. A reply is the same format holding `Comment`
 (on a session, a day, or with neither, all the report's days), `Goal`
-(source teacher; in words, or a tempo or clean streak on a song by name,
-or minutes) and status suggestions that point at the original
+(source teacher; in words, or a tempo or clean streak on a song by name
+or one of its sections, or minutes) and status suggestions that point at the original
 UUIDs. Importing is idempotent: a record already present is skipped,
 though what an older version kept without, a comment's days or a
 goal's number, is added to it. A

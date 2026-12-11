@@ -2,22 +2,64 @@ import Foundation
 import Journal
 
 extension PracticeReport {
+    /// A part of a song: a section, by its identity in the person's
+    /// library and its name.
+    public struct Part: Codable, Hashable, Sendable {
+        /// The section's identity in the person's library.
+        public let id: String
+        /// What it's called: "Chorus".
+        public let name: String
+
+        /// The section `id`, called `name`.
+        public init(id: String, name: String) {
+            self.id = id
+            self.name = name
+        }
+    }
+
     /// The songs a reviewer's goal with a number can be for: those the
     /// report's sessions practiced, by name, each once, A to Z.
     public var songsPracticed: [String] {
         Set(sessions.compactMap(\.song)).sorted()
     }
+
+    /// What a tempo goal on `song`, or a part of it, is measured against,
+    /// from its sessions in the report: "Whole song: best held 84 BPM,
+    /// full speed 92 BPM"; nil when neither is known. A number not above zero, from a damaged or made
+    /// up report, is not known.
+    public func tempoBasis(of song: String) -> String? {
+        let played = sessions.filter { $0.song == song }
+        let held = played.compactMap(\.heldBPM).filter { $0 > 0 }.max()
+        let fullSpeed = played.sorted { $0.startedAt < $1.startedAt }
+            .compactMap(\.fullSpeedBPM).last { $0 > 0 }
+        return switch (held, fullSpeed) {
+        case (let held?, let fullSpeed?):
+            "Whole song: best held \(held) BPM, full speed \(fullSpeed) BPM"
+        case (let held?, nil): "Whole song: best held \(held) BPM"
+        case (nil, let fullSpeed?): "Whole song: full speed \(fullSpeed) BPM"
+        case (nil, nil): nil
+        }
+    }
+
+    /// The sections of `song`, by name, as its latest session in the
+    /// report kept them: what a goal on one part of it can be on.
+    public func sections(of song: String) -> [Part] {
+        sessions.filter { $0.song == song && $0.sections != nil }
+            .max { $0.startedAt < $1.startedAt }?.sections ?? []
+    }
 }
 
 extension PracticeReport.SuggestedGoal.Target {
-    /// The number to reach in a goal of `kind`, `number`, on `song` for a
-    /// tempo or a clean streak; nil for a goal in words, a number not
-    /// above zero, or a tempo or streak with no song.
-    public init?(kind: Goal.Kind, number: Int?, song: String?) {
+    /// The number to reach in a goal of `kind`, `number`, on `song`, or
+    /// its `part`, for a tempo or a clean streak; nil for a goal in words,
+    /// a number not above zero, or a tempo or streak with no song.
+    public init?(
+        kind: Goal.Kind, number: Int?, song: String?, part: PracticeReport.Part? = nil
+    ) {
         guard let number, number > 0 else { return nil }
         switch (kind, song) {
-        case (.tempo, let song?): self = .tempo(song: song, bpm: number)
-        case (.streak, let song?): self = .cleanStreak(song: song, count: number)
+        case (.tempo, let song?): self = .tempo(song: song, bpm: number, part: part)
+        case (.streak, let song?): self = .cleanStreak(song: song, count: number, part: part)
         case (.time, _): self = .minutes(number)
         case (.tempo, nil), (.streak, nil), (.text, _): return nil
         }
@@ -35,8 +77,8 @@ extension PracticeReport.SuggestedGoal.Target {
     /// The number to reach: a tempo, clean runs in a row, or minutes.
     public var number: Int {
         switch self {
-        case .tempo(_, let bpm): bpm
-        case .cleanStreak(_, let count): count
+        case .tempo(_, let bpm, _): bpm
+        case .cleanStreak(_, let count, _): count
         case .minutes(let minutes): minutes
         }
     }
@@ -44,7 +86,16 @@ extension PracticeReport.SuggestedGoal.Target {
     /// The song a tempo or streak is on, by name; nil for minutes.
     public var song: String? {
         switch self {
-        case .tempo(let song, _), .cleanStreak(let song, _): song
+        case .tempo(let song, _, _), .cleanStreak(let song, _, _): song
+        case .minutes: nil
+        }
+    }
+
+    /// The part of its song a tempo or streak is on; nil for the whole
+    /// song, and for minutes.
+    public var part: PracticeReport.Part? {
+        switch self {
+        case .tempo(_, _, let part), .cleanStreak(_, _, let part): part
         case .minutes: nil
         }
     }

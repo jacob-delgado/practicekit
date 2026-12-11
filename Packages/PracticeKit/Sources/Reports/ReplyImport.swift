@@ -88,8 +88,9 @@ extension PracticeReport {
     }
 
     /// `target` kept as Today keeps a goal's number, for the suggestion
-    /// `id`, on its song as found in `songs`; nil for a song not there,
-    /// whose goal then comes in words, checked off by hand.
+    /// `id`, on its song as found in `songs`, or that song's part; nil for
+    /// a song not there, whose goal then comes in words, checked off by
+    /// hand.
     @MainActor
     private func target(
         of id: UUID, _ target: SuggestedGoal.Target, songs: SongsByName
@@ -97,13 +98,14 @@ extension PracticeReport {
         var item: String?
         if let song = target.song {
             guard let path = songs.path(of: song) else { return nil }
-            item = PracticeItem.song(path: path).key
+            item =
+                target.part.map { PracticeItem.section(id: $0.id).key }
+                ?? PracticeItem.song(path: path).key
         }
         return SuggestedGoalTarget(
             suggestionID: id, personID: personID, kind: target.kind, value: target.number,
             item: item)
     }
-
 }
 
 /// The library's songs a reply names, by their folder's name: a report

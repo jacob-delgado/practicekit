@@ -276,12 +276,22 @@ struct ReportDraft {
             from: journal, for: person, in: interval, privateDays: privateDays,
             fullSpeeds: songs.reduce(into: [:]) { speeds, song in
                 speeds[song.relativePath] = song.info.fullSpeedBPM
-            }, cleanInARow: AppSettings.rules.cleanToPass)
+            }, sections: Self.sections(of: songs), cleanInARow: AppSettings.rules.cleanToPass)
         let takes = includesRecordings ? Self.takes(of: songs, in: interval) : []
         report.recordings = takes.map(\.recording)
         try report.write(
             to: url,
             recordings: Dictionary(uniqueKeysWithValues: takes.map { ($0.recording.id, $0.file) }))
+    }
+
+    /// The sections each of `songs` has, as Today offers them to work on,
+    /// by path: what a reviewer's goal can be on.
+    static func sections(of songs: [Song]) -> [String: [PracticeReport.Part]] {
+        songs.reduce(into: [:]) { sections, song in
+            sections[song.relativePath] = SongSections.peek(from: song.folder).all
+                .filter(\.isConfirmed)
+                .map { PracticeReport.Part(id: $0.id.uuidString, name: $0.name) }
+        }
     }
 
     /// The takes of `songs` recorded in `interval`, oldest first.

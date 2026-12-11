@@ -7,7 +7,7 @@ import SwiftUI
 struct SuggestedGoalsSection: View {
     @Binding var goals: [PracticeReport.SuggestedGoal]
     /// The songs a tempo or streak can be for: those the report practiced.
-    let songs: [String]
+    let songs: [GoalSong]
     /// The clean runs in a row a tempo is held for.
     let cleanInARow: Int
     @State private var isAdding = false
@@ -35,9 +35,16 @@ struct SuggestedGoalsSection: View {
             target: .tempo(song: "Harbor Road", bpm: 90), cleanInARow: 5),
         .init(day: .now.addingTimeInterval(14 * 86_400), text: "G to C: 30 in a minute"),
     ]
-    Form { SuggestedGoalsSection(goals: $goals, songs: ["Harbor Road"], cleanInARow: 5) }
-        .formStyle(.grouped)
-        .frame(width: 600)
+    Form {
+        SuggestedGoalsSection(
+            goals: $goals,
+            songs: [
+                GoalSong(name: "Harbor Road", parts: [], basis: "Whole song: best held 84 BPM")
+            ],
+            cleanInARow: 5)
+    }
+    .formStyle(.grouped)
+    .frame(width: 600)
 }
 
 #Preview("None suggested yet") {

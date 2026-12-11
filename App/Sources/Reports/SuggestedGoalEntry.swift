@@ -6,11 +6,12 @@ import SwiftUI
 /// number to reach (a tempo to play clean at, clean runs in a row,
 /// minutes of practice) that the person's Today tracks and checks off
 /// once met, by a day. A tempo or a streak is for a song the report
-/// practiced. The goal's own field takes the keys as it opens, and the
-/// day comes last: first, it took them, and arrow keys moved the date.
+/// practiced, or one of its parts, a tempo said beside what it is measured
+/// against. The goal's own field takes the keys as it opens, and the day
+/// comes last: first, it took them, and arrow keys moved the date.
 struct SuggestedGoalEntry: View {
     /// The songs a tempo or streak can be for.
-    let songs: [String]
+    let songs: [GoalSong]
     /// The clean runs in a row a tempo is held for.
     let cleanInARow: Int
     let add: (PracticeReport.SuggestedGoal) -> Void
@@ -18,20 +19,22 @@ struct SuggestedGoalEntry: View {
     @State private var text = ""
     @State private var number: Int?
     @State private var song: String?
+    /// The part of the song, or nil for the whole song.
+    @State private var part: PracticeReport.Part?
     /// A week out: a goal is for the next lesson, not today.
     @State private var day = Calendar.current.date(byAdding: .day, value: 7, to: .now) ?? .now
     @FocusState private var isFieldFocused: Bool
 
     /// An entry of `kind` at first, for one of `songs`, the first chosen.
     init(
-        songs: [String], cleanInARow: Int, kind: Goal.Kind = .text,
+        songs: [GoalSong], cleanInARow: Int, kind: Goal.Kind = .text,
         add: @escaping (PracticeReport.SuggestedGoal) -> Void
     ) {
         self.songs = songs
         self.cleanInARow = cleanInARow
         self.add = add
         _kind = State(initialValue: kind)
-        _song = State(initialValue: songs.first)
+        _song = State(initialValue: songs.first?.name)
     }
 
     var body: some View {
@@ -46,8 +49,13 @@ struct SuggestedGoalEntry: View {
             .labelsHidden()
             if kind == .tempo || kind == .streak {
                 songChoice
+                partChoice
             }
             field
+            if kind == .tempo, let basis = chosenSong?.basis {
+                Text(basis)
+                    .font(.callout)
+            }
             HStack {
                 // Today or later: the person takes it in after it's sent.
                 DatePicker(
@@ -71,6 +79,7 @@ struct SuggestedGoalEntry: View {
             number = nil
             isFieldFocused = true
         }
+        .onChange(of: song) { part = nil }
         .padding(12)
         // As wide as its content, as Today's entry: a fixed width cut off
         // the four kinds.
@@ -102,10 +111,27 @@ struct SuggestedGoalEntry: View {
                 .frame(maxWidth: 360, alignment: .leading)
         } else {
             Picker("Song:", selection: $song) {
-                ForEach(songs, id: \.self) { Text($0).tag(Optional($0)) }
+                ForEach(songs, id: \.name) { Text($0.name).tag(Optional($0.name)) }
             }
             .pickerStyle(.radioGroup)
         }
+    }
+
+    /// The part of the chosen song it is for, when the song has parts:
+    /// only that part's reps count, as for Today's goal on a part.
+    @ViewBuilder
+    private var partChoice: some View {
+        if let parts = chosenSong?.parts, !parts.isEmpty {
+            Picker("Part:", selection: $part) {
+                Text("Whole Song").tag(PracticeReport.Part?.none)
+                ForEach(parts, id: \.self) { Text($0.name).tag(Optional($0)) }
+            }
+            .pickerStyle(.radioGroup)
+        }
+    }
+
+    private var chosenSong: GoalSong? {
+        songs.first { $0.name == song }
     }
 
     private func numberField(before: String?, after: String) -> some View {
@@ -128,7 +154,9 @@ struct SuggestedGoalEntry: View {
             let words = text.trimmingCharacters(in: .whitespaces)
             return words.isEmpty ? nil : .init(day: day, text: words)
         }
-        return PracticeReport.SuggestedGoal.Target(kind: kind, number: number, song: song).map {
+        return PracticeReport.SuggestedGoal.Target(
+            kind: kind, number: number, song: song, part: part
+        ).map {
             .init(day: day, target: $0, cleanInARow: cleanInARow)
         }
     }
@@ -139,12 +167,32 @@ struct SuggestedGoalEntry: View {
     }
 }
 
+/// A song a reviewer's goal can be on: its name, its parts, and what a
+/// tempo on it is measured against.
+struct GoalSong: Hashable {
+    let name: String
+    let parts: [PracticeReport.Part]
+    let basis: String?
+
+    /// The songs `report` practiced, A to Z.
+    static func all(in report: PracticeReport) -> [GoalSong] {
+        report.songsPracticed.map {
+            GoalSong(name: $0, parts: report.sections(of: $0), basis: report.tempoBasis(of: $0))
+        }
+    }
+}
+
 #Preview("A goal in words") {
     SuggestedGoalEntry(songs: previewSongs, cleanInARow: 5) { _ in }
 }
 
 #Preview("A tempo goal") {
     SuggestedGoalEntry(songs: previewSongs, cleanInARow: 5, kind: .tempo) { _ in }
+}
+
+#Preview("A tempo goal on a song with no parts or tempos kept") {
+    let songs = Array(previewSongs.dropFirst())
+    return SuggestedGoalEntry(songs: songs, cleanInARow: 5, kind: .tempo) { _ in }
 }
 
 #Preview("A tempo goal, no song practiced") {
@@ -160,6 +208,14 @@ struct SuggestedGoalEntry: View {
 }
 
 private let previewSongs = [
-    "Harbor Road", "Morning Light",
-    "The Long Way Back Home Through the Valley (Live at the Village Hall, Acoustic)",
+    GoalSong(
+        name: "Harbor Road",
+        parts: ["Intro", "Verse", "Chorus", "Bridge"].map {
+            PracticeReport.Part(id: $0.lowercased(), name: $0)
+        },
+        basis: "Whole song: best held 84 BPM, full speed 92 BPM"),
+    GoalSong(name: "Morning Light", parts: [], basis: nil),
+    GoalSong(
+        name: "The Long Way Back Home Through the Valley (Live at the Village Hall, Acoustic)",
+        parts: [], basis: "Whole song: full speed 120 BPM"),
 ]

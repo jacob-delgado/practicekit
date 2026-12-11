@@ -47,6 +47,10 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// rep's tempo, a section's or a loop's aside. Nil when it held
         /// none, and in a report from before it was kept.
         public var heldBPM: Int?
+        /// Its song's sections, in song order, which a reviewer's goal can
+        /// be on; nil with no song or none, and in a report from before
+        /// they were kept.
+        public var sections: [Part]?
 
         /// The steps worth telling a reader about: each that worked on
         /// something ("F major, position 3") or came to something. A step
@@ -187,12 +191,14 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     /// A goal a reviewer suggests: in words, or a number to reach, as
     /// Today's goals are.
     public struct SuggestedGoal: Codable, Equatable, Sendable, Identifiable {
-        /// What a goal with a number reaches, on a song by its name.
+        /// What a goal with a number reaches, on a song by its name, or one
+        /// `part` of it; a reply from before parts has none.
         public enum Target: Codable, Equatable, Sendable {
-            /// The method's clean runs in a row of `song` at `bpm` or faster.
-            case tempo(song: String, bpm: Int)
-            /// `count` clean runs in a row of `song`.
-            case cleanStreak(song: String, count: Int)
+            /// The method's clean runs in a row of `song`, or its `part`, at
+            /// `bpm` or faster.
+            case tempo(song: String, bpm: Int, part: Part? = nil)
+            /// `count` clean runs in a row of `song`, or its `part`.
+            case cleanStreak(song: String, count: Int, part: Part? = nil)
             /// Minutes of practice that day.
             case minutes(Int)
         }
@@ -217,11 +223,11 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// 5 clean in a row at 90 BPM", "Basket Case: 10 clean in a row",
         /// "20 minutes of practice".
         public init(id: UUID = UUID(), day: Date, target: Target, cleanInARow: Int) {
+            let on = [target.song, target.part?.name].compactMap { $0 }.joined(separator: ", ")
             let text =
                 switch target {
-                case .tempo(let song, let bpm):
-                    "\(song): \(cleanInARow) clean in a row at \(bpm) BPM"
-                case .cleanStreak(let song, let count): "\(song): \(count) clean in a row"
+                case .tempo(_, let bpm, _): "\(on): \(cleanInARow) clean in a row at \(bpm) BPM"
+                case .cleanStreak(_, let count, _): "\(on): \(count) clean in a row"
                 case .minutes(let minutes): "\(minutes) minutes of practice"
                 }
             self.init(id: id, day: day, text: text)
@@ -312,11 +318,12 @@ public struct PracticeReport: Codable, Equatable, Sendable {
 
     /// A report on `person` for `interval`. Notes are left out on the days
     /// in `privateDays` (start of day). `fullSpeeds` are the songs' tempos
-    /// at full speed, in BPM, by path.
+    /// at full speed, in BPM, and `sections` their sections, by path.
     @MainActor
     public static func make(
         from journal: Journal, for person: Person, in interval: DateInterval,
         privateDays: Set<Date> = [], fullSpeeds: [String: Int] = [:],
+        sections: [String: [Part]] = [:],
         cleanInARow: Int = PracticeRules().cleanToPass, calendar: Calendar = .current,
         at date: Date = .now
     ) throws -> PracticeReport {
@@ -354,6 +361,9 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                         of: [session], inARow: cleanInARow, calendar: calendar
                     )
                     .songs[song]?.map(\.bpm).max()
+                },
+                sections: session.songPath.flatMap { sections[$0] }.flatMap {
+                    $0.isEmpty ? nil : $0
                 })
         }
         report.lessons = try journal.lessonDays(for: person, in: interval).sorted().map { day in
