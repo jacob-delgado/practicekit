@@ -194,23 +194,14 @@ struct ShareReportSheet: View {
     /// The days chosen, up to now, from `lastLesson` for Since the Last
     /// Lesson.
     private func interval(lastLesson: Date?) -> DateInterval {
-        let calendar = Calendar.current
-        let end = Date.now
-        if range == .chosen {
-            // Whole days, from the start of the first to the end of the last
-            let start = calendar.startOfDay(for: from)
-            let last = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: to))
-            return DateInterval(start: start, end: max(start, min(last ?? end, end)))
-        }
-        let start: Date =
+        let days: ReportDays =
             switch range {
-            case .chosen: end
-            case .week: calendar.dateInterval(of: .weekOfYear, for: end)?.start ?? end
-            case .month: calendar.date(byAdding: .day, value: -30, to: end) ?? end
-            case .sinceLesson:
-                lastLesson ?? calendar.date(byAdding: .day, value: -7, to: end) ?? end
+            case .week: .thisWeek
+            case .sinceLesson: .sinceLesson(lastLesson)
+            case .month: .last30Days
+            case .chosen: .chosen(first: from, last: to)
             }
-        return DateInterval(start: start, end: end)
+        return days.interval(at: .now)
     }
 
     /// The takes recorded in these days, with their songs.

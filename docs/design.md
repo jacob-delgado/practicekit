@@ -2242,7 +2242,10 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
 
 A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
 
-- **Share:** days (this week, since the last lesson, 30 days, custom); include
+- **Share:** days (this week, from its first day; since the last lesson,
+  from its day, or with none the last 7 days; 30 days; custom, whole
+  days), each as many dates as it names, today among them, from the
+  start of the first (30 days on Dec 11 is Nov 12 to Dec 11); include
   journal and metrics, notes (any day can be left out, each listed with
   the start of what it says, not by date alone), recordings of the
   person playing, in a group of their own (*Recordings to share*), as
