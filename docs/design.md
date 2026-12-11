@@ -118,12 +118,13 @@ Two strips stay visible on every screen, and the bar holds the click:
    sidebar to play it here." During a session it adds *Pause/Resume* for the session
    timer, *Stop*, *‹ Previous*, *Next ›* and *Focus*.
 3. **The click**, in the same bar: *Start the Click* (⌘K, also in the
-   Playback menu, with *Click Slower*, *Click Faster* and *Tap Tempo*,
-   disabled while the click is the song's), *Slower* and *Faster* by 5 BPM
-   ("Click 5 BPM slower"), *Tap* (tap in time, a few taps or more), and a
-   light for
-   each beat of the bar, the Metronome window's lights drawn small, a
-   gap between groups.
+   Playback menu, with *Click Slower*, *Click Faster* and *Tap Tempo*),
+   *Click Slower* and *Click Faster* by 5 BPM ("Click 5 BPM slower"),
+   *Tap* (tap in time, a few taps or more), and a light for each beat of
+   the bar, the Metronome window's lights drawn small, a gap between
+   groups. While the click is a song's own, the song's speed sets it:
+   Slower, Faster and Tap are disabled, in the bar and the menu, and
+   where there's room the bar says "The song's speed sets this click".
    The tempo opens the Metronome window for the meter,
    accents and spoken count. Practicing to a click is how slow and right
    becomes fast and right, and beginners skip it because it's harder, so it
@@ -134,7 +135,7 @@ Two strips stay visible on every screen, and the bar holds the click:
      any song open: a song's own click stays as it was set, silent, and
      nothing about it is saved. The next step, or the session's end,
      stops a click the step started, never one the person started.
-     Turned off, the tempo reads "Click off (80 BPM)", and the bar adds
+     Turned off, the tempo reads "Click off: 80 BPM", and the bar adds
      "This step plays at 80 BPM". A sound that borrowed the click, as a
      scale heard to its own beat does, gives it back: the song's own
      click beside a song with found beats, otherwise the metronome.
@@ -142,9 +143,14 @@ Two strips stay visible on every screen, and the bar holds the click:
      person, a step or a count-in, a song's own click is held silent.
    - On a song with found beats, the click is the song's own, following
      the band where it speeds up or slows down, and the bar shows the
-     song's tempo alone, paused or playing. Paused with its click on, the
-     button says *Start the Click*, as nothing is heard, and the bar says
-     the click comes in when the song plays. *Start the Click* on a paused
+     tempo it clicks at alone, paused or playing, as about that: "Click:
+     about 92 BPM, following the band". Until the song's tempo is
+     confirmed (Song Tempo) it adds "; tempo not checked", and when the
+     click can't play the tempo confirmed, "; the song's tempo is 104";
+     turned off, it reads "Click off: about 92 BPM, …". Paused with its
+     click on, the button says *Start the Click*, as nothing is heard, and
+     the bar says the click comes in as it plays: "Click: about 92 BPM,
+     following the band when it plays". *Start the Click* on a paused
      song plays the song's own click on from where it stands, heard at
      once, in the song's own sound: at Play the song waits less than a
      beat, so its own click's first lands on the next one heard, and the
@@ -153,8 +159,9 @@ Two strips stay visible on every screen, and the bar holds the click:
      hands over to the song's click when it plays. ⌘K, the bar and the
      Metronome window all answer for the song open last, so ⌘K with the
      Metronome window in front does what the bar's button does: the window
-     shows the song's click and tempo in place of its own ("Click: 92 BPM,
-     on the song's beats"), and its *Start* and *Stop* are the bar's. On a
+     shows the song's click and the tempo it clicks at in place of its
+     own, in the bar's words, with "The song's speed sets this click.",
+     and its *Start the Click* and *Stop the Click* are the bar's. On a
      song whose beats weren't found, or are still being sought, the
      metronome starts at the song's tempo at its speed, not the last one
      set, and once the search ends without beats, the *Click* row says the
@@ -162,7 +169,7 @@ Two strips stay visible on every screen, and the bar holds the click:
      sets after that stays when the click stops and starts again.
    - The song's click is turned on in the player's controls, its *Click*
      row's box reading *On the beats found* until the tempo is confirmed
-     and clicked as it is, then *On the song's beats*, as the bar says;
+     and clicked as it is, then *On the song's beats*;
      turned on, its volume appears beside it (between two speakers), as
      the person left it when it was last on (kept with the song), and
      *Beats in a bar* (2, 3, 4 or 6) below. The row's labels keep the

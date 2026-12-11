@@ -45,13 +45,13 @@ final class MetronomeUITests: XCTestCase {
         app.typeKey(" ", modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(window.buttons["Stop"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Stop the Click"].waitForExistence(timeout: 5))
 
         // Act: stop
         app.typeKey(" ", modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(window.buttons["Start"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Start the Click"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -283,7 +283,7 @@ final class MetronomeUITests: XCTestCase {
         let name = "Speed trainer: faster after clean runs"
         let toggle = window.switches[name]
         (toggle.waitForExistence(timeout: 2) ? toggle : window.checkBoxes[name]).click()
-        window.buttons["Start"].click()
+        window.buttons["Start the Click"].click()
         let tempo = { window.buttons["Tempo"].value as? String }
 
         // Act: a miss
@@ -299,7 +299,7 @@ final class MetronomeUITests: XCTestCase {
         let stepped = window.buttons.matching(
             NSPredicate(format: "label == 'Tempo' AND value == '105 BPM'"))
         XCTAssertTrue(stepped.firstMatch.waitForExistence(timeout: 5))
-        window.buttons["Stop"].click()
+        window.buttons["Stop the Click"].click()
     }
 
     @MainActor
@@ -313,7 +313,7 @@ final class MetronomeUITests: XCTestCase {
         app.typeKey(" ", modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(window.buttons["Stop"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Stop the Click"].waitForExistence(timeout: 5))
         XCTAssertEqual(window.radioButtons["Spoken"].value as? Int, 1)
     }
 }

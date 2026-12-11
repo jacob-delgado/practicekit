@@ -99,8 +99,8 @@ final class ScaleStepUITests: XCTestCase {
         for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
         let bar = app.groups["PlayerBar"]
         XCTAssertTrue(bar.buttons["Click: 80 BPM"].waitForExistence(timeout: 5))
-        bar.buttons["Slower"].click()
-        bar.buttons["Slower"].click()
+        bar.buttons["Click Slower"].click()
+        bar.buttons["Click Slower"].click()
         XCTAssertTrue(bar.buttons["Click: 70 BPM"].waitForExistence(timeout: 5))
 
         // Act
