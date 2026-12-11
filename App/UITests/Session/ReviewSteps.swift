@@ -80,7 +80,9 @@ extension XCTestCase {
     func renameTheVerse(to name: String, in app: XCUIApplication) {
         let verse = app.buttons.matching(NSPredicate.text(beginning: "Verse, ")).firstMatch
         XCTAssertTrue(verse.waitForExistence(timeout: 10))
-        verse.click()
+        // Near its start: where the player is narrow, beside a session's
+        // steps, the next short section's band lies over its end.
+        verse.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).click()
         app.buttons["Rename…"].click()
         XCTAssertTrue(app.sheets.staticTexts["Rename Section"].waitForExistence(timeout: 5))
         app.sheets.textFields.firstMatch.click()

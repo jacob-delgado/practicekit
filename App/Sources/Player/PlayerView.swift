@@ -445,6 +445,13 @@ extension PlayerView {
     .preferredColorScheme(.dark)
 }
 
+#Preview("A song, loaded, beside a session's steps on a small screen") {
+    NavigationStack {
+        PlayerView(model: .preview(), learn: { _ in }, practice: {})
+    }
+    .frame(width: 380, height: 640)
+}
+
 #Preview("A song with a long title, loaded") {
     NavigationStack {
         PlayerView(

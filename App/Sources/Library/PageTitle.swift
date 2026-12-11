@@ -114,6 +114,20 @@ struct FlowLayout: Layout {
         }
     }
 
+    /// Its first line's text baseline, the first subview's as placed, so
+    /// a label beside it lines up with that line, not the middle.
+    func explicitAlignment(
+        of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize,
+        subviews: Subviews, cache: inout ()
+    ) -> CGFloat? {
+        guard guide == .firstTextBaseline,
+            let row = rows(for: subviews, width: bounds.width).first,
+            let first = row.indices.first
+        else { return nil }
+        let placed = subviews[first].dimensions(in: .unspecified)
+        return bounds.minY + row.height - placed.height + placed[.firstTextBaseline]
+    }
+
     /// One row: which subviews, and its width and height.
     private struct Row {
         var indices: [Int] = []

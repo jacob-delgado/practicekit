@@ -9,110 +9,27 @@ struct PlayerControls: View {
     @Bindable var model: PlayerModel
 
     var body: some View {
+        // The speed beside its slider where they fit, else under it, as
+        // beside a session's steps on a small screen: wider than its pane,
+        // the player was cut off at both sides. Chosen here, not in the
+        // grid, which asks its cells how wide they'd like to be.
+        ViewThatFits(in: .horizontal) {
+            grid(.besideTheSlider)
+            grid(.underTheSlider)
+        }
+    }
+
+    /// Where the speed shows: "100% · about 92 BPM".
+    private enum SpeedPlace {
+        case besideTheSlider
+        case underTheSlider
+    }
+
+    private func grid(_ speedPlace: SpeedPlace) -> some View {
         Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
-            GridRow {
-                // The widest label sets the column, so it doesn't jump as
-                // the click's rows come and go.
-                ZStack(alignment: .leading) {
-                    Text("Beats in a bar").fontWeight(.medium).hidden()
-                        .accessibilityHidden(true)
-                    Text("Speed").fontWeight(.medium)
-                }
-                Slider(value: $model.speed, in: SongSettings.speedRange, step: 0.05)
-                    .accessibilityLabel("Speed")
-                    .accessibilityValue("\(Int((model.speed * 100).rounded())) percent")
-                HStack(spacing: 4) {
-                    Text("\(Int((model.speed * 100).rounded()))%")
-                    if let tempoAtSpeed {
-                        Text("·").accessibilityHidden(true)
-                        Text(tempoAtSpeed)
-                    }
-                }
-                .monospacedDigit()
-                // Room for "100% · about 184 BPM", so the slider keeps
-                // its length as the numbers change.
-                .frame(minWidth: 150, alignment: .leading)
-            }
-            GridRow {
-                Text("Tempo").fontWeight(.medium)
-                tempo
-            }
-            GridRow {
-                Text("Key").fontWeight(.medium)
-                PlusMinus(
-                    "Key", value: $model.keyShift, in: KeyShift.playable,
-                    names: .init(fewer: "Lower Key", more: "Raise Key"),
-                    text: model.heardKey.shown, spoken: model.heardKey.spoken, minWidth: 80)
-            }
-            GridRow {
-                Text("Tuning").fontWeight(.medium)
-                Button(tuningLabel) { model.isShowingTuning = true }
-                    .accessibilityLabel("Tuning and capo: \(tuningLabel)")
-            }
-            GridRow {
-                Text("Record").fontWeight(.medium)
-                Button(
-                    model.isRecording ? "Stop Recording" : "Record",
-                    systemImage: model.isRecording ? "stop.circle.fill" : "record.circle"
-                ) {
-                    model.toggleRecording()
-                }
-                .tint(.red)
-                .help("Record yourself playing along (R)")
-            }
-            if model.hasBeats {
-                GridRow {
-                    Text("Click").fontWeight(.medium)
-                    HStack(spacing: 16) {
-                        Toggle(
-                            clickWhose,
-                            isOn: Binding(
-                                get: { model.clickVolume > 0 },
-                                set: { model.clickVolume = $0 ? Click.songLevel : 0 })
-                        )
-                        // The row's label said too, as the box reads alone.
-                        .accessibilityLabel("Click \(clickWhose.lowercased())")
-                        .help(
-                            "Clicking twice a beat, or on every other? Correct the tempo in "
-                                + "Song Tempo… (⌥⌘B)")
-                        if model.clickVolume > 0 { clickVolume }
-                    }
-                    .gridCellColumns(2)
-                }
-                if model.clickVolume > 0 {
-                    GridRow {
-                        Text("Beats in a bar").fontWeight(.medium)
-                        HStack(spacing: 16) {
-                            Picker("Beats in a bar", selection: $model.beatsPerBar) {
-                                ForEach([2, 3, 4, 6], id: \.self) { Text("\($0)").tag($0) }
-                            }
-                            .pickerStyle(.segmented)
-                            .labelsHidden()
-                            .fixedSize()
-                            Button("Move Accent") { model.moveAccent() }
-                                .fixedSize()
-                                .help(
-                                    "Move the accent to the next click, so it falls on each "
-                                        + "bar's first beat"
-                                )
-                                .accessibilityValue(accentPlace)
-                            // Paused, a move shows only here.
-                            Text(accentPlace).monospacedDigit()
-                        }
-                        .gridCellColumns(2)
-                    }
-                    if let countingCaption {
-                        GridRow {
-                            Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-                            // Primary: the secondary gray fails the contrast
-                            // audit at body size.
-                            Text(countingCaption)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .gridCellColumns(2)
-                        }
-                    }
-                }
-            }
+            speedRow(speedPlace)
+            songRows
+            if model.hasBeats { clickRows }
             if !model.sections.all.isEmpty {
                 GridRow {
                     Text("Rig changes").fontWeight(.medium)
@@ -128,9 +45,140 @@ struct PlayerControls: View {
             }
         }
     }
+
+    private func speedRow(_ speedPlace: SpeedPlace) -> some View {
+        GridRow {
+            // The widest label sets the column, so it doesn't jump as
+            // the click's rows come and go.
+            ZStack(alignment: .leading) {
+                Text("Beats in a bar").fontWeight(.medium).hidden()
+                    .accessibilityHidden(true)
+                Text("Speed").fontWeight(.medium)
+            }
+            switch speedPlace {
+            case .besideTheSlider:
+                speedSlider
+                // Room for "100% · about 184 BPM", so the slider keeps
+                // its length as the numbers change.
+                speedNow.frame(minWidth: 150, alignment: .leading)
+            case .underTheSlider:
+                VStack(alignment: .leading, spacing: 4) {
+                    speedSlider
+                    speedNow
+                }
+                .gridCellColumns(2)
+            }
+        }
+    }
+
+    /// Its tempo, key, tuning and recording.
+    @ViewBuilder private var songRows: some View {
+        GridRow {
+            Text("Tempo").fontWeight(.medium)
+            tempo
+        }
+        GridRow {
+            Text("Key").fontWeight(.medium)
+            PlusMinus(
+                "Key", value: $model.keyShift, in: KeyShift.playable,
+                names: .init(fewer: "Lower Key", more: "Raise Key"),
+                text: model.heardKey.shown, spoken: model.heardKey.spoken, minWidth: 80)
+        }
+        GridRow {
+            Text("Tuning").fontWeight(.medium)
+            Button(tuningLabel) { model.isShowingTuning = true }
+                .accessibilityLabel("Tuning and capo: \(tuningLabel)")
+        }
+        GridRow {
+            Text("Record").fontWeight(.medium)
+            Button(
+                model.isRecording ? "Stop Recording" : "Record",
+                systemImage: model.isRecording ? "stop.circle.fill" : "record.circle"
+            ) {
+                model.toggleRecording()
+            }
+            .tint(.red)
+            .help("Record yourself playing along (R)")
+        }
+    }
+
+    /// The click's rows, once the song's beats are found: wrapping where
+    /// they don't fit, as beside a session's steps on a small screen, each
+    /// label lined up with its first line.
+    @ViewBuilder private var clickRows: some View {
+        GridRow(alignment: .firstTextBaseline) {
+            Text("Click").fontWeight(.medium)
+            FlowLayout(spacing: 16) {
+                Toggle(
+                    clickWhose,
+                    isOn: Binding(
+                        get: { model.clickVolume > 0 },
+                        set: { model.clickVolume = $0 ? Click.songLevel : 0 })
+                )
+                // The row's label said too, as the box reads alone.
+                .accessibilityLabel("Click \(clickWhose.lowercased())")
+                .help(
+                    "Clicking twice a beat, or on every other? Correct the tempo in "
+                        + "Song Tempo… (⌥⌘B)")
+                if model.clickVolume > 0 { clickVolume }
+            }
+            .gridCellColumns(2)
+        }
+        if model.clickVolume > 0 {
+            GridRow(alignment: .firstTextBaseline) {
+                Text("Beats in a bar").fontWeight(.medium)
+                FlowLayout(spacing: 16) {
+                    Picker("Beats in a bar", selection: $model.beatsPerBar) {
+                        ForEach([2, 3, 4, 6], id: \.self) { Text("\($0)").tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    Button("Move Accent") { model.moveAccent() }
+                        .fixedSize()
+                        .help(
+                            "Move the accent to the next click, so it falls on each "
+                                + "bar's first beat"
+                        )
+                        .accessibilityValue(accentPlace)
+                    // Paused, a move shows only here.
+                    Text(accentPlace).monospacedDigit()
+                }
+                .gridCellColumns(2)
+            }
+            if let countingCaption {
+                GridRow {
+                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                    // Primary: the secondary gray fails the contrast
+                    // audit at body size.
+                    Text(countingCaption)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .gridCellColumns(2)
+                }
+            }
+        }
+    }
 }
 
 extension PlayerControls {
+    fileprivate var speedSlider: some View {
+        Slider(value: $model.speed, in: SongSettings.speedRange, step: 0.05)
+            .accessibilityLabel("Speed")
+            .accessibilityValue("\(Int((model.speed * 100).rounded())) percent")
+    }
+
+    /// "85% · about 78 BPM": the speed, and the tempo it plays the song at.
+    fileprivate var speedNow: some View {
+        HStack(spacing: 4) {
+            Text("\(Int((model.speed * 100).rounded()))%")
+            if let tempoAtSpeed {
+                Text("·").accessibilityHidden(true)
+                Text(tempoAtSpeed)
+            }
+        }
+        .monospacedDigit()
+    }
+
     /// "92 BPM", the tempo the speed plays the song at, "about" while the
     /// tempo is estimated; nil with no tempo.
     fileprivate var tempoAtSpeed: String? {
