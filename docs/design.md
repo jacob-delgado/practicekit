@@ -2080,8 +2080,8 @@ read as written.
   practice button. Going back to Keys shows the mode's parent key.
   Space plays and stops the mode's sounds as it plays and pauses a
   song, since Space always plays and pauses and a guitarist's hands are
-  on the guitar: with nothing sounding it starts the backing chords (a
-  drone, for a scale with none), and with anything sounding it stops
+  on the guitar: with nothing sounding it starts the backing chords,
+  which every mode has, and with anything sounding it stops
   it, through the checkboxes, which show it. The Playback menu names
   it for what it does now (*Play Backing Chords*, *Stop Backing
   Chords*), beside the song's *Play*, which is off with no song open;
