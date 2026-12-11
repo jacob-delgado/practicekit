@@ -89,8 +89,14 @@ extension XCTestCase {
         XCTAssertTrue(
             section.staticTexts.matching(NSPredicate.text(beginning: "Verse")).firstMatch
                 .waitForExistence(timeout: 5))
-        section.buttons["Rename…"].click()
-        XCTAssertTrue(app.sheets.staticTexts["Rename Section"].waitForExistence(timeout: 5))
+        // Once more if no sheet came: on a slow runner the band's buttons
+        // can still be settling, and the first click lands on none (CI,
+        // 2026-12-11). With the sheet up, a second click reaches nothing.
+        let rename = section.buttons["Rename…"]
+        let sheetTitle = app.sheets.staticTexts["Rename Section"]
+        rename.click()
+        if !sheetTitle.waitForExistence(timeout: 3) { rename.click() }
+        XCTAssertTrue(sheetTitle.waitForExistence(timeout: 5))
         app.sheets.textFields.firstMatch.click()
         app.typeKey("a", modifierFlags: .command)
         app.typeText(name)
