@@ -242,6 +242,9 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     public var from: Date, to: Date
     /// When it was made.
     public var createdAt: Date
+    /// The person's time zone, by its identifier, which names the days
+    /// they practiced on; nil in a report from before it was kept.
+    public var timeZone: String?
     /// The report's sessions, lesson days and song statuses.
     public var sessions: [Session] = [], lessons: [Lesson] = [], songs: [SongStatus] = []
     /// A reply's reviewer.
@@ -282,7 +285,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case version, kind, id, personID, personName, from, to, createdAt
+        case version, kind, id, personID, personName, from, to, createdAt, timeZone
         case sessions, lessons, songs, reviewer, comments, suggestedGoals, marks
         case savedRecordings = "recordings"
     }
@@ -301,6 +304,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
             kind: .report, id: UUID(), personID: person.id, personName: person.name,
             from: interval.start,
             to: interval.end, createdAt: date)
+        report.timeZone = calendar.timeZone.identifier
         let sessions = try journal.sessions(for: person, in: interval)
         let endings = try journal.endings(of: sessions)
         let lastHeld = try journal.lastHeldTempos(
@@ -338,6 +342,15 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         return report
     }
 
+    /// The calendar its days are named by: the person's, in their time
+    /// zone, so a reviewer elsewhere reads the days they practiced on;
+    /// the reader's own for a report from before it was kept.
+    public var calendar: Calendar {
+        var calendar = Calendar.current
+        if let zone = timeZone.flatMap(TimeZone.init(identifier:)) { calendar.timeZone = zone }
+        return calendar
+    }
+
     /// A moment in the last day it covers, to name that day by: `to` can
     /// be the start of the day after.
     public var lastDay: Date { max(from, to.addingTimeInterval(-1)) }
@@ -348,6 +361,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
             kind: .reply, id: id, personID: personID, personName: personName, from: from, to: to,
             createdAt: date)
         reply.reviewer = reviewer
+        reply.timeZone = timeZone
         return reply
     }
 

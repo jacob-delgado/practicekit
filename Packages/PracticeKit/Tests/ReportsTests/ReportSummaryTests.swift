@@ -78,7 +78,7 @@ struct ReportSummaryTests {
             from: journal, for: sam, in: Self.week, calendar: Self.calendar)
 
         // Act
-        let summary = report.summary(calendar: Self.calendar)
+        let summary = report.summary()
 
         // Assert
         #expect(
@@ -101,7 +101,7 @@ struct ReportSummaryTests {
             from: journal, for: sam, in: Self.week, calendar: Self.calendar)
 
         // Act
-        let summary = report.summary(calendar: Self.calendar)
+        let summary = report.summary()
 
         // Assert: one day, no feelings said
         #expect(
@@ -127,7 +127,7 @@ struct ReportSummaryTests {
             from: journal, for: sam, in: Self.week, calendar: Self.calendar)
 
         // Act
-        let summary = report.summary(calendar: Self.calendar)
+        let summary = report.summary()
 
         // Assert: the best, which the minute's drill tracks, not hidden
         #expect(summary.contains("Chord changes in a minute, G→C: first 18, best 22, last 19"))
@@ -147,10 +147,32 @@ struct ReportSummaryTests {
             from: journal, for: sam, in: Self.week, calendar: Self.calendar)
 
         // Act
-        let summary = report.summary(calendar: Self.calendar)
+        let summary = report.summary()
 
         // Assert: 30 minutes, not four 8s
         #expect(summary.first == "Practiced on 1 day: 30 of 40 min")
+    }
+
+    @Test func theDaysAreTheOnesThePersonPracticedOnWhereTheyLive() throws {
+        // Arrange: sittings at 10 PM and 2 AM in Auckland, one day in UTC
+        let auckland = try #require(TimeZone(identifier: "Pacific/Auckland"))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = auckland
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for start in [Self.monday - 3 * 3_600, Self.monday + 3_600] {
+            try Self.practice(
+                Sitting(start: start, planned: 10, practiced: 10, coldRun: .none), in: journal,
+                for: sam)
+        }
+
+        // Act
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: Self.week, calendar: calendar)
+
+        // Assert: two days, whatever the reviewer's time zone
+        #expect(report.calendar.timeZone == auckland)
+        #expect(report.summary().first == "Practiced on 2 days: 20 of 20 min")
     }
 
     @Test func daysWithNoSessionHaveNothingToSum() throws {
@@ -160,7 +182,7 @@ struct ReportSummaryTests {
         let report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
 
         // Act
-        let summary = report.summary(calendar: Self.calendar)
+        let summary = report.summary()
 
         // Assert
         #expect(summary.isEmpty)

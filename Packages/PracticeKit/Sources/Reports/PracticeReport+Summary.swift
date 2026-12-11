@@ -9,15 +9,16 @@ extension PracticeReport {
     /// min", "Cold runs clean: 3 of 5", "Chord changes in a minute, G→C:
     /// first 18, best 22, last 19", "Felt: 1 too hard, 3 about right". A
     /// line with nothing to say is left out, and with no session, all.
-    public func summary(calendar: Calendar = .current) -> [String] {
+    /// Days are the person's, in their time zone.
+    public func summary() -> [String] {
         guard !sessions.isEmpty else { return [] }
-        return [practiceLine(calendar: calendar), coldRunsLine, changesLine, feelingsLine]
+        return [practiceLine, coldRunsLine, changesLine, feelingsLine]
             .compactMap { $0 }
     }
 
     /// "Practiced on 4 days: 95 of 120 min", the seconds added before
     /// they are rounded: four sittings of 7 min 30 s are 30 min, not 32.
-    private func practiceLine(calendar: Calendar) -> String {
+    private var practiceLine: String {
         let days = Set(sessions.map { calendar.startOfDay(for: $0.startedAt) }).count
         let seconds = sessions.map { $0.practicedSeconds ?? Double($0.practicedMinutes) * 60 }
         let practiced = Int((seconds.reduce(0, +) / 60).rounded())

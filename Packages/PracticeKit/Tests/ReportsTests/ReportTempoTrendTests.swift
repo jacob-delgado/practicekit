@@ -55,7 +55,7 @@ struct ReportTempoTrendTests {
         let report = try Self.report()
 
         // Act
-        let trends = report.tempoTrends(calendar: Self.calendar)
+        let trends = report.tempoTrends()
 
         // Assert: cold runs, misses and the scale aside; a day with no
         // tempo left out

@@ -251,6 +251,28 @@ struct PracticeReportTests {
         #expect(read.sessions.first?.steps.first?.line == "1 clean, 1 miss")
     }
 
+    @Test func aReportFromBeforeItsTimeZoneWasKeptReadsInTheReaders() throws {
+        // Arrange: report.json without the person's time zone
+        let (journal, sam) = try Self.journal()
+        let package = FileManager.default.temporaryDirectory.appending(
+            path: "OldReport-\(UUID().uuidString).practicekit")
+        defer { try? FileManager.default.removeItem(at: package) }
+        try PracticeReport.make(from: journal, for: sam, in: Self.week, calendar: Self.calendar)
+            .write(to: package)
+        let file = package.appending(path: "report.json")
+        var json = try #require(
+            try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        json["timeZone"] = nil
+        try JSONSerialization.data(withJSONObject: json).write(to: file)
+
+        // Act
+        let read = try PracticeReport.read(from: package)
+
+        // Assert
+        #expect(read.timeZone == nil)
+        #expect(read.calendar.timeZone == Calendar.current.timeZone)
+    }
+
     @Test func aReportFromBeforeRecordingsStillOpens() throws {
         // Arrange: report.json without the recordings field
         let (journal, sam) = try Self.journal()

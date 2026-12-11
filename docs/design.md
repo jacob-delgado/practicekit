@@ -2280,7 +2280,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   tracks it, and its last ("Chord changes in a minute, G→C: first 18,
   best 22, last 19"), and how the sessions felt, hardest first ("Felt: 1
   too hard, 3 about right"), so a teacher sees the stretch before its
-  days. Then *Best
+  days. A report keeps the person's time zone, and its days, dates and
+  times are theirs, so a reviewer elsewhere reads the days they
+  practiced on; one from before it was kept reads in the reviewer's. Then *Best
   Clean Tempo Each Day* gives each song's fastest clean rep each day,
   cold runs aside, with its full speed ("Basket Case: 58, 61, 65 BPM
   (full speed 92 BPM)"), to see at a glance whether it is coming up.
@@ -2472,7 +2474,8 @@ shapes were rebuilt.
 
 A `.practicekit` file is a folder package: `report.json` (a version number,
 the person, the date range, the records above for that range, each with its
-UUID) and `recordings/`. A reply is the same format holding `Comment`
+UUID, and the person's time zone, which names its days) and
+`recordings/`. A reply is the same format holding `Comment`
 (on a session, a day, or with neither, all the report's days), `Goal`
 (source teacher; in words, or a tempo or clean streak on a song by name,
 or minutes) and status suggestions that point at the original

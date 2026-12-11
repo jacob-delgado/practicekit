@@ -69,6 +69,12 @@ struct ReviewView: View {
         }
     }
 
+    /// Dates as the person lived them, in their time zone: a reviewer
+    /// elsewhere would otherwise name another day.
+    private var dates: Date.FormatStyle {
+        Date.FormatStyle(timeZone: report?.calendar.timeZone ?? .current)
+    }
+
     /// The name the reply is signed with: the person chosen in the person
     /// menu, else the first, else the Mac user's first name, as the first
     /// profile would be.
@@ -113,7 +119,7 @@ struct ReviewView: View {
             Text("\(report.personName)'s practice").font(
                 .system(.title, design: .serif, weight: .bold))
             Text(
-                "\(report.from.formatted(date: .abbreviated, time: .omitted)) to \(report.lastDay.formatted(date: .abbreviated, time: .omitted)), ^[\(report.sessions.count) session](inflect: true), ^[\(report.lessons.count) lesson](inflect: true)"
+                "\(report.from.formatted(dates.month(.abbreviated).day().year())) to \(report.lastDay.formatted(dates.month(.abbreviated).day().year())), ^[\(report.sessions.count) session](inflect: true), ^[\(report.lessons.count) lesson](inflect: true)"
             )
             ForEach(report.summary(), id: \.self) { Text($0) }
         }
@@ -151,11 +157,12 @@ struct ReviewView: View {
                         ForEach(Array((session.help ?? []).enumerated()), id: \.offset) {
                             Label($0.element.line, systemImage: "lifepreserver")
                         }
-                        ForEach(report.recordings(of: session)) { recording in
+                        let takes = report.recordings(of: session, calendar: report.calendar)
+                        ForEach(takes) { recording in
                             recordingRow(
                                 recording,
                                 title:
-                                    "Take, \(recording.recordedAt.formatted(date: .omitted, time: .shortened))"
+                                    "Take, \(recording.recordedAt.formatted(dates.hour().minute()))"
                             )
                         }
                         if !session.note.isEmpty {
@@ -176,12 +183,12 @@ struct ReviewView: View {
                     }
                 }
                 TextField(
-                    "Comment on \(day.formatted(.dateTime.weekday(.wide).month().day()))",
+                    "Comment on \(day.formatted(dates.weekday(.wide).month().day()))",
                     text: dayBinding(day), prompt: Text("A comment on the whole day"),
                     axis: .vertical
                 )
                 .accessibilityLabel(
-                    "Comment on \(day.formatted(.dateTime.weekday(.wide).month().day()))")
+                    "Comment on \(day.formatted(dates.weekday(.wide).month().day()))")
             }
         }
     }
@@ -234,7 +241,7 @@ struct ReviewView: View {
             ", felt \($0.wordInSentence)"
         }
         return
-            "\(session.startedAt.formatted(.dateTime.weekday(.wide).month().day())): \(session.practicedMinutes) of \(session.plannedMinutes) min\(song ?? "")\(ended)\(felt ?? "")"
+            "\(session.startedAt.formatted(dates.weekday(.wide).month().day())): \(session.practicedMinutes) of \(session.plannedMinutes) min\(song ?? "")\(ended)\(felt ?? "")"
     }
 
     /// "Scale, F major, position 3": the step's kind, and what it worked on.
@@ -246,12 +253,12 @@ struct ReviewView: View {
     private func sessions(
         of report: PracticeReport, on day: Date
     ) -> [PracticeReport.Session] {
-        report.sessions.filter { Calendar.current.isDate($0.startedAt, inSameDayAs: day) }
+        report.sessions.filter { report.calendar.isDate($0.startedAt, inSameDayAs: day) }
     }
 
     /// The days with a session or a take, oldest first.
     private static func days(of report: PracticeReport) -> [Date] {
-        let calendar = Calendar.current
+        let calendar = report.calendar
         return Set(
             report.sessions.map { calendar.startOfDay(for: $0.startedAt) }
                 + report.recordings.map { calendar.startOfDay(for: $0.recordedAt) }
@@ -329,14 +336,14 @@ extension ReviewView {
     /// under their sessions.
     @ViewBuilder
     private func recordings(_ report: PracticeReport) -> some View {
-        let loose = report.recordingsOutsideSessions()
+        let loose = report.recordingsOutsideSessions(calendar: report.calendar)
         if !loose.isEmpty {
             Section("Recordings") {
                 ForEach(loose) { recording in
                     recordingRow(
                         recording,
                         title:
-                            "\(recording.song), \(recording.recordedAt.formatted(date: .abbreviated, time: .shortened))"
+                            "\(recording.song), \(recording.recordedAt.formatted(dates.month(.abbreviated).day().year().hour().minute()))"
                     )
                 }
             }
@@ -381,7 +388,7 @@ extension ReviewView {
         let seconds = Int(max(player?.currentTime ?? 0, 0))
         let at = Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
         let moment = "At \(at) in the \(recording.song) take: "
-        let day = Calendar.current.startOfDay(for: recording.recordedAt)
+        let day = (report?.calendar ?? .current).startOfDay(for: recording.recordedAt)
         let earlier = dayComments[day, default: ""]
         dayComments[day] = earlier.isEmpty ? moment : earlier + "\n" + moment
     }
