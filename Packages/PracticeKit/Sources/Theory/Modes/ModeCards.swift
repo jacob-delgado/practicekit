@@ -21,6 +21,17 @@ extension Cards {
         }
     }
 
+    /// The cards about `key` for a page showing `shown`, leaving out any
+    /// card that names `shown`: the page answers it, as G major's
+    /// neighbors line answers "a fifth above G major?" and its own key "a
+    /// fifth below D major?".
+    public static func about(_ key: Key, besides shown: Key) -> [Card] {
+        let names = Set([shown.name, Key(shown.tonic).name])
+        return about(key).filter { card in
+            !names.contains { card.prompt.contains($0) || card.answer == $0 }
+        }
+    }
+
     /// The cards about `modal` itself: what changes, whose notes, which
     /// chords give it away.
     public static func about(_ modal: ModalScale) -> [Card] {

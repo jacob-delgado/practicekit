@@ -1800,7 +1800,10 @@ read as written.
   "Bright: the pentatonic shape you know".
 - **Flash card** linked to everything: decks *Due*, *A Fifth Up* (the key
   or mode a fifth up from the one on the page, spelled by letter as the
-  page's neighbors are, so the answer is never on the page), *Which Mode*
+  page's neighbors are, so the answer is never on the page; a key's
+  leaves out any card naming the page's key, which the page answers:
+  G major's neighbors line answers "a fifth above G major?", and its own
+  key "a fifth below D major?"), *Which Mode*
   (a drone, then the scale up and down or the mode's backing chords over
   it: which mode? Each showing draws one of the twelve homes, never the
   one just heard, and one of the two sounds, so neither names the mode:
