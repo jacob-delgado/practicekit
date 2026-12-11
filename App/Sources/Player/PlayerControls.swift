@@ -30,7 +30,9 @@ struct PlayerControls: View {
             speedRow(speedPlace)
             songRows
             if model.hasBeats { clickRows }
-            if !model.sections.all.isEmpty {
+            // Only once a section has a rig: before that, choosing how rigs
+            // change means nothing to a person without a rig set up.
+            if model.sections.all.contains(where: { $0.rigSlot != nil }) {
                 GridRow {
                     Text("Rig changes").fontWeight(.medium)
                     Picker("Rig changes", selection: $model.rigSwitching) {
@@ -40,7 +42,9 @@ struct PlayerControls: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .fixedSize()
-                    .help("Give a section a rig from its menu above the waveform")
+                    .help(
+                        "Change to a section's rig as the song reaches it, or only when you press your pedal"
+                    )
                 }
             }
         }
