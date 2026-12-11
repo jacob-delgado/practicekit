@@ -23,12 +23,11 @@ struct NotesPanel: View {
                 .fixedSize()
                 Spacer()
                 if let notes = notesNow {
-                    let names = Self.distinct(notes.map(model.heardKey.pitchName(ofNote:)))
-                    let now = names.isEmpty ? "No notes now" : names.joined(separator: " ")
+                    let now = names(of: notes)
                     // "Now: G B", as the chord lane says its chord: a
                     // guitarist plays a note in any octave, so the octave
                     // and where to play it are in the help.
-                    Text(names.isEmpty ? now : "Now: \(now)")
+                    Text(notes.isEmpty ? now : "Now: \(now)")
                         .accessibilityLabel("Notes now")
                         .accessibilityValue(now)
                         .help(places(of: notes))
@@ -76,6 +75,17 @@ struct NotesPanel: View {
             return "\(name): \(place)"
         }
         .joined(separator: "\n")
+    }
+
+    /// The notes by name, low to high, each once: "G B"; behind a capo or
+    /// on a guitar tuned down, by the shape to play and what they sound
+    /// as, as the chord lane names chords: "G B (sounds A C♯)".
+    private func names(of notes: [Int]) -> String {
+        guard !notes.isEmpty else { return "No notes now" }
+        let heard = Self.distinct(notes.map(model.heardKey.pitchName(ofNote:)))
+        let shapes = Self.distinct(notes.map(model.shapesKey.pitchName(ofNote:)))
+        let shown = shapes.joined(separator: " ")
+        return shapes == heard ? shown : "\(shown) (sounds \(heard.joined(separator: " ")))"
     }
 
     /// `names` with each kept once, where it first appears.
