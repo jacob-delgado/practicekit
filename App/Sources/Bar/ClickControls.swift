@@ -32,21 +32,19 @@ struct ClickControls: View {
             full
             HStack(spacing: 6) {
                 toggle
-                if case .metronome = click { nudgedTempo }
+                if !click.handOff.showsTheSongsClick { nudgedTempo }
             }
             .fixedSize()
             HStack(spacing: 6) {
                 toggle
-                if case .metronome = click { tempoButton }
+                if !click.handOff.showsTheSongsClick { tempoButton }
             }
             .fixedSize()
             toggle
         }
         // The song's beats take over a running click: two would fight.
         .onChange(of: player?.isPlaying == true && player?.hasBeats == true) { _, songClicks in
-            guard songClicks, metronome.isRunning, let player else { return }
-            metronome.toggle()
-            player.clickVolume = Click.songLevel
+            if songClicks { click.songStartedPlaying() }
         }
         .task(id: metronome.isRunning) {
             while metronome.isRunning, !Task.isCancelled {
@@ -61,9 +59,10 @@ struct ClickControls: View {
     private var full: some View {
         HStack(spacing: 6) {
             toggle
-            switch click {
-            case .song(let song): songTempo(song)
-            case .metronome: metronomeTempo
+            if click.handOff.showsTheSongsClick, let player {
+                songTempo(player)
+            } else {
+                metronomeTempo
             }
         }
         .fixedSize()
