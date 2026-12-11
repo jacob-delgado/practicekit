@@ -65,6 +65,7 @@ struct PracticeKitApp: App {
             UpdateCommands(updates: updates)
             LibraryCommands()
             PlaybackCommands(metronome: metronome)
+            GuideCommands()
             RigCommands()
             SessionCommands()
             LearnCommands()

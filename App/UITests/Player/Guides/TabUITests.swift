@@ -118,4 +118,22 @@ final class TabUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Import Tab…"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["Chart: Tab"].exists)
     }
+
+    @MainActor
+    func testTheFileMenuImportsAndRemovesTheTab() throws {
+        // Arrange
+        let app = openTab()
+        XCTAssertTrue(app.descendants(matching: .any)["Chart: Tab"].waitForExistence(timeout: 5))
+        app.menuBars.menuBarItems["File"].click()
+        XCTAssertTrue(app.menuItems["Import Tab…"].isEnabled)
+
+        // Act
+        app.menuItems["Remove Tab"].click()
+
+        // Assert
+        XCTAssertTrue(app.buttons["Import Tab…"].waitForExistence(timeout: 5))
+        app.menuBars.menuBarItems["File"].click()
+        XCTAssertFalse(app.menuItems["Remove Tab"].isEnabled, "nothing left to remove")
+        app.typeKey(.escape, modifierFlags: [])
+    }
 }
