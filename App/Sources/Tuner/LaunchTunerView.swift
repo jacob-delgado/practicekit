@@ -1,4 +1,5 @@
 import SwiftUI
+import Tuner
 
 /// What the first window opens on (docs/design.md, *Opening the app*): the
 /// tuner filling the window, then on to Play. Return says the guitar is in
@@ -7,10 +8,10 @@ import SwiftUI
 /// on, then goes to Play with the rig off.
 struct LaunchTunerView: View {
     @Bindable var model: TunerModel
-    /// Leaves the tuner; true to start playing through the rig.
-    let done: (_ startPlaying: Bool) -> Void
+    /// Showing, or saying where to turn it back on; each button moves it
+    /// on, and the window does what leaving it asks.
+    @Binding var screen: LaunchTunerScreen
     @AppStorage(AppSettings.opensOnTuner, store: AppSettings.store) private var opensOnTuner = true
-    @State private var isSayingWhereToTurnItBackOn = false
 
     /// What "I'll Use My Own Tuner" says before going on to Play.
     static let whereToTurnItBackOn = (
@@ -23,12 +24,12 @@ struct LaunchTunerView: View {
             Text("Tune Up").font(.pageTitle)
             TunerView(model: model) {
                 opensOnTuner = false
-                isSayingWhereToTurnItBackOn = true
+                move(screen.usingOwnTuner)
             }
             HStack {
-                Button("Skip") { done(false) }
+                Button("Skip") { move(screen.skipped) }
                     .keyboardShortcut(.cancelAction)
-                Button("I'm in Tune, Start Playing") { done(true) }
+                Button("I'm in Tune, Start Playing") { move(screen.inTune) }
                     .keyboardShortcut(.defaultAction)
             }
             .controlSize(.large)
@@ -39,10 +40,9 @@ struct LaunchTunerView: View {
         .alert(
             Self.whereToTurnItBackOn.title,
             isPresented: Binding(
-                get: { isSayingWhereToTurnItBackOn },
+                get: { screen == .sayingWhereToTurnItBackOn },
                 set: { showing in
-                    isSayingWhereToTurnItBackOn = showing
-                    if !showing { done(false) }
+                    if !showing { move(screen.toldWhereToTurnItBackOn) }
                 })
         ) {
             Button("OK") {}
@@ -52,8 +52,22 @@ struct LaunchTunerView: View {
     }
 }
 
+/// Moves the tuner on as a button asks; a button that isn't on the tuner
+/// as it shows (a second press as it goes) changes nothing.
+extension LaunchTunerView {
+    private func move(_ press: () throws(LaunchTunerScreen.Refusal) -> LaunchTunerScreen) {
+        do {
+            screen = try press()
+        } catch {
+            switch error {
+            case .notShowing, .notSayingWhereToTurnItBackOn: break
+            }
+        }
+    }
+}
+
 #Preview("Tuning up, A string sharp") {
-    LaunchTunerView(model: .preview(.aString(cents: 8))) { _ in }
+    LaunchTunerView(model: .preview(.aString(cents: 8)), screen: .constant(.showing))
         .frame(width: 960, height: 760)
 }
 
@@ -71,12 +85,12 @@ struct LaunchTunerView: View {
 }
 
 #Preview("Microphone not allowed") {
-    LaunchTunerView(model: .preview(.silence, allowed: false)) { _ in }
+    LaunchTunerView(model: .preview(.silence, allowed: false), screen: .constant(.showing))
         .frame(width: 960, height: 760)
 }
 
 #Preview("Tuning up, dark") {
-    LaunchTunerView(model: .preview(.aString(cents: 8))) { _ in }
+    LaunchTunerView(model: .preview(.aString(cents: 8)), screen: .constant(.showing))
         .frame(width: 960, height: 760)
         .preferredColorScheme(.dark)
 }

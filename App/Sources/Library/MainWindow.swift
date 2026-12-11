@@ -3,6 +3,7 @@ import Journal
 import Library
 import SongTempo
 import SwiftUI
+import Tuner
 import UniformTypeIdentifiers
 
 /// The main window: Import and the library in the sidebar, the selected
@@ -36,9 +37,9 @@ struct MainWindow: View {
     private let tempoCorrector: TempoCorrector
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var reportSharing: ReportSharing
-    /// Whether this window opens on the tuner: the first window of a launch,
-    /// unless Settings turned it off.
-    @State private var isTuningFirst: Bool
+    /// The tuner this window opens on, if it is the first of a launch and
+    /// Settings didn't turn it off, until it is left.
+    @State private var launchTuner: LaunchTunerScreen
     @MainActor private static var tunedThisLaunch = false
     @Environment(TunerModel.self) private var tuner: TunerModel?
     @Environment(\.openWindow) private var openWindow
@@ -50,8 +51,10 @@ struct MainWindow: View {
     /// The window on `open`, showing `start` first: Today, unless a
     /// preview shows another screen.
     init(open: OpenLibrary, showing start: SidebarItem? = .today) {
-        _isTuningFirst = State(
-            initialValue: AppSettings.opensOnTunerAtLaunch && !Self.tunedThisLaunch)
+        _launchTuner = State(
+            initialValue: LaunchTunerScreen(
+                firstWindowThisLaunch: !Self.tunedThisLaunch,
+                opensOnTuner: AppSettings.opensOnTunerAtLaunch))
         Self.tunedThisLaunch = true
         let problems = open.problems
         self.problems = problems
@@ -537,7 +540,7 @@ extension MainWindow {
     /// too, leaves the tuner for that screen.
     private var sidebarSelection: Binding<SidebarItem?> {
         Binding {
-            isTuningFirst && tuner != nil ? nil : library.selection
+            launchTuner.isShown && tuner != nil ? nil : library.selection
         } set: { chosen in
             show(chosen)
         }
@@ -549,18 +552,14 @@ extension MainWindow {
     /// planning the day without them.
     @ViewBuilder
     var detail: some View {
-        if isTuningFirst, let tuner {
-            LaunchTunerView(model: tuner) { startPlaying in
-                // Play opens with the person's rig (docs/design.md,
-                // *Opening the app*), on if they said they are in tune.
-                isTuningFirst = false
-                library.selection = .play
-                play.load(for: people.current)
-                if startPlaying {
-                    play.startAfterTuning()
-                    tuner.tunedAtLaunch()
-                }
-            }
+        if launchTuner.isShown, let tuner {
+            LaunchTunerView(
+                model: tuner,
+                screen: Binding {
+                    launchTuner
+                } set: {
+                    moveLaunchTuner(to: $0)
+                })
         } else if case .listed = library.listing {
             screen(for: library.selection)
         } else {
@@ -731,9 +730,27 @@ extension MainWindow {
     /// Leaves the launch tuner, if it shows, without "I'm in Tune" or
     /// Skip: the guitar is in tune if the last string heard was.
     fileprivate func leaveLaunchTuner() {
-        guard isTuningFirst else { return }
-        isTuningFirst = false
-        tuner?.leftLaunchTuner()
+        moveLaunchTuner(to: launchTuner.screenChosen())
+    }
+
+    /// Moves the launch tuner on to `next`, doing what leaving it asks:
+    /// Play opens with the person's rig (docs/design.md, *Opening the
+    /// app*), on if they said they are in tune.
+    fileprivate func moveLaunchTuner(to next: LaunchTunerScreen) {
+        guard next != launchTuner else { return }
+        launchTuner = next
+        guard case .left(let leaving) = next else { return }
+        switch leaving {
+        case .toPlay(let startsPlaying):
+            library.selection = .play
+            play.load(for: people.current)
+            if startsPlaying {
+                play.startAfterTuning()
+                tuner?.tunedAtLaunch()
+            }
+        case .forAScreen:
+            tuner?.leftLaunchTuner()
+        }
     }
 }
 
