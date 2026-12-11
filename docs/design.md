@@ -51,7 +51,10 @@ disagree, fix one of them in the same change.
    six strings, "I'll use my own tuner"). Buttons: *Skip* and *I'm in tune,
    start playing*. *I'll use my own tuner* stops opening on the tuner, says
    where to turn it back on (*Open on the tuner*, Settings › General), and
-   goes on as *Skip* does.
+   goes on as *Skip* does. While it shows, the sidebar has nothing
+   chosen, as the tuner is none of its screens: choosing one there,
+   Today's too, or dropping songs on the window leaves the tuner for that
+   screen.
 2. **Play** opens with the person's current rig on.
 3. Today's session, Progress and everything else are one click away in the
    sidebar.
@@ -73,6 +76,13 @@ disagree, fix one of them in the same change.
 | (bottom) | Settings… | Opens the Settings window (⌘,) |
 
 Icons follow the Listening Room style (SF Symbols in the app).
+
+A song's row shows its cover art, decoded no larger than it is drawn; a
+song with none shows its symbol on a gray rounded square the size of a
+cover. A song that can't play, its separated tracks deleted, shows a
+crossed-out note, says so to VoiceOver, says why and what to do in its
+help, and offers *Import Again…* in its menu. Every row's help gives the
+song's whole name, which a narrow sidebar cuts short.
 
 ### Navigation
 
@@ -1323,6 +1333,14 @@ suggestion the user takes is recorded.
   with a file it couldn't read: none of its songs' files are in the
   backup, though their practice is. A reviewer's reply isn't taken in
   until it opens.
+- **The window reads the songs after it opens**, away from the main
+  thread, and shows no screen until that first read ends: not read yet
+  isn't no songs, so a screen never offers to import some, or plans the
+  day without them, before then. A read again keeps the songs listed
+  meanwhile. A first read that fails lists none, and the banner says why
+  with *Try Again*.
+- **No song chosen** says *Choose a Song*, with *Go to Today* to plan a
+  session; with no songs at all, *No Songs Yet*, with *Import Songs…*.
 - **A song's own file that can't be read** (its sections, mix and speed,
   key, tuning, chords, lyrics or tab; not one damaged, which is set aside)
   is said with *Show in Finder* and *Try Again*, and the song opens
@@ -1344,6 +1362,11 @@ suggestion the user takes is recorded.
   have tried. Work done each time a song opens (its tuning taken from the
   library's old transpose.txt) is said once, and no more once it works.
   However many windows show the notice, VoiceOver says each problem once.
+- **A song's own file found damaged** is set aside beside the song (its
+  sections as `sections.damaged.json`), and said once with *Show in
+  Finder*, which selects it; several are said in one sentence naming
+  each, and *Show in Finder* selects them all. A damaged list of takes is
+  said without *Show in Finder* for now.
 - **Waveform** (#31): the mix, or with *Show Each Instrument* (⇧⌘L) a
   lane for what you hear (following mute and solo) above a lane per stem,
   a stem not heard drawn faint. Under it, beside zoom, checkboxes show
@@ -1676,7 +1699,9 @@ suggestion the user takes is recorded.
 
 ### Import
 
-- Drop or choose M4A, MP3, WAV, FLAC, AIFF or video.
+- Drop or choose M4A, MP3, WAV, FLAC, AIFF or video. An empty list says
+  *Drop Songs Here* with *Choose Songs…*, which sits above the list once
+  it holds a song.
 - **The separation model** downloads once, when the first song is
   imported, with its progress and *Cancel Download*. A cancelled download
   keeps what came, and the next carries on from there.
@@ -1723,6 +1748,17 @@ suggestion the user takes is recorded.
 - VoiceOver says each song's import ending, once, on whatever screen is
   showing: "Harbor Road is in your library", or that it couldn't be
   imported and why. A song the person stopped isn't said.
+
+### Export
+
+- *File › Export Practice Mixes…* (⌘E): this song or all songs, the
+  format, copies at 75%, equal loudness, and making again mixes that
+  exist. *This song* is dimmed with no song chosen. As the choices
+  change, the sheet counts and says what they make: "Makes 12 files of
+  Harbor Road: practice mixes, each leaving out or turning down some
+  instruments. Keeps the 8 already made. They go in “mixes” in the
+  song's folder in your library." Every mix already made says how to
+  make them again; a song whose files can't be read is said not counted.
 
 ### Journal
 
@@ -2298,7 +2334,9 @@ on no more.
 The Playback menu has *Next Song in Setlist* and *Stop Setlist* too,
 Escape left to the banner so it still closes a popover. Going anywhere
 else ends the run. Each song's time is kept as playing time, as playing it
-from the library is.
+from the library is. With none yet, the screen says
+*No Setlists Yet* with *New Setlist…* (⌥⌘N), which sits under the list
+once there is one.
 
 ### Daily Quiz
 
@@ -2473,8 +2511,13 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   Mac awake while importing; space used by separated tracks (the stems),
   exported mixes, originals and the instrument separator (the model), in
   those plain words, with a line saying what separated tracks are; a
-  per-song table to delete originals, tracks or mixes, with what each
-  deletion means. The model and the journal are never deleted here.
+  per-song table to delete originals, tracks or mixes, or remove the
+  song, with what each deletion means. *Remove…* asks first ("Remove
+  Harbor Road from your library?"): the song's folder goes to the Trash
+  with its tracks, mixes, sections and chords, and its practice stays in
+  the journal, the song's again once the folder is put back or the song
+  imported again. A library whose own folder holds tracks is never moved
+  to the Trash. The model and the journal are never deleted here.
 - **People:** profiles and roles.
 - **Advanced:** the pitch the tuner gives A above middle C, A4 (440 Hz
   unless changed), which sets every string it tunes and every note it
