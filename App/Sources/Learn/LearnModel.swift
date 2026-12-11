@@ -378,6 +378,10 @@ extension LearnModel {
     /// Whether a card's answer shows.
     var isShowingAnswer: Bool { answerShown != nil }
 
+    /// Where on the neck the Fretboard card shown asks about, which the
+    /// neck then shows alone; nil for another card.
+    var cardPlace: FretNote? { (answerShown ?? currentCard).flatMap(Cards.place(of:)) }
+
     func showAnswer() { answerShown = currentCard }
 
     /// Records the answer to the card whose answer shows, moves it between

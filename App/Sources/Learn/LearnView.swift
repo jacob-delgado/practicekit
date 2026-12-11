@@ -59,11 +59,18 @@ struct LearnView: View {
                         neckPicker.pickerStyle(.radioGroup)
                     }
                 }
-                board
-                if hidesNoteNames {
-                    Text("The note names are hidden until the card's answer shows.")
-                } else if let legend = model.neckLegend {
-                    Text(legend).fixedSize(horizontal: false, vertical: true)
+                if let place = model.cardPlace {
+                    cardBoard(place)
+                    Text(
+                        model.isShowingAnswer
+                            ? "Choose another deck to see all of \(shownName) on the neck."
+                            : "Note names are hidden until you show the answer."
+                    )
+                } else {
+                    board
+                    if let legend = model.neckLegend {
+                        Text(legend).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Lessons(model: model)
             }
@@ -151,7 +158,8 @@ struct LearnView: View {
     }
 
     private var neckTitle: some View {
-        Text("\(shownName) on the neck").font(.title3.weight(.semibold))
+        Text(model.cardPlace == nil ? "\(shownName) on the neck" : "The card's place on the neck")
+            .font(.title3.weight(.semibold))
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -161,6 +169,8 @@ struct LearnView: View {
         }
         .labelsHidden()
         .fixedSize()
+        // The neck shows only a Fretboard card's place while one is up.
+        .disabled(model.cardPlace != nil)
     }
 
     /// What the bright notes are, where the view fades the rest.
@@ -173,10 +183,19 @@ struct LearnView: View {
         }
     }
 
-    /// A Fretboard card asks for a note the neck would name, so its names
-    /// hide until the card's answer shows.
-    private var hidesNoteNames: Bool {
-        model.deck == .fretboard && model.currentCard != nil && !model.isShowingAnswer
+    /// A Fretboard card's place alone, so nothing else on the neck answers
+    /// it: no other notes to count from, no home ring, and the strings
+    /// named by number while it asks, its note a question mark until the
+    /// answer shows.
+    private func cardBoard(_ place: FretNote) -> some View {
+        let answer = model.isShowingAnswer ? model.answerShown?.answer : nil
+        return FretboardView(
+            notes: [place], frets: 0...12,
+            summary: answer.map { "Fretboard: \($0), at the place the card asked about" }
+                ?? "Fretboard: the place the card asks about, its note hidden",
+            labels: ["\(place.string)-\(place.fret)": answer ?? "?"],
+            stringNames: answer == nil ? .numbers : .letters,
+            play: { model.play(note: $0) })
     }
 
     private var board: some View {
@@ -190,12 +209,8 @@ struct LearnView: View {
             faded: dots.filter { $0.mark == .rest }.map(\.note), frets: frets,
             summary:
                 "Fretboard: the notes of \(shownName), frets 0 to \(frets.upperBound), showing \(model.neckView.rawValue.lowercased()); click a note to hear it",
-            labels: hidesNoteNames
-                ? [:]
-                : Dictionary(
-                    uniqueKeysWithValues: dots.map {
-                        ("\($0.note.string)-\($0.note.fret)", $0.label)
-                    }),
+            labels: Dictionary(
+                uniqueKeysWithValues: dots.map { ("\($0.note.string)-\($0.note.fret)", $0.label) }),
             marked: places([.changed]), markedAre: model.modal.whatMakesIt,
             squared: places([.added]),
             pentatonic: model.modal.fromPentatonic?.name, showsKey: true,
@@ -247,6 +262,12 @@ private func mixolydianFromPentatonic() -> LearnModel {
 #Preview("Keys, a wide window, dark") {
     learnPreview(.preview())
         .preferredColorScheme(.dark)
+}
+
+#Preview("Keys, a Fretboard card asking") {
+    let model = LearnModel.preview()
+    model.deck = .fretboard
+    return learnPreview(model)
 }
 
 #Preview("Keys, a medium window: the card under the key") {

@@ -125,23 +125,39 @@ public enum Cards {
         }
     }
 
+    /// Where on the neck a Fretboard card asks about; nil for another card.
+    public static func place(of card: Card) -> FretNote? { fretboardPlaces[card.id] }
+
+    /// Each Fretboard card's place on the neck, by its ID.
+    private static let fretboardPlaces: [String: FretNote] = Dictionary(
+        uniqueKeysWithValues: (1...6).flatMap { string in
+            (0...12).compactMap { fret in
+                fretboardCard(string: string, fret: fret).map {
+                    ($0.id, FretNote(string: string, fret: fret, finger: nil))
+                }
+            }
+        })
+
     /// The natural notes on each string, frets 0 to 12.
     private static var fretboard: [Card] { (1...6).flatMap(fretboard(onString:)) }
 
     /// The natural notes on string `string` (1 the high E), frets 0 to 12.
     private static func fretboard(onString string: Int) -> [Card] {
-        (0...12).compactMap { fret -> Card? in
-            let pitch = Fretboard.pitch(string: string, fret: fret)
-            let name = pitch.name()
-            guard name.count == 1 else { return nil }
-            let place =
-                fret == 0
-                ? openString(string)
-                : "fret \(fret) on the \(stringNames[string - 1]) string"
-            return card(
-                .fretboard, "\(string)-\(fret)", "Which note is \(place)?", name,
-                .melody([Fretboard.openStrings[string - 1] + fret]))
-        }
+        (0...12).compactMap { fretboardCard(string: string, fret: $0) }
+    }
+
+    /// The card asking the note at `fret` on `string`; nil for a sharp or
+    /// flat, which the deck leaves out.
+    private static func fretboardCard(string: Int, fret: Int) -> Card? {
+        let name = Fretboard.pitch(string: string, fret: fret).name()
+        guard name.count == 1 else { return nil }
+        let place =
+            fret == 0
+            ? openString(string)
+            : "fret \(fret) on the \(stringNames[string - 1]) string"
+        return card(
+            .fretboard, "\(string)-\(fret)", "Which note is \(place)?", name,
+            .melody([Fretboard.openStrings[string - 1] + fret]))
     }
 
     private static func tonic(_ key: Key) -> Int { 60 + key.tonic.value }
