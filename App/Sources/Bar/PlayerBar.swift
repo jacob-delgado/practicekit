@@ -86,7 +86,7 @@ private struct Transport: View {
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
-        .disabled(player?.phase != .ready)
+        .disabled(player?.phase.isReady != true)
     }
 }
 

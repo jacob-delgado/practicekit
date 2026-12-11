@@ -27,7 +27,7 @@ struct SetlistPlayback: ViewModifier {
                 }
             }
             .onChange(of: model.phase) {
-                guard model.phase == .ready, let run, run.takeStart() else { return }
+                guard model.phase.isReady, let run, run.takeStart() else { return }
                 start(in: run)
             }
             // The same song twice in a row, or again from the top: it
@@ -36,7 +36,7 @@ struct SetlistPlayback: ViewModifier {
                 // Only the view of the song now current: the one being left
                 // must not take the next song's start.
                 guard let run, run.current?.id == model.song.id else { return }
-                if model.phase == .ready, run.takeStart() {
+                if model.phase.isReady, run.takeStart() {
                     model.seek(toSeconds: 0)
                     start(in: run)
                 }

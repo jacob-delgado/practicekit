@@ -107,7 +107,7 @@ struct PlayerView: View {
             }
             .focusedSceneValue(\.player, model)
             .onAppear { metronome?.open(model) }
-            .onChange(of: model.phase == .ready) { _, ready in
+            .onChange(of: model.phase.isReady) { _, ready in
                 if ready, guitarOff { model.playWithGuitarOff() }
                 if ready, let startLoop { model.setLoop(startLoop) }
             }
