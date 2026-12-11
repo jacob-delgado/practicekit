@@ -49,9 +49,12 @@ enum AppSettings {
     @MainActor static var opensOnTunerAtLaunch: Bool { flag(opensOnTuner, in: store) }
     /// The pitch of A the tuner tunes to: the standard unless changed.
     @MainActor static var tuningPitchOfA: PitchOfA {
-        let chosen = store.object(forKey: tuningPitch) as? Double ?? PitchOfA.standard.hertz
-        return PitchOfA(
-            hertz: min(max(chosen, tuningPitches.lowerBound), tuningPitches.upperBound))
+        pitchOfA(hertz: store.object(forKey: tuningPitch) as? Double ?? PitchOfA.standard.hertz)
+    }
+
+    /// The pitch of A at `hertz` as kept, within the pitches offered.
+    static func pitchOfA(hertz: Double) -> PitchOfA {
+        PitchOfA(hertz: min(max(hertz, tuningPitches.lowerBound), tuningPitches.upperBound))
     }
 
     /// The method's rules with the person's choices applied.

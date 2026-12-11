@@ -8,6 +8,7 @@ import Practice
 import SongTempo
 import Tabs
 import Theory
+import Tuner
 
 /// One open song: its player, its controls and what the views show.
 @MainActor
@@ -363,8 +364,14 @@ final class PlayerModel {
         didSet { player?.stopAfterPasses = stopAfterPasses }
     }
 
-    private func applyPitch() {
-        let correction = correctsTuning ? -(song.info.tuningOffset?.value ?? 0) : 0
+    /// The Key shift, and with Match Your Tuner on, the recording pulled
+    /// to the pitch of A the tuner tunes to (A440 unless changed): again
+    /// when that changes. A recording not yet measured isn't moved, as
+    /// the mixer says.
+    func applyPitch() {
+        let tuner = AppSettings.tuningPitchOfA.semitonesFromStandard
+        let measured = song.info.tuningOffset.map { tuner - $0.value } ?? 0
+        let correction = correctsTuning ? measured : 0
         player?.transpose = Semitones(Double(keyShift.semitones) + correction)
     }
 }
