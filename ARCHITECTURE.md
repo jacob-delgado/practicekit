@@ -55,7 +55,8 @@ rules matter they live in the package as value types with tests.
 
 | Machine | States | Where | Tested in |
 | --- | --- | --- | --- |
-| Playback halt | playing, `endOfSong`, `passesDone`; a seek clears the halt, and after the loop's passes counts them again, so Play plays on | `PracticeRenderer.Halt`, `Transport.seek`, `PracticePlayer.pendingSeek` (AudioEngine), `PlayerModel.togglePlay` (app) | `PracticeRendererTests`, `TransportTests`, `PracticePlayerTests` |
+| Playback halt | playing, `endOfSong`, `passesDone`; a seek clears the halt, and after the loop's passes counts them again, so Play plays on; the audio thread publishes it as one atomic value, which `PracticePlayer.halt` reads as `nil` while a seek waits | `PracticeRenderer.Halt`, `Transport.seek`, `PracticePlayer.halt` (AudioEngine) | `PracticeRendererTests`, `TransportTests`, `PracticePlayerTests` |
+| Song playback | `paused(off \| arming \| armed)`, `playing(RecordingAlong)`; Play after a halt says where to start, Play with the run armed is refused for the run to start, and a take ends as the song pauses, the loop moves past its pass or the song is moved | `SongPlayback` (AudioEngine), `PlayerModel.playback` (app) | `SongPlaybackTests` |
 | Loop marking ([ and ]) | `none`, `startMarked`, `looping` | `LoopMarker` (AudioEngine) | `LoopMarkerTests` |
 | Session run | `underway(running(since:) \| paused(since:, byPerson \| macSlept))`, `askingToStop(underway, askedAt:)`, `ended(finished \| stopped \| interrupted, at:)`; every change takes its moment and throws when the state can't allow it | `SessionRun.State` (Practice) | `SessionRunTests` |
 | Planned length | `unchosen`, `preset`, `other` | `PlannedLength` (Practice) | `PlannedLengthTests` |
@@ -72,12 +73,12 @@ rules matter they live in the package as value types with tests.
 | Import queue item | waiting, importing(stage), imported, already in library, stopped, failed | `ImportQueue.Status` (Pipeline) | `ImportQueueTests` |
 | Separation model | checking, missing, downloading, ready, failed | `SeparationModel.State` (app) | `ImportUITests` |
 | Export | choosing, exporting, finished, failed | `ExportModel.State` (app) | `ExportUITests` |
-| Player load | loading, ready, failed | `PlayerModel.Phase` (app) | `PlayerUITests` |
+| Player load | loading, `ready(player)`, `failed(reason)`; a player exactly while ready | `PlayerModel.Phase` (app) | `PlayerUITests` |
 | Tuner | idle, listening(reading), unavailable(reason); the screens open share one input (`off`, `starting`, `heard`), started by the first to open and stopped as the last closes | `TunerModel.State` (app), `TunerScreens` (Tuner) | `TunerUITests`, `TunerScreensTests` |
 | Launch tuner | `notShown`, `showing`, `sayingWhereToTurnItBackOn`, `left(toPlay(recordsTheGuitarTuned:) \| forAScreen)`; any screen chosen leaves it, and a button off it throws; whether the guitar counts as tuned, from the last string heard, is `LaunchTuning` | `LaunchTunerScreen`, `LaunchTuning` (Tuner), `MainWindow` (app) | `LaunchTunerScreenTests`, `LaunchTuningTests`, `LaunchTunerUITests` |
 | Song Tempo's choice | the correction chosen and the person's own tempo, beside the field: `closed`, `opening(Opening)` with the digits pressed so far, `typing(Typing)` with what Escape puts back and what is typed (`aTempo`, `noTempo`, `refused(Refusal)`); the field reads the text (`TempoField.number(in:)`), so words never reach `TempoChoice`, which takes a number (`choose(bpm:in:)`) | `TempoChoice` (SongTempo), `TempoSheet`, `TempoField` (app) | `TempoChoiceTests`, `TempoChoiceUITests`, `TempoUITests` |
 | Left-off tempo | `due`, `done`: taken once a step, as a player first shows the song with its full speed known | `LeftOffSetUp` (Practice) | `LeftOffSetUpTests` |
-| Recording along | `off`, `arming`, `armed`, `take(pass:)`, `run(pass:)`; a take ends as the loop wraps past its pass | `RecordingAlong` (AudioEngine) | `RecordingAlongTests` |
+| Recording along | `off`, `arming`, `armed`, `take(pass:)`, `run(pass:)`, what playing records; a take ends as the loop wraps past its pass | `RecordingAlong` (AudioEngine), within `SongPlayback` | `RecordingAlongTests` |
 | Sound file playing | `stopped`, `playing(sound)`; a sound's end stops it unless another started since | `SoundPlayback` (Audio) | `SoundPlaybackTests` |
 | Reply as written | comments by subject (`allTheDays`, `session`, `day`), each keeping the identity it was first written with, so a reply sent again is taken in once and its latest edit wins | `ReplyDraft` (Reports) | `ReplyDraftTests` |
 | Looper | `empty`, `armed`, `recording`, `looping` on the render thread; `off`, `on`, `paused(droppedLayer:)` with the amp | `LoopTrack.Phase` (AudioEngine), `LooperModel.Power` (app) | `LoopTrackTests`, `LooperUITests` |
