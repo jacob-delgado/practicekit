@@ -213,7 +213,7 @@ struct PracticeReportTests {
         // and the loop's runs hold no tempo of the song
         let reported = try #require(opened.sessions.first?.steps.first)
         #expect(
-            reported.line
+            reported.line(cleanInARow: 5)
                 == "Clean at 70 BPM · loop 1:02–1:08: 2 clean at 76 BPM, 0 misses, 2 min")
         #expect(opened.tempoTrends().isEmpty)
     }
@@ -248,7 +248,7 @@ struct PracticeReportTests {
         // Assert: the steps' lines say what those reports kept
         #expect(read.sessions.count == 2)
         #expect(read.sessions.allSatisfy { $0.ending == nil })
-        #expect(read.sessions.first?.steps.first?.line == "1 clean, 1 miss")
+        #expect(read.sessions.first?.steps.first?.line(cleanInARow: 5) == "1 clean, 1 miss")
     }
 
     @Test func aReportFromBeforeItsTimeZoneWasKeptReadsInTheReaders() throws {

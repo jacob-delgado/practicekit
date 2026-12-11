@@ -2260,9 +2260,14 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   *Able to play → Mastered*), *Send reply…*. Nothing they open changes their
   own journal. Each session says its song's full speed and how it felt
   ("Basket Case (full speed 92 BPM), felt OK"), and each step what a
-  teacher judges readiness to move up by: "Cold run clean at 60 BPM · clean
-  at 61, 63, 65, 65 BPM · miss at 67 BPM" (three or more alike in a row
-  as "80 ×6"); a cold run slower than the tempo last held for clean runs
+  teacher judges readiness to move up by: its reps in the order played,
+  each run of clean or missed reps by their tempos (three or more alike
+  in a row as "65 ×4"), ending on its result, the tempo the person's
+  clean runs in a row held, at the slowest of them, or else its best
+  run: "Cold run clean at 60 BPM · clean at 61, 62 BPM · miss at 63 BPM
+  · clean at 64, 65 ×4 BPM · held 5 in a row at 64" ("best 4 in a row at
+  65" short of it), since listed all clean then all missed they read as
+  a climb that wasn't; a cold run slower than the tempo last held for clean runs
   in a row before it says that tempo ("Cold run clean at 64 BPM (last held
   70)"), as a clean one under it would read as a success, and one played
   with Key moved says how far ("Cold run clean at 60 BPM, a half step

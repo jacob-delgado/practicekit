@@ -220,7 +220,7 @@ final class ReportReviewUITests: XCTestCase {
         app.menuItems["Review This Week’s Report"].click()
 
         // Assert: the session's song at full speed and how it felt, then
-        // the step's cold run and each rep's tempo
+        // the step's cold run, each rep's tempo and what they held
         let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
             .firstMatch
         XCTAssertTrue(review.waitForExistence(timeout: 10))
@@ -229,7 +229,8 @@ final class ReportReviewUITests: XCTestCase {
             review.staticTexts.matching(
                 NSPredicate(format: "label ENDSWITH %@ OR value ENDSWITH %@", heading, heading)
             ).firstMatch.waitForExistence(timeout: 5))
-        let line = "Song, Song 120: Cold run clean at 120 BPM · clean at 120 ×5 BPM"
+        let line =
+            "Song, Song 120: Cold run clean at 120 BPM · clean at 120 ×5 BPM · held 5 in a row at 120"
         XCTAssertTrue(
             review.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", line, line)

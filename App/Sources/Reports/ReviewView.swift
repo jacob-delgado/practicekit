@@ -149,7 +149,9 @@ struct ReviewView: View {
                         Text(heading(session)).fontWeight(.medium)
                         ForEach(Array(session.namedSteps.enumerated()), id: \.offset) { _, step in
                             Text(
-                                step.line.map { "\(Self.title(of: step)): \($0)" }
+                                step.line(cleanInARow: report.cleanInARow).map {
+                                    "\(Self.title(of: step)): \($0)"
+                                }
                                     ?? Self.title(of: step))
                         }
                         // What got in the way, and what was tried for it,
