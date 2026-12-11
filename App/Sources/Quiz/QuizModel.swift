@@ -259,8 +259,9 @@ final class QuizModel {
         guard let journal, let person, let card = question.cardID else { return }
         let date = Date.now
         problems.attempt(.notSaved("the flash card's review")) {
-            let reviews = try journal.cardReviews(for: person)
-            let box = Leitner.box(after: reviews[card]?.box ?? 1, wasRight: right)
+            let review = try journal.cardReviews(for: person)[card]
+            let standing = review.map { Leitner.Standing(box: $0.box, reviewed: $0.reviewedAt) }
+            let box = Leitner.box(after: standing, wasRight: right, now: date)
             try journal.review(card: card, wasRight: right, box: box, for: person, at: date)
         }
     }

@@ -372,8 +372,8 @@ extension LearnModel {
     func answer(_ card: Card, knewIt: Bool) {
         guard isShowingAnswer else { return }
         if let journal, let person {
-            let box = Leitner.box(after: box(of: card), wasRight: knewIt)
             let date = Date.now
+            let box = Leitner.box(after: standings[card.id], wasRight: knewIt, now: date)
             problems.attempt(.notSaved("the flash card's review")) {
                 try journal.review(card: card.id, wasRight: knewIt, box: box, for: person, at: date)
             }
