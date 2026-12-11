@@ -41,8 +41,8 @@ final class ChordsUITests: XCTestCase {
         // Act
         app.buttons["Find Chords"].click()
 
-        // Assert
-        XCTAssertTrue(app.buttons["Find Chords Again…"].waitForExistence(timeout: 20))
+        // Assert: a draft, which finding again replaces without asking
+        XCTAssertTrue(app.buttons["Find Chords Again"].waitForExistence(timeout: 20))
         XCTAssertGreaterThan(blocks(app).count, 0)
         try app.auditAccessibility()
     }

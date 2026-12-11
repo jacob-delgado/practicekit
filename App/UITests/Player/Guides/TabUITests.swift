@@ -110,9 +110,9 @@ final class TabUITests: XCTestCase {
         let tab = app.descendants(matching: .any)["Chart: Tab"]
         XCTAssertTrue(tab.waitForExistence(timeout: 5))
 
-        // Act: Remove Tab, from the tab's menu
+        // Act: Remove Tab, from the tab's menu, not the File menu's
         tab.rightClick()
-        app.menuItems["Remove Tab"].click()
+        app.windows.firstMatch.menuItems["Remove Tab"].click()
 
         // Assert
         XCTAssertTrue(app.buttons["Import Tab…"].waitForExistence(timeout: 5))
