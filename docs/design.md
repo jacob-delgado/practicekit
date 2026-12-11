@@ -1823,8 +1823,12 @@ read as written.
   no answer follows from the one before; the cards due first, those
   missed lately before the rest, then the new ones from the low E string
   and then the A string, where a beginner learns root notes, then the
-  others, an order kept while the deck is open; the neck's note names hidden
-  while a card asks, as they would answer it, and back with the answer),
+  others, an order kept while the deck is open; while a Fretboard card is
+  up, in any deck, the neck shows only its place, "The card's place on the
+  neck", with no other notes to count from and no home ring: a question
+  mark and the strings numbered 6 to 1 while it asks, as the letters would
+  answer an open string, then the note's name with the answer; the view's
+  switch waits, and a line says to choose another deck to see the key),
   *Chord Notes* ("Which notes are in the D chord?", answered "D F♯ A
   (root, 3rd, 5th)", ♭3rd in a minor chord; the cards due first, then the
   new ones from the open chords a beginner plays first, E, Em, A, Am, D,

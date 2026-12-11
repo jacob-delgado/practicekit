@@ -39,18 +39,28 @@ final class FlashCardUITests: XCTestCase {
     }
 
     @MainActor
-    func testAFretboardCardHidesTheNecksNamesUntilItsAnswer() throws {
+    func testAFretboardCardShowsOnlyItsPlaceAndHidesItsNoteUntilItsAnswer() throws {
         // Arrange
         let app = openLearn()
-        let hidden = app.staticTexts["The note names are hidden until the card's answer shows."]
+        let neck = { (text: String) in
+            app.images.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", text, text)
+            ).firstMatch
+        }
 
         // Act: open the Fretboard deck
         app.radioButtons["Fretboard"].click()
 
-        // Assert: hidden while it asks, back with the answer
-        XCTAssertTrue(hidden.waitForExistence(timeout: 5))
+        // Assert: its place alone, its note hidden
+        XCTAssertTrue(neck("Fretboard: the place the card asks about").waitForExistence(timeout: 5))
+
+        // Act: show the answer
         app.buttons["Show Answer"].click()
-        XCTAssertTrue(hidden.waitForNonExistence(timeout: 5))
+
+        // Assert: its note named at its place
+        XCTAssertTrue(neck("Fretboard: ").waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            neck("Fretboard: the place the card asks about").waitForNonExistence(timeout: 5))
     }
 
     @MainActor

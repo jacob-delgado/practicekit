@@ -44,6 +44,8 @@ struct FretboardView: View {
     var pentatonic: String?
     /// Whether a key under the board says what its marks mean.
     var showsKey = false
+    /// How the strings are named at the left.
+    var stringNames = StringNames.letters
     /// What the bright notes are, for the key, where the board picks some
     /// out from the faded rest: "Bright: the chord's notes, to land on".
     /// Nil where every note is the scale's.
@@ -139,6 +141,15 @@ struct FretboardView: View {
         .accessibilityLabel(summary)
     }
 
+    /// How the strings are named at the neck's left end.
+    enum StringNames {
+        /// E A D G B e, as tab names them.
+        case letters
+        /// 6 to 1, the low E string the 6th, as a card asks about the open
+        /// strings without giving their notes away.
+        case numbers
+    }
+
     private func drawNeck(in context: inout GraphicsContext, _ layout: FretboardLayout) {
         let frets = layout.frets
         let neck = CGRect(
@@ -177,12 +188,14 @@ struct FretboardView: View {
         }
     }
 
-    /// Each string's name at its left end, as tab names them: E A D G B e
-    /// from the low string up.
+    /// Each string's name at its left end: as tab names them, E A D G B e
+    /// from the low string up, or by number where a letter would answer a
+    /// card.
     private func drawStringNames(in context: inout GraphicsContext, _ layout: FretboardLayout) {
         for string in 1...6 {
+            let name = stringNames == .letters ? Fretboard.stringName(string) : "\(string)"
             context.draw(
-                Text(Fretboard.stringName(string)).font(.caption).foregroundStyle(.secondary),
+                Text(name).font(.caption).foregroundStyle(.secondary),
                 at: CGPoint(x: layout.stringNameX, y: layout.y(string: string)))
         }
     }
