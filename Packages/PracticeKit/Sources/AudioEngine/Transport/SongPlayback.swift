@@ -26,9 +26,9 @@ public enum SongPlayback: Equatable, Sendable {
         /// The loop's start: the loop played the times asked for.
         case loopStart
 
-        /// Where Play starts once playback stopped by itself for `halt`,
-        /// nil while it can play: Play after the song's end starts it
-        /// again, and after the loop's last time, the loop.
+        /// Where Play starts, as playback last stopped by itself for
+        /// `halt`, nil while it can play: where it is, or after the song's
+        /// end its start, and after the loop's last time the loop's.
         public init(after halt: PracticeRenderer.Halt?) {
             switch halt {
             case nil: self = .whereItIs
