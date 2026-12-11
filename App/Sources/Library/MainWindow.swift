@@ -376,10 +376,12 @@ extension MainWindow {
         run.start()
     }
 
+    /// A song's row, its whole name in its help where the sidebar cuts it
+    /// short. A song that can't play says so: its icon a crossed-out note,
+    /// and in words in its help and to VoiceOver, which can't see the icon.
     private func songRow(_ song: Song) -> some View {
         // No color override: forcing a text color defeats the system's
-        // selected-row style (dark text on blue fails contrast). The icon is
-        // the song's artwork, or marks a song whose stems are missing.
+        // selected-row style (dark text on blue fails contrast).
         Label {
             Text(song.name)
         } icon: {
@@ -387,12 +389,22 @@ extension MainWindow {
                 url: song.isPlayable ? song.coverArt : nil,
                 fallbackSymbol: song.isPlayable ? "music.note" : "music.note.slash", size: 18)
         }
-        .help(song.isPlayable ? "" : "Stems not found")
+        .help(
+            song.isPlayable
+                ? song.name
+                : "\(song.name) can't play: its separated tracks were deleted. Import it again to play it."
+        )
+        .accessibilityValue(song.isPlayable ? "" : "Can't play")
     }
 
-    /// A song row's menu: add it to a setlist, or set how it's going.
+    /// A song row's menu: import it again if it can't play, add it to a
+    /// setlist, or set how it's going.
     @ViewBuilder
     private func songMenu(_ song: Song) -> some View {
+        if !song.isPlayable {
+            Button("Import Again…") { imports.isChoosingFiles = true }
+            Divider()
+        }
         Menu("Add to Setlist") {
             ForEach(setlists.setlists) { setlist in
                 Button(setlist.name) { setlists.append([song], to: setlist) }

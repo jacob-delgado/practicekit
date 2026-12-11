@@ -23,6 +23,20 @@ final class CantPlayUITests: XCTestCase {
     }
 
     @MainActor
+    func testASongThatCantPlayOffersToImportItAgainFromItsRow() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"], songsWithoutStems: ["Song C"]).launch()
+        let song = app.outlines["Songs"].staticTexts["Song C"]
+        XCTAssertTrue(song.waitForExistence(timeout: 10))
+
+        // Act
+        song.rightClick()
+
+        // Assert: the way on its screen offers, from the sidebar too
+        XCTAssertTrue(app.menuItems["Import Again…"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testASongWhoseTracksCantBeReadOffersAWayOn() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song Unreadable"]).launch()
