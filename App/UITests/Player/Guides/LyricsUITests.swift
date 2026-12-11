@@ -116,6 +116,24 @@ final class LyricsUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["First line"].exists)
     }
 
+    @MainActor
+    func testRemovedLyricsArentLookedUpAgainOnTheirOwn() throws {
+        // Arrange: looked up on their own, then removed
+        let app = openLyrics(allowingLookup: true)
+        removeLyrics(in: app)
+        XCTAssertTrue(app.buttons["Look Up Lyrics"].waitForExistence(timeout: 5))
+
+        // Act: leave the song, come back and show its lyrics
+        app.outlines["Songs"].staticTexts["Today"].click()
+        app.outlines["Songs"].staticTexts["Song Tagged"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.typeKey("l", modifierFlags: [.command, .option])
+
+        // Assert: still removed
+        XCTAssertTrue(app.buttons["Look Up Lyrics"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["First line"].waitForExistence(timeout: 3))
+    }
+
     /// Remove Lyrics, from the lines' menu.
     @MainActor
     private func removeLyrics(in app: XCUIApplication) {

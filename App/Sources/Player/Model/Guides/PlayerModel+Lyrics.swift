@@ -28,23 +28,32 @@ extension PlayerModel {
     }
 
     /// Looks the song's lyrics up on its own when the person allows lookups
-    /// and the song has none: never over lyrics that couldn't be read, and
-    /// never to raise a problem nobody asked about, such as a song whose
-    /// file names no artist.
+    /// and the song has none: never over lyrics that couldn't be read or
+    /// that the person removed, and quietly, as nobody asked: a song LRCLIB
+    /// lacks, or a lookup that fails, raises no problem (Look Up Lyrics
+    /// says why).
     func lookUpMissingLyrics(allowed: Bool) async {
         guard allowed, lyrics == nil, lyricsProblem == nil, !isLookingUpLyrics,
-            song.info.artist != nil, !reads.isUnread(SongLyrics.url(in: song.folder))
+            let asked = lookupSong, !SongLyrics.wereRemoved(in: song.folder),
+            !reads.isUnread(SongLyrics.url(in: song.folder))
         else { return }
-        await lookUpLyrics(using: .practiceKit)
+        isLookingUpLyrics = true
+        defer { isLookingUpLyrics = false }
+        do {
+            // Imported meanwhile: those stand.
+            if let found = try await LyricsLookup.practiceKit.lyrics(for: asked), lyrics == nil {
+                keep(found)
+            }
+        } catch {
+            return  // unasked, so unsaid; Look Up Lyrics says what went wrong
+        }
     }
 
     /// Asks LRCLIB for the song's lyrics, by its title, artist, album and
-    /// length: when the person asks, by Look Up Lyrics, or on its own when
-    /// they allow it (``lookUpMissingLyrics(allowed:)``).
+    /// length, when the person asks (Look Up Lyrics).
     func lookUpLyrics(using lookup: LyricsLookup) async {
         guard mayChangeLyrics else { return }
-        let title = song.info.title ?? song.name
-        guard let artist = song.info.artist else {
+        guard let asked = lookupSong else {
             lyricsProblem =
                 "This song's file doesn't name its artist, so its lyrics can't be found."
             return
@@ -52,19 +61,26 @@ extension PlayerModel {
         isLookingUpLyrics = true
         defer { isLookingUpLyrics = false }
         lyricsProblem = nil
-        let asked = LyricsLookup.Song(
-            title: title, artist: artist, album: song.info.album,
-            duration: durationSeconds > 0 ? durationSeconds : nil)
         do {
             if let found = try await lookup.lyrics(for: asked) {
                 keep(found)
             } else {
-                lyricsProblem = "LRCLIB has no lyrics for “\(title)” by \(artist)."
+                lyricsProblem = "LRCLIB has no lyrics for “\(asked.title)” by \(asked.artist)."
             }
         } catch LyricsLookup.Failure.busy {
             lyricsProblem = "LRCLIB is busy. Try again in a minute."
         } catch {
             lyricsProblem = "LRCLIB couldn't be reached. Check the internet connection."
+        }
+    }
+
+    /// The song as LRCLIB is asked for it; nil when its file names no
+    /// artist, which LRCLIB needs.
+    private var lookupSong: LyricsLookup.Song? {
+        song.info.artist.map { artist in
+            LyricsLookup.Song(
+                title: song.info.title ?? song.name, artist: artist, album: song.info.album,
+                duration: durationSeconds > 0 ? durationSeconds : nil)
         }
     }
 
