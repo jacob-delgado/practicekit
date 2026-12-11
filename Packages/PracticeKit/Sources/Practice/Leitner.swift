@@ -1,4 +1,5 @@
 import Foundation
+import Theory
 
 /// Flash cards in three Leitner boxes (docs/design.md, *The method*): box 1
 /// is reviewed every day, box 2 every 3 days, box 3 every week. Right moves
@@ -34,5 +35,39 @@ public enum Leitner {
                 [.day], from: calendar.startOfDay(for: reviewed), to: calendar.startOfDay(for: now)
             ).day ?? 0
         return elapsed >= wait
+    }
+}
+
+extension Leitner {
+    /// Where a card stands: its box, and when it was last reviewed.
+    public struct Standing: Sendable {
+        /// Its box, 1 to 3.
+        public let box: Int
+        /// When it was last reviewed; nil if never.
+        public let reviewed: Date?
+
+        /// A card in `box`, last reviewed at `reviewed`.
+        public init(box: Int, reviewed: Date?) {
+            self.box = box
+            self.reviewed = reviewed
+        }
+    }
+
+    /// `cards` in the order to study them on `now`'s day: the due ones
+    /// first, those missed most lately (the lowest box) before the rest,
+    /// then the new ones, then those not due yet. Each keeps its place in
+    /// `cards` among its own.
+    public static func studyOrder(
+        _ cards: [Card], standings: [String: Standing], now: Date, calendar: Calendar = .current
+    ) -> [Card] {
+        let rank = { (card: Card) -> Int in
+            guard let standing = standings[card.id] else { return days.count }
+            let isDue = Self.isDue(
+                box: standing.box, reviewed: standing.reviewed, now: now, calendar: calendar)
+            return isDue ? min(max(standing.box, 1), days.count) - 1 : days.count + 1
+        }
+        return cards.enumerated()
+            .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }
+            .map(\.element)
     }
 }

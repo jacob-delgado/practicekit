@@ -3,6 +3,19 @@ import Testing
 import Theory
 
 struct CardsTests {
+    @Test func theFretboardDeckStartsOnTheLowEThenTheAString() {
+        // Act
+        let order = Cards.fretboardInDailyOrder(on: Date(timeIntervalSince1970: 0))
+
+        // Assert: the low E's eight natural notes, then the A's, where root
+        // notes are learned first; then the rest
+        let strings = order.map { $0.id.split(separator: "-")[1] }
+        #expect(strings.prefix(8).allSatisfy { $0 == "6" })
+        #expect(strings.dropFirst(8).prefix(8).allSatisfy { $0 == "5" })
+        #expect(!strings.dropFirst(16).contains { $0 == "6" || $0 == "5" })
+        #expect(order.count == Cards.all.filter { $0.deck == .fretboard }.count)
+    }
+
     @Test func everyCardIsUniqueAndEveryDeckHasCards() {
         // Act
         let cards = Cards.all
