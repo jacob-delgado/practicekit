@@ -13,6 +13,9 @@ final class SongStatusModel {
     private(set) var since: [String: Date] = [:]
     /// The person's time with each song read so far, by its path.
     private(set) var times: [String: SongTime] = [:]
+    /// The songs the person spent time with, by path, the latest first, as
+    /// last read (``readLastTimes()``).
+    private(set) var byLastTime: [String] = []
     private(set) var person: Person?
     private let journal: Journal?
     private let problems: LibraryProblems
@@ -23,7 +26,10 @@ final class SongStatusModel {
     }
 
     func refresh(for person: Person?) {
-        if person?.id != self.person?.id { times = [:] }
+        if person?.id != self.person?.id {
+            times = [:]
+            byLastTime = []
+        }
         self.person = person
         guard let journal, let person else {
             statuses = [:]
@@ -69,6 +75,23 @@ final class SongStatusModel {
         problems.attempt(.notRead("your time with this song")) { [self] in
             times[path] = try journal.time(on: path, for: person)
         }
+    }
+
+    /// Reads which songs the person spent time with last into
+    /// ``byLastTime``.
+    func readLastTimes() {
+        guard let journal, let person else { return }
+        problems.attempt(.notRead("the songs you practiced last")) { [self] in
+            byLastTime = try journal.songsByLastTime(for: person)
+        }
+    }
+
+    /// Of `songs`, the one the person spent time with last that can play.
+    func practicedLast(among songs: [Song]) -> Song? {
+        let playable = Dictionary(
+            songs.filter(\.isPlayable).map { ($0.relativePath, $0) },
+            uniquingKeysWith: { first, _ in first })
+        return byLastTime.lazy.compactMap { playable[$0] }.first
     }
 
     /// Records time just playing `song` outside a session.

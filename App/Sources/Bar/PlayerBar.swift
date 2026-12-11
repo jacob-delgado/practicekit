@@ -141,7 +141,7 @@ private struct Display: View {
                 "\(WaveformView.clock(player.positionSeconds)) of \(WaveformView.clock(player.durationSeconds))"
             )
         } else {
-            Text("Choose a song in the library to play it here.")
+            Text("Choose a song in the sidebar to play it here.")
         }
     }
 

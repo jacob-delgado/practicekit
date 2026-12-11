@@ -50,7 +50,7 @@ struct EmptyStateView: View {
 #Preview("No songs yet") {
     EmptyStateView(
         title: "No Songs Yet", symbol: "music.note.list",
-        message: "Drag songs into this window, or choose some to import.",
+        message: "Drag songs into this window, or click Import Songs.",
         actions: [.init(title: "Import Songs…") {}]
     )
     .frame(width: 520, height: 420)
@@ -59,7 +59,7 @@ struct EmptyStateView: View {
 #Preview("No songs yet, dark") {
     EmptyStateView(
         title: "No Songs Yet", symbol: "music.note.list",
-        message: "Drag songs into this window, or choose some to import.",
+        message: "Drag songs into this window, or click Import Songs.",
         actions: [.init(title: "Import Songs…") {}]
     )
     .frame(width: 520, height: 420)

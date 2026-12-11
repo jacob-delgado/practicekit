@@ -217,6 +217,27 @@ extension Journal {
         }
     }
 
+    /// The songs `person` has spent time with, by path, the latest first,
+    /// each once: in a finished session, or played outside one. For
+    /// "Continue Harbor Road" with no song chosen.
+    public func songsByLastTime(for person: Person) throws -> [String] {
+        let personID = person.id
+        let sessions = try context.fetch(
+            FetchDescriptor<PracticeSession>(predicate: #Predicate { $0.endedAt != nil })
+        )
+        .filter { $0.person?.id == personID }
+        .compactMap { session in session.songPath.map { (path: $0, at: session.startedAt) } }
+        let plays = try context.fetch(
+            FetchDescriptor<PlayTime>(predicate: #Predicate { !$0.songPath.isEmpty })
+        )
+        .filter { $0.person?.id == personID }
+        .map { (path: $0.songPath, at: $0.startedAt) }
+        var seen = Set<String>()
+        return (sessions + plays).sorted { $0.at > $1.at }.map(\.path).filter {
+            seen.insert($0).inserted
+        }
+    }
+
     /// The time `person` has spent on `songPath`, and how often they came
     /// back to it once they could play it.
     public func time(on songPath: String, for person: Person) throws -> SongTime {

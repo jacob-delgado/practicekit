@@ -252,12 +252,13 @@ struct MainWindow: View {
     /// `height`, with `songs` written into it, showing `start`, after
     /// `setUp` has had its way with the library's problems. Sam practices,
     /// having said no to online lookups, so nothing asks first or goes
-    /// online. No tuner: the window then skips the launch tuner and its
-    /// microphone.
+    /// online, and played `practiced` for ten minutes an hour ago. No
+    /// tuner: the window then skips the launch tuner and its microphone.
     @MainActor
     private func windowPreview(
         songs: [Song] = [], showing start: SidebarItem? = .today, width: CGFloat = 1100,
-        height: CGFloat = 760, setUp: (LibraryProblems) -> Void = { _ in }
+        height: CGFloat = 760, practiced: Song? = nil,
+        setUp: (LibraryProblems) -> Void = { _ in }
     ) -> some View {
         let open = OpenLibrary.empty()
         open.problems.attempt(.notSaved("the sample library")) {
@@ -265,6 +266,10 @@ struct MainWindow: View {
             let sam = try journal.addPerson(named: "Sam", role: .student)
             try journal.setOnlineLookups(coverArt: false, lyrics: false, for: sam, at: .now)
             try writeSongs(songs, into: open.location.folder)
+            if let practiced {
+                try journal.recordPlay(
+                    of: practiced.name, for: sam, from: .now - 3_600, seconds: 600)
+            }
         }
         setUp(open.problems)
         return MainWindow(open: open, showing: start)
@@ -311,6 +316,11 @@ struct MainWindow: View {
 
     #Preview("No song chosen") {
         windowPreview(songs: PreviewLibrary.songs, showing: nil)
+    }
+
+    #Preview("No song chosen, a song practiced") {
+        windowPreview(
+            songs: PreviewLibrary.songs, showing: nil, practiced: PreviewLibrary.typicalSong)
     }
 
     #Preview("No song chosen, no songs yet") {
@@ -618,7 +628,7 @@ extension MainWindow {
         if library.songs.isEmpty {
             EmptyStateView(
                 title: "No Songs Yet", symbol: "music.note.list",
-                message: "Drag songs into this window, or choose some to import.",
+                message: "Drag songs into this window, or click Import Songs.",
                 actions: [.init(title: "Import Songs…", perform: imports.chooseFiles)])
         } else if let song = library.selectedSong {
             if let stems = song.stems {
@@ -652,8 +662,26 @@ extension MainWindow {
                 title: "Choose a Song", symbol: "music.note",
                 message:
                     "Pick a song from the sidebar to practice with it, or plan a session in Today.",
-                actions: [.init(title: "Go to Today") { library.selection = .today }])
+                actions: noSongChosenActions
+            )
+            .task(id: people.current?.id) { songStatus.readLastTimes() }
         }
+    }
+
+    /// With no song chosen: on with the song practiced last, if one can
+    /// play, and Today. The first is the default, but not while a session
+    /// is on, whose Return marks a run clean.
+    private var noSongChosenActions: [EmptyStateView.Action] {
+        let isDefault: KeyboardShortcut? = session == nil ? .defaultAction : nil
+        guard let song = songStatus.practicedLast(among: library.songs) else {
+            return [.init(title: "Go to Today", shortcut: isDefault) { show(.today) }]
+        }
+        return [
+            .init(title: "Continue \(song.name)", shortcut: isDefault) {
+                library.selection = .song(song.id)
+            },
+            .init(title: "Go to Today") { show(.today) },
+        ]
     }
 }
 

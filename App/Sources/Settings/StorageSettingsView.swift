@@ -34,7 +34,7 @@ struct StorageSettingsView: View {
                     }
                     Button("Choose…") { isChoosingFolder = true }
                 }
-                Toggle("Keep the Mac awake while importing", isOn: $keepAwake)
+                Toggle("Keep this Mac awake while importing", isOn: $keepAwake)
             }
             Section("Space Used") {
                 // Plain words for what import and export make, where

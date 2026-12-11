@@ -112,6 +112,31 @@ final class RemoveSongUITests: XCTestCase {
     }
 
     @MainActor
+    func testWithTheOpenSongGoneTheSongPracticedLastIsOffered() throws {
+        // Arrange: Song A practiced yesterday, Song B open
+        var library = FixtureLibrary(songs: ["Song A", "Song B"])
+        library.heldAtFullSpeed = (song: "Song A", bpm: 120)
+        let app = library.launch()
+        let songs = app.outlines["Songs"]
+        XCTAssertTrue(songs.staticTexts["Song B"].waitForExistence(timeout: 10))
+        songs.staticTexts["Song B"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.typeKey(.delete, modifierFlags: .command)
+        XCTAssertTrue(isAskingAboutSongB(app))
+        app.buttons["Move to Trash"].click()
+        let continuing = app.buttons["Continue Song A"]
+        XCTAssertTrue(continuing.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Go to Today"].exists)
+
+        // Act: Return, the default
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(continuing.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
     func testMoveToTrashIsDimmedWithNoSongChosen() throws {
         // Arrange: on Today
         let app = launch()
