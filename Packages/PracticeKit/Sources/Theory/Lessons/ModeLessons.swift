@@ -9,7 +9,8 @@ extension TheoryLesson {
             mixolydianLesson(mixolydian),
             dorianLesson(dorian),
             songByOneChord(home: home),
-            brightestAndDarkest(home: home),
+            lydianLesson(ModalScale(home: home, mode: .lydian)),
+            phrygianLesson(ModalScale(home: home, mode: .phrygian)),
             TheoryLesson(
                 id: "modes.locrian", chapter: .modes, title: "Locrian, explained",
                 text:
@@ -77,15 +78,31 @@ extension TheoryLesson {
         )
     }
 
-    private static func brightestAndDarkest(home: PitchClass) -> TheoryLesson {
-        let lydian = ModalScale(home: home, mode: .lydian)
-        let phrygian = ModalScale(home: home, mode: .phrygian)
+    private static func lydianLesson(_ lydian: ModalScale) -> TheoryLesson {
+        let home = lydian.notes[0]
+        let change = lydian.changes.first
+        let bridge = ModeGuide.bridge(of: lydian) ?? ""
+        let chords = ModeGuide.backing(of: lydian).map(\.explained)
         return TheoryLesson(
-            id: "modes.lydian-and-phrygian", chapter: .modes,
-            title: "Lydian and Phrygian: the brightest and darkest you’ll drill",
+            id: "modes.lydian", chapter: .modes, title: "Lydian: major with a raised 4th",
             text:
-                "Lydian raises major’s 4th: bright and floating (\(lydian.name) has \(lydian.changes.first?.note ?? "")). Phrygian lowers minor’s 2nd: dark and tense (\(phrygian.name) has \(phrygian.changes.first?.note ?? "")). Locrian, darker still, comes next.",
-            hear: nil)
+                "\(bridge) Major’s 4th, \(change?.instead ?? ""), rubs a half step above the chord’s 3rd; raised to \(change?.note ?? ""), it rings over the \(home) chord instead, bright and floating: the brightest mode you’ll drill, heard in dreamy film and TV themes. Play the backing chords (\(chords.joined(separator: " – "))) and lean on \(change?.note ?? "") over the \(home) chord.",
+            hear: Hear(
+                label: "Hear \(home) Major, Then \(lydian.name)", sound: .comparison(lydian)))
+    }
+
+    private static func phrygianLesson(_ phrygian: ModalScale) -> TheoryLesson {
+        let home = phrygian.notes[0]
+        let change = phrygian.changes.first
+        let bridge = ModeGuide.bridge(of: phrygian) ?? ""
+        let chords = ModeGuide.backing(of: phrygian).map(\.explained)
+        return TheoryLesson(
+            id: "modes.phrygian", chapter: .modes, title: "Phrygian: minor with a flat 2nd",
+            text:
+                "\(bridge) Its lowered 2nd, \(change?.note ?? ""), a half step above \(home), leans down onto home: the darkest mode you’ll drill, dark and tense, heard in flamenco and metal. Play the backing chords (\(chords.joined(separator: " – "))) and let \(change?.note ?? "") fall to \(home). Locrian, darker still, comes next.",
+            hear: Hear(
+                label: "Hear \(home) Natural Minor, Then \(phrygian.name)",
+                sound: .comparison(phrygian)))
     }
 
     private static func family(_ mixolydian: ModalScale) -> TheoryLesson {

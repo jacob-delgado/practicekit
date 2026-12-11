@@ -19,7 +19,7 @@ struct TheoryLessonTests {
         let ids = (TheoryLesson.keys + modes).map(\.id)
 
         // Assert: the same IDs on every home, none shared
-        #expect(Set(ids).count == 13)
+        #expect(Set(ids).count == 14)
         #expect(modes.map(\.id) == TheoryLesson.modes(home: PitchClass(7)).map(\.id))
         #expect(modes.allSatisfy { $0.chapter == .modes })
     }
@@ -35,7 +35,7 @@ struct TheoryLessonTests {
         // Assert
         #expect(
             statuses == [.done, .done, .next] + Array(repeating: .notStarted, count: 5) + [.done]
-                + Array(repeating: .notStarted, count: 4))
+                + Array(repeating: .notStarted, count: 5))
     }
 
     @Test func theModesLessonsComeNextOnceTheKeysAreDone() {
