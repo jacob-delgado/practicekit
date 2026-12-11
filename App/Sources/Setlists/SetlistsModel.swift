@@ -9,14 +9,27 @@ import Theory
 @MainActor
 @Observable
 final class SetlistsModel {
-    /// How a song was last set up in the player, and its likely key.
-    typealias Setup = (settings: SongSettings, key: ModalScale?)
+    /// How a song was last set up in the player, its likely key, and how
+    /// it was recorded: its tuning and the band's capo.
+    struct Setup: Sendable {
+        var settings = SongSettings()
+        var key: ModalScale?
+        var tuning = SongTuning()
+    }
+
+    /// A song's row: what to play it with, and the tuning that needs, to
+    /// say when the guitar must be retuned from the song before.
+    struct Row: Equatable {
+        /// "Key: A (up 2 frets), 96 BPM (85%), Drop D, Capo 2"; nil when
+        /// nothing about the song is known.
+        let line: String?
+        let tuning: GuitarTuning
+    }
 
     private(set) var setlists: [Setlist] = []
     var selectedID: UUID?
-    /// How each song was last set up in the player, by its path, as its
-    /// row says it: "Speed: 85%, Key: A (up 2 frets)". A song as recorded has none.
-    private(set) var setups: [String: String] = [:]
+    /// Each song's row, by its path.
+    private(set) var rows: [String: Row] = [:]
     @ObservationIgnored private let journal: Journal?
     @ObservationIgnored private let problems: LibraryProblems
     @ObservationIgnored private let readSetup: @Sendable (Song) -> Setup?
@@ -43,36 +56,51 @@ final class SetlistsModel {
     /// the main actor: each song's setup is a few files beside it.
     func readSetups(of songs: [Song]) async {
         let readSetup = readSetup
-        let lines = await Task.detached(priority: .userInitiated) {
+        let read = await Task.detached(priority: .userInitiated) {
             songs.compactMap { song in
-                readSetup(song).flatMap(Self.line).map { (song.relativePath, $0) }
+                readSetup(song).map { (song.relativePath, Self.row(of: song, setup: $0)) }
             }
         }.value
         // A newer read, for other songs, has taken over.
         guard !Task.isCancelled else { return }
-        setups = Dictionary(lines, uniquingKeysWith: { first, _ in first })
+        rows = Dictionary(read, uniquingKeysWith: { first, _ in first })
     }
 
-    /// The setup saved beside `song`, if one was and can be read: only
-    /// shown, so a damaged file is left for the player to set aside.
+    /// The setup saved beside `song`, each part as recorded where none was
+    /// saved or it can't be read: only shown, so a damaged file is left
+    /// for the player to set aside.
     nonisolated static func savedSetup(_ song: Song) -> Setup? {
-        SongFile.peek(SongSettings.self, from: SongSettings.url(in: song.folder)).map {
-            ($0, SongKey.likely(forSongIn: song.folder))
-        }
+        let folder = song.folder
+        return Setup(
+            settings: SongFile.peek(SongSettings.self, from: SongSettings.url(in: folder))
+                ?? SongSettings(),
+            key: SongKey.likely(forSongIn: folder),
+            tuning: SongFile.peek(SongTuning.self, from: SongTuning.url(in: folder)) ?? SongTuning()
+        )
     }
 
-    /// "Speed: 85%, Key: A (up 2 frets)", in the words of the player's controls;
-    /// nil for a song as recorded.
-    private nonisolated static func line(_ setup: Setup) -> String? {
+    /// "Key: A (up 2 frets), 96 BPM (85%), Drop D, Capo 2", in the words of
+    /// the player's controls: the key heard, the tempo at the saved speed,
+    /// and the tuning and capo the guitar needs, each left out when unknown
+    /// or standard.
+    private nonisolated static func row(of song: Song, setup: Setup) -> Row {
+        let settings = setup.settings
+        let guitar = setup.tuning.guitar(playing: settings.keyShift)
+        let percent = Int((settings.speed * 100).rounded())
         var parts: [String] = []
-        if setup.settings.speed != 1 {
-            parts.append("Speed: \(Int((setup.settings.speed * 100).rounded()))%")
+        if let named = HeardKey(recorded: setup.key, shift: settings.keyShift).named {
+            parts.append("Key: \(named)")
         }
-        if setup.settings.keyShift != .none {
-            parts.append(
-                "Key: \(HeardKey(recorded: setup.key, shift: setup.settings.keyShift).phrase)")
+        if let bpm = song.info.tempoBPM {
+            let tempo = "\(Int((bpm * settings.speed).rounded())) BPM"
+            parts.append(settings.speed == 1 ? tempo : "\(tempo) (\(percent)%)")
+        } else if settings.speed != 1 {
+            parts.append("Speed: \(percent)%")
         }
-        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+        if guitar.tuning != .standard { parts.append(guitar.tuning.name) }
+        if guitar.capo > 0 { parts.append("Capo \(guitar.capo)") }
+        return Row(
+            line: parts.isEmpty ? nil : parts.joined(separator: ", "), tuning: guitar.tuning)
     }
 
     var selected: Setlist? { setlists.first { $0.id == selectedID } ?? setlists.first }

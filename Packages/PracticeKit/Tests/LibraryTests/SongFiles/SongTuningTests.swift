@@ -165,4 +165,26 @@ struct SongTuningTests {
                 libraryFolder: library.url)
         }
     }
+
+    /// What the guitar needs, for a setlist: the band's capo and tuning,
+    /// unless Key's saved move is the one that does without them.
+    @Test(arguments: [
+        (GuitarTuning.standard, 0, 0, GuitarTuning.standard, 0),
+        (.standard, 2, 0, .standard, 2), (.standard, 2, -2, .standard, 0),
+        (.halfStepDown, 0, 0, .halfStepDown, 0), (.halfStepDown, 0, 1, .standard, 0),
+        (.halfStepDown, 2, -2, .halfStepDown, 0), (.dropD, 0, 3, .dropD, 0),
+    ])
+    func theGuitarPlayingAlongIsTheSongsUnlessKeyMakesUpForIt(
+        tuning: GuitarTuning, recordedCapo: Int, shift: Int, guitar: GuitarTuning, capo: Int
+    ) {
+        // Arrange
+        let song = SongTuning(tuning: tuning, recordedCapo: recordedCapo)
+
+        // Act
+        let needed = song.guitar(playing: KeyShift(semitones: shift))
+
+        // Assert
+        #expect(needed.tuning == guitar)
+        #expect(needed.capo == capo)
+    }
 }

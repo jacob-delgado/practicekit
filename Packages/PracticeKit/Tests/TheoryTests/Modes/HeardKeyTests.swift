@@ -236,4 +236,25 @@ struct HeardKeyTests {
         // Assert
         #expect(said == nil)
     }
+
+    @Test(arguments: [
+        ("G", KeyShift.none, "G"), ("G", .up(2), "A (up 2 frets)"), ("E", .none, "E minor"),
+    ])
+    func theKeyIsNamedAsAGuitaristSaysIt(tonic: String, shift: KeyShift, named: String) throws {
+        // Arrange
+        let mode: Mode = named.hasSuffix("minor") ? .aeolian : .ionian
+        let key = HeardKey(recorded: try Self.key(tonic, mode), shift: shift)
+
+        // Act & Assert
+        #expect(key.named == named)
+    }
+
+    @Test(arguments: [(KeyShift.none, String?.none), (.down(1), "down 1 fret")])
+    func withTheKeyUnknownOnlyTheMoveIsNamed(shift: KeyShift, named: String?) {
+        // Arrange
+        let key = HeardKey(recorded: nil, shift: shift)
+
+        // Act & Assert
+        #expect(key.named == named)
+    }
 }

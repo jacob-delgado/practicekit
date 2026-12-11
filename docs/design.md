@@ -1922,7 +1922,12 @@ read as written.
 
 A person's ordered lists of songs (#8). *New Setlist…* names one; *Add
 Songs…* or a song's *Add to Setlist* menu fills it; songs can be dragged
-into order or moved with the context menu (and VoiceOver actions).
+into order or moved with the context menu (and VoiceOver actions). Each
+row says what to play the song with, in the player's words: "Key: A (up 2
+frets), 96 BPM (85%), Drop D, Capo 2", the tempo at its saved speed, and
+the tuning and capo the guitar needs (none of the band's when the saved
+Key makes up for them); a song needing another tuning than the one before
+it (standard before the first) says *Retune to Drop D*.
 *Play Setlist* opens each song with its own mix, speed and key and plays
 it; when it ends, the next opens after a four-second countdown (Play skips
 it). A banner over the player says where the run is ("Friday Night: song 1
