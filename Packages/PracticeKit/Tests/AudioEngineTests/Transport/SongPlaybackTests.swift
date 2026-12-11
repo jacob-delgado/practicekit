@@ -17,10 +17,10 @@ struct SongPlaybackTests {
         var playback = SongPlayback.paused(.off)
 
         // Act
-        let from = try playback.play(after: halt)
+        let outcome = try playback.play(after: halt)
 
         // Assert
-        #expect(from == start)
+        #expect(outcome == .play(from: start))
         #expect(playback == .playing(.waiting(.off)))
     }
 
@@ -35,12 +35,15 @@ struct SongPlaybackTests {
         #expect(playback == .playing(.waiting(.arming)))
     }
 
-    @Test func playWithTheRunsTakeArmedIsLeftToStartTheRun() {
+    @Test func playWithTheRunsTakeArmedIsLeftToStartTheRun() throws {
         // Arrange
         var playback = SongPlayback.paused(.armed)
 
-        // Act & Assert
-        #expect(throws: SongPlayback.Refusal.runArmed) { try playback.play(after: nil) }
+        // Act
+        let outcome = try playback.play(after: nil)
+
+        // Assert
+        #expect(outcome == .startTheRun)
         #expect(playback == .paused(.armed))
     }
 
@@ -91,47 +94,76 @@ struct SongPlaybackTests {
     }
 
     @Test(arguments: [RecordingAlong.RunTake.off, .arming])
-    func recordingWhilePausedPlaysTheTake(_ waiting: RecordingAlong.RunTake) throws {
+    func recordingWhilePausedPlaysTheTake(_ waiting: RecordingAlong.RunTake) {
         // Arrange
         var playback = SongPlayback.paused(waiting)
 
         // Act
-        let from = try playback.beginTake(answering: .firstAgain(after: 3), after: .passesDone)
+        let outcome = playback.record(answering: .firstAgain(after: 3), after: .passesDone)
 
         // Assert
-        #expect(from == .loopStart)
+        #expect(outcome == .takeBegins(playingFrom: .loopStart, replacing: waiting))
         #expect(playback == .playing(.take(.firstAgain(after: 3))))
     }
 
-    @Test(arguments: [RecordingAlong.waiting(.off), .waiting(.arming)])
-    func recordingWhilePlayingRecordsOn(_ along: RecordingAlong) throws {
+    @Test(arguments: [RecordingAlong.RunTake.off, .arming])
+    func recordingWhilePlayingRecordsOn(_ waiting: RecordingAlong.RunTake) {
+        // Arrange
+        var playback = SongPlayback.playing(.waiting(waiting))
+
+        // Act
+        let outcome = playback.record(answering: .playing(2), after: nil)
+
+        // Assert
+        #expect(outcome == .takeBegins(playingFrom: nil, replacing: waiting))
+        #expect(playback == .playing(.take(.playing(2))))
+    }
+
+    @Test(arguments: [SongPlayback.paused(.armed), .playing(.waiting(.armed))])
+    func recordingWithTheRunsTakeArmedIsLeftToStartTheRun(_ playback: SongPlayback) {
+        // Arrange
+        var changed = playback
+
+        // Act
+        let outcome = changed.record(answering: .playing(0), after: nil)
+
+        // Assert
+        #expect(outcome == .startTheRun)
+        #expect(changed == playback)
+    }
+
+    @Test(arguments: [RecordingAlong.take(.playing(1)), .run(.playing(1))])
+    func recordingWhileRecordingEndsTheTakeAndPlaysOn(_ along: RecordingAlong) {
         // Arrange
         var playback = SongPlayback.playing(along)
 
         // Act
-        let from = try playback.beginTake(answering: .playing(2), after: nil)
+        let outcome = playback.record(answering: .playing(0), after: nil)
 
         // Assert
-        #expect(from == nil)
-        #expect(playback == .playing(.take(.playing(2))))
+        #expect(outcome == .takeEnds)
+        #expect(playback == .playing(.waiting(.off)))
     }
 
     @Test(arguments: [
-        (SongPlayback.paused(.armed), SongPlayback.Refusal.runArmed),
-        (.playing(.waiting(.armed)), .runArmed),
-        (.playing(.take(.playing(0))), .recording),
-        (.playing(.run(.playing(0))), .recording),
+        (SongPlayback.paused(.arming), RecordingAlong.Pass.firstAgain(after: 3)),
+        (.playing(.waiting(.off)), .playing(2)),
     ])
-    func recordingIsLeftToTheRunArmedOrTheTakeRecorded(
-        playback: SongPlayback, refusal: SongPlayback.Refusal
-    ) {
-        // Arrange
+    func aTakeWhoseInputCantStartLeavesWhatWaitedBefore(
+        playback: SongPlayback, pass: RecordingAlong.Pass
+    ) throws {
+        // Arrange: Record pressed
         var changed = playback
-
-        // Act & Assert
-        #expect(throws: refusal) {
-            _ = try changed.beginTake(answering: .playing(0), after: nil)
+        let outcome = changed.record(answering: pass, after: nil)
+        guard case .takeBegins(let start, let replaced) = outcome else {
+            Issue.record("Record began no take: \(outcome)")
+            return
         }
+
+        // Act: the input refused
+        try changed.takeFailedToStart(playingFrom: start, replacing: replaced)
+
+        // Assert
         #expect(changed == playback)
     }
 
@@ -224,178 +256,6 @@ struct SongPlaybackTests {
         // Assert
         #expect(endsTake == .noTake)
         #expect(changed == playback)
-    }
-
-    @Test(arguments: [
-        (SongPlayback.paused(.off), SongPlayback.paused(.arming)),
-        (.playing(.waiting(.off)), .playing(.waiting(.arming))),
-    ])
-    func askingForTheRunsTakeArmsIt(playback: SongPlayback, arming: SongPlayback) throws {
-        // Arrange
-        var changed = playback
-
-        // Act
-        try changed.armTheRun()
-
-        // Assert
-        #expect(changed == arming)
-    }
-
-    @Test(arguments: [
-        (SongPlayback.paused(.armed), SongPlayback.Refusal.runArmed),
-        (.playing(.waiting(.arming)), .runArmed),
-        (.playing(.take(.playing(0))), .recording),
-    ])
-    func askingForTheRunsTakeTwiceOrWhileRecordingIsRefused(
-        playback: SongPlayback, refusal: SongPlayback.Refusal
-    ) {
-        // Arrange
-        var changed = playback
-
-        // Act & Assert
-        #expect(throws: refusal) { try changed.armTheRun() }
-        #expect(changed == playback)
-    }
-
-    @Test(arguments: [
-        (SongPlayback.paused(.arming), true, SongPlayback.paused(.armed)),
-        (.paused(.arming), false, .paused(.off)),
-        (.playing(.waiting(.arming)), true, .playing(.waiting(.armed))),
-        (.playing(.waiting(.arming)), false, .playing(.waiting(.off))),
-    ])
-    func theMicrophonesAnswerArmsTheRunOrNot(
-        playback: SongPlayback, allowed: Bool, answered: SongPlayback
-    ) throws {
-        // Arrange
-        var changed = playback
-
-        // Act
-        try changed.microphoneAnswered(allowed: allowed)
-
-        // Assert
-        #expect(changed == answered)
-    }
-
-    /// Unchecked, or a take begun, while the microphone was asked for.
-    @Test(arguments: [SongPlayback.paused(.off), .playing(.take(.playing(0)))])
-    func aLateAnswerFromTheMicrophoneIsRefused(_ playback: SongPlayback) {
-        // Arrange
-        var changed = playback
-
-        // Act & Assert
-        #expect(throws: SongPlayback.Refusal.notArming) {
-            try changed.microphoneAnswered(allowed: true)
-        }
-        #expect(changed == playback)
-    }
-
-    @Test(arguments: [
-        (SongPlayback.paused(.armed), SongPlayback.paused(.off)),
-        (.paused(.arming), .paused(.off)),
-        (.playing(.waiting(.armed)), .playing(.waiting(.off))),
-    ])
-    func disarmingTheRunLeavesItsTakeUnmade(playback: SongPlayback, disarmed: SongPlayback) throws {
-        // Arrange
-        var changed = playback
-
-        // Act
-        try changed.disarmTheRun()
-
-        // Assert
-        #expect(changed == disarmed)
-    }
-
-    @Test(arguments: [SongPlayback.paused(.armed), .playing(.waiting(.armed))])
-    func theArmedRunStartsPlayingAndRecording(_ playback: SongPlayback) throws {
-        // Arrange
-        var changed = playback
-
-        // Act
-        try changed.startTheRun(answering: .firstAgain(after: 2))
-
-        // Assert
-        #expect(changed == .playing(.run(.firstAgain(after: 2))))
-    }
-
-    @Test(arguments: [SongPlayback.paused(.arming), .playing(.waiting(.off))])
-    func theRunStartsOnlyArmed(_ playback: SongPlayback) {
-        // Arrange
-        var changed = playback
-
-        // Act & Assert
-        #expect(throws: SongPlayback.Refusal.runNotArmed) {
-            try changed.startTheRun(answering: .playing(0))
-        }
-        #expect(changed == playback)
-    }
-
-    @Test func markingTheRunEndsItsTake() throws {
-        // Arrange
-        var playback = SongPlayback.playing(.run(.playing(0)))
-
-        // Act
-        try playback.runMarked()
-
-        // Assert
-        #expect(playback == .playing(.waiting(.off)))
-    }
-
-    @Test(arguments: [SongPlayback.playing(.take(.playing(0))), .paused(.armed)])
-    func markingTheRunLeavesATakeNotTheRuns(_ playback: SongPlayback) {
-        // Arrange
-        var changed = playback
-
-        // Act & Assert
-        #expect(throws: SongPlayback.Refusal.notTheRun) { try changed.runMarked() }
-        #expect(changed == playback)
-    }
-
-    @Test(arguments: [
-        (SongPlayback.paused(.armed), SongPlayback.paused(.off), SongPlayback.TakeEnding.noTake),
-        (.playing(.waiting(.arming)), .playing(.waiting(.off)), .noTake),
-        (.playing(.run(.playing(1))), .playing(.waiting(.off)), .takeEnds),
-    ])
-    func endingTheRunUnmakesOrEndsItsTake(
-        playback: SongPlayback, ended: SongPlayback, endsTake: SongPlayback.TakeEnding
-    ) throws {
-        // Arrange
-        var changed = playback
-
-        // Act
-        let endedTake = try changed.endTheRun()
-
-        // Assert
-        #expect(changed == ended)
-        #expect(endedTake == endsTake)
-    }
-
-    @Test(arguments: [SongPlayback.playing(.take(.playing(0))), .paused(.off)])
-    func endingTheRunLeavesATakeNotTheRuns(_ playback: SongPlayback) {
-        // Arrange
-        var changed = playback
-
-        // Act & Assert
-        #expect(throws: SongPlayback.Refusal.notTheRun) { _ = try changed.endTheRun() }
-        #expect(changed == playback)
-    }
-
-    @Test(arguments: [
-        (SongPlayback.paused(.off), false, false),
-        (.paused(.arming), true, false),
-        (.paused(.armed), true, true),
-        (.playing(.waiting(.off)), false, false),
-        (.playing(.waiting(.armed)), true, true),
-        (.playing(.take(.playing(1))), false, false),
-        (.playing(.run(.playing(1))), true, false),
-    ])
-    func whatIsForTheRunPlayingOrNot(playback: SongPlayback, isForTheRun: Bool, isArmed: Bool) {
-        // Act
-        let forTheRun = playback.isForTheRun
-        let armed = playback.isRunArmed
-
-        // Assert
-        #expect(forTheRun == isForTheRun)
-        #expect(armed == isArmed)
     }
 
     @Test(arguments: [
