@@ -14,7 +14,9 @@ public enum ClickHandOff: Equatable, Sendable {
     /// metronome also clicks when it was started beside it.
     case songPlaying(clickIsOn: Bool, metronomeAlsoClicks: Bool)
     /// A song with found beats, paused, and the metronome off: the bar
-    /// shows the song's click, so it shows one tempo, the song's.
+    /// shows the song's click, so it shows one tempo, the song's. Its
+    /// click on is heard once it plays; off, Start plays a plain click at
+    /// the song's tempo until then.
     case songPaused(clickIsOn: Bool)
     /// The metronome clicks over a paused song with found beats, whose own
     /// click takes over as it plays.
@@ -37,8 +39,12 @@ public enum ClickHandOff: Equatable, Sendable {
     /// What carries out an event, done in order by whoever owns the
     /// clicks.
     public enum Change: Equatable, Sendable {
-        /// The metronome starts.
+        /// The metronome starts, at its own tempo.
         case startMetronome
+        /// The metronome starts at the tempo the song's click plays, as
+        /// a plain click until the song plays and its own click takes
+        /// over.
+        case startMetronomeAtTheSongsTempo
         /// The metronome stops.
         case stopMetronome
         /// The song's own click is turned on.
@@ -82,15 +88,18 @@ public enum ClickHandOff: Equatable, Sendable {
         }
     }
 
-    /// The bar's button, or ⌘K: the click shown starts or stops. Stopping
-    /// the metronome over a paused song turns the song's click off too, so
-    /// one press leaves no click on.
+    /// The bar's button, or ⌘K: the click shown starts or stops. Started
+    /// over a paused song, it is heard at once, at the song's tempo.
+    /// Stopping the metronome over a paused song turns the song's click
+    /// off too, so one press leaves no click on.
     public func pressed() -> [Change] {
         switch self {
         case .metronome(let isRunning):
             [isRunning ? .stopMetronome : .startMetronome]
-        case .songPlaying(let clickIsOn, _), .songPaused(let clickIsOn):
+        case .songPlaying(let clickIsOn, _):
             [clickIsOn ? .turnSongClickOff : .turnSongClickOn]
+        case .songPaused(let clickIsOn):
+            [clickIsOn ? .turnSongClickOff : .startMetronomeAtTheSongsTempo]
         case .metronomeOverPausedSong(let songClickIsOn):
             songClickIsOn ? [.turnSongClickOff, .stopMetronome] : [.stopMetronome]
         }
