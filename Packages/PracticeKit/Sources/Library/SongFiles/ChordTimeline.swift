@@ -61,6 +61,18 @@ public struct ChordTimeline: Equatable, Sendable, Codable {
         return count > 0 ? count : nil
     }
 
+    /// The chords from `start` until `end`: the one sounding at `start`,
+    /// if any, then each change before `end`, as a lyric line's are
+    /// written over it. A change within half a second of `start` leads
+    /// instead: the line is sung from a pickup into it, as a lyric's time
+    /// marks its first word.
+    public func chords(from start: Double, until end: Double) -> [Chord] {
+        let within = changes.filter { $0.time > start && $0.time < end }
+        let isPickup = within.first.map { $0.time - start <= 0.5 } ?? false
+        let sounding = isPickup ? [] : index(at: start).map { [changes[$0].chord] } ?? []
+        return sounding + within.map(\.chord)
+    }
+
     /// When the change at `index` ends: the next one's start, or `songEnd`.
     public func end(of index: Int, songEnd: Double) -> Double {
         changes.indices.contains(index + 1) ? changes[index + 1].time : songEnd

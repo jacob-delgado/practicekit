@@ -33,6 +33,24 @@ struct ChordTimelineTests {
         #expect(Self.draft.index(at: time) == index)
     }
 
+    /// A lyric line's chords: the one sounding as it starts, then each
+    /// change before the next line.
+    @Test(arguments: [
+        (0.0, 4.0, ["G"]), (2.0, 9.0, ["G", "C", "D"]), (-1.0, 3.0, ["G"]), (5.0, 6.0, ["C"]),
+        (9.0, Double.infinity, ["D"]),
+        // Sung from just before C, as a pickup into it: C leads
+        (3.7, 9.0, ["C", "D"]),
+    ])
+    func theChordsOverAStretchAreTheOneSoundingAndEachChangeInIt(
+        start: Double, end: Double, symbols: [String]
+    ) {
+        // Act
+        let chords = Self.draft.chords(from: start, until: end)
+
+        // Assert
+        #expect(chords.map(\.symbol) == symbols)
+    }
+
     @Test(arguments: [(-1.0, 0), (0.0, 1), (3.99, 1), (4.0, 2), (8.0, nil)] as [(Double, Int?)])
     func theNextChangeIsTheFirstToStartAfter(time: Double, index: Int?) {
         // Act & Assert
