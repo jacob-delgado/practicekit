@@ -8,6 +8,7 @@ import Theory
 /// one at the play position as the change happens (⌃⌘K).
 struct ChordLaneView: View {
     let model: PlayerModel
+    @Environment(\.undoManager) private var undoManager
     @State private var naming: ChordNaming?
     @State private var isConfirmingDraft = false
 
@@ -24,22 +25,21 @@ struct ChordLaneView: View {
                     "No chords yet: find a first draft from the sound, or add them as the song plays."
                 )
             }
+            easierCapo
             if let problem = lane.problem {
                 TintedIconLabel.problem(problem)
                     .font(.callout)
             }
         }
         .sheet(item: $naming) { naming in
-            ChordNameSheet(naming: naming, initial: initialSymbol(naming)) { heard in
-                let chord = model.shapesKey.recorded(heard)
-                switch naming {
-                case .add(let time): lane.add(chord, at: time)
-                case .rename(let index): lane.rename(index, to: chord)
-                }
-            }
+            ChordNameSheet(
+                naming: naming, initial: initialSymbol(naming), shapes: shapesNote,
+                save: { save($0, naming) })
         }
         .confirmationDialog("Replace your corrected chords?", isPresented: $isConfirmingDraft) {
-            Button("Find Chords Again", role: .destructive) { Task { await model.findChords() } }
+            Button("Find Chords Again", role: .destructive) {
+                Task { await model.findChords(undoManager: undoManager) }
+            }
         } message: {
             Text("A new draft from the sound replaces the chords you've corrected.")
         }
@@ -63,35 +63,76 @@ struct ChordLaneView: View {
                 Text(shapes)
                     .help("Each chord is named by the shape to play on your guitar as set up")
             }
+            Spacer(minLength: 0)
         }
         .lineLimit(1)
+    }
+
+    /// The capo that makes the song's chords easiest, when the person's
+    /// isn't there: "Easier with capo 3: G shapes."
+    @ViewBuilder private var easierCapo: some View {
+        if lane.timeline != nil, let easiest = model.easiestCapo, easiest.fret > 0,
+            easiest.fret != model.yourCapo
+        {
+            HStack {
+                Text("Easier with capo \(easiest.fret): \(easiest.shapes) shapes.")
+                Button("Use Capo \(easiest.fret)") { model.yourCapo = easiest.fret }
+            }
+            .font(.callout)
+        }
+    }
+
+    /// Behind a capo or on a guitar tuned down, what to type: the shape
+    /// played, and what one sounds as here. Nil when shapes sound as named.
+    private var shapesNote: String? {
+        guard let caption = model.shapesCaption,
+            let shape = Chord(symbol: "G").map({ model.shapesKey.recorded($0) })
+        else { return nil }
+        return
+            "\(caption): type the shape you play. A G shape here sounds as \(model.heardKey.name(of: shape))."
     }
 
     /// A row of its own: beside the chord now and next, four buttons
     /// crowd a narrow player until its words wrap and its last is cut.
     private var actions: some View {
         HStack {
-            // The chord now's Rename and Remove, outside its context
-            // menu, which a novice doesn't think to open.
-            if let index = nowIndex, let name = now.map({ _ in shapeName(at: index) }) {
-                Button("Rename \(name)…") { naming = .rename(index) }
-                    .help("Rename the chord playing now")
-                Button("Remove \(name)") { lane.remove(index) }
-                    .help("Remove the chord playing now")
-            }
             Button("Add Chord Here…") { naming = .add(at: model.positionSeconds) }
                 .keyboardShortcut("k", modifiers: [.command, .control])
                 .help("Starts a chord at the play position: press it as the change happens")
+            // The chord now's Rename and Remove, outside its context
+            // menu, which a novice doesn't think to open; paused only, as
+            // playing they'd act on whichever chord had come by then.
+            if !model.isPlaying, let index = nowIndex {
+                Button("Rename \(shapeName(at: index))…") { naming = .rename(index) }
+                    .help("Rename the chord at the play position")
+                Button("Remove \(shapeName(at: index))") {
+                    lane.remove(index, undoingWith: undoManager)
+                }
+                .help("Remove the chord at the play position (Edit › Undo puts it back)")
+            }
             Spacer()
             if lane.isFinding {
                 ProgressView().controlSize(.small)
             } else {
+                // The ellipsis where it asks before replacing corrections.
                 Button(
-                    lane.timeline == nil ? "Find Chords" : "Find Chords Again…",
+                    lane.timeline == nil
+                        ? "Find Chords"
+                        : lane.timeline?.isCorrected == true
+                            ? "Find Chords Again…" : "Find Chords Again",
                     action: findDraft
                 )
                 .help("A first draft from the guitar and bass, to correct by ear")
             }
+        }
+    }
+
+    /// Saves a chord typed by its shape, as the recording names it.
+    private func save(_ shape: Chord, _ naming: ChordNaming) {
+        let chord = model.shapesKey.recorded(shape)
+        switch naming {
+        case .add(let time): lane.add(chord, at: time)
+        case .rename(let index): lane.rename(index, to: chord)
         }
     }
 
@@ -125,7 +166,7 @@ struct ChordLaneView: View {
         if lane.timeline?.isCorrected == true {
             isConfirmingDraft = true
         } else {
-            Task { await model.findChords() }
+            Task { await model.findChords(undoManager: undoManager) }
         }
     }
 
@@ -151,6 +192,7 @@ private struct ChordBlocks: View {
     let model: PlayerModel
     let timeline: ChordTimeline
     @Binding var naming: ChordNaming?
+    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
         let window = model.notesWindow
@@ -198,12 +240,17 @@ private struct ChordBlocks: View {
         .buttonStyle(.plain)
         .help(said)
         .accessibilityLabel(said)
+        // Named as the buttons over the lane name them.
         .contextMenu {
-            Button("Rename…") { naming = .rename(index) }
-            Button("Remove Chord", role: .destructive) { model.chordLane.remove(index) }
+            Button("Rename \(name)…") { naming = .rename(index) }
+            Button("Remove \(name)", role: .destructive) {
+                model.chordLane.remove(index, undoingWith: undoManager)
+            }
         }
         .accessibilityAction(named: "Rename") { naming = .rename(index) }
-        .accessibilityAction(named: "Remove") { model.chordLane.remove(index) }
+        .accessibilityAction(named: "Remove") {
+            model.chordLane.remove(index, undoingWith: undoManager)
+        }
     }
 }
 
@@ -211,6 +258,8 @@ private struct ChordBlocks: View {
 struct ChordNameSheet: View {
     let naming: ChordNaming
     let initial: String
+    /// Behind a capo or on a guitar tuned down, to type the shape played.
+    var shapes: String?
     let save: (Chord) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var symbol = ""
@@ -226,6 +275,11 @@ struct ChordNameSheet: View {
             )
             .font(.callout)
             .fixedSize(horizontal: false, vertical: true)
+            if let shapes {
+                Text(shapes)
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
@@ -292,4 +346,11 @@ struct ChordNameSheet: View {
 
 #Preview("Rename a chord") {
     ChordNameSheet(naming: .rename(0), initial: "Am7") { _ in }
+}
+
+#Preview("Rename a chord behind your capo at 2") {
+    ChordNameSheet(
+        naming: .rename(0), initial: "G",
+        shapes: "Shapes for capo 2: type the shape you play. A G shape here sounds as A."
+    ) { _ in }
 }
