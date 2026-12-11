@@ -344,7 +344,7 @@ extension LearnModel {
     func title(of deck: Deck) -> String {
         switch deck {
         case .due: "Due"
-        case .shown: "A Fifth Up"
+        case .shown: fifthUpName
         case .modes: "Which Mode"
         case .fretboard: "Fretboard"
         case .chordNotes: "Chord Notes"
@@ -377,6 +377,23 @@ extension LearnModel {
 
     /// Whether a card's answer shows.
     var isShowingAnswer: Bool { answerShown != nil }
+
+    /// The key or mode a fifth up from the page's, which A Fifth Up asks
+    /// about: "D major" beside G major, "D Mixolydian" beside G Mixolydian.
+    var fifthUpName: String {
+        switch showing {
+        case .keys: key.neighbors.dominant.name
+        case .modes: modal.fifthUp.name
+        }
+    }
+
+    /// The deck the empty Due deck offers: the Fretboard, where a
+    /// beginner starts, to someone who has answered no card, else the
+    /// cards a fifth up.
+    var newCardsDeck: Deck { reviews.isEmpty ? .fretboard : .shown }
+
+    /// The button opening `newCardsDeck`.
+    var newCardsTitle: String { reviews.isEmpty ? "Start Fretboard Cards" : "Learn New Cards" }
 
     /// Where on the neck the Fretboard card shown asks about, which the
     /// neck then shows alone; nil for another card.

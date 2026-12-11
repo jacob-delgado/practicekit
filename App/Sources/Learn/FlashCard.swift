@@ -18,46 +18,64 @@ struct FlashCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            Text("Flash Cards").font(.title3.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
             // The decks side by side when they fit the card, else a list.
             ViewThatFits(in: .horizontal) {
                 deckPicker.pickerStyle(.segmented).fixedSize()
                 deckPicker.pickerStyle(.radioGroup)
             }
-            if let card = model.answerShown ?? model.currentCard {
-                Text("\(howOften(card)) · \(card.deck.rawValue)")
-                    .font(.caption)
-                Text(card.prompt).font(.title3.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Play the Sound", systemImage: "speaker.wave.2") { model.playCard() }
-                if model.isShowingAnswer {
-                    Text(card.answer).font(.title2.weight(.bold))
-                    HStack {
-                        Button("Not Yet") { model.answer(knewIt: false) }
-                            .keyboardShortcut(
-                                keys.takesDelete ? KeyboardShortcut(.delete, modifiers: []) : nil)
-                        Button("I Knew It") { model.answer(knewIt: true) }
-                            .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
-                    }
-                } else {
-                    Button("Show Answer") { model.showAnswer() }
-                        .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
-                }
-            } else if model.deck == .due {
-                // A way on, not only a sentence: the deck about the page.
-                Text(
-                    "Nothing is due. Learn new cards about the \(shownKind) a fifth up, or choose \(newCardDecks)."
-                )
-                .fixedSize(horizontal: false, vertical: true)
-                Button("Learn New Cards") { model.deck = .shown }
-                    .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
-            } else {
-                Text("No cards here yet.")
-            }
+            // The card on its panel, the decks above it on the page's own
+            // background, where their circles show.
+            VStack(alignment: .leading, spacing: 10) { content }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
         }
-        .padding(14)
-        .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Flash card")
+    }
+
+    @ViewBuilder private var content: some View {
+        if let card = model.answerShown ?? model.currentCard {
+            Text("\(howOften(card)) · \(card.deck.rawValue)")
+                .font(.caption)
+            Text(card.prompt).font(.title3.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Play the Sound", systemImage: "speaker.wave.2") { model.playCard() }
+            if model.isShowingAnswer {
+                Text(card.answer).font(.title2.weight(.bold))
+                HStack {
+                    Button("Not Yet") { model.answer(knewIt: false) }
+                        .keyboardShortcut(
+                            keys.takesDelete ? KeyboardShortcut(.delete, modifiers: []) : nil)
+                    Button("I Knew It") { model.answer(knewIt: true) }
+                        .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
+                }
+            } else {
+                Button("Show Answer") { model.showAnswer() }
+                    .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
+            }
+        } else if model.deck == .due {
+            // A way on, not only a sentence.
+            Text(nothingDue).fixedSize(horizontal: false, vertical: true)
+            Button(model.newCardsTitle) { model.deck = model.newCardsDeck }
+                .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
+        } else {
+            Text("No cards here yet.")
+        }
+    }
+
+    /// Where to start: the low E string for someone who has answered no
+    /// card, the key or mode a fifth up for someone caught up.
+    private var nothingDue: String {
+        guard model.newCardsDeck == .shown else {
+            return
+                "You haven't learned any cards yet. Start with the notes on the low E string, where most chords have their root."
+        }
+        let next = model.showing == .keys ? "the next key clockwise" : "the same mode a fifth up"
+        return
+            "No cards are due. Learn new cards about \(model.fifthUpName), \(next), or choose another deck above."
     }
 
     /// "New card" for a card not yet answered, else how often it comes
@@ -65,17 +83,6 @@ struct FlashCard: View {
     /// deck, as "What makes each mode: new" read as the deck being new.
     private func howOften(_ card: Card) -> String {
         model.isNew(card) ? "New card" : Leitner.howOften(box: model.box(of: card))
-    }
-
-    /// What A Fifth Up asks about: the page's key, or its mode.
-    private var shownKind: String { model.showing == .keys ? "key" : "mode" }
-
-    /// The other decks that hold new cards: "Which Mode, Fretboard or
-    /// Intervals".
-    private var newCardDecks: String {
-        LearnModel.Deck.allCases.filter { ![.due, .shown].contains($0) }
-            .map { model.title(of: $0) }
-            .formatted(.list(type: .or))
     }
 
     private var deckPicker: some View {
