@@ -38,9 +38,6 @@ struct SessionView: View {
         }
         .navigationTitle("Session")
         .toolbar { controls }
-        .onChange(of: songs, initial: true) {
-            model.playableSongPaths = Set(songs.filter(\.isPlayable).map(\.relativePath))
-        }
     }
 
     /// The step's own screen. One that can't show what it needs says why

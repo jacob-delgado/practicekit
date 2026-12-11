@@ -513,6 +513,8 @@ by the input and output latency; tempo and length lock once a loop exists.
   pattern on the fretboard; *Scale* replaces the song with the scale on the
   fretboard; *Chord changes* shows the chord view; song steps (*Cold run*
   too) show the song player. A song whose separated tracks are missing
+  takes no run, from a key or a pedal on any screen, even one where its
+  tracks were deleted mid-session; its step
   offers Import Again… and **Play It with the Click**, so the day's main
   step isn't lost: the click starts at the tempo last held on the song
   (never held, the tempo it was last played at; its full speed if it
