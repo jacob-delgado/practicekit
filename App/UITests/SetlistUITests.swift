@@ -246,4 +246,18 @@ final class SetlistUITests: XCTestCase {
         XCTAssertTrue(text(app, containing: "2, Song B, Can't play").waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Import Again…"].exists)
     }
+
+    @MainActor
+    func testWithNoSetlistsTheEmptyStateMakesOne() throws {
+        // Arrange
+        let app = openSetlists()
+        XCTAssertTrue(app.staticTexts["No Setlists Yet"].exists)
+
+        // Act: its button's key
+        app.typeKey("n", modifierFlags: [.command, .option])
+
+        // Assert: one button for it on the screen, and a setlist to name
+        XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(identifier: "New Setlist…").count, 1)
+    }
 }

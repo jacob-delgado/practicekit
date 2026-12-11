@@ -10,9 +10,10 @@ struct EmptyStateView: View {
     /// The buttons that do what the message says to, the likeliest first.
     var actions: [Action] = []
 
-    /// A button's title and what it does.
+    /// A button's title, its key if it has one, and what it does.
     struct Action: Identifiable {
         let title: String
+        var shortcut: KeyboardShortcut?
         let perform: () -> Void
         var id: String { title }
     }
@@ -30,7 +31,10 @@ struct EmptyStateView: View {
             Text(message)
                 .frame(maxWidth: 480)
             HStack {
-                ForEach(actions) { Button($0.title, action: $0.perform) }
+                ForEach(actions) { action in
+                    Button(action.title, action: action.perform)
+                        .keyboardShortcut(action.shortcut)
+                }
             }
         }
         .multilineTextAlignment(.center)
@@ -46,7 +50,8 @@ struct EmptyStateView: View {
 #Preview("No songs yet") {
     EmptyStateView(
         title: "No Songs Yet", symbol: "music.note.list",
-        message: "Drag songs into this window, or choose File > Import Songs…"
+        message: "Drag songs into this window, or choose some to import.",
+        actions: [.init(title: "Import Songs…") {}]
     )
     .frame(width: 520, height: 420)
 }
@@ -54,7 +59,8 @@ struct EmptyStateView: View {
 #Preview("No songs yet, dark") {
     EmptyStateView(
         title: "No Songs Yet", symbol: "music.note.list",
-        message: "Drag songs into this window, or choose File > Import Songs…"
+        message: "Drag songs into this window, or choose some to import.",
+        actions: [.init(title: "Import Songs…") {}]
     )
     .frame(width: 520, height: 420)
     .preferredColorScheme(.dark)

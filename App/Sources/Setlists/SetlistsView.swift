@@ -60,9 +60,12 @@ struct SetlistsView: View {
                     }
             }
             .accessibilityLabel("Your saved sets")
-            Button("New Setlist…", systemImage: "plus") { naming = .new }
-                .keyboardShortcut("n", modifiers: [.command, .option])
-                .padding([.horizontal, .bottom], 16)
+            // With none yet, the empty state offers it instead.
+            if !model.setlists.isEmpty {
+                Button("New Setlist…", systemImage: "plus") { naming = .new }
+                    .keyboardShortcut(Self.newSetlistKey)
+                    .padding([.horizontal, .bottom], 16)
+            }
         }
     }
 
@@ -75,10 +78,15 @@ struct SetlistsView: View {
             EmptyStateView(
                 title: "No Setlists Yet", symbol: "music.note.list",
                 message:
-                    "A setlist plays songs one after another, each with its own mix and speed. Choose New Setlist to make one."
+                    "A setlist plays songs one after another, each with its own mix and speed.",
+                actions: [
+                    .init(title: "New Setlist…", shortcut: Self.newSetlistKey) { naming = .new }
+                ]
             )
         }
     }
+
+    private static let newSetlistKey = KeyboardShortcut("n", modifiers: [.command, .option])
 
     /// The library's songs a setlist holds.
     private var listedSongs: [Song] { model.listed(in: songs) }
