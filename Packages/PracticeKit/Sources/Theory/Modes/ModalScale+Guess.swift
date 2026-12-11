@@ -22,12 +22,17 @@ extension ModalScale {
     public var everydayName: String { "\(notes[0]) \(mode.plainName ?? mode.name)" }
 
     /// Whether every note of `chord` is in the scale. Minor also holds its
-    /// major V and V7, which raise its 7th as minor songs do.
+    /// major V and V7, and the diminished chord on the raised 7th they
+    /// lead from, as minor songs raise its 7th.
     public func holds(_ chord: Chord) -> Bool {
         let notes = Set(pitches)
         if chord.pitches.allSatisfy(notes.contains) { return true }
-        return mode == .aeolian && chord.root == PitchClass(home.value + 7)
-            && (chord.quality == .major || chord.quality == .dominant7)
+        guard mode == .aeolian else { return false }
+        switch chord.quality {
+        case .major, .dominant7: return chord.root == PitchClass(home.value + 7)
+        case .diminished: return chord.root == PitchClass(home.value + 11)
+        default: return false
+        }
     }
 
     /// The likeliest home and mode, among major, minor, Mixolydian and

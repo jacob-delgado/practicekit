@@ -127,7 +127,7 @@ public struct Key: Hashable, Sendable {
 
 extension Key {
     /// Whether `chord` belongs to the key for a change to practice: all its
-    /// notes in the scale, or the relative minor's V or V7.
+    /// notes in the scale, or the relative minor's V, V7 or vii°.
     fileprivate func holdsForAChange(_ chord: Chord) -> Bool {
         ModalScale(home: tonic, mode: .ionian).holds(chord)
             || ModalScale(home: relativeMinor, mode: .aeolian).holds(chord)
@@ -137,7 +137,7 @@ extension Key {
 extension Chord {
     /// Whether a change between this chord and `other`, either way, sounds
     /// right to practice: both in one major key (counting the relative
-    /// minor's V and V7), a seventh chord and the chord a fourth above it
+    /// minor's V, V7 and vii°), a seventh chord and the chord a fourth above it
     /// (V7 to I), or two of a blues' I, IV and V with a seventh among them.
     public func pairsWell(with other: Chord) -> Bool {
         guard self != other else { return false }
