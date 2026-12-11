@@ -79,6 +79,40 @@ public final class ReportSuggestion {
     public var answer: Answer { Answer(rawValue: answerValue) ?? .pending }
 }
 
+/// The days a reviewer's comment on a report's days as a whole is about.
+/// Kept beside the comment by its identity, so adding it changed no
+/// earlier model and older journals migrate as they are.
+@Model
+public final class ReportCommentPeriod {
+    /// The comment's identity: a ``ReportComment/id``.
+    public var commentID = UUID()
+    /// Whose journal: a ``Person/id``.
+    public var personID = UUID()
+    /// The start of the report's first day.
+    public var from = Date.distantPast
+    /// Where its last day ends: now, as it was made, or as the next day
+    /// begins.
+    public var to = Date.distantPast
+
+    /// `days`, the comment `commentID` is about, in `personID`'s journal.
+    public init(commentID: UUID, personID: UUID, days: DateInterval) {
+        self.commentID = commentID
+        self.personID = personID
+        from = days.start
+        to = days.end
+    }
+}
+
+/// Version 26 adds ``ReportCommentPeriod``.
+public enum JournalSchemaV26: VersionedSchema {
+    /// 26.0.0.
+    public static let versionIdentifier = Schema.Version(26, 0, 0)
+    /// Every model in this version.
+    public static var models: [any PersistentModel.Type] {
+        JournalSchemaV25.models + [ReportCommentPeriod.self]
+    }
+}
+
 /// Version 7 adds ``ReportComment`` and ``ReportSuggestion``.
 public enum JournalSchemaV7: VersionedSchema {
     /// 7.0.0.
@@ -90,18 +124,37 @@ public enum JournalSchemaV7: VersionedSchema {
 }
 
 extension Journal {
-    /// Adds `comment` unless one with its identity is already there.
-    /// Returns whether it was added.
+    /// Adds `comment` unless one with its identity is already there, with
+    /// `days`, the days of a report it is about as a whole, when it is on
+    /// them rather than on one day or session. Returns whether it was
+    /// added.
     @discardableResult
-    public func receive(_ comment: ReportComment) throws -> Bool {
+    public func receive(_ comment: ReportComment, about days: DateInterval? = nil) throws -> Bool {
         let id = comment.id
         guard
             try context.fetchCount(
                 FetchDescriptor<ReportComment>(predicate: #Predicate { $0.id == id })) == 0
         else { return false }
         context.insert(comment)
+        if let days {
+            context.insert(
+                ReportCommentPeriod(commentID: id, personID: comment.personID, days: days))
+        }
         try commit()
         return true
+    }
+
+    /// The days each of `person`'s comments on a report's days as a whole
+    /// is about, by the comment's identity.
+    public func commentPeriods(for person: Person) throws -> [UUID: DateInterval] {
+        let id = person.id
+        return try context.fetch(
+            FetchDescriptor<ReportCommentPeriod>(predicate: #Predicate { $0.personID == id })
+        )
+        .reduce(into: [:]) { periods, period in
+            periods[period.commentID] = DateInterval(
+                start: period.from, end: max(period.from, period.to))
+        }
     }
 
     /// Adds `suggestion`, pending, unless one with its identity is there.
@@ -165,6 +218,8 @@ extension Journal {
     func removeReportReplies(of person: Person) throws {
         let id = person.id
         try context.delete(model: ReportComment.self, where: #Predicate { $0.personID == id })
+        try context.delete(
+            model: ReportCommentPeriod.self, where: #Predicate { $0.personID == id })
         try context.delete(model: ReportSuggestion.self, where: #Predicate { $0.personID == id })
     }
 }

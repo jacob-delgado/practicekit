@@ -151,22 +151,28 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         }
     }
 
-    /// A reviewer's comment, on a session or on a day.
+    /// A reviewer's comment, on a session, on a day, or on all the
+    /// report's days.
     public struct Comment: Codable, Equatable, Sendable, Identifiable {
         /// Its identity, so importing it twice keeps one.
         public let id: UUID
-        /// The session it is about, or the day.
+        /// The session it is about, or the day; neither for all the
+        /// report's days.
         public let sessionID: UUID?, day: Date?
         /// What it says.
         public let text: String
 
-        /// A comment on `sessionID` or on `day`.
+        /// A comment on `sessionID`, on `day`, or with neither, on all the
+        /// report's days.
         public init(id: UUID = UUID(), sessionID: UUID?, day: Date?, text: String) {
             self.id = id
             self.sessionID = sessionID
             self.day = day
             self.text = text
         }
+
+        /// Whether it is on all the report's days, not one session or day.
+        public var isOnAllTheDays: Bool { sessionID == nil && day == nil }
     }
 
     /// A goal a reviewer suggests.
