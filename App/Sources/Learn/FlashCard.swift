@@ -42,13 +42,16 @@ struct FlashCard: View {
                     Button("Show Answer") { model.showAnswer() }
                         .keyboardShortcut(keysAreClean ? nil : .defaultAction)
                 }
-            } else {
+            } else if model.deck == .due {
+                // A way on, not only a sentence: the deck about the page.
                 Text(
-                    model.deck == .due
-                        ? "Nothing is due. Choose \(newCardDecks) to learn new cards."
-                        : "No cards here yet."
+                    "Nothing is due. Learn new cards about the key or mode a fifth up, or choose \(newCardDecks)."
                 )
                 .fixedSize(horizontal: false, vertical: true)
+                Button("Learn New Cards") { model.deck = .shown }
+                    .keyboardShortcut(keysAreClean ? nil : .defaultAction)
+            } else {
+                Text("No cards here yet.")
             }
         }
         .padding(14)
@@ -64,10 +67,11 @@ struct FlashCard: View {
         model.isNew(card) ? "New card" : Leitner.howOften(box: model.box(of: card))
     }
 
-    /// The decks that hold new cards: "A Fifth Up, Which Mode, Fretboard
-    /// or Intervals".
+    /// The other decks that hold new cards: "Which Mode, Fretboard or
+    /// Intervals".
     private var newCardDecks: String {
-        LearnModel.Deck.allCases.filter { $0 != .due }.map { model.title(of: $0) }
+        LearnModel.Deck.allCases.filter { ![.due, .shown].contains($0) }
+            .map { model.title(of: $0) }
             .formatted(.list(type: .or))
     }
 

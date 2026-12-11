@@ -24,6 +24,36 @@ final class FlashCardUITests: XCTestCase {
     }
 
     @MainActor
+    func testNothingDueOffersNewCardsOnReturn() throws {
+        // Arrange: a new library, where no card is due
+        let app = openLearn()
+        let learn = app.buttons["Learn New Cards"]
+        XCTAssertTrue(learn.waitForExistence(timeout: 5))
+
+        // Act
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: the deck about the page's key a fifth up, its first card
+        XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.radioButtons["A Fifth Up"].isSelected)
+    }
+
+    @MainActor
+    func testAFretboardCardHidesTheNecksNamesUntilItsAnswer() throws {
+        // Arrange
+        let app = openLearn()
+        let hidden = app.staticTexts["The note names are hidden until the card's answer shows."]
+
+        // Act: open the Fretboard deck
+        app.radioButtons["Fretboard"].click()
+
+        // Assert: hidden while it asks, back with the answer
+        XCTAssertTrue(hidden.waitForExistence(timeout: 5))
+        app.buttons["Show Answer"].click()
+        XCTAssertTrue(hidden.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
     func testLessonTwosIntervalCardsHaveADeck() throws {
         // Arrange
         let app = openLearn()
