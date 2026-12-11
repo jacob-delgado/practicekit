@@ -85,17 +85,6 @@ struct ModalScaleTests {
         #expect(scale.degrees == ["1", "2", "♭3", "4", "5", "6", "♭7"])
     }
 
-    @Test func aChangedNoteIsMarkedAsItsChangeNamesIt() throws {
-        // Arrange
-        let dorian = ModalScale(home: try #require(PitchClass(name: "D")), mode: .dorian)
-
-        // Act
-        let marked = dorian.markedDegrees
-
-        // Assert: the 6th against minor's ♭6, the rest against major
-        #expect(marked == ["1", "2", "♭3", "4", "5", "♮6", "♭7"])
-    }
-
     @Test func ionianAndAeolianAreTheYardsticks() {
         // Act
         let yardsticks = Self.everyHome.flatMap {
@@ -262,7 +251,11 @@ struct ModalScaleTests {
             home: "G", mode: .mixolydian,
             said: "F (♭7): the note that turns G major into G Mixolydian"),
         MarkedMode(
-            home: "D", mode: .dorian, said: "B (♮6): the note that turns D minor into D Dorian"),
+            home: "D", mode: .dorian,
+            said: "B (raised 6th): the note that turns D minor into D Dorian"),
+        MarkedMode(
+            home: "F♯", mode: .dorian,
+            said: "D♯ (raised 6th): the note that turns F♯ minor into F♯ Dorian"),
         MarkedMode(
             home: "B", mode: .locrian,
             said: "C (♭2) and F (♭5): the notes that turn B minor into B Locrian"),

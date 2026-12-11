@@ -14,12 +14,43 @@ struct ModePanelTests {
         let labels = onG.map(ModeGuide.ladderLabel)
 
         // Assert: each by what sets it apart from major or minor on G, as
-        // its lesson and the diamond name it
+        // its lesson and the diamond name it; Dorian's 6th in words, as a
+        // natural sign beside a sharp note (F♯ Dorian's D♯) reads as a
+        // contradiction
         #expect(
             labels == [
-                "C♯ (♯4)", "no change", "F (♭7)", "E (♮6)", "no change", "A♭ (♭2)",
-                "A♭ D♭ (♭2 ♭5)",
+                "C♯ (♯4)", "no change", "F (♭7)", "E (raised\u{A0}6th)", "no change", "A♭ (♭2)",
+                "A♭ D♭ (♭2\u{A0}♭5)",
             ])
+    }
+
+    @Test(arguments: 0..<12)
+    func aRungNeverBreaksInsideItsParentheses(home: Int) {
+        // Arrange
+        let rungs = Mode.allCases.map { ModalScale(home: PitchClass(home), mode: $0) }
+
+        // Act
+        let inParentheses = rungs.map(ModeGuide.ladderLabel).compactMap { label in
+            label.firstIndex(of: "(").map { label[$0...] }
+        }
+
+        // Assert: one unbroken piece, joined by non-breaking spaces
+        #expect(inParentheses.count == 5)
+        #expect(!inParentheses.contains { $0.contains(" ") })
+    }
+
+    @Test(arguments: [
+        (Mode.dorian, "G Dorian, warmer minor: E (raised 6th)"),
+        (.mixolydian, "G Mixolydian, bluesy major: F (flat 7)"),
+        (.ionian, "G Ionian, major: no change"),
+        (.locrian, "G Locrian, unstable: A flat D flat (flat 2 flat 5)"),
+    ])
+    func aRungIsSpokenAsItReads(mode: Mode, spoken: String) {
+        // Arrange
+        let rung = ModalScale(home: PitchClass(7), mode: mode)
+
+        // Act & Assert: its name, feel and label, not the step to it
+        #expect(ModeGuide.spokenRung(rung) == spoken)
     }
 
     @Test(arguments: [

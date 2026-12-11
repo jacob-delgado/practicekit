@@ -2000,7 +2000,10 @@ read as written.
   family, from its Ionian (the D beside "Dorian" shows D major's modes).
   Another family turns the arc to it the short way round, so the eye
   follows the seven notes moving, and its captions fade in; with Reduce
-  Motion on, both change at once. The center names home, the mode and the key it shares its notes with
+  Motion on, both change at once. The shown mode's caption is filled,
+  as the ladder fills its rung, and its family's key on the circle only
+  ringed, a lighter mark: the mode is what the panel beside it shows,
+  the key only where its notes come from. The center names home, the mode and the key it shares its notes with
   ("shares its notes with C major", not "C major's notes": the parent
   key is a spelling shortcut, not the sound). Under the circle: "Around
   the arc the notes stay and home moves: one place clockwise is one mode
@@ -2018,12 +2021,16 @@ read as written.
   step darker than G Ionian: F♯ becomes F.*), each rung labeled with the
   mode, its feel ("bluesy major") and the notes that set it apart from
   major or minor on home, with their degrees ("F (♭7)" in G
-  Mixolydian, "E (♮6)" in G Dorian, "no change" for major and minor),
-  as its lesson and the diamond name them, under "Brighter to darker,
+  Mixolydian, "E (raised 6th)" in G Dorian, in words as a natural sign
+  beside a sharp note, F♯ Dorian's D♯, reads as a contradiction; "no
+  change" for major and minor), as its lesson and the diamond name
+  them, the degrees held together so a narrow rung never breaks inside
+  Locrian's "(♭2 ♭5)", under "Brighter to darker,
   each with the notes that set it apart from major or minor:". The
   note each step lowers was the label once, and read as what made the
   mode: Dorian's step lowers the 3. VoiceOver reads the mode, its feel
-  and its step as a sentence. Choosing a rung keeps home and moves a
+  and its notes as the rung shows them ("G Mixolydian, bluesy major: F
+  (flat 7)"). Choosing a rung keeps home and moves a
   note, and what was playing plays on in the new mode, so each step is
   heard (a comparison stops on major or minor, which have none). The
   row is one control, one stop on the way round the window, as a
@@ -2047,7 +2054,8 @@ read as written.
   chords, drone, the scale over them, the comparison with major or minor),
   sharing the click the same way: *Hear the Scale over a Drone*, named for
   what it plays over, *Hear G Major, Then G Mixolydian*, named as the
-  scale step's is, and a slash chord in the backing said in words
+  scale step's is, its title wrapping onto a second line on the
+  narrowest panel rather than cut short, and a slash chord in the backing said in words
   under its checkbox ("F/G, an F chord over G in the bass."). Then
   *Practice G Mixolydian in Today*,
   which sets Today's scale to it, in the path's shape where the path has
@@ -2077,7 +2085,8 @@ read as written.
   key under the neck draws each mark the board shows and says what it
   means: home note (root), finger (1 index to 4 pinky), the note that
   makes the mode, named with what it changes ("F (♭7): the note that
-  turns G major into G Mixolydian"; both notes, for Locrian's two), added
+  turns G major into G Mixolydian"; Dorian's in words, "E (raised 6th)";
+  both notes, for Locrian's two), added
   note (named plainly, "C", not "+C",
   which reads as C augmented), Targets' bright notes ("the chord's notes,
   to land on", the legend naming the chord), open string where one is played, faded
@@ -2111,7 +2120,9 @@ read as written.
   the answer spells it so, "D Dorian: minor with B, the raised 6th"
   (sentences say Dorian's 6th in words, as a natural sign beside a
   sharp note, F♯ Dorian's D♯, reads as a contradiction; its dot in the
-  Degrees view, its diamond and the legend all mark it ♮6); Play
+  Degrees view reads 6, a degree against major as every dot's is, and
+  the legend says why it is a change: "marked 6 as in major, where
+  minor has ♭6"); Play
   the Sound repeats the same until it's answered. And what makes each
   one; in the day's order, so the order never names it either),
   *Fretboard* (the natural notes to

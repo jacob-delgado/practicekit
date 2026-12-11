@@ -140,15 +140,6 @@ public struct ModalScale: Hashable, Sendable {
         }
     }
 
-    /// Each note's degree as the neck marks it: against major, but a
-    /// changed note as its change names it, Dorian's 6th "♮6" against
-    /// minor's ♭6, not major's plain "6".
-    public var markedDegrees: [String] {
-        zip(notes, degrees).map { note, degree in
-            changes.first { $0.note == note }?.degree ?? degree
-        }
-    }
-
     /// The major key with the same notes, written to match them (G♭, not
     /// F♯, for D♭ Mixolydian).
     public var parent: Key {
@@ -189,7 +180,7 @@ public struct ModalScale: Hashable, Sendable {
         guard !changes.isEmpty else { return nil }
         // At most two: Locrian's ♭2 and ♭5. Joined by hand, not by the
         // locale's list format: the app is in English.
-        let notes = changes.map { "\($0.note) (\($0.degree))" }.joined(separator: " and ")
+        let notes = changes.map { "\($0.note) (\($0.said))" }.joined(separator: " and ")
         let yardstick = ModalScale(home: home, mode: mode.yardstick, writtenAs: self.notes[0])
         let plain = mode.yardstick.plainName ?? mode.yardstick.name
         let these = changes.count == 1 ? "the note that turns" : "the notes that turn"
