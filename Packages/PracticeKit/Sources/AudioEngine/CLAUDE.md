@@ -1,0 +1,126 @@
+# AudioEngine (`Sources/AudioEngine/`)
+
+Plays the song, the metronome, the takes and the guitar through
+`AVAudioEngine`. Each player is a `@MainActor` class that owns an engine
+(`PracticePlayer`, `MetronomePlayer`, `RigPlayer`, `RigLooper`,
+`TakeRecorder`) and a private `…Shared` object its audio threads hold.
+These rules are the ones the code follows; breaking one is a glitch or a
+dropout under someone's hands, or a crash. The package's `CLAUDE.md` still
+applies.
+
+## Which code runs where
+
+- **The render thread** runs each `AVAudioSourceNode` render block:
+  `RenderShared.renderBlock()` (the song, through `PracticeRenderer`),
+  `MetronomeShared.renderBlock()` (`ClickTrack`) and
+  `LooperShared.renderBlock()` (`LoopTrack`), and all they call:
+  `Transport.advance(by:read:rest:)`, `StemMixer.accumulate`,
+  `TimeStretcher.process`, `SongClick`, `CountInVoice`, `TakeVoice`,
+  `BandFocus`, `HeardTimeline`.
+- **The input thread**, real time too, runs each `AVAudioSinkNode`
+  receiver: `TakeRecorder`'s (`Capture.take`) and the looper's dry capture
+  (`LooperShared.receiverBlock()`).
+- **Tap blocks** (`installTap`) are delivered off the real-time threads:
+  `LiveInput`'s copies each block into an `Array` for the tuner, as its
+  comment says. The rig's meter (`LevelMeter.tap()`) and the looper's wet
+  capture (`LooperShared.tapBlock()`) allocate and lock nothing all the
+  same: the capture feeds the render thread through a `SampleRing`.
+- **Everything else** is the main actor's, including starting, stopping
+  and rewiring an engine.
+
+## On the render and input threads, never
+
+- **Wait for a lock.** They take shared state with
+  `Mutex.withLockIfAvailable` only. A busy lock means carry on with what
+  they had (`lastControl` in each `…Shared`), or publish next block
+  (`publishPlayhead` returns false, and `appliedSeek` waits for it). The
+  main actor's `withLock` holds a lock only to copy a value in or out.
+- **Allocate.** Every buffer is made in an initializer: `PracticeRenderer`'s
+  scratch, `reads` slots and `JumpTail`, `StemBank`, `LoopTrack`'s layers,
+  `SampleRing`, `HeardTimeline(capacity:)`, `TakeVoice`'s changes. Call the
+  pointer and closure forms (`Transport.advance(by:read:rest:)`,
+  `TimeStretcher.process(input:inputFrames:output:outputFrames:)`,
+  `StemMixer.accumulate`), never the array conveniences beside them, whose
+  doc comments say they allocate.
+- **Free.** Dropping an object's last reference frees it on the thread
+  that drops it, so the main actor always holds one longer:
+  - an object handed over once is never replaced (`BeatList`,
+    `SpokenWords`: `use(_:)` sets them only while empty);
+  - one that is replaced stays alive until the audio side has moved past
+    it: `Handoff<Value>` keeps the value replaced one hand-off longer
+    (`TakeRecorder`'s capture), `PracticePlayer.use(_ takes:)` keeps each
+    `TakeList` until `takenGeneration` passes it, and `RigLooper` keeps
+    every groove bar it hands over;
+  - a value copied every block holds nothing on the heap, so the copy
+    retains and releases nothing. `PlaybackControl` is checked
+    (`_isPOD` in `aControlHoldsNothingOnTheHeap`); `MetronomeSettings` says
+    so in its doc comment; `LooperControl` is numbers. A field added to one
+    of them is a number, a `Bool` or a plain enum.
+- **Do I/O, log, or schedule work.** No files, `print`, `Logger`, `Task`,
+  `await` or dispatch. The only Objective-C message sent there is
+  `AVAudioTime.seconds(forHostTime:)`, a class method that converts a host
+  time (`RenderShared`, `LooperShared.drainCapture`); add no others.
+
+## How state crosses
+
+- **Main actor to the audio threads: one value, try-locked.** Each player
+  keeps its control as a stored property whose `didSet` copies it whole
+  into a `Mutex` (`PlaybackControl`, `MetronomeControl`, `LooperControl`);
+  the audio thread takes it at the start of a block. Something to do once
+  travels as a number that only grows: a seek's `generation`
+  (`SeekRequest`), the metronome's start `generation`, the looper's
+  `record`, `undo` and `clear` counters. The audio side acts when the
+  number differs from the one it applied last, so the same control can be
+  handed over on every block.
+- **Audio threads to the main actor: atomics.** A reading drawn on its own
+  is `.relaxed`: the metronome's and looper's `beat`, the looper's `phase`
+  and `layers`, the input meter's level, `outputLatency` and
+  `latencyFrames` the other way. Where the reader goes on to read what was
+  written before it, the store is `.releasing` and the load `.acquiring`:
+  - `appliedSeek` is stored after the halt (`stoppedAfterPasses`,
+    `reachedEnd`) and only once a playhead after the seek is out, so a
+    reader who sees the seek taken up reads this block's halt and position;
+    until then `PracticePlayer` answers from the seek asked for;
+  - `takenGeneration` says which take lists the main actor may let go;
+  - `firstHost` (a take's and the looper's capture) says when the first
+    sample came, before the samples it places are read.
+- **Larger readings: try-locked the other way.** The playhead
+  (`PlayheadStamp`) and the take anchor (`PublishedAnchor`) are published
+  with `withLockIfAvailable` and read by the main actor with `withLock`.
+- **Samples: `SampleRing`.** One writer and one reader, each moving only
+  its own index (`written`, `consumed`, released and acquired), so a slot
+  has one owner at a time. What doesn't fit is dropped and counted, never
+  written over.
+
+## Tests
+
+- **Render offline, on the test's thread.** `PracticeRenderer.render(_:into:)`
+  takes a `PlaybackControl` block by block; a player built with
+  `output: .offline` runs its real render block through
+  `renderOffline(frames:)`. Both are deterministic to the sample.
+- **A test can check** what is heard and where (samples, the playhead, a
+  halt, the loop's passes), that a hand-off keeps what it handed (a `weak`
+  reference, as `HandoffTests` does), and that a control copied each block
+  is plain data (`_isPOD`).
+- **A test can't check** the rules above. Nothing counts allocations or
+  lock waits, so "never allocates" holds by construction and review, and
+  both sides of a crossing run on one thread, so no test sees a race. Nor
+  can it see a device: offline `presentationLatency` is 0, blocks carry no
+  host time (no take anchor is published), and recording offline records
+  silence from the position. No test opens the speakers or an input
+  (`.speakers`, `RigPlayer`, `LiveInput`); CI has none.
+
+## Explicit state machines
+
+Each mode is an `enum` (root `CLAUDE.md`, *State machines are declared*);
+ARCHITECTURE.md's table has them all. Here, and in the playback section's
+other modules:
+
+| Machine | Type | Tested in |
+| --- | --- | --- |
+| Why playback stopped by itself | `PracticeRenderer.Halt` | `PracticeRendererTests` |
+| Position, loop and passes | `Transport` | `TransportTests` |
+| Loop marking (`[` and `]`) | `LoopMarker` | `LoopMarkerTests` |
+| What is recorded along | `RecordingAlong` | `RecordingAlongTests` |
+| The looper on the render thread | `LoopTrack.Phase` | `LoopTrackTests` |
+| The metronome clicking or counting in | `ClickState` (Metronome) | `ClickStateTests` |
