@@ -71,6 +71,32 @@ final class SetlistUITests: XCTestCase {
     }
 
     @MainActor
+    func testAtFullSpeedASetlistKeepsEachSongsOwnSpeed() throws {
+        // Arrange: a song saved at 75%
+        let app = openSetlists(songs: ["Song Slowed", "Song B"])
+        makeSetlist(app, "Gig", songs: ["Song Slowed"])
+        XCTAssertTrue(text(app, containing: "1, Song Slowed").waitForExistence(timeout: 5))
+
+        // Act: play it through at full speed
+        app.buttons["Play at Full Speed"].click()
+
+        // Assert: at full speed, said
+        XCTAssertTrue(text(app, containing: "Gig: song 1 of 1").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "At full speed.").exists)
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10))
+
+        // Act: stop the setlist, leave the song and come back
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(text(app, containing: "Gig: song").waitForNonExistence(timeout: 5))
+        app.outlines["Songs"].staticTexts["Song B"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Song Slowed"].click()
+
+        // Assert: its own speed kept
+        XCTAssertTrue(app.staticTexts["75%"].waitForExistence(timeout: 10), "75% kept")
+    }
+
+    @MainActor
     func testASongCanStartASetlistFromItsMenu() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()

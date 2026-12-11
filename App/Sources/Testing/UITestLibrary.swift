@@ -128,16 +128,7 @@
                 try? SongKey(heard: nil, chosen: ModalScale(home: PitchClass(7), mode: .mixolydian))
                     .save(to: folder.appending(path: song))
             }
-            // A name with "Dropped" in it was recorded in Drop D.
-            if song.contains("Dropped") {
-                try? SongTuning(tuning: .dropD).save(to: folder.appending(path: song))
-            }
-            // A name with "Shifted" in it has its Key saved up 2 frets.
-            if song.contains("Shifted") {
-                var settings = SongSettings()
-                settings.keyShift = KeyShift(semitones: 2)
-                try? settings.save(to: folder.appending(path: song))
-            }
+            writeSetup(of: song, in: folder)
             writeDamage(to: song, in: folder)
             // A name ending in a tempo ("Song 120") has it found
             // already, as an import would have saved it. The drums
@@ -146,6 +137,23 @@
             if let tempo = song.split(separator: " ").last.flatMap({ Double($0) }) {
                 try? SongInfo(tempoBPM: tempo).save(
                     to: folder.appending(path: "\(song)/info.json"))
+            }
+        }
+
+        /// How `song` was set up, as its name asks: its tuning, its Key
+        /// or its speed.
+        private static func writeSetup(of song: String, in folder: URL) {
+            // A name with "Dropped" in it was recorded in Drop D.
+            if song.contains("Dropped") {
+                try? SongTuning(tuning: .dropD).save(to: folder.appending(path: song))
+            }
+            // A name with "Shifted" in it has its Key saved up 2 frets,
+            // and one with "Slowed" in it its speed at 75%.
+            if song.contains("Shifted") || song.contains("Slowed") {
+                var settings = SongSettings()
+                if song.contains("Shifted") { settings.keyShift = KeyShift(semitones: 2) }
+                if song.contains("Slowed") { settings.speed = 0.75 }
+                try? settings.save(to: folder.appending(path: song))
             }
         }
 

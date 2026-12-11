@@ -10,7 +10,7 @@ struct SetlistsView: View {
     @Bindable var model: SetlistsModel
     let person: Person?
     let songs: [Song]
-    let play: (Setlist) -> Void
+    let play: (Setlist, SetlistRun.Pace) -> Void
     /// Opens the files to import, for a song in a setlist that can't play.
     let importAgain: () -> Void
     @State private var naming: NamingSheet?
@@ -65,7 +65,7 @@ struct SetlistsView: View {
     @ViewBuilder private var detail: some View {
         if let setlist = model.selected {
             SetlistDetail(
-                model: model, setlist: setlist, songs: songs, play: { play(setlist) },
+                model: model, setlist: setlist, songs: songs, play: { play(setlist, $0) },
                 rename: { naming = .rename(setlist) }, importAgain: importAgain)
         } else {
             EmptyStateView(
@@ -85,7 +85,7 @@ private struct SetlistDetail: View {
     let model: SetlistsModel
     let setlist: Setlist
     let songs: [Song]
-    let play: () -> Void
+    let play: (SetlistRun.Pace) -> Void
     let rename: () -> Void
     let importAgain: () -> Void
     @State private var adding = false
@@ -97,8 +97,12 @@ private struct SetlistDetail: View {
                 Spacer()
                 Button("Rename…", action: rename)
                 Button("Add Songs…", systemImage: "plus") { adding = true }
-                Button("Play Setlist", systemImage: "play.fill", action: play)
+                Button("Play at Full Speed") { play(.full) }
+                    .help("Every song at full speed, as at a gig; their saved speeds are kept")
+                    .disabled(playable.isEmpty)
+                Button("Play Setlist", systemImage: "play.fill") { play(.saved) }
                     .keyboardShortcut(.defaultAction)
+                    .help("Each song at the speed you practice it")
                     .disabled(playable.isEmpty)
             }
             if setlist.songPaths.isEmpty {
@@ -267,7 +271,8 @@ private func setlistsPreview(
     model.refresh(for: library.person)
     make(model)
     return SetlistsView(
-        model: model, person: library.person, songs: songs ?? PreviewLibrary.songs, play: { _ in },
+        model: model, person: library.person, songs: songs ?? PreviewLibrary.songs,
+        play: { _, _ in },
         importAgain: {}
     )
     .frame(width: 900, height: 560)

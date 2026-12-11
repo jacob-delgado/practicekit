@@ -18,9 +18,9 @@ struct SetlistPlayback: ViewModifier {
                 model.onFinished = { run.songEnded() }
             }
             .onChange(of: model.phase) {
-                if model.phase == .ready, run?.takeStart() == true, !model.isPlaying {
-                    model.togglePlay()
-                }
+                guard model.phase == .ready, let run, run.takeStart() else { return }
+                if run.pace == .full { model.playAtFullSpeedForThisVisit() }
+                if !model.isPlaying { model.togglePlay() }
             }
             // The same song twice in a row, or again from the top: it
             // doesn't reopen, so start it here.
@@ -51,8 +51,7 @@ private struct SetlistBanner: View {
         HStack(spacing: 12) {
             Image(systemName: "music.note.list").accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(run.name): song \(run.index + 1) of \(run.songs.count)")
-                    .fontWeight(.semibold)
+                Text(title).fontWeight(.semibold)
                 Text(detail).font(.callout)
             }
             Spacer()
@@ -77,7 +76,18 @@ private struct SetlistBanner: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// "Friday Night: song 2 of 5".
+    private var title: String {
+        "\(run.name): song \(run.index + 1) of \(run.songs.count)"
+    }
+
+    /// What comes next, after "At full speed." when it is: under the
+    /// title, as a long setlist name would wrap it mid-phrase there.
     private var detail: String {
+        run.pace == .full ? "At full speed. \(next)" : next
+    }
+
+    private var next: String {
         if run.isFinished { return "That was the last song." }
         guard let next = run.next else { return "Last song." }
         if let left = run.countdown { return "\(next.name) starts in \(left)…" }
@@ -95,6 +105,14 @@ private struct SetlistBanner: View {
 #Preview("Counting down to the next song") {
     let run = SetlistRun(name: "Friday Night", songs: PreviewLibrary.playableSongs) { _ in }
     run.songEnded()
+    return bannerPreview(run)
+}
+
+#Preview("At full speed, a long setlist name") {
+    let run = SetlistRun(
+        name: "Songs for the Open Mic at the Village Hall, Second Set",
+        songs: PreviewLibrary.playableSongs, pace: .full
+    ) { _ in }
     return bannerPreview(run)
 }
 
