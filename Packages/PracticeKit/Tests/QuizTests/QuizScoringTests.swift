@@ -28,8 +28,10 @@ struct QuizScoringTests {
         #expect(QuizScoring.points(rank: rank, outcome: outcome, seconds: seconds) == points)
     }
 
-    @Test func theStreakCountsDaysInARow() {
-        // Arrange: Monday to Wednesday, then Friday and Saturday
+    /// Practice's rule (decided 2026-12-10): one day off a week keeps the
+    /// run, and the streak counts the days taken.
+    @Test func theStreakLetsOneDayOffAWeekPass() {
+        // Arrange: Monday to Wednesday, Thursday off, then Friday and Saturday
         let days = [0, 1, 2, 4, 5].map { Self.day($0) }
 
         // Act
@@ -37,8 +39,8 @@ struct QuizScoringTests {
             days, today: Self.monday + 5 * 86_400, calendar: Self.calendar)
 
         // Assert
-        #expect(streak.current == 2)
-        #expect(streak.longest == 3)
+        #expect(streak.current == 5)
+        #expect(streak.longest == 5)
     }
 
     @Test func todaysQuizNotYetTakenKeepsYesterdaysRun() {
@@ -53,13 +55,13 @@ struct QuizScoringTests {
         #expect(streak.current == 2)
     }
 
-    @Test func aMissedDayEndsTheRun() {
-        // Arrange
+    @Test func aSecondDayOffInAWeekEndsTheRun() {
+        // Arrange: Monday and Tuesday, then Wednesday and Thursday off
         let days = [0, 1].map { Self.day($0) }
 
         // Act
         let streak = QuizScoring.streak(
-            days, today: Self.monday + 3 * 86_400, calendar: Self.calendar)
+            days, today: Self.monday + 4 * 86_400, calendar: Self.calendar)
 
         // Assert
         #expect(streak.current == 0)

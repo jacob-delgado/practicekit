@@ -1916,8 +1916,10 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   Beginner chord question offers no suspended chord among its choices
   ("Esus4" beside E names a chord a beginner hasn't met).
 - **Results:** score out of 10, or for a quiz left early how far it got
-  ("Stopped after 1 question: 1 right"), then points, time, streak (days
-  in a row taken, longest, perfect 10s), every question with its answer
+  ("Stopped after 1 question: 1 right"), then points, time, streak (by
+  the practice streak's rule, one day off a week being fine: "Quiz
+  streak: 5 days", "Longest: 8 days", perfect 10s; before the quiz,
+  "Missing one day a week won't break it."), every question with its answer
   and why (first, as it is what a learner acts on), each topic's rating
   chart with
   its rank and today's change under its title ("Intermediate ↑ Up 2
