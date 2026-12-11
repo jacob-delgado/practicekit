@@ -95,10 +95,11 @@ struct FixtureLibrary {
                 + songsWithoutStems.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_LYRICS": lookedUpLyrics,
             "PRACTICEKIT_UI_TEST_JOURNAL": journalWontOpen ? "unopenable" : nil,
+            "PRACTICEKIT_UI_TEST_LOCKED_FOLDER": lockedFolder,
+            "PRACTICEKIT_UI_TEST_LOCKED_FILE": lockedFile,
             "PRACTICEKIT_UI_TEST_MICROPHONE": microphoneRefused ? "refused" : nil,
             "PRACTICEKIT_UI_TEST_SOUND": soundUnavailable ? "unavailable" : nil,
-            "PRACTICEKIT_UI_TEST_QUIZ": quizShowsMutedChordsOnTheNeck
-                ? "muted-chords-on-the-neck" : quizShowsChordBoxes ? "chord-boxes" : nil,
+            "PRACTICEKIT_UI_TEST_QUIZ": quiz,
             "PRACTICEKIT_UI_TEST_SCALES": scalesPassed?.rawValue,
             "PRACTICEKIT_UI_TEST_HELD_AT_FULL_SPEED": held,
             "PRACTICEKIT_UI_TEST_STUCK_AT": stuckAt.map { "\($0.song)@\($0.bpm)" },
@@ -121,29 +122,6 @@ struct FixtureLibrary {
         app.launchEnvironment.merge(environment) { _, asked in asked }
         app.launch()
         return app
-    }
-
-    /// What the app's UI-test hook is told to make, by variable.
-    private var environment: [String: String] {
-        let asked: [String: String?] = [
-            // Lay windows out for CI's 1024 by 768 screen on any display, so
-            // a layout that overflows there fails here too.
-            "PRACTICEKIT_UI_TEST_SCREEN": screen,
-            "PRACTICEKIT_UI_TEST_LIBRARY": songs.joined(separator: ";") + "|"
-                + songsWithoutStems.joined(separator: ";"),
-            "PRACTICEKIT_UI_TEST_LYRICS": lookedUpLyrics,
-            "PRACTICEKIT_UI_TEST_JOURNAL": journalWontOpen ? "unopenable" : nil,
-            "PRACTICEKIT_UI_TEST_LOCKED_FOLDER": lockedFolder,
-            "PRACTICEKIT_UI_TEST_LOCKED_FILE": lockedFile,
-            "PRACTICEKIT_UI_TEST_MICROPHONE": microphoneRefused ? "refused" : nil,
-            "PRACTICEKIT_UI_TEST_SOUND": soundUnavailable ? "unavailable" : nil,
-            "PRACTICEKIT_UI_TEST_QUIZ": quiz,
-            "PRACTICEKIT_UI_TEST_SCALES": scalesPassed?.rawValue,
-            "PRACTICEKIT_UI_TEST_HELD_AT_FULL_SPEED": held,
-            "PRACTICEKIT_UI_TEST_STUCK_AT": stuckAt.map { "\($0.song)@\($0.bpm)" },
-            "PRACTICEKIT_UI_TEST_IMPORT": imports.isEmpty ? nil : imports.joined(separator: ";"),
-        ]
-        return asked.compactMapValues { $0 }
     }
 
     /// The quiz asked for, if one is: chord shapes on the neck with a
