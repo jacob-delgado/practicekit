@@ -23,4 +23,31 @@ extension ProgressModel {
             Noticed.slowingDown(reps, slowDowns: slowDowns),
         ].compactMap { $0 }
     }
+
+    /// Plain findings, each with its evidence; none where the data is thin.
+    func noticed(times: [StepTime]) -> [String] {
+        var found: [String] = []
+        let total = paces.values.reduce(0, +)
+        if total >= 10, let over = paces[.over], over > 0 {
+            let byKind = Dictionary(
+                grouping: times.filter {
+                    StepPace.of(planned: $0.plannedSeconds, actual: $0.actualSeconds) == .over
+                },
+                by: \.kind)
+            let most = byKind.max { $0.value.count < $1.value.count }?.key
+            let name = most.flatMap(StepKind.init(rawValue:))?.title.lowercased()
+            found.append(
+                "\(over) of \(total) steps ran over their time\(name.map { ", most often \($0)" } ?? "")."
+            )
+        }
+        if let best = bestTimes.filter({ _ in bestTimes.count >= BestTimes.slotsToChart }).max(by: {
+            $0.share < $1.share
+        }) {
+            let weekday = calendar.weekdaySymbols[best.weekday - 1]
+            found.append(
+                "Your cleanest reps come on \(weekday) \(Self.name(best.part)): \(Int((best.share * 100).rounded()))% clean."
+            )
+        }
+        return found
+    }
 }

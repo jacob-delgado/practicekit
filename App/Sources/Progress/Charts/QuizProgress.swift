@@ -1,3 +1,4 @@
+import Practice
 import Quiz
 import SwiftUI
 
@@ -8,6 +9,8 @@ struct QuizProgress: View {
     let standings: [QuizTopic: QuizStanding]
     /// Days with a quiz ever, in the range or not.
     let quizDays: Int
+    /// The range's days, along each chart's bottom.
+    let axis: DayAxis
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -18,7 +21,7 @@ struct QuizProgress: View {
                 Text(shortfall.sentence("in this range"))
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                QuizRatingCharts(points: ratings, standings: standings)
+                QuizRatingCharts(points: ratings, standings: standings, axis: axis)
             }
         }
     }
@@ -41,29 +44,41 @@ struct QuizProgress: View {
                     rating: point.rating, answered: 40, best: QuizStanding.band(point.rating))
             )
         })
-    return QuizProgress(ratings: ratings, standings: standings, quizDays: 10)
-        .frame(width: 812)
-        .padding()
+    return QuizProgress(
+        ratings: ratings, standings: standings, quizDays: 10,
+        axis: DayAxis(lastDays: 30, dataDays: [], today: .now)
+    )
+    .frame(width: 812)
+    .padding()
 }
 
 #Preview("One day of quizzes") {
     let today = Calendar.current.startOfDay(for: .now)
     let ratings = QuizTopic.allCases.map { RatingPoint(day: today, topic: $0, rating: 824) }
-    return QuizProgress(ratings: ratings, standings: [:], quizDays: 1)
-        .frame(width: 812)
-        .padding()
+    return QuizProgress(
+        ratings: ratings, standings: [:], quizDays: 1,
+        axis: DayAxis(lastDays: 30, dataDays: [], today: .now)
+    )
+    .frame(width: 812)
+    .padding()
 }
 
 #Preview("Months of quizzes, one in this range") {
     let today = Calendar.current.startOfDay(for: .now)
     let ratings = QuizTopic.allCases.map { RatingPoint(day: today, topic: $0, rating: 1_040) }
-    return QuizProgress(ratings: ratings, standings: [:], quizDays: 60)
-        .frame(width: 812)
-        .padding()
+    return QuizProgress(
+        ratings: ratings, standings: [:], quizDays: 60,
+        axis: DayAxis(lastDays: 30, dataDays: [], today: .now)
+    )
+    .frame(width: 812)
+    .padding()
 }
 
 #Preview("No quizzes yet") {
-    QuizProgress(ratings: [], standings: [:], quizDays: 0)
-        .frame(width: 812)
-        .padding()
+    QuizProgress(
+        ratings: [], standings: [:], quizDays: 0,
+        axis: DayAxis(lastDays: 30, dataDays: [], today: .now)
+    )
+    .frame(width: 812)
+    .padding()
 }

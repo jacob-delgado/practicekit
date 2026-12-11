@@ -49,7 +49,9 @@ struct PracticeProgressView: View {
                 rangeHeader
                 totals
                 BestTempoChart(model: model, songs: songs) { model.refresh(for: person) }
-                MinutesChart(days: model.minutesByDay)
+                MinutesChart(
+                    days: model.minutesByDay,
+                    axis: model.dayAxis(for: model.minutesByDay.map(\.day)))
                 ChartCard(title: "Clean reps by session", whatFillsIt: cleanRepsFillIt) {
                     Chart(model.cleanBySession) { session in
                         LineMark(
@@ -61,6 +63,7 @@ struct PracticeProgressView: View {
                     }
                     .chartYScale(domain: 0...100)
                     .chartYAxisLabel("% clean")
+                    .dayAxis(model.dayAxis(for: model.cleanBySession.map(\.date)))
                 } values: {
                     ForEach(model.cleanBySession) { session in
                         LabeledContent(
@@ -104,11 +107,13 @@ struct PracticeProgressView: View {
                     }
                 }
                 FeelingsChart(weeks: model.feelingsByWeek)
-                ChangesChart(days: model.changeDays)
+                ChangesChart(
+                    days: model.changeDays, axis: model.dayAxis(for: model.changeDays.map(\.day)))
                 CardsChart(tally: model.cards, rightFirstTime: model.cardsRightFirstTime)
                 QuizProgress(
                     ratings: model.quizRatings, standings: model.quizStandings,
-                    quizDays: model.quizDays)
+                    quizDays: model.quizDays,
+                    axis: model.dayAxis(for: model.quizRatings.map(\.day)))
                 StagesChart(songs: model.songsByStatus, scales: model.scaleStages)
                 BestTimesChart(slots: model.bestTimes)
                 noticed

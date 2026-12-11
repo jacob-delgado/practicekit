@@ -79,6 +79,7 @@ struct BestTempoChart: View {
         // From near the slowest or most of full speed, not zero, which
         // flattened a climb from 55 to 76, to a little above the fastest.
         .chartYScale(domain: axis)
+        .dayAxis(model.dayAxis(for: days))
         .dayHover(days, selected: $hovered)
         .frame(height: 160)
     }

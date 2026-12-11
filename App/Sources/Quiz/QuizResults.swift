@@ -1,4 +1,5 @@
 import Charts
+import Practice
 import Quiz
 import SwiftUI
 
@@ -23,8 +24,11 @@ struct QuizResults: View {
                     Text(shortfall.sentence("in the last 30 days"))
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                // The last 30 days, today among them, as the summary reads
+                // them.
                 QuizRatingCharts(
                     points: model.summary.ratingPoints, standings: model.standings,
+                    axis: DayAxis(lastDays: 30, dataDays: [], today: .now),
                     changes: Dictionary(
                         uniqueKeysWithValues: QuizTopic.allCases.map { ($0, model.change(in: $0)) })
                 )
