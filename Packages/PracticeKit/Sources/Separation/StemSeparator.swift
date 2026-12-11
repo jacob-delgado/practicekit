@@ -19,11 +19,15 @@ public final class StemSeparator: Sendable {
 
     private let separator: DemucsSeparator
 
-    /// A separator using the installed model folder at `model`.
+    /// A separator using the installed model folder at `model`. A load
+    /// given up throws `CancellationError`, so a Stop is never taken for a
+    /// damaged model, which the app would delete.
     public init(model: URL) async throws {
         do {
             separator = try await DemucsSeparator(
                 contentsOf: model, computeUnit: .gpu, verifying: true)
+        } catch _ where Task.isCancelled {
+            throw CancellationError()
         } catch {
             throw Failure.modelUnavailable
         }
