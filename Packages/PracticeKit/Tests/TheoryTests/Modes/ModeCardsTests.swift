@@ -116,4 +116,19 @@ struct ModeCardsTests {
         #expect(cards.contains { $0.prompt == "What is the key signature of C♯ major?" })
         #expect(cards.contains { $0.deck == .primaryChords && $0.prompt.contains("D♭ major") })
     }
+
+    @Test func aKeysCardsBesideThePageLeaveOutWhatThePageAnswers() {
+        // Arrange: G major on the page, whose cards ask about D major
+        let shown = Key(PitchClass(7))
+
+        // Act
+        let cards = Cards.about(shown.neighbors.dominant, besides: shown).map(\.prompt)
+
+        // Assert: its neighbors line says D is a fifth above G, and the
+        // page is G's; what it doesn't show stays
+        #expect(!cards.contains("Which key is a fifth above G major?"))
+        #expect(!cards.contains("Which key is a fifth below D major?"))
+        #expect(cards.contains("Which key is a fifth above D major?"))
+        #expect(cards.contains("What is the key signature of D major?"))
+    }
 }
