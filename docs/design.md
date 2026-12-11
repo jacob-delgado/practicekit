@@ -1750,7 +1750,8 @@ suggestion the user takes is recorded.
   keeps what came, and the next carries on from there.
 - **Now importing:** cover art and tags from the file; stages (reading,
   separating, tempo/key/tuning/sections, saving); each instrument's waveform
-  fills in as it is separated, with *Listen* when ready; found so far (tempo,
+  fills in as it is separated, with *Listen* when ready (*Stop* while it
+  plays, *Listen* again once it is stopped or plays to its end); found so far (tempo,
   key, tuning, sections), "A = 440" never broken across lines. The
   progress bar sits beside the words, or under them in a row narrower
   than 600 points (the smallest window's), where beside them it

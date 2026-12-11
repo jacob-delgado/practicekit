@@ -1,4 +1,3 @@
-import AVFoundation
 import Analysis
 import Audio
 import Library
@@ -12,10 +11,11 @@ import SwiftUI
 final class StemPreviewModel {
     let folder: URL
     private(set) var peaks: [Stem: [Float]] = [:]
-    private(set) var playing: Stem?
+    /// The stem playing, until it is stopped or plays to its end.
+    private(set) var playback = SoundPlayback<Stem>.stopped
     /// The stems whose sound couldn't be read, to say so in their rows.
     private(set) var unreadable: Set<Stem> = []
-    @ObservationIgnored private var player: AVAudioPlayer?
+    @ObservationIgnored private let player = SoundFilePlayer()
     private let files: StemFiles?
 
     init(folder: URL) {
@@ -40,35 +40,38 @@ final class StemPreviewModel {
         }
     }
 
+    /// The stem playing; nil while none is.
+    var playing: Stem? { playback.sound }
+
     /// Plays `stem` alone, or stops it if it is the one playing.
     func toggle(_ stem: Stem) {
-        player?.stop()
+        player.stop()
         guard playing != stem, let files else {
-            playing = nil
+            playback = .stopped
             return
         }
         #if DEBUG
             // UI tests have no sound device to play to.
             if UITestLibrary.isActive {
-                playing = stem
+                playback = .playing(stem)
                 return
             }
         #endif
         do {
-            let stemPlayer = try AVAudioPlayer(contentsOf: files.url(for: stem))
-            stemPlayer.play()
-            player = stemPlayer
-            playing = stem
+            try player.play(files.url(for: stem)) { [weak self] in
+                guard let self else { return }
+                playback = playback.ended(stem)
+            }
+            playback = .playing(stem)
         } catch {
-            player = nil
-            playing = nil
+            playback = .stopped
             unreadable.insert(stem)
         }
     }
 
     func stop() {
-        player?.stop()
-        playing = nil
+        player.stop()
+        playback = .stopped
     }
 }
 
