@@ -125,4 +125,23 @@ final class LearnUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Its chords"].exists)
         try app.auditAccessibility()
     }
+
+    @MainActor
+    func testTheViewChosenComesBackAfterARelaunch() throws {
+        // Arrange: Modes chosen on the page's switch
+        let app = openLearn()
+        let gMajorsModes = app.buttons["A Dorian, which shares its notes with G major"]
+        app.radioButtons["Modes"].click()
+        XCTAssertTrue(gMajorsModes.waitForExistence(timeout: 5))
+
+        // Act: quit, open again, and go back to the page
+        app.relaunch()
+        let page = app.outlines["Songs"].staticTexts["Theory and Cards"]
+        XCTAssertTrue(page.waitForExistence(timeout: 10))
+        page.click()
+
+        // Assert: Modes, though the next lesson is in the Keys chapter
+        XCTAssertTrue(gMajorsModes.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.radioButtons["Modes"].value as? Int, 1)
+    }
 }

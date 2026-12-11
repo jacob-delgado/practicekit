@@ -40,7 +40,7 @@ struct LearnCommands: Commands {
             Picker(
                 "Theory",
                 selection: Binding(
-                    get: { theory?.showing ?? .keys }, set: { theory?.show($0) })
+                    get: { theory?.showing ?? .keys }, set: { theory?.chooseView($0) })
             ) {
                 ForEach(LearnModel.Showing.allCases) { Text($0.title).tag($0) }
             }

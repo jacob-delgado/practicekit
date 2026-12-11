@@ -69,11 +69,19 @@ final class LearnModel {
     /// Whether the page has opened yet, for the person it shows.
     @ObservationIgnored private var hasOpened = false
     @ObservationIgnored private let tone: ReferenceTone
+    /// Keys or Modes, as each person last chose it.
+    @ObservationIgnored private let viewChoices: TheoryViewChoices
 
-    init(journal: Journal?, problems: LibraryProblems, silent: Bool) {
+    /// The page for `journal`'s people, keeping each one's choice of Keys
+    /// or Modes in `defaults`: the app's settings, or a preview's own.
+    init(
+        journal: Journal?, problems: LibraryProblems, silent: Bool,
+        defaults: UserDefaults = AppSettings.store
+    ) {
         self.journal = journal
         self.problems = problems
         tone = ReferenceTone(silent: silent)
+        viewChoices = TheoryViewChoices(defaults: defaults)
         drawHearing()
     }
 
@@ -85,8 +93,9 @@ final class LearnModel {
     }
 
     /// Reads `person`'s practice again, as the page appears. The page opens
-    /// on the path's chapter for a person it hasn't shown yet; coming back
-    /// to it keeps Keys or Modes as the person left it.
+    /// for a person it hasn't shown yet on the view they last chose, after
+    /// a relaunch too, or with none chosen, on the path's chapter; coming
+    /// back to it keeps Keys or Modes as the person left it.
     func refresh(for person: Person?) {
         let opensAnew = !hasOpened || person?.id != self.person?.id
         hasOpened = true
@@ -105,7 +114,8 @@ final class LearnModel {
                 openPath()
             }
         }
-        if opensAnew { show(lessons[lessonIndex].chapter) }
+        let path = lessons[lessonIndex].chapter
+        if opensAnew { show(viewChoices.opening(for: person?.id, onPath: path)) }
     }
 
     /// Reads `person`'s card reviews, the lessons done and the scales passed.
@@ -436,8 +446,17 @@ extension LearnModel {
 }
 
 extension LearnModel {
+    /// Shows keys or modes as the person chose on the page's switch or in
+    /// the View menu, and keeps the choice for them.
+    func chooseView(_ showing: Showing) {
+        show(showing)
+        if let person { viewChoices.keep(showing, for: person.id) }
+    }
+}
+
+extension LearnModel {
     /// A model with no journal and no sound, for previews.
     static func preview() -> LearnModel {
-        LearnModel(journal: nil, problems: LibraryProblems(), silent: true)
+        LearnModel(journal: nil, problems: LibraryProblems(), silent: true, defaults: .previews)
     }
 }
