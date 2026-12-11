@@ -79,7 +79,7 @@ extension LearnCommands {
     private var returnTitle: String {
         guard let theory else { return "Show Answer" }
         if theory.isShowingAnswer { return "I Knew It" }
-        return theory.currentCard == nil ? "Learn New Cards" : "Show Answer"
+        return theory.currentCard == nil ? theory.newCardsTitle : "Show Answer"
     }
 
     private var canPressReturn: Bool {
@@ -94,7 +94,7 @@ extension LearnCommands {
         } else if theory.currentCard != nil {
             theory.showAnswer()
         } else {
-            theory.deck = .shown
+            theory.deck = theory.newCardsDeck
         }
     }
 }

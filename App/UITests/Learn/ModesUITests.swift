@@ -224,7 +224,7 @@ final class ModesUITests: XCTestCase {
         let app = openMixolydian()
 
         // Act
-        app.radioButtons["A Fifth Up"].click()
+        app.radioButtons["D Mixolydian"].click()
 
         // Assert: D Mixolydian, a fifth up, so the answer isn't on the page
         XCTAssertTrue(

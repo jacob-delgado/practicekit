@@ -24,18 +24,18 @@ final class FlashCardUITests: XCTestCase {
     }
 
     @MainActor
-    func testNothingDueOffersNewCardsOnReturn() throws {
-        // Arrange: a new library, where no card is due
+    func testANewPersonStartsOnTheFretboardOnReturn() throws {
+        // Arrange: a new library, where no card has been answered
         let app = openLearn()
-        let learn = app.buttons["Learn New Cards"]
-        XCTAssertTrue(learn.waitForExistence(timeout: 5))
+        let start = app.buttons["Start Fretboard Cards"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
 
         // Act
         app.typeKey(.return, modifierFlags: [])
 
-        // Assert: the deck about the page's key a fifth up, its first card
+        // Assert: the Fretboard deck, its first card from the low E string
         XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.radioButtons["A Fifth Up"].isSelected)
+        XCTAssertTrue(app.radioButtons["Fretboard"].isSelected)
     }
 
     @MainActor
