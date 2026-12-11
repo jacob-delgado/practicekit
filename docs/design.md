@@ -1761,7 +1761,10 @@ suggestion the user takes is recorded.
 - **Now importing:** cover art and tags from the file; stages (reading,
   separating, tempo/key/tuning/sections, saving); each instrument's waveform
   fills in as it is separated, with *Listen* when ready (*Stop* while it
-  plays, *Listen* again once it is stopped or plays to its end); found so far (tempo,
+  plays, *Listen* again once it is stopped or plays to its end; a sound
+  output that won't start is said under the rows, "Your Mac's sound
+  output didn't start. Check it in System Settings › Sound, then press
+  Listen again."); found so far (tempo,
   key, tuning, sections), "A = 440" never broken across lines. The
   progress bar sits beside the words, or under them in a row narrower
   than 600 points (the smallest window's), where beside them it
@@ -2533,7 +2536,10 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   that began that day before it), as "Take, 3:41 PM"; a take no session
   claims is listed under *Recordings*. One take plays at a time, its
   button saying Stop and *Comment on This Moment* beside it while it
-  plays, and Play again once it is stopped or plays to its end. At the top, under the days and
+  plays, and Play again once it is stopped or plays to its end. A take
+  that won't play says why under it: its sound couldn't be read from
+  the report, or the Mac's sound output didn't start ("Check it in
+  System Settings › Sound, then press Play again."). At the top, under the days and
   the counts of sessions and lessons, the days at a glance, a line each,
   any with nothing to say left out: "Practiced on 4 days: 95 of 120
   min" (the seconds added before rounding), "Cold runs clean: 3 of 5",

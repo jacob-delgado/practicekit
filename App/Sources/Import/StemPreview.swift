@@ -15,6 +15,8 @@ final class StemPreviewModel {
     private(set) var playback = SoundPlayback<Stem>.stopped
     /// The stems whose sound couldn't be read, to say so in their rows.
     private(set) var unreadable: Set<Stem> = []
+    /// Whether the Mac's sound output wouldn't start the last stem asked.
+    private(set) var soundNotStarted = false
     @ObservationIgnored private let player = SoundFilePlayer()
     private let files: StemFiles?
 
@@ -46,6 +48,7 @@ final class StemPreviewModel {
     /// Plays `stem` alone, or stops it if it is the one playing.
     func toggle(_ stem: Stem) {
         player.stop()
+        soundNotStarted = false
         guard playing != stem, let files else {
             playback = .stopped
             return
@@ -65,7 +68,10 @@ final class StemPreviewModel {
             playback = .playing(stem)
         } catch {
             playback = .stopped
-            unreadable.insert(stem)
+            switch error {
+            case .notRead: unreadable.insert(stem)
+            case .notStarted: soundNotStarted = true
+            }
         }
     }
 
@@ -77,13 +83,17 @@ final class StemPreviewModel {
 
 extension StemPreviewModel {
     /// For previews: a song's stems as if `peaks` had been read from them
-    /// and `unreadable` couldn't be. Nothing is played, and the stems are
-    /// looked for in a sample song's folder, which has none
+    /// and `unreadable` couldn't be, and as if the sound output had
+    /// refused a stem when `soundNotStarted`. Nothing is played, and the
+    /// stems are looked for in a sample song's folder, which has none
     /// (``PreviewLibrary/folder``).
-    static func preview(peaks: [Stem: [Float]], unreadable: Set<Stem> = []) -> StemPreviewModel {
+    static func preview(
+        peaks: [Stem: [Float]], unreadable: Set<Stem> = [], soundNotStarted: Bool = false
+    ) -> StemPreviewModel {
         let model = StemPreviewModel(folder: PreviewLibrary.typicalSong.folder)
         model.peaks = peaks
         model.unreadable = unreadable
+        model.soundNotStarted = soundNotStarted
         return model
     }
 
@@ -124,6 +134,12 @@ struct StemPreviewView: View {
                             ? "Stop \(stem.displayName)"
                             : "Listen to \(stem.displayName) of \(song)")
                 }
+                .font(.callout)
+            }
+            if model.soundNotStarted {
+                Text(
+                    "Your Mac's sound output didn't start. Check it in System Settings › Sound, then press Listen again."
+                )
                 .font(.callout)
             }
         }
@@ -186,6 +202,22 @@ private struct MiniWaveform: View {
                 .vocals: [],
             ],
             unreadable: [.vocals]),
+        song: "Harbor Road"
+    )
+    .frame(width: 560)
+    .padding()
+}
+
+#Preview("The sound output didn't start") {
+    StemPreviewView(
+        model: .preview(
+            peaks: [
+                .drums: StemPreviewModel.previewPeaks(beat: 4, level: 0.9),
+                .bass: StemPreviewModel.previewPeaks(beat: 8, level: 0.6),
+                .other: StemPreviewModel.previewPeaks(beat: 13, level: 0.7),
+                .vocals: StemPreviewModel.previewPeaks(beat: 21, level: 0.8),
+            ],
+            soundNotStarted: true),
         song: "Harbor Road"
     )
     .frame(width: 560)

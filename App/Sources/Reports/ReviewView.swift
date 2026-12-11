@@ -27,8 +27,8 @@ struct ReviewView: View {
     @State private var player = SoundFilePlayer()
     /// The take playing, until it is stopped or plays to its end.
     @State private var playback = SoundPlayback<UUID>.stopped
-    /// The take whose sound couldn't be read, when Play was pressed.
-    @State private var unplayable: UUID?
+    /// The take that didn't play when Play was pressed, and why.
+    @State private var unplayable: (take: UUID, failure: SoundFilePlayer.Failure)?
     /// Who's practicing, as the person menu chose: the reply is from them,
     /// and follows a change made while the window is open.
     @AppStorage(PeopleModel.currentKey) private var currentPersonID = ""
@@ -340,8 +340,14 @@ extension ReviewView {
                 }
             }
         }
-        if unplayable == recording.id {
-            Text("This take's sound couldn't be read from the report.")
+        if let unplayable, unplayable.take == recording.id {
+            switch unplayable.failure {
+            case .notRead: Text("This take's sound couldn't be read from the report.")
+            case .notStarted:
+                Text(
+                    "Your Mac's sound output didn't start. Check it in System Settings › Sound, then press Play again."
+                )
+            }
         }
     }
 
@@ -370,7 +376,7 @@ extension ReviewView {
             playback = .playing(recording.id)
         } catch {
             playback = .stopped
-            unplayable = recording.id
+            unplayable = (recording.id, error)
         }
     }
 }

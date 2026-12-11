@@ -9,14 +9,27 @@ final class SoundFilePlayer: NSObject, AVAudioPlayerDelegate {
     /// What to do when the sound playing plays to its end.
     private var ended: (@MainActor () -> Void)?
 
+    /// Why a sound didn't play.
+    enum Failure: Error {
+        /// The file couldn't be read as sound.
+        case notRead
+        /// The Mac's sound output wouldn't start it.
+        case notStarted
+    }
+
     /// Plays the file at `url`, stopping the sound before it; `ended` runs
-    /// once it plays to its end, never once stopped. Throws when the file
-    /// can't be read as sound.
-    func play(_ url: URL, ended: @escaping @MainActor () -> Void) throws {
+    /// once it plays to its end, never once stopped.
+    func play(_ url: URL, ended: @escaping @MainActor () -> Void) throws(Failure) {
         stop()
-        let player = try AVAudioPlayer(contentsOf: url)
+        let player: AVAudioPlayer
+        do {
+            player = try AVAudioPlayer(contentsOf: url)
+        } catch {
+            // What can't be read is said by the file it is, not its error.
+            throw .notRead
+        }
         player.delegate = self
-        player.play()
+        guard player.play() else { throw .notStarted }
         self.player = player
         self.ended = ended
     }
