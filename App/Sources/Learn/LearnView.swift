@@ -60,7 +60,9 @@ struct LearnView: View {
                     }
                 }
                 board
-                if let legend = model.neckLegend {
+                if hidesNoteNames {
+                    Text("The note names are hidden until the card's answer shows.")
+                } else if let legend = model.neckLegend {
                     Text(legend).fixedSize(horizontal: false, vertical: true)
                 }
                 Lessons(model: model)
@@ -171,6 +173,12 @@ struct LearnView: View {
         }
     }
 
+    /// A Fretboard card asks for a note the neck would name, so its names
+    /// hide until the card's answer shows.
+    private var hidesNoteNames: Bool {
+        model.deck == .fretboard && model.currentCard != nil && !model.isShowingAnswer
+    }
+
     private var board: some View {
         let dots = model.boardDots
         let frets = model.neckChart.frets(model.neckView)
@@ -182,8 +190,12 @@ struct LearnView: View {
             faded: dots.filter { $0.mark == .rest }.map(\.note), frets: frets,
             summary:
                 "Fretboard: the notes of \(shownName), frets 0 to \(frets.upperBound), showing \(model.neckView.rawValue.lowercased()); click a note to hear it",
-            labels: Dictionary(
-                uniqueKeysWithValues: dots.map { ("\($0.note.string)-\($0.note.fret)", $0.label) }),
+            labels: hidesNoteNames
+                ? [:]
+                : Dictionary(
+                    uniqueKeysWithValues: dots.map {
+                        ("\($0.note.string)-\($0.note.fret)", $0.label)
+                    }),
             marked: places([.changed]), markedAre: model.modal.whatMakesIt,
             squared: places([.added]),
             pentatonic: model.modal.fromPentatonic?.name, showsKey: true,
