@@ -63,6 +63,9 @@ final class LooperModel {
     @ObservationIgnored private var polling: Task<Void, Never>?
     /// Under UI test there is no engine: a track rendered here keeps time.
     @ObservationIgnored private var offlineTrack: LoopTrack?
+    /// The rig's stops the offline track has taken up, as the engine's
+    /// looper takes them up on its render thread.
+    @ObservationIgnored private var offlineStopsTaken = 0
     /// Follows the rig as it plays and stops, while the looper is in it.
     @ObservationIgnored private var following: Task<Void, Never>?
 
@@ -117,6 +120,7 @@ final class LooperModel {
         let rate = play.outputSampleRate
         if offline {
             offlineTrack = LoopTrack(sampleRate: rate)
+            offlineStopsTaken = play.stops
         } else {
             let looper = RigLooper(sampleRate: rate)
             self.looper = looper
@@ -196,14 +200,11 @@ final class LooperModel {
     }
 
     /// The rig stopped: the loop's clock stopped with its engine, so
-    /// polling stops, and the layer armed or being recorded, which the
-    /// guitar no longer reached, is left out, with a Record asked since
-    /// the last poll. Sent while the rig is stopped, the track takes it up
-    /// before it records any more.
+    /// polling stops. The rig told the looper as it stopped, which leaves
+    /// out the layer armed or being recorded on its first block after the
+    /// engine runs again; shown left out meanwhile.
     private func rigStopped(droppedLayer: Bool) {
         polling?.cancel()
-        control.recordsDropped = control.record
-        sendControl()
         if droppedLayer { phase = layers > 0 ? .looping : .empty }
     }
 
@@ -268,6 +269,11 @@ final class LooperModel {
                 if let track = offlineTrack {
                     let frames = Int(Date.now.timeIntervalSince(last) * track.sampleRate)
                     last = .now
+                    // As the engine's looper does on its render thread.
+                    if play.stops != offlineStopsTaken {
+                        offlineStopsTaken = play.stops
+                        track.rigStopped(recordsAsked: control.record)
+                    }
                     // Its clock stops with the rig's at once, before the
                     // looper hears the rig stopped and stops polling.
                     if play.isPlaying {

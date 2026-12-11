@@ -181,11 +181,15 @@ public final class RigPlayer {
         }
     }
 
-    /// Stops the input and the rig.
+    /// Stops the input and the rig, and tells the looper in it, if any,
+    /// while its clock is stopped: it leaves out the layer the stop cut
+    /// before the engine can run again.
     public func stop() {
         engine.stop()
-        isRunning = false
         meter.reset()
+        guard isRunning else { return }
+        isRunning = false
+        looper?.rigStopped()
     }
 
     private static func requestLowLatency(_ engine: AVAudioEngine) {

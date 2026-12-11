@@ -23,10 +23,12 @@ anything that can be tested without a window belongs in
 - **Events are counted, not inferred.** `Observations` yields the latest
   value, coalescing what changed before its task looked and skipping a value
   set again, so a model following another never infers an event it must not
-  miss from a change of value: the model that makes the event counts it. The
+  miss from a change of value: the model that makes the event counts it, as
+  `PlayModel.stops` does for the looper's model to say what a stop left out.
+  What must happen before the next event isn't an observer's to do: the
   looper drops an armed or recording layer on every rig stop, before the
-  engine can run again: it follows `PlayModel.stops`, so a stop the rig
-  started again from before the looper looked still drops it, as it looks.
+  engine can run again, as `RigPlayer.stop()` tells the looper's render side
+  directly.
 - **Views stay declarative.** A `body` builds views; side effects go in
   `.task` or in actions that call into the model. A view never does file I/O,
   audio work or parsing.
