@@ -318,7 +318,7 @@ struct ScaleChooser: View {
         initial: nil, pathTitle: "Next on Your Path (A minor pentatonic, box 1)",
         songScale: SongScale(
             songName: "Harbor Road", confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian),
-            shift: .none)
+            shift: .none, passed: [])
     ) { _ in }
     .environment(ScaleListener(offline: true))
     .environment(MetronomeModel(offline: true))
@@ -330,7 +330,7 @@ struct ScaleChooser: View {
         pathTitle: "Next on Your Path (A minor pentatonic, box 1)",
         songScale: SongScale(
             songName: "Harbor Road", confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian),
-            shift: .none),
+            shift: .none, passed: []),
         modesStillToDo: TheoryLesson.modesStillToDo(done: [], passedScales: [])
     ) { _ in }
     .environment(ScaleListener(offline: true))

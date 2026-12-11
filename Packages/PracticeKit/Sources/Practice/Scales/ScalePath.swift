@@ -395,12 +395,25 @@ extension ScalePath {
 extension ScalePath {
     /// The step that practices `scale`: the path's own, in the path's
     /// shape, so a run of it counts toward the path's gate; else its
-    /// lowest shape, the easiest to start on: the open position, one
-    /// finger a fret, as a song's scale is often played there, or where a
-    /// numbered shape plays the same notes, that shape.
-    public static func step(practicing scale: Scale, path: [ScaleStep] = beginner) -> ScaleStep {
-        path.first { $0.scale == scale }
-            ?? ScaleStep(scale, Fretboard.shapes(of: scale).first ?? .number(1))
+    /// lowest shape the person knows, of the scales they `passed` (by
+    /// id): one whose home major or minor (a mode's), or the scale itself,
+    /// plays a passed shape string for string, on any home, as the how-to
+    /// names it. Else its lowest shape, the easiest to start on: the open
+    /// position, one finger a fret, as a song's scale is often played
+    /// there, or where a numbered shape plays the same notes, that shape.
+    public static func step(
+        practicing scale: Scale, passed: Set<String>, path: [ScaleStep] = beginner
+    ) -> ScaleStep {
+        if let own = path.first(where: { $0.scale == scale }) { return own }
+        let shapes = Fretboard.shapes(of: scale).map { ScaleStep(scale, $0) }
+        let known = passed.compactMap(ScaleStep.init(id:))
+        return shapes.first { step in
+            let anchor = step.yardstick ?? step
+            return known.contains {
+                Fretboard.shift(
+                    from: $0.scale, in: $0.position, to: anchor.scale, in: anchor.position) != nil
+            }
+        } ?? shapes.first ?? ScaleStep(scale, .number(1))
     }
 
     /// Where a drilled mode comes on `path`: "Your scale path reaches it

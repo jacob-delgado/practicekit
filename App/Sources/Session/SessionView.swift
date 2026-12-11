@@ -75,7 +75,10 @@ struct SessionView: View {
                 ScaleView(model: scales, choose: model.chooseScale).disabled(model.isPaused)
                     // A recall's step is another scale step's, not this one.
                     .id(ObjectIdentifier(scales))
-                    .task(id: model.songPath) {
+                    .task(
+                        id: SongScaleSource(
+                            path: model.songPath, passed: Set(scales.passedOn.keys))
+                    ) {
                         scales.readSongScale(of: model.songPath.flatMap { song(.whole(path: $0)) })
                     }
             } else {

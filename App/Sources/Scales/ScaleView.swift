@@ -398,7 +398,7 @@ extension ScaleStep {
     scaleStepPreview(.chosen(.gMixolydian)) {
         $0.songScale = SongScale(
             songName: "Harbor Road", confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian),
-            shift: .none)
+            shift: .none, passed: [])
     }
 }
 
@@ -406,7 +406,7 @@ extension ScaleStep {
     scaleStepPreview(.chosen(.dMajor)) {
         $0.songScale = SongScale(
             songName: "Harbor Road", confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian),
-            shift: .none)
+            shift: .none, passed: [])
     }
 }
 

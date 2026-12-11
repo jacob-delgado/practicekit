@@ -993,7 +993,11 @@ suggestion the user takes is recorded.
   position 1 with F♯ in place of each F; the higher F♯ is on the B
   string, fret 7, not the G string's fret 11."), the major or minor
   spelled as the mode spells home, with how the chooser writes it ("D♯
-  natural minor (the same as E♭ natural minor) in position 1"), a note
+  natural minor (the same as E♭ natural minor) in position 1"), or,
+  where that major or minor is a shape the person passed on another
+  home, that shape moved ("Play your C major (position 1), passed Nov
+  20, 2 frets higher (D major's position 1), with C in place of each
+  C♯."), the shape a scale off the path starts in; a note
   written on a white key's neighbor with where it is played ("E♯
   (played as F)"), as is every such note the step names; as the
   person's own once it has passed, the same shape only when no note
@@ -1146,9 +1150,14 @@ suggestion the user takes is recorded.
   is not tied to the song's key; beside it, once the song's key is
   confirmed, Today and Choose Scale offer the song's own scale as the
   song's Key plays it ("The Song's Scale (G Mixolydian)", in the path's
-  shape when the path has that scale, else its lowest shape: the open
+  shape when the path has that scale, else its lowest shape the person
+  knows: one whose home major or minor (a mode's), or the scale itself,
+  plays a shape they passed string for string, on any home, as the
+  how-to names it, so D Mixolydian after C major's position 1 starts in
+  position 1; else its lowest shape: the open
   position, one finger a fret, as a song's scale is often played there,
-  or the numbered shape that plays the open position's notes), and its
+  or the numbered shape that plays the open position's notes; the Modes
+  page's Practice button chooses the same way), and its
   step says
   "The scale of Harbor Road's key." A scale step of another scale names
   the song's and where to find it; with no song or no confirmed key, it
