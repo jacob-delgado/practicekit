@@ -54,6 +54,26 @@ final class FlashCardUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheCardsMenuShowsTheAnswerAndAnswersIt() throws {
+        // Arrange
+        let app = openLearn()
+        app.radioButtons["Fretboard"].click()
+        XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
+        let cards = app.menuBars.menuBarItems["Cards"]
+
+        // Act: Cards › Show Answer, then Cards › Not Yet
+        cards.click()
+        app.menuItems["Show Answer"].click()
+        let answered = app.buttons["Not Yet"].waitForExistence(timeout: 5)
+        cards.click()
+        app.menuItems["Not Yet"].click()
+
+        // Assert: the answer shown, then on to the next card
+        XCTAssertTrue(answered)
+        XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testLessonTwosIntervalCardsHaveADeck() throws {
         // Arrange
         let app = openLearn()

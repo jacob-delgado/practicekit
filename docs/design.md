@@ -1828,7 +1828,11 @@ read as written.
   the answer and then means *I Knew It*, Delete *Not Yet*, except while
   a session counts runs, when they stay Clean and Miss. With nothing
   due, the card says so and offers *Learn New Cards* (Return), which
-  opens A Fifth Up, rather than only naming the other decks.
+  opens A Fifth Up, rather than only naming the other decks. The Cards
+  menu holds the card's buttons with their keys: Return's item named
+  for what it does now (*Show Answer*, *I Knew It* or *Learn New
+  Cards*), *Not Yet* (Delete) and *Play the Sound*, unavailable while a
+  session counts runs, as the card's keys are.
 - **Lessons**, one list, the Keys chapter then the Modes chapter, each
   numbered within its chapter, in columns that wrap to the window, and
   the chosen lesson's text; choosing a lesson shows its chapter's view,
