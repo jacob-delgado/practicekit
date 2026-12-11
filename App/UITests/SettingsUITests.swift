@@ -61,7 +61,7 @@ final class SettingsUITests: XCTestCase {
         // Act
         assign.click()
         let waiting = app.staticTexts["Press the pedal…"].waitForExistence(timeout: 5)
-        app.buttons["Cancel"].click()
+        app.buttons["Cancel assigning a pedal to Play or pause"].click()
 
         // Assert
         XCTAssertTrue(waiting)
@@ -253,7 +253,7 @@ final class SettingsUITests: XCTestCase {
 
         // The rig plays through it, so ending it starts free play for Sam
         app.outlines["Songs"].staticTexts["Play"].click()
-        app.buttons["Start Playing"].click()
+        app.buttons["Turn Amp On"].click()
 
         // Act: Sam is removed in Settings mid-session
         app.typeKey(",", modifierFlags: .command)
@@ -267,8 +267,9 @@ final class SettingsUITests: XCTestCase {
         // recording for the removed person, and the window carries on
         XCTAssertTrue(
             app.groups["PlayerBar"].buttons["Start a Session…"].waitForExistence(timeout: 10))
-        app.buttons["Stop Playing"].click()
-        XCTAssertTrue(app.buttons["Start Playing"].waitForExistence(timeout: 5))
+        // The bar's or the rig board's: both turn it off.
+        app.buttons["Turn Amp Off"].firstMatch.click()
+        XCTAssertTrue(app.buttons["Turn Amp On"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Count This as Practice"].exists)
     }
 

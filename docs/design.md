@@ -199,8 +199,9 @@ Three tabs.
   over a cabinet with grille cloth and corners. Below it: *Cabinet*,
   *Microphone* and *Guitar volume*.
 - **Knobs** turn by clicking or dragging around them (absolute angle; fully
-  left is 0, off), scrolling, or the keyboard (arrows ±0.5, Page Up/Down ±2,
-  Home/End). Each knob shows its value (0 to 10) under its name, and is
+  left is 0, off), scrolling, or, with Full Keyboard Access on, the keyboard
+  (arrows ±0.5, Page Up/Down ±2, Home/End): Tab reaches them only then, as
+  it does the Mac's own sliders, so none takes focus as Play opens. Each knob shows its value (0 to 10) under its name, and is
   an accessible slider. *Show knobs as sliders*,
   beside the rig's heading, changes every control.
 - **Rigs A–D** and *Save as new rig…*. **Sound comes from:** *PracticeKit's
@@ -212,8 +213,17 @@ Three tabs.
   *Play along with* and the looper follow it.
 
 **Play along with:** nothing, metronome, drone in a key, drum groove, a song
-with the guitar part off, looper. Free play is logged as *playing, not
-practice*, with *Count this as practice* and *Start today's session*.
+with the guitar part off, looper. The drone says what it is for, and that
+it sounds the fifth too (it plays root, fifth and octave): "The drone holds
+a home note and its fifth. Choose the home note of the key or mode you're
+playing (G for G Mixolydian), then play a scale over it slowly and hear how
+each note sounds against home." A groove's row is *Style*, not a second
+*Groove*. *Turn Amp On* turns the guitar on through the rig, and *Turn Amp
+Off* off, one verb flipped (*Turn Sound On* and *Off* when the pedal's own
+sound passes through); the amp's pilot light is lit, amber, only while it
+is on. Free play isn't practice unless counted: "Time here isn't logged as
+practice unless you count it when you stop." under the button, and after a
+stretch of it *Count this as practice* and *Start today's session*.
 
 **Metronome** (also used in sessions and the song player):
 
@@ -240,7 +250,12 @@ practice*, with *Count this as practice* and *Start today's session*.
   clicking a beat's light, each click a level quieter and silent back to
   the strong accent, with presets in a segmented control (*Emphasis*):
   *Accent on 1*, *All Even*, and the backbeat alone in the meters that
-  have one (*2 Only* in 2/4, *2 and 4 Only* in 4/4). The groupings
+  have one (*2 Only* in 2/4, *2 and 4 Only* in 4/4), which says what it
+  is and what to do, by the meter: "The backbeat, where a drummer's snare
+  usually hits: tap your foot on 1 and 3, and the click answers on 2 and
+  4." (in 2/4, "on 1, and the click answers on 2"), then that the
+  count-in clicks every beat first, so 1 is heard, or with no count-in to
+  set one. The groupings
   musicians count an odd meter in have a row of their own (*Groups*),
   under the time signature and only in the meters that have them, so the
   Emphasis row keeps its size whatever the meter; each accents its groups'
@@ -252,7 +267,8 @@ practice*, with *Count this as practice* and *Start today's session*.
   when they were set by hand. Under the lights a line says what clicking
   one does: "Click a light to change its beat: strong accent, accent,
   normal or silent."
-- Sound: click, woodblock, hi-hat, spoken count. Count-in: none, 1 (the
+- Click sound: click, woodblock, hi-hat, spoken count; its volume a
+  slider between a quiet and a loud speaker. Count-in: none, 1 (the
   default, a bar to come in on) or 2 bars. It plays every click the
   rhythm plays and the beats it leaves silent, the first accented and any
   the bar accents, each as strongly as the bar, so a grouping is counted
@@ -272,17 +288,32 @@ section* or *With my pedal*.
 
 **Pedal:** connected devices (Dual Stomp Lite, page-turner pedal, MIDI
 footswitch) with status; what each footswitch does (previous/next rig, rig A–D,
-tuner, Clean or Miss, play/pause); *Learn: press a footswitch*. A device that
-sends nothing the Mac can hear is reported plainly, and can still be the
-sound source or audio input.
+tuner, *Clean* or *Miss*, named as the session's buttons are, play/pause).
+How to assign one comes first, above the list, not under its fifteen rows:
+"Press Assign…, then the pedal. A page turner's key works too; Escape
+cancels." Each action's row says its pedal under its name ("CC 64,
+channel 1", or *Not assigned*), beside *Assign…* (*Cancel* while waiting)
+and *Clear*, always there and unavailable while nothing is assigned, so
+the buttons keep one column. A device that sends nothing the Mac can hear
+is reported plainly, in that action's row where its pedal would be named,
+and to VoiceOver, and can still be the sound source or audio input.
 
-**Looper** (#124): *Start Looper* keeps time with a drum groove or a click
+**Looper** (#124), under a disclosure at the page's end, closed until
+opened (then kept open), as most visits to Play are to play through the
+rig, its header *Looper: on* while it runs, so closing it can't hide a
+loop that plays. It opens with what a looper is for ("Record a few bars
+of chords, then play over them as they loop."), then its labels in a
+column of their own, as a Mac form's: *Keep time with*, *Tempo*,
+*Length*, *New layers* (*As You Hear It*, or *Guitar Only, No Amp*: the
+raw input, before the gate, amp and cabinet, which "Without Effects"
+hid, since a guitarist hears pedals in "effects" and expects the amp
+kept). *Start Looper* keeps time with a drum groove or a click
 playing inside the rig's own engine, so the backing, the guitar and the loop
 share one clock and stay sample-locked (the Metronome window stays separate;
 starting the looper stops any Play Along). *Record* starts on the next bar
 and lasts 1, 2 or 4 bars; *Overdub* adds a layer from the next loop start;
 *Undo* takes the newest off; *Clear* empties it. The guitar is recorded as
-heard through the rig, or dry. Captured guitar is placed by host time, back
+heard through the rig, or without its effects. Captured guitar is placed by host time, back
 by the input and output latency; tempo and length lock once a loop exists.
 
 ### Today

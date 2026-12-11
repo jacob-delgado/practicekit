@@ -87,7 +87,7 @@ struct PlayView: View {
             .font(.callout)
             .frame(maxWidth: 640, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
-            AmpView(rig: $model.rig)
+            AmpView(rig: $model.rig, isOn: model.isPlaying)
                 .frame(maxWidth: 480)
                 .disabled(model.passesThrough)
                 .opacity(model.passesThrough ? 0.45 : 1)
@@ -155,8 +155,11 @@ struct PlayView: View {
     }
 
     private var playButton: some View {
-        Button(
-            model.isPlaying ? "Stop Playing" : "Start Playing",
+        // One verb, flipped, for what a guitarist switches: the amp, or
+        // with the pedal's own sound, the sound.
+        let what = model.passesThrough ? "Sound" : "Amp"
+        return Button(
+            model.isPlaying ? "Turn \(what) Off" : "Turn \(what) On",
             systemImage: model.isPlaying ? "stop.fill" : "guitars"
         ) {
             model.toggle()
@@ -172,7 +175,7 @@ struct PlayView: View {
         if let play = model.lastPlay {
             VStack(alignment: .leading, spacing: 8) {
                 Text(
-                    "You played for \(Self.describe(play.seconds)): counted as playing, not practice."
+                    "You played for \(Self.describe(play.seconds)): logged as playing, not practice."
                 )
                 .fixedSize(horizontal: false, vertical: true)
                 HStack {
@@ -183,7 +186,7 @@ struct PlayView: View {
         } else if model.countedLastPlay {
             Label("Counted as practice.", systemImage: "checkmark.circle")
         } else {
-            Text("Playing here counts as playing, not practice.")
+            Text("Time here isn't logged as practice unless you count it when you stop.")
                 .font(.caption)
         }
     }

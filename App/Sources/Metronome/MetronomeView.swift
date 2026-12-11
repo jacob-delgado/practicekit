@@ -42,9 +42,12 @@ struct MetronomeView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                if model.settings.preset == .backbeat {
+                    Text(backbeat).fixedSize(horizontal: false, vertical: true)
+                }
             }
             Section("Sound") {
-                Picker("Sound", selection: $model.settings.sound) {
+                Picker("Click sound", selection: $model.settings.sound) {
                     Text("Click").tag(ClickSound.click)
                     Text("Woodblock").tag(ClickSound.woodblock)
                     Text("Hi-hat").tag(ClickSound.hiHat)
@@ -57,7 +60,17 @@ struct MetronomeView: View {
                     Text("2 bars").tag(2)
                 }
                 .pickerStyle(.segmented)
-                Slider(value: $model.settings.volume, in: 0...1) { Text("Volume") }
+                // Speakers beside the slider, not its value labels: a Mac
+                // slider makes those buttons, nameless with the symbol
+                // hidden.
+                LabeledContent("Volume") {
+                    HStack {
+                        Image(systemName: "speaker.fill").accessibilityHidden(true)
+                        Slider(value: $model.settings.volume, in: 0...1) { Text("Volume") }
+                            .labelsHidden()
+                        Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
+                    }
+                }
                 if let latency = model.latency {
                     Text(
                         "Each click is heard about \(latency.formatted(.units(allowed: [.milliseconds]))) after its beat."
@@ -203,6 +216,22 @@ struct MetronomeView: View {
         Binding(
             get: { model.settings.preset?.grouping },
             set: { grouping in grouping.map { model.settings.apply(.grouped($0)) } })
+    }
+
+    /// What clicking only the backbeat is for, which its name doesn't say,
+    /// and what to do: in 2/4, 2 alone. The count-in clicks every beat, so
+    /// 1 is heard before it goes quiet.
+    private var backbeat: String {
+        let isTwo = model.settings.meter.beats == 2
+        let feel =
+            isTwo
+            ? "tap your foot on 1, and the click answers on 2."
+            : "tap your foot on 1 and 3, and the click answers on 2 and 4."
+        let countIn =
+            model.settings.countInBars > 0
+            ? "The count-in clicks every beat first, so you hear where 1 is."
+            : "Set a count-in to hear every beat first."
+        return "The backbeat, where a drummer's snare usually hits: \(feel) \(countIn)"
     }
 
     private func name(of preset: EmphasisPreset) -> String {
