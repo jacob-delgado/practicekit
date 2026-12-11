@@ -1,3 +1,4 @@
+import AudioEngine
 import Library
 import SwiftUI
 import Theory
@@ -12,6 +13,8 @@ struct KeyDetail: View {
     /// Mixolydian or G minor beside G major.
     var homeSongs: [(song: Song, key: ModalScale)] = []
     let openSong: (Song) -> Void
+    @Environment(ScaleListener.self) private var listener
+    @Environment(MetronomeModel.self) private var metronome
 
     /// The song lists shown in full, by heading.
     @State private var showingAll: Set<String> = []
@@ -61,11 +64,7 @@ struct KeyDetail: View {
             .accessibilityLabel(Spelling.spoken("Chords in \(key.name)"))
             // Wrapping like words, so a narrow panel never cuts a button short.
             FlowLayout(spacing: 8) {
-                Button("Hear the Scale over a Drone", systemImage: "play.fill") {
-                    model.playScale()
-                }
-                // "Drone" said, as the Modes view's checkbox says it.
-                .help("Up and down over a steady \(key.tonicName)")
+                hearScale
                 Button("Hear \(cadence.joined(separator: ", "))", systemImage: "play.fill") {
                     model.playCadence()
                 }
@@ -85,6 +84,33 @@ struct KeyDetail: View {
                 $0.named(beside: key) ?? $0.everydayName
             }
         }
+        .modifier(
+            SharesTheClick(listener: listener, metronome: metronome, leaving: .soundOf(hearable))
+        )
+        // Another key plays its own scale, if the scale was playing.
+        .onChange(of: key) {
+            guard listener.sound != .silent, listener.scale != hearable else { return }
+            listener.play(listener.sound, of: hearable, click: metronome)
+        }
+    }
+
+    /// The key's major, as the scale player plays it.
+    private var hearable: Hearable { Hearable(model.key.mode(.ionian)) }
+
+    /// The key's scale over a drone, through the player the Modes view's
+    /// scale uses: in time with its own click, which it borrows from the
+    /// bar, so two clicks never sound at two tempos.
+    private var hearScale: some View {
+        let hearing = listener.sound == .alone(yardstick: false)
+        return Button(
+            hearing ? "Stop the Scale" : "Hear the Scale over a Drone",
+            systemImage: hearing ? "stop.fill" : "play.fill"
+        ) {
+            listener.play(
+                hearing ? .silent : .alone(yardstick: false), of: hearable, click: metronome)
+        }
+        // "Drone" said, as the Modes view's checkbox says it.
+        .help("Up and down over a steady \(model.key.tonicName)")
     }
 
     /// `listed` under `heading`, each a link that opens it, its key as
@@ -133,18 +159,25 @@ struct KeyDetail: View {
 }
 
 /// The chosen key `key` beside the circle, `width` wide (the panel's
-/// width in a medium window, unless said), with `songs` in it.
+/// width in a medium window, unless said), with `songs` in it and `sound`
+/// already playing, silently.
 @MainActor
 private func keyDetailPreview(
-    _ key: Key, songs: [(Song, ModalScale)] = [], width: CGFloat = 420
+    _ key: Key, songs: [(Song, ModalScale)] = [], playing sound: StepSound = .silent,
+    width: CGFloat = 420
 ) -> some View {
     let model = LearnModel.preview()
     model.choose(key)
     let keyed = songs.map { (song: $0, key: $1) }
+    let listener = ScaleListener(offline: true)
+    let metronome = MetronomeModel(offline: true)
+    listener.play(sound, of: Hearable(key.mode(.ionian)), click: metronome)
     return KeyDetail(
         model: model, songs: keyed.filter { $0.key.playsTheNotes(of: key) },
         homeSongs: keyed.filter { $0.key.sharesOnlyTheHome(of: key) }, openSong: { _ in }
     )
+    .environment(listener)
+    .environment(metronome)
     .frame(width: width, alignment: .leading)
     .padding()
 }
@@ -162,6 +195,10 @@ private func keyDetailPreview(
             (PreviewLibrary.lessFamiliarSong, ModalScale(home: PitchClass(7), mode: .mixolydian)),
             (PreviewLibrary.stemsDeletedSong, ModalScale(home: PitchClass(7), mode: .aeolian)),
         ])
+}
+
+#Preview("G major, its scale playing") {
+    keyDetailPreview(Key(PitchClass(7)), playing: .alone(yardstick: false))
 }
 
 #Preview("C major: no sharps or flats") {

@@ -256,15 +256,6 @@ final class LearnModel {
         tone.strum(hertz: Self.triad(chord).map(Self.hertz))
     }
 
-    /// The key's scale up and back down over a drone on its tonic, as a
-    /// mode's scale and the Which Mode cards play, so the ear hears each
-    /// note against home.
-    func playScale() {
-        let tonic = 48 + key.tonic.value
-        let notes = (ScaleType.major.intervals + [12]).map { tonic + $0 }
-        tone.play(ScaleDemo.samples(scales: [notes], tempoBPM: 100, sampleRate: tone.rate))
-    }
-
     /// I, IV, V, I: away from home and back.
     func playCadence() {
         let chords = key.cadence
@@ -451,7 +442,7 @@ extension LearnModel {
 
 extension LearnModel {
     /// The scale Space plays and stops the sound of: the mode shown, in
-    /// the Modes view; none in Keys, whose sounds play once.
+    /// the Modes view; none in Keys, whose scale stops by its own button.
     var spaceScale: Hearable? { showing == .modes ? Hearable(modal) : nil }
 }
 
