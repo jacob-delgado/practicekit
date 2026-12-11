@@ -1385,12 +1385,13 @@ suggestion the user takes is recorded.
   whose easiest shapes need a capo, the Key row offers it too ("Or capo 1
   and play E shapes", *Use Capo 1*). When it does, the tab's note names
   the capo without a second *Use Capo* button, and the chord lane leaves
-  it to the Key row. *Tuning and Capo…* starts with the
-  person's guitar (their capo), then the ways to play along, and folds
-  how the song was recorded ("How the song was recorded: Standard"), since
+  it to the Key row. *Tuning and Capo…* starts with the person's guitar
+  (their capo), then the ways to play along, and hides how the song was
+  recorded behind *Change* ("How the song was recorded: Standard"), since
   a novice rarely knows, with "Not sure? Standard is right for most
-  songs." inside it. Escape closes it, as Done does. Export shifts by the
-  tuning.
+  songs." under its choices: a button, not a disclosure triangle, whose
+  action Apple's accessibility audit doesn't find in a grouped form.
+  Escape closes it, as Done does. Export shifts by the tuning.
 - **A song that can't play** ("Can't Play This Song") has no mixer: its
   button leaves the toolbar, and an open mixer closes, with nothing to
   mix.

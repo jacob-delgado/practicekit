@@ -39,19 +39,26 @@ struct TuningSheet: View {
                     standardRow
                     retuneRow
                 }
+                // A button, not a disclosure group: in a grouped form the
+                // group's triangle has no action the accessibility audit
+                // finds, and clicking its words doesn't open it.
                 Section {
-                    DisclosureGroup(isExpanded: $showsRecording) {
+                    LabeledContent("How the song was recorded: \(recording)") {
+                        Button(showsRecording ? "Hide" : "Change") { showsRecording.toggle() }
+                            .accessibilityLabel(
+                                showsRecording
+                                    ? "Hide how the song was recorded"
+                                    : "Change how the song was recorded")
+                    }
+                    if showsRecording {
                         Picker("Tuning", selection: $model.songTuning.tuning) {
                             ForEach(GuitarTuning.allCases, id: \.self) { Text($0.name).tag($0) }
                         }
                         .pickerStyle(.radioGroup)
                         capoPicker("Band's capo", selection: $model.songTuning.recordedCapo)
-                        // Inside, where the choice it eases is: under the
-                        // closed disclosure it read as about the person's
-                        // own guitar.
+                        // Under the choices it eases: folded, it read as
+                        // about the person's own guitar.
                         Text("Not sure? Standard is right for most songs.")
-                    } label: {
-                        Text("How the song was recorded: \(recording)")
                     }
                 }
             }
