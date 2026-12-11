@@ -60,6 +60,16 @@ struct WaveformView: View {
             .time(pattern: .minuteSecond(padMinuteToLength: 1, fractionalSecondsLength: 1)))
     }
 
+    /// "32 seconds", "1 minute, 4.5 seconds": a time to the tenth as
+    /// VoiceOver should say it, where it reads "0:04.5" out mark by mark.
+    static func spokenTime(_ seconds: Double) -> String {
+        let tenths = Int((max(seconds, 0) * 10).rounded())
+        return Duration.milliseconds(tenths * 100).formatted(
+            .units(
+                allowed: [.minutes, .seconds], width: .wide, zeroValueUnits: .hide,
+                fractionalPart: tenths.isMultiple(of: 10) ? .hide : .show(length: 1)))
+    }
+
     /// "1:02": the whole seconds played, as a player's clock counts them.
     static func clock(_ seconds: Double) -> String {
         Duration.seconds(Int(max(seconds, 0).rounded(.down))).formatted(

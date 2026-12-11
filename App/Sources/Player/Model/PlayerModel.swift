@@ -88,6 +88,9 @@ final class PlayerModel {
     /// Nothing, a marked start, or a loop (`LoopMarker`).
     /// Set through the loop functions in PlayerModel+Loop.swift.
     var loopMarker = LoopMarker.none
+    /// The end ] last tried that didn't come after the loop's start, until
+    /// the loop or its start changes.
+    var loopEndRefusal: LoopMarker.EndNotAfterStart?
     /// The looped range, if looping.
     var loop: ClosedRange<Double>? { loopMarker.range }
     var player: PracticePlayer?

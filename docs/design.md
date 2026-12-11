@@ -1736,7 +1736,11 @@ suggestion the user takes is recorded.
   waveform says so ("To loop a part, drag across it, or press [ and ] as
   it plays."), and once [ marks a start, where it is and how to end it
   ("Loop starts at 0:32.0. Press ] where it ends."), the waveform shading
-  nothing until ] makes the loop; VoiceOver hears that sentence as [ is
+  nothing until ] makes the loop; ] at or before the start makes none
+  and says so in that line, or under the loop's while one is on ("The
+  end has to come after 0:32.0. Play past it, then press ]."), VoiceOver
+  hearing it with the time and key in words ("…after 32 seconds…,
+  then press the right bracket key."); VoiceOver hears that sentence as [ is
   pressed, and the loop's times ("Loop 0:32.0–0:40.5") as ] sets it,
   since a key pressed while playing moves no focus; with one, it gives the loop's times, the time through it
   ("2nd time") and *Stop after* 3, 5 or 10 times, after which Play plays

@@ -29,18 +29,29 @@ public enum LoopMarker: Equatable, Sendable {
         }
     }
 
-    /// Marks the end at `seconds` and returns the loop's start, or nil when
-    /// the end would not be after the start (from the marked start, the
-    /// current loop's start, or the beginning of the song).
+    /// An end refused for not coming after the loop's start.
+    public struct EndNotAfterStart: Error, Equatable, Sendable {
+        /// The start it has to come after, in seconds.
+        public let start: Double
+
+        /// An end refused for not coming after `start`.
+        public init(start: Double) {
+            self.start = start
+        }
+    }
+
+    /// Marks the end at `seconds` and returns the loop's start: the marked
+    /// start, the current loop's start, or the beginning of the song.
+    /// Throws, changing nothing, when the end would not come after it.
     @discardableResult
-    public mutating func markEnd(at seconds: Double) -> Double? {
+    public mutating func markEnd(at seconds: Double) throws(EndNotAfterStart) -> Double {
         let start: Double =
             switch self {
             case .none: 0
             case .startMarked(let start): start
             case .looping(let range): range.lowerBound
             }
-        guard seconds > start else { return nil }
+        guard seconds > start else { throw EndNotAfterStart(start: start) }
         self = .looping(start...seconds)
         return start
     }
