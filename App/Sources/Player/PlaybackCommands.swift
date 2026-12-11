@@ -58,6 +58,12 @@ struct PlaybackCommands: Commands {
                 .keyboardShortcut("k", modifiers: .command)
             Button("Move Accent") { player?.moveAccent() }
                 .disabled(player?.hasBeats != true || player?.clickVolume == 0)
+            Button("Click Slower") { click.metronome?.nudge(-5) }
+                .disabled(click.metronome == nil)
+            Button("Click Faster") { click.metronome?.nudge(5) }
+                .disabled(click.metronome == nil)
+            Button("Tap Tempo") { click.metronome?.tap() }
+                .disabled(click.metronome == nil)
             Divider()
             // Disabled with no song open, so Space reaches the metronome's
             // Start in its own window.
