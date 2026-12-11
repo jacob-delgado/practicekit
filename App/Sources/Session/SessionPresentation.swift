@@ -180,15 +180,17 @@ private struct KeepsWhatWasPracticed: ViewModifier {
 /// The cold run asks for the tempo the song was left off at, which is
 /// what it tests, and so does a play-through of another song: the song is
 /// set to it as the step begins, once the player knows the song's tempo,
-/// rather than left for a button to do. Once only, so a tempo the person
-/// sets after it stays.
+/// rather than left for a button to do. Once a step (``LeftOffSetUp``),
+/// so a tempo the person sets after it stays, also on coming back to the
+/// song from another screen.
 private struct LoadsTheLeftOffTempo: ViewModifier {
     let flow: SessionFlow
     let player: PlayerModel?
 
-    /// The tempo asked for, and whether the player can set the step's
-    /// song to it.
+    /// The step, the tempo asked for, and whether the player can set the
+    /// step's song to it.
     private struct LeftOff: Equatable {
+        let step: Int?
         let bpm: Int?
         let canSet: Bool
     }
@@ -196,14 +198,21 @@ private struct LoadsTheLeftOffTempo: ViewModifier {
     private var leftOff: LeftOff {
         guard let player, let session = flow.session,
             player.song.relativePath == session.stepSong?.path,
-            player.song.info.tempoBPM != nil
-        else { return LeftOff(bpm: flow.session?.leftOffBPM, canSet: false) }
-        return LeftOff(bpm: session.leftOffBPM, canSet: true)
+            let fullSpeed = player.song.info.fullSpeedBPM,
+            // Set once, the tempo asked for waits until the session knows
+            // this player's full speed, which a play-through's is kept under.
+            session.songPlaying.fullSpeedBPM == fullSpeed
+        else {
+            return LeftOff(step: flow.session?.index, bpm: flow.session?.leftOffBPM, canSet: false)
+        }
+        return LeftOff(step: session.index, bpm: session.leftOffBPM, canSet: true)
     }
 
     func body(content: Content) -> some View {
         content.onChange(of: leftOff, initial: true) { _, leftOff in
-            guard leftOff.canSet, let bpm = leftOff.bpm, let player else { return }
+            guard leftOff.canSet, let player, let bpm = flow.session?.leftOffTempoToSet() else {
+                return
+            }
             player.play(atBPM: bpm)
             player.forgetPlayed()
         }

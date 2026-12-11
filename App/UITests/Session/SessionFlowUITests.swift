@@ -1,7 +1,8 @@
 import XCTest
 
 /// A session belongs to the window: its clock, menu, Focus and summary work
-/// on every screen, not only while its own screen shows.
+/// on every screen, not only while its own screen shows, and coming back
+/// to that screen finds the step as it was left.
 final class SessionFlowUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -211,5 +212,25 @@ final class SessionFlowUITests: XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing")).firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
         XCTAssertFalse(menu.isEnabled)
+    }
+
+    @MainActor
+    func testATempoChosenAfterTheLeftOffTempoStaysOnComingBack() throws {
+        // Arrange: the cold run set to 110 of 120 BPM, then made faster, to
+        // the next of the method's 6 BPM steps down from full speed: 114
+        let app = FixtureLibrary(songs: ["Song 120"], heldUnderFullSpeed: ("Song 120", 110))
+            .launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(app.staticTexts["92%"].waitForExistence(timeout: 10))
+        app.typeKey("=", modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 5))
+
+        // Act: over to Play, and back
+        goToPlay(app)
+        app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Assert: the tempo chosen, not set back to where it was left off
+        XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["92%"].waitForExistence(timeout: 2))
     }
 }

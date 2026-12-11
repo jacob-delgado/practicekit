@@ -639,8 +639,9 @@ chorus's. Not "before warming up on it": it comes right after the
 warm-up, which warms the hands, not the song. Held before under full
 speed, it asks for the tempo it was left off at, which is what a cold
 run tests: "Play it at 80 BPM, where you left off.", the song set to
-it as the step begins, and **Set 80 BPM** while the song plays at
-another. Once the song holds full speed, its
+it as the step begins, once (a tempo chosen after it stays, also on
+coming back to the song from another screen), and **Set 80 BPM** while
+the song plays at another. Once the song holds full speed, its
 cold run can count toward playing it alone (*Progress*). The step sets
 the player up for it as it starts, before the first note, as a novice
 won't, and a cold run can't be taken again: full speed, the song's own
@@ -735,8 +736,8 @@ doesn't stop.", with **Set Full Speed, Guitar Off** as a cold run that
 can count has it. A play-through of another song plays where that song
 was left off, the tempo it last held clean in a row, or else last
 played at ("Play Morning Light once, start to finish, at 80 BPM, where
-you left off. …"), the song set to it as the step begins and **Set 80
-BPM** while it plays at another; today's song plays as the session left
+you left off. …"), the song set to it once as the step begins and
+**Set 80 BPM** while it plays at another; today's song plays as the session left
 it. A review with no song of the library's to play (none can play yet)
 asks for any the person knows: "Play a song you know once with the
 band, start to finish. …". Clean is what a listener would hear: "Clean:
