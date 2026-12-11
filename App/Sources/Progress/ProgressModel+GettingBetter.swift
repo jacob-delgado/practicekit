@@ -56,7 +56,7 @@ extension ProgressModel {
         return Measure(
             name: "Clean reps", trend: .compare(recent: clean(recent), before: clean(before)),
             evidence:
-                "Share of reps played clean, from \(clean(recent).count) recent and \(clean(before).count) earlier sessions."
+                "Share of reps played clean, at the tempo you were working at, from \(clean(recent).count) recent and \(clean(before).count) earlier sessions."
         )
     }
 
