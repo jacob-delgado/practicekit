@@ -155,8 +155,19 @@ private struct ImportRow: View {
     let remove: () -> Void
     let importAgain: () -> Void
     @State private var isAskingToReplace = false
+    /// Whether the row is too narrow for a progress bar beside its words,
+    /// which it squeezed into a word a line: the bar goes under them.
+    @State private var isNarrow = false
+
+    /// The narrowest row with the progress bar beside the words: the
+    /// smallest window's list is 520.
+    private static let narrowestBesideBar = 600.0
 
     private var name: String { item.file.deletingPathExtension().lastPathComponent }
+
+    private var stage: ImportStage? {
+        if case .importing(let stage) = item.status { stage } else { nil }
+    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -181,14 +192,22 @@ private struct ImportRow: View {
                     StemPreviewView(model: preview, song: name)
                         .padding(.top, 4)
                 }
+                if isNarrow, let stage {
+                    progress(stage).padding(.top, 4)
+                }
             }
             Spacer()
-            if case .importing(let stage) = item.status {
+            if !isNarrow, let stage {
                 progress(stage).frame(width: 140)
             }
             actions
         }
         .padding(.vertical, 4)
+        .onGeometryChange(for: Bool.self) { geometry in
+            geometry.size.width < Self.narrowestBesideBar
+        } action: {
+            isNarrow = $0
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(name)
     }
@@ -249,12 +268,13 @@ private struct ImportRow: View {
         if let tempo = found.tempoBPM { parts.append("\(Int(tempo.rounded())) BPM") }
         if let offset = found.tuningOffset {
             let cents = Int((offset.value * 100).rounded())
-            // Within what the tuner calls in tune.
+            // Within what the tuner calls in tune. "A = 440" is held
+            // together, as a line broken inside it reads as two things.
+            let standard = "standard pitch (A\u{00A0}=\u{00A0}440)"
             parts.append(
                 Double(abs(cents)) < TunerReading.inTuneCents
-                    ? "at standard pitch (A = 440)"
-                    : "\(abs(cents)) cents \(cents > 0 ? "sharp" : "flat") of standard pitch (A = 440)"
-            )
+                    ? "at \(standard)"
+                    : "\(abs(cents)) cents \(cents > 0 ? "sharp" : "flat") of \(standard)")
         }
         let lead = item.status.isImported ? "Found: " : "Found so far: "
         return parts.isEmpty ? nil : lead + parts.joined(separator: ", ")
@@ -385,6 +405,14 @@ private let previewSeparating = ImportModel.PreviewSong(
 // The smallest window (760) less the sidebar as it opens (240).
 #Preview("Separating, the smallest window") {
     importPreview(.preview([previewSeparating] + previewWaiting), width: 520, height: 560)
+}
+
+#Preview("Saving, the smallest window") {
+    let saving = ImportModel.PreviewSong(
+        file: "Morning Light.mp3", status: .importing(.saving),
+        found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(0.01)),
+        savedStems: [.drums, .bass])
+    return importPreview(.preview([saving] + previewWaiting), width: 520, height: 560)
 }
 
 #Preview("Nothing to import, the smallest window") {
