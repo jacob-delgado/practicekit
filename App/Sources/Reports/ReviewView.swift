@@ -102,6 +102,8 @@ struct ReviewView: View {
         .navigationTitle("Review: \(report.personName)")
     }
 
+    /// Whose practice and which days, then those days at a glance: how
+    /// much, the cold runs, the chord changes and how it felt.
     private func header(_ report: PracticeReport) -> some View {
         Section {
             Text("\(report.personName)'s practice").font(
@@ -109,6 +111,7 @@ struct ReviewView: View {
             Text(
                 "\(report.from.formatted(date: .abbreviated, time: .omitted)) to \(report.to.formatted(date: .abbreviated, time: .omitted)), ^[\(report.sessions.count) session](inflect: true), ^[\(report.lessons.count) lesson](inflect: true)"
             )
+            ForEach(report.summary(), id: \.self) { Text($0) }
         }
     }
 

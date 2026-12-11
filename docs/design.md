@@ -2241,10 +2241,16 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   what got in the way is what a teacher works on next; a report from
   before help was kept says none. Each take is heard under its session (the last on its song
   that began that day before it), as "Take, 3:41 PM"; a take no session
-  claims is listed under *Recordings*. At the top, *Best Clean Tempo Each
-  Day* gives each song's fastest clean rep each day, cold runs aside, with
-  its full speed ("Basket Case: 58, 61, 65 BPM (full speed 92 BPM)"), to
-  see at a glance whether it is coming up.
+  claims is listed under *Recordings*. At the top, under the days and
+  the counts of sessions and lessons, the days at a glance, a line each,
+  any with nothing to say left out: "Practiced on 4 days: 95 of 120
+  min", "Cold runs clean: 3 of 5", each chord change from its first
+  minute timed to its last ("Chord changes in a minute, first to last:
+  G→C 18 to 26"), and how the sessions felt ("Felt: 3 about right, 1 too
+  hard"), so a teacher sees the stretch before its days. Then *Best
+  Clean Tempo Each Day* gives each song's fastest clean rep each day,
+  cold runs aside, with its full speed ("Basket Case: 58, 61, 65 BPM
+  (full speed 92 BPM)"), to see at a glance whether it is coming up.
 - **Reply:** comments go into the journal; each suggested goal and progress
   mark is accepted or declined by the person.
 

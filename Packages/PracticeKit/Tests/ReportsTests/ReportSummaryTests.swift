@@ -1,0 +1,127 @@
+import Foundation
+import Journal
+import Reports
+import Testing
+
+/// The days of a report at a glance, at the top of a review.
+@MainActor
+struct ReportSummaryTests {
+    private static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        return calendar
+    }
+
+    private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
+    private static let week = DateInterval(start: monday - 86_400, duration: 8 * 86_400)
+
+    /// One sitting on Song A: when it started, the minutes planned and
+    /// practiced, how its cold run went, the minute of G→C changes it
+    /// timed, and how it felt.
+    private struct Sitting {
+        enum ColdRun { case clean, missed, none }
+
+        let start: Date
+        let planned: Int, practiced: Int
+        var coldRun = ColdRun.clean
+        var changes: Int?
+        var feeling: PracticeSession.Feeling?
+    }
+
+    /// Saves `sitting` for `person`: a song step with its cold run, if it
+    /// had one, and a clean rep, then a chord changes step.
+    private static func practice(
+        _ sitting: Sitting, in journal: Journal, for person: Person
+    )
+        throws
+    {
+        let start = sitting.start
+        let session = try journal.startSession(
+            for: person, plannedMinutes: sitting.planned, songPath: "Song A",
+            steps: [("song", sitting.planned / 2), ("chordChanges", sitting.planned / 2)],
+            at: start)
+        let song = session.orderedSteps[0]
+        if sitting.coldRun != .none {
+            try journal.recordRep(
+                clean: sitting.coldRun == .clean, coldRun: true, tempoBPM: 70, in: song,
+                at: start + 30)
+        }
+        try journal.recordRep(clean: true, coldRun: false, tempoBPM: 72, in: song, at: start + 60)
+        let drill = session.orderedSteps[1]
+        try journal.enter(drill, at: start + 120)
+        if let changes = sitting.changes {
+            try journal.recordChanges(
+                changes, of: "G→C", in: "Song A", for: person, at: start + 150)
+        }
+        try journal.leave(drill, at: start + 200)
+        try journal.finish(session, at: start + Double(sitting.practiced) * 60, pausedSeconds: 0)
+        try journal.rate(session, feeling: sitting.feeling, note: "")
+    }
+
+    @Test func theSummarySaysTheDaysColdRunsChangesAndFeelings() throws {
+        // Arrange: two sittings on Monday, one each on Tuesday and Wednesday
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let sittings = [
+            Sitting(
+                start: Self.monday, planned: 20, practiced: 18, changes: 18, feeling: .tooHard),
+            Sitting(
+                start: Self.monday + 3_600, planned: 10, practiced: 10, coldRun: .none,
+                feeling: .tooHard),
+            Sitting(start: Self.monday + 86_400, planned: 10, practiced: 10, coldRun: .missed),
+            Sitting(
+                start: Self.monday + 2 * 86_400, planned: 20, practiced: 15, changes: 26,
+                feeling: .aboutRight),
+        ]
+        for sitting in sittings { try Self.practice(sitting, in: journal, for: sam) }
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: Self.week, calendar: Self.calendar)
+
+        // Act
+        let summary = report.summary(calendar: Self.calendar)
+
+        // Assert
+        #expect(
+            summary == [
+                "Practiced on 3 days: 53 of 60 min",
+                "Cold runs clean: 2 of 3",
+                "Chord changes in a minute, first to last: G→C 18 to 26",
+                "Felt: 2 too hard, 1 about right",
+            ])
+    }
+
+    @Test func aChangeTimedOnceSaysItsOneMinute() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.practice(
+            Sitting(start: Self.monday, planned: 10, practiced: 10, changes: 21), in: journal,
+            for: sam)
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: Self.week, calendar: Self.calendar)
+
+        // Act
+        let summary = report.summary(calendar: Self.calendar)
+
+        // Assert: one day, no feelings said
+        #expect(
+            summary == [
+                "Practiced on 1 day: 10 of 10 min",
+                "Cold runs clean: 1 of 1",
+                "Chord changes in a minute, first to last: G→C 21",
+            ])
+    }
+
+    @Test func daysWithNoSessionHaveNothingToSum() throws {
+        // Arrange
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
+
+        // Act
+        let summary = report.summary(calendar: Self.calendar)
+
+        // Assert
+        #expect(summary.isEmpty)
+    }
+}
