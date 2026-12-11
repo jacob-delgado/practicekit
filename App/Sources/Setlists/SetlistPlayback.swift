@@ -1,4 +1,5 @@
 import SwiftUI
+import Theory
 
 /// Plays a song as part of a setlist: starts it once it loads, moves on
 /// when it ends, and shows where the setlist is, above the player.
@@ -17,31 +18,52 @@ struct SetlistPlayback: ViewModifier {
                 guard let run else { return }
                 model.onFinished = { run.songEnded() }
             }
+            .onChange(of: run == nil) {
+                // Left: the song's end no longer moves a setlist on.
+                if run == nil { model.onFinished = nil }
+            }
             .onChange(of: model.phase) {
                 guard model.phase == .ready, let run, run.takeStart() else { return }
-                if run.pace == .full { model.playAtFullSpeedForThisVisit() }
-                if !model.isPlaying { model.togglePlay() }
+                start(in: run)
             }
             // The same song twice in a row, or again from the top: it
             // doesn't reopen, so start it here.
             .onChange(of: run?.starts) {
                 // Only the view of the song now current: the one being left
                 // must not take the next song's start.
-                guard run?.current?.id == model.song.id else { return }
-                if model.phase == .ready, run?.takeStart() == true {
+                guard let run, run.current?.id == model.song.id else { return }
+                if model.phase == .ready, run.takeStart() {
                     model.seek(toSeconds: 0)
-                    if !model.isPlaying { model.togglePlay() }
+                    start(in: run)
                 }
             }
-            .onChange(of: run?.countdown) {
-                // While counting down, Play opens the next song at once.
-                model.playInstead = run?.countdown == nil ? nil : { run?.skipCountdown() }
+            .onChange(of: run?.isAwaitingNext, initial: true) {
+                // While the next song waits, Play opens it at once; the
+                // song now pauses while the guitar is changed for it.
+                guard let run, run.isAwaitingNext else {
+                    model.playInstead = nil
+                    return
+                }
+                model.pause()
+                model.playInstead = { run.playNextNow() }
             }
+    }
+
+    private func start(in run: SetlistRun) {
+        // Set up as the setlist just asked: the chords, notes and tab
+        // follow the guitar in the person's hands.
+        model.yourTuning = run.guitar.tuning
+        model.yourCapo = run.guitar.capo
+        if run.pace == .full { model.playAtFullSpeedForThisVisit() }
+        // Played directly: Play may still open the next song, as it
+        // did a moment ago.
+        model.play()
     }
 }
 
-/// "Friday: song 2 of 5. Next: Song C", the countdown, and the ways on:
-/// the next song now, stop, or at the end play it again or be done.
+/// "Song 2 of 5 · Friday Night", what's next and what the guitar needs for
+/// it, the countdown, and the ways on: the next song now, stop, or at the
+/// end play it again or be done.
 private struct SetlistBanner: View {
     let run: SetlistRun
     /// Stops the song and leaves the setlist.
@@ -51,47 +73,74 @@ private struct SetlistBanner: View {
         HStack(spacing: 12) {
             Image(systemName: "music.note.list").accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).fontWeight(.semibold)
+                title
                 Text(detail).font(.callout)
             }
             Spacer()
-            if run.isFinished {
-                Button("Play Again") { run.playAgain() }
-                Button("Done", action: stop)
-                    .keyboardShortcut(.cancelAction)
-            } else {
-                if run.countdown != nil {
-                    Button("Play Next Now") { run.skipCountdown() }
-                } else if run.next != nil {
-                    Button("Next Song") { run.playNext() }
-                }
-                Button("Stop Setlist", action: stop)
-                    .keyboardShortcut(.cancelAction)
-                    .help("Stop the song and leave the setlist (Esc)")
-            }
+            buttons
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(.bar)
         .accessibilityElement(children: .contain)
+        .accessibilityLabel("Setlist")
     }
 
-    /// "Friday Night: song 2 of 5".
-    private var title: String {
-        "\(run.name): song \(run.index + 1) of \(run.songs.count)"
+    /// The count first and whole, the name after it cut short if it must
+    /// be: a long name wrapped the count mid-phrase.
+    private var title: some View {
+        HStack(spacing: 0) {
+            Text(place).fixedSize()
+            Text(" · \(run.name)").lineLimit(1).truncationMode(.tail)
+        }
+        .fontWeight(.semibold)
+        .help(run.name)
+        .accessibilityElement(children: .combine)
     }
 
-    /// What comes next, after "At full speed." when it is: under the
-    /// title, as a long setlist name would wrap it mid-phrase there.
+    @ViewBuilder private var buttons: some View {
+        switch run.phase {
+        case .finished:
+            Button("Play Again") { run.playAgain() }
+            Button("Done", action: stop)
+                .keyboardShortcut(.cancelAction)
+        case .playing, .countingDown, .waitingToChange, .ended:
+            if case .waitingToChange = run.phase {
+                Button("Play Next") { run.playNextNow() }
+            } else if run.isAwaitingNext {
+                Button("Play Next Now") { run.playNextNow() }
+            } else if run.next != nil {
+                Button("Next Song") { run.playNext() }
+            }
+            Button("Stop Setlist", action: stop)
+                .keyboardShortcut(.cancelAction)
+                .help("Stop the song and leave the setlist (Esc)")
+        }
+    }
+
+    /// "Song 2 of 5", or "All 5 songs played".
+    private var place: String {
+        run.phase == .finished
+            ? "All \(run.songs.count) songs played"
+            : "Song \(run.index + 1) of \(run.songs.count)"
+    }
+
+    /// What comes next, after "At full speed." when it is.
     private var detail: String {
         run.pace == .full ? "At full speed. \(next)" : next
     }
 
     private var next: String {
-        if run.isFinished { return "That was the last song." }
-        guard let next = run.next else { return "Last song." }
-        if let left = run.countdown { return "\(next.name) starts in \(left)…" }
-        return "Next: \(next.name)"
+        guard let next = run.next else {
+            return run.phase == .finished ? "That was the last song." : "Last song."
+        }
+        switch run.phase {
+        case .countingDown(let left): return "\(next.name) starts in \(left)…"
+        case .waitingToChange(let change): return "Next: \(next.name). \(change), then press Play."
+        case .playing, .finished, .ended:
+            guard let change = run.changeForNext else { return "Next: \(next.name)" }
+            return "Next: \(next.name) (\(change.prefix(1).lowercased() + change.dropFirst()))"
+        }
     }
 }
 
@@ -104,6 +153,15 @@ private struct SetlistBanner: View {
 
 #Preview("Counting down to the next song") {
     let run = SetlistRun(name: "Friday Night", songs: PreviewLibrary.playableSongs) { _ in }
+    run.songEnded()
+    return bannerPreview(run)
+}
+
+#Preview("Waiting for the guitar to be retuned") {
+    let run = SetlistRun(
+        name: "Friday Night", songs: PreviewLibrary.playableSongs,
+        guitars: [GuitarSetup(), GuitarSetup(tuning: .dropD, capo: 1)]
+    ) { _ in }
     run.songEnded()
     return bannerPreview(run)
 }
@@ -138,7 +196,7 @@ private func onLastSong() -> SetlistRun {
     let run = SetlistRun(name: "Friday Night", songs: PreviewLibrary.playableSongs) { _ in }
     while run.next != nil {
         run.songEnded()
-        run.skipCountdown()
+        run.playNextNow()
     }
     return run
 }
