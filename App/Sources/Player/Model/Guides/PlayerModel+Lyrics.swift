@@ -2,7 +2,7 @@ import Foundation
 import Library
 
 /// The song's lyrics: imported from an .lrc file, or looked up in LRCLIB
-/// when the person asks, and kept beside the song.
+/// when the person asks or allows it, and kept beside the song.
 extension PlayerModel {
     /// The line being sung now, when the lyrics are timed.
     var lyricsLine: Int? { lyrics?.lineIndex(at: positionSeconds) }
@@ -27,8 +27,20 @@ extension PlayerModel {
         keep(read)
     }
 
+    /// Looks the song's lyrics up on its own when the person allows lookups
+    /// and the song has none: never over lyrics that couldn't be read, and
+    /// never to raise a problem nobody asked about, such as a song whose
+    /// file names no artist.
+    func lookUpMissingLyrics(allowed: Bool) async {
+        guard allowed, lyrics == nil, lyricsProblem == nil, !isLookingUpLyrics,
+            song.info.artist != nil, !reads.isUnread(SongLyrics.url(in: song.folder))
+        else { return }
+        await lookUpLyrics(using: .practiceKit)
+    }
+
     /// Asks LRCLIB for the song's lyrics, by its title, artist, album and
-    /// length. Only called when the person asks, by Look Up Lyrics.
+    /// length: when the person asks, by Look Up Lyrics, or on its own when
+    /// they allow it (``lookUpMissingLyrics(allowed:)``).
     func lookUpLyrics(using lookup: LyricsLookup) async {
         guard mayChangeLyrics else { return }
         let title = song.info.title ?? song.name

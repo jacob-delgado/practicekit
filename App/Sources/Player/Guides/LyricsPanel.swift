@@ -38,6 +38,11 @@ struct LyricsPanel: View {
         .fileImporter(isPresented: $isImporting, allowedContentTypes: Self.lyricsTypes) {
             if case .success(let url) = $0 { model.importLyrics(from: url) }
         }
+        // Allowed, the lyrics come on their own, as cover art does: once
+        // a visit, and again if lookups are turned on while it shows.
+        .task(id: "\(model.song.folder.path)|\(lookups.lyrics)") {
+            await model.lookUpMissingLyrics(allowed: lookups.lyrics)
+        }
     }
 
     private var missing: some View {

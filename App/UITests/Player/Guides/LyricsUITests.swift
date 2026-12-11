@@ -7,7 +7,8 @@ final class LyricsUITests: XCTestCase {
     }
 
     /// Opens a tagged song with its lyrics panel showing, as a person who
-    /// has (or hasn't) allowed looking lyrics up.
+    /// has (or hasn't) allowed looking lyrics up: allowed, they're looked
+    /// up on their own.
     @MainActor
     private func openLyrics(allowingLookup: Bool) -> XCUIApplication {
         var library = FixtureLibrary(songs: ["Song Tagged"])
@@ -21,7 +22,9 @@ final class LyricsUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Song Tagged"].click()
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
         app.typeKey("l", modifierFlags: [.command, .option])
-        XCTAssertTrue(app.buttons["Import Lyrics File…"].waitForExistence(timeout: 5))
+        let shown =
+            allowingLookup ? app.staticTexts["First line"] : app.buttons["Import Lyrics File…"]
+        XCTAssertTrue(shown.waitForExistence(timeout: 5))
         return app
     }
 
@@ -87,14 +90,12 @@ final class LyricsUITests: XCTestCase {
     }
 
     @MainActor
-    func testLookedUpLyricsShowTheLineBeingSung() throws {
-        // Arrange
+    func testWithLookupsOnLyricsComeOnTheirOwnAndShowTheLineBeingSung() throws {
+        // Act: open the song's lyrics, looking up allowed
         let app = openLyrics(allowingLookup: true)
 
-        // Act
-        app.buttons["Look Up Lyrics"].click()
-
-        // Assert: at the start, the first line is the one being sung
+        // Assert: looked up without a click; at the start, the first line
+        // is the one being sung
         let first = app.staticTexts["First line"]
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         XCTAssertTrue(first.isSelected)
@@ -106,8 +107,6 @@ final class LyricsUITests: XCTestCase {
     func testRemovedLyricsOfferToFindThemAgain() throws {
         // Arrange
         let app = openLyrics(allowingLookup: true)
-        app.buttons["Look Up Lyrics"].click()
-        XCTAssertTrue(app.staticTexts["First line"].waitForExistence(timeout: 5))
 
         // Act
         removeLyrics(in: app)
