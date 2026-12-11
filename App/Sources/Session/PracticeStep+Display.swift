@@ -18,6 +18,8 @@ extension PracticeStep {
             return Self.name(of: song, in: songs)
         case .eyesClosed(let song):
             return "\(Self.name(of: song, in: songs)), without looking"
+        case .putBackTogether(let path):
+            return "\(Self.name(ofSong: path, in: songs)), start to finish"
         case .drill(.warmUp):
             return WarmUp.exercise(on: day).title
         case .drill(.scale(.chosen(let step))):
@@ -36,12 +38,14 @@ extension PracticeStep {
     }
 
     /// The step's name in the plan and the session's steps: its kind's,
-    /// but "Cold run" for a song's cold run alone, which the journal keeps
-    /// as a song step, and "Play-through" for a review of a song not
+    /// but "Cold run" for a song's cold run alone and "Put it back
+    /// together" for the whole song closing a long day, which the journal
+    /// keeps as song steps, and "Play-through" for a review of a song not
     /// learned yet, as `review` is, which isn't a review.
     func title(review: ReviewTarget?) -> String {
         switch self {
         case .coldRun: "Cold run"
+        case .putBackTogether: "Put it back together"
         case .review where review?.kind == .playThrough: StepKind.playThroughTitle
         default: kind.title
         }

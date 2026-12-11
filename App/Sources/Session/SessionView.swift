@@ -54,6 +54,8 @@ struct SessionView: View {
             }
         case .hearIt(let focus), .coldRun(let focus), .song(let focus), .eyesClosed(let focus):
             songStep(focus)
+        case .putBackTogether(let path):
+            songStep(.whole(path: path))
         case .drill(.warmUp):
             WarmUpView(exercise: WarmUp.exercise(on: model.record.startedAt))
         case .drill(.scale):
