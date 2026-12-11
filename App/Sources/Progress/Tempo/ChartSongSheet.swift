@@ -5,9 +5,9 @@ import SwiftUI
 /// their parts: each song, which charts its whole, with its sections
 /// indented beneath it. A song without a line of its own is listed above
 /// its sections all the same, saying so, and can't be chosen. A search
-/// above the list, as the songs grow with the library. The list holds the
-/// focus, so arrows move through it and Return chooses, as a double click
-/// does; the search is a click away.
+/// field above the list, as the songs grow with the library. The list
+/// holds the focus, so arrows move through it and Return chooses, as a
+/// double click does; the search is a click or Edit → Find… (⌘F) away.
 struct ChartSongSheet: View {
     let choices: [TempoLineChoice]
     /// A song's cover art, by its path.
@@ -15,6 +15,7 @@ struct ChartSongSheet: View {
     let choose: (TempoLine) -> Void
     @State private var selection: TempoLine?
     @State private var query = ""
+    @State private var searchFocusRequests = 0
     @FocusState private var listIsFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -31,11 +32,9 @@ struct ChartSongSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Choose a Song or a Section").font(.title2.bold())
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").accessibilityHidden(true)
-                TextField("Search songs and sections", text: $query)
-                    .textFieldStyle(.roundedBorder)
-            }
+            SearchField(
+                prompt: "Search songs and sections", text: $query,
+                focusRequests: searchFocusRequests)
             List(shown, id: \.line, selection: $selection) { choice in
                 Group {
                     if choice.isSection {
@@ -90,6 +89,7 @@ struct ChartSongSheet: View {
         }
         .padding(20)
         .frame(width: 420)
+        .focusedSceneValue(\.findInFront, FindInFront { searchFocusRequests += 1 })
     }
 
     /// Beneath a song without a line of its own.

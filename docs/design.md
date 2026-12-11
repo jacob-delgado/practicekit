@@ -1763,8 +1763,10 @@ suggestion the user takes is recorded.
   whose window is fixed and says so; and, for the tempo line, the song or section: *Choose Song or Section…* at the end
   of the chart's title row (the title names it, "Harbor Road – Chorus",
   a dash and not a comma, which a song's name may hold) opens a bordered
-  list with a search, since the songs grow with the library. The list
-  has the keys (arrows, Return); a double click or *Choose* charts the
+  list with a search field, AppKit's own (the magnifier inside, a clear
+  button), since the songs grow with the library. The list
+  has the keys (arrows, Return), and Edit → Find… (⌘F) moves them to the
+  search; a double click or *Choose* charts the
   line, and a search matching none says "Nothing matches".
 - **Are you getting better?** The last 7 days against the 30 days before
   them, for best clean tempo (first: it answers the question most
