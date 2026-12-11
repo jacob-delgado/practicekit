@@ -23,18 +23,20 @@ public struct SongScale: Hashable, Sendable {
         public var offer: String { "The Song's Pentatonic (\(step.scale.name))" }
     }
 
-    /// The scale of `songName` in `confirmed`, played shifted by `shift`;
-    /// nil without a confirmed key, or in a mode the scale step doesn't
-    /// drill.
+    /// The scale of `songName` in `confirmed`, played shifted by `shift`,
+    /// off the path in a shape the person knows of the scales they
+    /// `passed`; nil without a confirmed key, or in a mode the scale step
+    /// doesn't drill.
     public init?(
-        songName: String, confirmed: ModalScale?, shift: KeyShift,
+        songName: String, confirmed: ModalScale?, shift: KeyShift, passed: Set<String>,
         path: [ScaleStep] = ScalePath.beginner
     ) {
         guard let played = confirmed?.shifted(by: shift), let type = played.mode.scaleType else {
             return nil
         }
         self.songName = songName
-        step = ScalePath.step(practicing: Scale(key: played.home, type: type), path: path)
+        step = ScalePath.step(
+            practicing: Scale(key: played.home, type: type), passed: passed, path: path)
         pentatonic =
             played.mode.isYardstick
             ? nil
@@ -43,7 +45,7 @@ public struct SongScale: Hashable, Sendable {
                     practicing: Scale(
                         key: played.home,
                         type: played.mode.isMajor ? .majorPentatonic : .minorPentatonic),
-                    path: path))
+                    passed: passed, path: path))
     }
 
     /// "The Song's Scale (G Mixolydian)": what choosing it is called, beside

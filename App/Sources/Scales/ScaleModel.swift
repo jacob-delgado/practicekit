@@ -110,7 +110,7 @@ final class ScaleModel {
 
     /// Reads the scale of `song`'s confirmed key again.
     func readSongScale(of song: Song?) {
-        songScale = song.flatMap(SongScale.init(of:))
+        songScale = song.flatMap { SongScale(of: $0, passed: Set(passedOn.keys)) }
     }
 
     private static func step(of mode: Mode) -> ScaleStep? {
@@ -251,8 +251,10 @@ final class ScaleModel {
                 mode = .learning(step, gate: gate)
                 return
             }
-            let next = ScalePath.nextToLearn(try journal.scaleHistories(for: person))
-            mode = .passed(step, next: next, known: known)
+            // Read again, so what's passed shows at once: the song's
+            // scale in a shape just passed, as Choose Scale offers it.
+            histories = try journal.scaleHistories(for: person)
+            mode = .passed(step, next: ScalePath.nextToLearn(histories), known: known)
         } catch {
             mode = .learning(step, gate: otherwise)
             problem = "That could not be saved. Try again."

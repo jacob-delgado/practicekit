@@ -98,6 +98,9 @@ final class TodayModel {
     /// What the modes build on that is still to do, said short for Choose
     /// Scale to advise when a mode is chosen; nil once all are done.
     private(set) var modesStillToDo: String?
+    /// The scales the person has passed, by id: a song's scale off the
+    /// path starts in a shape they know.
+    private(set) var scalesPassed: Set<String> = []
     /// Whether that scale is a review.
     private(set) var isPathReview = false
     /// The songs practiced, by path, most recent first: what the review
@@ -342,9 +345,10 @@ final class TodayModel {
             ).keys.min(),
             today: today)
         lessonDays = try journal.lessonDays(for: person, in: interval)
-        let passed = try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }
+        scalesPassed = Set(
+            try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
         modesStillToDo = TheoryLesson.modesStillToDo(
-            done: try journal.theoryLessonsDone(for: person), passedScales: Set(passed.keys))
+            done: try journal.theoryLessonsDone(for: person), passedScales: scalesPassed)
         let day = ScalePath.forDay(try journal.scaleHistories(for: person), on: now, rules: rules)
         pathScale = day?.step
         if case .review = day { isPathReview = true } else { isPathReview = false }
@@ -623,8 +627,15 @@ extension TodayModel {
     /// Reads the scale of the song to work on, among `songs`, again.
     func readSongScale(in songs: [Song]) {
         let song = songPath.flatMap { path in songs.first { $0.relativePath == path } }
-        songScale = song.flatMap(SongScale.init(of:))
+        songScale = song.flatMap { SongScale(of: $0, passed: scalesPassed) }
     }
+}
+
+/// What the song's scale is read from: the song to work on, and the scales
+/// passed, which choose the shape it starts in.
+struct SongScaleSource: Equatable {
+    let path: String?
+    let passed: Set<String>
 }
 
 /// The clean tempo a stuck song hasn't got past: the whole song's, or a
