@@ -37,6 +37,9 @@ public struct SongImporter: Sendable {
     public enum Failure: Error, Equatable {
         /// The file is not audio the Mac can decode.
         case unreadable
+        /// The file isn't there: moved, deleted, or on a disk since
+        /// disconnected.
+        case missing
     }
 
     private static let audioExtensions: Set<String> = [
@@ -254,6 +257,9 @@ public struct SongImporter: Sendable {
     }
 
     private func read(_ file: URL) throws -> AudioSamples {
+        guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
+            throw Failure.missing
+        }
         do {
             return try AudioFile.load(file)
         } catch {
