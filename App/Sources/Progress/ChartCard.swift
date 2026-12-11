@@ -26,7 +26,9 @@ struct ChartCard<ChartContent: View, Values: View, Accessory: View, Footer: View
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title).font(.headline)
+                // A heading, so VoiceOver's headings list goes chart to
+                // chart.
+                Text(title).font(.headline).accessibilityAddTraits(.isHeader)
                 Spacer()
                 accessory
             }
@@ -36,8 +38,10 @@ struct ChartCard<ChartContent: View, Values: View, Accessory: View, Footer: View
                 if let about {
                     Text(about).fixedSize(horizontal: false, vertical: true)
                 }
+                // A labeled container, as one moved through is.
                 chart.frame(minHeight: 160)
                     .accessibilityElement(children: .contain)
+                    .accessibilityLabel(title)
                     .accessibilityIdentifier("Chart: \(title)")
                 footer
                 DisclosureGroup("Show values", isExpanded: $showsValues) {
