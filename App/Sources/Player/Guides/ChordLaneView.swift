@@ -275,6 +275,17 @@ struct ChordNameSheet: View {
         .showingProblems(of: model)
 }
 
+#Preview("Chords behind your capo at 2") {
+    let model = PlayerModel.preview(withFilesIn: "Chords") {
+        try PlayerModel.previewChords.save(to: $0)
+    }
+    model.chordLane.beats = PlayerModel.previewBeats
+    model.yourCapo = 2
+    return ChordLaneView(model: model)
+        .frame(width: 720)
+        .padding()
+}
+
 #Preview("Add a chord") {
     ChordNameSheet(naming: .add(at: 48), initial: "") { _ in }
 }
