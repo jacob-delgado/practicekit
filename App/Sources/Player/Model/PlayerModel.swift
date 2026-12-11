@@ -543,7 +543,6 @@ extension PlayerModel {
     }
 }
 
-/// Following playback as it goes.
 /// The song's sections: suggested, saved from a loop, renamed, and jumped between.
 extension PlayerModel {
     /// A song that has never had sections gets suggested ones, unconfirmed
@@ -607,6 +606,7 @@ extension PlayerModel {
     }
 }
 
+/// Playing and pausing, and following playback as it goes.
 extension PlayerModel {
     /// Plays the song from where it is, if paused, whatever Play does
     /// instead: an armed take starts its run, a song played to its end
