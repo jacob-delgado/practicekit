@@ -1831,7 +1831,9 @@ read as written.
   day it was chosen while it's open. *Play the
   sound* on every card; ear-training cards play an interval, a scale over
   a drone, or a mode's backing chords. Leitner boxes: box 1 daily, box 2 every 3 days,
-  box 3 weekly; right moves up, wrong goes back to box 1. Return shows
+  box 3 weekly; right moves a card due up a box, right before it is due
+  keeps its box (a deck answered over again in one sitting doesn't carry
+  its cards to weekly), wrong goes back to box 1. Return shows
   the answer and then means *I Knew It*, Delete *Not Yet*, except while
   a session counts runs, when they stay Clean and Miss. With nothing
   due, the card says so and offers *Learn New Cards* (Return), which
