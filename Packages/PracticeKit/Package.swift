@@ -78,7 +78,8 @@ let package = Package(
         // The tests link LAME's code, so MP3Encoder finds it as it finds the
         // app's embedded libLAME.
         .testTarget(
-            name: "PipelineTests", dependencies: ["Pipeline", "Audio", "Library", "CLAME"]),
+            name: "PipelineTests",
+            dependencies: ["Pipeline", "Audio", "Library", "Separation", "CLAME"]),
         .target(name: "Journal"),
         .testTarget(name: "JournalTests", dependencies: ["Journal"]),
         .target(name: "Navigation"),

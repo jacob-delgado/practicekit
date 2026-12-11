@@ -1,5 +1,6 @@
 import Foundation
 import Pipeline
+import Separation
 import Testing
 
 struct ImportQueueTests {
@@ -74,13 +75,78 @@ struct ImportQueueTests {
     @Test(arguments: [
         (ImportQueue.Status.imported(as: "First 2"), String?("First 2")),
         (.alreadyInLibrary(as: "First"), "First"), (.waiting, nil),
-        (.importing(.separating(0.5)), nil), (.stopped, nil), (.failed("Unreadable"), nil),
+        (.importing(.separating(0.5)), nil), (.stopped, nil), (.failed(.unreadable), nil),
     ])
     func onlyASongInTheLibraryIsReplacedByImportingItAgain(
         status: ImportQueue.Status, song: String?
     ) {
         // Act & Assert
         #expect(status.songInLibrary == song)
+    }
+
+    @Test func aFileThatIsntAudioIsListedAsFailedForGood() {
+        // Arrange
+        var queue = ImportQueue()
+        let notes = URL(fileURLWithPath: "/Music/Notes.pdf")
+
+        // Act
+        queue.add([notes, first]) { _ in nil }
+
+        // Assert
+        #expect(queue.items.map(\.status) == [.failed(.notAudio), .waiting])
+        #expect(queue.next?.file == first)
+    }
+
+    @Test func importAgainLeavesAFailureItCannotHelpAlone() throws {
+        // Arrange
+        var queue = ImportQueue()
+        queue.add([first]) { _ in nil }
+        let item = try #require(queue.next)
+        queue.update(item.id, to: .failed(.silent))
+
+        // Act
+        queue.importAgain(item.id)
+
+        // Assert
+        #expect(queue.items.first?.status == .failed(.silent))
+        #expect(queue.next == nil)
+    }
+
+    @Test func importAgainRetriesAFailureItCanHelp() throws {
+        // Arrange
+        var queue = ImportQueue()
+        queue.add([first]) { _ in nil }
+        let item = try #require(queue.next)
+        queue.update(item.id, to: .failed(.modelUnavailable))
+
+        // Act
+        queue.importAgain(item.id)
+
+        // Assert
+        #expect(queue.next?.id == item.id)
+    }
+
+    @Test(arguments: [
+        (ImportQueue.Status.alreadyInLibrary(as: "First"), true), (.stopped, true),
+        (.failed(.modelUnavailable), true), (.failed(.unexpected), true),
+        (.failed(.notAudio), false), (.failed(.unreadable), false), (.failed(.silent), false),
+        (.waiting, false), (.importing(.saving), false),
+    ])
+    func importAgainIsOfferedOnlyWhereItCanHelp(status: ImportQueue.Status, offered: Bool) {
+        // Act & Assert
+        #expect(status.canImportAgain == offered)
+    }
+
+    @Test(arguments: [
+        (SongImporter.Failure.unreadable as any Error, ImportFailure.unreadable),
+        (StemSeparator.Failure.emptyAudio, .silent),
+        (StemSeparator.Failure.modelUnavailable, .modelUnavailable),
+        (StemSeparator.Failure.separationFailed, .unexpected),
+        (CocoaError(.fileWriteOutOfSpace), .unexpected),
+    ])
+    func anImportsErrorSaysWhyItFailed(error: any Error, failure: ImportFailure) {
+        // Act & Assert
+        #expect(ImportFailure(error) == failure)
     }
 
     @Test func importAgainLeavesAWaitingSongAlone() throws {

@@ -51,16 +51,13 @@ final class ImportModel {
     func add(_ files: [URL]) {
         let before = Set(queue.items.map(\.id))
         queue.add(files) { importer.songInLibrary(from: $0) }
-        for item in queue.items where !before.contains(item.id) {
-            if SongImporter.canImport(item.file) {
-                estimates[item.id] = SongImporter.estimatedStemBytes(for: item.file)
-                let id = item.id
-                Task {
-                    let found = await SourceQuality.concerns(about: item.file)
-                    if !found.isEmpty { concerns[id] = found }
-                }
-            } else {
-                queue.update(item.id, to: .failed("PracticeKit can't import this kind of file."))
+        for item in queue.items where !before.contains(item.id) && SongImporter.canImport(item.file)
+        {
+            estimates[item.id] = SongImporter.estimatedStemBytes(for: item.file)
+            let id = item.id
+            Task {
+                let found = await SourceQuality.concerns(about: item.file)
+                if !found.isEmpty { concerns[id] = found }
             }
         }
         start()
@@ -200,14 +197,10 @@ final class ImportModel {
             }
         } catch is CancellationError {
             queue.update(id, to: .stopped)
-        } catch StemSeparator.Failure.modelUnavailable {
-            await separation.discardDamagedModel()
-            queue.update(
-                id,
-                to: .failed(
-                    "The separation model could not be loaded. Import again to download it again."))
         } catch {
-            queue.update(id, to: .failed(Self.explain(error)))
+            let failure = ImportFailure(error)
+            if failure == .modelUnavailable { await separation.discardDamagedModel() }
+            queue.update(id, to: .failed(failure))
         }
         current = nil
     }
@@ -217,17 +210,6 @@ final class ImportModel {
             case .importing = queue.items.first(where: { $0.id == id })?.status
         else { return }
         queue.update(id, to: .importing(stage))
-    }
-
-    private static func explain(_ error: any Error) -> String {
-        switch error {
-        case SongImporter.Failure.unreadable:
-            "This file isn't audio PracticeKit can read."
-        case StemSeparator.Failure.emptyAudio:
-            "This file has no sound in it."
-        default:
-            "Something went wrong while importing. Import it again to retry."
-        }
     }
 }
 

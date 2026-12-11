@@ -1,4 +1,41 @@
 import Foundation
+import Separation
+
+/// Why a song could not be imported, and whether importing it again can
+/// help: a file that isn't audio stays so, while a model that wouldn't load
+/// is downloaded again.
+public enum ImportFailure: Error, Equatable, Sendable {
+    /// Not a kind of file PracticeKit imports, such as a PDF.
+    case notAudio
+    /// Audio or video of a kind PracticeKit imports, but the Mac can't
+    /// decode it.
+    case unreadable
+    /// The file has no sound in it.
+    case silent
+    /// The separation model wouldn't load; importing again downloads it
+    /// again.
+    case modelUnavailable
+    /// Anything else, which may not happen a second time.
+    case unexpected
+
+    /// Why an import that threw `error` failed.
+    public init(_ error: any Error) {
+        switch error {
+        case SongImporter.Failure.unreadable: self = .unreadable
+        case StemSeparator.Failure.emptyAudio: self = .silent
+        case StemSeparator.Failure.modelUnavailable: self = .modelUnavailable
+        default: self = .unexpected
+        }
+    }
+
+    /// Whether importing the same file again could end differently.
+    public var canTryAgain: Bool {
+        switch self {
+        case .notAudio, .unreadable, .silent: false
+        case .modelUnavailable, .unexpected: true
+        }
+    }
+}
 
 /// The songs waiting to be imported, in order, and what has happened to each.
 /// Imports run one at a time: ``next`` is the first song still waiting.
@@ -16,14 +53,25 @@ public struct ImportQueue: Equatable, Sendable {
         case alreadyInLibrary(as: String)
         /// Stopped by the person before it finished.
         case stopped
-        /// Could not be imported, with a sentence saying why.
-        case failed(String)
+        /// Could not be imported, for this reason.
+        case failed(ImportFailure)
 
         /// Whether the song is finished with, one way or another.
         public var isSettled: Bool {
             switch self {
             case .waiting, .importing: false
             case .imported, .alreadyInLibrary, .stopped, .failed: true
+            }
+        }
+
+        /// Whether importing it again can help: a song in the library can
+        /// be repaired, a stopped one finished, and some failures may not
+        /// happen twice.
+        public var canImportAgain: Bool {
+            switch self {
+            case .alreadyInLibrary, .stopped, .imported: true
+            case .failed(let failure): failure.canTryAgain
+            case .waiting, .importing: false
             }
         }
 
@@ -70,14 +118,20 @@ public struct ImportQueue: Equatable, Sendable {
 
     /// Adds `files` to the end of the queue. A file already queued and not
     /// settled is not added twice; one whose song `songInLibrary` names,
-    /// as the library has it, is marked so and never imported.
+    /// as the library has it, is marked so and never imported; and one
+    /// that isn't audio or video is listed as failed, so the person sees
+    /// why nothing happened.
     public mutating func add(_ files: [URL], songInLibrary: (URL) -> String?) {
         for file in files {
             let queued = items.contains { $0.file == file && !$0.status.isSettled }
             guard !queued else { continue }
-            let status: Status = songInLibrary(file).map { .alreadyInLibrary(as: $0) } ?? .waiting
-            items.append(Item(id: UUID(), file: file, status: status))
+            items.append(Item(id: UUID(), file: file, status: Self.status(of: file, songInLibrary)))
         }
+    }
+
+    private static func status(of file: URL, _ songInLibrary: (URL) -> String?) -> Status {
+        guard SongImporter.canImport(file) else { return .failed(.notAudio) }
+        return songInLibrary(file).map { .alreadyInLibrary(as: $0) } ?? .waiting
     }
 
     /// Records what has happened to the song `id`.
@@ -92,9 +146,11 @@ public struct ImportQueue: Equatable, Sendable {
     }
 
     /// Puts a settled song back in line to import again, even one the
-    /// library already has.
+    /// library already has, where that can help (``Status/canImportAgain``).
     public mutating func importAgain(_ id: Item.ID) {
-        guard let item = items.first(where: { $0.id == id }), item.status.isSettled else { return }
+        guard let item = items.first(where: { $0.id == id }), item.status.canImportAgain else {
+            return
+        }
         update(id, to: .waiting)
     }
 
