@@ -1817,7 +1817,10 @@ read as written.
   the Sound repeats the same until it's answered. And what makes each
   one; in the day's order, so the order never names it either), *Your songs*, *Fretboard* (the natural notes to
   fret 12, an open string named by its number, in an order of the day so
-  no answer follows from the one before, the neck's note names hidden
+  no answer follows from the one before; the cards due first, those
+  missed lately before the rest, then the new ones from the low E string
+  and then the A string, where a beginner learns root notes, then the
+  others, an order kept while the deck is open; the neck's note names hidden
   while a card asks, as they would answer it, and back with the answer),
   *Intervals* (by ear and by
   size, lesson 2's, in the day's order too). A deck keeps the order of the
