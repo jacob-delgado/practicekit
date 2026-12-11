@@ -51,7 +51,7 @@ final class PlayAlongModel {
         self.state = state
     }
 
-    var isPlaying: Bool { state.isPlaying }
+    var isPlaying: Bool { state == .playing }
 
     /// Why it isn't playing, and what to do, if its last start failed.
     var problem: String? {
@@ -69,9 +69,12 @@ final class PlayAlongModel {
         if isPlaying { stop() } else { start() }
     }
 
+    /// Stops, as asked, as another choice is made or as Play is left: a
+    /// start that failed is no longer said, as it was another choice's, or
+    /// the person moved on from it.
     func stop() {
         backing.stop()
-        state.stop()
+        state = .stopped
     }
 
     private func start() {
@@ -86,9 +89,9 @@ final class PlayAlongModel {
         }
         do {
             try backing.loop(samples)
-            state.started()
+            state = .playing
         } catch {
-            state.startFailed()
+            state = .couldNotStart
         }
     }
 
