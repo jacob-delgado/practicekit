@@ -2304,8 +2304,11 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   said as full speed ("Basket Case (full speed 92 BPM): 64 BPM on Dec 7
   (70%), 72 BPM on Dec 9 (78%)"), to see at a glance whether it is coming
   up. A report from before held tempos were kept shows none.
-  *Suggest a Goal…* opens the goal's fields (a day, a week out at first,
-  and the kinds Today's goals have): *In Words*, or a number to reach,
+  *Suggest a Goal…* opens the goal's fields, its own field taking the
+  keys as it opens and *By*, a day today or later, a week out at first,
+  last (first, it took the keys, and arrow keys moved the date), with the
+  kinds Today's goals have, a number typed for one cleared for another:
+  *In Words*, or a number to reach,
   *Tempo*, *Clean Streak* or *Minutes*, a tempo or streak on one of the
   songs the report practiced, said as Today says it ("Basket Case: 5
   clean in a row at 90 BPM").

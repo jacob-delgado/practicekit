@@ -29,15 +29,15 @@ final class ReportReviewUITests: XCTestCase {
         XCTAssertEqual(typedIn.count, 0)
         XCTAssertEqual(review.datePickers.count, 0)
 
-        // Act: the goal's fields asked for, the goal chosen, then the key
+        // Act: the goal's fields asked for, then the key, nothing clicked
         suggest.click()
         let goal = app.popovers.textFields["Goal"]
         XCTAssertTrue(goal.waitForExistence(timeout: 5))
-        goal.click()
         app.typeKey("q", modifierFlags: [])
 
-        // Assert: now it goes in
-        XCTAssertEqual(typedIn.count, 1)
+        // Assert: it goes into the goal, not the date
+        XCTAssertEqual(goal.value as? String, "q")
+        XCTAssertTrue(app.popovers.datePickers["Due by"].exists)
     }
 
     /// A report of days with no session still takes a comment: on all
@@ -89,13 +89,43 @@ final class ReportReviewUITests: XCTestCase {
         app.typeText("20")
         app.popovers.buttons["Add"].click()
 
-        // Assert: listed as Today says it
+        // Assert: listed as Today says it, by its day
         XCTAssertTrue(
             review.staticTexts.matching(
                 NSPredicate(
-                    format: "label ENDSWITH %@ OR value ENDSWITH %@", ": 20 minutes of practice",
-                    ": 20 minutes of practice")
+                    format:
+                        "(label BEGINSWITH 'By ' OR value BEGINSWITH 'By ') AND (label ENDSWITH %@ OR value ENDSWITH %@)",
+                    ": 20 minutes of practice", ": 20 minutes of practice")
             ).firstMatch.waitForExistence(timeout: 5))
+    }
+
+    /// A number typed for one kind isn't one for another.
+    @MainActor
+    func testANumberTypedForOneKindIsClearedForAnother() throws {
+        // Arrange: a tempo goal of 90 typed
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Review This Week’s Report"].click()
+        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
+            .firstMatch
+        let suggest = review.buttons["Suggest a Goal…"]
+        XCTAssertTrue(suggest.waitForExistence(timeout: 10))
+        suggest.click()
+        XCTAssertTrue(app.popovers.radioButtons["Minutes"].waitForExistence(timeout: 5))
+        app.popovers.radioButtons["Tempo"].click()
+        let tempo = app.popovers.textFields["5 clean in a row at … BPM"]
+        XCTAssertTrue(tempo.waitForExistence(timeout: 5))
+        tempo.click()
+        app.typeText("90")
+
+        // Act
+        app.popovers.radioButtons["Minutes"].click()
+
+        // Assert: nothing to add until minutes are typed
+        let minutes = app.popovers.textFields["minutes of practice"]
+        XCTAssertTrue(minutes.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.popovers.buttons["Add"].isEnabled)
     }
 
     @MainActor
