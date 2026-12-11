@@ -68,7 +68,8 @@ final class LearnModel {
     private(set) var scalesPassed: Set<String> = []
     private let journal: Journal?
     private let problems: LibraryProblems
-    private var person: Person?
+    /// Whom the page shows: work for someone else leaves it as it is.
+    private var shown = PersonShown()
     /// Whether the page has opened yet, for the person it shows.
     @ObservationIgnored private var hasOpened = false
     @ObservationIgnored private let tone: ReferenceTone
@@ -100,9 +101,9 @@ final class LearnModel {
     /// a relaunch too, or with none chosen, on the path's chapter; coming
     /// back to it keeps Keys or Modes as the person left it.
     func refresh(for person: Person?) {
-        let opensAnew = !hasOpened || person?.id != self.person?.id
+        let opensAnew = !hasOpened || person?.id != shown.person?.id
         hasOpened = true
-        self.person = person
+        shown.person = person
         position = 0
         answerShown = nil
         reviews = [:]
@@ -113,7 +114,7 @@ final class LearnModel {
         openPath()
         if let journal, let person {
             problems.attempt(.notRead("your flash cards and lessons")) { [self] in
-                guard shows(person) else { return }
+                guard shown.shows(person) else { return }
                 try load(for: person, from: journal)
                 openPath()
             }
@@ -122,11 +123,6 @@ final class LearnModel {
         let path = lessons[lessonIndex].chapter
         if opensAnew { turn(to: page.showing(viewChoices.opening(for: person?.id, onPath: path))) }
     }
-
-    /// Whether the page shows `person` still: work for them that Try
-    /// Again redoes after it moved on to someone else saves for them, and
-    /// leaves the page as it is.
-    private func shows(_ person: Person) -> Bool { self.person?.id == person.id }
 
     /// Reads `person`'s card reviews, the lessons done and the scales passed.
     private func load(for person: Person, from journal: Journal) throws {
@@ -162,7 +158,7 @@ final class LearnModel {
     func show(_ showing: Showing) {
         guard showing != self.showing else { return }
         turn(to: page.showing(showing))
-        if let person { viewChoices.keep(showing, for: person.id) }
+        if let person = shown.person { viewChoices.keep(showing, for: person.id) }
     }
 
     /// Turns the page to `next`. A Fifth Up asks about the page's key or
@@ -226,22 +222,22 @@ final class LearnModel {
 
     /// Marks `lesson` done for the person.
     func markDone(_ lesson: TheoryLesson) {
-        guard let journal, let person else { return }
+        guard let journal, let person = shown.person else { return }
         let date = Date.now
         let lessonID = lesson.id
         problems.attempt(.notSaved("whether you finished the lesson", of: lessonID)) { [self] in
             try journal.markTheoryLessonDone(lesson.id, for: person, at: date)
-            if shows(person) { lessonsDone.insert(lesson.id) }
+            if shown.shows(person) { lessonsDone.insert(lesson.id) }
         }
     }
 
     /// Marks `lesson` not done again.
     func markNotDone(_ lesson: TheoryLesson) {
-        guard let journal, let person else { return }
+        guard let journal, let person = shown.person else { return }
         let lessonID = lesson.id
         problems.attempt(.notSaved("whether you finished the lesson", of: lessonID)) { [self] in
             try journal.markTheoryLessonNotDone(lesson.id, for: person)
-            if shows(person) { lessonsDone.remove(lesson.id) }
+            if shown.shows(person) { lessonsDone.remove(lesson.id) }
         }
     }
 
@@ -428,14 +424,14 @@ extension LearnModel {
     /// boxes, and turns to the next.
     func answer(knewIt: Bool) {
         guard let card = answerShown else { return }
-        if let journal, let person {
+        if let journal, let person = shown.person {
             let date = Date.now
             let box = Leitner.box(after: standings[card.id], wasRight: knewIt, now: date)
             problems.attempt(.notSaved("the flash card's review")) {
                 try journal.review(card: card.id, wasRight: knewIt, box: box, for: person, at: date)
             }
             problems.attempt(.notRead("your flash cards")) { [self] in
-                guard shows(person) else { return }
+                guard shown.shows(person) else { return }
                 reviews = try journal.cardReviews(for: person)
             }
         }

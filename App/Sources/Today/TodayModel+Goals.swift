@@ -289,7 +289,7 @@ extension TodayModel {
     /// Ticks `goal` off, or back on. The new state is fixed now, so trying
     /// again never undoes it.
     func toggle(_ goal: Goal, for person: Person?) {
-        guard let journal else { return }
+        guard let journal, let person else { return }
         let isDone = !goal.isDone
         problems.attempt(.notSaved("the change to your goal", of: goal.id)) { [self] in
             try journal.setDone(goal, isDone)
@@ -298,7 +298,7 @@ extension TodayModel {
     }
 
     func remove(_ goal: Goal, for person: Person?) {
-        guard let journal else { return }
+        guard let journal, let person else { return }
         problems.attempt(.couldNot("remove your goal")) { [self] in
             try journal.remove(goal)
             refreshIfShowing(person)

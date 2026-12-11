@@ -127,7 +127,8 @@ final class TodayModel {
     private(set) var lessonDays: Set<Date> = []
     /// A reviewer's suggestions waiting for the person's answer.
     private(set) var suggestions: [ReportSuggestion] = []
-    private var person: Person?
+    /// Whom Today shows: work for someone else leaves it as it is.
+    private var shown = PersonShown()
     var newGoal = ""
     /// The kind of goal being added, and its number for a tempo, streak or
     /// minutes goal.
@@ -325,7 +326,7 @@ final class TodayModel {
     /// Reloads the goals and week for `person`.
     func refresh(for person: Person?) {
         guard let journal, let person else { return }
-        self.person = person
+        shown.person = person
         problems.attempt(.notRead("today's goals and your week")) { [self] in
             defer { replan() }
             try load(for: person, from: journal, now: .now)
@@ -335,10 +336,9 @@ final class TodayModel {
     }
 
     /// Reads `person`'s day again after work for them, while Today shows
-    /// them still: work Try Again redoes after Today moved on to someone
-    /// else saves for them, and leaves Today as it is.
-    func refreshIfShowing(_ person: Person?) {
-        if person?.id == self.person?.id { refresh(for: person) }
+    /// them still.
+    func refreshIfShowing(_ person: Person) {
+        if shown.shows(person) { refresh(for: person) }
     }
 
     /// Reads `person`'s goals, week and scale path as of `now`.
@@ -413,7 +413,7 @@ extension TodayModel {
     /// Works out whether the chosen song was played earlier today and
     /// whether it is stuck; not, when its practice can't be read.
     private func checkProgress() {
-        guard let journal, let person, let songPath else {
+        guard let journal, let person = shown.person, let songPath else {
             isSongStuck = false
             if songToday != .notYetPlayed { songToday = .notYetPlayed }
             return
@@ -562,7 +562,7 @@ extension TodayModel {
     /// after the second, the day's plan is done and a length is chosen
     /// afresh.
     func sittingStarted() {
-        guard let minutes, let person else { return }
+        guard let minutes, let person = shown.person else { return }
         guard let next = sitting.afterStarting(dayOf: minutes) else {
             secondSittings.forget(person.id)
             sitting = .first
@@ -595,7 +595,7 @@ extension TodayModel {
     /// Plans the day afresh rather than its second sitting.
     private func leaveSecondSitting() {
         sitting = .first
-        if let person { secondSittings.forget(person.id) }
+        if let person = shown.person { secondSittings.forget(person.id) }
     }
 }
 
@@ -626,7 +626,7 @@ extension TodayModel {
     /// Marks today as a lesson day, or unmarks it, as the journal has it
     /// now, even with Today open since before midnight; the week shows it.
     func toggleLessonToday() {
-        guard let journal, let person else { return }
+        guard let journal, let person = shown.person else { return }
         let day = calendar.startOfDay(for: .now)
         problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
             let isLesson = try journal.lesson(on: day, for: person, calendar: calendar) == nil
