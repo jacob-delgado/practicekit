@@ -22,13 +22,16 @@ extension Cards {
     }
 
     /// The cards about `key` for a page showing `shown`, leaving out any
-    /// card that names `shown`: the page answers it, as G major's
-    /// neighbors line answers "a fifth above G major?" and its own key "a
-    /// fifth below D major?".
+    /// card that names `shown` or whose answer is its home chord: the page
+    /// answers it, as G major's neighbors line answers "a fifth above G
+    /// major?", its own key "a fifth below D major?" and its I chord "the
+    /// IV chord in D major?".
     public static func about(_ key: Key, besides shown: Key) -> [Card] {
         let names = Set([shown.name, Key(shown.tonic).name])
+        let homeChord = Chord(root: shown.tonic, quality: .major)
         return about(key).filter { card in
-            !names.contains { card.prompt.contains($0) || card.answer == $0 }
+            !names.contains { card.prompt.contains($0) || card.answer.contains($0) }
+                && Chord(symbol: card.answer) != homeChord
         }
     }
 

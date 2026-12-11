@@ -1803,9 +1803,10 @@ read as written.
   the one before, the missed first), *A Fifth Up* (the key
   or mode a fifth up from the one on the page, spelled by letter as the
   page's neighbors are, so the answer is never on the page; a key's
-  leaves out any card naming the page's key, which the page answers:
-  G major's neighbors line answers "a fifth above G major?", and its own
-  key "a fifth below D major?"), *Which Mode*
+  leaves out any card naming the page's key, beside its other name too,
+  or whose answer is its home chord, which the page answers: G major's
+  neighbors line answers "a fifth above G major?", its own key "a fifth
+  below D major?", and its I chord "the IV chord in D major?"), *Which Mode*
   (a drone, then the scale up and down or the mode's backing chords over
   it: which mode? Each showing draws one of the twelve homes, never the
   one just heard, and one of the two sounds, so neither names the mode:

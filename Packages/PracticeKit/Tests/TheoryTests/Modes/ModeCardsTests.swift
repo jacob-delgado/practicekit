@@ -131,4 +131,45 @@ struct ModeCardsTests {
         #expect(cards.contains("Which key is a fifth above D major?"))
         #expect(cards.contains("What is the key signature of D major?"))
     }
+
+    @Test func aKeysCardsBesideThePageLeaveOutTheChordThatIsThePagesKey() {
+        // Arrange: G major on the page, whose chords and title answer
+        // D major's IV
+        let shown = Key(PitchClass(7))
+
+        // Act
+        let cards = Cards.about(shown.neighbors.dominant, besides: shown)
+
+        // Assert
+        #expect(!cards.contains { $0.prompt == "What is the IV chord in D major?" })
+        #expect(cards.contains { $0.prompt == "What is the V chord in D major?" })
+    }
+
+    @Test func aKeysCardsBesideThePageLeaveOutAnAnswerNamingItBesideItsOtherName() {
+        // Arrange: F♯ major on the page, whose cards ask about C♯ major and
+        // D♭ major, the circle's spelling
+        let shown = Key(PitchClass(6))
+
+        // Act
+        let cards = Cards.about(shown.neighbors.dominant, besides: shown)
+
+        // Assert: "G♭ major (the same notes as F♯ major)" is the page's key
+        #expect(!cards.contains { $0.prompt == "Which key is a fifth below D♭ major?" })
+    }
+
+    @Test(arguments: Key.all)
+    func noKeysCardsBesideThePageNameItUnderAnySpelling(shown: Key) {
+        // Arrange: the page's key by every name it goes by
+        let names = Set(
+            [shown.name, Key(shown.tonic).name] + [shown.enharmonic?.name].compactMap(\.self))
+
+        // Act
+        let cards = Cards.about(shown.neighbors.dominant, besides: shown)
+
+        // Assert
+        let naming = cards.filter { card in
+            names.contains { card.prompt.contains($0) || card.answer.contains($0) }
+        }
+        #expect(naming.isEmpty, "\(naming.map(\.prompt))")
+    }
 }
