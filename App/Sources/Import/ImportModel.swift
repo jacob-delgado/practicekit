@@ -121,6 +121,17 @@ final class ImportModel {
         notificationsBlocked = !(await notifier.requestPermission())
     }
 
+    /// The space free on the library's disk, as last measured: when the
+    /// Import screen shows and after each song, not on every redraw of a
+    /// progress bar. Nil until measured, or when the disk won't say.
+    private(set) var freeBytes: Int64?
+
+    /// Measures the space free on the library's disk again, off the main
+    /// actor.
+    func measureFreeSpace() async {
+        freeBytes = await library.freeBytes()
+    }
+
     /// Where songs are saved, the space the waiting songs need, and the
     /// space free.
     var spaceSummary: String {
@@ -130,28 +141,10 @@ final class ImportModel {
         if needed > 0 {
             parts.append("These songs need about \(needed.formatted(.byteCount(style: .file))).")
         }
-        if let free = freeSpace() {
-            parts.append("\(free.formatted(.byteCount(style: .file))) is available.")
+        if let freeBytes {
+            parts.append("\(freeBytes.formatted(.byteCount(style: .file))) is available.")
         }
         return parts.joined(separator: " ")
-    }
-
-    private func freeSpace() -> Int64? {
-        var folder = library.folder
-        while !FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)),
-            folder.pathComponents.count > 1
-        {
-            folder.deleteLastPathComponent()
-        }
-        do {
-            return try folder.resourceValues(forKeys: [
-                .volumeAvailableCapacityForImportantUsageKey
-            ]).volumeAvailableCapacityForImportantUsage
-        } catch {
-            // Unknown, the summary leaves the free space out; a disk that
-            // fills says so when the import writes.
-            return nil
-        }
     }
 
     private func run() {
@@ -164,6 +157,7 @@ final class ImportModel {
                 : nil
             while let item = queue.next {
                 await importSong(item)
+                await measureFreeSpace()
             }
             if let activity { ProcessInfo.processInfo.endActivity(activity) }
             runner = nil
