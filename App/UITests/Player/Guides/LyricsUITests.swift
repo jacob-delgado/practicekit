@@ -81,7 +81,7 @@ final class LyricsUITests: XCTestCase {
         // Assert: the lyrics, and looking up still off, so the sentence
         // returns with the lyrics removed
         XCTAssertTrue(app.staticTexts["First line"].waitForExistence(timeout: 5))
-        app.buttons["Remove Lyrics"].click()
+        removeLyrics(in: app)
         XCTAssertTrue(app.buttons["Look Up Lyrics"].waitForExistence(timeout: 5))
         XCTAssertTrue(sendsSentence(in: app).exists)
     }
@@ -99,7 +99,6 @@ final class LyricsUITests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         XCTAssertTrue(first.isSelected)
         XCTAssertFalse(app.staticTexts["Second line"].isSelected)
-        XCTAssertTrue(app.buttons["Remove Lyrics"].exists)
         try app.auditAccessibility()
     }
 
@@ -108,13 +107,20 @@ final class LyricsUITests: XCTestCase {
         // Arrange
         let app = openLyrics(allowingLookup: true)
         app.buttons["Look Up Lyrics"].click()
-        XCTAssertTrue(app.buttons["Remove Lyrics"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["First line"].waitForExistence(timeout: 5))
 
         // Act
-        app.buttons["Remove Lyrics"].click()
+        removeLyrics(in: app)
 
         // Assert
         XCTAssertTrue(app.buttons["Look Up Lyrics"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["First line"].exists)
+    }
+
+    /// Remove Lyrics, from the lines' menu.
+    @MainActor
+    private func removeLyrics(in app: XCUIApplication) {
+        app.staticTexts["First line"].rightClick()
+        app.menuItems["Remove Lyrics"].click()
     }
 }

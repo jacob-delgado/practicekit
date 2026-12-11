@@ -19,7 +19,13 @@ struct TabPanel: View {
         VStack(alignment: .leading, spacing: 8) {
             header
             if let sync = lane.sync, let tab = lane.tab {
+                // Remove in the tab's menu, and VoiceOver's actions on the
+                // heading, not a trash can beside it that one stray click
+                // empties.
                 TabStaff(model: model, tab: tab, sync: sync)
+                    .contextMenu {
+                        Button("Remove Tab", role: .destructive) { lane.remove() }
+                    }
                 timing
                 // The tab names its frets and chords as recorded on
                 // purpose; said, so a shifted song doesn't read as a wrong
@@ -57,6 +63,11 @@ struct TabPanel: View {
     private var header: some View {
         HStack {
             Text("Tab").font(.headline)
+                .accessibilityActions {
+                    if lane.setting != nil {
+                        Button("Remove Tab") { lane.remove() }
+                    }
+                }
             if let bar = lane.sync.flatMap({ sync in
                 sync.bar(at: model.positionSeconds).map { sync.bars[$0].number }
             }) {
@@ -75,11 +86,7 @@ struct TabPanel: View {
                 .fixedSize()
             }
             Spacer()
-            if lane.setting != nil {
-                Button("Remove Tab", systemImage: "trash") { lane.remove() }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-            } else {
+            if lane.setting == nil {
                 Button("Import Tab…") { isImporting = true }
             }
         }

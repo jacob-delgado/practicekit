@@ -13,16 +13,20 @@ struct LyricsPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Lyrics").font(.headline)
-                Spacer()
-                if model.lyrics != nil {
-                    Button("Remove Lyrics", systemImage: "trash") { model.removeLyrics() }
-                        .buttonStyle(.borderless)
+            // Remove in the lines' menu, and VoiceOver's actions on the
+            // heading, not a trash can beside them that one stray click
+            // empties.
+            Text("Lyrics").font(.headline)
+                .accessibilityActions {
+                    if model.lyrics != nil {
+                        Button("Remove Lyrics") { model.removeLyrics() }
+                    }
                 }
-            }
             if let lyrics = model.lyrics {
                 LyricsLines(lyrics: lyrics, current: model.lyricsLine)
+                    .contextMenu {
+                        Button("Remove Lyrics", role: .destructive) { model.removeLyrics() }
+                    }
             } else {
                 missing
             }

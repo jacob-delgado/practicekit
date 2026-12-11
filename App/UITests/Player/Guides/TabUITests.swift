@@ -81,10 +81,12 @@ final class TabUITests: XCTestCase {
     func testARemovedTabOffersToImportOneAgain() throws {
         // Arrange
         let app = openTab()
-        XCTAssertTrue(app.buttons["Remove Tab"].waitForExistence(timeout: 5))
+        let tab = app.descendants(matching: .any)["Chart: Tab"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 5))
 
-        // Act
-        app.buttons["Remove Tab"].click()
+        // Act: Remove Tab, from the tab's menu
+        tab.rightClick()
+        app.menuItems["Remove Tab"].click()
 
         // Assert
         XCTAssertTrue(app.buttons["Import Tab…"].waitForExistence(timeout: 5))
