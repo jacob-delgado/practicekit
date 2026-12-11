@@ -1705,15 +1705,26 @@ read as written.
   written; the step says *Same home note, written F♯ from here.*),
   brighter to darker, each one note lower than the last (*One
   step darker than G Ionian: F♯ becomes F.*), each rung labeled with the
-  mode, its feel ("bluesy major") and the note its step lowers on home,
-  with its degree ("F (♭7)" in G), VoiceOver reading all three as a
-  sentence, under "Brighter to darker; the note each step lowers:",
-  since Dorian's step lowers the 3 while its ♮6 is what makes it;
-  choosing a rung keeps home and moves a note. The shown rung is
-  written as the shown mode is (C♭ (♮4) in G♭ major's Ionian), and the
-  heading names the home and where the row writes it the other way, so
-  each rung's note reads against it: "Home: D♭, written C♯ from Dorian
-  to Locrian." Each step is measured from the rung beside it, and says
+  mode, its feel ("bluesy major") and the notes that set it apart from
+  major or minor on home, with their degrees ("F (♭7)" in G
+  Mixolydian, "E (♮6)" in G Dorian, "no change" for major and minor),
+  as its lesson and the diamond name them, under "Brighter to darker,
+  each with the notes that set it apart from major or minor:". The
+  note each step lowers was the label once, and read as what made the
+  mode: Dorian's step lowers the 3. VoiceOver reads the mode, its feel
+  and its step as a sentence. Choosing a rung keeps home and moves a
+  note, and what was playing plays on in the new mode, so each step is
+  heard (a comparison stops on major or minor, which have none). The
+  row is one control, one stop on the way round the window, as a
+  segmented control is: a rung clicked gives it the keys, and ← and →
+  step brighter or darker; ↑, ↓, Home and End scroll the page as
+  ever, and with ⌘, ⌥ or ⌃ held the arrows are the app's. Focus shows
+  as a table's does: the shown rung in the selection color while the
+  row has the keys, and in the unemphasized selection color when it
+  doesn't. The shown rung is written as the shown mode is (G♭ major's
+  Ionian keeps D♭, not C♯), and the heading names the home and where
+  the row writes it the other way, so each rung's note reads against
+  it: "Home: D♭, written C♯ from Dorian to Locrian." Each step is measured from the rung beside it, and says
   "from here" only where every darker rung keeps the new name: C♯ major's
   Ionian, between D♭ Lydian and D♭ Mixolydian, is "written C♯ here". Its chords, as triads or
   sevenths, with a diamond
