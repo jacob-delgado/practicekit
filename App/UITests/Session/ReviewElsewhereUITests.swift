@@ -108,8 +108,10 @@ final class ReviewElsewhereUITests: XCTestCase {
         let app = launchToTheReviewOfALearnedSong("Song 120")
         app.buttons["Set Full Speed, Guitar Off"].click()
         XCTAssertTrue(
-            app.staticTexts["The song's guitar is off, and keys and pads with it."]
-                .waitForExistence(timeout: 5))
+            app.staticTexts[
+                "The song's guitar is off, and everything but drums, bass and vocals with it."
+            ]
+            .waitForExistence(timeout: 5))
         app.outlines["Songs"].staticTexts["Song 120"].click()
         XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
         app.outlines["Songs"].staticTexts["Play"].click()

@@ -229,6 +229,9 @@ final class PlayerModel {
     /// Whether the guitar part is muted for playing along, this time only:
     /// the song's saved mix is unchanged, and any mixer change brings it back.
     var guitarIsOff = false
+    /// Where Key was before the song was set up for a run that tests it,
+    /// in the song's own key; nil when it was there already.
+    var keyBeforeTheTest: KeyShift?
     /// The register heard on its own, this time only; nil is the whole song.
     var focus: FocusBand? {
         didSet { player?.focus = focus }
@@ -311,7 +314,7 @@ final class PlayerModel {
         }
         do {
             let player = try Self.makePlayer(decoded.stems)
-            player.mix = mix
+            player.mix = heardMix
             player.speed = speed
             player.clickVolume = clickVolume
             player.volume = songVolume

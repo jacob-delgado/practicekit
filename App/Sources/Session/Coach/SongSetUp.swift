@@ -13,31 +13,85 @@ struct FullSpeedGuitarOff: View {
     var part: SongFocus.Part?
 
     /// What is off once it is set, said, not only in the help, as the
-    /// person hears less of the song: the "other" stem holds keys and pads
-    /// too.
-    static let guitarOff = "The song's guitar is off, and keys and pads with it."
+    /// person hears less of the song: the "other" stem holds everything
+    /// but drums, bass and vocals.
+    static let guitarOff =
+        "The song's guitar is off, and everything but drums, bass and vocals with it."
 
     var body: some View {
         let loop = part.map { LoopPart.loop(of: $0, on: player) }
         let isLooped = loop.map { LoopPart.isLooping(player, over: $0) } ?? true
-        if player.speed != 1 || !player.guitarIsSilent || player.keyShift != .none || !isLooped {
+        if !player.isSetUpForTheTest || !isLooped {
             Button(
                 part.map { "Set Up the \($0.name)" }
                     ?? "Set Full Speed, Guitar Off"
             ) {
-                if let loop { player.setLoop(loop) }
-                player.speed = 1
-                player.keyShift = .none
-                player.turnGuitarOff()
-                player.forgetPlayed()
+                player.setUpForTheTest(looping: part)
             }
             .help(
                 (part.map { "Loop the \($0.name) from a bar before it to a bar after, and play it" }
                     ?? "Play")
-                    + " at full speed, in the song's own key, with the song's guitar off (No guitar in the mixer, which turns off keys and pads too)"
+                    + " at full speed, in the song's own key, with the song's guitar off (No guitar in the mixer, which turns off everything but drums, bass and vocals too)"
             )
         } else {
             Text(Self.guitarOff).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// A cold run that can count, as its step set the song up for it: what
+/// is set, and that the player's Bring the Guitar Back makes the run
+/// practice, which doesn't count, said before it is pressed, as a cold run
+/// can't be taken again; once brought back, that the run won't count, with
+/// Turn the Guitar Off. A novice won't set it up before the first note.
+/// Set up otherwise, ``FullSpeedGuitarOff`` sets it up again.
+struct ColdRunSetUp: View {
+    let player: PlayerModel
+    /// The day this run can be of those that pass the song.
+    let day: Int
+    /// The days that pass it.
+    let days: Int
+
+    /// What the step set, the guitar part named, as the "other" stem
+    /// holds more than guitar; Key, when the step moved it back.
+    var setUp: String {
+        let set =
+            "Set for today's cold run, day \(day) of \(days): full speed, the song's own key, "
+            + "guitar off. Play the guitar part yourself."
+        guard let moved = player.keyBeforeTheTest?.said else { return set }
+        return set + " Key was \(moved): retune first if your guitar was tuned to match it."
+    }
+
+    /// What Bring the Guitar Back costs, said before it is pressed.
+    static let practiceWithIt =
+        "Everything but drums, bass and vocals is off too. "
+        + "Bring the Guitar Back makes this run practice, which won't count."
+
+    /// The guitar brought back: what the run is now.
+    static let keptOn =
+        "Guitar back on: this run is practice, and won't count toward playing the song alone."
+
+    var body: some View {
+        let isSet = player.isSetUpForTheTest && player.guitarIsOff
+        VStack(alignment: .leading, spacing: 10) {
+            if isSet {
+                Text(setUp).fixedSize(horizontal: false, vertical: true)
+                Text(Self.practiceWithIt).fixedSize(horizontal: false, vertical: true)
+            } else if player.isSetUpForTheTestWithTheGuitar, !player.guitarIsSilent {
+                Text(Self.keptOn).fixedSize(horizontal: false, vertical: true)
+                Button("Turn the Guitar Off") { player.turnGuitarOff() }
+                    .help("Turn the song's guitar off again, so this run can count")
+            } else {
+                FullSpeedGuitarOff(player: player)
+            }
+        }
+        // The step changed the player as it began, before a note: said to
+        // VoiceOver too, which hears nothing else change.
+        .onChange(of: isSet, initial: true) { _, set in
+            guard set else { return }
+            AccessibilityNotification.Announcement(
+                "Set for the cold run: full speed, the song's own key, guitar off."
+            ).post()
         }
     }
 }
@@ -162,6 +216,20 @@ struct SetUpOnceMore: View {
     let player = PlayerModel.preview()
     player.mix[.other].isMuted = true
     return FullSpeedGuitarOff(player: player)
+        .frame(width: 244, alignment: .leading)
+        .padding()
+}
+
+#Preview("Today's cold run, set up") {
+    let player = PlayerModel.preview()
+    player.turnGuitarOff()
+    return ColdRunSetUp(player: player, day: 1, days: 2)
+        .frame(width: 244, alignment: .leading)
+        .padding()
+}
+
+#Preview("Today's cold run, the guitar brought back") {
+    ColdRunSetUp(player: PlayerModel.preview(), day: 2, days: 2)
         .frame(width: 244, alignment: .leading)
         .padding()
 }

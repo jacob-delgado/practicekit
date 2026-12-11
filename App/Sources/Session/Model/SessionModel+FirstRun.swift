@@ -201,6 +201,9 @@ protocol RunsPlayed: AnyObject {
     /// Loops `part` from a bar before it to a bar after, or with none
     /// clears the loop: what was played before is forgotten.
     func loop(_ part: SongFocus.Part?)
+    /// Sets the song up for a run that tests it: full speed, in the band's
+    /// key, its guitar off, and `part`, when given, looped.
+    func setUpForTheTest(looping part: SongFocus.Part?)
     /// The run was marked: a take recorded of it stops and is kept.
     func runMarked()
     /// The run's take can no longer be the run's, as another step begins
@@ -235,22 +238,28 @@ extension SessionModel {
     }
 
     /// Before the day's cold run of the whole song, once the song holds
-    /// full speed, that this run can count toward playing it alone: "You've
-    /// played Harbor Road 5 clean in a row at full speed. Now the cold run
-    /// is the test: clean at full speed with the song's guitar off on 2
-    /// different days means you can play it. Today can be day 1." Nothing
-    /// else says to set that up before the first note, and a cold run
-    /// can't be taken again. What a miss does is said after one, not
-    /// before. Nil otherwise.
+    /// full speed, why this run can count toward playing it alone: "You've
+    /// played Harbor Road 5 clean in a row at full speed, so the cold run
+    /// is the test: clean at full speed, in the song's own key, with its
+    /// guitar off, on 2 different days means you can play it." Which day
+    /// today can be is said with how the step set the song up, as with
+    /// the guitar brought back it can't be one. What a miss does is said
+    /// after one, not before. Nil otherwise.
     var coldRunCanCount: String? {
+        guard coldRunDay != nil else { return nil }
+        return "You've played \(songName ?? "the song") \(rules.cleanToPass) clean in a row "
+            + "at full speed, so the cold run is the test: clean at full speed, in the song's "
+            + "own key, with its guitar off, on \(rules.coldRunDaysToPass) different days "
+            + "means you can play it."
+    }
+
+    /// Before the day's cold run of the whole song, once the song holds
+    /// full speed, which of the days that pass it today can be: 1 of 2.
+    var coldRunDay: Int? {
         guard coach.awaitsColdRun, !stepPlaysWithClick, case .whole = stepSong,
             case .atFullSpeed(_, let days) = fullSpeedStage
         else { return nil }
-        let needed = rules.coldRunDaysToPass
-        return "You've played \(songName ?? "the song") \(rules.cleanToPass) clean in a row "
-            + "at full speed. Now the cold run is the test: clean at full speed with the "
-            + "song's guitar off on \(needed) different days means you can play it. "
-            + "Today can be day \(days + 1)."
+        return days + 1
     }
 
     /// Whether the run can be recorded for the teacher: a cold run that
@@ -260,8 +269,19 @@ extension SessionModel {
     /// learned rests on it.
     func canRecordTheRun(on player: PlayerModel) -> Bool {
         !awaitsScaleFromMemory && coach.awaitsFirstRun && coldRunCanCount != nil
-            && player.song.relativePath == stepSong?.path
-            && player.speed == 1 && player.guitarIsSilent && player.keyShift == .none
+            && player.song.relativePath == stepSong?.path && player.isSetUpForTheTest
+    }
+
+    /// Sets the song up for the day's cold run that can count, once the
+    /// step on it is on and the player shows the song: full speed, in the
+    /// band's key, its guitar off. Once a step, so the guitar kept on stays
+    /// on, coming back to the step.
+    func setUpTheColdRunIfDue() {
+        guard coldRunCanCount != nil, !coldRunsSetUp.contains(run.index),
+            let player = runsPlayed, player.songPath == stepSong?.path
+        else { return }
+        coldRunsSetUp.insert(run.index)
+        player.setUpForTheTest(looping: nil)
     }
 
     /// After a cold run that could count, played alone at full speed, and
