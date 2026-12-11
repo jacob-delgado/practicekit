@@ -1493,6 +1493,9 @@ suggestion the user takes is recorded.
   the model runs at 44.1 kHz and the separator resamples.
 - *Keep this Mac awake while importing*, *Tell me when each song is ready*,
   where it is saved and how much space it will take.
+- VoiceOver says each song's import ending, once, on whatever screen is
+  showing: "Harbor Road is in your library", or that it couldn't be
+  imported and why. A song the person stopped isn't said.
 
 ### Journal
 

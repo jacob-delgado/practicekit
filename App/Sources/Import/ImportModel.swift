@@ -1,3 +1,4 @@
+import Accessibility
 import Foundation
 import Library
 import Observation
@@ -191,6 +192,7 @@ final class ImportModel {
             imported[id] = StemPreviewModel(folder: folder)
             queue.update(id, to: .imported(as: folder.lastPathComponent))
             onImported()
+            say("\(folder.lastPathComponent) is in your library.")
             if UserDefaults.standard.bool(forKey: Setting.notify) {
                 await notifier.announce(folder.lastPathComponent)
             }
@@ -200,8 +202,17 @@ final class ImportModel {
             let failure = ImportFailure(error)
             if failure == .modelUnavailable { await separation.discardDamagedModel() }
             queue.update(id, to: .failed(failure))
+            let name = item.file.deletingPathExtension().lastPathComponent
+            say("\(name) couldn't be imported. \(failure.explanation)")
         }
         current = nil
+    }
+
+    /// Tells VoiceOver how an import ended, once, as it ends: the person
+    /// is often on another screen, playing, by then. A song the person
+    /// stopped isn't said; they know.
+    private func say(_ sentence: String) {
+        AccessibilityNotification.Announcement(sentence).post()
     }
 
     private func show(_ stage: ImportStage, for id: ImportQueue.Item.ID) {
