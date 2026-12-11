@@ -198,7 +198,8 @@ private struct ImportRow: View {
 
     @ViewBuilder
     private var actions: some View {
-        if item.status.isSettled {
+        // Only where it can help: a file that isn't audio stays so.
+        if item.status.canImportAgain {
             // A song in the library has its separated tracks made again:
             // minutes of work, and the tracks it has gone. Asked first.
             Button("Import Again") {
@@ -218,6 +219,8 @@ private struct ImportRow: View {
                     "PracticeKit separates its instruments again from this file, which takes a few minutes. Everything you've added stays: sections, chords, tab, lyrics, recordings, mix and speed, Key and tuning, any tempo you set, and your practice. They stay at the same times in the song, so they line up only if this file is the same recording."
                 )
             }
+        }
+        if item.status.isSettled {
             Button("Remove", action: remove)
         } else {
             Button("Stop", action: stop)
@@ -288,7 +291,18 @@ private struct ImportRow: View {
         case .alreadyInLibrary(let song) where song != name: "Already in your library as “\(song)”"
         case .alreadyInLibrary: "Already in your library"
         case .stopped: "Stopped"
-        case .failed(let reason): reason
+        case .failed(let failure): Self.sentence(for: failure)
+        }
+    }
+
+    private static func sentence(for failure: ImportFailure) -> String {
+        switch failure {
+        case .notAudio: "PracticeKit can't import this kind of file."
+        case .unreadable: "This file isn't audio PracticeKit can read."
+        case .silent: "This file has no sound in it."
+        case .modelUnavailable:
+            "The separation model could not be loaded. Import again to download it again."
+        case .unexpected: "Something went wrong while importing. Import it again to retry."
         }
     }
 }
@@ -382,8 +396,9 @@ private func importPreview(_ model: ImportModel, height: CGFloat = 640) -> some 
         .init(file: "Night Drive.mp3", status: .imported(as: "Night Drive 2")),
         .init(file: "Harbor Road.wav", status: .alreadyInLibrary(as: "Harbor Road 2")),
         .init(file: "Old Demo.wav", status: .stopped),
-        .init(file: "Notes.pdf", status: .failed("PracticeKit can't import this kind of file.")),
-        .init(file: "Silence.aiff", status: .failed("This file has no sound in it.")),
+        .init(file: "Notes.pdf", status: .failed(.notAudio)),
+        .init(file: "Silence.aiff", status: .failed(.silent)),
+        .init(file: "Interrupted.m4a", status: .failed(.unexpected)),
     ]
-    return importPreview(.preview(songs), height: 900)
+    return importPreview(.preview(songs), height: 960)
 }
