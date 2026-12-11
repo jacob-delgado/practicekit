@@ -137,7 +137,12 @@ Two strips stay visible on every screen, and the bar holds the click:
      the band where it speeds up or slows down, and the bar shows the
      song's tempo alone, paused or playing. A metronome the person started
      keeps clicking while the song is paused and hands over to the song's
-     click when it plays, so two clicks never play at once. *Start the
+     click when it plays, so two clicks never play at once. The
+     Metronome window says so too: while such a song plays it shows the
+     song's click and tempo in place of its own ("Click: 92 BPM, on the
+     song's beats"), and its *Start* does what ⌘K does, turning the
+     song's own click on at its kept level (*Stop* turns it off), never
+     starting a second click beside it. *Start the
      Click* on a paused song whose click is off plays a plain click at the
      song's tempo, heard at once, until Play hands it over. On a song
      whose beats weren't found, or are still being sought, the metronome

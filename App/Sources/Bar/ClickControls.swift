@@ -43,8 +43,11 @@ struct ClickControls: View {
             toggle
         }
         // The song's beats take over a running click: two would fight.
+        // The Metronome window, apart from this one, hands over to them too.
         .onChange(of: player?.isPlaying == true && player?.hasBeats == true) { _, songClicks in
-            if songClicks { click.songStartedPlaying() }
+            guard songClicks else { return }
+            metronome.songBeside = player
+            click.songStartedPlaying()
         }
         .task(id: metronome.isRunning) {
             while metronome.isRunning, !Task.isCancelled {
@@ -112,15 +115,7 @@ struct ClickControls: View {
     /// the beats found, and says so: "on the beats found (song's tempo:
     /// 104)".
     private func songTempo(_ song: PlayerModel) -> some View {
-        let tempo = song.clickTempoBPM.map { "\($0) BPM, " } ?? ""
-        let missed = song.tempoTheClickMisses
-        let whose =
-            song.song.info.isTempoConfirmed && missed == nil
-            ? "on the song's beats" : "on the beats found"
-        // At a slower speed the two can round to one number: then it says
-        // nothing more.
-        let songs = missed.flatMap { $0 == song.clickTempoBPM ? nil : " (song's tempo: \($0))" }
-        let beats = tempo + whose + (songs ?? "")
+        let beats = song.songClickTempo
         return Text(song.songClick.isOn ? "Click: \(beats)" : "Click off (\(beats))")
             .monospacedDigit()
             .help(
@@ -148,6 +143,24 @@ struct ClickControls: View {
         Button("Faster", systemImage: "plus") { metronome.nudge(5) }
             .labelStyle(.evenIcon)
             .help("Click 5 BPM faster")
+    }
+}
+
+extension PlayerModel {
+    /// The tempo the song's own click plays at and what it follows, as
+    /// the bar and the Metronome window say it: "92 BPM, on the song's
+    /// beats", or "on the beats found (song's tempo: 104)" until the
+    /// tempo is confirmed or when the click can't play it.
+    var songClickTempo: String {
+        let tempo = clickTempoBPM.map { "\($0) BPM, " } ?? ""
+        let missed = tempoTheClickMisses
+        let whose =
+            song.info.isTempoConfirmed && missed == nil
+            ? "on the song's beats" : "on the beats found"
+        // At a slower speed the two can round to one number: then it says
+        // nothing more.
+        let songs = missed.flatMap { $0 == clickTempoBPM ? nil : " (song's tempo: \($0))" }
+        return tempo + whose + (songs ?? "")
     }
 }
 
