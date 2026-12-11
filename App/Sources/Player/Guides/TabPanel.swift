@@ -27,17 +27,10 @@ struct TabPanel: View {
                         Button("Remove Tab", role: .destructive) { lane.remove() }
                     }
                 timing
-                // The tab names its frets and chords as recorded on
-                // purpose; said, so a shifted song doesn't read as a wrong
-                // tab.
-                if model.keyShift != .none {
-                    Text(
-                        "The tab is as recorded: Key moves the song \(model.heardKey.move), not the tab."
-                    )
-                }
-            } else {
+                TabFitNote(model: model, tab: tab)
+            } else if lane.setting == nil {
                 Text(
-                    "No tab yet. Import a Guitar Pro 7 or 8 (.gp) or MusicXML (.musicxml, .mxl) file: tab websites offer them to download, and Guitar Pro and MuseScore save them."
+                    "No tab yet. Import a Guitar Pro 7 or 8 (.gp) or MusicXML (.musicxml, .mxl) file: tab websites offer them to download, and Guitar Pro and MuseScore save them. Have an older .gp5 or .gpx? Open it in MuseScore (free) and export it as MusicXML. Tabs found online are often wrong in places: check them by ear."
                 )
             }
             if let problem = lane.problem {
@@ -88,6 +81,9 @@ struct TabPanel: View {
             Spacer()
             if lane.setting == nil {
                 Button("Import Tab…") { isImporting = true }
+            } else if lane.tab == nil {
+                // Its file couldn't be read: bring it in again.
+                Button("Import Tab Again…") { isImporting = true }
             }
         }
     }
@@ -120,8 +116,81 @@ struct TabPanel: View {
         }
     }
 
+    /// The files the tab reads, and older Guitar Pro files, which can be
+    /// chosen so their import says how to convert them.
     private static let types: [UTType] =
-        TabFile.extensions.compactMap { UTType(filenameExtension: $0) } + [.xml]
+        (TabFile.extensions + ["gp5", "gp4", "gp3", "gpx"])
+        .compactMap { UTType(filenameExtension: $0) } + [.xml]
+}
+
+/// What to do when the tab's frets, as written, won't sound with the song
+/// on the guitar as it's set: a capo, the key, or a retune.
+private struct TabFitNote: View {
+    let model: PlayerModel
+    let tab: Tabs.Tab
+
+    var body: some View {
+        switch fit {
+        // A bass part is read for its own sake, not played on the guitar.
+        case .fits, .otherInstrument:
+            EmptyView()
+        case .off(let frets, let capo, let key):
+            HStack {
+                Text(Self.sentence(frets: frets, capo: capo, key: key, yourCapo: model.yourCapo))
+                Spacer()
+                if let capo {
+                    Button(capo == 0 ? "Take Capo Off" : "Use Capo \(capo)") {
+                        model.yourCapo = capo
+                    }
+                }
+                if let key {
+                    Button(key == .none ? "Original Key" : "Key \(Self.move(key).capitalized)") {
+                        model.keyShift = key
+                    }
+                }
+            }
+        case .otherTuning(let tuning):
+            HStack {
+                Text(
+                    "This tab is for \(tuning?.name ?? "another tuning") and your guitar is in \(model.yourTuning.name): retune to play its frets as written."
+                )
+                Spacer()
+                Button("Tuning and Capo…") { model.isShowingTuning = true }
+            }
+        }
+    }
+
+    private var fit: TabFit {
+        TabFit(
+            strings: tab.tuning,
+            guitar: GuitarSetup(tuning: model.yourTuning, capo: model.yourCapo),
+            shift: model.keyShift)
+    }
+
+    /// "up 2 frets", as the Key control says it.
+    private static func move(_ key: KeyShift) -> String {
+        HeardKey(recorded: nil, shift: key).move
+    }
+
+    /// "Played as written, the tab sounds 2 frets lower than the song: put
+    /// a capo on fret 2, or go back to the original key."
+    private static func sentence(frets: Int, capo: Int?, key: KeyShift?, yourCapo: Int) -> String {
+        let count = abs(frets) == 1 ? "1 fret" : "\(abs(frets)) frets"
+        let off =
+            "Played as written, the tab sounds \(count) \(frets > 0 ? "higher" : "lower") than the song"
+        let capoFix = capo.map { fret in
+            switch (yourCapo, fret) {
+            case (_, 0): "take your capo off"
+            case (0, _): "put a capo on fret \(fret)"
+            default: "move your capo to fret \(fret)"
+            }
+        }
+        let keyFix = key.map {
+            $0 == .none ? "go back to the original key" : "move Key \(move($0))"
+        }
+        let fixes = [capoFix, keyFix].compactMap(\.self)
+        return fixes.isEmpty ? "\(off)." : "\(off): \(fixes.joined(separator: ", or "))."
+    }
 }
 
 /// The staff: one line a string, highest on top, the bars in view with
@@ -425,6 +494,19 @@ private struct LoopBarsSheet: View {
     }
     model.tabLane.beats = PlayerModel.previewBeats
     model.keyShift = .up(2)
+    return TabPanel(model: model)
+        .frame(width: 720)
+        .padding()
+        .showingProblems(of: model)
+}
+
+#Preview("A tab whose file can't be read") {
+    let model = PlayerModel.preview(withFilesIn: "Tab") { folder in
+        let (setting, _) = try SongTab.adopt(
+            Data(PlayerModel.previewTab.utf8), named: "Harbor Road.musicxml", in: folder)
+        try setting.save(to: folder)
+        try FileManager.default.removeItem(at: folder.appending(path: setting.fileName))
+    }
     return TabPanel(model: model)
         .frame(width: 720)
         .padding()
