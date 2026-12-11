@@ -13,6 +13,13 @@ struct KeyDetail: View {
     var homeSongs: [(song: Song, key: ModalScale)] = []
     let openSong: (Song) -> Void
 
+    /// The song lists shown in full, by heading.
+    @State private var showingAll: Set<String> = []
+
+    /// Songs a list shows before *Show All*, so the chords and their
+    /// buttons stay on the first screen above a long library.
+    private static let shortList = 5
+
     var body: some View {
         let key = model.key
         VStack(alignment: .leading, spacing: 12) {
@@ -31,8 +38,6 @@ struct KeyDetail: View {
                 "\(key.signatureName). Relative minor: \(key.relativeMinorName) minor. Beside it on the circle: \(named(key.neighbors.subdominant)), a fifth below, and \(named(key.neighbors.dominant)), a fifth above. Their chords, \(key.neighborChords[0]) and \(key.neighborChords[1]), are its IV and V."
             )
             .fixedSize(horizontal: false, vertical: true)
-            songList("Your songs with these notes", songs)
-            songList("Your songs with \(key.tonicName) as home", homeSongs)
             Text("Its chords").font(.headline)
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(minimum: 44)), count: 4), spacing: 8
@@ -56,33 +61,39 @@ struct KeyDetail: View {
             .accessibilityLabel(Spelling.spoken("Chords in \(key.name)"))
             // Wrapping like words, so a narrow panel never cuts a button short.
             FlowLayout(spacing: 8) {
-                Button("Play the Scale over a Drone") { model.playScale() }
-                Button("Play \(cadence.joined(separator: ", "))") { model.playCadence() }
-                    .help("I, IV, V, I: home, away and home again")
-                    .accessibilityLabel(
-                        "Play "
-                            + model.key.cadence.map {
-                                Spelling.spoken(chord: $0, as: model.key.symbol($0))
-                            }
-                            .joined(separator: ", "))
+                Button("Hear the Scale over a Drone", systemImage: "play.fill") {
+                    model.playScale()
+                }
+                Button("Hear \(cadence.joined(separator: ", "))", systemImage: "play.fill") {
+                    model.playCadence()
+                }
+                .help("I, IV, V, I: home, away and home again")
+                .accessibilityLabel(
+                    "Hear "
+                        + model.key.cadence.map {
+                            Spelling.spoken(chord: $0, as: model.key.symbol($0))
+                        }
+                        .joined(separator: ", "))
                 Button("Show Its Modes") { model.show(.modes) }
             }
+            songList("Your songs in \(key.name)’s notes", songs)
+            songList("Your songs with \(key.tonicName) as home", homeSongs)
         }
     }
 
-    /// I, IV, V, I, as the chord row writes them: "C", "F", "G", "C".
-
-    /// `songs` under `heading`, each a link that opens it; nothing when
-    /// there are none.
+    /// `listed` under `heading`, each a link that opens it, the first few
+    /// until *Show All*; nothing when there are none.
     @ViewBuilder
     private func songList(
-        _ heading: String, _ songs: [(song: Song, key: ModalScale)]
+        _ heading: String, _ listed: [(song: Song, key: ModalScale)]
     )
         -> some View
     {
-        if !songs.isEmpty {
+        if !listed.isEmpty {
+            let all = showingAll.contains(heading)
             Text(heading).font(.headline)
-            ForEach(songs, id: \.song.id) { song, songKey in
+            let shown = all ? listed : Array(listed.prefix(Self.shortList))
+            ForEach(shown, id: \.song.id) { song, songKey in
                 Button {
                     openSong(song)
                 } label: {
@@ -92,8 +103,15 @@ struct KeyDetail: View {
                 }
                 .buttonStyle(.link)
             }
+            if listed.count > Self.shortList, !all {
+                Button("Show All \(listed.count)") { showingAll.insert(heading) }
+                    .buttonStyle(.link)
+                    .accessibilityLabel(Spelling.spoken("Show all \(listed.count) of \(heading)"))
+            }
         }
     }
+
+    /// I, IV, V, I, as the chord row writes them: "C", "F", "G", "C".
     private var cadence: [String] {
         model.key.cadence.map(model.key.symbol)
     }
@@ -104,7 +122,6 @@ struct KeyDetail: View {
         let circle = Key(key.tonic)
         return circle == key ? key.name : "\(key.name) (the same notes as \(circle.name))"
     }
-
 }
 
 /// The chosen key `key` beside the circle, `width` wide (the panel's
