@@ -4,10 +4,11 @@ import Practice
 import SwiftUI
 
 /// The practice block at a glance (docs/design.md, *Journal*): each week's
-/// full and short days, the gate parts passed of the scale it worked on,
-/// the tempo held for clean runs in a row of the song it practiced most
-/// (or, when the whole song held none, of its best section played alone),
-/// and a ring on the weeks with the practice days the method asks for.
+/// full and short days, the parts of its test passed of the scale it
+/// worked on, the tempo held for clean runs in a row of the song it
+/// practiced most (or, when the whole song held none, of its best section
+/// played alone), and a ring on the weeks with the practice days the
+/// method asks for. Each row of weeks names its lines once, at its left.
 struct BlockView: View {
     let weeks: [BlockWeek]
     /// The scale each week worked on, by week number.
@@ -25,15 +26,12 @@ struct BlockView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 46), spacing: 6)], spacing: 10) {
-                ForEach(weeks, id: \.number) { week in
-                    let song = week.mostPracticedSong(fullSpeeds: fullSpeeds)
-                    let section = week.sectionAlone(fullSpeeds: fullSpeeds)
-                    WeekCell(
-                        week: week, scale: scales[week.number], song: song, section: section,
-                        songName: (song?.path ?? section?.tempo.path).map(name(of:)),
-                        isCurrent: week.number == current, goalDays: goalDays, inARow: inARow)
-                }
+            // All the weeks in a row when they fit, else in two or three
+            // rows, each named at its left.
+            ViewThatFits(in: .horizontal) {
+                weekRows(across: weeks.count)
+                weekRows(across: (weeks.count + 1) / 2)
+                weekRows(across: (weeks.count + 2) / 3)
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Block")
@@ -50,6 +48,32 @@ struct BlockView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+    }
+
+    /// The weeks, `count` to a row, each row's lines named once at its
+    /// left: a name in every week was too small to read and said the
+    /// same twelve times.
+    private func weekRows(across count: Int) -> some View {
+        let perRow = max(count, 1)
+        return VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(stride(from: 0, to: weeks.count, by: perRow)), id: \.self) { first in
+                HStack(alignment: .top, spacing: 4) {
+                    RowNames()
+                    ForEach(weeks[first..<min(first + perRow, weeks.count)], id: \.number) {
+                        cell($0)
+                    }
+                }
+            }
+        }
+    }
+
+    private func cell(_ week: BlockWeek) -> some View {
+        let song = week.mostPracticedSong(fullSpeeds: fullSpeeds)
+        let section = week.sectionAlone(fullSpeeds: fullSpeeds)
+        return WeekCell(
+            week: week, scale: scales[week.number], song: song, section: section,
+            songName: (song?.path ?? section?.tempo.path).map(name(of:)),
+            isCurrent: week.number == current, goalDays: goalDays, inARow: inARow)
     }
 
     /// The scales the weeks worked on, each over its weeks, and the week
@@ -146,9 +170,10 @@ private struct FigureNames: View {
     var body: some View {
         if !runs.isEmpty {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Image(systemName: kind.symbol).accessibilityHidden(true)
+                Text(kind.name).fontWeight(.semibold)
                 Text(runs.map(\.text).joined(separator: "; "))
             }
+            .accessibilityElement(children: .combine)
         }
     }
 }
@@ -165,37 +190,24 @@ private struct BlockLegend: View {
             // Each mark said as VoiceOver hears it in the weeks, where
             // every cell reads its figures out in words.
             HStack(spacing: 16) {
-                HStack(spacing: 4) {
-                    DaysBar(full: 1, short: 0, days: 1)
-                    Text("A full day")
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("A tall bar: a full day")
-                HStack(spacing: 4) {
-                    DaysBar(full: 0, short: 1, days: 1)
-                    Text("A short day")
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("A short bar: a short day")
-                HStack(spacing: 4) {
-                    Circle().strokeBorder(Color.accentColor, lineWidth: 2).frame(
-                        width: 16, height: 16)
-                    Text("\(goalDays) or more practice days")
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("A ringed week number: \(goalDays) or more practice days")
+                BarKey(full: 1, short: 0, meaning: "A full day", spoken: "A tall bar")
+                BarKey(full: 0, short: 1, meaning: "A short day", spoken: "A short bar")
+                BarKey(full: 0, short: 0, meaning: "No practice", spoken: "A gray bar")
             }
+            HStack(spacing: 4) {
+                Circle().strokeBorder(Color.accentColor, lineWidth: 2).frame(
+                    width: 16, height: 16)
+                Text("\(goalDays) or more practice days")
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("A ringed week number: \(goalDays) or more practice days")
             Text(
                 "A full day is 10 minutes or more, or a lesson. A short day, under 10 minutes, "
                     + "still counts as a practice day."
             )
-            FigureKey(
-                kind: .scale,
-                meaning: "Scale: how many parts of its test were passed by the week's end")
-            FigureKey(
-                kind: .song,
-                meaning:
-                    "Song practiced longest: best tempo for \(inARow) clean in a row of the whole song, as a share of its full speed"
+            Text("Scale: how many parts of its test were passed by the week's end")
+            Text(
+                "Song: the one practiced longest, its best tempo for \(inARow) clean in a row of the whole song, as a share of its full speed"
             )
             Text(
                 "In parentheses, as (78%): the whole song never played \(inARow) clean in a row that week, so its best section played on its own."
@@ -240,9 +252,9 @@ private struct WeekCell: View {
                         .opacity(week.metGoal ? 1 : 0)
                 }
             DaysBar(full: week.fullDays, short: week.shortDays)
-            VStack(alignment: .leading, spacing: 1) {
-                FigureLine(kind: .scale, figure: scale.map { "\($0.partsPassed) of \($0.parts)" })
-                FigureLine(kind: .song, figure: songFigure)
+            VStack(spacing: 1) {
+                FigureLine(figure: scale.map { "\($0.partsPassed) of \($0.parts)" })
+                FigureLine(figure: songFigure)
             }
         }
         .padding(.vertical, 4)
@@ -294,39 +306,58 @@ private struct WeekCell: View {
     }
 }
 
-/// What a week's figure measures, by its symbol.
+/// What a week's figure measures, named as its row is.
 private enum FigureKind {
     case scale, song
 
-    var symbol: String { self == .scale ? "stairs" : "music.note" }
+    var name: String { self == .scale ? "Scale" : "Song" }
 }
 
-/// A week's figure of one kind, behind its symbol, which alone tells the
-/// two apart, so it is drawn in the text's color; a blank line in a week
-/// without one, so the weeks' figures line up.
-private struct FigureLine: View {
-    let kind: FigureKind
-    let figure: String?
-
+/// The names of a row of weeks' lines, once at its left, each level with
+/// its line in the weeks. Hidden from VoiceOver, which hears each week's
+/// figures named in words.
+private struct RowNames: View {
     var body: some View {
-        HStack(spacing: 3) {
-            Image(systemName: kind.symbol).font(.caption2)
-                .opacity(figure == nil ? 0 : 1)
-            Text(figure ?? " ").font(.caption).monospacedDigit()
+        VStack(alignment: .trailing, spacing: 4) {
+            Text("Week").frame(height: 24)
+            Text("Days").frame(height: 16)
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(FigureKind.scale.name)
+                Text(FigureKind.song.name)
+            }
         }
+        .font(.caption)
+        .padding(.vertical, 4)
+        .accessibilityHidden(true)
     }
 }
 
-/// The legend's line for a figure: its symbol and what it measures.
-private struct FigureKey: View {
-    let kind: FigureKind
+/// A week's figure on its row's line; a blank line in a week without one,
+/// so the weeks' figures line up.
+private struct FigureLine: View {
+    let figure: String?
+
+    var body: some View {
+        Text(figure ?? " ").font(.caption).monospacedDigit()
+    }
+}
+
+/// The legend's line for a bar of a day: the bar as the weeks draw it,
+/// and what it means.
+private struct BarKey: View {
+    let full: Int
+    let short: Int
     let meaning: String
+    /// The bar described, for VoiceOver: "A gray bar".
+    let spoken: String
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: kind.symbol).accessibilityHidden(true)
+            DaysBar(full: full, short: short, days: 1)
             Text(meaning)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(spoken): \(meaning.prefix(1).lowercased() + meaning.dropFirst())")
     }
 }
 
@@ -366,6 +397,16 @@ private struct DaysBar: View {
         songs: PreviewLibrary.songs
     )
     .frame(width: 632)
+    .padding()
+}
+
+#Preview("A whole block, in a narrow window") {
+    BlockView(
+        weeks: previewWeeks(practiced: 12), scales: previewScales(practiced: 12), current: 12,
+        goalDays: previewGoalDays, inARow: 5,
+        songs: PreviewLibrary.songs
+    )
+    .frame(width: 512)
     .padding()
 }
 

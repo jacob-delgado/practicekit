@@ -1714,21 +1714,26 @@ suggestion the user takes is recorded.
   alone shows its fastest section's share in parentheses ("(78%)", read
   out as "Chorus alone 5 clean in a row at 72 of 92 BPM, the whole song
   not yet"), so section work isn't a lost week nor a clean song; a week
-  of plain loops alone has the song's time but no figure. The legend,
-  at callout size, says what parentheses and no figure mean (each cause
-  of no figure on a line of its own), that a short day under 10 minutes
-  still counts as a practice day, and the scale's figure as "how many
-  parts of its test were passed", not "gate parts"; VoiceOver reads it; it folds under What the bars and numbers mean,
+  of plain loops alone has the song's time but no figure. Each row of
+  weeks names its lines once, at its left (Week, Days, Scale, Song),
+  and a week's figures stand alone, without a symbol each: a symbol in
+  every week was too small to read and said the same twelve times. The
+  weeks sit in one row when they fit, else in two or three. The legend,
+  at callout size, draws each bar as the weeks do, the gray of a day
+  without practice too, and says what parentheses and no figure mean
+  (each cause of no figure on a line of its own), that a short day
+  under 10 minutes still counts as a practice day, and the scale's
+  figure as "how many parts of its test were passed", not "gate parts";
+  VoiceOver reads it; it folds under What the bars and numbers mean,
   closed until opened and then kept open, as once read it's in the way.
-  Weeks
-  that hit the goal circled. Under the weeks, a line for each figure
-  names what it is about, by its weeks, since a figure alone can't say
-  a new scale began and reads as ground lost: "A minor pentatonic,
-  box 1: weeks 1–5, passed in week 5; E minor pentatonic, open
-  position: weeks 7–11", and "Harbor Road: weeks 1–12, full speed in
-  week 11"). A song's weeks run across weeks with no song, but another
-  song worked on longest in between, even one with no figure, ends
-  them.
+  Weeks that hit the goal circled. Under the weeks, a line for each
+  figure, named as its row is, says what it is about, by its weeks,
+  since a figure alone can't say a new scale began and reads as ground
+  lost: "Scale A minor pentatonic, box 1: weeks 1–5, passed in week 5;
+  E minor pentatonic, open position: weeks 7–11", and "Song Harbor
+  Road: weeks 1–12, full speed in week 11"). A song's weeks run across
+  weeks with no song, but another song worked on longest in between,
+  even one with no figure, ends them.
 - **Right:** days newest first, each **collapsible**. Collapsed: date,
   *Lesson* badge, minutes against plan first and then the runs ("22 of
   30 min · 14 clean, 3 misses": showing up is the habit a novice
