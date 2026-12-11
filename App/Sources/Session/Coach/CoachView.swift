@@ -340,9 +340,8 @@ private struct HelpCard: View {
 
     #Preview("Cold run first, set up as it counts, armed for the teacher") {
         // Set up as the step sets it, with no engine.
-        let player = PlayerModel.preview()
+        let player = PlayerModel.preview(playback: .paused(.armed))
         player.turnGuitarOff()
-        player.preview(.paused(.armed))
         return coachPreview(on: .song) { session in
             session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent)
         } prepared: { library in

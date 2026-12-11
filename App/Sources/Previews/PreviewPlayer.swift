@@ -1,4 +1,5 @@
 import Analysis
+import AudioEngine
 import Foundation
 import Library
 import SwiftUI
@@ -10,14 +11,15 @@ extension PlayerModel {
     /// The song's length in the previews.
     static let previewSeconds = 204.0
 
-    /// `song` loaded with sample shapes and `sections`.
+    /// `song` loaded with sample shapes and `sections`, its player doing
+    /// what `playback` says, with no sound following it.
     static func preview(
         _ song: Song = PreviewLibrary.typicalSong, sections: [SongSection] = previewSections,
-        problems: LibraryProblems = LibraryProblems()
+        problems: LibraryProblems = LibraryProblems(), playback: SongPlayback = .paused(.off)
     ) -> PlayerModel {
         loaded(
             song, problems: problems, stemPeaks: previewStemPeaks,
-            durationSeconds: previewSeconds, sections: sections)
+            durationSeconds: previewSeconds, sections: sections, playback: playback)
     }
 
     /// The sample song loaded, as ``preview(_:sections:problems:)``, from a

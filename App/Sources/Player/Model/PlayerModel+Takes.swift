@@ -252,7 +252,7 @@ extension PlayerModel {
     /// recorded ends there and is kept, as the rest of it would play
     /// against the wrong place.
     func endTakeAtSeek() {
-        guard let player, notePlayback({ $0.movedElsewhere() }) else { return }
+        guard let player, changePlayback({ $0.movedElsewhere() }) else { return }
         keepTake(from: player)
     }
 
@@ -262,7 +262,7 @@ extension PlayerModel {
         guard isRecording else { return }
         player.drainRecording()
         let passes = player.completedLoopPasses
-        if notePlayback({ $0.loopPlayed(times: passes) }) { keepTake(from: player) }
+        if changePlayback({ $0.loopPlayed(times: passes) }) { keepTake(from: player) }
     }
 
     /// Keeps the take being recorded as the song is left, as if recording

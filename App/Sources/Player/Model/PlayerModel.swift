@@ -66,8 +66,7 @@ final class PlayerModel {
     /// The loop pass playing now, from 1.
     private(set) var loopPass = 1
     /// Paused or playing, and what is recorded along with it: changed
-    /// only by its own transitions, through ``changePlayback(_:)`` and
-    /// ``notePlayback(_:)``.
+    /// only by its own transitions, through ``changePlayback(_:)``.
     private(set) var playback = SongPlayback.paused(.off) {
         didSet {
             guard playback.isPlaying != oldValue.isPlaying else { return }
@@ -453,22 +452,15 @@ extension PlayerModel {
     typealias Refusal = SongPlayback.Refusal
 
     /// Changes ``playback`` by `transition`, one of its own, returning what
-    /// it says to do; one its mode refuses throws, leaving it as it was.
-    func changePlayback<Outcome>(
-        _ transition: (inout SongPlayback) throws(Refusal) -> Outcome
-    ) throws(Refusal) -> Outcome {
+    /// it says to do; one its mode refuses throws, leaving it as it was,
+    /// and one every mode takes, as the player reports the loop or the
+    /// song moved, throws nothing (`Never`). Only a change is set: the
+    /// loop is followed many times a second.
+    func changePlayback<Outcome, Failure: Error>(
+        _ transition: (inout SongPlayback) throws(Failure) -> Outcome
+    ) throws(Failure) -> Outcome {
         var next = playback
         let outcome = try transition(&next)
-        if next != playback { playback = next }
-        return outcome
-    }
-
-    /// Changes ``playback`` by `transition`, one of its own that every mode
-    /// takes, as the player reports the loop or the song moved. Only a
-    /// change is set: the loop is followed many times a second.
-    func notePlayback<Outcome>(_ transition: (inout SongPlayback) -> Outcome) -> Outcome {
-        var next = playback
-        let outcome = transition(&next)
         if next != playback { playback = next }
         return outcome
     }
@@ -482,11 +474,6 @@ extension PlayerModel {
             .notArming, .notTheRun:
             break
         }
-    }
-
-    /// Shows `playback` with no sound following it. For previews.
-    func preview(_ playback: SongPlayback) {
-        self.playback = playback
     }
 }
 
@@ -650,7 +637,8 @@ extension PlayerModel {
     /// (``PreviewLibrary/folder``).
     static func loaded(
         _ song: Song, problems: LibraryProblems, stemPeaks: [Stem: [Float]],
-        durationSeconds: Double, sections: [SongSection] = []
+        durationSeconds: Double, sections: [SongSection] = [],
+        playback: SongPlayback = .paused(.off)
     ) -> PlayerModel {
         let model = PlayerModel(
             song: song, stems: PreviewLibrary.stems(in: song.folder), problems: problems)
@@ -659,6 +647,7 @@ extension PlayerModel {
             WaveformPeaks(combining: Stem.allCases.compactMap { stemPeaks[$0] }, into: 800).values
         model.durationSeconds = durationSeconds
         model.sections = SongSections(sections)
+        model.playback = playback
         do {
             model.phase = .ready(try silentPlayer(lasting: durationSeconds))
         } catch {
