@@ -4,10 +4,11 @@ import SwiftUI
 
 /// When the person plays cleanest: each weekday and part of the day, darker
 /// the cleaner its reps went for what was played (`BestTimes.grid`; one
-/// hue, light to dark) and gray where
-/// there was no practice, with the values listed for anyone who would
-/// rather read them. Shown once there are three slots with reps, as "What
-/// we noticed" waits for.
+/// hue, light to dark), with how many reps, and gray where there was no
+/// practice, with the values listed for anyone who would rather read
+/// them. Shown once there are `BestTimes.slotsToChart` slots with reps,
+/// as "What we noticed" waits for: one rep and forty at 100% say very
+/// different things, and three slots were a thin floor.
 struct BestTimesChart: View {
     let slots: [ProgressModel.BestSlot]
 
@@ -71,7 +72,7 @@ struct BestTimesChart: View {
     /// What fills the grid, and how far there is to go, until there are
     /// enough slots to draw it.
     private var whatFillsIt: String? {
-        let soFar = SoFar(slots.count, of: 3)
+        let soFar = SoFar(slots.count, of: BestTimes.slotsToChart)
         guard !soFar.isEnough else { return nil }
         return
             "When your reps go cleanest shows here once you've practiced at \(soFar.needed) different times of the week, a day and a part of the day each: \(soFar.said("times"))."
@@ -83,7 +84,7 @@ struct BestTimesChart: View {
         VStack(alignment: .leading, spacing: 4) {
             scale
             Text(
-                "Each piece against how clean it usually goes, so a hard one doesn't mark down the time you play it."
+                "Each number is the reps played then. Each piece is read against how clean it usually goes, so a hard one doesn't mark down the time you play it."
             )
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -112,12 +113,22 @@ struct BestTimesChart: View {
         }
     }
 
-    /// The slot's cell, colored by its share of clean reps.
+    /// The slot's cell, colored by its share of clean reps, with how
+    /// many reps there were.
     private static func cell(_ slot: ProgressModel.BestSlot) -> some ChartContent {
         rectangle(weekday: slot.weekday, part: slot.part)
             .foregroundStyle(by: .value("Clean", slot.share * 100))
             .accessibilityLabel(name(of: slot.weekday, slot.part))
             .accessibilityValue(clean(slot))
+            .annotation(position: .overlay) {
+                // On a material, so the number reads on any shade; the
+                // cell's value says it to VoiceOver.
+                Text("\(slot.reps)").font(.caption2).monospacedDigit()
+                    .foregroundStyle(Color.primary)
+                    .padding(.horizontal, 4)
+                    .background(.regularMaterial, in: .capsule)
+                    .accessibilityHidden(true)
+            }
     }
 
     /// A cell with no practice, in gray.
@@ -153,9 +164,10 @@ struct BestTimesChart: View {
         "\(Calendar.current.weekdaySymbols[weekday - 1]) \(name(part))"
     }
 
-    /// "72% clean".
+    /// "72% clean, from 14 reps".
     private static func clean(_ slot: ProgressModel.BestSlot) -> String {
-        "\(Int((slot.share * 100).rounded()))% clean"
+        let reps = slot.reps == 1 ? "1 rep" : "\(slot.reps) reps"
+        return "\(Int((slot.share * 100).rounded()))% clean, from \(reps)"
     }
 
     /// The row of `part` counted from the foot, so the morning is on top.
@@ -184,13 +196,15 @@ struct BestTimesChart: View {
 }
 
 #Preview("Evenings and mornings all week") {
-    let slots: [ProgressModel.BestSlot] = (1...7).flatMap { weekday in
-        [
-            ProgressModel.BestSlot(
-                weekday: weekday, part: .evening, share: 0.5 + Double(weekday) * 0.06),
-            ProgressModel.BestSlot(
-                weekday: weekday, part: .morning, share: 0.3 + Double(weekday % 3) * 0.1),
-        ]
+    // One morning of a single rep, the rest a handful or more
+    let slots: [ProgressModel.BestSlot] = (1...7).flatMap { (weekday: Int) in
+        let evening = ProgressModel.BestSlot(
+            weekday: weekday, part: .evening, share: 0.5 + Double(weekday) * 0.06,
+            reps: 12 + weekday * 3)
+        let morning = ProgressModel.BestSlot(
+            weekday: weekday, part: .morning, share: 0.3 + Double(weekday % 3) * 0.1,
+            reps: weekday == 4 ? 1 : 6)
+        return [evening, morning]
     }
     return BestTimesChart(slots: slots)
         .frame(width: 812)
@@ -198,7 +212,10 @@ struct BestTimesChart: View {
 }
 
 #Preview("Not enough yet") {
-    BestTimesChart(slots: [ProgressModel.BestSlot(weekday: 2, part: .evening, share: 0.8)])
-        .frame(width: 812)
-        .padding()
+    BestTimesChart(slots: [
+        ProgressModel.BestSlot(weekday: 2, part: .evening, share: 0.8, reps: 9),
+        ProgressModel.BestSlot(weekday: 4, part: .evening, share: 0.6, reps: 14),
+    ])
+    .frame(width: 812)
+    .padding()
 }

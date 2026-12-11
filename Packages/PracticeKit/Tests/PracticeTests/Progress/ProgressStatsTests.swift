@@ -216,10 +216,30 @@ struct BestTimesTests {
 
         // Assert
         let thursday = try #require(grid[5])
-        #expect(thursday[.morning] == 0.5)
-        #expect(thursday[.evening] == 1)
+        #expect(thursday[.morning]?.clean == 0.5)
+        #expect(thursday[.evening]?.clean == 1)
         #expect(thursday[.afternoon] == nil)
         #expect(grid[1] == nil)
+    }
+
+    /// One rep and forty at 100% clean say very different things.
+    @Test func eachSlotCountsItsReps() throws {
+        // Arrange: Thursday 1 January 1970, three reps at 09:00 UTC, one at 20:00
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        let morning = Date(timeIntervalSince1970: 9 * 3_600)
+        let evening = Date(timeIntervalSince1970: 20 * 3_600)
+        let reps =
+            [true, true, false].map { BestTimes.Rep(at: morning, isClean: $0) }
+            + [BestTimes.Rep(at: evening, isClean: true)]
+
+        // Act
+        let grid = BestTimes.grid(reps, calendar: calendar)
+
+        // Assert
+        let thursday = try #require(grid[5])
+        #expect(thursday[.morning]?.reps == 3)
+        #expect(thursday[.evening]?.reps == 1)
     }
 }
 
@@ -246,7 +266,7 @@ extension BestTimesTests {
 
         // Assert: both as clean as their items usually are, so alike
         let thursday = try #require(grid[5])
-        #expect(thursday[.morning] == thursday[.evening])
+        #expect(thursday[.morning]?.clean == thursday[.evening]?.clean)
     }
 }
 
