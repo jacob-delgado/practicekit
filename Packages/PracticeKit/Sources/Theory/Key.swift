@@ -119,7 +119,7 @@ public struct Key: Hashable, Sendable {
         let scale = Scale(key: tonic, type: .major).pitchClasses
         let root =
             scale.firstIndex(of: chord.root).map { spelledScale[$0] }
-            ?? Spelling.degreeName(chord.root, home: tonic, homeName: tonicName)
+            ?? Spelling.degreeName(ofRootOf: chord, home: tonic, homeName: tonicName)
             ?? chord.root.name(flats: usesFlats)
         return root + chord.quality.rawValue
     }
