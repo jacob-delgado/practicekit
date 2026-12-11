@@ -170,8 +170,9 @@ final class TempoChartUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Progress"].click()
         let song = "Fastest 5 clean runs in a row: Song Parts 120"
         XCTAssertTrue(app.staticTexts[song].waitForExistence(timeout: 10))
-        let chorus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chorus, '"))
-        XCTAssertTrue(chorus.firstMatch.exists, "listed with its latest tempo")
+        let chorus = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Chart Chorus, held at '"))
+        XCTAssertTrue(chorus.firstMatch.exists, "listed with the tempo it last held")
 
         // Act
         chorus.firstMatch.click()
