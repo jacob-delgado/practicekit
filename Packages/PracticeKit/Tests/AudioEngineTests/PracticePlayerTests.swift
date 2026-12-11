@@ -107,6 +107,84 @@ struct PracticePlayerTests {
         #expect(player.hasStoppedAfterPasses)
     }
 
+    @Test func playingSaysNoHalt() throws {
+        // Arrange
+        let player = try player()
+        player.loop = 0..<22_050
+        player.stopAfterPasses = 2
+
+        // Act: into the loop's second time
+        player.play()
+        _ = try player.renderOffline(frames: 30_000)
+
+        // Assert
+        #expect(!player.hasReachedEnd)
+        #expect(!player.hasStoppedAfterPasses)
+    }
+
+    @Test func aHaltOutlastsAPause() throws {
+        // Arrange: the two-second song, played past its end
+        let player = try player()
+        player.play()
+        _ = try player.renderOffline(frames: 2 * 44_100 + 4_096)
+
+        // Act
+        player.pause()
+        _ = try player.renderOffline(frames: 4_096)
+
+        // Assert: at the end, and only there
+        #expect(player.hasReachedEnd)
+        #expect(!player.hasStoppedAfterPasses)
+    }
+
+    @Test func moreTimesThanTheLoopPlayedLetItPlayOn() throws {
+        // Arrange: a half-second loop played its one pass
+        let player = try player()
+        player.loop = 0..<22_050
+        player.stopAfterPasses = 1
+        player.play()
+        _ = try player.renderOffline(frames: 44_100)
+        let stopped = player.hasStoppedAfterPasses
+
+        // Act: once the audio thread takes the new number up
+        player.stopAfterPasses = 3
+        _ = try player.renderOffline(frames: 1_024)
+
+        // Assert
+        #expect(stopped)
+        #expect(!player.hasStoppedAfterPasses)
+    }
+
+    @Test func aNewLoopPlaysOnAfterTheOldOnesPasses() throws {
+        // Arrange: a half-second loop played its one pass
+        let player = try player()
+        player.loop = 0..<22_050
+        player.stopAfterPasses = 1
+        player.play()
+        _ = try player.renderOffline(frames: 44_100)
+
+        // Act: once the audio thread takes the new loop up
+        player.loop = 22_050..<44_100
+        _ = try player.renderOffline(frames: 1_024)
+
+        // Assert
+        #expect(!player.hasStoppedAfterPasses)
+    }
+
+    @Test func aNewLoopLeavesTheSongsEnd() throws {
+        // Arrange: the two-second song, played past its end
+        let player = try player()
+        player.play()
+        _ = try player.renderOffline(frames: 2 * 44_100 + 4_096)
+
+        // Act: once the audio thread takes the new loop up
+        player.loop = 0..<22_050
+        _ = try player.renderOffline(frames: 1_024)
+
+        // Assert
+        #expect(player.hasReachedEnd)
+    }
+
     @Test func pausingFadesTheSoundOutAndStopsThePosition() throws {
         // Arrange
         let player = try player()
