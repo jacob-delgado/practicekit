@@ -96,13 +96,17 @@ public final class PracticePlayer {
 
     /// Why playback stopped by itself, while it stays stopped: the song
     /// ran off its end, or the loop played ``stopAfterPasses`` times; nil
-    /// while it can play. A seek plays on again, so a seek the audio
-    /// thread hasn't taken up yet already clears it.
+    /// while it can play. A seek plays on again, and a new loop or number
+    /// of times lets the loop play on, so one the audio thread hasn't
+    /// taken up yet already clears what it will.
     public var halt: PracticeRenderer.Halt? {
-        // After the acquiring load that says the seek is taken up: the
-        // audio thread stores the halt before it releases that.
-        guard pendingSeek == nil else { return nil }
-        return shared.halt.load(ordering: .relaxed).halt
+        let takenUp = shared.takenUp.load(ordering: .acquiring)
+        guard !takenUp.awaitsSeek(of: control) else { return nil }
+        // After the acquiring load that says what is taken up: the audio
+        // thread stores the halt before it releases that.
+        let halt = shared.halt.load(ordering: .relaxed).halt
+        guard halt == .passesDone, takenUp.awaitsPasses(of: control) else { return halt }
+        return nil
     }
 
     /// Whether the song is being counted in, playing: the latest seek
@@ -120,7 +124,7 @@ public final class PracticePlayer {
     /// The seek asked for that the audio thread hasn't taken up yet, if any.
     private var pendingSeek: SeekRequest? {
         guard let seek = control.seek,
-            shared.appliedSeek.load(ordering: .acquiring) < seek.generation
+            shared.takenUp.load(ordering: .acquiring).awaitsSeek(of: control)
         else { return nil }
         return seek
     }
@@ -400,9 +404,45 @@ private enum PublishedHalt: UInt8, AtomicRepresentable {
     }
 }
 
+/// The latest seek and loop generations the audio thread has taken up:
+/// one value, released by one store, so a reader that sees either taken up
+/// reads what that block published with it.
+private struct TakenUp: AtomicRepresentable {
+    typealias AtomicRepresentation = WordPair.AtomicRepresentation
+
+    /// The ``SeekRequest/generation`` of the latest seek.
+    let seek: Int
+    /// The ``PlaybackControl/passesGeneration`` of the latest loop and
+    /// stop-after.
+    let passes: Int
+
+    /// Whether `control`'s seek is still to be taken up.
+    func awaitsSeek(of control: PlaybackControl) -> Bool {
+        control.seek.map { seek < $0.generation } ?? false
+    }
+
+    /// Whether a change of `control`'s loop or stop-after is still to be
+    /// taken up.
+    func awaitsPasses(of control: PlaybackControl) -> Bool {
+        passes < control.passesGeneration
+    }
+
+    static func encodeAtomicRepresentation(_ value: consuming TakenUp) -> AtomicRepresentation {
+        WordPair.encodeAtomicRepresentation(
+            WordPair(first: UInt(bitPattern: value.seek), second: UInt(bitPattern: value.passes)))
+    }
+
+    static func decodeAtomicRepresentation(
+        _ representation: consuming AtomicRepresentation
+    ) -> TakenUp {
+        let pair = WordPair.decodeAtomicRepresentation(representation)
+        return TakenUp(seek: Int(bitPattern: pair.first), passes: Int(bitPattern: pair.second))
+    }
+}
+
 /// What the main actor and the audio thread share. Everything here is either
 /// synchronized (`control`, `beats`, `takes`, `anchor`, `playhead`,
-/// `outputLatency`, `appliedSeek`, `takenGeneration`, `halt`) or touched
+/// `outputLatency`, `takenUp`, `takenGeneration`, `halt`) or touched
 /// only by the audio thread after initialization
 /// (`renderer`, `lastControl`, `usedTakes`), which is why the
 /// `@unchecked Sendable` is sound.
@@ -423,8 +463,8 @@ private final class RenderShared: @unchecked Sendable {
     let playhead: Mutex<PlayheadStamp>
     /// Frames the output takes to reach the listener.
     let outputLatency = Atomic<Int>(0)
-    /// The latest seek generation the renderer has taken up.
-    let appliedSeek = Atomic<Int>(0)
+    /// The latest seek and loop generations the renderer has taken up.
+    let takenUp = Atomic(TakenUp(seek: 0, passes: 0))
     /// Why playback stopped by itself, from the latest block.
     let halt = Atomic<PublishedHalt>(.playable)
     private let renderer: PracticeRenderer
@@ -506,14 +546,19 @@ private final class RenderShared: @unchecked Sendable {
                 into: StereoDestination(
                     left: UnsafeMutableBufferPointer(start: left, count: frames),
                     right: UnsafeMutableBufferPointer(start: right, count: frames)))
-            // Before the seek is said taken up, which releases it: a
-            // reader that sees no seek pending reads this block's halt, never
-            // the one before the seek, which would pause it right after Play.
+            // Before the seek and loop are said taken up, which releases
+            // it: a reader that sees neither pending reads this block's halt,
+            // never the one before them, which would pause it right after
+            // Play, or hold it after a new loop.
             halt.store(PublishedHalt(renderer.halt), ordering: .relaxed)
             // A seek counts as taken up once a playhead after it is out, so
             // the position never shows one from before it.
             if publishPlayhead(at: timestamp.pointee, frames: frames) {
-                appliedSeek.store(renderer.appliedSeekGeneration, ordering: .releasing)
+                takenUp.store(
+                    TakenUp(
+                        seek: renderer.appliedSeekGeneration,
+                        passes: renderer.appliedPassesGeneration),
+                    ordering: .releasing)
             }
             publishAnchor(at: timestamp.pointee)
             return noErr

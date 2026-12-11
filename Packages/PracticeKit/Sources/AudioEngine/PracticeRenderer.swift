@@ -41,6 +41,9 @@ public final class PracticeRenderer {
     private var jumpFrames = 0
     /// The generation of the latest seek taken up.
     public private(set) var appliedSeekGeneration = 0
+    /// The ``PlaybackControl/passesGeneration`` of the latest loop and
+    /// stop-after taken up.
+    public private(set) var appliedPassesGeneration = 0
     private var appliedLoop: Range<Int>?
     private var click: SongClick
     /// The song's click played on while it is paused.
@@ -432,6 +435,7 @@ extension PracticeRenderer {
                 transport.clearLoop()
             }
         }
+        appliedPassesGeneration = control.passesGeneration
         if control.transpose != stretcher.transpose { stretcher.transpose = control.transpose }
     }
 }
