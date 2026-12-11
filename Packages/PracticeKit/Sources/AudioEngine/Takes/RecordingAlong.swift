@@ -2,7 +2,10 @@
 /// session's run perhaps waiting to start with Play once the microphone is
 /// allowed; a take; or a take of the run. A take answers one pass of the
 /// loop, so it ends as the loop moves on from that pass, or as the song is
-/// moved elsewhere; a run's ends too as the run is marked.
+/// moved elsewhere; a run's ends too as the run is marked. A ``Take`` is
+/// one unbroken stretch of song frames, placed once by its ``TakeAnchor``,
+/// so sound recorded after a wrap would play against the wrong place: to
+/// record across passes, the recorder would cut one take per pass.
 public enum RecordingAlong: Equatable, Sendable {
     /// Nothing is recorded, a take of the run waiting or not.
     case waiting(RunTake)

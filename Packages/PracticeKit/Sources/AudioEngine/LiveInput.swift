@@ -6,7 +6,8 @@
 @MainActor
 public protocol SampleSource: AnyObject {
     /// Starts delivering blocks to `receive`, on a thread of the source's
-    /// choosing.
+    /// choosing. Call it once until ``stop()``: a second start installs a
+    /// second tap and crashes.
     func start(receive: @escaping @Sendable ([Float], Double) -> Void) throws
     /// Stops delivering.
     func stop()
@@ -47,6 +48,8 @@ public final class LiveInput: SampleSource {
     }
 
     /// Starts hearing the input; blocks arrive on the input's own thread.
+    /// Call it once until ``stop()``: a second start installs a second tap
+    /// on the input, which crashes.
     public func start(receive: @escaping @Sendable ([Float], Double) -> Void) throws {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)

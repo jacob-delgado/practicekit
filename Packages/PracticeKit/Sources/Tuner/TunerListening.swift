@@ -5,6 +5,11 @@
 /// still open never shows a tuner that hears nothing, and a start answered
 /// after every screen closed leaves the microphone off. One value, so the
 /// screens never show a problem while the tuner hears.
+///
+/// A screen opens as its view appears (the app's `TunerView`, in
+/// `onAppear`) and closes as it disappears (`onDisappear`); a window
+/// behind another stays open. Every open needs exactly one close: screens
+/// are counted, not told apart, so one closed twice would close another's.
 public enum TunerListening: Equatable, Sendable {
     /// No screen shows the tuner, and the input is off; why the last start
     /// failed, if it did, is still said, as a screen opening again shows it
