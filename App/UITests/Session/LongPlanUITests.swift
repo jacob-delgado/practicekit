@@ -15,6 +15,107 @@ final class LongPlanUITests: XCTestCase {
             .firstMatch
     }
 
+    /// The app on Today with Song Parts 120 (a verse and a chorus
+    /// marked) and 61 minutes chosen: three stretches.
+    @MainActor
+    private func launchToALongPlanWithAMiddleStretch() -> XCUIApplication {
+        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
+        app.chooseSong("Song Parts 120")
+        chooseSixtyOneMinutes(in: app)
+        return app
+    }
+
+    /// Plans 61 minutes on Today: three stretches.
+    @MainActor
+    private func chooseSixtyOneMinutes(in app: XCUIApplication) {
+        app.descendants(matching: .any)["60 min"].firstMatch.click()
+        app.descendants(matching: .any)["Other"].firstMatch.click()
+        let more = app.buttons["More Minutes"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        more.click()
+        XCTAssertTrue(app.staticTexts["Your 61-minute plan"].waitForExistence(timeout: 5))
+    }
+
+    /// Moves `steps` steps on, as the Session menu's Next Step does.
+    @MainActor
+    private func goOn(_ steps: Int, in app: XCUIApplication) {
+        for _ in 0..<steps { app.typeKey(.rightArrow, modifierFlags: .command) }
+    }
+
+    @MainActor
+    func testTheMiddleStretchTileSaysThePartMissedMost() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
+        app.chooseSong("Song Parts 120")
+
+        // Act
+        chooseSixtyOneMinutes(in: app)
+
+        // Assert
+        let tile = app.staticTexts.matching(
+            NSPredicate(format: "value ENDSWITH %@", "Song Parts 120, the part missed most today"))
+        XCTAssertTrue(tile.firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testTheMiddleStretchWorksOnThePartMissedMostToday() throws {
+        // Arrange: in the first stretch's song step, its cold run, then two
+        // misses over the verse
+        let app = launchToALongPlanWithAMiddleStretch()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+        goOn(2, in: app)
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
+        app.loopSection("Verse")
+        for _ in 0..<2 { app.typeKey(.delete, modifierFlags: []) }
+
+        // Act: past the break, to the middle stretch's song step
+        goOn(2, in: app)
+
+        // Assert: the verse, looped from a bar before it already
+        let line = app.staticTexts[
+            "Work on the Verse: 2 misses there today, more than any other part."]
+        XCTAssertTrue(line.waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            app.staticTexts[
+                "First run: play the Verse once, from the bar before. It counts toward 5 clean in a row."
+            ].exists)
+        XCTAssertFalse(app.buttons["Loop the Verse"].exists, "looped as the step began")
+        try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testChoosePartWorksOnAnotherPartForTheRestOfTheStep() throws {
+        // Arrange: on the middle stretch's song step, nothing missed today
+        let app = launchToALongPlanWithAMiddleStretch()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+        goOn(4, in: app)
+        let noneMissed = app.staticTexts[
+            "No part has misses to work on today: play the whole song, or choose a part to work on."
+        ]
+        XCTAssertTrue(noneMissed.waitForExistence(timeout: 10))
+
+        // Act: open
+        app.buttons["Choose Part…"].click()
+
+        // Assert: the song's parts and the whole song, as radio buttons
+        let chorus = app.sheets.radioButtons["Chorus"]
+        XCTAssertTrue(chorus.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.sheets.radioButtons["The whole song"].exists)
+        try app.auditAccessibility()
+
+        // Act: choose the chorus, by Return
+        chorus.click()
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: worked on, and looped
+        XCTAssertTrue(
+            app.staticTexts["Work on the Chorus, as you chose."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Clear Loop"].exists)
+    }
+
     @MainActor
     func testAnHoursPlanPutsTheSongBackTogetherInItsLastStretch() throws {
         // Arrange

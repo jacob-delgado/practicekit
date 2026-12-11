@@ -12,6 +12,7 @@ struct CoachView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            PartMissedMostLine(model: model)
             if model.awaitsScaleFromMemory {
                 // The step above says what Clean is from memory: the
                 // shape kept, not a song's every note.
@@ -26,9 +27,7 @@ struct CoachView: View {
                 RunThroughCoach(model: model, runThrough: runThrough)
             } else if model.coach.awaitsFirstRun {
                 Text(
-                    model.coach.awaitsColdRun
-                        ? model.coldRunPrompt
-                        : "First run: play it once, straight through. It counts toward \(model.coach.target) clean in a row."
+                    model.coach.awaitsColdRun ? model.coldRunPrompt : model.firstRunPrompt
                 )
                 if let canCount = model.coldRunCanCount {
                     Text(canCount).fixedSize(horizontal: false, vertical: true)

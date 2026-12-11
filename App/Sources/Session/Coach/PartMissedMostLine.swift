@@ -1,0 +1,158 @@
+import Practice
+import SwiftUI
+
+/// What a long day's step on the part missed most works on, with the
+/// part's loop, from a bar before it so the person comes in on time, and
+/// Choose Part to work on another.
+struct PartMissedMostLine: View {
+    @FocusedValue(\.player) private var player
+    let model: SessionModel
+
+    var body: some View {
+        if let line = model.partFoundLine {
+            Text(line).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
+        }
+        // On one line where they fit, so Clean and Miss stay up the column;
+        // nothing at all on a step with neither, so it adds no gap.
+        if (player != nil && model.partWorkedOn != nil) || model.offersChoosePart {
+            ViewThatFits(in: .horizontal) {
+                HStack { buttons }
+                VStack(alignment: .leading) { buttons }
+            }
+        }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        if let player, let part = model.partWorkedOn {
+            LoopPart(player: player, part: part)
+        }
+        if model.offersChoosePart {
+            Button("Choose Part…") { model.openChoosePart() }
+                .disabled(!model.canChoosePart)
+                .help(
+                    "Work on another part of the song, or on all of it, for the rest of this step")
+        }
+    }
+}
+
+/// Choose Part: the part of the song to work on for the rest of the step,
+/// or the whole song.
+struct ChoosePartSheet: View {
+    /// The song's parts, in its order.
+    let parts: [SongFocus.Part]
+    /// Today's misses in each, by its identity.
+    let misses: [String: Int]
+    /// Choose: the part chosen, or nil for the whole song.
+    let chose: (SongFocus.Part?) -> Void
+    let cancel: () -> Void
+    @State private var choice: String
+
+    /// The radio button that stands for the whole song.
+    private static let wholeSong = ""
+
+    init(
+        parts: [SongFocus.Part], misses: [String: Int], current: SongFocus.Part?,
+        chose: @escaping (SongFocus.Part?) -> Void, cancel: @escaping () -> Void
+    ) {
+        self.parts = parts
+        self.misses = misses
+        self.chose = chose
+        self.cancel = cancel
+        _choice = State(initialValue: current?.id ?? Self.wholeSong)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Choose a Part").font(.headline)
+            Text("What would you like to work on for the rest of this step?")
+                .fixedSize(horizontal: false, vertical: true)
+            Picker("Part", selection: $choice) {
+                Text("The whole song").tag(Self.wholeSong)
+                ForEach(parts, id: \.id) { Text(row(for: $0)).tag($0.id) }
+            }
+            .pickerStyle(.radioGroup)
+            .labelsHidden()
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel, action: cancel)
+                    .keyboardShortcut(.cancelAction)
+                Button("Choose") { chose(parts.first { $0.id == choice }) }
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 360)
+    }
+
+    /// `part`'s radio button: its name, and today's misses in it, so the
+    /// choice is an informed one.
+    private func row(for part: SongFocus.Part) -> String {
+        switch misses[part.id, default: 0] {
+        case 0: part.name
+        case 1: "\(part.name): 1 miss today"
+        case let count: "\(part.name): \(count) misses today"
+        }
+    }
+}
+
+#if DEBUG
+    /// A song's parts, in place of a player's.
+    @MainActor
+    private final class PreviewSongParts: RunsPlayed {
+        let songPath = PreviewLibrary.typicalSong.relativePath
+        let songParts = SongFocus.Part.numbered([
+            SongFocus.Part(id: "intro", name: "Intro", seconds: 0...10),
+            SongFocus.Part(id: "verse", name: "Verse", seconds: 10...40),
+            SongFocus.Part(id: "chorus-1", name: "Chorus", seconds: 40...65),
+            SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120),
+            SongFocus.Part(id: "chorus-2", name: "Chorus", seconds: 120...150),
+        ])
+        func takePlayed() -> PlayedSinceLastRun? { nil }
+        func forgetPlayed() {}
+        func loop(_ part: SongFocus.Part?) {}
+        func runMarked() {}
+        func endTheRun() {}
+    }
+
+    @MainActor private let previewSongParts = PreviewSongParts()
+
+    /// The coach on the middle step of 61 minutes, on the part missed
+    /// most, the day's cold run played, its song's parts handed over,
+    /// after `act`.
+    @MainActor
+    private func partMissedMostPreview(_ act: (SessionModel) -> Void = { _ in }) -> some View {
+        coachPreview(on: .song, minutes: 61) { session in
+            // The first stretch's cold run, as a day reaching it has played.
+            session.record(.clean)
+            let middle = session.steps.firstIndex {
+                if case .partMissedMost = $0 { true } else { false }
+            }
+            session.go(to: middle ?? 0)
+            session.runsPlayed = previewSongParts
+            act(session)
+        }
+    }
+
+    #Preview("The part missed most, found") {
+        partMissedMostPreview { session in
+            // As a day of misses in the bridge finds it.
+            let misses = ["bridge": 3, "verse": 1]
+            session.missesFound[session.index] = misses
+            if let most = SongFocus.Part.missedMost(of: previewSongParts.songParts, misses: misses)
+            {
+                session.partsFound[session.index] = .missedMost(most)
+            }
+            session.workOn(.part(path: session.songPath ?? "", previewSongParts.songParts[3]))
+        }
+    }
+
+    #Preview("No part missed today") {
+        partMissedMostPreview()
+    }
+
+    #Preview("Choose a part") {
+        ChoosePartSheet(
+            parts: previewSongParts.songParts, misses: ["bridge": 3, "verse": 1],
+            current: previewSongParts.songParts[3], chose: { _ in }, cancel: {})
+    }
+#endif

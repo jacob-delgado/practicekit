@@ -108,12 +108,12 @@ struct SessionPresentation: ViewModifier {
             }
     }
 
-    /// Whether focus, or a step's Choose Scale or Choose Changes, is on:
-    /// each shows on the session's screen.
+    /// Whether focus, or a step's Choose Scale, Choose Changes or Choose
+    /// Part, is on: each shows on the session's screen.
     private var showsOnTheSessionsScreen: Bool {
         guard let session = flow.session else { return false }
         return session.isFocused || session.stepScales?.isChoosing == true
-            || session.isChoosingChanges
+            || session.isChoosingChanges || session.isChoosingPart
     }
 
     private func close() {

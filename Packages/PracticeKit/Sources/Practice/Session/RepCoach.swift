@@ -122,8 +122,10 @@ public struct RepCoach: Equatable, Sendable {
     public private(set) var bestStreak = 0
     /// The longest clean streak over the item's own stretch of its song.
     private var bestOwnStreak = 0
+    /// Whether it passed on another stretch before it was refocused.
+    private var passedEarlier = false
     /// What of its song a run is over for the item to pass on it.
-    let own: OwnStretch
+    private(set) var own: OwnStretch
     /// Every rep after the cold run, in order.
     public private(set) var reps: [Rep] = []
     /// The help offered, if any.
@@ -205,6 +207,17 @@ public struct RepCoach: Equatable, Sendable {
         guard phase == .awaitingColdRun else { return }
         phase = runs == .coldRunAlone ? .done : .awaitingFirstRun
     }
+    /// Passes from now on on runs over `step`'s own stretch of its song,
+    /// a part chosen partway through the step: the cold run, the first
+    /// run, the reps and a pass already made stay, and the count toward a
+    /// pass starts again.
+    mutating func refocus(on step: PracticeStep) {
+        passedEarlier = hasPassed
+        own = OwnStretch(of: step)
+        bestOwnStreak = 0
+        if case .counting = phase { phase = .counting(streak: 0, missesInARow: 0) }
+    }
+
     /// Clean reps in a row now.
     public var streak: Int {
         if case .counting(let streak, _) = phase { streak } else { 0 }
@@ -222,7 +235,7 @@ public struct RepCoach: Equatable, Sendable {
     }
     /// Whether the item has passed: enough clean reps in a row over its
     /// own stretch of its song.
-    public var hasPassed: Bool { bestOwnStreak >= target }
+    public var hasPassed: Bool { passedEarlier || bestOwnStreak >= target }
     /// The stretch of the song, not the item's own, that the clean runs in
     /// a row now have reached the number to pass over: they don't pass
     /// it. Nil otherwise.

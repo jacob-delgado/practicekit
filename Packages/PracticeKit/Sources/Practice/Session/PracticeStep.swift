@@ -17,6 +17,11 @@ public enum PracticeStep: Hashable, Sendable {
     /// song step of a long plan's last stretch, which puts the parts
     /// worked on back together. The journal keeps it as a song step.
     case putBackTogether(path: String)
+    /// The song's part missed most today, once found as the step starts,
+    /// or the one chosen in it; until then, and with none missed, the
+    /// whole song: the song step of a long plan's middle stretch. The
+    /// journal keeps it as a song step.
+    case partMissedMost(SongFocus)
     /// Something learned before, played again.
     case review
     /// The song (or its part) with eyes closed.
@@ -36,7 +41,7 @@ public enum PracticeStep: Hashable, Sendable {
         switch self {
         case .tune: .tune
         case .hearIt: .hearIt
-        case .coldRun, .song, .putBackTogether: .song
+        case .coldRun, .song, .putBackTogether, .partMissedMost: .song
         case .review: .review
         case .eyesClosed: .eyesClosed
         case .drill(.warmUp): .warmUp
@@ -49,7 +54,9 @@ public enum PracticeStep: Hashable, Sendable {
     /// The song it works on, if any: what the player shows.
     public var song: SongFocus? {
         switch self {
-        case .hearIt(let song), .coldRun(let song), .song(let song), .eyesClosed(let song): song
+        case .hearIt(let song), .coldRun(let song), .song(let song), .eyesClosed(let song),
+            .partMissedMost(let song):
+            song
         case .putBackTogether(let path): .whole(path: path)
         default: nil
         }
