@@ -87,7 +87,10 @@ final class LibraryModel {
     private func read() async {
         let location = location
         let problem = LibraryProblems.Problem.songsNotListed(by: ObjectIdentifier(self))
-        let listed = await problems.attempt(problem) { [weak self] in
+        // Try Again reads anew through reload(), so a read begun since
+        // gives the retry up as it gives up any older read.
+        let readAgain: @MainActor () -> Void = { [weak self] in self?.reload() }
+        let listed = await problems.attempt(problem, beginAgain: readAgain) { [weak self] in
             let scan: LibraryScanner.Scan
             do {
                 scan = try await LibraryScanner.scanInBackground(in: location)
