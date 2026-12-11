@@ -128,6 +128,10 @@
                 try? SongKey(heard: nil, chosen: ModalScale(home: PitchClass(7), mode: .mixolydian))
                     .save(to: folder.appending(path: song))
             }
+            // A name with "Dropped" in it was recorded in Drop D.
+            if song.contains("Dropped") {
+                try? SongTuning(tuning: .dropD).save(to: folder.appending(path: song))
+            }
             // A name with "Shifted" in it has its Key saved up 2 frets.
             if song.contains("Shifted") {
                 var settings = SongSettings()

@@ -121,6 +121,14 @@ private struct SetlistDetail: View {
         }
     }
 
+    /// "Retune to Drop D" when the song needs a tuning other than the one
+    /// before it in the setlist (standard before the first).
+    private func retune(to tuning: GuitarTuning, at index: Int) -> String? {
+        let before = setlist.songPaths[..<index].reversed().lazy.compactMap { model.rows[$0] }
+        let previous = before.first?.tuning ?? .standard
+        return tuning == previous ? nil : "Retune to \(tuning.name)"
+    }
+
     private var playable: [Song] {
         setlist.songPaths.compactMap { path in
             songs.first { $0.relativePath == path && $0.isPlayable }
@@ -142,8 +150,11 @@ private struct SetlistDetail: View {
                     Label(
                         song == nil ? "Not in the library" : "Can't play",
                         systemImage: "exclamationmark.triangle")
-                } else if let setup = model.setups[path] {
-                    Text(setup).monospacedDigit()
+                } else if let row = model.rows[path] {
+                    if let retune = retune(to: row.tuning, at: index) {
+                        Label(retune, systemImage: "tuningfork")
+                    }
+                    if let line = row.line { Text(line).monospacedDigit() }
                 }
             }
             .accessibilityElement(children: .combine)
@@ -263,21 +274,22 @@ private func setlistsPreview(
 }
 
 /// The `typical` song slowed and raised from G to A, and the first other
-/// of `songs` lowered a half step in a key not found yet; the rest as
-/// recorded.
+/// of `songs` lowered a half step in a key not found yet, recorded in Drop
+/// D with the band's capo at 2; the rest as recorded.
 private func previewSetup(
     typical: Song, in songs: [Song]
 ) -> @Sendable (Song) -> SetlistsModel.Setup? {
     let other = songs.first { $0.id != typical.id }?.id
     return { song in
-        var settings = SongSettings()
+        var setup = SetlistsModel.Setup()
         if song.id == typical.id {
-            settings.speed = 0.85
-            settings.keyShift = .up(2)
-            return (settings, ModalScale(home: PitchClass(7), mode: .ionian))
+            setup.settings.speed = 0.85
+            setup.settings.keyShift = .up(2)
+            setup.key = ModalScale(home: PitchClass(7), mode: .ionian)
+        } else if song.id == other {
+            setup.settings.keyShift = .down(1)
+            setup.tuning = SongTuning(tuning: .dropD, recordedCapo: 2)
         }
-        guard song.id == other else { return nil }
-        settings.keyShift = .down(1)
-        return (settings, nil)
+        return setup
     }
 }

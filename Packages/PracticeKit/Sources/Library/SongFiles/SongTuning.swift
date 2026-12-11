@@ -53,6 +53,17 @@ public struct SongTuning: Equatable, Sendable, Codable {
         playsOwnShapes(capo: capo) ? .none : KeyShift(semitones: capo - recordedCapo)
     }
 
+    /// The tuning and capo a guitar needs to play along with the song moved
+    /// by `shift`, as Key was saved: standard with no capo when the move is
+    /// the one that lets standard play the band's shapes, the song's
+    /// tuning with no capo when it's the one for a guitar retuned to it,
+    /// and otherwise the song's tuning and the band's capo.
+    public func guitar(playing shift: KeyShift) -> (tuning: GuitarTuning, capo: Int) {
+        if standardShift() == shift { return (.standard, 0) }
+        if retunedShift() == shift { return (tuning, 0) }
+        return (tuning, recordedCapo)
+    }
+
     /// What ``standardShift(capo:)`` makes up for, as a sentence: "The song
     /// is in E♭ standard (half step down) and the band's capo is at fret
     /// 2." A capo at the band's fret cancels it and goes unsaid. Nil when

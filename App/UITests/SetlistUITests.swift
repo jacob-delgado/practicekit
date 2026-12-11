@@ -7,8 +7,8 @@ final class SetlistUITests: XCTestCase {
     }
 
     @MainActor
-    private func openSetlists() -> XCUIApplication {
-        let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
+    private func openSetlists(songs: [String] = ["Song A", "Song B"]) -> XCUIApplication {
+        let app = FixtureLibrary(songs: songs).launch()
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
         app.outlines["Songs"].staticTexts["Setlists"].click()
         XCTAssertTrue(app.buttons["New Setlist…"].waitForExistence(timeout: 5))
@@ -52,6 +52,22 @@ final class SetlistUITests: XCTestCase {
         let first = text(app, containing: "1, Song B")
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         XCTAssertTrue(text(app, containing: "2, Song A").exists)
+    }
+
+    @MainActor
+    func testARowSaysWhatToPlayItWithAndWhenToRetune() throws {
+        // Arrange: a song at 120 recorded in Drop D, after one in standard
+        let app = openSetlists(songs: ["Song A", "Song Dropped 120"])
+
+        // Act
+        makeSetlist(app, "Friday", songs: ["Song A", "Song Dropped 120"])
+
+        // Assert: its tempo and tuning, and the retune it needs
+        let row = text(app, containing: "2, Song Dropped 120")
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "120 BPM, Drop D").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "Retune to Drop D").exists)
+        XCTAssertFalse(text(app, containing: "Retune to Standard").exists, "Song A needs none")
     }
 
     @MainActor
