@@ -6,6 +6,9 @@ import SwiftUI
 struct MetronomeView: View {
     @Bindable var model: MetronomeModel
 
+    /// The metronome, or the song's own click while it plays on its beats.
+    private var click: Click { Click(metronome: model, player: model.songBeside) }
+
     var body: some View {
         Form {
             Section {
@@ -137,7 +140,18 @@ struct MetronomeView: View {
         }
     }
 
+    @ViewBuilder
     private var tempo: some View {
+        if click.handOff.metronomeWindowShowsTheSongsClick, let song = model.songBeside {
+            SongClickRow(
+                tempo: song.songClickTempo, isOn: song.songClick.isOn,
+                toggle: click.metronomeWindowPressed)
+        } else {
+            metronomeTempo
+        }
+    }
+
+    private var metronomeTempo: some View {
         HStack(spacing: 12) {
             Button("Slower", systemImage: "minus") { model.nudge(-1) }
                 .labelStyle(.evenIcon)
@@ -165,38 +179,13 @@ struct MetronomeView: View {
                 }
             }
             Button("Tap Tempo", action: model.tap)
-            Button(model.isRunning ? "Stop" : "Start", action: model.toggle)
-                .keyboardShortcut(.space, modifiers: [])
-                .buttonStyle(.borderedProminent)
+            Button(
+                click.handOff.metronomeWindowSaysStop ? "Stop" : "Start",
+                action: click.metronomeWindowPressed
+            )
+            .keyboardShortcut(.space, modifiers: [])
+            .buttonStyle(.borderedProminent)
         }
-    }
-
-    private var wholeTempo: Binding<Double> {
-        Binding(
-            get: { model.settings.tempoBPM },
-            set: { value in
-                // Written only when the whole BPM changes: each write
-                // reaches the audio engine.
-                let whole = value.rounded()
-                if whole != model.settings.tempoBPM { model.settings.tempoBPM = whole }
-            })
-    }
-
-    /// Room for the widest stepped value, "240 BPM", so the rows' buttons
-    /// line up.
-    private static let valueWidth: CGFloat = 64
-
-    /// "1 bar", "3 bars".
-    private static func bars(_ count: Int) -> String { count == 1 ? "1 bar" : "\(count) bars" }
-
-    /// What a beat is in a meter counted in eighths; nil in quarters.
-    private static func counting(_ meter: Meter) -> String? {
-        if meter.isCompound {
-            return "In \(meter.name) a beat is a dotted quarter note, \(meter.countedBeats) to a "
-                + "bar, each three eighths: the tempo counts dotted quarters."
-        }
-        return meter.noteValue == 8
-            ? "In \(meter.name) each beat is an eighth note: the tempo counts eighths." : nil
     }
 
     /// The presets but the groupings, which have a row of their own.
@@ -284,6 +273,81 @@ struct MetronomeView: View {
                     model.settings.trainerCapBPM, model.settings.tempoBPM + 20)
             })
     }
+}
+
+/// The tempo slider's whole BPM, and the words the rows share.
+extension MetronomeView {
+    private var wholeTempo: Binding<Double> {
+        Binding(
+            get: { model.settings.tempoBPM },
+            set: { value in
+                // Written only when the whole BPM changes: each write
+                // reaches the audio engine.
+                let whole = value.rounded()
+                if whole != model.settings.tempoBPM { model.settings.tempoBPM = whole }
+            })
+    }
+
+    /// Room for the widest stepped value, "240 BPM", so the rows' buttons
+    /// line up.
+    private static let valueWidth: CGFloat = 64
+
+    /// "1 bar", "3 bars".
+    private static func bars(_ count: Int) -> String { count == 1 ? "1 bar" : "\(count) bars" }
+
+    /// What a beat is in a meter counted in eighths; nil in quarters.
+    private static func counting(_ meter: Meter) -> String? {
+        if meter.isCompound {
+            return "In \(meter.name) a beat is a dotted quarter note, \(meter.countedBeats) to a "
+                + "bar, each three eighths: the tempo counts dotted quarters."
+        }
+        return meter.noteValue == 8
+            ? "In \(meter.name) each beat is an eighth note: the tempo counts eighths." : nil
+    }
+}
+
+/// The tempo row while a song plays on its beats: its own click is the
+/// click there is, following the band, so Start and Stop turn it on and
+/// off, and the metronome's tempo, which nothing plays then, gives way to
+/// the song's.
+private struct SongClickRow: View {
+    /// "92 BPM, on the song's beats".
+    let tempo: String
+    let isOn: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(isOn ? "Click: \(tempo)" : "Click off (\(tempo))")
+                    .font(.title2.weight(.semibold))
+                    .monospacedDigit()
+                Text("While the song plays, the click is its own, on its beats.")
+            }
+            Spacer()
+            Button(isOn ? "Stop" : "Start", action: toggle)
+                .keyboardShortcut(.space, modifiers: [])
+                .buttonStyle(.borderedProminent)
+        }
+    }
+}
+
+/// The song's click row as the window's first section holds it.
+@MainActor
+private func songClickPreview(isOn: Bool) -> some View {
+    Form {
+        Section { SongClickRow(tempo: "92 BPM, on the song's beats", isOn: isOn) {} }
+    }
+    .formStyle(.grouped)
+    .frame(width: 560)
+}
+
+#Preview("A song playing on its beats, its click on") {
+    songClickPreview(isOn: true)
+}
+
+#Preview("A song playing on its beats, its click off") {
+    songClickPreview(isOn: false)
 }
 
 #Preview("Stopped, 4/4") {

@@ -25,6 +25,10 @@ final class MetronomeModel {
 
     /// Whether the person has the click running.
     var isRunning: Bool { click.isRunning }
+    /// The song last played on its beats, whose own click is the click
+    /// while it plays: the Metronome window shows it, and its Start turns
+    /// it on (``Click``). Weak, so a song closed goes.
+    weak var songBeside: PlayerModel?
 
     /// Why the metronome cannot play, if it cannot: no sound device, so it
     /// never runs.

@@ -197,6 +197,70 @@ struct ClickHandOffTests {
         #expect(changes.isEmpty)
     }
 
+    @Test(arguments: [false, true])
+    func overASongPlayingTheMetronomeWindowTurnsItsClickOnOrOff(clickIsOn: Bool) {
+        // Arrange: the song plays on its beats, the metronome off
+        let handOff = ClickHandOff.songPlaying(clickIsOn: clickIsOn, metronomeAlsoClicks: false)
+
+        // Act
+        let pressed = handOff.metronomeWindowPressed()
+
+        // Assert: as ⌘K, never a second click beside the song's
+        #expect(pressed == handOff.pressed())
+        #expect(pressed == [clickIsOn ? .turnSongClickOff : .turnSongClickOn])
+    }
+
+    @Test(arguments: [
+        (ClickHandOff.songPlaying(clickIsOn: false, metronomeAlsoClicks: false), true),
+        (.songPlaying(clickIsOn: true, metronomeAlsoClicks: false), true),
+        (.songPaused(clickIsOn: true), false),
+        (.metronomeOverPausedSong(songClickIsOn: true), false),
+        (.metronome(isRunning: true), false),
+        (.metronomeBesideASongWithoutBeats(isRunning: true), false),
+    ])
+    func theMetronomeWindowShowsTheClickOfASongPlaying(handOff: ClickHandOff, songs: Bool) {
+        // Act
+        let shown = handOff.metronomeWindowShowsTheSongsClick
+
+        // Assert
+        #expect(shown == songs)
+    }
+
+    @Test(arguments: [
+        (ClickHandOff.songPlaying(clickIsOn: true, metronomeAlsoClicks: false), true),
+        (.songPlaying(clickIsOn: false, metronomeAlsoClicks: false), false),
+        (.songPaused(clickIsOn: true), false),
+        (.metronomeOverPausedSong(songClickIsOn: false), true),
+        (.metronome(isRunning: true), true),
+        (.metronome(isRunning: false), false),
+    ])
+    func theMetronomeWindowSaysStopWhileTheClickItShowsIsOn(
+        handOff: ClickHandOff, saysStop: Bool
+    ) {
+        // Act
+        let says = handOff.metronomeWindowSaysStop
+
+        // Assert
+        #expect(says == saysStop)
+    }
+
+    @Test(arguments: [
+        (ClickHandOff.metronome(isRunning: false), [ClickHandOff.Change.startMetronome]),
+        (.metronome(isRunning: true), [.stopMetronome]),
+        (.metronomeBesideASongWithoutBeats(isRunning: false), [.startMetronome]),
+        (.songPaused(clickIsOn: true), [.startMetronome]),
+        (.metronomeOverPausedSong(songClickIsOn: true), [.stopMetronome]),
+    ])
+    func awayFromASongPlayingTheMetronomeWindowStartsOrStopsTheMetronome(
+        handOff: ClickHandOff, changes: [ClickHandOff.Change]
+    ) {
+        // Act
+        let pressed = handOff.metronomeWindowPressed()
+
+        // Assert: at the tempo it shows
+        #expect(pressed == changes)
+    }
+
     @Test(arguments: [
         ClickHandOff.metronome(isRunning: false), .songPaused(clickIsOn: false),
         .songPlaying(clickIsOn: false, metronomeAlsoClicks: true),

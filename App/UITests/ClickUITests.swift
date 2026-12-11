@@ -198,6 +198,32 @@ final class ClickUITests: XCTestCase {
         XCTAssertEqual(songClick.value as? Int, 1)
     }
 
+    /// Two clicks never play at once: the Metronome window's Start, while
+    /// a song plays on its beats, turns the song's own click on.
+    @MainActor
+    func testTheMetronomeWindowsStartOverASongPlayingIsTheSongsClick() throws {
+        // Arrange: the Metronome window open, then a song with found beats
+        // playing, its own click off
+        let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
+        XCTAssertTrue(bar(app).buttons["Click off (100 BPM)"].waitForExistence(timeout: 10))
+        bar(app).buttons["Click off (100 BPM)"].click()
+        let window = app.windows["Metronome"]
+        XCTAssertTrue(window.waitForExistence(timeout: 5))
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        let songClick = app.checkBoxes["Click on the beats found"]
+        XCTAssertTrue(songClick.waitForExistence(timeout: 30))
+        app.typeKey(" ", modifierFlags: [])
+        let songs = window.staticTexts["While the song plays, the click is its own, on its beats."]
+        XCTAssertTrue(songs.waitForExistence(timeout: 10), "the window shows the song's click")
+
+        // Act
+        window.buttons["Start"].click()
+
+        // Assert: the song's own click on, and the window says so
+        XCTAssertTrue(window.buttons["Stop"].waitForExistence(timeout: 5))
+        XCTAssertEqual(songClick.value as? Int, 1)
+    }
+
     @MainActor
     func testStoppingTheMetronomeOverAPausedSongStopsEveryClick() throws {
         // Arrange: the song's own click on, the song paused, and the

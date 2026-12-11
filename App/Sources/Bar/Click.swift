@@ -36,6 +36,13 @@ struct Click {
         make(handOff.pressed())
     }
 
+    /// The Metronome window's Start or Stop: the song's own click while
+    /// it plays on its beats, never a second beside it; else the
+    /// metronome.
+    func metronomeWindowPressed() {
+        make(handOff.metronomeWindowPressed())
+    }
+
     /// The song started playing on its beats: its click takes over.
     func songStartedPlaying() {
         make(handOff.songStartedPlaying())

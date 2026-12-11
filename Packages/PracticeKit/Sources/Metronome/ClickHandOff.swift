@@ -129,6 +129,42 @@ public enum ClickHandOff: Equatable, Sendable {
         }
     }
 
+    /// Whether the metronome clicks, whichever click the bar shows.
+    private var metronomeIsRunning: Bool {
+        switch self {
+        case .metronome(let isRunning), .metronomeBesideASongWithoutBeats(let isRunning):
+            isRunning
+        case .songPlaying(_, let metronomeAlsoClicks): metronomeAlsoClicks
+        case .songPaused: false
+        case .metronomeOverPausedSong: true
+        }
+    }
+
+    /// Whether the Metronome window shows the song's click in place of
+    /// the metronome's: while a song plays on its beats, its click is the
+    /// click (docs/design.md, *Bottom of every screen*), so the window's
+    /// button and tempo read true.
+    public var metronomeWindowShowsTheSongsClick: Bool {
+        if case .songPlaying = self { true } else { false }
+    }
+
+    /// Whether the Metronome window's button says Stop, rather than
+    /// Start: the song's click is on while it shows it, else the
+    /// metronome runs.
+    public var metronomeWindowSaysStop: Bool {
+        guard case .songPlaying(let clickIsOn, _) = self else { return metronomeIsRunning }
+        return clickIsOn
+    }
+
+    /// The Metronome window's Start or Stop. While a song plays on its
+    /// beats it does what the bar's button does, turning the song's own
+    /// click on or off, so it never starts a second click beside it;
+    /// otherwise it starts or stops the metronome at the tempo it shows.
+    public func metronomeWindowPressed() -> [Change] {
+        if case .songPlaying = self { return pressed() }
+        return [metronomeIsRunning ? .stopMetronome : .startMetronome]
+    }
+
     /// The song with found beats started playing, or its beats were found
     /// as it plays: its click takes over from a metronome running, as two
     /// clicks would fight.
