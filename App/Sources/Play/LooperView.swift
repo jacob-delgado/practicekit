@@ -180,7 +180,8 @@ struct LooperView: View {
     let play = PlayModel(
         journal: nil, problems: LibraryProblems(), offline: true, state: .unavailable(.inputStopped)
     )
-    let looper = LooperModel(play: play, offline: true, engagement: .engaged(droppedLayer: false))
+    let looper = LooperModel(
+        play: play, offline: true, engagement: .engaged(droppedLayer: false, rigStopsSeen: 0))
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
     return LooperView(model: looper, starting: {})
         .frame(width: 720, alignment: .leading)

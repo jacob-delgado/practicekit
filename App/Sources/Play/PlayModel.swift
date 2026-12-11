@@ -19,7 +19,13 @@ final class PlayModel {
     }
 
     /// What plays in the rig's engine, the looper, follows this.
-    private(set) var state = State.stopped
+    private(set) var state = State.stopped {
+        didSet { if oldValue == .playing, state != .playing { stops += 1 } }
+    }
+    /// How many times the rig has stopped playing: counted, so the looper
+    /// following it sees every stop, one started again from before it
+    /// looked too.
+    private(set) var stops = 0
     private(set) var rigs = Rig.starters
     var slot = 0 {
         didSet { player.rig = rigs[slot] }

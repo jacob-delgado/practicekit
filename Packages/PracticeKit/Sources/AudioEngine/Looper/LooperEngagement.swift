@@ -11,8 +11,11 @@ public enum LooperEngagement: Equatable, Sendable {
     /// Out of the rig, with no layers.
     case off
     /// In the rig, its layers kept; `droppedLayer` says whether the rig,
-    /// as it last stopped, left out a layer armed or being recorded.
-    case engaged(droppedLayer: Bool)
+    /// as it last stopped, left out a layer armed or being recorded, and
+    /// `rigStopsSeen` how many times the rig had stopped by then, so a
+    /// stop the looper didn't see before the rig played again still
+    /// counts.
+    case engaged(droppedLayer: Bool, rigStopsSeen: Int)
 
     /// Why the looper can't start or stop.
     public enum Refusal: Error, Equatable, Sendable {
@@ -24,15 +27,29 @@ public enum LooperEngagement: Equatable, Sendable {
         case alreadyOff
     }
 
+    /// What the rig, as the looper looks at it, asks of it.
+    public enum RigFollowing: Equatable, Sendable {
+        /// Nothing: out of the rig, or the rig as it was.
+        case unchanged
+        /// The rig plays again: the looper plays on from where it waited.
+        case plays
+        /// The rig stopped, once or more since the looper last looked: it
+        /// waited, leaving out the layer armed or being recorded then, if
+        /// `droppedLayer`, and plays on at once if `playsAgain`, the rig
+        /// started again before it looked.
+        case stopped(droppedLayer: Bool, playsAgain: Bool)
+    }
+
     /// Whether it is in the rig, playing or waiting.
     public var isOn: Bool { self != .off }
 
-    /// The looper goes into a rig that plays; one that doesn't, or a looper
-    /// in it already, refuses.
-    public mutating func start(rigPlaying: Bool) throws(Refusal) {
+    /// The looper goes into a rig that plays, which has stopped
+    /// `rigStops` times so far; one that doesn't, or a looper in it
+    /// already, refuses.
+    public mutating func start(rigPlaying: Bool, rigStops: Int) throws(Refusal) {
         guard self == .off else { throw .alreadyOn }
         guard rigPlaying else { throw .rigNotPlaying }
-        self = .engaged(droppedLayer: false)
+        self = .engaged(droppedLayer: false, rigStopsSeen: rigStops)
     }
 
     /// The looper comes out of the rig, its layers gone.
@@ -41,21 +58,22 @@ public enum LooperEngagement: Equatable, Sendable {
         self = .off
     }
 
-    /// The rig stopped with the looper's own reading at `phase`, final
-    /// now its clock has stopped: a layer armed or being recorded, which
-    /// the guitar no longer reaches, is left out. Returns whether the
-    /// looper waits, being in the rig.
-    public mutating func rigStopped(at phase: LoopTrack.Phase) -> Bool {
-        guard isOn else { return false }
-        self = .engaged(droppedLayer: phase == .armed || phase == .recording)
-        return true
-    }
-
-    /// The rig plays again: returns whether the looper plays on from where
-    /// it waited, being in the rig.
-    public mutating func rigStarted() -> Bool {
-        guard isOn else { return false }
-        self = .engaged(droppedLayer: false)
-        return true
+    /// The rig as the looper looks at it: stopped `stops` times so far,
+    /// and playing or not, the looper's own reading at `phase`. A stop not
+    /// seen yet, its clock stopped with it, leaves out a layer armed or
+    /// being recorded, which the guitar no longer reached; the rig playing
+    /// again, nothing is left out to show.
+    public mutating func followRig(
+        stops: Int, playing: Bool, at phase: LoopTrack.Phase
+    ) -> RigFollowing {
+        guard case .engaged(_, let seen) = self else { return .unchanged }
+        guard stops == seen else {
+            let dropped = phase == .armed || phase == .recording
+            self = .engaged(droppedLayer: dropped && !playing, rigStopsSeen: stops)
+            return .stopped(droppedLayer: dropped, playsAgain: playing)
+        }
+        guard playing else { return .unchanged }
+        self = .engaged(droppedLayer: false, rigStopsSeen: seen)
+        return .plays
     }
 }
