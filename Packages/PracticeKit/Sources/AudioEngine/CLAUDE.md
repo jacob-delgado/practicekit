@@ -85,7 +85,13 @@ main actor, in one place:
   beside the click, the metronome and a step's tempo, and returns the
   changes that carry an event out. Every path that turns a click on or
   off goes through it, by the app's `Click`: the bar, ⌘K, the Metronome
-  window, the player's click switch, Song Tempo, steps and sounds.
+  window, the player's click switch, Song Tempo, steps, sounds and Play.
+- Play asks it in Play's own call (`ClickHandOff.songStartedPlaying()`,
+  through `PlayerModel.onPlaysOnItsBeats`, which `MetronomeModel.open(_:)`
+  sets): a metronome running beside a song with found beats stops as the
+  song starts, and the song's own click comes in on its beats. A view's
+  `onChange` would hand over a turn later, the metronome heard into the
+  song first.
 - While the metronome clicks, for the person, a step or a count-in
   (`ClickState.isLeadingIn`), the song's own click is held silent
   (`ClickHandOff.holdsTheSongsOwnClick`, applied by

@@ -76,6 +76,7 @@ final class PlayerModel {
             } else {
                 reportPlaying()
             }
+            if playback.isPlaying, hasBeats { onPlaysOnItsBeats?() }
         }
     }
     /// Whether the song is playing.
@@ -88,6 +89,10 @@ final class PlayerModel {
     @ObservationIgnored var onFinished: (() -> Void)?
     /// What Play does instead, while a setlist waits to open its next song.
     @ObservationIgnored var playInstead: (() -> Void)?
+    /// Told in the same call as the song starts playing on its found
+    /// beats, or as they are found while it plays, before it is heard: a
+    /// metronome beside it hands over then, never a turn later.
+    @ObservationIgnored var onPlaysOnItsBeats: (() -> Void)?
     /// The stretch of playing in progress: since when, and what records it.
     @ObservationIgnored private var playingStretch:
         (since: Date, record: ((Date, Double) -> Void)?)?
@@ -142,7 +147,9 @@ final class PlayerModel {
     @ObservationIgnored var tempoEditor: TempoEditor?
     /// Whether the song's beats are still being sought, were found, so it
     /// can have a click, or weren't.
-    var beatSearch = BeatSearch.underWay
+    var beatSearch = BeatSearch.underWay {
+        didSet { if hasBeats, oldValue != .found, isPlaying { onPlaysOnItsBeats?() } }
+    }
     /// The song's tempo as the metronome takes it when the beats weren't
     /// found, for this visit.
     @ObservationIgnored var metronomeTempo = TempoFromSong()

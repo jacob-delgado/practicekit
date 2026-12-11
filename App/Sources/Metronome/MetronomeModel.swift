@@ -153,14 +153,22 @@ final class MetronomeModel {
     }
 
     /// The view showing `song` opened it: its own click is the click
-    /// beside the metronome.
+    /// beside the metronome, and takes over from it in the same call as
+    /// the song starts playing on its found beats
+    /// (``ClickHandOff/songStartedPlaying()``), so the metronome stops as
+    /// the song starts and the click never switches a beat into it.
     func open(_ song: PlayerModel) {
         songBeside = song
+        song.onPlaysOnItsBeats = { [weak self, weak song] in
+            guard let self, let song else { return }
+            Click(metronome: self, focused: song).songStartedPlaying()
+        }
     }
 
     /// The view showing `song` closes it: no click follows it any more,
     /// unless another song opened since.
     func close(_ song: PlayerModel) {
+        song.onPlaysOnItsBeats = nil
         if songBeside === song { songBeside = nil }
     }
 
