@@ -86,7 +86,22 @@ extension XCUIApplication {
             // A tooltip the pointer left showing (it stays where the last test
             // put it) is the system's, and its text is the control's help.
             if snapshot.elementType == .helpTag { return true }
-            return isExpected(issue, on: snapshot)
+            let expected = isExpected(issue, on: snapshot)
+            if !expected { Self.name(issue, on: snapshot) }
+            return expected
+        }
+
+        /// Names the element of an issue that fails the test, as text in the
+        /// results: the audit's own report shows it only in a screenshot.
+        @MainActor
+        private static func name(
+            _ issue: XCUIAccessibilityAuditIssue, on element: any XCUIElementSnapshot
+        ) {
+            XCTContext.runActivity(
+                named: "Audit issue \"\(issue.compactDescription)\" on element type "
+                    + "\(element.elementType.rawValue), label \"\(element.label)\", identifier "
+                    + "\"\(element.identifier)\", value \"\(element.value ?? "")\", at \(element.frame)"
+            ) { _ in }
         }
 
         /// The chart marks, unlabeled layout groups, slider thumbs and
