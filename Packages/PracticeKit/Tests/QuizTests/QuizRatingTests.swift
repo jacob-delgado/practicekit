@@ -126,4 +126,19 @@ struct QuizRatingTests {
         #expect((days[1].ratings[.chords] ?? 0) < 824)
         #expect(days[1].ratings[.fretboard] == 800)
     }
+
+    @Test(arguments: [
+        (ratings: [820, 1_240, 905], domain: 700.0...1_300),
+        (ratings: [650, 1_510], domain: 600.0...1_600),
+        (ratings: [], domain: 700.0...1_000),
+    ])
+    func everyTopicsChartSharesOneScale(ratings: [Double], domain: ClosedRange<Double>) {
+        // Act
+        let scale = QuizRating.chartDomain(ratings)
+
+        // Assert: from Beginner's top at least to Developing's start, in
+        // hundreds, around every topic's ratings, so equal slopes are
+        // equal changes
+        #expect(scale == domain)
+    }
 }

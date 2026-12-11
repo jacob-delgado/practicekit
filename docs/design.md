@@ -2192,7 +2192,10 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   and why (first, as it is what a learner acts on), each topic's rating
   chart with
   its rank and today's change under its title ("Intermediate ↑ Up 2
-  today", the arrow green up and gray down, "Up" saying what it means),
+  today", the arrow green up and gray down, "Up" saying what it means);
+  the charts name where each rank begins, not the rating's raw numbers,
+  which mean nothing to a novice, and share one scale, so equal slopes
+  are equal changes;
   the last 30 days' score (a day left early marked *Stopped*,
   not drawn as a low score), points and time. Progress shows the rating
   charts too; the Journal shows each

@@ -3,8 +3,11 @@ import Quiz
 import SwiftUI
 
 /// Each topic's rating over time, one small line chart a topic, with faint
-/// lines where the ranks begin; a topic with a day's rating or none shows
-/// its rank alone, and the view around it says why once
+/// lines where the ranks begin, named, and the rating's raw numbers left
+/// off, as 800 to 1,300 means nothing to a novice. Every topic's chart
+/// draws on one scale (`QuizRating.chartDomain`), so equal slopes are
+/// equal changes. A topic with a day's rating or none shows its rank
+/// alone, and the view around it says why once
 /// (`QuizScoring.Shortfall.sentence`). Shown after each quiz and in
 /// Progress.
 struct QuizRatingCharts: View {
@@ -18,11 +21,19 @@ struct QuizRatingCharts: View {
             ForEach(QuizTopic.allCases, id: \.self) { topic in
                 TopicRatingChart(
                     topic: topic, points: points.filter { $0.topic == topic },
-                    standing: standings[topic] ?? .start, change: changes[topic])
+                    standing: standings[topic] ?? .start, change: changes[topic],
+                    domain: domain)
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Rating in each topic")
+    }
+
+    /// Every topic's ratings, charted and now, on one scale.
+    private var domain: ClosedRange<Double> {
+        QuizRating.chartDomain(
+            points.map(\.rating)
+                + QuizTopic.allCases.map { (standings[$0] ?? .start).rating })
     }
 }
 
@@ -31,18 +42,13 @@ private struct TopicRatingChart: View {
     let points: [RatingPoint]
     let standing: QuizStanding
     let change: Int?
+    /// The scale every topic's chart shares.
+    let domain: ClosedRange<Double>
 
     /// Where each rank above Beginner begins.
     private static let bands: [(QuizRank, Double)] = [
         (.developing, 900), (.intermediate, 1_100), (.advanced, 1_300), (.expert, 1_500),
     ]
-
-    private var domain: ClosedRange<Double> {
-        let ratings = points.map(\.rating) + [standing.rating]
-        let low = min(ratings.min() ?? 800, 700)
-        let high = max(ratings.max() ?? 800, 1_000)
-        return (low / 100).rounded(.down) * 100...(high / 100).rounded(.up) * 100
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -95,9 +101,9 @@ private struct TopicRatingChart: View {
         }
         .chartYScale(domain: domain)
         .chartYAxis {
-            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3))
             // Where each rank begins, named beside the plot rather than
-            // in it, where a name ran into the title or under the line.
+            // in it, where a name ran into the title or under the line;
+            // no raw rating numbers.
             AxisMarks(position: .leading, values: shownBands.map(\.1)) { value in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                 AxisValueLabel { Text(rankName(at: value)) }
