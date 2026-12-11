@@ -127,3 +127,4 @@ other modules:
 | Which click the bar starts and stops, and the hand-off between the song's and the metronome | `ClickHandOff` (Metronome) | `ClickHandOffTests` |
 | The song's own click, on or off at a kept level | `SongClickSetting` | `SongClickSettingTests` |
 | The tuner the app opens on, and how it is left | `LaunchTunerScreen` (Tuner) | `LaunchTunerScreenTests` |
+| Song Tempo's choice and its tempo field | `TempoChoice` (SongTempo) | `TempoChoiceTests` |

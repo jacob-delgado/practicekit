@@ -20,26 +20,16 @@ struct TempoSheet: View {
     @Environment(\.openSettings) private var openSettings
     @AppStorage(AppSettings.settingsPane, store: AppSettings.store)
     private var settingsPane = SettingsView.Pane.general
-    /// The correction chosen; nil keeps the tempo there is.
-    @State private var choice: TempoCorrection?
-    /// A tempo of the person's own, tapped or typed, that nothing listed
-    /// gives; nil before there is one.
-    @State private var own: TempoCorrection?
+    /// The tempo chosen, the person's own, and the tempo field.
+    @State private var choice: TempoChoice
     /// What the taps so far came to; nil before there were enough.
     @State private var heard: TapReading?
     /// What a correction moves, once read; nil while it can't be.
     @State private var moves: TempoCorrector.Moves?
     @State private var tapper = TapTempo(minimumTaps: TempoSheet.tapsNeeded, window: .steadying)
-    /// The tempo being typed; nil while it isn't.
-    @State private var typing: Typing?
-    /// A tempo typed that no song has, said until another is chosen.
-    @State private var refused: Refused?
     /// Whether the tempo chosen is being used, so a second Return in the
     /// same moment doesn't save it twice.
     @State private var isUsing = false
-    /// Opens the tempo field: digits pressed, or the empty own row chosen;
-    /// nil once the field has the keyboard, or is closed.
-    @State private var fieldOpening: TempoField.Opening?
     /// The click as it was before the sheet opened, to put back.
     @State private var clickBefore: SongClickSetting?
     /// What a preview has done before it opens; nil in the app.
@@ -60,7 +50,7 @@ struct TempoSheet: View {
         self.model = model
         self.undoManager = undoManager
         self.before = before
-        _choice = State(initialValue: choice)
+        _choice = State(initialValue: TempoChoice(chosen: choice))
         _moves = State(initialValue: moves)
     }
 
@@ -204,7 +194,9 @@ struct TempoSheet: View {
     private var noteArea: some View {
         ZStack(alignment: .topLeading) {
             Text("\n\n").hidden().accessibilityHidden(true)
-            if let note = words.note(refused: refused.map(\.bpm), moves: moves) { Text(note) }
+            if let note = words.note(refused: choice.refused.map(\.bpm), moves: moves) {
+                Text(note)
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -214,7 +206,7 @@ struct TempoSheet: View {
             Spacer()
             if canCancel {
                 Button(hasTempo ? "Cancel" : "Not Now") { dismiss() }
-                    .keyboardShortcut(typing == nil ? .cancelAction : nil)
+                    .keyboardShortcut(choice.isTyping ? nil : .cancelAction)
             }
             Button(action: use) { Text(useTitle).frame(minWidth: 96) }
                 .keyboardShortcut(.defaultAction)
@@ -230,9 +222,9 @@ struct TempoSheet: View {
                 model.isPlaying ? "Pause" : "Play",
                 systemImage: model.isPlaying ? "pause.fill" : "play.fill"
             ) { model.togglePlay() }
-            .keyboardShortcut(typing == nil ? KeyboardShortcut(.space, modifiers: []) : nil)
+            .keyboardShortcut(choice.isTyping ? nil : KeyboardShortcut(.space, modifiers: []))
             Button("Tap Tempo", systemImage: "hand.tap", action: tap)
-                .keyboardShortcut(typing == nil ? KeyboardShortcut("t", modifiers: []) : nil)
+                .keyboardShortcut(choice.isTyping ? nil : KeyboardShortcut("t", modifiers: []))
             if model.hasBeats {
                 Spacer()
                 Toggle("Click", isOn: clickIsOn)
@@ -265,19 +257,6 @@ extension TempoSheet {
         case own
     }
 
-    /// The tempo field while it is typed in: what was chosen before, to
-    /// put back on Escape, and whether what's typed is a song's tempo.
-    private struct Typing {
-        let choice: TempoCorrection?
-        let own: TempoCorrection?
-        var isATempo = true
-    }
-
-    /// A tempo typed that no song has; nil when it wasn't a number.
-    private struct Refused {
-        let bpm: Double?
-    }
-
     private var hasTempo: Bool { model.song.info.tempoBPM != nil }
 
     /// The song's tempo and the one found, which corrections are of.
@@ -291,14 +270,14 @@ extension TempoSheet {
         TempoWords(
             tempo: songTempo, isEstimated: model.isTempoEstimated, hasBeats: model.hasBeats,
             foundBeatsBPM: model.foundBeatsBPM,
-            canCorrect: canCorrect, choice: choice, own: own, speed: model.speed)
+            canCorrect: canCorrect, choice: choice.chosen, own: choice.own, speed: model.speed)
     }
 
     private var tapHint: String { words.tapHint(taps: tapper.tapCount, heard: heard) }
 
     /// The tempo chosen, in whole BPM; nil with none found and none chosen.
     private var chosenTempo: Int? {
-        choice.flatMap(songTempo.tempo(of:)) ?? songTempo.fullSpeed
+        choice.chosen.flatMap(songTempo.tempo(of:)) ?? songTempo.fullSpeed
     }
 
     /// The tempo there is and each correction it can take, slowest first.
@@ -314,15 +293,13 @@ extension TempoSheet {
     /// Which row is chosen; the person's own only once there is one.
     private var row: Binding<Row> {
         Binding {
-            if let own, choice == own { .own } else { .listed(choice) }
+            choice.isOwnChosen ? .own : .listed(choice.chosen)
         } set: { row in
             switch row {
-            case .listed(let listed): choice = listed
-            case .own:
-                // Empty, it says to type a tempo: the field opens for it.
-                if let own { choice = own } else { fieldOpening = .init(typed: nil) }
+            case .listed(let listed): choice.choose(listed)
+            // Empty, it says to type a tempo: the field opens for it.
+            case .own: choice.chooseOwn()
             }
-            refused = nil
         }
     }
 
@@ -331,7 +308,7 @@ extension TempoSheet {
         Binding {
             Double(chosenTempo ?? Self.unknownTempo)
         } set: { bpm in
-            choose(typing: Int(bpm.rounded()))
+            choice.choose(typing: Int(bpm.rounded()), in: songTempo)
         }
     }
 
@@ -340,8 +317,13 @@ extension TempoSheet {
         Binding {
             chosenTempo.map(Double.init)
         } set: { bpm in
-            if let bpm { choose(typing: Int(bpm.rounded())) }
+            if let bpm { choice.choose(typing: Int(bpm.rounded()), in: songTempo) }
         }
+    }
+
+    /// The tempo field's request to open, as the field takes it.
+    private var fieldOpening: TempoField.Opening? {
+        choice.opening.map { TempoField.Opening(typed: $0.digits, request: $0.request) }
     }
 
     /// Where − and + sit with no tempo yet: both off, as there is nothing
@@ -349,46 +331,18 @@ extension TempoSheet {
     private static let noTempo = Double(unknownTempo)...Double(unknownTempo)
     private static let unknownTempo = 100
 
-    /// Chooses what typing `bpm` gives: the tempo there is, one listed, or
-    /// a tempo of one's own.
-    private func choose(typing bpm: Int) {
-        let chosen = songTempo.choice(typing: bpm)
-        if case .typed = chosen { own = chosen }
-        choice = chosen
-        refused = nil
-    }
-
     /// Follows the tempo field: what's typed is chosen as it's typed, so
     /// Return uses it; Escape puts back what was chosen before.
     private func edited(_ edit: TempoField.Edit) {
         switch edit {
-        case .began:
-            typing = Typing(choice: choice, own: own)
-        case .typed(let bpm):
-            refused = nil
-            guard let bpm, TempoCorrection.songTempos.contains(bpm.rounded()) else {
-                typing?.isATempo = false
-                return
-            }
-            typing?.isATempo = true
-            choose(typing: Int(bpm.rounded()))
-        case .refused(let bpm):
-            refused = Refused(bpm: bpm)
-        case .ended:
-            typing = nil
-            fieldOpening = nil
+        case .began: choice.beginTyping()
+        case .typed(let bpm): choice.type(bpm, in: songTempo)
+        case .refused(let bpm): choice.refuse(bpm)
+        case .ended: choice.endTyping()
         case .submitted:
-            typing = nil
-            fieldOpening = nil
+            choice.endTyping()
             use()
-        case .cancelled:
-            if let typing {
-                choice = typing.choice
-                own = typing.own
-            }
-            typing = nil
-            fieldOpening = nil
-            refused = nil
+        case .cancelled: choice.cancelTyping()
         }
     }
 
@@ -410,8 +364,8 @@ extension TempoSheet {
         switch before {
         case .tapped(let bpm, let choosesOwn):
             hear(bpm)
-            if choosesOwn, let own { choice = own }
-        case .typed(let bpm): choose(typing: bpm)
+            if choosesOwn, choice.own != nil { choice.chooseOwn() }
+        case .typed(let bpm): choice.choose(typing: bpm, in: songTempo)
         case nil: break
         }
     }
@@ -456,18 +410,7 @@ extension TempoSheet {
     private func hear(_ bpm: Double) {
         heard = songTempo.reading(tapped: bpm, atSpeed: model.speed)
         guard canCorrect else { return }
-        switch heard {
-        case .matchesTempo: choice = nil
-        case .matches(let correction): choice = correction
-        case .differs(let bpm), .near(_, let bpm):
-            let ownWasChosen = own != nil && choice == own
-            own = .tapped(bpm: bpm)
-            // Taps rush: with a tempo listed, Return shouldn't take a
-            // tempo of the taps' own until it's chosen.
-            if !hasTempo || ownWasChosen { choice = own }
-        case .tooFast, .tooSlow, nil: break
-        }
-        refused = nil
+        choice.hear(heard, hasTempo: hasTempo)
     }
 
     /// Says how the tapping is going after each tap, for someone who can't
@@ -488,20 +431,20 @@ extension TempoSheet {
 
     /// What Return does: use the tempo chosen, or confirm the one found.
     private var useTitle: String {
-        if let bpm = choice.flatMap(songTempo.tempo(of:)) {
+        if let bpm = choice.chosen.flatMap(songTempo.tempo(of:)) {
             return "Use \(TempoWords.shown(bpm))"
         }
         guard let fullSpeed = songTempo.fullSpeed else { return "Use Tempo" }
         // A tempo of the person's own beside it, not chosen: Return keeps
         // the one there is, so the button says so.
-        if own != nil { return "Keep \(TempoWords.shown(fullSpeed))" }
+        if choice.own != nil { return "Keep \(TempoWords.shown(fullSpeed))" }
         return model.isTempoEstimated ? "Sounds Right" : "Done"
     }
 
     /// Whether there is anything to cancel: not with a confirmed tempo and
     /// nothing else chosen, where Done alone closes the sheet.
     private var canCancel: Bool {
-        !(hasTempo && !model.isTempoEstimated && choice == nil)
+        choice.canCancel(hasTempo: hasTempo, isEstimated: model.isTempoEstimated)
     }
 
     /// The digits: one opens the tempo field with it typed, so a tab's
@@ -512,13 +455,11 @@ extension TempoSheet {
         ForEach(0..<10, id: \.self) { digit in
             // Every digit pressed so far, so none is lost when two come
             // before the field sees the first.
-            Button("Type \(digit)") {
-                fieldOpening = .init(typed: (fieldOpening?.typed ?? "") + "\(digit)")
-            }
-            .keyboardShortcut(
-                canCorrect
-                    ? KeyboardShortcut(KeyEquivalent(Character("\(digit)")), modifiers: [])
-                    : nil)
+            Button("Type \(digit)") { choice.press(digit: digit) }
+                .keyboardShortcut(
+                    canCorrect
+                        ? KeyboardShortcut(KeyEquivalent(Character("\(digit)")), modifiers: [])
+                        : nil)
         }
         .hidden()
         .accessibilityHidden(true)
@@ -527,15 +468,14 @@ extension TempoSheet {
     /// Whether Return does anything: a tempo to use, or one to keep, and
     /// not while what's typed is no tempo.
     private var canUse: Bool {
-        guard typing?.isATempo != false else { return false }
-        return choice == nil ? hasTempo : canCorrect
+        choice.canUse(hasTempo: hasTempo, canCorrect: canCorrect)
     }
 
     private func use() {
         guard canUse, !isUsing else { return }
         isUsing = true
-        if let corrector, let choice {
-            model.correctTempo(choice, savingWith: corrector, undoingWith: undoManager)
+        if let corrector, let chosen = choice.chosen {
+            model.correctTempo(chosen, savingWith: corrector, undoingWith: undoManager)
         } else if let corrector, model.isTempoEstimated {
             model.confirmTempo(savingWith: corrector, undoingWith: undoManager)
         }

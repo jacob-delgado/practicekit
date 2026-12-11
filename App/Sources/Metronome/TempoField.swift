@@ -28,11 +28,13 @@ struct TempoField: View {
 
     /// A request to open the field, with what was typed to open it.
     struct Opening: Equatable {
-        let id = UUID()
         /// The digits pressed so far, from the first that opened the field:
         /// those since the last opening are typed into it. Nil opens it on
         /// the tempo there is.
         let typed: String?
+        /// Which request this is, so asking again with the same digits
+        /// asks anew.
+        let request: Int
     }
 
     /// How the tempo looks before it is clicked.
