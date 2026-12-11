@@ -29,6 +29,7 @@ struct MainWindow: View {
     /// The song opened from Play to play along with, guitar part off.
     @State private var playingAlong: Song.ID?
     @State private var songStatus: SongStatusModel
+    @State private var removal: SongRemoval
     private let tempoCorrector: TempoCorrector
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var reportSharing = ReportSharing()
@@ -54,6 +55,7 @@ struct MainWindow: View {
         let library = LibraryModel(location: open.location, problems: problems, showing: start)
         _library = State(initialValue: library)
         _exports = State(initialValue: ExportModel(library: library.location))
+        _removal = State(initialValue: SongRemoval(location: library.location))
         let journal = open.journal
         self.journal = journal
         tempoCorrector = open.tempoCorrector
@@ -208,6 +210,7 @@ struct MainWindow: View {
             .onReceive(NotificationCenter.default.publisher(for: .libraryChanged)) { _ in
                 library.reload()
             }
+            .modifier(FollowsRemoval(library: library, removal: removal))
             .dropDestination(for: URL.self) { files, _ in
                 queue(files)
                 return true
@@ -423,7 +426,7 @@ extension MainWindow {
     }
 
     /// A song row's menu: import it again if it can't play, add it to a
-    /// setlist, or set how it's going.
+    /// setlist, set how it's going, or move it to the Trash.
     @ViewBuilder
     private func songMenu(_ song: Song) -> some View {
         if !song.isPlayable {
@@ -453,6 +456,8 @@ extension MainWindow {
                 }
             }
         }
+        Divider()
+        Button("Move to Trash…") { removal.ask(about: song) }
     }
 
     /// Space while the sidebar has the keys: what the Playback menu's

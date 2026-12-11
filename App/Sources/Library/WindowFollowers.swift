@@ -1,4 +1,5 @@
 import Journal
+import Library
 import SwiftUI
 
 /// Keeps the pedals on the person practicing: each person has their own.
@@ -51,5 +52,25 @@ struct FollowsSession: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { note in
                 if (note.object as? PeopleModel) !== people { people.reload() }
             }
+    }
+}
+
+/// Moving songs to the Trash from the window, asked as everywhere, for its
+/// sidebar and the File menu; a song going to the Trash from anywhere
+/// closes here first, so nothing of it is written after its folder has
+/// gone.
+struct FollowsRemoval: ViewModifier {
+    let library: LibraryModel
+    let removal: SongRemoval
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .songWillBeRemoved)) { note in
+                if let id = note.object as? Song.ID, library.selection == .song(id) {
+                    library.selection = nil
+                }
+            }
+            .modifier(ConfirmsSongRemoval(removal: removal))
+            .focusedSceneValue(\.songRemoval, removal)
     }
 }

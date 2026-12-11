@@ -1,50 +1,63 @@
 import XCTest
 
-/// Removing a song from the library, from Settings › Library: asked first,
-/// saying what goes and what stays, then gone from the window's list.
+/// Moving a song to the Trash, from Settings › Library, the song's row in
+/// the sidebar or File › Move to Trash (⌘⌫): asked first alike, saying
+/// what goes and what stays, then gone from the window's list.
 final class RemoveSongUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
     @MainActor
-    private func openLibrarySettings() -> XCUIApplication {
+    private func launch() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
         XCTAssertTrue(app.outlines["Songs"].staticTexts["Song B"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    @MainActor
+    private func openLibrarySettings() -> XCUIApplication {
+        let app = launch()
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(app.toolbars.buttons["Library"].waitForExistence(timeout: 10))
         app.toolbars.buttons["Library"].click()
         return app
     }
 
+    /// Whether the dialog asking about Song B shows, saying its practice
+    /// stays and how to bring it back.
     @MainActor
-    func testRemovingASongAsksFirstSayingItsPracticeStays() throws {
+    private func isAskingAboutSongB(_ app: XCUIApplication) -> Bool {
+        let said = { (words: String) in
+            app.staticTexts.matching(
+                NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)
+            ).firstMatch
+        }
+        return app.staticTexts["Move “Song B” to the Trash?"].waitForExistence(timeout: 5)
+            && said("Your practice with it stays in your journal").exists
+            && said("choose File › Put Back").exists
+            && app.buttons["Move to Trash"].exists
+    }
+
+    @MainActor
+    func testMovingASongToTheTrashAsksFirstSayingItsPracticeStays() throws {
         // Arrange
         let app = openLibrarySettings()
-        let remove = app.buttons["Remove Song B from Library"]
+        let remove = app.buttons["Move Song B to the Trash"]
         XCTAssertTrue(remove.waitForExistence(timeout: 10))
 
         // Act
         remove.click()
 
         // Assert
-        XCTAssertTrue(
-            app.staticTexts["Remove Song B from your library?"].waitForExistence(timeout: 5))
-        let stays = app.staticTexts.matching(
-            NSPredicate(
-                format: "label CONTAINS %@ OR value CONTAINS %@",
-                "Your practice with it stays in your journal",
-                "Your practice with it stays in your journal")
-        ).firstMatch
-        XCTAssertTrue(stays.exists)
-        XCTAssertTrue(app.buttons["Move to Trash"].exists)
+        XCTAssertTrue(isAskingAboutSongB(app))
     }
 
     @MainActor
     func testARemovedSongLeavesTheWindowsList() throws {
         // Arrange
         let app = openLibrarySettings()
-        let remove = app.buttons["Remove Song B from Library"]
+        let remove = app.buttons["Move Song B to the Trash"]
         XCTAssertTrue(remove.waitForExistence(timeout: 10))
         remove.click()
         let confirm = app.buttons["Move to Trash"]
@@ -58,5 +71,58 @@ final class RemoveSongUITests: XCTestCase {
         let songs = app.outlines["Songs"]
         XCTAssertTrue(songs.staticTexts["Song B"].waitForNonExistence(timeout: 10))
         XCTAssertTrue(songs.staticTexts["Song A"].exists)
+    }
+
+    @MainActor
+    func testASongsRowMovesItToTheTrashAskingAlike() throws {
+        // Arrange
+        let app = launch()
+
+        // Act
+        app.outlines["Songs"].staticTexts["Song B"].rightClick()
+        let item = app.menuItems["Move to Trash…"]
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.click()
+
+        // Assert
+        XCTAssertTrue(isAskingAboutSongB(app))
+    }
+
+    @MainActor
+    func testCommandDeleteMovesTheOpenSongToTheTrashAndClosesIt() throws {
+        // Arrange: Song B open in the player
+        let app = launch()
+        let songs = app.outlines["Songs"]
+        songs.staticTexts["Song B"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+
+        // Act: asked
+        app.typeKey(.delete, modifierFlags: .command)
+
+        // Assert: asked
+        XCTAssertTrue(isAskingAboutSongB(app))
+
+        // Act: moved
+        app.buttons["Move to Trash"].click()
+
+        // Assert: closed, and gone from the list
+        XCTAssertTrue(app.staticTexts["Choose a Song"].waitForExistence(timeout: 10))
+        XCTAssertTrue(songs.staticTexts["Song B"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(songs.staticTexts["Song A"].exists)
+    }
+
+    @MainActor
+    func testMoveToTrashIsDimmedWithNoSongChosen() throws {
+        // Arrange: on Today
+        let app = launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 10))
+
+        // Act
+        app.menuBars.menuBarItems["File"].click()
+
+        // Assert
+        let item = app.menuBars.menuItems["Move to Trash…"]
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        XCTAssertFalse(item.isEnabled)
     }
 }

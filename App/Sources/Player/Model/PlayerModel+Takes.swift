@@ -241,11 +241,7 @@ extension PlayerModel {
                     problems.noteDamaged("\(song.name)'s takes", keptAs: setAside)
                 }
             } catch {
-                let alert = NSAlert()
-                alert.messageText = "Couldn't Save the Take"
-                alert.informativeText =
-                    "The take recorded along with \(name) couldn't be saved. Check that your Mac has free space and your library's drive is connected."
-                alert.runModal()
+                Self.sayTakeNotSaved(error, recordedWith: name)
             }
         }
     }
@@ -253,15 +249,58 @@ extension PlayerModel {
     /// Keeps the take being recorded as the app quits, saved before it
     /// goes: there is no later. Takes already saving are waited for.
     func finishRecordingOnQuit() {
-        guard isRecording, let player else { return }
-        recording = .off
-        guard let recording = player.stopRecording() else { return }
         do {
-            _ = try TakeFiles.save(recording.take(), in: song.folder, sampleRate: player.sampleRate)
+            try keepRecordingAtOnce()
         } catch {
             // The app is quitting: there is no window left to say it in, nor
             // a damaged list of takes set aside, which the save returns.
         }
+    }
+
+    /// Stops the song as its folder goes to the Trash: a take being
+    /// recorded is saved into the folder first, to go with it, and a setup
+    /// change waiting its half second is saved now, so nothing is written
+    /// after the folder has gone.
+    func stopForRemoval() {
+        pause()
+        do {
+            // A damaged list of takes set aside goes to the Trash with the
+            // song, so it isn't said.
+            try keepRecordingAtOnce()
+        } catch {
+            Self.sayTakeNotSaved(error, recordedWith: song.name)
+        }
+        saveNow()
+    }
+
+    /// Stops a take being recorded and saves it on the main actor, at
+    /// once, returning the name a damaged list of takes was set aside as.
+    @discardableResult
+    private func keepRecordingAtOnce() throws -> String? {
+        guard isRecording, let player else { return nil }
+        recording = .off
+        guard let recording = player.stopRecording() else { return nil }
+        return try TakeFiles.save(recording.take(), in: song.folder, sampleRate: player.sampleRate)
+    }
+
+    /// Says in an alert that the take recorded along with the song `name`
+    /// couldn't be saved, for `error`, its screen gone.
+    private static func sayTakeNotSaved(_ error: any Error, recordedWith name: String) {
+        let alert = NSAlert()
+        alert.messageText = "Couldn't Save the Take"
+        alert.informativeText = "The take recorded along with \(name) " + takeNotSaved(error)
+        alert.runModal()
+    }
+
+    /// Why a take wasn't saved, and what to do, ending a sentence that
+    /// names it: "couldn't be saved: its song's folder is gone…".
+    private static func takeNotSaved(_ error: any Error) -> String {
+        if case TakeFiles.SaveFailure.songFolderGone = error {
+            return "couldn't be saved: the song's folder is gone, moved in Finder or to the "
+                + "Trash. Put the folder back in your library to record along with it again."
+        }
+        return "couldn't be saved. Check that your Mac has free space and your library's drive "
+            + "is connected, then record it again."
     }
 
     /// Stops recording at once, then converts and saves the take off the
@@ -277,8 +316,7 @@ extension PlayerModel {
                 }
                 takeProblem = nil
             } catch {
-                takeProblem =
-                    "Couldn't save the take. Check that your Mac has free space and your library's drive is connected, then record it again."
+                takeProblem = "The take " + Self.takeNotSaved(error)
             }
             loadTakes()
         }

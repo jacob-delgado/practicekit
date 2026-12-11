@@ -107,13 +107,26 @@ public enum TakeFiles {
             file: sound(of: entry.id, in: songFolder))
     }
 
+    /// Why a take wasn't saved, when it is the song's doing rather than the
+    /// disk's.
+    public enum SaveFailure: Error, Equatable {
+        /// The song's folder is gone: moved to the Trash, or elsewhere in
+        /// Finder. A take is never saved into a folder made again for it,
+        /// which would hold nothing else of the song.
+        case songFolderGone
+    }
+
     /// Saves `take` (at `sampleRate`), heard, after the song's other takes.
     /// A list of takes found damaged is set aside and the take starts a new
     /// one, rather than being lost: returns the name the damaged list was
-    /// kept under, nil when the list was sound.
+    /// kept under, nil when the list was sound. Throws
+    /// ``SaveFailure/songFolderGone`` when the song's folder is gone.
     public static func save(
         _ take: Take, in songFolder: URL, sampleRate: Double
     ) throws -> String? {
+        guard FileManager.default.fileExists(atPath: songFolder.path(percentEncoded: false)) else {
+            throw SaveFailure.songFolderGone
+        }
         try FileManager.default.createDirectory(
             at: folder(in: songFolder), withIntermediateDirectories: true)
         try AudioFile.write(
