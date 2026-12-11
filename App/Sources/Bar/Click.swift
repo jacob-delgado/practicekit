@@ -20,6 +20,12 @@ enum Click {
         }
     }
 
+    /// The metronome, when the click is its: the song's click follows the
+    /// song's tempo, which Slower, Faster and Tap don't change.
+    var metronome: MetronomeModel? {
+        if case .metronome(let metronome, _) = self { metronome } else { nil }
+    }
+
     /// The song's click level when it is turned on.
     static let songLevel: Float = 0.8
 

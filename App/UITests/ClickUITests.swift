@@ -64,6 +64,27 @@ final class ClickUITests: XCTestCase {
         XCTAssertTrue(app.windows["Metronome"].waitForExistence(timeout: 5))
     }
 
+    /// Every command has a menu item: the click's tempo too, for a
+    /// person who can't reach the bar's small buttons.
+    @MainActor
+    func testThePlaybackMenuMovesAndTapsTheClicksTempo() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"], screen: Self.wide).launch()
+        XCTAssertTrue(bar(app).buttons["Click off (100 BPM)"].waitForExistence(timeout: 10))
+
+        // Act: faster twice, slower once
+        for item in ["Click Faster", "Click Faster", "Click Slower"] {
+            app.menuBars.menuBarItems["Playback"].click()
+            app.menuItems[item].click()
+        }
+
+        // Assert: the tempo moved, and Tap Tempo is there to set one
+        XCTAssertTrue(bar(app).buttons["Click off (105 BPM)"].waitForExistence(timeout: 5))
+        app.menuBars.menuBarItems["Playback"].click()
+        XCTAssertTrue(app.menuItems["Tap Tempo"].isEnabled)
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
     @MainActor
     func testAScaleStepStartsTheClickAtItsTempo() throws {
         // Arrange
