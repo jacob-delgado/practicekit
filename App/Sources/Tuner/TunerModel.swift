@@ -12,7 +12,7 @@ import Tuner
 final class TunerModel {
     /// What the screens showing the tuner hear through their one input,
     /// and how many there are.
-    private(set) var listening = TunerListening.closed(after: nil)
+    private(set) var listening = TunerListening.closed(lastFailure: nil)
 
     /// The latest reading while listening.
     var reading: TunerReading? { listening.reading }
