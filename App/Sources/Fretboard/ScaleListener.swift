@@ -35,6 +35,13 @@ final class ScaleListener {
         render(tempoBPM: click.settings.tempoBPM)
     }
 
+    /// Space over `scale`: whatever sounds stops; with nothing sounding,
+    /// its backing chords start, or a drone where it has none. Played as
+    /// the checkboxes play, so they show it.
+    func playOrStop(_ scale: Hearable, click: MetronomeModel) {
+        play(sound.togglingPlay(backingChords: !scale.backing.isEmpty), of: scale, click: click)
+    }
+
     /// The person started the bar's click: only the drone plays on under it.
     func barClickStarted() {
         guard sound.clicks else { return }

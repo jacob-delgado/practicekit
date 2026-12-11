@@ -4,6 +4,8 @@ import Theory
 extension FocusedValues {
     /// The window in front's Theory page, for View › Keys and Modes.
     @Entry var theory: LearnModel?
+    /// The Theory page's sounds, for the Playback menu's Space.
+    @Entry var scaleListener: ScaleListener?
 }
 
 /// View › Keys and View › Modes: the Theory page's two views, as its

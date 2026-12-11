@@ -452,6 +452,10 @@ extension LearnModel {
         show(showing)
         if let person { viewChoices.keep(showing, for: person.id) }
     }
+
+    /// The scale Space plays and stops the sound of: the mode shown, in
+    /// the Modes view; none in Keys, whose sounds play once.
+    var spaceScale: Hearable? { showing == .modes ? Hearable(modal) : nil }
 }
 
 extension LearnModel {
