@@ -2124,6 +2124,9 @@ Each item below is planned work. None of it exists yet.
   (×100) from the next.
 - Sequential (heatmap, boxes): one blue ramp, light to dark.
 - Single-series charts use the accent; text never takes a series color.
+- Avatars: a person's initial on a circle of their system color, in black
+  or white, whichever reads better on that color as drawn (light or dark,
+  more contrast or not), so always at least 4.5:1.
 
 ## Open questions
 
