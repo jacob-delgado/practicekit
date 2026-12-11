@@ -103,6 +103,28 @@ final class LyricsUITests: XCTestCase {
         try app.auditAccessibility()
     }
 
+    /// As a chord sheet writes them, by the shape to play.
+    @MainActor
+    func testEachLineIsLedByItsChords() throws {
+        // Arrange: the lyrics, and the chord lane
+        let app = openLyrics(allowingLookup: true)
+        app.typeKey("c", modifierFlags: [.command, .control])
+        XCTAssertTrue(app.buttons["Find Chords"].waitForExistence(timeout: 5))
+
+        // Act: Am7 from the start, where the first line is sung
+        app.typeKey("k", modifierFlags: [.command, .control])
+        app.typeText("Am7")
+        XCTAssertTrue(app.sheets.buttons["Save"].wait(for: \.isEnabled, toEqual: true, timeout: 10))
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert
+        let chords = app.staticTexts.matching(
+            NSPredicate(
+                format: "label == %@ OR value == %@", "Chords: A minor seven",
+                "Chords: A minor seven"))
+        XCTAssertTrue(chords.firstMatch.waitForExistence(timeout: 5))
+    }
+
     @MainActor
     func testRemovedLyricsOfferToFindThemAgain() throws {
         // Arrange
