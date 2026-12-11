@@ -163,7 +163,7 @@ struct LongSessionPlanTests {
         // Assert: the drills open and close, before the song, the first
         // stretch's cold run kept apart from its changes; the middle is the
         // song and the review, which the last then leaves out, ending on
-        // the song
+        // the scale from memory and the song put back together
         let song = Self.song
         let (scale, changes) = (
             PracticeStep.drill(.scale(.nextOnPath)), PracticeStep.drill(.changes(.fromSong))
@@ -173,8 +173,27 @@ struct LongSessionPlanTests {
             stretches == [
                 [.tune, .hearIt(song), scale, .coldRun(song), changes, .song(song)],
                 [.song(song), .review],
-                [scale, changes, .putBackTogether(path: "Song A"), .eyesClosed(song)],
+                [
+                    .scaleFromMemory(.nextOnPath), changes, .putBackTogether(path: "Song A"),
+                    .eyesClosed(song),
+                ],
             ])
+    }
+
+    @Test func aLongPlansLastStretchPlaysTheScaleFromMemory() throws {
+        // Arrange
+        var focus = PracticeFocus()
+        focus.choose(Self.song)
+        try focus.choose(.scale(.nextOnPath))
+
+        // Act
+        let plan = try SessionPlan.suggest(minutes: 60, focus: focus)
+
+        // Assert: the first stretch works on it, the last recalls it
+        let stretches = plan.split { $0.step == .rest }.map { $0.map(\.step) }
+        #expect(stretches.first?.contains(.drill(.scale(.nextOnPath))) == true)
+        #expect(stretches.last?.contains(.scaleFromMemory(.nextOnPath)) == true)
+        #expect(stretches.last?.contains(.drill(.scale(.nextOnPath))) == false)
     }
 
     @Test func withoutASongEveryStretchKeepsItsDrills() throws {
@@ -185,10 +204,10 @@ struct LongSessionPlanTests {
         // Act
         let plan = try SessionPlan.suggest(minutes: 90, focus: focus)
 
-        // Assert
-        let stretches = plan.split { $0.step == .rest }.map { $0.map(\.kind) }
+        // Assert: the scale's own work in each, a day of it
+        let stretches = plan.split { $0.step == .rest }.map { $0.map(\.step) }
         #expect(stretches.count == 3)
-        #expect(stretches.allSatisfy { $0.contains(.scale) })
+        #expect(stretches.allSatisfy { $0.contains(.drill(.scale(.nextOnPath))) })
     }
 
     @Test func turningBreaksOffKeepsOneStretch() throws {

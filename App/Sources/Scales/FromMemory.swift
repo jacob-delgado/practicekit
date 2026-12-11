@@ -54,7 +54,7 @@ struct ReviewMinuteView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Review: once from memory, then a relaxed minute").font(.headline)
+            Text(heading).font(.headline)
             Text(instructions).fixedSize(horizontal: false, vertical: true)
             if coldRun == nil {
                 Text(ScaleCheckView.cleanOrMiss).fixedSize(horizontal: false, vertical: true)
@@ -69,15 +69,34 @@ struct ReviewMinuteView: View {
 
     private var tempo: Int { step.reviewPart.tempoBPM ?? 80 }
 
+    /// A review keeps a passed scale; a recall closes a long day on the
+    /// scale worked on, which may not be passed yet.
+    private var heading: String {
+        switch model.job {
+        case .work: "Review: once from memory, then a relaxed minute"
+        case .recall: "From memory, then phrases"
+        }
+    }
+
     private var instructions: String {
         guard coldRun == nil else {
             let home = step.scale.notes.first ?? ""
-            return
-                "Now play it relaxed until the minute is up: up and down, then short phrases of your own, each ending on \(home), its home note. Select “A steady \(home) (a drone)” above to hold home under you."
+            let drone = "Select “A steady \(home) (a drone)” above to hold home under you."
+            return switch model.job {
+            case .work:
+                "Now play it relaxed until the minute is up: up and down, then short phrases of your own, each ending on \(home), its home note. \(drone)"
+            case .recall:
+                "Now play short phrases of your own until the minute is up, each ending on \(home), its home note. \(drone)"
+            }
         }
         let warning = model.nextMissSlips(step) ? " \(ScaleCheckView.lastChance)" : ""
+        let then =
+            switch model.job {
+            case .work: "Then play it relaxed until the minute is up."
+            case .recall: "Then play short phrases of your own until the minute is up."
+            }
         return
-            "The click counts you in at \(tempo) BPM. Play it once up and down from memory, one note per click, then press Clean or Miss. Then play it relaxed until the minute is up.\(warning)"
+            "The click counts you in at \(tempo) BPM. Play it once up and down from memory, one note per click, then press Clean or Miss. \(then)\(warning)"
     }
 
     @ViewBuilder
@@ -175,6 +194,12 @@ struct ColdRunResultLine: View {
                     title:
                         "Missed twice in a row: \(step.titleInASentence) comes back for a refresher. Play the part below \(cleanToPass) clean in a row and it's passed again.",
                     systemImage: "arrow.uturn.backward.circle.fill", tint: .orange)
+            case .recalled(_, .clean):
+                TintedIconLabel.success("Clean from memory.")
+            case .recalled(_, .miss):
+                TintedIconLabel(
+                    title: "Missed from memory. Look over the shape below, then play the phrases.",
+                    systemImage: "arrow.counterclockwise.circle.fill", tint: .orange)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -207,6 +232,8 @@ extension ScaleStep {
                 .aMinor, again: .now.addingTimeInterval(2 * 86_400), nextMissSlips: true),
             cleanToPass: 5)
         ColdRunResultLine(result: .slipped(.aMinor), cleanToPass: 5)
+        ColdRunResultLine(result: .recalled(.aMinor, .clean), cleanToPass: 5)
+        ColdRunResultLine(result: .recalled(.aMinor, .miss), cleanToPass: 5)
     }
     .frame(width: 652, alignment: .leading)
     .padding(24)

@@ -58,11 +58,13 @@ struct SessionView: View {
             songStep(.whole(path: path))
         case .drill(.warmUp):
             WarmUpView(exercise: WarmUp.exercise(on: model.record.startedAt))
-        case .drill(.scale):
-            if let scales = model.scales {
+        case .drill(.scale), .scaleFromMemory:
+            if let scales = model.stepScales {
                 // Paused, the step holds: its review's minute can't start,
                 // nor a scale be marked known.
                 ScaleView(model: scales, choose: model.chooseScale).disabled(model.isPaused)
+                    // A recall's step is another scale step's, not this one.
+                    .id(ObjectIdentifier(scales))
                     .task(id: model.songPath) {
                         scales.readSongScale(of: model.songPath.flatMap { song(.whole(path: $0)) })
                     }
