@@ -232,72 +232,6 @@ struct MainWindow: View {
             }
     }
 
-    private var sidebar: some View {
-        List(selection: sidebarSelection) {
-            Section("Practice") {
-                Label("Play", systemImage: "guitars")
-                    .tag(SidebarItem.play)
-                Label("Today", systemImage: "sun.max")
-                    .tag(SidebarItem.today)
-                Label("Progress", systemImage: "chart.line.uptrend.xyaxis")
-                    .tag(SidebarItem.progress)
-                Label("Journal", systemImage: "book.closed")
-                    .tag(SidebarItem.journal)
-            }
-            Section("Library") {
-                Label("Import", systemImage: "square.and.arrow.down")
-                    .badge(imports.queue.items.filter { !$0.status.isSettled }.count)
-                    .tag(SidebarItem.importSongs)
-                Label("Setlists", systemImage: "music.note.list")
-                    .tag(SidebarItem.setlists)
-            }
-            Section("Learn") {
-                Label("Theory and Cards", systemImage: "books.vertical")
-                    .tag(SidebarItem.learn)
-                Label("Daily Quiz", systemImage: "checklist")
-                    .tag(SidebarItem.quiz)
-            }
-            ForEach(songStatus.groups(of: library.songs), id: \.title) { group in
-                Section(group.title) {
-                    ForEach(group.songs) { song in
-                        // In a stack of its own, tagged there: a row of
-                        // this file's type crashes the list in a preview
-                        // (App/CLAUDE.md, *Previews*).
-                        HStack { songRow(song) }
-                            .tag(SidebarItem.song(song.id))
-                            .contextMenu { songMenu(song) }
-                    }
-                }
-            }
-        }
-        .accessibilityIdentifier("Songs")
-        .accessibilityLabel("Songs")
-        // The list takes the space bar for itself (type-select), which would
-        // hide the Playback menu's shortcut right after choosing a song or
-        // a page.
-        .onKeyPress(.space) { spaceInSidebar() }
-        .safeAreaInset(edge: .top) {
-            PersonMenu(model: people, isLocked: sessions.isUnderway)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .safeAreaInset(edge: .bottom) {
-            // At the foot of the sidebar, as in the approved design; also
-            // in the app menu with ⌘,.
-            SettingsLink {
-                Label("Settings…", systemImage: "gearshape")
-            }
-            .buttonStyle(.borderless)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .navigationTitle("Library")
-        .navigationSplitViewColumnWidth(min: 200, ideal: 240)
-
-    }
-
     /// Whether the window's play, listen and looper models run offline:
     /// under UI test, so a test never waits on a device, and in a preview,
     /// where a click on Play must not open the microphone.
@@ -388,6 +322,74 @@ struct MainWindow: View {
         }
     }
 #endif
+
+/// The sidebar: the screens, then the songs by group.
+extension MainWindow {
+    private var sidebar: some View {
+        List(selection: sidebarSelection) {
+            Section("Practice") {
+                Label("Play", systemImage: "guitars")
+                    .tag(SidebarItem.play)
+                Label("Today", systemImage: "sun.max")
+                    .tag(SidebarItem.today)
+                Label("Progress", systemImage: "chart.line.uptrend.xyaxis")
+                    .tag(SidebarItem.progress)
+                Label("Journal", systemImage: "book.closed")
+                    .tag(SidebarItem.journal)
+            }
+            Section("Library") {
+                Label("Import", systemImage: "square.and.arrow.down")
+                    .badge(imports.queue.items.filter { !$0.status.isSettled }.count)
+                    .tag(SidebarItem.importSongs)
+                Label("Setlists", systemImage: "music.note.list")
+                    .tag(SidebarItem.setlists)
+            }
+            Section("Learn") {
+                Label("Theory and Cards", systemImage: "books.vertical")
+                    .tag(SidebarItem.learn)
+                Label("Daily Quiz", systemImage: "checklist")
+                    .tag(SidebarItem.quiz)
+            }
+            ForEach(songStatus.groups(of: library.songs), id: \.title) { group in
+                Section(group.title) {
+                    ForEach(group.songs) { song in
+                        // In a stack of its own, tagged there: a row of
+                        // this file's type crashes the list in a preview
+                        // (App/CLAUDE.md, *Previews*).
+                        HStack { songRow(song) }
+                            .tag(SidebarItem.song(song.id))
+                            .contextMenu { songMenu(song) }
+                    }
+                }
+            }
+        }
+        .accessibilityIdentifier("Songs")
+        .accessibilityLabel("Songs")
+        // The list takes the space bar for itself (type-select), which would
+        // hide the Playback menu's shortcut right after choosing a song or
+        // a page.
+        .onKeyPress(.space) { spaceInSidebar() }
+        .safeAreaInset(edge: .top) {
+            PersonMenu(model: people, isLocked: sessions.isUnderway)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .safeAreaInset(edge: .bottom) {
+            // At the foot of the sidebar, as in the approved design; also
+            // in the app menu with ⌘,.
+            SettingsLink {
+                Label("Settings…", systemImage: "gearshape")
+            }
+            .buttonStyle(.borderless)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("Library")
+        .navigationSplitViewColumnWidth(min: 200, ideal: 240)
+    }
+}
 
 extension MainWindow {
     /// Plays `setlist` through from its first song, at `pace`.
