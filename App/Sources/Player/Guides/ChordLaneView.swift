@@ -69,10 +69,11 @@ struct ChordLaneView: View {
     }
 
     /// The capo that makes the song's chords easiest, when the person's
-    /// isn't there: "Easier with capo 3: G shapes."
+    /// isn't there and the Key control doesn't offer it already: "Easier
+    /// with capo 3: G shapes."
     @ViewBuilder private var easierCapo: some View {
         if lane.timeline != nil, let easiest = model.easiestCapo, easiest.fret > 0,
-            easiest.fret != model.yourCapo
+            easiest.fret != model.yourCapo, !model.offersBesideKey(capo: easiest.fret)
         {
             HStack {
                 Text("Easier with capo \(easiest.fret): \(easiest.shapes) shapes.")
