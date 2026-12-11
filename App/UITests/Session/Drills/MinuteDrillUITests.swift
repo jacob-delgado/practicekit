@@ -22,7 +22,7 @@ final class MinuteDrillUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
         let bar = app.groups["PlayerBar"]
-        for _ in stride(from: 100, to: clickBPM, by: -5) { bar.buttons["Slower"].click() }
+        for _ in stride(from: 100, to: clickBPM, by: -5) { bar.buttons["Click Slower"].click() }
         app.chooseDrill("Chord changes")
         let from = app.sheets.radioGroups.matching(identifier: "From").firstMatch
         XCTAssertTrue(from.waitForExistence(timeout: 5))

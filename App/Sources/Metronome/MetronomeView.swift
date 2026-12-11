@@ -183,7 +183,7 @@ struct MetronomeView: View {
                 }
             }
             Button("Tap Tempo", action: model.tap)
-            Button(click.isRunning ? "Stop" : "Start", action: click.toggle)
+            Button(click.isRunning ? "Stop the Click" : "Start the Click", action: click.toggle)
                 .keyboardShortcut(.space, modifiers: [])
                 .buttonStyle(.borderedProminent)
         }
@@ -324,9 +324,9 @@ extension MetronomeView {
 /// The tempo row beside a song with found beats: its own click is the
 /// click there is, following the band, so Start and Stop do what the
 /// bar's button does, and the metronome's tempo, which nothing plays then,
-/// gives way to the song's.
+/// gives way to the song's, which its speed sets.
 private struct SongClickRow: View {
-    /// "Click: 92 BPM, on the song's beats", as the bar says it.
+    /// "Click: about 92 BPM, following the band", as the bar says it.
     let said: String
     let isClicking: Bool
     let toggle: () -> Void
@@ -337,39 +337,44 @@ private struct SongClickRow: View {
                 Text(said)
                     .font(.title2.weight(.semibold))
                     .monospacedDigit()
-                Text("While the song plays, the click is its own, on its beats.")
+                Text("The song's speed sets this click.")
             }
             Spacer()
-            Button(isClicking ? "Stop" : "Start", action: toggle)
+            Button(isClicking ? "Stop the Click" : "Start the Click", action: toggle)
                 .keyboardShortcut(.space, modifiers: [])
                 .buttonStyle(.borderedProminent)
         }
     }
 }
 
-/// The song's click row as the window's first section holds it.
+/// The window beside the sample song with its beats found, its own
+/// click `on` or off; its click's level saves into a folder of its own.
 @MainActor
-private func songClickPreview(isOn: Bool) -> some View {
-    Form {
-        Section {
-            SongClickRow(
-                said: isOn
-                    ? "Click: 92 BPM, on the song's beats"
-                    : "Click off (92 BPM, on the song's beats)",
-                isClicking: isOn
-            ) {}
-        }
-    }
-    .formStyle(.grouped)
-    .frame(width: 560)
+private func besideASong(clicking on: Bool) -> MetronomeModel {
+    let model = MetronomeModel(offline: true)
+    let song = PlayerModel.preview(withFilesIn: "Metronome Window")
+    song.beatSearch = .found
+    song.foundBeatsBPM = song.song.info.tempoBPM
+    if on { song.songClick.turnOn() }
+    model.open(song)
+    return model
 }
 
-#Preview("A song playing on its beats, its click on") {
-    songClickPreview(isOn: true)
+#Preview("Beside a paused song, its click on for when it plays") {
+    MetronomeView(model: besideASong(clicking: true))
+        .frame(width: 560, height: 780)
 }
 
-#Preview("A song playing on its beats, its click off") {
-    songClickPreview(isOn: false)
+#Preview("Beside a paused song, its click off") {
+    MetronomeView(model: besideASong(clicking: false))
+        .frame(width: 560, height: 780)
+}
+
+#Preview("Beside a paused song, its click played on") {
+    let model = besideASong(clicking: false)
+    Click(metronome: model).toggle()
+    return MetronomeView(model: model)
+        .frame(width: 560, height: 780)
 }
 
 #Preview("Stopped, 4/4") {
