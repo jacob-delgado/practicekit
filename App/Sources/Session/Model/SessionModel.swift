@@ -41,6 +41,8 @@ final class SessionModel {
     var isChoosingPart = false
     /// The steps whose cold run was set up to count as they started.
     var coldRunsSetUp: Set<Int> = []
+    /// Whether the step's song is still to be set to its left-off tempo.
+    @ObservationIgnored var leftOffSetUp = LeftOffSetUp.due
     /// The song's name as the library shows it, or its folder's when the
     /// library has it no more; nil without a song.
     let songName: String?
@@ -435,6 +437,7 @@ extension SessionModel {
         do { try run.go(to: step, at: date) } catch { return Self.nothingToDo(error) }
         guard from != run.index else { return }
         now = date
+        leftOffSetUp = .due
         runsPlayed?.endTheRun()
         runsPlayed?.forgetPlayed()
         stepShown?.since = nil
