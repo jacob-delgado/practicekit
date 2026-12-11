@@ -342,11 +342,15 @@ extension ReviewView {
         }
         if let unplayable, unplayable.take == recording.id {
             switch unplayable.failure {
-            case .notRead: Text("This take's sound couldn't be read from the report.")
+            case .notRead:
+                TintedIconLabel.problem("This take's sound couldn't be read from the report.")
             case .notStarted:
-                Text(
-                    "Your Mac's sound output didn't start. Check it in System Settings › Sound, then press Play again."
-                )
+                HStack {
+                    TintedIconLabel.problem(
+                        "Your Mac's sound output didn't start. Check it in Sound settings, then press Play again."
+                    )
+                    SoundSettingsButton()
+                }
             }
         }
     }
