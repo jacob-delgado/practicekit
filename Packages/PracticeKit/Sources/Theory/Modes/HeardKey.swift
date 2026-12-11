@@ -57,6 +57,13 @@ public struct HeardKey: Equatable, Sendable {
         Self.spell(midi + shift.semitones, in: heard)
     }
 
+    /// A recorded note (a MIDI number) as heard, without its octave, as
+    /// the key spells it: G♯4 in A minor up 1 is "A".
+    public func pitchName(ofNote midi: Int) -> String {
+        let pitch = PitchClass(midi + shift.semitones)
+        return heard?.spell(pitch) ?? pitch.name(flats: false)
+    }
+
     /// A note as the recording has it, with its octave: a guitar string's,
     /// which the shift leaves alone, since it moves the song, not the
     /// strings.

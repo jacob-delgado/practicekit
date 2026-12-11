@@ -22,13 +22,16 @@ struct NotesPanel: View {
                 .labelsHidden()
                 .fixedSize()
                 Spacer()
-                if let names = namesNow {
+                if let notes = notesNow {
+                    let names = Self.distinct(notes.map(model.heardKey.pitchName(ofNote:)))
                     let now = names.isEmpty ? "No notes now" : names.joined(separator: " ")
-                    // "Now: G2 B2", as the chord lane says its chord.
+                    // "Now: G B", as the chord lane says its chord: a
+                    // guitarist plays a note in any octave, so the octave
+                    // and where to play it are in the help.
                     Text(names.isEmpty ? now : "Now: \(now)")
-                        .monospacedDigit()
                         .accessibilityLabel("Notes now")
                         .accessibilityValue(now)
+                        .help(places(of: notes))
                 }
             }
             if let roll = model.noteRoll {
@@ -55,14 +58,30 @@ struct NotesPanel: View {
         }
     }
 
-    /// The notes sounding at the play position, lowest first.
-    /// The notes sounding at the play position, low to high; nil until
-    /// the part's notes are found.
-    private var namesNow: [String]? {
-        model.noteRoll.map { roll in
-            roll.notes(at: model.positionSeconds).map(\.midi).sorted()
-                .map(model.heardKey.name(ofNote:))
+    /// The notes sounding at the play position, as recorded, low to high;
+    /// nil until the part's notes are found.
+    private var notesNow: [Int]? {
+        model.noteRoll.map { roll in roll.notes(at: model.positionSeconds).map(\.midi).sorted() }
+    }
+
+    /// Each note heard and where it's lowest on the person's guitar, as
+    /// tuned and with their capo: "G2: the low E string, fret 3".
+    private func places(of notes: [Int]) -> String {
+        notes.map { midi in
+            let name = model.heardKey.name(ofNote: midi)
+            let heard = midi + model.keyShift.semitones
+            guard let place = model.yourTuning.place(ofNote: heard, capo: model.yourCapo) else {
+                return name
+            }
+            return "\(name): \(place)"
         }
+        .joined(separator: "\n")
+    }
+
+    /// `names` with each kept once, where it first appears.
+    private static func distinct(_ names: [String]) -> [String] {
+        var seen: Set<String> = []
+        return names.filter { seen.insert($0).inserted }
     }
 }
 
