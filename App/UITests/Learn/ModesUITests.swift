@@ -329,7 +329,7 @@ final class ModesUITests: XCTestCase {
 
         // Act
         app.radioButtons["Modes"].click()
-        app.buttons["4. Find a song’s mode by one chord"].click()
+        app.buttons["6. Find a song’s mode by one chord"].click()
 
         // Assert: advice, not a lock
         let advice =
