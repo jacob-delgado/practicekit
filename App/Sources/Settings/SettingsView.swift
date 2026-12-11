@@ -12,6 +12,9 @@ struct SettingsView: View {
     let problems: LibraryProblems
     let pedals: PedalsModel
     let updates: AppUpdates
+    /// Where the General and People panes read and keep who is
+    /// practicing: the app's settings, or a preview's own.
+    var peopleDefaults: UserDefaults = .standard
     // Kept: Settings opens on the pane last viewed, as the HIG asks, and
     // a button elsewhere can open it on the pane it names.
     @AppStorage(AppSettings.settingsPane, store: AppSettings.store) private var pane = Pane.general
@@ -21,15 +24,19 @@ struct SettingsView: View {
     var body: some View {
         TabView(selection: $pane) {
             Tab("General", systemImage: "gearshape", value: .general) {
-                GeneralSettingsView(updates: updates, journal: journal, problems: problems)
-                    .settingsPane()
+                GeneralSettingsView(
+                    updates: updates, journal: journal, problems: problems,
+                    peopleDefaults: peopleDefaults
+                )
+                .settingsPane()
             }
             Tab("Library", systemImage: "externaldrive", value: .library) {
                 StorageSettingsView(model: storage).settingsPane()
             }
             Tab("People", systemImage: "person.2", value: .people) {
                 PeopleSettingsView(
-                    journal: journal, problems: problems, showLibrary: { pane = .library }
+                    journal: journal, problems: problems, showLibrary: { pane = .library },
+                    defaults: peopleDefaults
                 )
                 .settingsPane()
             }
@@ -58,6 +65,8 @@ struct GeneralSettingsView: View {
     @Bindable var updates: AppUpdates
     let journal: Journal?
     let problems: LibraryProblems
+    /// Where who is practicing is kept, as the People pane keeps it.
+    var peopleDefaults: UserDefaults = .standard
     /// Made once the pane shows, as the People pane makes its own.
     @State private var people: PeopleModel?
     @AppStorage(AppSettings.appearance) private var appearance = Appearance.system
@@ -134,7 +143,9 @@ struct GeneralSettingsView: View {
             if let people { OnlineLookupsSection(people: people) }
         }
         .task {
-            if people == nil { people = PeopleModel(journal: journal, problems: problems) }
+            if people == nil {
+                people = PeopleModel(journal: journal, problems: problems, defaults: peopleDefaults)
+            }
         }
     }
 }
@@ -153,7 +164,7 @@ private func settingsPreview() -> some View {
     return SettingsView(
         storage: .preview(songs: PreviewLibrary.songs), journal: library.journal,
         problems: library.problems, pedals: PedalsModel.preview(ControllerMap()),
-        updates: AppUpdates(enabled: false)
+        updates: AppUpdates(enabled: false), peopleDefaults: .previews
     )
     .defaultAppStorage(.previews)
 }
