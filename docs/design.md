@@ -379,7 +379,7 @@ by the input and output latency; tempo and length lock once a loop exists.
     note, following each change of choice.
     *Chord changes*, the song's own or two chosen chords, which
     need no song (*Choose Changes…*); *To* offers only chords that sound right
-    with *From*: both in one major key (with its relative minor's V and V7),
+    with *From*: both in one major key (with its relative minor's V, V7 and vii°),
     a seventh chord and the chord a fourth up, or two of a blues' I, IV and V. Turning on chord changes with no song
     asks for the two. Each is a sheet, like the song picker: Return
     chooses, Escape cancels, and VoiceOver reaches every pop-up button.
