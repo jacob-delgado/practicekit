@@ -162,7 +162,7 @@ private struct ImportRow: View {
 
     /// The narrowest row with the progress bar beside the words: the
     /// smallest window's list is 520.
-    private static let narrowestBesideBar = 600.0
+    private nonisolated static let narrowestBesideBar = 600.0
 
     private var name: String { item.file.deletingPathExtension().lastPathComponent }
 
