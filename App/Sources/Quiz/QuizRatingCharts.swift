@@ -118,11 +118,12 @@ private struct TopicRatingChart: View {
                 AxisValueLabel { Text(rankName(at: value)) }
             }
         }
-        // Whole days, few enough to fit a narrow column, as dates: two
-        // days alone were otherwise marked in clock hours.
+        // Whole days, as dates: two days alone were otherwise marked in
+        // clock hours. Two marks, as three dates of a month ran into each
+        // other in a column this narrow and were cut to "Nov…".
         .chartXScale(domain: axis.domain)
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 3)) { _ in
+            AxisMarks(values: .automatic(desiredCount: 2)) { _ in
                 AxisGridLine()
                 AxisTick()
                 AxisValueLabel(format: .dateTime.month(.abbreviated).day())
