@@ -113,7 +113,9 @@ struct ShareReportSheet: View {
                 }
             }
             let takes = takesInRange
+            // A group of its own: under the notes, it read as part of them.
             if !takes.isEmpty {
+                Text("Recordings to share").font(.headline)
                 Toggle(
                     "Include my recordings (\(takes.count) \(takes.count == 1 ? "take" : "takes"))",
                     isOn: $includesRecordings)
