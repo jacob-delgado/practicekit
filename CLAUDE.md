@@ -294,6 +294,7 @@ Simple-UX principles that hold everywhere:
 | `App/CLAUDE.md` | anything under `App/`: scenes, views, UI tests, HIG specifics |
 | `Packages/PracticeKit/CLAUDE.md` | Swift in the package: module rules, Swift-specific style, tests |
 | `Packages/PracticeKit/Sources/Pipeline/CLAUDE.md` | import or export: writing into the library |
+| `Packages/PracticeKit/Sources/AudioEngine/CLAUDE.md` | playback, the click, takes or the rig: what the audio threads may do, how state reaches them, the playback machines |
 | `docs/design.md` | any screen, the practice method's rules, or the journal data model |
 | `scripts/CLAUDE.md` | a gate script, its test, or a data file a gate reads |
 | `.claude/rules/ci-cd.md` | loads for `.github/**`: workflows, pins, required checks |
