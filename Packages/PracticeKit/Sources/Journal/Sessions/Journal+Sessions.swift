@@ -251,27 +251,38 @@ extension Journal {
 }
 
 extension Journal {
-    /// The goals of `person` for the day containing `date`, in the order added.
+    /// The goals of `person` on the day containing `date`, in the order
+    /// added: those for that day, and each teacher's goal that runs
+    /// through it.
     public func goals(
         for person: Person, on date: Date, calendar: Calendar = .current
     ) throws -> [Goal] {
         let day = calendar.startOfDay(for: date)
         let personID = person.id
+        let running = Set(
+            try context.fetch(
+                FetchDescriptor<GoalDueDay>(
+                    predicate: #Predicate { $0.personID == personID && $0.day >= day })
+            ).map(\.goalID))
         let descriptor = FetchDescriptor<Goal>(
-            predicate: #Predicate { $0.day == day }, sortBy: [SortDescriptor(\.createdAt)])
-        return try context.fetch(descriptor).filter { $0.person?.id == personID }
+            predicate: #Predicate { $0.day <= day }, sortBy: [SortDescriptor(\.createdAt)])
+        return try context.fetch(descriptor).filter { goal in
+            goal.person?.id == personID && (goal.day == day || running.contains(goal.id))
+        }
     }
 
     /// Adds a goal for `person` on the day containing `date`: a number to
-    /// reach (`target`) on an item (`item`, its key) when it has them.
+    /// reach (`target`) on an item (`item`, its key) when it has them. A
+    /// goal `due` on a later day runs every day until that one, as a
+    /// teacher's does.
     @discardableResult
     public func addGoal(
         _ text: String, kind: Goal.Kind, target: Int? = nil, item: String? = nil,
-        source: Goal.Source, for person: Person, on date: Date, calendar: Calendar = .current
+        source: Goal.Source, for person: Person, on date: Date, by due: Date? = nil,
+        calendar: Calendar = .current
     ) throws -> Goal {
-        let goal = Goal(
-            person: person, day: calendar.startOfDay(for: date), kind: kind, text: text,
-            source: source)
+        let day = calendar.startOfDay(for: date)
+        let goal = Goal(person: person, day: day, kind: kind, text: text, source: source)
         context.insert(goal)
         if let target {
             context.insert(GoalTarget(goalID: goal.id, personID: person.id, value: target))
@@ -279,8 +290,22 @@ extension Journal {
         if let item {
             context.insert(GoalItem(goalID: goal.id, personID: person.id, key: item))
         }
+        if let due = due.map(calendar.startOfDay(for:)), due > day {
+            context.insert(GoalDueDay(goalID: goal.id, personID: person.id, day: due))
+        }
         try commit()
         return goal
+    }
+
+    /// The days each of `goals` is on Today, by goal identity.
+    public func days(of goals: [Goal]) throws -> [UUID: GoalDays] {
+        let ids = Set(goals.map(\.id))
+        let due = try context.fetch(FetchDescriptor<GoalDueDay>())
+            .filter { ids.contains($0.goalID) }
+            .reduce(into: [UUID: Date]()) { $0[$1.goalID] = $1.day }
+        return goals.reduce(into: [:]) { days, goal in
+            days[goal.id] = due[goal.id].map { .until(from: goal.day, by: $0) } ?? .day(goal.day)
+        }
     }
 
     /// The targets of `goals` that have one, by goal identity.
@@ -305,11 +330,12 @@ extension Journal {
         try commit()
     }
 
-    /// Removes `goal`, and its target and item.
+    /// Removes `goal`, and its target, item and due day.
     public func remove(_ goal: Goal) throws {
         let id = goal.id
         try context.delete(model: GoalTarget.self, where: #Predicate { $0.goalID == id })
         try context.delete(model: GoalItem.self, where: #Predicate { $0.goalID == id })
+        try context.delete(model: GoalDueDay.self, where: #Predicate { $0.goalID == id })
         context.delete(goal)
         try commit()
     }

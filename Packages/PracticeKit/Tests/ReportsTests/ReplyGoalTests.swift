@@ -86,6 +86,60 @@ struct ReplyGoalTests {
         #expect(try journal.targets(of: goals).isEmpty)
     }
 
+    /// `goal`, suggested in a reply to Sam's week, taken in and accepted
+    /// at `date`.
+    private static func journal(
+        accepting goal: PracticeReport.SuggestedGoal, at date: Date
+    ) throws -> (Journal, Person) {
+        let (journal, sam) = try journal()
+        var reply = try PracticeReport.make(from: journal, for: sam, in: week).reply(
+            by: "Ms. Lee")
+        reply.suggestedGoals = [goal]
+        try reply.takeIn(to: journal, songPaths: [song])
+        for suggestion in try journal.pendingSuggestions(for: sam) {
+            try journal.accept(suggestion, for: sam, at: date)
+        }
+        return (journal, sam)
+    }
+
+    @Test func aTeachersGoalRunsFromTheDayTakenInUntilItsDate() throws {
+        // Arrange: for next Monday, taken in on Tuesday afternoon
+        let goal = PracticeReport.SuggestedGoal(day: Self.nextMonday, text: "Verse by heart")
+        let tuesday = Self.monday + 86_400
+        let calendar = Calendar.current
+
+        // Act
+        let (journal, sam) = try Self.journal(accepting: goal, at: tuesday + 3_600)
+
+        // Assert: on Today each day from Tuesday to next Monday, and no other
+        let days = (0...8).map { Self.monday + Double($0) * 86_400 }
+        let shown = try days.map { try journal.goals(for: sam, on: $0).map(\.text) }
+        #expect(shown == [[]] + Array(repeating: ["Verse by heart"], count: 7) + [[]])
+        let accepted = try #require(try journal.goals(for: sam, on: tuesday).first)
+        #expect(
+            try journal.days(of: [accepted])[accepted.id]
+                == .until(
+                    from: calendar.startOfDay(for: tuesday),
+                    by: calendar.startOfDay(for: Self.nextMonday)))
+    }
+
+    @Test func aTeachersGoalTakenInAfterItsDateIsForThatDayAlone() throws {
+        // Arrange: for Monday, taken in on Wednesday
+        let goal = PracticeReport.SuggestedGoal(day: Self.monday, text: "Verse by heart")
+        let wednesday = Self.monday + 2 * 86_400
+
+        // Act
+        let (journal, sam) = try Self.journal(accepting: goal, at: wednesday)
+
+        // Assert
+        let accepted = try #require(try journal.goals(for: sam, on: wednesday).first)
+        #expect(try journal.goals(for: sam, on: Self.monday).isEmpty)
+        #expect(try journal.goals(for: sam, on: wednesday + 86_400).isEmpty)
+        #expect(
+            try journal.days(of: [accepted])[accepted.id]
+                == .day(Calendar.current.startOfDay(for: wednesday)))
+    }
+
     @Test func aGoalIsOnTheSongTheReportPracticedWhenTwoShareItsName() throws {
         // Arrange: Covers/Basket Case beside the Green Day song practiced
         let goal = PracticeReport.SuggestedGoal(

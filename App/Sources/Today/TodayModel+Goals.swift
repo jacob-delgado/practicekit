@@ -149,30 +149,73 @@ extension TodayModel {
 
     /// How far today has got toward `goal`'s number: "best run today: 3
     /// of 5", clean in a row on its item (at its tempo or faster for a
-    /// tempo goal), or minutes practiced.
+    /// tempo goal), or minutes practiced; for a teacher's goal running
+    /// longer, since the day it was taken in: "best run so far: 3 of 5".
     func progress(of goal: Goal) -> String? {
         guard let target = targets[goal.id], let measure = Self.measure(goal.kind) else {
             return nil
         }
+        let totals = totals(for: goal)
+        let since = totals.isToday ? "today" : "so far"
         switch measure {
-        case .minutes: return "\(todayTotals.minutes) min so far"
+        case .minutes: return "\(totals.practice.minutes) min so far"
         case .tempo, .streak:
             guard let item = goalItems[goal.id] else { return nil }
             let needed = measure == .tempo ? rules.cleanToPass : target
-            let run = todayTotals.longestCleanRun(
+            let run = totals.practice.longestCleanRun(
                 on: item, atLeast: measure == .tempo ? target : nil)
-            return "best run today: \(min(run, needed)) of \(needed)"
+            return "best run \(since): \(min(run, needed)) of \(needed)"
         }
     }
 
-    /// Reads today's practice and checks off the goals it has met. A goal
-    /// met stays checked; one checked by hand is left alone.
+    /// The day a teacher's `goal` is due by, when it runs longer than a
+    /// day: "By Dec 18".
+    func dueDay(of goal: Goal) -> String? {
+        guard case .until(_, let due) = goalDays[goal.id] else { return nil }
+        return "By \(due.formatted(.dateTime.month(.abbreviated).day()))"
+    }
+
+    /// The practice `goal` is measured by: today's, or since its first
+    /// day for a teacher's goal taken in before today.
+    private func totals(for goal: Goal) -> (practice: PracticeProgress.DayTotals, isToday: Bool) {
+        guard let first = goalDays[goal.id]?.first, let since = practiceSince[first] else {
+            return (todayTotals, true)
+        }
+        return (since, false)
+    }
+
+    /// Reads today's practice, and each goal's since its first day, and
+    /// checks off the goals it has met. A goal met stays checked; one
+    /// checked by hand is left alone.
     func checkGoals(of person: Person, journal: Journal, now: Date) throws {
         targets = try journal.targets(of: goals)
         goalItems = try journal.items(of: goals).compactMapValues(PracticeItem.init(key:))
+        goalDays = try journal.days(of: goals)
         let calendar = Calendar.current
-        let today = DateInterval(start: calendar.startOfDay(for: now), end: now)
-        let sessions = try journal.sessions(for: person, in: today)
+        let startOfToday = calendar.startOfDay(for: now)
+        todayTotals = try Self.practice(of: person, in: journal, from: startOfToday, to: now)
+        practiceSince = [:]
+        for first in Set(goalDays.values.map(\.first)) where first < startOfToday {
+            practiceSince[first] = try Self.practice(of: person, in: journal, from: first, to: now)
+        }
+        for goal in goals where !goal.isDone {
+            guard let target = targets[goal.id], let measure = Self.measure(goal.kind),
+                totals(for: goal).practice.isMet(
+                    measure, target: target, on: goalItems[goal.id],
+                    cleanToPass: rules.cleanToPass)
+            else { continue }
+            problems.attempt(.notSaved("the change to your goal", of: goal.id)) {
+                try journal.setDone(goal, true)
+            }
+        }
+    }
+
+    /// `person`'s practice from `start` to `end`, as goals measure it.
+    private static func practice(
+        of person: Person, in journal: Journal, from start: Date, to end: Date
+    ) throws -> PracticeProgress.DayTotals {
+        let sessions = try journal.sessions(
+            for: person, in: DateInterval(start: start, end: max(start, end)))
         let steps = try sessions.flatMap { try journal.itemReps(of: $0) }.map { item, reps in
             PracticeProgress.ItemReps(
                 item: item,
@@ -182,17 +225,7 @@ extension TodayModel {
                 })
         }
         let seconds = sessions.compactMap(\.practicedSeconds).reduce(0, +)
-        todayTotals = PracticeProgress.DayTotals(steps: steps, minutes: Int(seconds / 60))
-        for goal in goals where !goal.isDone {
-            guard let target = targets[goal.id], let measure = Self.measure(goal.kind),
-                todayTotals.isMet(
-                    measure, target: target, on: goalItems[goal.id],
-                    cleanToPass: rules.cleanToPass)
-            else { continue }
-            problems.attempt(.notSaved("the change to your goal", of: goal.id)) {
-                try journal.setDone(goal, true)
-            }
-        }
+        return PracticeProgress.DayTotals(steps: steps, minutes: Int(seconds / 60))
     }
 
     /// Adds the goal being typed. The fields clear either way: a goal that
