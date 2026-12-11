@@ -194,11 +194,12 @@ public final class LibraryProblems {
         fileprivate var urls: [URL] { folders.map { library.appending(path: $0) } }
     }
 
-    /// Work to redo: done at once, or waiting on work away from the main
-    /// actor (a window's list of songs).
+    /// Work to redo: done at once, or begun anew by its caller, as work
+    /// that waits on work away from the main actor (a window's list of
+    /// songs) is, so a newer attempt the caller begins gives it up.
     private enum Work {
         case atOnce(@MainActor () throws -> Void)
-        case waited(@MainActor () async throws -> Void)
+        case begunAgain(@MainActor () -> Void)
     }
 
     private struct Failed {
@@ -226,6 +227,9 @@ public final class LibraryProblems {
     private var failed: [Failed] = []
     /// Whether the journal didn't open, so nothing is saved at all.
     public private(set) var isNotOpened = false
+    /// Work Try Again began anew through its caller and not yet attempted:
+    /// if it fails, it is said beginning "Still".
+    private var begunAgain: Set<Problem> = []
 
     /// The song files set aside, each said until dismissed.
     private var damaged = DamagedSongFiles()
@@ -338,16 +342,17 @@ public final class LibraryProblems {
     }
 
     /// Redoes every failed work, oldest first; what fails again is said
-    /// again, beginning "Still". Work that waits is begun, and said when it
-    /// ends.
+    /// again, beginning "Still". Work that waits is begun anew by its
+    /// caller, and said when it ends.
     public func tryAgain() {
         let redo = failed
         failed = []
         for item in redo {
             switch item.work {
             case .atOnce(let work): attempt(item.problem.retried, work, isAgain: true)
-            case .waited(let work):
-                Task { await attempt(item.problem.retried, work, isAgain: true) }
+            case .begunAgain(let begin):
+                begunAgain.insert(item.problem)
+                begin()
             }
         }
     }
@@ -380,19 +385,17 @@ public final class LibraryProblems {
 extension LibraryProblems {
     /// Runs `work`, which waits on work away from the main actor (reading
     /// the library's songs), as ``attempt(_:_:)`` runs work done at once:
-    /// if it throws, says `problem`, and Try Again waits on `work` again.
-    /// Returns whether it worked.
+    /// if it throws, says `problem`. Try Again calls `beginAgain`, which
+    /// begins the work anew as its caller would, never `work` itself: a
+    /// caller that gives up an older attempt for a newer one (a window's
+    /// list read again) gives up the retry alike, so a newer read always
+    /// wins. Returns whether it worked.
     @discardableResult
     public func attempt(
-        _ problem: Problem, _ work: @escaping @MainActor () async throws -> Void
+        _ problem: Problem, beginAgain: @escaping @MainActor () -> Void,
+        _ work: @MainActor () async throws -> Void
     ) async -> Bool {
-        await attempt(problem, work, isAgain: false)
-    }
-
-    @discardableResult
-    private func attempt(
-        _ problem: Problem, _ work: @escaping @MainActor () async throws -> Void, isAgain: Bool
-    ) async -> Bool {
+        let isAgain = begunAgain.remove(problem) != nil
         clear(problem)
         do {
             try await work()
@@ -401,7 +404,7 @@ extension LibraryProblems {
             clear(problem)
             failed.append(
                 Failed(
-                    problem: problem, work: .waited(work), partly: error as? PartlySaved,
+                    problem: problem, work: .begunAgain(beginAgain), partly: error as? PartlySaved,
                     unopened: error as? FoldersNotOpened, isAgain: isAgain))
             return false
         }
