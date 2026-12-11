@@ -2053,7 +2053,8 @@ read as written.
   row is one control, one stop on the way round the window, as a
   segmented control is: a rung clicked gives it the keys, and ← and →
   step brighter or darker; ↑, ↓, Home and End scroll the page as
-  ever, and with ⌘, ⌥ or ⌃ held the arrows are the app's. Focus shows
+  ever, Space plays and stops as everywhere on the page, and with ⌘,
+  ⌥ or ⌃ held the arrows are the app's. Focus shows
   as a table's does: the shown rung in the selection color while the
   row has the keys, and in the unemphasized selection color when it
   doesn't. The shown rung is written as the shown mode is (G♭ major's

@@ -34,7 +34,9 @@ struct ModePanel: View {
             // Beside what it says, the sound that shows it: major or minor,
             // then the mode.
             comparison
-            Ladder(modal: modal) { model.chooseMode($0) }
+            Ladder(
+                modal: modal, choose: { model.chooseMode($0) },
+                playOrStop: { listener.playOrStop(hearable, click: metronome) })
             Text(ModeGuide.darkerStep(of: modal)).fixedSize(horizontal: false, vertical: true)
             chords
             if let giveaway = ModeGuide.giveaway(of: modal) {
@@ -202,10 +204,14 @@ struct ModePanel: View {
 /// The seven modes on one home, brightest to darkest, each step lowering
 /// one note. Home stays and one note moves. One control, as a segmented
 /// one is: a rung clicked gives it the keys, and ← and → step brighter or
-/// darker; ↑, ↓, Home and End still scroll the page.
+/// darker; ↑, ↓, Home and End still scroll the page, and Space still plays
+/// and stops.
 private struct Ladder: View {
     let modal: ModalScale
     let choose: (Mode) -> Void
+    /// Space's play and stop, done here: while the row has the keys,
+    /// Space never reaches the Playback menu.
+    let playOrStop: () -> Void
 
     @FocusState private var takesKeys: Bool
 
@@ -228,6 +234,10 @@ private struct Ladder: View {
             .focusEffectDisabled()
             .focused($takesKeys)
             .onKeyPress(keys: [.leftArrow, .rightArrow]) { step($0) }
+            .onKeyPress(.space) {
+                playOrStop()
+                return .handled
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Brighter to darker")
