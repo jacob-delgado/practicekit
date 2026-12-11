@@ -73,4 +73,14 @@ extension PlayerModel {
         let shapes = advice.shapes.name(flats: false) + (key.isMinor ? "m" : "")
         return (advice.fret, shapes)
     }
+
+    /// The easiest capo beside the Key control, while the key is shifted
+    /// into one that needs a capo for its easiest shapes and the person's
+    /// capo isn't there yet.
+    var capoForTheKey: (fret: Int, shapes: String)? {
+        guard keyShift != .none, let easiest = easiestCapo, easiest.fret > 0,
+            easiest.fret != yourCapo
+        else { return nil }
+        return easiest
+    }
 }
