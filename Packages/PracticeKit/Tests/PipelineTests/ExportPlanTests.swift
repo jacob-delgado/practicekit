@@ -1,0 +1,151 @@
+import Audio
+import Foundation
+import Library
+import Pipeline
+import Testing
+
+/// What an export says it will make before it begins: how many files,
+/// what they are, and where they go.
+struct ExportPlanTests {
+    /// A song named `name` in `workspace`'s library, with `mixesMade` of
+    /// its practice mixes already exported.
+    private static func song(
+        _ name: String, in workspace: Workspace, mixesMade: Int = 0
+    ) throws -> Song {
+        let folder = workspace.library.folder.appending(path: name, directoryHint: .isDirectory)
+        let mixes = folder.appending(path: "mixes")
+        try FileManager.default.createDirectory(at: mixes, withIntermediateDirectories: true)
+        let variants = ExportVariant.all(transpose: Semitones(0), speeds: [0.75])
+        for variant in variants.prefix(mixesMade) {
+            let file = variant.fileName(
+                song: name, tempo: nil, fileExtension: AudioFileFormat.aac.fileExtension)
+            try Data().write(to: mixes.appending(path: file))
+        }
+        return Song(
+            name: name, relativePath: name, folder: folder, stems: nil, info: SongInfo(),
+            coverArt: nil)
+    }
+
+    @Test func aSongWithNoMixesYetSaysHowManyItMakesAndWhere() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try Self.song("Harbor Road", in: workspace)
+
+        // Act
+        let plan = await SongExporter.plan(
+            .chosen(song), in: workspace.library, options: SongExporter.Options())
+
+        // Assert: 8 mixes, and 4 of them again at 75%
+        #expect(plan.filesToMake == 12)
+        #expect(
+            plan.sentence
+                == "Makes 12 files of Harbor Road: practice mixes, each leaving out or turning "
+                + "down some instruments. They go in “mixes” in the song's folder in your "
+                + "library.")
+    }
+
+    @Test func mixesAlreadyMadeAreKeptAndSaidSo() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try Self.song("Harbor Road", in: workspace, mixesMade: 2)
+
+        // Act
+        let plan = await SongExporter.plan(
+            .chosen(song), in: workspace.library, options: SongExporter.Options())
+
+        // Assert
+        #expect(plan.filesToMake == 10)
+        #expect(plan.sentence.contains("Keeps the 2 already made."))
+    }
+
+    @Test func mixesMadeAgainAreCountedAgain() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try Self.song("Harbor Road", in: workspace, mixesMade: 2)
+        var options = SongExporter.Options()
+        options.replacesExisting = true
+
+        // Act
+        let plan = await SongExporter.plan(.chosen(song), in: workspace.library, options: options)
+
+        // Assert
+        #expect(plan.filesToMake == 12)
+        #expect(!plan.sentence.contains("Keeps"))
+    }
+
+    @Test func everyMixMadeAlreadySaysHowToMakeThemAgain() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try Self.song("Harbor Road", in: workspace, mixesMade: 12)
+
+        // Act
+        let plan = await SongExporter.plan(
+            .chosen(song), in: workspace.library, options: SongExporter.Options())
+
+        // Assert
+        #expect(
+            plan.sentence
+                == "Every mix of Harbor Road is already made. To make them again, turn on "
+                + "“Make mixes again that already exist”.")
+    }
+
+    @Test func everySongIsCountedTogether() async throws {
+        // Arrange: no copies at 75%
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = try ["Harbor Road", "Morning Tone"].map { try Self.song($0, in: workspace) }
+        var options = SongExporter.Options()
+        options.slowerSpeeds = []
+
+        // Act
+        let plan = await SongExporter.plan(.every(songs), in: workspace.library, options: options)
+
+        // Assert
+        #expect(
+            plan.sentence
+                == "Makes 16 files of your 2 songs: practice mixes, each leaving out or turning "
+                + "down some instruments. Each song's go in “mixes” in its folder in your "
+                + "library.")
+    }
+
+    @Test func aSongWhoseMixesCantBeReadIsSaidNotCounted() async throws {
+        // Arrange: a file stands where its mixes folder would be
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let readable = try Self.song("Harbor Road", in: workspace)
+        let folder = workspace.library.folder.appending(path: "Morning Tone")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data().write(to: folder.appending(path: "mixes"))
+        let unreadable = Song(
+            name: "Morning Tone", relativePath: "Morning Tone", folder: folder, stems: nil,
+            info: SongInfo(), coverArt: nil)
+
+        // Act
+        let plan = await SongExporter.plan(
+            .every([readable, unreadable]), in: workspace.library,
+            options: SongExporter.Options())
+
+        // Assert
+        #expect(plan.filesToMake == 12)
+        #expect(
+            plan.sentence.hasSuffix(
+                " 1 song's files couldn't be read, so its mixes aren't counted."))
+    }
+
+    @Test func noSongsToExportSaysToImportOne() async {
+        // Arrange
+        let library = LibraryLocation(
+            folder: URL(filePath: "/nowhere", directoryHint: .isDirectory))
+
+        // Act
+        let plan = await SongExporter.plan(
+            .every([]), in: library, options: SongExporter.Options())
+
+        // Assert
+        #expect(plan.sentence == "There are no songs to export yet. Import a song first.")
+    }
+}

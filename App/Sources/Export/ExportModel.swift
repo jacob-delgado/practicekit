@@ -38,6 +38,9 @@ final class ExportModel {
     var matchesLoudness = true
     var replacesExisting = false
     private(set) var state = State.choosing
+    /// What the export will make with the choices made; nil while it is
+    /// being counted.
+    private(set) var plan: ExportPlan?
     private var work: Task<Void, Never>?
     private let library: LibraryLocation
 
@@ -53,8 +56,25 @@ final class ExportModel {
         isPresented = true
     }
 
+    /// The songs to export: the chosen one, or every song that can play.
+    private func targets(selected: Song?, all songs: [Song]) -> ExportPlan.Songs {
+        if scope == .song, let selected { return .chosen(selected) }
+        return .every(songs.filter(\.isPlayable))
+    }
+
+    /// Counts what the export will make with the choices made, saying
+    /// nothing meanwhile; a count overtaken by a change of choice is
+    /// dropped.
+    func countFiles(selected: Song?, all songs: [Song]) async {
+        plan = nil
+        let counted = await SongExporter.plan(
+            targets(selected: selected, all: songs), in: library, options: options())
+        guard !Task.isCancelled else { return }
+        plan = counted
+    }
+
     func start(selected: Song?, all songs: [Song]) {
-        let targets = scope == .song ? [selected].compactMap { $0 } : songs.filter(\.isPlayable)
+        let targets = targets(selected: selected, all: songs).all
         let base = options()
         state = .exporting(Progress(song: targets.first?.name ?? "", songCount: targets.count))
         work = Task {
@@ -83,16 +103,12 @@ final class ExportModel {
     /// down-tuned or with a capo (transpose.txt is read once, into its
     /// tuning), and returns how many files were made.
     private func export(_ song: Song, _ base: SongExporter.Options) async throws -> Int {
-        let tuning: SongTuning
+        let options: SongExporter.Options
         do {
-            tuning = try SongTuning.resolve(
-                songFolder: song.folder, relativePath: song.relativePath,
-                libraryFolder: library.folder)
+            options = try base.adapted(to: song, in: library)
         } catch {
             throw TuningUnread(underlying: error)
         }
-        var options = base
-        options.transpose = Semitones(Double((tuning.standardShift() ?? .none).semitones))
         // The export's task holds the model until it ends, so its progress
         // can too.
         return try await SongExporter(options: options).export(song) { done, total in

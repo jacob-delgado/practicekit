@@ -30,6 +30,43 @@ final class ExportUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheSheetSaysHowManyFilesItMakesAndWhere() throws {
+        // Arrange
+        let app = openExportSheet()
+        let said = { (start: String) in
+            app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
+            ).firstMatch
+        }
+        XCTAssertTrue(
+            said("Makes 12 files of Song A: practice mixes").waitForExistence(timeout: 10))
+
+        // Act
+        app.checkBoxes["Also make copies at 75% speed"].click()
+
+        // Assert: counted again, with where they go
+        let counted = said("Makes 8 files of Song A: practice mixes")
+        XCTAssertTrue(counted.waitForExistence(timeout: 10))
+        let text = (counted.value as? String) ?? counted.label
+        XCTAssertTrue(text.hasSuffix("They go in “mixes” in the song's folder in your library."))
+    }
+
+    @MainActor
+    func testWithNoSongChosenThisSongIsDimmed() throws {
+        // Arrange: on Today, no song chosen
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 10))
+
+        // Act
+        app.typeKey("e", modifierFlags: .command)
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Export Practice Mixes"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.radioButtons["This song"].isEnabled)
+        XCTAssertEqual(app.radioButtons["All songs"].value as? Int, 1)
+    }
+
+    @MainActor
     func testStoppingAnExportSaysItWasStopped() throws {
         // Arrange: eight songs, so it's surely still going when Stop is
         // clicked
