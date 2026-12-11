@@ -21,6 +21,8 @@ struct PracticeItemTests {
             (.coldRun(.part(path: "Song A", verse)), .section(id: "verse-id")),
             (.drill(.scale(.chosen(fMajor))), .scale(id: fMajor.id)),
             (.drill(.scale(.nextOnPath)), .scale(id: aMinor.id)),
+            (.scaleFromMemory(.chosen(fMajor)), .scale(id: fMajor.id)),
+            (.scaleFromMemory(.nextOnPath), .scale(id: aMinor.id)),
             (.drill(.changes(.pair(change))), .change(id: change.id)),
             (.drill(.warmUp), nil),
             (.review, .song(path: "Song B")),

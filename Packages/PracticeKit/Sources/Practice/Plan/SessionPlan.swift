@@ -291,9 +291,10 @@ public enum SessionPlan {
 
     /// The scale, the chord changes and the song in `place`: a middle
     /// stretch of a song's day leaves the drills out, and the last of
-    /// several puts the song back together, played through whole after
-    /// the day's work on it and its parts. The chord changes
-    /// come before the song, so it plays changes already drilled. But
+    /// several gives the scale and the song other jobs: the scale from
+    /// memory, then as phrases, and the song put back together, played
+    /// through whole after the day's work on it and its parts. The chord
+    /// changes come before the song, so it plays changes already drilled. But
     /// drilling the song's own changes would warm up its cold run, due in
     /// the first stretch unless the song was played earlier today, so then
     /// the song's step is split around them: its cold run alone, the
@@ -306,14 +307,18 @@ public enum SessionPlan {
         let drills =
             song == nil || !place.isMiddle
             ? [focus.drill(.scale), focus.drill(.changes)].compactMap { $0 } : []
-        var steps = drills.map(PracticeStep.drill)
-        guard let song else { return steps }
+        guard let song else { return drills.map(PracticeStep.drill) }
+        let closes = place.isLast && !place.isFirst
+        var steps = drills.map { drill -> PracticeStep in
+            guard closes, case .scale(let choice) = drill else { return .drill(drill) }
+            return .scaleFromMemory(choice)
+        }
         if place.isFirst, songToday == .notYetPlayed,
             let changes = drills.firstIndex(of: .changes(.fromSong))
         {
             steps.insert(.coldRun(song), at: changes)
         }
-        if place.isLast, !place.isFirst { return steps + [.putBackTogether(path: song.path)] }
+        if closes { return steps + [.putBackTogether(path: song.path)] }
         return steps + [.song(song)]
     }
 

@@ -44,6 +44,16 @@ final class ScaleModel {
         case failed(String)
     }
 
+    /// What the step's work on its scale is for.
+    enum Job: Equatable {
+        /// The scale's own work: its gate, its review, the path.
+        case work
+        /// A long day's last stretch: the scale worked on earlier, played
+        /// once from memory, then as phrases. Its run from memory is the
+        /// session's alone, never its gate's or its review's.
+        case recall
+    }
+
     /// How a run from memory went, for the step to say.
     enum ColdRunResult: Equatable {
         /// Clean: it stays passed.
@@ -54,6 +64,8 @@ final class ScaleModel {
         /// Missed once too often in a row: back on the path, its first
         /// part to pass again.
         case slipped(ScaleStep)
+        /// Recalled at a long day's end, as `rep` says.
+        case recalled(ScaleStep, Rep)
     }
 
     private(set) var mode = Mode.pathDone(review: nil) {
@@ -70,6 +82,7 @@ final class ScaleModel {
     let reviewDay: Date
     /// The method's numbers, for the days a passed scale comes back.
     let rules: PracticeRules
+    let job: Job
     private let journal: Journal
     private let person: Person
     /// The person's scales' runs from memory and passes, as last read.
@@ -87,8 +100,29 @@ final class ScaleModel {
         self.journal = journal
         self.person = person
         self.rules = rules
+        job = .work
         reviewDay = ScalePath.nextReviewDay(from: date)
         load(choice, on: date)
+    }
+
+    /// `step`, recalled at a long day's end: once from memory, then a
+    /// minute of phrases.
+    init(
+        journal: Journal, person: Person, recalling step: ScaleStep,
+        rules: PracticeRules = PracticeRules(), on date: Date = .now
+    ) {
+        self.journal = journal
+        self.person = person
+        self.rules = rules
+        job = .recall
+        reviewDay = ScalePath.nextReviewDay(from: date)
+        do {
+            histories = try journal.scaleHistories(for: person)
+        } catch {
+            mode = .failed("Your scale progress couldn't be read.")
+            return
+        }
+        mode = .review(step, minute: .ready, coldRun: nil)
     }
 
     /// Seconds in the review's minute: 60, or 2 under UI test, so a test
@@ -130,7 +164,8 @@ final class ScaleModel {
     /// Whether one more miss from memory puts `step` back on the path to
     /// learn again: its last runs from memory since it passed missed.
     func nextMissSlips(_ step: ScaleStep) -> Bool {
-        histories.first { $0.scaleID == step.id }?.slipsWithAMiss(rules: rules) == true
+        guard job == .work else { return false }
+        return histories.first { $0.scaleID == step.id }?.slipsWithAMiss(rules: rules) == true
     }
 
     /// The path's stretch around the scale being learned, as the person
@@ -265,7 +300,7 @@ final class ScaleModel {
 
     /// Whether another scale can be chosen now: not while a scale is
     /// played from memory, which choosing would skip.
-    var canChoose: Bool { check == nil && showsTheScale }
+    var canChoose: Bool { job == .work && check == nil && showsTheScale }
 
     /// Works on `choice` instead, from its start: what the person chose in
     /// the step.
@@ -343,9 +378,13 @@ extension ScaleModel {
             relearnIfSlipped(result)
             return
         }
-        guard case .review(let step, let minute, nil) = mode,
-            let result = saveColdRun(rep, of: step, at: date)
-        else { return }
+        guard case .review(let step, let minute, nil) = mode else { return }
+        if job == .recall {
+            mode = .review(step, minute: minute, coldRun: rep)
+            coldRunResult = .recalled(step, rep)
+            return
+        }
+        guard let result = saveColdRun(rep, of: step, at: date) else { return }
         mode = .review(step, minute: minute, coldRun: rep)
         coldRunResult = result
         relearnIfSlipped(result)

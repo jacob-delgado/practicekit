@@ -52,7 +52,7 @@ struct SessionCommands: Commands {
             // The step's own, in a session; else Today's.
             Button("Choose Scale…") {
                 if let session {
-                    session.scales?.isChoosing = true
+                    session.stepScales?.isChoosing = true
                 } else {
                     today?.isChoosingScale = true
                 }
