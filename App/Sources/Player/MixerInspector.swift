@@ -43,7 +43,7 @@ struct MixerInspector: View {
             // Not "Hear Only": Solo above already means hearing only a part.
             Section {
                 Picker("Pick out a range", selection: $model.focus) {
-                    Text("Whole Song").tag(FocusBand?.none)
+                    Text("Everything").tag(FocusBand?.none)
                     ForEach(FocusBand.allCases, id: \.self) { band in
                         Text("\(band.title): \(band.heard)").tag(FocusBand?.some(band))
                             .help(band.hertz)
