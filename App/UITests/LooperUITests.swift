@@ -79,8 +79,10 @@ final class LooperUITests: XCTestCase {
 
         // Assert: paused, saying why, the loop kept
         XCTAssertTrue(
-            status(app, "Paused while the amp is off. Turn the amp on to go on.")
-                .waitForExistence(timeout: 5))
+            status(
+                app,
+                "Paused while the amp is off. Your 1 layer is kept. Turn the amp on to keep looping."
+            ).waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Stop Looper"].exists)
 
         // Act: the amp back on, by Space as on Play
@@ -105,11 +107,11 @@ final class LooperUITests: XCTestCase {
         XCTAssertTrue(
             status(
                 app,
-                "Paused while the amp is off, and the layer being recorded wasn't kept. Turn the amp on to go on."
+                "Paused while the amp is off. The layer being recorded wasn't kept. Turn the amp on to record."
             ).waitForExistence(timeout: 5))
 
-        // Act: the amp back on, by Space as on Play
-        app.typeKey(" ", modifierFlags: [])
+        // Act: the amp back on, by the button beside the pause
+        app.groups["Looper paused"].buttons["Turn Amp On"].click()
 
         // Assert: nothing kept to loop, ready to record again
         XCTAssertTrue(

@@ -118,7 +118,14 @@ struct LooperView: View {
                     .disabled(isPaused || model.layers == 0)
                 Button("Stop Looper", systemImage: "stop.fill") { model.stop() }
             }
-            Text(status)
+            if case .paused(let reason, let droppedLayer) = model.power {
+                LooperPauseNote(
+                    reason: reason, droppedLayer: droppedLayer, layers: model.layers,
+                    switchName: model.rigSwitchName, turnOnTitle: model.rigToggleTitle,
+                    turnOn: model.turnRigOn)
+            } else {
+                Text(status)
+            }
         } else {
             Button("Start Looper", systemImage: "repeat") {
                 starting()
@@ -127,13 +134,9 @@ struct LooperView: View {
         }
     }
 
+    /// What it is doing while on.
     private var status: String {
-        if case .paused(let droppedLayer) = model.power {
-            return droppedLayer
-                ? "Paused while the amp is off, and the layer being recorded wasn't kept. Turn the amp on to go on."
-                : "Paused while the amp is off. Turn the amp on to go on."
-        }
-        return switch model.phase {
+        switch model.phase {
         case .empty: "Ready: Record starts on the next bar."
         case .armed: "Waiting for the next bar…"
         case .recording: "Recording…"
@@ -166,6 +169,18 @@ struct LooperView: View {
     let looper = LooperModel(play: play, offline: true)
     looper.start()
     play.toggle()
+    UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
+    return LooperView(model: looper, starting: {})
+        .frame(width: 720, alignment: .leading)
+        .padding()
+}
+
+#Preview("Looper paused, the guitar's sound stopped") {
+    let play = PlayModel(journal: nil, problems: LibraryProblems(), offline: true)
+    let looper = LooperModel(play: play, offline: true)
+    looper.start()
+    // As the rig says it lost its input, which an offline rig never does.
+    play.onRigChange?(.unavailable(.inputStopped))
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
     return LooperView(model: looper, starting: {})
         .frame(width: 720, alignment: .leading)

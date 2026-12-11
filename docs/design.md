@@ -355,9 +355,18 @@ and lasts 1, 2 or 4 bars; *Overdub* adds a layer from the next loop start;
 input goes, pauses the looper with it, "Looper: paused": its layers are
 kept and play on from where they paused as the amp comes back on, while
 a layer armed or being recorded, which the guitar no longer reaches, is
-left out ("Paused while the amp is off, and the layer being recorded
-wasn't kept. Turn the amp on to go on."), VoiceOver saying so as it
-pauses. *Stop Looper*, a Play Along, or leaving Play empties it. A looper whose
+left out. The pause says why in the top button's words, what it kept,
+and how to go on: turned off, "Paused while the amp is off. Your 2
+layers are kept. Turn the amp on to keep looping." ("…the sound…" with
+*My Pedal's Sound*; "The layer being recorded wasn't kept." when one
+was left out; "…to record." with none kept), beside a button that does
+what the top button does, under its title (*Turn Amp On*); a rig that
+can't play says its problem ("Paused: your guitar's sound stopped.",
+"Paused: PracticeKit isn't allowed to use the microphone.") and points
+to the note at the top of Play, which says what puts it right, with no
+button that would only fail again. VoiceOver hears it as it pauses
+("Looper paused: the amp is off. Your layers are kept."). *Stop
+Looper*, a Play Along, or leaving Play empties it. A looper whose
 amp can't start stays off, Play saying why: it never shows *Recording…*
 with nothing playing. The guitar is recorded as
 heard through the rig, or without its effects. Captured guitar is placed by host time, back

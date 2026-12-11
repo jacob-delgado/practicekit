@@ -20,16 +20,13 @@ final class PlayModel {
 
     private(set) var state = State.stopped {
         didSet {
-            if oldValue == .playing, state != .playing { onRigStop?() }
-            if oldValue != .playing, state == .playing { onRigStart?() }
+            if state != oldValue { onRigChange?(state) }
         }
     }
-    /// Called as the rig stops playing, turned off or its input lost: what
-    /// plays in its engine, the looper, pauses with it.
-    @ObservationIgnored var onRigStop: (() -> Void)?
-    /// Called as the rig starts playing again: a looper paused with it
-    /// plays on.
-    @ObservationIgnored var onRigStart: (() -> Void)?
+    /// Called with the rig's new state as it changes: what plays in its
+    /// engine, the looper, pauses as it stops, turned off or its input
+    /// lost, says why while it can't play, and plays on as it starts.
+    @ObservationIgnored var onRigChange: ((State) -> Void)?
     private(set) var rigs = Rig.starters
     var slot = 0 {
         didSet { player.rig = rigs[slot] }
@@ -84,6 +81,13 @@ final class PlayModel {
     }
 
     var isPlaying: Bool { state == .playing }
+
+    /// What Play's top button switches, in its words: the amp, or with
+    /// the pedal's own sound, the sound.
+    var switchName: String { passesThrough ? "Sound" : "Amp" }
+
+    /// Play's top button: "Turn Amp On", or "Turn Sound Off".
+    var toggleTitle: String { "Turn \(switchName) \(isPlaying ? "Off" : "On")" }
 
     /// The rate the rig plays at, for a looper made to play in it.
     var outputSampleRate: Double { offline ? 48_000 : player.outputSampleRate }

@@ -14,12 +14,22 @@ final class LooperModel {
         case click
     }
 
-    /// Off; on, in the rig's engine; or paused as the amp went off, its
-    /// layers kept for the amp coming back on, the layer armed or being
-    /// recorded then left out.
+    /// Off; on, in the rig's engine; or paused as the rig stopped, and
+    /// why, its layers kept for the rig playing again, the layer armed or
+    /// being recorded then left out.
     enum Power: Equatable {
         case off, on
-        case paused(droppedLayer: Bool)
+        case paused(PauseReason, droppedLayer: Bool)
+    }
+
+    /// Why a paused looper waits: what stopped the rig it plays in.
+    enum PauseReason: Equatable {
+        /// The person turned the amp off, or with the pedal's own sound,
+        /// the sound.
+        case turnedOff
+        /// The rig can't play, for the problem Play's note at its top
+        /// says, with what puts it right.
+        case cantPlay(InputProblem)
     }
 
     var backing = Backing.groove(.rock) {
@@ -54,8 +64,20 @@ final class LooperModel {
     init(play: PlayModel, offline: Bool) {
         self.play = play
         self.offline = offline
-        play.onRigStop = { [weak self] in self?.pauseWithTheAmp() }
-        play.onRigStart = { [weak self] in self?.resumeWithTheAmp() }
+        play.onRigChange = { [weak self] in self?.follow($0) }
+    }
+
+    /// What Play's top button switches, in its words: "Amp", or "Sound".
+    var rigSwitchName: String { play.switchName }
+
+    /// Play's top button's title, for the button beside a pause that does
+    /// what it does.
+    var rigToggleTitle: String { play.toggleTitle }
+
+    /// Turns the rig on, as Play's top button does while it is off.
+    func turnRigOn() {
+        guard !play.isPlaying else { return }
+        play.toggle()
     }
 
     /// Whether it is on, playing or paused.
@@ -106,32 +128,44 @@ final class LooperModel {
         layers = 0
     }
 
-    /// The amp went off, or lost its input: the loop's clock stops with its
+    /// Follows the rig the looper plays in: it pauses as the rig stops,
+    /// says why while it can't play, and plays on as it starts.
+    private func follow(_ rig: PlayModel.State) {
+        switch (power, rig) {
+        case (.off, _), (.on, .playing): break
+        case (.paused, .playing): resume()
+        case (.on, .stopped): pause(because: .turnedOff)
+        case (.on, .unavailable(let problem)): pause(because: .cantPlay(problem))
+        case (.paused(_, let droppedLayer), .stopped):
+            power = .paused(.turnedOff, droppedLayer: droppedLayer)
+        case (.paused(_, let droppedLayer), .unavailable(let problem)):
+            power = .paused(.cantPlay(problem), droppedLayer: droppedLayer)
+        }
+    }
+
+    /// The rig stopped for `reason`: the loop's clock stops with its
     /// engine, so the looper pauses, keeping its layers, and leaves out the
     /// layer armed or being recorded, which the guitar no longer reaches.
-    private func pauseWithTheAmp() {
-        guard power == .on else { return }
+    private func pause(because reason: PauseReason) {
         polling?.cancel()
         // The engine has stopped, so the looper's own reading is final,
         // where the last poll's can be one poll old: a layer finished or a
         // Record armed since.
         readLooper()
         let isRecording = phase == .armed || phase == .recording
-        power = .paused(droppedLayer: isRecording)
+        power = .paused(reason, droppedLayer: isRecording)
         // A Record asked since the last poll is left out too.
         control.recordsDropped = control.record
         sendControl()
         if isRecording { phase = layers > 0 ? .looping : .empty }
         AccessibilityNotification.Announcement(
-            isRecording
-                ? "Looper paused with the amp. The layer being recorded wasn't kept."
-                : "Looper paused with the amp."
+            reason.announcement(
+                droppedLayer: isRecording, layers: layers, switchName: rigSwitchName)
         ).post()
     }
 
-    /// The amp came back on: the loop plays on from where it paused.
-    private func resumeWithTheAmp() {
-        guard case .paused = power else { return }
+    /// The rig plays again: the loop plays on from where it paused.
+    private func resume() {
         power = .on
         poll()
     }
