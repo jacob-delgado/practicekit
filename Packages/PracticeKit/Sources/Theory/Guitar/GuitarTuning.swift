@@ -4,11 +4,15 @@ public enum GuitarTuning: String, CaseIterable, Sendable, Codable {
     case halfStepDown
     case wholeStepDown
     case cSharpStandard
+    case bStandard
     case dropD
     case dropCSharp
     case dropC
     case openG
     case openD
+    case openE
+    case openA
+    case openC
     case dadgad
 
     /// How the tuning is named on screen.
@@ -18,11 +22,15 @@ public enum GuitarTuning: String, CaseIterable, Sendable, Codable {
         case .halfStepDown: "E♭ standard (half step down)"
         case .wholeStepDown: "D standard (whole step down)"
         case .cSharpStandard: "C♯ standard (step and a half down)"
+        case .bStandard: "B standard (two and a half steps down)"
         case .dropD: "Drop D"
-        case .dropCSharp: "Drop C♯"
+        case .dropCSharp: "Drop C♯ (D♭)"
         case .dropC: "Drop C"
         case .openG: "Open G"
         case .openD: "Open D"
+        case .openE: "Open E"
+        case .openA: "Open A"
+        case .openC: "Open C"
         case .dadgad: "DADGAD"
         }
     }
@@ -34,22 +42,27 @@ public enum GuitarTuning: String, CaseIterable, Sendable, Codable {
         case .halfStepDown: [39, 44, 49, 54, 58, 63]
         case .wholeStepDown: [38, 43, 48, 53, 57, 62]
         case .cSharpStandard: [37, 42, 47, 52, 56, 61]
+        case .bStandard: [35, 40, 45, 50, 54, 59]
         case .dropD: [38, 45, 50, 55, 59, 64]
         case .dropCSharp: [37, 44, 49, 54, 58, 63]
         case .dropC: [36, 43, 48, 53, 57, 62]
         case .openG: [38, 43, 50, 55, 59, 62]
         case .openD: [38, 45, 50, 54, 57, 62]
+        case .openE: [40, 47, 52, 56, 59, 64]
+        case .openA: [40, 45, 52, 57, 61, 64]
+        case .openC: [36, 43, 48, 55, 60, 64]
         case .dadgad: [38, 45, 50, 55, 57, 62]
         }
     }
 
     /// Whether the tuning's notes are written in flats, as E♭ standard's
-    /// are ("E♭ A♭ D♭ G♭ B♭ E♭"); in sharps otherwise.
+    /// are ("E♭ A♭ D♭ G♭ B♭ E♭"), and Drop C♯'s, which is E♭ standard with
+    /// its low string dropped; in sharps otherwise.
     public var isWrittenInFlats: Bool {
         switch self {
-        case .halfStepDown: true
-        case .standard, .wholeStepDown, .cSharpStandard, .dropD, .dropCSharp, .dropC, .openG,
-            .openD, .dadgad:
+        case .halfStepDown, .dropCSharp: true
+        case .standard, .wholeStepDown, .cSharpStandard, .bStandard, .dropD, .dropC, .openG,
+            .openD, .openE, .openA, .openC, .dadgad:
             false
         }
     }
@@ -83,6 +96,7 @@ public enum GuitarTuning: String, CaseIterable, Sendable, Codable {
         case .halfStepDown: -1
         case .wholeStepDown: -2
         case .cSharpStandard: -3
+        case .bStandard: -5
         default: nil
         }
     }
