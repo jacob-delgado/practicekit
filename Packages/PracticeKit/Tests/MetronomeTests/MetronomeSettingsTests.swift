@@ -2,6 +2,18 @@ import Metronome
 import Testing
 
 struct MetronomeSettingsTests {
+    /// The metronome's audio thread copies its settings every block.
+    @Test func settingsHoldNothingOnTheHeap() {
+        // Arrange: the settings the audio thread keeps from block to block
+        let settings = MetronomeSettings.self
+
+        // Act
+        let plain = _isPOD(settings)
+
+        // Assert: copying or dropping them never allocates or frees memory
+        #expect(plain)
+    }
+
     /// 6/8 is felt in two, and 12/8, a slow blues's or ballad's, in four.
     @Test(arguments: [(Meter(beats: 6, noteValue: 8), 2), (Meter(beats: 12, noteValue: 8), 4)])
     func aCompoundMeterIsCountedInDottedQuarterBeatsOfThreeEighths(meter: Meter, beats: Int) {
