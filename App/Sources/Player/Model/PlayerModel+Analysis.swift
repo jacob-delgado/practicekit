@@ -4,6 +4,18 @@ import AudioEngine
 import Library
 import Theory
 
+/// The click's bar, as the person chooses it.
+extension PlayerModel {
+    /// Beats in a bar, as the person chooses them.
+    var beatsPerBar: Int {
+        get { bar.beats }
+        set { bar.choose(beats: newValue) }
+    }
+
+    /// Moves the click's accent to the next click, around the bar.
+    func moveAccent() { bar.moveAccent() }
+}
+
 /// What the player works out from a song's sound once its stems load: where
 /// the beats fall (for a click locked to them, at the song's tempo) and a
 /// guess at the key.
