@@ -14,7 +14,7 @@ struct TunerListeningTests {
         let starts = listening.open()
 
         // Assert
-        #expect(starts)
+        #expect(starts == .start)
         #expect(listening == .starting(screens: 1, after: nil))
     }
 
@@ -27,7 +27,7 @@ struct TunerListeningTests {
         let starts = listening.open()
 
         // Assert: one start, one tap on the input
-        #expect(!starts)
+        #expect(starts == .keep)
         #expect(listening == .starting(screens: 2, after: nil))
     }
 
@@ -39,7 +39,7 @@ struct TunerListeningTests {
         let starts = listening.open()
 
         // Assert: the reading stays on the screen
-        #expect(!starts)
+        #expect(starts == .keep)
         #expect(listening == .listening(screens: 2, reading: Self.a110))
     }
 
@@ -52,7 +52,7 @@ struct TunerListeningTests {
         let stops = listening.close()
 
         // Assert: nothing to stop, and the answer starts nothing
-        #expect(!stops)
+        #expect(stops == .keep)
         #expect(!listening.isStarting)
         #expect(listening == .closed(after: nil))
     }
@@ -109,7 +109,7 @@ struct TunerListeningTests {
         let starts = listening.open()
 
         // Assert: why the last start failed is said until this one answers
-        #expect(starts)
+        #expect(starts == .start)
         #expect(listening == .starting(screens: 2, after: .microphoneNotAllowed))
     }
 
@@ -122,7 +122,7 @@ struct TunerListeningTests {
         let starts = listening.open()
 
         // Assert
-        #expect(starts)
+        #expect(starts == .start)
         #expect(listening.failure == .microphoneNotAllowed)
     }
 
@@ -146,7 +146,7 @@ struct TunerListeningTests {
         let stops = listening.close()
 
         // Assert
-        #expect(stops)
+        #expect(stops == .stop)
         #expect(listening == .closed(after: nil))
     }
 
@@ -159,7 +159,7 @@ struct TunerListeningTests {
         let stops = listening.close()
 
         // Assert
-        #expect(!stops)
+        #expect(stops == .keep)
         #expect(listening == .listening(screens: 1, reading: nil))
     }
 
@@ -172,7 +172,7 @@ struct TunerListeningTests {
         let stops = listening.close()
 
         // Assert
-        #expect(stops)
+        #expect(stops == .stop)
     }
 
     @Test func aCloseWithNoneOpenLeavesTheNextOpenTheOnlyOne() {
@@ -186,7 +186,7 @@ struct TunerListeningTests {
         let stops = listening.close()
 
         // Assert: the screen opened after was the only one
-        #expect(stops)
+        #expect(stops == .stop)
     }
 
     @Test func theLastScreenClosingWhileUnavailableKeepsSayingWhy() {
@@ -198,7 +198,7 @@ struct TunerListeningTests {
         let stops = listening.close()
 
         // Assert: nothing heard to stop
-        #expect(!stops)
+        #expect(stops == .keep)
         #expect(listening == .closed(after: .noInput))
     }
 

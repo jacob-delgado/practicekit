@@ -35,6 +35,15 @@ public enum SongPlayback: Equatable, Sendable {
         }
     }
 
+    /// Whether a transition ended a take: one that did leaves the caller
+    /// to stop the input and keep what it heard.
+    public enum TakeEnding: Equatable, Sendable {
+        /// No take ended.
+        case noTake
+        /// The take being recorded ended.
+        case takeEnds
+    }
+
     /// Why a transition wasn't taken.
     public enum Refusal: Error, Equatable, Sendable {
         /// The song is playing already.
@@ -103,17 +112,17 @@ extension SongPlayback {
     }
 
     /// Pause, or the song stopped by itself: a take being recorded ends,
-    /// and one of the run arming or armed waits on. Returns whether a take
-    /// ended, for the caller to stop the input and keep it.
-    public mutating func pause() throws(Refusal) -> Bool {
+    /// and one of the run arming or armed waits on.
+    public mutating func pause() throws(Refusal) -> TakeEnding {
         guard case .playing(let along) = self else { throw .alreadyPaused }
         switch along {
-        case .waiting(let runTake): self = .paused(runTake)
+        case .waiting(let runTake):
+            self = .paused(runTake)
+            return .noTake
         case .take, .run:
             self = .paused(.off)
-            return true
+            return .takeEnds
         }
-        return false
     }
 }
 
@@ -147,24 +156,23 @@ extension SongPlayback {
 
     /// The loop has played `passes` times, as the player counts them: a
     /// take ends as the loop moves on from the pass it answers
-    /// (``RecordingAlong/afterLoop(played:)``). Returns whether it did.
-    public mutating func loopPlayed(times passes: Int) -> Bool {
-        guard case .playing(let along) = self else { return false }
+    /// (``RecordingAlong/afterLoop(played:)``).
+    public mutating func loopPlayed(times passes: Int) -> TakeEnding {
+        guard case .playing(let along) = self else { return .noTake }
         guard let next = along.afterLoop(played: passes) else {
             self = .playing(.waiting(.off))
-            return true
+            return .takeEnds
         }
         self = .playing(next)
-        return false
+        return .noTake
     }
 
     /// The person moved the song elsewhere, not Play or Record: a take
     /// ends there, as the rest of it would play against the wrong place.
-    /// Returns whether one did.
-    public mutating func movedElsewhere() -> Bool {
-        guard case .playing(let along) = self, along.afterSeek == nil else { return false }
+    public mutating func movedElsewhere() -> TakeEnding {
+        guard case .playing(let along) = self, along.afterSeek == nil else { return .noTake }
         self = .playing(.waiting(.off))
-        return true
+        return .takeEnds
     }
 }
 
@@ -226,17 +234,19 @@ extension SongPlayback {
 
     /// The run's take can no longer be the run's, as another step begins
     /// or the song is set up otherwise: one arming or armed isn't made,
-    /// and one recorded ends. Returns whether a take ended.
-    public mutating func endTheRun() throws(Refusal) -> Bool {
+    /// and one recorded ends.
+    public mutating func endTheRun() throws(Refusal) -> TakeEnding {
         switch self {
-        case .paused(.arming), .paused(.armed): self = .paused(.off)
+        case .paused(.arming), .paused(.armed):
+            self = .paused(.off)
+            return .noTake
         case .playing(.waiting(.arming)), .playing(.waiting(.armed)):
             self = .playing(.waiting(.off))
+            return .noTake
         case .playing(.run):
             self = .playing(.waiting(.off))
-            return true
+            return .takeEnds
         case .paused(.off), .playing(.waiting(.off)), .playing(.take): throw .notTheRun
         }
-        return false
     }
 }
