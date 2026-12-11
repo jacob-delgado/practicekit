@@ -69,11 +69,9 @@ public enum StepSound: Hashable, Sendable {
     }
 
     /// After Space, which plays and stops: whatever sounds stops; with
-    /// nothing sounding, the backing chords start, or the drone alone for
-    /// a scale without `backingChords`.
-    public func togglingPlay(backingChords: Bool) -> StepSound {
-        guard self == .silent else { return .silent }
-        return backingChords ? .chords(drone: false) : .drone
+    /// nothing sounding, the backing chords start, as every mode has them.
+    public func togglingPlay() -> StepSound {
+        self == .silent ? .chords(drone: false) : .silent
     }
 
     /// What keeps playing when the bar's click starts: the drone, never a

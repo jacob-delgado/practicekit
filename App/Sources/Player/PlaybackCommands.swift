@@ -38,16 +38,14 @@ struct PlaybackCommands: Commands {
 
     private var spaceTitle: LocalizedStringKey {
         if let player { return player.isPlaying ? "Pause" : "Play" }
-        if let theorySound {
-            return Self.title(of: theorySound.listener.sound, over: theorySound.scale)
-        }
+        if let theorySound { return Self.title(of: theorySound.listener.sound) }
         return "Play"
     }
 
-    /// What Space does on the Theory page while `sound` plays over `scale`.
-    private static func title(of sound: StepSound, over scale: Hearable) -> LocalizedStringKey {
+    /// What Space does on the Theory page while `sound` plays.
+    private static func title(of sound: StepSound) -> LocalizedStringKey {
         switch sound {
-        case .silent: scale.backing.isEmpty ? "Play the Drone" : "Play Backing Chords"
+        case .silent: "Play Backing Chords"
         case .chords: "Stop Backing Chords"
         case .drone: "Stop the Drone"
         case .comparison, .alone: "Stop the Scale"

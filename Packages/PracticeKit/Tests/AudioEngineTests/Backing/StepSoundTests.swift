@@ -26,20 +26,16 @@ struct StepSoundTests {
     }
 
     @Test(arguments: [
-        (StepSound.silent, true, StepSound.chords(drone: false)),
-        (.silent, false, .drone),
-        (.chords(drone: false), true, .silent),
-        (.chords(drone: true), true, .silent),
-        (.drone, true, .silent),
-        (.drone, false, .silent),
-        (.comparison, true, .silent),
-        (.alone(yardstick: false), true, .silent),
+        (StepSound.silent, StepSound.chords(drone: false)),
+        (.chords(drone: false), .silent),
+        (.chords(drone: true), .silent),
+        (.drone, .silent),
+        (.comparison, .silent),
+        (.alone(yardstick: false), .silent),
     ])
-    func spaceStartsTheBackingOrStopsWhateverSounds(
-        from: StepSound, backingChords: Bool, to: StepSound
-    ) {
-        // Act & Assert: the chords, or a drone under a scale with none
-        #expect(from.togglingPlay(backingChords: backingChords) == to)
+    func spaceStartsTheBackingOrStopsWhateverSounds(from: StepSound, to: StepSound) {
+        // Act & Assert
+        #expect(from.togglingPlay() == to)
     }
 
     @Test(arguments: [
