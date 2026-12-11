@@ -68,7 +68,7 @@ struct StagesChart: View {
             ProgressModel.Stage(name: "Not Started", count: 9),
             ProgressModel.Stage(name: "Started", count: 2),
             ProgressModel.Stage(name: "Passed", count: 3),
-            ProgressModel.Stage(name: "Reviewed", count: 1),
+            ProgressModel.Stage(name: "Passed Again Later", count: 1),
         ]
     )
     .frame(width: 812)

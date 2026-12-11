@@ -1863,7 +1863,9 @@ suggestion the user takes is recorded.
   each cell with its reps, as one rep at 100% says less than forty; drawn
   once 5 slots have reps, as *What we noticed* waits for);
   flash cards (reviewed, right first time,
-  Leitner boxes); songs and scales by stage.
+  Leitner boxes); songs and scales by stage (a scale *Not Started*,
+  *Started*, *Passed* or *Passed Again Later*, played from memory
+  since).
 - **What we noticed:** plain findings, each with its evidence: what changed
   after slowing down, breaks versus cold runs, late nights, before and after a
   lesson, and *Not enough yet* where the data is thin.

@@ -12,7 +12,10 @@ extension ProgressModel {
     }
 
     /// The scale path's scales by stage: not started, part of the gate
-    /// passed, passed, and reviewed since. Empty until a scale is begun.
+    /// passed, passed, and passed again later, played from memory since
+    /// (``Journal/recordColdRun(of:clean:for:at:)``): "Reviewed" left a
+    /// student asking by whom, and "Passed → Reviewed" read backward.
+    /// Empty until a scale is begun.
     static func scaleStages(_ progress: [String: ScaleProgress]) -> [Stage] {
         guard !progress.isEmpty else { return [] }
         let all = Set(ScalePath.beginner.map(\.id))
@@ -24,7 +27,7 @@ extension ProgressModel {
             Stage(name: "Not Started", count: all.count - passed - reviewed - started),
             Stage(name: "Started", count: started),
             Stage(name: "Passed", count: passed),
-            Stage(name: "Reviewed", count: reviewed),
+            Stage(name: "Passed Again Later", count: reviewed),
         ]
     }
 }
