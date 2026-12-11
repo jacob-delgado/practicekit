@@ -194,9 +194,16 @@ public final class LibraryProblems {
         fileprivate var urls: [URL] { folders.map { library.appending(path: $0) } }
     }
 
+    /// Work to redo: done at once, or waiting on work away from the main
+    /// actor (a window's list of songs).
+    private enum Work {
+        case atOnce(@MainActor () throws -> Void)
+        case waited(@MainActor () async throws -> Void)
+    }
+
     private struct Failed {
         let problem: Problem
-        let work: @MainActor () throws -> Void
+        let work: Work
         /// What the work saved before it failed, when it says so.
         var partly: PartlySaved?
         /// The folders a read of the library couldn't open, when it says so.
@@ -320,7 +327,7 @@ public final class LibraryProblems {
         clear(problem)
         failed.append(
             Failed(
-                problem: problem, work: retry, partly: error as? PartlySaved,
+                problem: problem, work: .atOnce(retry), partly: error as? PartlySaved,
                 unopened: error as? FoldersNotOpened, isAgain: isAgain))
     }
 
@@ -333,15 +340,22 @@ public final class LibraryProblems {
     ) {
         let problem = Problem(kind: .refused(refused), what: what, subject: AnyHashable(file))
         clear(problem)
-        failed.append(Failed(problem: problem, work: readAgain))
+        failed.append(Failed(problem: problem, work: .atOnce(readAgain)))
     }
 
     /// Redoes every failed work, oldest first; what fails again is said
-    /// again, beginning "Still".
+    /// again, beginning "Still". Work that waits is begun, and said when it
+    /// ends.
     public func tryAgain() {
         let redo = failed
         failed = []
-        for item in redo { attempt(item.problem.retried, item.work, isAgain: true) }
+        for item in redo {
+            switch item.work {
+            case .atOnce(let work): attempt(item.problem.retried, work, isAgain: true)
+            case .waited(let work):
+                Task { await attempt(item.problem.retried, work, isAgain: true) }
+            }
+        }
     }
 
     /// Whether what is said can be put away: not while the journal isn't
@@ -361,6 +375,47 @@ public final class LibraryProblems {
         failed = []
     }
 
+    /// Notes that the journal couldn't be opened: nothing will be saved
+    /// until it is.
+    public func noteNotOpened() {
+        isNotOpened = true
+    }
+}
+
+/// Work that waits on work away from the main actor.
+extension LibraryProblems {
+    /// Runs `work`, which waits on work away from the main actor (reading
+    /// the library's songs), as ``attempt(_:_:)`` runs work done at once:
+    /// if it throws, says `problem`, and Try Again waits on `work` again.
+    /// Returns whether it worked.
+    @discardableResult
+    public func attempt(
+        _ problem: Problem, _ work: @escaping @MainActor () async throws -> Void
+    ) async -> Bool {
+        await attempt(problem, work, isAgain: false)
+    }
+
+    @discardableResult
+    private func attempt(
+        _ problem: Problem, _ work: @escaping @MainActor () async throws -> Void, isAgain: Bool
+    ) async -> Bool {
+        clear(problem)
+        do {
+            try await work()
+            return true
+        } catch {
+            clear(problem)
+            failed.append(
+                Failed(
+                    problem: problem, work: .waited(work), partly: error as? PartlySaved,
+                    unopened: error as? FoldersNotOpened, isAgain: isAgain))
+            return false
+        }
+    }
+}
+
+/// A song's own files.
+extension LibraryProblems {
     /// Says that reading `what`, one of a song's files, `file`, failed with
     /// `error`, read where its failure couldn't be said at once: off the
     /// main actor. Try Again runs `retry`. One damaged and set aside
@@ -397,11 +452,5 @@ public final class LibraryProblems {
     /// saving a take over a damaged list of takes, say.
     public func noteDamaged(_ what: String, keptAs name: String) {
         setAside.append(SetAside(what: what, name: name))
-    }
-
-    /// Notes that the journal couldn't be opened: nothing will be saved
-    /// until it is.
-    public func noteNotOpened() {
-        isNotOpened = true
     }
 }
