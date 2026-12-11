@@ -1774,13 +1774,14 @@ read as written.
   the chosen lesson's text; choosing a lesson shows its chapter's view,
   and the toolbar's switch changes only the view, never the lesson
   chosen. Lessons point at
-  the circle, the fretboard or the songs. The seven Modes lessons run from
+  the circle, the fretboard or the songs. The eight Modes lessons run from
   one note changed on the same home to the family on the circle, told on
   the home shown, a mode's own lesson opening on the sentence that names
   its home ("G Mixolydian is G major with F♯ lowered to F: the notes of
   C major, with G as home.") and saying a term where it first counts
   ("major's leading tone, F♯, a half step under G and pulling up to
-  it"); three have a button that shows the mode and plays it
+  it"), Mixolydian, Dorian, Lydian and Phrygian each with a lesson of
+  its own; five have a button that shows the mode and plays it
   after major or minor, or over its chords. Keys lesson 2's button,
   *Hear a Fifth, Then a Major Third*, plucks them on the low E string
   (open, fret 7; open, fret 4) without leaving Keys, and its text adds
