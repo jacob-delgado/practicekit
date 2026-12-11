@@ -37,12 +37,15 @@ extension ProgressModel {
     ) throws -> Measure {
         let tempos = GettingBetter.sharesOfOwnAverage(
             recent: try bestCleanTempos(in: recent), before: try bestCleanTempos(in: before))
+        let comparison = Comparison(recent: tempos.recent, before: tempos.before)
         return Measure(
-            name: "Best clean tempo",
-            trend: .compare(recent: tempos.recent, before: tempos.before),
-            evidence:
-                "Fastest clean run each day on the same songs, scales and changes, against their own earlier best, from \(tempos.recent.count) recent and \(tempos.before.count) earlier."
-        )
+            name: "Best clean tempo", comparison: comparison,
+            figures: comparison.changeFigure(more: "faster", fewer: "slower"),
+            wording: Measure.Wording(
+                about:
+                    "Fastest clean run each day on the same songs, scales and changes, against their own earlier best",
+                things: "runs",
+                toStart: "Play one this week that you played in the month before to start it."))
     }
 
     private static func cleanReps(recent: [PracticeSession], before: [PracticeSession]) -> Measure {
@@ -53,11 +56,14 @@ extension ProgressModel {
                     ? nil : Double(reps.filter(\.isClean).count) / Double(reps.count)
             }
         }
+        let comparison = Comparison(recent: clean(recent), before: clean(before))
         return Measure(
-            name: "Clean reps", trend: .compare(recent: clean(recent), before: clean(before)),
-            evidence:
-                "Share of reps played clean, at the tempo you were working at, from \(clean(recent).count) recent and \(clean(before).count) earlier sessions."
-        )
+            name: "Clean reps", comparison: comparison,
+            figures: comparison.sharesFigure.map { "\($0) clean" },
+            wording: Measure.Wording(
+                about: "Share of reps played clean, at the tempo you were working at",
+                things: "sessions",
+                toStart: "Mark reps Clean or Miss in a session to start it."))
     }
 
     private static func coldRunsClean(
@@ -68,12 +74,14 @@ extension ProgressModel {
                 Self.reps(in: session).first(where: \.isColdRun).map { $0.isClean ? 1 : 0 }
             }
         }
+        let comparison = Comparison(recent: coldRuns(recent), before: coldRuns(before))
         return Measure(
-            name: "Cold runs clean",
-            trend: .compare(recent: coldRuns(recent), before: coldRuns(before)),
-            evidence:
-                "Each day's first play of a song, before practicing it: what stuck from last time. From \(coldRuns(recent).count) recent cold runs and \(coldRuns(before).count) earlier ones."
-        )
+            name: "Cold runs clean", comparison: comparison, figures: comparison.cleanFigure,
+            wording: Measure.Wording(
+                about:
+                    "Each day's first play of a song, before practicing it: what stuck from last time",
+                things: "cold runs",
+                toStart: "A session on a song starts with one."))
     }
 
     private func chordChanges(of person: Person, in spans: Spans) throws -> Measure {
@@ -88,23 +96,29 @@ extension ProgressModel {
             recent: byChange(mine.filter { $0.at >= spans.recent.start }),
             before: byChange(
                 mine.filter { $0.at >= spans.before.start && $0.at < spans.before.end }))
+        let comparison = Comparison(recent: counts.recent, before: counts.before)
         return Measure(
-            name: "Chord changes per minute",
-            trend: .compare(recent: counts.recent, before: counts.before),
-            evidence:
-                "One-minute drills of the same pairs, each against its own earlier drills, from \(counts.recent.count) recent and \(counts.before.count) earlier."
-        )
+            name: "Chord changes per minute", comparison: comparison,
+            figures: comparison.changeFigure(more: "more", fewer: "fewer"),
+            wording: Measure.Wording(
+                about: "One-minute drills of the same pairs, each against its own earlier drills",
+                things: "drills",
+                toStart:
+                    "Time a minute of a pair this week that you timed in the month before to start it."
+            ))
     }
 
     private func cardsRightFirstTime(of person: Person, in spans: Spans) throws -> Measure {
-        let recent = try rightFirstTime(of: person, in: spans.recent)
-        let before = try rightFirstTime(of: person, in: spans.before)
+        let comparison = Comparison(
+            recent: try rightFirstTime(of: person, in: spans.recent),
+            before: try rightFirstTime(of: person, in: spans.before))
         return Measure(
-            name: "Cards right first time",
-            trend: .compare(recent: recent, before: before),
-            evidence:
-                "Flash cards right the first time they came up each day, from \(recent.count) recent and \(before.count) earlier days."
-        )
+            name: "Cards right first time", comparison: comparison,
+            figures: comparison.sharesFigure.map { "\($0) right" },
+            wording: Measure.Wording(
+                about: "Flash cards right the first time they came up each day",
+                things: "days",
+                toStart: "Answer flash cards in Theory and Cards to start it."))
     }
 
     /// Each item's fastest clean run, cold runs aside, on each day of

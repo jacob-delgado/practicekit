@@ -1,0 +1,103 @@
+import Practice
+import Testing
+
+/// A measure of getting better: nothing yet, how far from a verdict, or
+/// the verdict with the figures behind it.
+struct ComparisonTests {
+    @Test func nothingInEitherSpanIsNothingYet() {
+        // Arrange
+        let comparison = Comparison(recent: [], before: [])
+
+        // Act
+        let reading = comparison.reading
+
+        // Assert
+        #expect(reading == .nothingYet)
+        #expect(comparison.trend == .notEnoughYet)
+    }
+
+    @Test func belowTheFloorSaysHowFarEachSpanIs() {
+        // Arrange: 1 recent session and 4 earlier, short of 3 and 5
+        let comparison = Comparison(recent: [0.5], before: [0.5, 0.6, 0.7, 0.8])
+
+        // Act
+        let reading = comparison.reading
+
+        // Assert
+        let recent = SoFar(1, of: 3)
+        let before = SoFar(4, of: 5)
+        #expect(reading == .soFar(recent: recent, before: before))
+        #expect(
+            Comparison.said(recent: recent, before: before, counting: "sessions")
+                == "1 of 3 recent sessions and 4 of 5 earlier so far")
+    }
+
+    @Test func aSpanWithEnoughIsLeftUnsaid() {
+        // Act
+        let recentShort = Comparison.said(
+            recent: SoFar(1, of: 3), before: SoFar(6, of: 5), counting: "sessions")
+        let beforeShort = Comparison.said(
+            recent: SoFar(3, of: 3), before: SoFar(1, of: 5), counting: "days")
+
+        // Assert
+        #expect(recentShort == "1 of 3 recent sessions so far")
+        #expect(beforeShort == "1 of 5 earlier days so far")
+    }
+
+    @Test func aVerdictCarriesEachSpansAverage() {
+        // Arrange: 72% clean before, 75% lately
+        let comparison = Comparison(
+            recent: [0.74, 0.75, 0.76], before: [0.70, 0.72, 0.74, 0.72, 0.72])
+
+        // Act
+        let reading = comparison.reading
+
+        // Assert
+        guard case .verdict(let trend, let recent, let before) = reading else {
+            Issue.record("No verdict: \(reading)")
+            return
+        }
+        #expect(trend == .clearlyBetter)
+        #expect((recent * 100).rounded() == 75)
+        #expect((before * 100).rounded() == 72)
+        #expect(comparison.sharesFigure == "72% → 75%")
+    }
+
+    @Test func noFiguresBeforeAVerdict() {
+        // Arrange
+        let comparison = Comparison(recent: [1], before: [1])
+
+        // Act & Assert
+        #expect(comparison.sharesFigure == nil)
+        #expect(comparison.changeFigure(more: "faster", fewer: "slower") == nil)
+        #expect(comparison.cleanFigure == nil)
+    }
+
+    @Test(arguments: [
+        (1.04, "4% faster than before"), (0.98, "2% slower than before"),
+        (1.001, "The same as before"),
+    ])
+    func aChangeOnItsOwnAverageSaysHowMuch(recent: Double, said: String) {
+        // Arrange: each item's earlier values average 1, its own pace
+        let comparison = Comparison(
+            recent: Array(repeating: recent, count: 3), before: [0.98, 1.02, 1, 1, 1])
+
+        // Act
+        let figure = comparison.changeFigure(more: "faster", fewer: "slower")
+
+        // Assert
+        #expect(figure == said)
+    }
+
+    @Test func cleanOrNotIsCountedEachSpan() {
+        // Arrange: 4 of 6 cold runs clean lately, 3 of 10 before
+        let comparison = Comparison(
+            recent: [1, 1, 0, 1, 0, 1], before: [1, 0, 0, 1, 0, 0, 0, 1, 0, 0])
+
+        // Act
+        let figure = comparison.cleanFigure
+
+        // Assert
+        #expect(figure == "4 of 6 clean, against 3 of 10 before")
+    }
+}
