@@ -266,6 +266,7 @@ final class ScaleModel {
             try journal.unpass(
                 step.id, keeping: step.gate.filter(known.partsBefore.contains).map(\.rawValue),
                 markedKnownAt: known.at, for: person)
+            problem = nil
             mode = .learning(
                 step, gate: GateCoach(gate: step.gate, passed: known.partsBefore, rules: rules))
         } catch {
