@@ -4,8 +4,9 @@ import SwiftUI
 /// a loop is on, its range, the time through it, when to stop and Clear
 /// Loop; with none, how to set one, which a beginner had no way to guess.
 /// On one line where it fits; where it doesn't, as beside a session's
-/// steps, the loop goes on a line of its own, then splits over two, so
-/// Clear Loop keeps its whole width rather than squeezing to a sliver.
+/// steps, the loop goes on a line of its own, then splits over two, then
+/// three, so Clear Loop keeps its whole width rather than squeezing to a
+/// sliver, and the player is never wider than its pane.
 struct LoopRow: View {
     @Bindable var model: PlayerModel
 
@@ -44,6 +45,23 @@ struct LoopRow: View {
                     HStack {
                         stopAfter; clearLoop
                     }
+                } else {
+                    howToLoop.fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            // The last, so the narrowest: what it needs is the player's
+            // least width, and a wider one pushes the whole player past
+            // its pane, Clear Loop past the window's edge.
+            VStack(alignment: .leading, spacing: 6) {
+                clocks
+                if let loop = model.loop {
+                    HStack {
+                        range(loop); pass
+                    }
+                    // The segments carry the name for VoiceOver.
+                    Text("Stop after").accessibilityHidden(true)
+                    stopAfter.labelsHidden()
+                    clearLoop
                 } else {
                     howToLoop.fixedSize(horizontal: false, vertical: true)
                 }
