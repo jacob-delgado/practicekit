@@ -17,7 +17,7 @@ final class LooperModel {
     /// Off; on, in the rig's engine; or paused as the rig stopped, and
     /// why, its layers kept for the rig playing again, the layer armed or
     /// being recorded then left out. Read from the rig's state and the
-    /// looper's own ``LooperPower``, never kept apart from them.
+    /// looper's own ``LooperEngagement``, never kept apart from them.
     enum Power: Equatable {
         case off, on
         case paused(PauseReason, droppedLayer: Bool)
@@ -51,7 +51,7 @@ final class LooperModel {
     }
     /// Whether the looper is in the rig, and what the rig's last stop left
     /// out; whether it plays or waits is the rig's to say.
-    private(set) var engagement = LooperPower.off
+    private(set) var engagement = LooperEngagement.off
     private(set) var phase = LoopTrack.Phase.empty
     private(set) var layers = 0
     private(set) var beat = 0
@@ -63,16 +63,15 @@ final class LooperModel {
     @ObservationIgnored private var polling: Task<Void, Never>?
     /// Under UI test there is no engine: a track rendered here keeps time.
     @ObservationIgnored private var offlineTrack: LoopTrack?
-    /// Follows the rig as it plays and stops, for as long as the looper is.
+    /// Follows the rig as it plays and stops, while the looper is in it.
     @ObservationIgnored private var following: Task<Void, Never>?
 
     /// A looper for `play`'s rig; `engagement` other than off shows it in
     /// the rig with nothing started, for previews.
-    init(play: PlayModel, offline: Bool, engagement: LooperPower = .off) {
+    init(play: PlayModel, offline: Bool, engagement: LooperEngagement = .off) {
         self.play = play
         self.offline = offline
         self.engagement = engagement
-        following = followRig()
     }
 
     isolated deinit {
@@ -132,6 +131,7 @@ final class LooperModel {
         }
         sendBacking()
         sendControl()
+        following = followRig()
         poll()
     }
 
@@ -148,6 +148,8 @@ final class LooperModel {
 
     /// Takes the looper out of the rig's engine, emptied.
     private func takeOut() {
+        following?.cancel()
+        following = nil
         polling?.cancel()
         play.detachLooper()
         looper = nil
@@ -156,11 +158,12 @@ final class LooperModel {
         layers = 0
     }
 
-    /// Follows the rig the looper plays in, as its playing changes: the
-    /// looper pauses as it stops and plays on as it starts. Observed, not
-    /// told: the rig changes on its own (Play's button, a pedal, its input
-    /// lost) and while the looper takes itself in or out, and the looper
-    /// reads whether it is on from the rig, so either can change first.
+    /// Follows the rig the looper plays in, as its playing changes, from
+    /// the looper going in until it comes out: the looper pauses as it
+    /// stops and plays on as it starts. Observed, not told: the rig changes
+    /// on its own (Play's button, a pedal, its input lost) and while the
+    /// looper takes itself in or out, and the looper reads whether it is on
+    /// from the rig, so either can change first.
     private func followRig() -> Task<Void, Never> {
         let play = play
         return Task { [weak self, weak play] in
