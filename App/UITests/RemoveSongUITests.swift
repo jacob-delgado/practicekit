@@ -35,7 +35,7 @@ final class RemoveSongUITests: XCTestCase {
         }
         return app.staticTexts["Move “Song B” to the Trash?"].waitForExistence(timeout: 5)
             && said("Your practice with it stays in your journal").exists
-            && said("choose File › Put Back").exists
+            && said("drag its folder from the Trash back into").exists
             && app.buttons["Move to Trash"].exists
     }
 

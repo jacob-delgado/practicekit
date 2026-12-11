@@ -85,8 +85,9 @@ final class SongRemoval {
     }
 
     /// Everything that goes, what emptying the Trash frees, what stays, and
-    /// how to bring it back: Finder's Put Back returns a folder the app
-    /// moved to the Trash, and the song's practice with it.
+    /// how to bring it back: its folder dragged back where it was, which
+    /// brings its practice back with it. Not Finder's Put Back, which an
+    /// app's move to the Trash doesn't reliably offer.
     static func consequence(_ asked: Asked) -> String {
         let takes =
             switch asked.takes {
@@ -95,10 +96,11 @@ final class SongRemoval {
             default: ", and your \(asked.takes) recorded takes"
             }
         let frees = asked.bytes.formatted(.byteCount(style: .file))
+        let home = asked.song.folder.deletingLastPathComponent().lastPathComponent
         return "Everything in its folder goes with it: its separated tracks, mixes, sections, "
             + "chords, lyrics and tab\(takes). Emptying the Trash frees \(frees). Your practice "
-            + "with it stays in your journal. To bring the song back, select its folder in the "
-            + "Trash and choose File › Put Back."
+            + "with it stays in your journal. To bring the song back, drag its folder from the "
+            + "Trash back into the “\(home)” folder."
     }
 }
 
