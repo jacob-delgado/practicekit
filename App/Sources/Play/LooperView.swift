@@ -44,10 +44,9 @@ struct LooperView: View {
             .formStyle(.columns)
             .padding(.top, 6)
         } label: {
-            // Said when on, so closing it can't hide a loop that plays. The
-            // word opens it too, as a Mac disclosure's title does; SwiftUI's
-            // opens only from its arrow.
-            Text(model.isOn ? "Looper: on" : "Looper").fontWeight(.medium)
+            // The word opens it too, as a Mac disclosure's title does;
+            // SwiftUI's opens only from its arrow.
+            Text(title).fontWeight(.medium)
                 .contentShape(.rect)
                 .onTapGesture { isShown.toggle() }
         }
@@ -93,18 +92,30 @@ struct LooperView: View {
         .disabled(!model.isEmpty)
     }
 
+    /// The disclosure's title: whether the looper is on or paused, so
+    /// closing it can't hide a loop that plays or waits for the amp.
+    private var title: String {
+        switch model.power {
+        case .off: "Looper"
+        case .on: "Looper: on"
+        case .paused: "Looper: paused"
+        }
+    }
+
     @ViewBuilder
     private var buttons: some View {
         if model.isOn {
+            // Paused, its clock stops with the amp: only Stop Looper acts.
+            let isPaused = model.power != .on
             HStack(spacing: 12) {
                 Button(model.layers == 0 ? "Record" : "Overdub", systemImage: "record.circle") {
                     model.record()
                 }
-                .disabled(model.phase == .armed || model.phase == .recording)
+                .disabled(isPaused || model.phase == .armed || model.phase == .recording)
                 Button("Undo", systemImage: "arrow.uturn.backward") { model.undo() }
-                    .disabled(model.layers == 0)
+                    .disabled(isPaused || model.layers == 0)
                 Button("Clear", systemImage: "trash") { model.clear() }
-                    .disabled(model.layers == 0)
+                    .disabled(isPaused || model.layers == 0)
                 Button("Stop Looper", systemImage: "stop.fill") { model.stop() }
             }
             Text(status)
@@ -117,7 +128,12 @@ struct LooperView: View {
     }
 
     private var status: String {
-        switch model.phase {
+        if case .paused(let droppedLayer) = model.power {
+            return droppedLayer
+                ? "Paused while the amp is off, and the layer being recorded wasn't kept. Turn the amp on to go on."
+                : "Paused while the amp is off. Turn the amp on to go on."
+        }
+        return switch model.phase {
         case .empty: "Ready: Record starts on the next bar."
         case .armed: "Waiting for the next bar…"
         case .recording: "Recording…"
@@ -139,6 +155,17 @@ struct LooperView: View {
     let play = PlayModel(journal: nil, problems: LibraryProblems(), offline: true)
     let looper = LooperModel(play: play, offline: true)
     looper.start()
+    UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
+    return LooperView(model: looper, starting: {})
+        .frame(width: 720, alignment: .leading)
+        .padding()
+}
+
+#Preview("Looper paused with the amp off") {
+    let play = PlayModel(journal: nil, problems: LibraryProblems(), offline: true)
+    let looper = LooperModel(play: play, offline: true)
+    looper.start()
+    play.toggle()
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
     return LooperView(model: looper, starting: {})
         .frame(width: 720, alignment: .leading)
