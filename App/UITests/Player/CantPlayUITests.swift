@@ -16,9 +16,10 @@ final class CantPlayUITests: XCTestCase {
         // Act
         song.click()
 
-        // Assert: and offers to import it again
+        // Assert: and offers to import it again, with no mixer for it
         XCTAssertTrue(app.staticTexts["Can't Play This Song"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Import Again…"].exists)
+        XCTAssertFalse(app.buttons["Show Mixer"].exists)
     }
 
     @MainActor
@@ -31,10 +32,12 @@ final class CantPlayUITests: XCTestCase {
         // Act
         song.click()
 
-        // Assert: where the files are, and importing it again
+        // Assert: where the files are, and importing it again, with no
+        // mixer: the player was made for it, and its load failed
         XCTAssertTrue(app.staticTexts["Can't Play This Song"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Show in Finder"].exists)
         XCTAssertTrue(app.buttons["Import Again…"].exists)
+        XCTAssertFalse(app.buttons["Show Mixer"].exists)
     }
 
     @MainActor
