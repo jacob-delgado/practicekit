@@ -1987,7 +1987,11 @@ read as written.
   and V."; a chord whose key is written the other way says so: C♯
   major's V is "G♯ (the same as A♭)"), the seven chords (each plays,
   numbered I to vii°), *Hear the Scale over a Drone* (up and back
-  down, over a drone on the tonic, as a mode's scale plays; its help,
+  down, over a drone on the tonic, as a mode's scale plays, and through
+  the same player: it loops until *Stop the Scale*, another key plays
+  its own, and its click, in the same buffer as its notes, is the only
+  one, borrowed from the bar's as the Modes view's sounds borrow it,
+  where it once clicked 100 BPM against the bar's tempo; its help,
   "Up and down over a steady C", says what a drone is, as the Modes
   view's checkbox, "A steady C (a drone)", does), *Hear C,
   F, G, C* (named by its chords, "I, IV, V, I" in its help), *Show Its
@@ -2081,7 +2085,7 @@ read as written.
   it, through the checkboxes, which show it. The Playback menu names
   it for what it does now (*Play Backing Chords*, *Stop Backing
   Chords*), beside the song's *Play*, which is off with no song open;
-  in Keys, whose sounds play once, it is off too.
+  in Keys, whose scale stops by its own button, it is off too.
 - **Fretboard** under the circle for the chosen key or mode: notes, scale
   degrees or the home chord (a mode's changed notes marked with a
   diamond). A mode adds *Targets*, the notes of the chord playing to land

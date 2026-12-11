@@ -30,7 +30,7 @@ struct PlaybackCommands: Commands {
     }
 
     /// What Space plays and stops on the Theory page in front, with no
-    /// song open: none in Keys, whose sounds play once.
+    /// song open: none in Keys, whose scale stops by its own button.
     private var theorySound: (listener: ScaleListener, scale: Hearable)? {
         guard player == nil, let scaleListener, let scale = theory?.spaceScale else { return nil }
         return (scaleListener, scale)
