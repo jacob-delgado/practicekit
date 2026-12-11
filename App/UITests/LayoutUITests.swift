@@ -44,8 +44,8 @@ final class LayoutUITests: XCTestCase {
             for: [expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: play)],
             timeout: 5)
         play.click()
-        app.buttons["Start Playing"].click()
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Rig"].waitForExistence(timeout: 5))
+        app.buttons["Turn Amp On"].click()
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Turn Amp Off"].waitForExistence(timeout: 5))
 
         // Act & Assert
         try checkEveryScreen(in: app)

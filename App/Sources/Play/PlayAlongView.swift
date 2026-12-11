@@ -48,11 +48,12 @@ struct PlayAlongView: View {
                     droneKeys(named: Self.droneName)
                     droneKeys { Key($0).tonicName }
                 }
+                Text(Self.droneCaption).fixedSize(horizontal: false, vertical: true)
                 startButton
             case .song:
                 songPicker
             case .groove:
-                Picker("Groove", selection: $model.grooveStyle) {
+                Picker("Style", selection: $model.grooveStyle) {
                     ForEach(DrumGroove.Style.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
@@ -104,6 +105,12 @@ struct PlayAlongView: View {
             model.toggle()
         }
     }
+
+    /// What a drone is for, which its name doesn't say.
+    static let droneCaption =
+        "The drone holds a home note and its fifth. Choose the home note of the key or mode "
+        + "you're playing (G for G Mixolydian), then play a scale over it slowly and hear how "
+        + "each note sounds against home."
 
     /// The twelve drone keys, as segments named by `name`.
     private func droneKeys(named name: @escaping (PitchClass) -> String) -> some View {

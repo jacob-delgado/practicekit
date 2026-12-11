@@ -23,6 +23,9 @@ struct PedalAssignments: View {
 
     var body: some View {
         Section {
+            // How to assign one, before the list, not under 15 rows of it.
+            Text("Press Assign…, then the pedal. A page turner's key works too; Escape cancels.")
+                .fixedSize(horizontal: false, vertical: true)
             ForEach(ControlAction.allCases, id: \.self) { action in
                 // What the pedal is goes under the action, where a long one
                 // ("CC 64, channel 1") has the row's width, not the half a
@@ -31,21 +34,15 @@ struct PedalAssignments: View {
                     controls(action)
                 } label: {
                     Text(action.title)
-                    Text(status(of: action))
+                    if let problem = model.learnProblem, problem.action == action {
+                        TintedIconLabel.problem(problem.words)
+                    } else {
+                        Text(status(of: action))
+                    }
                 }
             }
         } header: {
             Text("Pedals")
-        } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                if let problem = model.learnProblem {
-                    TintedIconLabel.problem(problem)
-                }
-                Text(
-                    "Press Assign…, then the pedal. A page turner's key works too; Escape cancels."
-                )
-                .foregroundStyle(.primary)
-            }
         }
         Section("MIDI devices") {
             if model.devices.isEmpty {
@@ -64,17 +61,19 @@ struct PedalAssignments: View {
     }
 
     private func controls(_ action: ControlAction) -> some View {
+        // Clear always there, unavailable while nothing is assigned, so
+        // the buttons keep one column down the list.
         HStack {
             if model.learning == action {
                 Button("Cancel") { model.cancelLearning() }
+                    .accessibilityLabel("Cancel assigning a pedal to \(action.title)")
             } else {
                 Button("Assign…") { model.learn(action) }
                     .accessibilityLabel("Assign a pedal to \(action.title)")
-                if model.map.assignment(for: action) != nil {
-                    Button("Clear") { model.clear(action) }
-                        .accessibilityLabel("Clear the pedal for \(action.title)")
-                }
             }
+            Button("Clear") { model.clear(action) }
+                .accessibilityLabel("Clear the pedal for \(action.title)")
+                .disabled(model.learning == action || model.map.assignment(for: action) == nil)
         }
     }
 }

@@ -82,9 +82,9 @@ final class PlayUITests: XCTestCase {
             for: [expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: play)],
             timeout: 5)
         play.click()
-        app.buttons["Start Playing"].click()
+        app.buttons["Turn Amp On"].click()
         sleep(2)
-        app.buttons["Stop Playing"].click()
+        app.buttons["Turn Amp Off"].firstMatch.click()
         let count = app.buttons["Count This as Practice"]
         XCTAssertTrue(count.waitForExistence(timeout: 5))
         // The choice shows where the playing stopped, not past the amp
@@ -109,11 +109,11 @@ final class PlayUITests: XCTestCase {
         play.click()
 
         // Act
-        app.buttons["Start Playing"].click()
+        app.buttons["Turn Amp On"].click()
 
         // Assert: not playing to silence, and the way to allow it
         XCTAssertTrue(app.buttons["Open Privacy Settings…"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Stop Playing"].exists)
+        XCTAssertFalse(app.buttons["Turn Amp Off"].exists)
     }
 
     @MainActor
@@ -122,9 +122,9 @@ final class PlayUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
         app.outlines["Songs"].staticTexts["Play"].click()
-        app.buttons["Start Playing"].click()
+        app.buttons["Turn Amp On"].click()
         sleep(2)
-        app.buttons["Stop Playing"].click()
+        app.buttons["Turn Amp Off"].firstMatch.click()
         let start = app.buttons["Start Today's Session"]
         XCTAssertTrue(start.waitForExistence(timeout: 5))
 
@@ -162,9 +162,9 @@ final class PlayUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
         app.outlines["Songs"].staticTexts["Play"].click()
-        app.buttons["Start Playing"].click()
+        app.buttons["Turn Amp On"].click()
         app.outlines["Songs"].staticTexts["Today"].click()
-        let stop = app.groups["PlayerBar"].buttons["Stop Rig"]
+        let stop = app.groups["PlayerBar"].buttons["Turn Amp Off"]
         XCTAssertTrue(stop.waitForExistence(timeout: 5), "the bar shows the rig is still on")
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Rig A: Clean"].exists)
         app.groups["PlayerBar"].buttons["Next Rig"].click()
@@ -179,7 +179,7 @@ final class PlayUITests: XCTestCase {
         // Assert: off, and Play says what was played
         XCTAssertFalse(stop.exists)
         app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.buttons["Start Playing"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Turn Amp On"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -188,7 +188,7 @@ final class PlayUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
         app.outlines["Songs"].staticTexts["Play"].click()
-        app.buttons["Start Playing"].click()
+        app.buttons["Turn Amp On"].click()
         app.outlines["Songs"].staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
         app.buttons["Play"].click()
@@ -285,13 +285,15 @@ final class PlayUITests: XCTestCase {
         // Act: Assign…, and no pedal pressed (six seconds under test)
         assign.click()
 
-        // Assert: it stops waiting and says why
+        // Assert: it stops waiting and says why in the pedal's own row, in
+        // sight, not in a footer under every row
         let problem = app.sheets.staticTexts.matching(
             NSPredicate(
                 format:
                     "label BEGINSWITH 'Nothing came from a pedal' OR value BEGINSWITH 'Nothing came from a pedal'"
             ))
         XCTAssertTrue(problem.firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(problem.firstMatch.isHittable)
         XCTAssertTrue(assign.exists)
         app.sheets.buttons["Done"].click()
     }
@@ -302,7 +304,7 @@ extension XCUIApplication {
     /// the rig.
     @MainActor
     func scrollPlayToItsEnd() {
-        scrollViews.containing(.button, identifier: "Start Playing").firstMatch
+        scrollViews.containing(.button, identifier: "Turn Amp On").firstMatch
             .scroll(byDeltaX: 0, deltaY: -3_000)
     }
 }

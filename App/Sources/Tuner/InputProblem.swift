@@ -19,7 +19,7 @@ enum InputProblem: Equatable {
         case .noInput:
             "No sound input is connected. Plug in your audio interface, or choose an input in Sound settings."
         case .inputStopped:
-            "Your guitar's sound stopped. Check that your audio interface is connected, then choose Start Playing."
+            "Your guitar's sound stopped. Check that your audio interface is connected, then choose Turn Amp On."
         }
     }
 

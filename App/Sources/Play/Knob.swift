@@ -2,8 +2,9 @@ import SwiftUI
 
 /// A knob from 0 (fully left, off) to 10, as on an amp (docs/design.md,
 /// *Play*). Turn it by dragging around it (the angle is absolute), by
-/// scrolling, or from the keyboard: arrows ±0.5, Page Up and Down ±2, Home
-/// and End. Its value shows under its name, as a number a teacher can
+/// scrolling, or from the keyboard once Tab reaches it, which with Full
+/// Keyboard Access it does, as a system slider: arrows ±0.5, Page Up and
+/// Down ±2, Home and End. Its value shows under its name, as a number a teacher can
 /// read out ("Drive on 6"). To VoiceOver it is a slider. With Sliders
 /// chosen it is drawn as one.
 struct Knob: View {
@@ -72,7 +73,9 @@ struct Knob: View {
             }
         )
         .onScrollWheel { delta in set(value + delta * 0.1) }
-        .focusable()
+        // As the Mac's own sliders: focused by Tab only with Full Keyboard
+        // Access on, so none takes focus as Play opens.
+        .focusable(interactions: .activate)
         .focused($isFocused)
         .onKeyPress(keys: Self.keys, action: turn)
     }

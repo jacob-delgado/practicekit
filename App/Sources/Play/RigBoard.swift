@@ -71,18 +71,24 @@ struct PedalView: View {
 /// cabinet's grille.
 struct AmpView: View {
     @Binding var rig: Rig
+    /// Whether the guitar is heard through it: its jewel light lit, as a
+    /// pedal's LED is only when on.
+    var isOn = false
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 14) {
                 Knob(label: "Gain", value: $rig.amp.gain, size: 38)
+                    .help("Gain: more is more distortion")
                 Knob(label: "Bass", value: $rig.amp.bass, size: 38)
                 Knob(label: "Middle", value: $rig.amp.middle, size: 38)
                 Knob(label: "Treble", value: $rig.amp.treble, size: 38)
+                // Amber, an amp's pilot light, not a red that reads as
+                // recording.
                 Circle()
-                    .fill(Color.red.opacity(0.9))
+                    .fill(isOn ? Color.orange : Color(white: 0.35))
                     .frame(width: 12, height: 12)
-                    .shadow(color: .red, radius: 5)
+                    .shadow(color: isOn ? .orange : .clear, radius: 5)
                     .accessibilityHidden(true)
             }
             .foregroundStyle(Color(red: 0.2, green: 0.15, blue: 0.05))
@@ -100,25 +106,70 @@ struct AmpView: View {
             )
             .padding(12)
             .background(Color(white: 0.13), in: .rect(cornerRadius: 10))
+            // Grille cloth: a weave both ways inside piping, with metal
+            // corners, as a cabinet's front is finished.
             RoundedRectangle(cornerRadius: 8)
                 .fill(Color(white: 0.18))
                 .overlay {
                     Canvas { context, size in
-                        for x in stride(from: 0, to: size.width, by: 6) {
-                            var line = Path()
-                            line.move(to: CGPoint(x: x, y: 0))
-                            line.addLine(to: CGPoint(x: x + size.height, y: size.height))
-                            context.stroke(line, with: .color(.white.opacity(0.05)), lineWidth: 1)
-                        }
+                        Self.weave(in: &context, size)
+                    }
+                    .padding(5)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 5)
+                            .strokeBorder(Color(white: 0.55), lineWidth: 1.5)
+                            .padding(4)
                     }
                     .clipShape(.rect(cornerRadius: 8))
                 }
+                .overlay { CabinetCorners() }
                 .frame(height: 70)
                 .padding(.horizontal, 6)
                 .accessibilityHidden(true)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Amp")
+    }
+}
+
+extension AmpView {
+    /// Grille cloth's weave: fine threads both ways across the cabinet.
+    /// Each way's threads are one path, stroked once: threads one way never
+    /// cross, so it draws as a stroke per thread did, and a knob dragged
+    /// redraws it two strokes, not hundreds.
+    fileprivate static func weave(in context: inout GraphicsContext, _ size: CGSize) {
+        let thread = GraphicsContext.Shading.color(.white.opacity(0.09))
+        var rising = Path()
+        var falling = Path()
+        for x in stride(from: -size.height, to: size.width, by: 4) {
+            rising.move(to: CGPoint(x: x, y: 0))
+            rising.addLine(to: CGPoint(x: x + size.height, y: size.height))
+            falling.move(to: CGPoint(x: x, y: size.height))
+            falling.addLine(to: CGPoint(x: x + size.height, y: 0))
+        }
+        context.stroke(rising, with: thread, lineWidth: 0.75)
+        context.stroke(falling, with: thread, lineWidth: 0.75)
+    }
+}
+
+/// A cabinet's metal corner protectors.
+private struct CabinetCorners: View {
+    var body: some View {
+        GeometryReader { box in
+            let side: CGFloat = 11
+            ForEach(0..<4, id: \.self) { corner in
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color(white: 0.78), Color(white: 0.5)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing)
+                    )
+                    .frame(width: side, height: side)
+                    .position(
+                        x: corner % 2 == 0 ? side / 2 : box.size.width - side / 2,
+                        y: corner < 2 ? side / 2 : box.size.height - side / 2)
+            }
+        }
     }
 }
 
