@@ -146,6 +146,21 @@ struct SongSettingsTests {
         #expect(SongSettings.speedRange.contains(settings.speed))
     }
 
+    /// A hand-edited level of 0 would read as on but silent.
+    @Test(arguments: [(Float(0.5), Float?.some(0), Float(0.05)), (0.5, 7, 1), (0.01, nil, 0.05)])
+    func aSavedClickLevelReadsWithinItsLevels(volume: Float, level: Float?, read: Float) throws {
+        // Arrange: a hand-edited file
+        let saved = level.map { #", "clickLevel": \#($0)"# } ?? ""
+        let json = Data(#"{"clickVolume": \#(volume)\#(saved)}"#.utf8)
+
+        // Act
+        let settings = try JSONDecoder().decode(SongSettings.self, from: json)
+
+        // Assert: on, and heard
+        #expect(settings.click.isOn)
+        #expect(settings.click.volume == read)
+    }
+
     @Test func aDamagedFileIsSetAsideAndSaid() throws {
         // Arrange
         let song = try Self.folder()
