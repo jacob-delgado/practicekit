@@ -91,7 +91,7 @@ let package = Package(
         .testTarget(name: "TunerTests", dependencies: ["Tuner", "Theory"]),
         .target(name: "Theory"),
         .testTarget(name: "TheoryTests", dependencies: ["Theory"]),
-        .target(name: "Quiz", dependencies: ["Theory"]),
+        .target(name: "Quiz", dependencies: ["Practice", "Theory"]),
         .testTarget(name: "QuizTests", dependencies: ["Quiz", "Theory"]),
         .target(name: "Tabs", dependencies: ["Library"]),
         .testTarget(name: "TabsTests", dependencies: ["Tabs", "Library"]),
