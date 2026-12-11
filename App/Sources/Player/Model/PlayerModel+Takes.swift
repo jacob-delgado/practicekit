@@ -94,7 +94,7 @@ extension PlayerModel {
     /// Play's seek to its start counts.
     private func passBegun(on player: PracticePlayer) -> RecordingAlong.Pass {
         let passes = player.completedLoopPasses
-        return player.hasStoppedAfterPasses ? .firstAgain(after: passes) : .playing(passes)
+        return player.halt == .passesDone ? .firstAgain(after: passes) : .playing(passes)
     }
 
     /// Two bars counted in to the song from `seconds`, on its click and as

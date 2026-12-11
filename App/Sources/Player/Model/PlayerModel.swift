@@ -530,8 +530,11 @@ extension PlayerModel {
             startTheRun()
             return
         }
-        if player.hasReachedEnd { seekForPlay(toSeconds: 0) }
-        if player.hasStoppedAfterPasses, let loop { seekForPlay(toSeconds: loop.lowerBound) }
+        switch player.halt {
+        case .endOfSong: seekForPlay(toSeconds: 0)
+        case .passesDone: if let loop { seekForPlay(toSeconds: loop.lowerBound) }
+        case nil: break
+        }
         isPlaying = true
         leadIntoLoop()
         // Hands a click played on while paused to the song's own, in the
@@ -590,15 +593,10 @@ extension PlayerModel {
         positionSeconds = position
         loopPass = player.completedLoopPasses + 1
         followRecording(player)
-        if player.hasStoppedAfterPasses, isPlaying {
-            isPlaying = false
-            player.pause()
-        }
-        if player.hasReachedEnd, isPlaying {
-            isPlaying = false
-            player.pause()
-            onFinished?()
-        }
+        guard isPlaying, let halt = player.halt else { return }
+        isPlaying = false
+        player.pause()
+        if halt == .endOfSong { onFinished?() }
     }
 
     /// Under UI test the player renders offline, with no sound device to pull

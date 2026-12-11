@@ -94,17 +94,15 @@ public final class PracticePlayer {
         shared.playhead.withLock { $0.playhead.completedPasses }
     }
 
-    /// Whether playback stopped because the loop played ``stopAfterPasses``
-    /// times; a seek plays them again, so a seek the audio thread hasn't
-    /// taken up yet already clears it.
-    public var hasStoppedAfterPasses: Bool {
-        pendingSeek == nil && shared.stoppedAfterPasses.load(ordering: .relaxed)
-    }
-
-    /// Whether playback ran off the end of the song; a seek starts it again,
-    /// so a seek the audio thread hasn't taken up yet already clears it.
-    public var hasReachedEnd: Bool {
-        pendingSeek == nil && shared.reachedEnd.load(ordering: .relaxed)
+    /// Why playback stopped by itself, while it stays stopped: the song
+    /// ran off its end, or the loop played ``stopAfterPasses`` times; nil
+    /// while it can play. A seek plays on again, so a seek the audio
+    /// thread hasn't taken up yet already clears it.
+    public var halt: PracticeRenderer.Halt? {
+        // After the acquiring load that says the seek is taken up: the
+        // audio thread stores the halt before it releases that.
+        guard pendingSeek == nil else { return nil }
+        return shared.halt.load(ordering: .relaxed).halt
     }
 
     /// The seek asked for that the audio thread hasn't taken up yet, if any.
@@ -367,10 +365,33 @@ private struct HandedTakes: Sendable {
     let generation: Int
 }
 
+/// ``PracticeRenderer/Halt`` as the audio thread publishes it after each
+/// block: one value in one atomic, so a reader never sees the song's end
+/// and the loop's last time at once.
+private enum PublishedHalt: UInt8, AtomicRepresentable {
+    case playable, endOfSong, passesDone
+
+    init(_ halt: PracticeRenderer.Halt?) {
+        switch halt {
+        case nil: self = .playable
+        case .endOfSong: self = .endOfSong
+        case .passesDone: self = .passesDone
+        }
+    }
+
+    var halt: PracticeRenderer.Halt? {
+        switch self {
+        case .playable: nil
+        case .endOfSong: .endOfSong
+        case .passesDone: .passesDone
+        }
+    }
+}
+
 /// What the main actor and the audio thread share. Everything here is either
 /// synchronized (`control`, `beats`, `takes`, `anchor`, `playhead`,
-/// `outputLatency`, `appliedSeek`, `takenGeneration`, `stoppedAfterPasses`,
-/// `reachedEnd`) or touched only by the audio thread after initialization
+/// `outputLatency`, `appliedSeek`, `takenGeneration`, `halt`) or touched
+/// only by the audio thread after initialization
 /// (`renderer`, `lastControl`, `usedTakes`), which is why the
 /// `@unchecked Sendable` is sound.
 private final class RenderShared: @unchecked Sendable {
@@ -392,8 +413,8 @@ private final class RenderShared: @unchecked Sendable {
     let outputLatency = Atomic<Int>(0)
     /// The latest seek generation the renderer has taken up.
     let appliedSeek = Atomic<Int>(0)
-    let stoppedAfterPasses = Atomic<Bool>(false)
-    let reachedEnd = Atomic<Bool>(false)
+    /// Why playback stopped by itself, from the latest block.
+    let halt = Atomic<PublishedHalt>(.playable)
     private let renderer: PracticeRenderer
     private var lastControl = PlaybackControl()
 
@@ -473,11 +494,10 @@ private final class RenderShared: @unchecked Sendable {
                 into: StereoDestination(
                     left: UnsafeMutableBufferPointer(start: left, count: frames),
                     right: UnsafeMutableBufferPointer(start: right, count: frames)))
-            // Before the seek is said taken up, which releases them: a
+            // Before the seek is said taken up, which releases it: a
             // reader that sees no seek pending reads this block's halt, never
             // the one before the seek, which would pause it right after Play.
-            stoppedAfterPasses.store(renderer.halt == .passesDone, ordering: .relaxed)
-            reachedEnd.store(renderer.halt == .endOfSong, ordering: .relaxed)
+            halt.store(PublishedHalt(renderer.halt), ordering: .relaxed)
             // A seek counts as taken up once a playhead after it is out, so
             // the position never shows one from before it.
             if publishPlayhead(at: timestamp.pointee, frames: frames) {
