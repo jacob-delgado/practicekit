@@ -21,9 +21,17 @@ struct TabPanel: View {
             if let sync = lane.sync, let tab = lane.tab {
                 TabStaff(model: model, tab: tab, sync: sync)
                 timing
+                // The tab names its frets and chords as recorded on
+                // purpose; said, so a shifted song doesn't read as a wrong
+                // tab.
+                if model.keyShift != .none {
+                    Text(
+                        "The tab is as recorded: Key moves the song \(model.heardKey.move), not the tab."
+                    )
+                }
             } else {
                 Text(
-                    "No tab yet. Import a Guitar Pro 7 or 8 (.gp) or MusicXML (.musicxml, .mxl) file."
+                    "No tab yet. Import a Guitar Pro 7 or 8 (.gp) or MusicXML (.musicxml, .mxl) file: tab websites offer them to download, and Guitar Pro and MuseScore save them."
                 )
             }
             if let problem = lane.problem {
