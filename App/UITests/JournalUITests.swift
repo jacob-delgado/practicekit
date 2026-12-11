@@ -227,8 +227,8 @@ final class JournalUITests: XCTestCase {
         // Act: to the top of the journal, where the block is
         app.typeKey(.home, modifierFlags: [])
 
-        // Assert: week 1 of 12 is this week, with one short day, its song
-        // new
+        // Assert: week 1 of 12 is this week, with one short day and six to
+        // come, its song new; week 12 all to come
         let block = app.descendants(matching: .any)["Block"]
         XCTAssertTrue(block.waitForExistence(timeout: 5))
         let week = { (text: String) in
@@ -237,8 +237,10 @@ final class JournalUITests: XCTestCase {
             ).firstMatch
         }
         XCTAssertTrue(
-            week("Week 1, this week: 0 full days, 1 short day, song Song A, new this week").exists)
-        XCTAssertTrue(week("Week 12: 0 full days, 0 short days").exists)
+            week(
+                "Week 1, this week: 0 full days, 1 short day, 6 days to come, song Song A, new this week"
+            ).exists)
+        XCTAssertTrue(week("Week 12: to come").exists)
         try app.auditAccessibility()
     }
 }

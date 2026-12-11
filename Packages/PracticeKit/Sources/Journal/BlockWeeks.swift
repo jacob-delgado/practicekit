@@ -70,6 +70,17 @@ public struct BlockWeek: Equatable, Sendable {
         self.songs = songs
         self.metGoal = metGoal
     }
+
+    /// The days of the week after the day containing `date`: all seven
+    /// for a week ahead, none for one past. Today is a day past, its
+    /// practice still to be counted in.
+    public func daysToCome(at date: Date, calendar: Calendar = .current) -> Int {
+        let daysIn =
+            calendar.dateComponents(
+                [.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: date)
+            ).day ?? 0
+        return min(max(6 - daysIn, 0), 7)
+    }
 }
 
 extension Journal {

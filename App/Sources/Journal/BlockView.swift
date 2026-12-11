@@ -4,7 +4,7 @@ import Practice
 import SwiftUI
 
 /// The practice block at a glance (docs/design.md, *Journal*): each week's
-/// full and short days, the parts of its test passed of the scale it
+/// full and short days, and the days still to come, the parts of its test passed of the scale it
 /// worked on, the tempo held for clean runs in a row of the song it
 /// practiced most (or, when the whole song held none, of its best section
 /// played alone), the song's name under the week it began, and a ring on
@@ -12,6 +12,8 @@ import SwiftUI
 /// weeks names its lines once, at its left.
 struct BlockView: View {
     let weeks: [BlockWeek]
+    /// The days still to come in each week, by week number.
+    let daysToCome: [Int: Int]
     /// The scale each week worked on, by week number.
     let scales: [Int: GateProgress]
     /// The week in progress, from 1.
@@ -74,7 +76,8 @@ struct BlockView: View {
         let song = week.mostPracticedSong(fullSpeeds: fullSpeeds)
         let section = week.sectionAlone(fullSpeeds: fullSpeeds)
         return WeekCell(
-            week: week, scale: scales[week.number], song: song, section: section,
+            week: week, daysToCome: daysToCome[week.number] ?? 0, scale: scales[week.number],
+            song: song, section: section,
             songName: (song?.path ?? section?.tempo.path).map(name(of:)), songStart: songStart,
             isCurrent: week.number == current, goalDays: goalDays, inARow: inARow)
     }
@@ -201,7 +204,7 @@ private struct BlockLegend: View {
             HStack(spacing: 16) {
                 BarKey(full: 1, short: 0, meaning: "A full day", spoken: "A tall bar")
                 BarKey(full: 0, short: 1, meaning: "A short day", spoken: "A short bar")
-                BarKey(full: 0, short: 0, meaning: "No practice", spoken: "A gray bar")
+                BarKey(full: 0, short: 0, meaning: "No practice", spoken: "A low gray bar")
             }
             HStack(spacing: 4) {
                 Circle().strokeBorder(Color.accentColor, lineWidth: 2).frame(
@@ -239,6 +242,8 @@ private struct BlockLegend: View {
 
 private struct WeekCell: View {
     let week: BlockWeek
+    /// Its days after today: all seven in a week ahead.
+    let daysToCome: Int
     /// The scale the week worked on.
     let scale: GateProgress?
     /// The song the week practiced most.
@@ -262,7 +267,7 @@ private struct WeekCell: View {
                     Circle().strokeBorder(Color.accentColor, lineWidth: 2)
                         .opacity(week.metGoal ? 1 : 0)
                 }
-            DaysBar(full: week.fullDays, short: week.shortDays)
+            DaysBar(full: week.fullDays, short: week.shortDays, toCome: daysToCome)
             VStack(spacing: 1) {
                 FigureLine(figure: scale.map { "\($0.partsPassed) of \($0.parts)" })
                 FigureLine(figure: songFigure)
@@ -283,7 +288,9 @@ private struct WeekCell: View {
     }
 
     private var spoken: String {
+        if daysToCome >= 7 { return "to come" }
         var parts = [days(week.fullDays, "full"), days(week.shortDays, "short")]
+        if daysToCome > 0 { parts.append(days(daysToCome, nil) + " to come") }
         if let scale {
             parts.append(
                 "scale \(scale.step.scale.name) in \(scale.step.placeName): \(scale.partsPassed) of \(scale.parts) parts of its test passed"
@@ -310,8 +317,10 @@ private struct WeekCell: View {
         return section?.tempo.fullSpeedShare.map { "(\($0.figure))" }
     }
 
-    private func days(_ count: Int, _ kind: String) -> String {
-        count == 1 ? "1 \(kind) day" : "\(count) \(kind) days"
+    /// "1 full day", "3 days".
+    private func days(_ count: Int, _ kind: String?) -> String {
+        let counted = [String(count), kind].compactMap { $0 }.joined(separator: " ")
+        return count == 1 ? "\(counted) day" : "\(counted) days"
     }
 }
 
@@ -389,27 +398,43 @@ private struct BarKey: View {
 }
 
 /// A segment a day, standing on one baseline: full days full height,
-/// short days half, so they differ by shape as well as color.
+/// short days half, days without practice a low gray mark, and days to
+/// come left empty, as nothing has happened on them; an outline there
+/// drew nine weeks ahead louder than the weeks practiced. The gray is
+/// the system's secondary, at least 3:1 against the window as a mark
+/// that means something must be; a fainter one disappeared.
 private struct DaysBar: View {
     let full: Int
     let short: Int
+    var toCome = 0
     var days = 7
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 1.5) {
             ForEach(0..<days, id: \.self) { index in
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(index < full + short ? Color.accentColor : Color.secondary.opacity(0.25))
-                    .frame(width: 5, height: index >= full && index < full + short ? 8 : 16)
+                segment(index)
             }
         }
         .frame(height: 16, alignment: .bottom)
+    }
+
+    @ViewBuilder
+    private func segment(_ index: Int) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 1)
+        if index < full + short {
+            shape.fill(Color.accentColor).frame(width: 5, height: index < full ? 16 : 8)
+        } else if index >= days - toCome {
+            Color.clear.frame(width: 5, height: 16)
+        } else {
+            shape.fill(Color.secondary).frame(width: 5, height: 3)
+        }
     }
 }
 
 #Preview("Week 3 of 12") {
     BlockView(
-        weeks: previewWeeks(practiced: 3), scales: previewScales(practiced: 3), current: 3,
+        weeks: previewWeeks(practiced: 3), daysToCome: previewDaysToCome(current: 3),
+        scales: previewScales(practiced: 3), current: 3,
         goalDays: previewGoalDays, inARow: 5,
         songs: PreviewLibrary.songs
     )
@@ -419,7 +444,8 @@ private struct DaysBar: View {
 
 #Preview("A whole block") {
     BlockView(
-        weeks: previewWeeks(practiced: 12), scales: previewScales(practiced: 12), current: 12,
+        weeks: previewWeeks(practiced: 12), daysToCome: previewDaysToCome(current: 12),
+        scales: previewScales(practiced: 12), current: 12,
         goalDays: previewGoalDays, inARow: 5,
         songs: PreviewLibrary.songs
     )
@@ -429,7 +455,8 @@ private struct DaysBar: View {
 
 #Preview("A whole block, in a narrow window") {
     BlockView(
-        weeks: previewWeeks(practiced: 12), scales: previewScales(practiced: 12), current: 12,
+        weeks: previewWeeks(practiced: 12), daysToCome: previewDaysToCome(current: 12),
+        scales: previewScales(practiced: 12), current: 12,
         goalDays: previewGoalDays, inARow: 5,
         songs: PreviewLibrary.songs
     )
@@ -441,6 +468,15 @@ private struct DaysBar: View {
     BlockLegend(weeks: 12, goalDays: previewGoalDays, inARow: 5)
         .frame(width: 632)
         .padding()
+}
+
+/// Up to three days to come in the `current` week, as many as its
+/// practice leaves, and every day of the weeks after it.
+@MainActor
+private func previewDaysToCome(current: Int) -> [Int: Int] {
+    previewWeeks(practiced: current).filter { $0.number >= current }.reduce(into: [:]) {
+        $0[$1.number] = $1.number == current ? min(3, 7 - $1.fullDays - $1.shortDays) : 7
+    }
 }
 
 /// The days a week the sample person means to practice.
