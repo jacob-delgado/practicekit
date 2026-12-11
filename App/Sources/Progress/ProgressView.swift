@@ -136,7 +136,7 @@ struct PracticeProgressView: View {
             if !model.songsByStatus.isEmpty {
                 GridRow {
                     ForEach(model.songsByStatus, id: \.0) { status, count in
-                        Total(value: "\(count)", label: SongStatusModel.title(status))
+                        Total(value: "\(count)", label: Self.songs(status))
                     }
                 }
             }
@@ -150,6 +150,17 @@ struct PracticeProgressView: View {
                 Text("Not enough yet. Findings appear after a couple of weeks of sessions.")
             }
             ForEach(model.findings, id: \.self) { Text($0) }
+        }
+    }
+
+    /// A status's total, named as songs and in the other totals' sentence
+    /// case, where "3 Working On" didn't say three of what.
+    static func songs(_ status: SongProgress.Status) -> String {
+        switch status {
+        case .wantToLearn: "Songs to learn"
+        case .workingOn: "Songs working on"
+        case .ableToPlay: "Songs you can play"
+        case .fullyLearned: "Songs mastered"
         }
     }
 
@@ -229,7 +240,7 @@ struct ChartCard<ChartContent: View, Values: View, Accessory: View>: View {
                 chart.frame(minHeight: 160)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("Chart: \(title)")
-                DisclosureGroup("Values", isExpanded: $showsValues) {
+                DisclosureGroup("Show values", isExpanded: $showsValues) {
                     VStack(alignment: .leading, spacing: 4) { values }
                 }
             }
