@@ -2,7 +2,9 @@ import SwiftUI
 import Theory
 
 /// Twelve major keys round the outside, their relative minors inside; each
-/// is a button that chooses the key and plays its chord.
+/// is a button that chooses the key and plays its chord. Outside each, its
+/// count of sharps or flats, which its relative minor shares; where the
+/// notes are written both ways, both counts, in the names' order.
 struct CircleOfFifths: View {
     let selected: Key
     let choose: (Key) -> Void
@@ -17,11 +19,24 @@ struct CircleOfFifths: View {
                 ForEach(Array(Key.circle.enumerated()), id: \.offset) { index, circleKey in
                     let angle = Angle.degrees(Double(index) * 30 - 90)
                     let (key, other) = spelled(circleKey)
-                    keyButton(key, label: key.tonicName, also: other?.tonicName, minor: false)
-                        .position(point(center, radius: size * 0.41, angle))
+                    let count = Self.count(of: key, other: other)
+                    let marks = [key.signatureMark, other?.signatureMark].compactMap(\.self)
+                    if !marks.isEmpty {
+                        VStack(spacing: -2) {
+                            ForEach(marks, id: \.self) { Text($0) }
+                        }
+                        .font(.caption2.weight(.medium)).monospacedDigit()
+                        .accessibilityHidden(true)
+                        .position(point(center, radius: size * 0.47, angle))
+                    }
+                    keyButton(
+                        key, label: key.tonicName, also: other?.tonicName, count: count,
+                        minor: false
+                    )
+                    .position(point(center, radius: size * 0.38, angle))
                     keyButton(
                         key, label: key.relativeMinorName + "m",
-                        also: other.map { $0.relativeMinorName + "m" }, minor: true
+                        also: other.map { $0.relativeMinorName + "m" }, count: count, minor: true
                     )
                     .position(point(center, radius: size * 0.25, angle))
                 }
@@ -40,6 +55,14 @@ struct CircleOfFifths: View {
         return (enharmonic, circleKey)
     }
 
+    /// What VoiceOver hears as a key's value: its sharps or flats, and the
+    /// other spelling's: "5 flats: …; C♯ major: 7 sharps: …".
+    private static func count(of key: Key, other: Key?) -> String {
+        Spelling.spoken(
+            ([key.signatureName] + (other.map { ["\($0.name): \($0.signatureName)"] } ?? []))
+                .joined(separator: "; "))
+    }
+
     private func point(_ center: CGPoint, radius: CGFloat, _ angle: Angle) -> CGPoint {
         CGPoint(
             x: center.x + radius * cos(angle.radians), y: center.y + radius * sin(angle.radians))
@@ -47,7 +70,9 @@ struct CircleOfFifths: View {
 
     /// A key on the circle; where the same notes are also written the other
     /// way (F♯ and G♭), that spelling sits small beneath it.
-    private func keyButton(_ key: Key, label: String, also: String?, minor: Bool) -> some View {
+    private func keyButton(
+        _ key: Key, label: String, also: String?, count: String, minor: Bool
+    ) -> some View {
         // By its notes: C♯ major is chosen on the button that writes it D♭.
         let isSelected = key.tonic == selected.tonic
         return Button {
@@ -88,6 +113,7 @@ struct CircleOfFifths: View {
                         + (also.map { ", also written \($0.dropLast()) minor" } ?? "")
                     : key.name + (also.map { ", also written \($0) major" } ?? ""))
         )
+        .accessibilityValue(count)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -96,7 +122,7 @@ struct CircleOfFifths: View {
 @MainActor
 private func circlePreview(_ key: Key) -> some View {
     CircleOfFifths(selected: key) { _ in }
-        .frame(width: 280, height: 280)
+        .frame(width: 320, height: 320)
         .padding()
 }
 

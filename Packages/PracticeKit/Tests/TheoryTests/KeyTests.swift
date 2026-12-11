@@ -160,6 +160,14 @@ struct KeyTests {
     }
 
     @Test(arguments: [
+        ("C", nil), ("G", "1♯"), ("F♯", "6♯"), ("G♭", "6♭"), ("B♭", "2♭"), ("C♯", "7♯"),
+    ])
+    func theCircleMarksEachKeyWithItsCountOfSharpsOrFlats(key: String, mark: String?) throws {
+        // Act & Assert
+        #expect(try #require(Key(named: key)).signatureMark == mark)
+    }
+
+    @Test(arguments: [
         ("G", "D"), ("C", "Am"), ("E", "Am"), ("E7", "Am"), ("G7", "C"), ("E7", "A7"),
         ("A7", "D7"), ("D7", "A7"), ("E7", "D7"), ("E", "D7"), ("D7", "A"), ("F", "E7"),
     ])
