@@ -18,7 +18,8 @@
     enum UITestImport {
         static let variable = "PRACTICEKIT_UI_TEST_IMPORT"
         /// `PRACTICEKIT_UI_TEST_IMPORT_HOLDS=separation` holds each song
-        /// separating until it is stopped, so the next one waits its turn.
+        /// separating until it is stopped, so the next one waits its turn;
+        /// `model-download` holds the model downloading until cancelled.
         static let holdsVariable = "PRACTICEKIT_UI_TEST_IMPORT_HOLDS"
 
         /// A model with no files, which "downloads" at once without the
@@ -27,10 +28,14 @@
             let root = FileManager.default.temporaryDirectory
                 .appending(path: "PracticeKitUITestModels-\(UUID().uuidString)")
             let holds = ProcessInfo.processInfo.environment[holdsVariable]
+            let downloadHeld = holds == "model-download"
             return SeparationModel(
-                store: ModelStore(root: root),
+                store: downloadHeld
+                    ? ModelStore(root: root, transport: HeldTransport()) : ModelStore(root: root),
                 asset: ModelAsset(
-                    name: "stand-in.aimodel", source: "https://example.invalid", files: [])
+                    name: "stand-in.aimodel", source: "https://example.invalid",
+                    files: downloadHeld
+                        ? [.init(path: "model.bin", size: 1_000_000, sha256: "")] : [])
             ) { _ in
                 if holds == "separation" {
                     HeldSeparator() as any StemSeparating
@@ -83,6 +88,17 @@
                 data[1][frame] = sample
             }
             try AVAudioFile(forWriting: file, settings: format.settings).write(from: buffer)
+        }
+    }
+
+    /// Downloads nothing, waiting until the download is cancelled.
+    private struct HeldTransport: DownloadTransport {
+        func download(
+            _ url: URL, resumingAt offset: Int64, appendingTo destination: URL,
+            progress: @escaping @Sendable (Int64) -> Void
+        ) async throws {
+            try await Task.sleep(for: .seconds(3_600))
+            throw CancellationError()
         }
     }
 

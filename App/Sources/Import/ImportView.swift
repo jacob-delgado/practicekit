@@ -92,12 +92,15 @@ private struct ModelStatusView: View {
         switch model.separation.state {
         case .downloading(let fraction):
             GroupBox {
-                ProgressView(value: fraction) {
-                    Text("Downloading the separation model")
-                } currentValueLabel: {
-                    Text(
-                        "\(fraction.formatted(.percent.precision(.fractionLength(0)))) of \(model.separation.downloadSize)"
-                    )
+                HStack(spacing: 12) {
+                    ProgressView(value: fraction) {
+                        Text("Downloading the separation model")
+                    } currentValueLabel: {
+                        Text(
+                            "\(fraction.formatted(.percent.precision(.fractionLength(0)))) of \(model.separation.downloadSize)"
+                        )
+                    }
+                    Button("Cancel Download") { model.separation.cancelDownload() }
                 }
             }
         case .missing where model.isBusy:
