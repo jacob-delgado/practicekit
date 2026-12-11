@@ -20,10 +20,9 @@ struct ReviewView: View {
     /// can't; nil in a build that can't update itself.
     var checkForUpdates: (() -> Void)?
     @State private var report: PracticeReport?
-    @State private var reply: PracticeReport?
-    /// The comments and marks written, each keeping its identity however
-    /// often the reply is sent; a comment on a moment in a take goes on
-    /// its day.
+    /// The reply as written: comments, goals and marks, each keeping its
+    /// identity however often it is sent; a comment on a moment in a take
+    /// goes on its day.
     @State private var draft = ReplyDraft()
     @State private var player = SoundFilePlayer()
     /// The take playing, until it is stopped or plays to its end.
@@ -53,9 +52,7 @@ struct ReviewView: View {
         .task {
             readThePeople()
             do {
-                let read = try readReport(url)
-                report = read
-                reply = read.reply(by: reviewer)
+                report = try readReport(url)
             } catch {
                 // With no report, the window says why and what to do.
                 report = nil
@@ -102,8 +99,7 @@ struct ReviewView: View {
             recordings(report)
             AllDaysCommentSection(text: $draft.onAllTheDays)
             SuggestedGoalsSection(
-                goals: Binding(
-                    get: { reply?.suggestedGoals ?? [] }, set: { reply?.suggestedGoals = $0 }),
+                goals: $draft.suggestedGoals,
                 // The person's own rule: their Today counts the goal's
                 // clean runs by it, not the reviewer's.
                 songs: GoalSong.all(in: report), cleanInARow: report.cleanInARow)
@@ -282,10 +278,7 @@ struct ReviewView: View {
 /// The reply: what was written and marked, gathered and saved.
 extension ReviewView {
     private func send(_ report: PracticeReport) {
-        guard var reply else { return }
-        reply.reviewer = reviewer
-        reply.comments = draft.comments
-        reply.marks = draft.marks(changing: report.songs)
+        let reply = draft.reply(to: report, by: reviewer)
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "Reply to \(report.personName).\(PracticeReport.fileExtension)"
         guard panel.runModal() == .OK, let url = panel.url else { return }
