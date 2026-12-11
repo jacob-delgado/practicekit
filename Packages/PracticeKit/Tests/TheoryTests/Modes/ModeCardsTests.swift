@@ -70,6 +70,7 @@ struct ModeCardsTests {
                 "Which note makes D Mixolydian different from D major?",
                 "D Mixolydian has the same notes as which major key?",
                 "Home D, chords D – C. Which mode?",
+                "On the low E string, D is at fret 10. Where is C, the ♭7 that makes D Mixolydian?",
             ])
     }
 
@@ -78,8 +79,10 @@ struct ModeCardsTests {
         let cards = Cards.all.filter { $0.deck == .modesOnEveryHome }
         let ionian = Cards.about(ModalScale(home: PitchClass(2), mode: .ionian))
 
-        // Assert: 12 homes, 7 modes, 3 cards each, less Ionian's key
-        #expect(cards.count == 12 * 7 * 3 - 12)
+        // Assert: 12 homes, 7 modes, 3 cards each, less Ionian's key,
+        // and one on the neck for each note that makes Dorian, Phrygian,
+        // Lydian and Mixolydian, and Locrian's two
+        #expect(cards.count == 12 * 7 * 3 - 12 + 12 * 6)
         #expect(
             ionian.map(\.prompt) == [
                 "What is D Ionian better known as?", "Home D, chords D – G – A. Which mode?",
@@ -171,5 +174,30 @@ struct ModeCardsTests {
             names.contains { card.prompt.contains($0) || card.answer.contains($0) }
         }
         #expect(naming.isEmpty, "\(naming.map(\.prompt))")
+    }
+
+    @Test func aModesCardsAskWhereTheNoteThatMakesItSitsOnTheNeck() {
+        // Arrange
+        func answer(_ prompt: String) -> String? { Cards.all.first { $0.prompt == prompt }?.answer }
+
+        // Act & Assert: from home on the low E string, the fret nearest it
+        #expect(
+            answer(
+                "On the low E string, A is at fret 5. Where is F♯, the raised 6th that makes A Dorian?"
+            )
+                == "Fret 2, 3 frets below A")
+        #expect(
+            answer(
+                "On the low E string, G is at fret 3. Where is F, the ♭7 that makes G Mixolydian?")
+                == "Fret 1, 2 frets below G")
+        #expect(
+            answer(
+                "On the low E string, E is the open string. Where is F, the ♭2 that makes E Phrygian?"
+            )
+                == "Fret 1, 1 fret above E")
+        #expect(
+            answer(
+                "On the low E string, E is at fret 12. Where is D, the ♭7 that makes E Mixolydian?")
+                == "Fret 10, 2 frets below E")
     }
 }
