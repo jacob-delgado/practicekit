@@ -1724,7 +1724,10 @@ suggestion the user takes is recorded.
 - **Now importing:** cover art and tags from the file; stages (reading,
   separating, tempo/key/tuning/sections, saving); each instrument's waveform
   fills in as it is separated, with *Listen* when ready; found so far (tempo,
-  key, tuning, sections).
+  key, tuning, sections), "A = 440" never broken across lines. The
+  progress bar sits beside the words, or under them in a row narrower
+  than 600 points (the smallest window's), where beside them it
+  squeezed the words to one or two a line.
 - **Queue:** order, song, file, status (importing, waiting, audio from video,
   already in library and skipped). *Stop* for the song importing, *Don't
   Import* for one waiting its turn, and *Remove from List* for a finished
