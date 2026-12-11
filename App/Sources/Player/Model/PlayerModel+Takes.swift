@@ -299,6 +299,10 @@ extension PlayerModel {
     /// change waiting its half second is saved now, so nothing is written
     /// after the folder has gone.
     func stopForRemoval() {
+        // The sound first: the take saves before the model pauses, so the
+        // pause doesn't end it too, and the song would otherwise play on
+        // through the save and an alert saying it failed.
+        player?.pause()
         do {
             // A damaged list of takes set aside goes to the Trash with the
             // song, so it isn't said.
