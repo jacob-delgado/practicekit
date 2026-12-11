@@ -79,7 +79,9 @@ struct FindInFront {
 }
 
 /// Edit → Find… (⌘F), beside the other editing commands, for the search
-/// field in front: every shortcut is in the menu bar.
+/// field in front: every shortcut is in the menu bar. SwiftUI's own Edit
+/// menu has no Find item unless the app adds `TextEditingCommands`, which
+/// would bring a second Find… on ⌘F, so this is the only one.
 struct FindCommand: Commands {
     @FocusedValue(\.findInFront) private var findInFront
 
