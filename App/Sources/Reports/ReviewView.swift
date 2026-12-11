@@ -125,13 +125,13 @@ struct ReviewView: View {
         }
     }
 
-    /// Each song's best clean tempo each day, to see at a glance whether
-    /// it is coming up toward full speed.
+    /// Each song's tempo held for clean runs in a row each day, to see at
+    /// a glance whether it is coming up toward full speed.
     @ViewBuilder
     private func tempoTrends(_ report: PracticeReport) -> some View {
         let trends = report.tempoTrends()
         if !trends.isEmpty {
-            Section("Best Clean Tempo Each Day") {
+            Section("Tempo Held for \(report.cleanInARow) Clean in a Row, Each Day") {
                 ForEach(trends, id: \.song) { Text($0.line) }
             }
         }

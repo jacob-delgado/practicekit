@@ -3,7 +3,8 @@ import Journal
 import Reports
 import Testing
 
-/// Each song's best clean tempo by day, at the top of a review.
+/// Each song's tempo held for clean runs in a row each day, at the top of
+/// a review.
 @MainActor
 struct ReportTempoTrendTests {
     private typealias Rep = PracticeReport.Rep
@@ -16,19 +17,26 @@ struct ReportTempoTrendTests {
 
     private static let monday = Date(timeIntervalSince1970: 1_796_032_800)
 
-    /// A report on three days of Song A: Monday a cold run at 70, then
-    /// clean at 60 and 64; Tuesday clean at 66 and a miss at 72; Wednesday
-    /// a scale clean at 80 and the song with no tempo.
-    private static func report() throws -> PracticeReport {
+    /// A report on three days of Song A, its full speed `fullSpeed`:
+    /// Monday a cold run at 70, then clean at 60, 62, 64, 66 and 68;
+    /// Tuesday five clean at 66, a miss, then four clean at 70; Wednesday
+    /// a scale five clean at 80 and the song three clean at 74.
+    private static func report(fullSpeed: Int? = 92) throws -> PracticeReport {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let cold = { Rep(isClean: true, isColdRun: true, tempoBPM: $0) }
         let clean = { Rep(isClean: true, isColdRun: false, tempoBPM: $0) }
         let missed = { Rep(isClean: false, isColdRun: false, tempoBPM: $0) }
         let days: [[(kind: String, reps: [Rep])]] = [
-            [("song", [cold(70), clean(60), clean(64)])],
-            [("song", [clean(66), missed(72)])],
-            [("scale", [clean(80)]), ("song", [clean(nil)])],
+            [("song", [cold(70)] + [60, 62, 64, 66, 68].map(clean))],
+            [
+                (
+                    "song",
+                    Array(repeating: clean(66), count: 5) + [missed(72)]
+                        + [70, 70, 70, 70].map(clean)
+                )
+            ],
+            [("scale", Array(repeating: clean(80), count: 5)), ("song", [74, 74, 74].map(clean))],
         ]
         for (day, steps) in days.enumerated() {
             let start = monday + Double(day) * 86_400
@@ -47,18 +55,70 @@ struct ReportTempoTrendTests {
         }
         return try PracticeReport.make(
             from: journal, for: sam, in: DateInterval(start: monday, duration: 3 * 86_400),
-            fullSpeeds: ["Songs/Song A": 92], calendar: calendar)
+            fullSpeeds: fullSpeed.map { ["Songs/Song A": $0] } ?? [:], cleanInARow: 5,
+            calendar: calendar)
     }
 
-    @Test func eachSongSaysItsBestCleanTempoEachDay() throws {
+    /// "Nov 30", as the review names a day.
+    private static func said(_ day: Date) -> String {
+        day.formatted(Date.FormatStyle(timeZone: calendar.timeZone).month(.abbreviated).day())
+    }
+
+    @Test func eachSongSaysTheTempoItHeldForCleanRunsInARowEachDay() throws {
         // Arrange
         let report = try Self.report()
 
         // Act
         let trends = report.tempoTrends()
 
-        // Assert: cold runs, misses and the scale aside; a day with no
-        // tempo left out
-        #expect(trends.map(\.line) == ["Song A: 64, 66 BPM (full speed 92 BPM)"])
+        // Assert: a run held at its slowest rep's tempo; the cold run, the
+        // four after a miss and the scale aside; a day that held none left
+        // out
+        let days = trends.first?.days.map { ($0.day, $0.bpm) } ?? []
+        let start = Self.calendar.startOfDay(for: Self.monday)
+        #expect(days.map(\.0) == [start, start + 86_400])
+        #expect(days.map(\.1) == [60, 66])
+        let (monday, tuesday) = (Self.said(Self.monday), Self.said(Self.monday + 86_400))
+        #expect(
+            trends.map(\.line) == [
+                "Song A (full speed 92 BPM): 60 BPM on \(monday) (65%), 66 BPM on \(tuesday) (72%)"
+            ])
+    }
+
+    @Test func aSongWithoutAFullSpeedSaysItsTempoAlone() throws {
+        // Arrange
+        let report = try Self.report(fullSpeed: nil)
+
+        // Act
+        let trends = report.tempoTrends()
+
+        // Assert
+        let (monday, tuesday) = (Self.said(Self.monday), Self.said(Self.monday + 86_400))
+        #expect(trends.map(\.line) == ["Song A: 60 BPM on \(monday), 66 BPM on \(tuesday)"])
+    }
+
+    @Test(arguments: [
+        (91, 92, "99%"), (92, 92, "full speed"), (96, 92, "full speed"), (1, Int.max, "0%"),
+        (Int.max, 1, "full speed"),
+    ])
+    func aTempoNearFullSpeedIsNeverRoundedUpToIt(bpm: Int, fullSpeed: Int, said: String) {
+        // Act
+        let share = FullSpeedShare(bpm: bpm, fullSpeedBPM: fullSpeed)
+
+        // Assert
+        #expect(share?.said == said)
+    }
+
+    /// A report comes from another Mac, so its numbers can be anything.
+    @Test(arguments: [
+        (-5, 0), (-9_000_000_000_000_000_000, 1), (Int.min, Int.max), (Int.max, Int.min),
+        (0, 92), (60, 0), (Int.min, Int.min),
+    ])
+    func aTempoOrFullSpeedOfNothingHasNoShare(bpm: Int, fullSpeed: Int) {
+        // Act
+        let share = FullSpeedShare(bpm: bpm, fullSpeedBPM: fullSpeed)
+
+        // Assert
+        #expect(share == nil)
     }
 }

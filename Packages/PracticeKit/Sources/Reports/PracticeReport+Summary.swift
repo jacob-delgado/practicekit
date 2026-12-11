@@ -18,12 +18,22 @@ extension PracticeReport {
 
     /// "Practiced on 4 days: 95 of 120 min", the seconds added before
     /// they are rounded: four sittings of 7 min 30 s are 30 min, not 32.
+    /// A session is never counted past a day, as a report from another
+    /// Mac can say any number.
     private var practiceLine: String {
         let days = Set(sessions.map { calendar.startOfDay(for: $0.startedAt) }).count
-        let seconds = sessions.map { $0.practicedSeconds ?? Double($0.practicedMinutes) * 60 }
+        let seconds = sessions.map { session in
+            Self.withinADay(session.practicedSeconds ?? Double(session.practicedMinutes) * 60)
+        }
         let practiced = Int((seconds.reduce(0, +) / 60).rounded())
-        let planned = sessions.map(\.plannedMinutes).reduce(0, +)
+        let planned = sessions.map { Int(Self.withinADay(Double($0.plannedMinutes) * 60) / 60) }
+            .reduce(0, +)
         return "Practiced on \(days) \(days == 1 ? "day" : "days"): \(practiced) of \(planned) min"
+    }
+
+    /// `seconds`, no fewer than none and no more than a day's.
+    private static func withinADay(_ seconds: Double) -> Double {
+        min(max(seconds, 0), 86_400)
     }
 
     /// "Cold runs clean: 3 of 5"; nil with none, as in a report from

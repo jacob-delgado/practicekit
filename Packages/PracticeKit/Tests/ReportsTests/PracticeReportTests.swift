@@ -210,12 +210,12 @@ struct PracticeReportTests {
         let opened = try PracticeReport.read(from: folder)
 
         // Assert: the teacher reads the song's run apart from the loop's,
-        // and the loop's faster tempo isn't the song's best
+        // and the loop's runs hold no tempo of the song
         let reported = try #require(opened.sessions.first?.steps.first)
         #expect(
             reported.line
                 == "Clean at 70 BPM · loop 1:02–1:08: 2 clean at 76 BPM, 0 misses, 2 min")
-        #expect(opened.tempoTrends().first?.bests == [70])
+        #expect(opened.tempoTrends().isEmpty)
     }
 
     @Test func aReportFromBeforeEndingsAndTitlesStillOpens() throws {
@@ -271,6 +271,41 @@ struct PracticeReportTests {
         // Assert
         #expect(read.timeZone == nil)
         #expect(read.calendar.timeZone == Calendar.current.timeZone)
+    }
+
+    /// A report comes from another Mac, so its numbers can be anything:
+    /// none may stop the review.
+    @Test func aReportWithImpossibleNumbersStillReads() throws {
+        // Arrange: report.json with numbers no PracticeKit would write
+        let (journal, sam) = try Self.journal()
+        let package = FileManager.default.temporaryDirectory.appending(
+            path: "OddReport-\(UUID().uuidString).practicekit")
+        defer { try? FileManager.default.removeItem(at: package) }
+        try PracticeReport.make(from: journal, for: sam, in: Self.week, calendar: Self.calendar)
+            .write(to: package)
+        let file = package.appending(path: "report.json")
+        var json = try #require(
+            try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        json["cleanInARow"] = -1
+        let sessions = try #require(json["sessions"] as? [[String: Any]])
+        json["sessions"] = sessions.map { session in
+            var session = session
+            session["plannedMinutes"] = Int.max
+            session["practicedMinutes"] = Int.max
+            session["practicedSeconds"] = 1e300
+            session["heldBPM"] = -5
+            session["fullSpeedBPM"] = 0
+            return session
+        }
+        try JSONSerialization.data(withJSONObject: json).write(to: file)
+
+        // Act
+        let read = try PracticeReport.read(from: package)
+
+        // Assert: what it says can't be read as a number to count by
+        #expect(read.cleanInARow == 5)
+        #expect(read.summary().first == "Practiced on 2 days: 2880 of 2880 min")
+        #expect(read.tempoTrends().isEmpty)
     }
 
     @Test func aReportFromBeforeRecordingsStillOpens() throws {

@@ -116,63 +116,67 @@ extension PracticeReport {
     }
 }
 
-/// A song's best clean tempo on each day it was practiced, for the top of
-/// a review.
+/// A song's tempo held for clean runs in a row on each day it held one,
+/// for the top of a review: the method's measure, where one lucky run
+/// would overstate it.
 public struct TempoTrend: Equatable, Sendable {
+    /// A day and the tempo held on it.
+    public struct Day: Equatable, Sendable {
+        /// The start of the day.
+        public let day: Date
+        /// The fastest tempo held that day, in BPM.
+        public let bpm: Int
+    }
+
     /// The song, by name.
     public let song: String
-    /// Its best clean tempo each day, oldest first.
-    public let bests: [Int]
+    /// The days it held a tempo, oldest first.
+    public let days: [Day]
     /// Its tempo at full speed, if known.
     public let fullSpeedBPM: Int?
+    /// The calendar its days are named in: the person's.
+    let calendar: Calendar
 
-    /// "Basket Case: 58, 61, 65 BPM (full speed 92 BPM)".
+    /// "Basket Case (full speed 92 BPM): 64 BPM on Dec 7 (70%), 72 BPM on
+    /// Dec 9 (78%)"; without a full speed, "Basket Case: 64 BPM on Dec 7".
     public var line: String {
-        "\(song): \(bests.map(String.init).joined(separator: ", ")) BPM"
-            + (fullSpeedBPM.map { " (full speed \($0) BPM)" } ?? "")
+        let style = Date.FormatStyle(
+            locale: calendar.locale ?? .current, calendar: calendar, timeZone: calendar.timeZone
+        ).month(.abbreviated).day()
+        let days = days.map { day in
+            "\(day.bpm) BPM on \(day.day.formatted(style))"
+                + (fullSpeedBPM.map {
+                    FullSpeedShare(bpm: day.bpm, fullSpeedBPM: $0).map { " (\($0.said))" } ?? ""
+                } ?? "")
+        }
+        let song = fullSpeedBPM.map { "\(song) (full speed \($0) BPM)" } ?? song
+        return "\(song): " + days.joined(separator: ", ")
     }
 }
 
 extension PracticeReport {
-    /// Each song's best clean tempo by day, by song name: from the steps
-    /// that play the session's song, cold runs aside; a day with no clean
-    /// tempo left out, and a song with none. Days are the person's, in
-    /// their time zone.
+    /// Each song's tempo held for clean runs in a row of the whole song,
+    /// each day it held one, by song name, as Progress charts it; a song
+    /// that held none left out. Days are the person's, in their time
+    /// zone. A report from before held tempos were kept has none, and a
+    /// tempo or full speed of no BPM at all, as a report from another Mac
+    /// can say, is none.
     public func tempoTrends() -> [TempoTrend] {
+        let calendar = calendar
         let bySong = Dictionary(grouping: sessions.filter { $0.song != nil }) { $0.song ?? "" }
         return bySong.keys.sorted().compactMap { song in
             let sessions = bySong[song, default: []].sorted { $0.startedAt < $1.startedAt }
             let days = Dictionary(grouping: sessions) { calendar.startOfDay(for: $0.startedAt) }
-            let bests = days.keys.sorted().compactMap { day in
-                days[day, default: []].compactMap(\.bestCleanTempo).max()
+            let held = days.keys.sorted().compactMap { day in
+                days[day, default: []].compactMap(\.heldBPM).filter { $0 > 0 }.max().map {
+                    TempoTrend.Day(day: day, bpm: $0)
+                }
             }
-            guard !bests.isEmpty else { return nil }
+            guard !held.isEmpty else { return nil }
             return TempoTrend(
-                song: song, bests: bests,
-                fullSpeedBPM: sessions.last { $0.fullSpeedBPM != nil }?.fullSpeedBPM)
+                song: song, days: held,
+                fullSpeedBPM: sessions.compactMap(\.fullSpeedBPM).last { $0 > 0 },
+                calendar: calendar)
         }
-    }
-}
-
-extension PracticeReport.Session {
-    /// The fastest clean rep over its step's own stretch, cold runs aside,
-    /// of the steps that play the session's song; from a report made
-    /// before reps were kept, the top of each step's clean tempos.
-    fileprivate var bestCleanTempo: Int? {
-        steps.filter(\.playsTheSessionsSong).compactMap { step in
-            guard let reps = step.reps else { return step.cleanTempos?.upperBound }
-            return reps.filter { $0.isClean && !$0.isColdRun && $0.isOwn }.compactMap(\.tempoBPM)
-                .max()
-        }
-        .max()
-    }
-}
-
-extension PracticeReport.Step {
-    /// Whether it plays the session's song: not a drill, and not a review,
-    /// which can play another.
-    fileprivate var playsTheSessionsSong: Bool {
-        guard let kind = StepKind(rawValue: kind) else { return false }
-        return kind.playsSong && kind != .review
     }
 }

@@ -42,6 +42,11 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// Each time the coach offered help, and what was tried, in order;
         /// nil in a report from before it was kept.
         public var help: [HelpEpisode]?
+        /// The fastest tempo it held for the report's clean runs in a row
+        /// of the whole song, as Progress charts it: a run at its slowest
+        /// rep's tempo, a section's or a loop's aside. Nil when it held
+        /// none, and in a report from before it was kept.
+        public var heldBPM: Int?
 
         /// The steps worth telling a reader about: each that worked on
         /// something ("F major, position 3") or came to something. A step
@@ -247,6 +252,20 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     public var timeZone: String?
     /// The report's sessions, lesson days and song statuses.
     public var sessions: [Session] = [], lessons: [Lesson] = [], songs: [SongStatus] = []
+    /// The clean runs in a row a tempo is held for, as the person
+    /// practices; the method's, for a report from before it was kept or
+    /// one that says a number no practice could count by.
+    public var cleanInARow: Int {
+        get {
+            savedCleanInARow.flatMap { (1...Self.mostInARow).contains($0) ? $0 : nil }
+                ?? PracticeRules().cleanToPass
+        }
+        set { savedCleanInARow = newValue }
+    }
+    /// The most clean runs in a row a report can count by: Settings offers
+    /// far fewer, and a report from another Mac can say anything.
+    private static let mostInARow = 100
+    private var savedCleanInARow: Int?
     /// A reply's reviewer.
     public var reviewer = ""
     /// A reply's comments.
@@ -288,6 +307,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         case version, kind, id, personID, personName, from, to, createdAt, timeZone
         case sessions, lessons, songs, reviewer, comments, suggestedGoals, marks
         case savedRecordings = "recordings"
+        case savedCleanInARow = "cleanInARow"
     }
 
     /// A report on `person` for `interval`. Notes are left out on the days
@@ -305,6 +325,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
             from: interval.start,
             to: interval.end, createdAt: date)
         report.timeZone = calendar.timeZone.identifier
+        report.cleanInARow = cleanInARow
         let sessions = try journal.sessions(for: person, in: interval)
         let endings = try journal.endings(of: sessions)
         let lastHeld = try journal.lastHeldTempos(
@@ -327,7 +348,13 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                     ? "" : session.note,
                 ending: endings[session.id]?.rawValue,
                 fullSpeedBPM: session.songPath.flatMap { fullSpeeds[$0] },
-                help: try journal.help(in: session))
+                help: try journal.help(in: session),
+                heldBPM: try session.songPath.flatMap { song in
+                    try journal.heldTempoLines(
+                        of: [session], inARow: cleanInARow, calendar: calendar
+                    )
+                    .songs[song]?.map(\.bpm).max()
+                })
         }
         report.lessons = try journal.lessonDays(for: person, in: interval).sorted().map { day in
             Lesson(

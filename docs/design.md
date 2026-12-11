@@ -2282,10 +2282,15 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   too hard, 3 about right"), so a teacher sees the stretch before its
   days. A report keeps the person's time zone, and its days, dates and
   times are theirs, so a reviewer elsewhere reads the days they
-  practiced on; one from before it was kept reads in the reviewer's. Then *Best
-  Clean Tempo Each Day* gives each song's fastest clean rep each day,
-  cold runs aside, with its full speed ("Basket Case: 58, 61, 65 BPM
-  (full speed 92 BPM)"), to see at a glance whether it is coming up.
+  practiced on; one from before it was kept reads in the reviewer's. Then *Tempo
+  Held for 5 Clean in a Row, Each Day* gives each song's tempo held for
+  the person's clean runs in a row of the whole song on each day it held
+  one, at the slowest of them, as Progress charts it (one lucky run would
+  overstate it), dated, with its share of full speed when the song's is
+  known, a share below it never rounded up to 100% and one at or past it
+  said as full speed ("Basket Case (full speed 92 BPM): 64 BPM on Dec 7
+  (70%), 72 BPM on Dec 9 (78%)"), to see at a glance whether it is coming
+  up. A report from before held tempos were kept shows none.
   *Suggest a Goal…* opens the goal's fields (a day, a week out at first,
   and the kinds Today's goals have): *In Words*, or a number to reach,
   *Tempo*, *Clean Streak* or *Minutes*, a tempo or streak on one of the
