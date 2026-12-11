@@ -204,13 +204,13 @@ final class ReportReviewUITests: XCTestCase {
 
     @MainActor
     func testAReviewerSeesEachRepsTempoAndTheSongsFullSpeed() throws {
-        // Arrange: a session on Song 120 at full speed, the cold run and two
-        // clean, which felt about right
+        // Arrange: a session on Song 120 at full speed, the cold run and
+        // five clean, which felt about right
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession("5 min", song: "Song 120")
         XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
         app.buttons["Clean"].click()
-        for _ in 0..<2 { app.typeKey(.return, modifierFlags: []) }
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
         app.sheets.radioButtons["About Right"].click()
         app.sheets.buttons["Done"].click()
@@ -229,12 +229,17 @@ final class ReportReviewUITests: XCTestCase {
             review.staticTexts.matching(
                 NSPredicate(format: "label ENDSWITH %@ OR value ENDSWITH %@", heading, heading)
             ).firstMatch.waitForExistence(timeout: 5))
-        let line = "Song, Song 120: Cold run clean at 120 BPM · clean at 120, 120 BPM"
+        let line = "Song, Song 120: Cold run clean at 120 BPM · clean at 120 ×5 BPM"
         XCTAssertTrue(
             review.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", line, line)
             ).firstMatch.exists)
-        // and at the top, the song's best clean tempo that day
-        XCTAssertTrue(review.staticTexts["Song 120: 120 BPM (full speed 120 BPM)"].exists)
+        // and at the top, the tempo the song held that day
+        let today = Date.now.formatted(.dateTime.month(.abbreviated).day())
+        let held = "Song 120 (full speed 120 BPM): 120 BPM on \(today) (full speed)"
+        XCTAssertTrue(
+            review.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", held, held)
+            ).firstMatch.exists)
     }
 }

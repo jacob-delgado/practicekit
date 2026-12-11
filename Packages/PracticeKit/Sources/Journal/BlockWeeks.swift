@@ -236,3 +236,33 @@ public struct SongTempo: Equatable, Sendable {
     /// The tempo as a share of full speed: 0.5 at half speed.
     public var share: Double { Double(bpm) / Double(fullSpeedBPM) }
 }
+
+/// A tempo's share of its song's full speed, as said: below it, a whole
+/// percent never rounded up to 100, which would read as there; at or past
+/// it, full speed, as a share over 100 reads as a figure to beat.
+public enum FullSpeedShare: Equatable, Sendable {
+    /// Below full speed, in whole percent, at most 99.
+    case percent(Int)
+    /// At full speed or past it.
+    case full
+
+    /// `bpm` against `fullSpeedBPM`; nil when either is no tempo at all,
+    /// as a report from another Mac can say.
+    public init?(bpm: Int, fullSpeedBPM: Int) {
+        guard bpm > 0, fullSpeedBPM > 0 else { return nil }
+        guard bpm < fullSpeedBPM else {
+            self = .full
+            return
+        }
+        let share = min(max(Double(bpm) / Double(fullSpeedBPM), 0), 0.99)
+        self = .percent(min(99, Int((share * 100).rounded())))
+    }
+
+    /// "78%", or "full speed".
+    public var said: String {
+        switch self {
+        case .percent(let percent): "\(percent)%"
+        case .full: "full speed"
+        }
+    }
+}
