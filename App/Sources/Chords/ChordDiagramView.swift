@@ -119,7 +119,7 @@ struct ChordDiagramView: View {
     ) {
         context.draw(
             Text("\(finger)").font(.system(size: box.radius * 1.3, weight: .semibold))
-                .foregroundStyle(.white),
+                .foregroundStyle(FretboardView.ink(on: .accentColor, in: context.environment)),
             at: center)
     }
 

@@ -42,6 +42,30 @@ struct FretboardLayoutTests {
         #expect(found == Self.openLowE)
     }
 
+    @Test func aSmallBoardsDotsAreBigEnoughForTheirDigits() {
+        // Arrange: strings 20 points apart, as a session's board draws them
+        let layout = FretboardLayout(size: CGSize(width: 620, height: 168), frets: 0...12)
+
+        // Act
+        let radius = layout.radius(of: .shown)
+
+        // Assert
+        #expect(radius == FretboardLayout.smallestRadius)
+    }
+
+    @Test func aCrampedBoardsHomeRingsClearTheNextString() {
+        // Arrange: strings under 10 points apart
+        let layout = FretboardLayout(size: CGSize(width: 400, height: 114), frets: 0...12)
+        let gap = layout.y(string: 2) - layout.y(string: 1)
+
+        // Act
+        let ring = layout.reach(
+            of: FretNote(string: 1, fret: 3, finger: nil, isRoot: true), as: .shown)
+
+        // Assert
+        #expect(ring + layout.radius(of: .shown) < gap)
+    }
+
     @Test func aClickFarFromEveryNoteFindsNone() {
         // Arrange
         let between = CGPoint(

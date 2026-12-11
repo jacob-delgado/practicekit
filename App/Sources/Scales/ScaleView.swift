@@ -150,7 +150,9 @@ struct ScaleView: View {
                 marked: Set(
                     notes.inPosition.filter { marked.contains(Self.pitch(of: $0)) }
                         .map { "\($0.string)-\($0.fret)" }),
-                modeNotes: marked.count,
+                markedAre: step.scale.type.mode.flatMap {
+                    ModalScale(home: step.scale.key, mode: $0).whatMakesIt
+                },
                 squared: Set(
                     notes.inPosition.filter { note in
                         box.map { !$0.step.scale.contains(Self.pitch(of: note)) } ?? false

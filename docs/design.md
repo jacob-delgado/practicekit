@@ -906,13 +906,23 @@ suggestion the user takes is recorded.
   position, as players give its shapes the minor's box numbers: "Position
   1, frets 2 to 5.") on a 15-fret neck with notes outside the position faded, an
   open string among
-  them a faded ring, which the key's one faded row names as not played
-  here ("…; a ring left of the nut is an open string", as a home note's
+  them a faded dot left of the nut, like the others, not a ring, which
+  read as a played open string's, and which the key's one faded row names as not played
+  here ("…; one left of the nut is an open string", as a home note's
   ring would otherwise read as one to play). Every neck the app
   draws names its strings at the left, E A D G B e from the low one, the
   high string lowercase as tab writes it; draws home as an orange dot in
   a ring, its shape saying it as well as its color, the key under the
-  board the same; and leaves out an inlay dot wherever it would touch a
+  board the same, the orange darker in the light appearance, where the
+  system's measured 2.1:1 against the board; draws a faded note as a pale
+  dot outlined in its own color, which keeps 3:1 against the board where
+  a pale fill alone fell under 2:1; draws a filled dot's digit black or white, whichever
+  contrasts more with the dot as the appearance and the Mac's accent
+  color draw it (white measured 2:1 on orange and 3.4:1 on the dark
+  appearance's blue, black 3.6:1 on the light one's); draws a shown dot no smaller than
+  8 points across its radius where the strings have room, so its digit
+  reads, but never so big that a home note's ring meets the next
+  string's dot; and leaves out an inlay dot wherever it would touch a
   note, so none reads as part of one. **Gate:** up and down
   at one note per click at 80 BPM; two notes per click at 60 BPM; then eyes
   closed, relaxed and even, at any tempo; each part 5 clean in a row, and
@@ -1740,8 +1750,10 @@ read as written.
   scale faded, the neck drawn past the 12th fret where the box runs
   there (D's, from fret 10). A
   key under the neck draws each mark the board shows and says what it
-  means: home note (root), finger, the note that makes the mode (the
-  notes, for Locrian's two), added note (named plainly, "C", not "+C",
+  means: home note (root), finger (1 index to 4 pinky), the note that
+  makes the mode, named with what it changes ("F (♭7): the note that
+  turns G major into G Mixolydian"; both notes, for Locrian's two), added
+  note (named plainly, "C", not "+C",
   which reads as C augmented), Targets' bright notes ("the chord's notes,
   to land on", the legend naming the chord), open string where one is played, faded
   notes, and "Click any note to hear it". The From Pentatonic legend
