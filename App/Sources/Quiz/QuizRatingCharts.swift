@@ -5,7 +5,8 @@ import SwiftUI
 
 /// Each topic's rating over time, one small line chart a topic, with faint
 /// lines where the ranks begin, named, and the rating's raw numbers left
-/// off, as 800 to 1,300 means nothing to a novice. Every topic's chart
+/// off, as 800 to 1,300 means nothing to a novice; today's change is said
+/// against the ranks too, not in points. Every topic's chart
 /// draws on one scale (`QuizRating.chartDomain`), so equal slopes are
 /// equal changes. A topic with a day's rating or none shows its rank
 /// alone, and the view around it says why once
@@ -17,7 +18,7 @@ struct QuizRatingCharts: View {
     /// The days shown, along each chart's bottom.
     let axis: DayAxis
     /// Today's change in each topic, shown after a quiz.
-    var changes: [QuizTopic: Int] = [:]
+    var changes: [QuizTopic: RatingChange] = [:]
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 16)], spacing: 16) {
@@ -44,16 +45,11 @@ private struct TopicRatingChart: View {
     let topic: QuizTopic
     let points: [RatingPoint]
     let standing: QuizStanding
-    let change: Int?
+    let change: RatingChange?
     /// The scale every topic's chart shares.
     let domain: ClosedRange<Double>
     /// The days along the bottom, which every topic's chart shares.
     let axis: DayAxis
-
-    /// Where each rank above Beginner begins.
-    private static let bands: [(QuizRank, Double)] = [
-        (.developing, 900), (.intermediate, 1_100), (.advanced, 1_300), (.expert, 1_500),
-    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -65,7 +61,13 @@ private struct TopicRatingChart: View {
                 Text(topic.title).font(.headline).accessibilityAddTraits(.isHeader)
                 HStack(spacing: 10) {
                     Text(standing.rank.title)
-                    if let change, change != 0 { changeToday(change) }
+                    if let said = change?.said, let direction = change?.direction {
+                        changeToday(said, direction)
+                    }
+                }
+                // The rank above the band the line is in, said why.
+                if let kept = standing.keptRankSaid {
+                    Text(kept).font(.caption).fixedSize(horizontal: false, vertical: true)
                 }
             }
             if points.count >= 2 {
@@ -74,20 +76,22 @@ private struct TopicRatingChart: View {
         }
     }
 
-    /// "↑ Up 24 today": the words in the text color, which green and gray
-    /// at this size fall short of; the arrow carries the color. "Up" says
-    /// what the arrow means to a reader new to ratings, and "today" that
-    /// the change isn't the whole line's.
-    private func changeToday(_ change: Int) -> some View {
+    /// "↑ Up today, nearer Advanced": the words in the text color, which
+    /// green and gray at this size fall short of; the arrow carries the
+    /// color. "Up" says what the arrow means to a reader new to ratings,
+    /// "today" that the change isn't the whole line's, and the rank where
+    /// it leaves them, which points did not.
+    private func changeToday(
+        _ said: String, _ direction: RatingChange.Direction
+    ) -> some View {
         Label {
-            Text("\(change > 0 ? "Up" : "Down") \(abs(change)) today").monospacedDigit()
+            Text(said).fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: change > 0 ? "arrow.up" : "arrow.down")
-                .foregroundStyle(change > 0 ? Color.green : Color.secondary)
+            Image(systemName: direction == .up ? "arrow.up" : "arrow.down")
+                .foregroundStyle(direction == .up ? Color.green : Color.secondary)
         }
         .labelStyle(.titleAndIcon)
-        .accessibilityLabel(
-            change > 0 ? "rating up \(change) today" : "rating down \(-change) today")
+        .accessibilityLabel(said)
     }
 
     private var chart: some View {
@@ -109,7 +113,7 @@ private struct TopicRatingChart: View {
             // Where each rank begins, named beside the plot rather than
             // in it, where a name ran into the title or under the line;
             // no raw rating numbers.
-            AxisMarks(position: .leading, values: shownBands.map(\.1)) { value in
+            AxisMarks(position: .leading, values: rankMarks.map(\.rating)) { value in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                 AxisValueLabel { Text(rankName(at: value)) }
             }
@@ -134,22 +138,22 @@ private struct TopicRatingChart: View {
         .accessibilityValue(summary)
     }
 
-    private var shownBands: [(QuizRank, Double)] {
-        Self.bands.filter { domain.contains($0.1) }
+    /// Every rank with a band on the chart, Beginner at its foot.
+    private var rankMarks: [RankMark] {
+        QuizRating.rankMarks(in: domain)
     }
 
     /// The rank that begins at the axis mark `value`.
     private func rankName(at value: AxisValue) -> String {
         let rating = value.as(Double.self)
-        return Self.bands.first { $0.1 == rating }?.0.title ?? ""
+        return rankMarks.first { $0.rating == rating }?.rank.title ?? ""
     }
 
+    /// The rank, today's change and why a rank is kept, in words: no
+    /// rating numbers, as on screen.
     private var summary: String {
-        var text = "\(standing.rank.title), \(Int(standing.rating.rounded()))"
-        if let change, change != 0 {
-            text += change > 0 ? ", up \(change) today" : ", down \(-change) today"
-        }
-        return text
+        [standing.rank.title, change?.said, standing.keptRankSaid].compactMap(\.self)
+            .joined(separator: ". ")
     }
 }
 
@@ -192,6 +196,27 @@ extension QuizScoring.Shortfall {
         axis: DayAxis(lastDays: 30, dataDays: [], today: .now),
         changes: Dictionary(
             uniqueKeysWithValues: QuizTopic.allCases.map { ($0, model.change(in: $0)) })
+    )
+    .frame(width: 712)
+    .padding()
+}
+
+#Preview("A rank kept above its rating, down today") {
+    // Fretboard reached Advanced, then slipped into Developing's band
+    let today = Calendar.current.startOfDay(for: .now)
+    let ratings: [RatingPoint] = (0..<10).compactMap { offset in
+        Calendar.current.date(byAdding: .day, value: offset - 9, to: today).map {
+            RatingPoint(day: $0, topic: .fretboard, rating: 1_320 - Double(offset * 30))
+        }
+    }
+    let kept = QuizStanding(rating: 1_050, answered: 60, best: .advanced)
+    return QuizRatingCharts(
+        points: ratings, standings: [.fretboard: kept],
+        axis: DayAxis(lastDays: 30, dataDays: [], today: .now),
+        changes: [
+            .fretboard: RatingChange(
+                from: QuizStanding(rating: 1_080, answered: 59, best: .advanced), to: kept)
+        ]
     )
     .frame(width: 712)
     .padding()

@@ -35,11 +35,9 @@ extension QuizModel {
             ratingPoints: QuizRecords.ratingPoints(history, from: start), quizDays: days.count)
     }
 
-    /// How far today's quiz moved `topic`'s rating.
-    func change(in topic: QuizTopic) -> Int {
-        let now = standings[topic]?.rating ?? 800
-        let before = startingStandings[topic]?.rating ?? 800
-        return Int((now - before).rounded())
+    /// How today's quiz moved `topic`'s rating.
+    func change(in topic: QuizTopic) -> RatingChange {
+        RatingChange(from: startingStandings[topic] ?? .start, to: standings[topic] ?? .start)
     }
 }
 
