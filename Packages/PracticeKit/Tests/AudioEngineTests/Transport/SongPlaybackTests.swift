@@ -53,6 +53,7 @@ struct SongPlaybackTests {
 
         // Act & Assert
         #expect(throws: SongPlayback.Refusal.alreadyPlaying) { try playback.play(after: nil) }
+        #expect(playback == .playing(.waiting(.off)))
     }
 
     @Test(arguments: [RecordingAlong.RunTake.off, .arming, .armed])
@@ -188,6 +189,7 @@ struct SongPlaybackTests {
 
         // Act & Assert
         #expect(throws: SongPlayback.Refusal.notRecording) { try changed.endTake() }
+        #expect(changed == playback)
     }
 
     @Test func aTakeRecordsOnThroughItsPass() {
