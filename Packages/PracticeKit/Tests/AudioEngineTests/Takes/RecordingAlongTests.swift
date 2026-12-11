@@ -5,16 +5,16 @@ import Testing
 struct RecordingAlongTests {
     @Test func aTakeRecordsOnThroughThePassItBeganIn() {
         // Arrange
-        let recording = RecordingAlong.take(pass: 1)
+        let recording = RecordingAlong.take(.playing(1))
 
         // Act
         let next = recording.afterLoop(played: 1)
 
         // Assert
-        #expect(next == .take(pass: 1))
+        #expect(next == .take(.playing(1)))
     }
 
-    @Test(arguments: [RecordingAlong.take(pass: 1), .run(pass: 1)])
+    @Test(arguments: [RecordingAlong.take(.playing(1)), .run(.playing(1))])
     func aTakeEndsAsTheLoopWrapsPastItsPass(_ recording: RecordingAlong) {
         // Act
         let next = recording.afterLoop(played: 2)
@@ -23,9 +23,40 @@ struct RecordingAlongTests {
         #expect(next == nil)
     }
 
+    /// ] in the loop's second time: the loop set again counts its passes
+    /// from none, and the song jumps back to its start.
+    @Test(arguments: [RecordingAlong.take(.playing(1)), .run(.playing(1))])
+    func aTakeEndsAsItsPassesAreCountedAgainByASeekItDidNotStart(
+        _ recording: RecordingAlong
+    ) {
+        // Act
+        let next = recording.afterLoop(played: 0)
+
+        // Assert
+        #expect(next == nil)
+    }
+
+    @Test(arguments: [RecordingAlong.take(.playing(1)), .run(.firstAgain(after: 3))])
+    func aTakeEndsAtASeekItDidNotStart(_ recording: RecordingAlong) {
+        // Act
+        let next = recording.afterSeek
+
+        // Assert
+        #expect(next == nil)
+    }
+
+    @Test(arguments: [RecordingAlong.off, .arming, .armed])
+    func nothingRecordedWaitsOnThroughASeek(_ recording: RecordingAlong) {
+        // Act
+        let next = recording.afterSeek
+
+        // Assert
+        #expect(next == recording)
+    }
+
     @Test(arguments: [
-        (RecordingAlong.take(pass: 3), RecordingAlong.take(pass: 0)),
-        (.run(pass: 3), .run(pass: 0)),
+        (RecordingAlong.take(.firstAgain(after: 3)), RecordingAlong.take(.playing(0))),
+        (.run(.firstAgain(after: 3)), .run(.playing(0))),
     ])
     func aTakeBegunAfterTheLoopsLastTimeRecordsItFromItsFirst(
         _ begun: RecordingAlong, _ counted: RecordingAlong
@@ -41,15 +72,26 @@ struct RecordingAlongTests {
         #expect(next == counted)
     }
 
+    @Test func aTakeBegunAfterTheLoopsLastTimeWaitsForPlaysSeek() {
+        // Arrange
+        let recording = RecordingAlong.take(.firstAgain(after: 3))
+
+        // Act: the seek not yet taken up
+        let next = recording.afterLoop(played: 3)
+
+        // Assert
+        #expect(next == recording)
+    }
+
     @Test func aTakeCountedAgainEndsAsTheLoopWrapsPastItsFirstTime() {
         // Arrange: begun after the loop's last time, its passes counted again
-        let recording = RecordingAlong.take(pass: 3).afterLoop(played: 0)
+        let recording = RecordingAlong.take(.firstAgain(after: 3)).afterLoop(played: 0)
 
         // Act
         let next = recording?.afterLoop(played: 1)
 
         // Assert
-        #expect(recording == .take(pass: 0))
+        #expect(recording == .take(.playing(0)))
         #expect(next == nil)
     }
 

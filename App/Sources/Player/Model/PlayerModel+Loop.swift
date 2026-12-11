@@ -84,7 +84,7 @@ extension PlayerModel {
         guard UserDefaults.standard.bool(forKey: LoopSetting.leadIn), let loop,
             loop.contains(positionSeconds)
         else { return }
-        seek(toSeconds: max(0, loop.lowerBound - barSeconds))
+        seekForPlay(toSeconds: max(0, loop.lowerBound - barSeconds))
     }
 
     /// Hands the rest between passes to the audio thread: seconds of real

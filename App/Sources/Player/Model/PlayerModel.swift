@@ -350,12 +350,6 @@ final class PlayerModel {
         if isPlaying { pause() } else { play() }
     }
 
-    func seek(toSeconds seconds: Double) {
-        let clamped = min(max(0, seconds), durationSeconds)
-        player?.seek(toSeconds: clamped)
-        positionSeconds = clamped
-    }
-
     func changeSpeed(by step: Double) {
         let range = SongSettings.speedRange
         speed = min(max(speed + step, range.lowerBound), range.upperBound)
@@ -381,8 +375,23 @@ final class PlayerModel {
     }
 }
 
-/// Playing from a place, counted in.
+/// Moving to a place, and playing from one, counted in.
 extension PlayerModel {
+    /// Moves the song to `seconds`, as the person asks: a take being
+    /// recorded ends there.
+    func seek(toSeconds seconds: Double) {
+        endTakeAtSeek()
+        seekForPlay(toSeconds: seconds)
+    }
+
+    /// Moves the song to `seconds` for Play or Record itself: a take they
+    /// begin records on from there.
+    func seekForPlay(toSeconds seconds: Double) {
+        let clamped = min(max(0, seconds), durationSeconds)
+        player?.seek(toSeconds: clamped)
+        positionSeconds = clamped
+    }
+
     /// Plays from `seconds` into the song after `countIn`'s clicks, or at
     /// once without one.
     func play(fromSeconds seconds: Double, countingIn countIn: CountIn?) {
@@ -501,8 +510,8 @@ extension PlayerModel {
             startTheRun()
             return
         }
-        if player.hasReachedEnd { seek(toSeconds: 0) }
-        if player.hasStoppedAfterPasses, let loop { seek(toSeconds: loop.lowerBound) }
+        if player.hasReachedEnd { seekForPlay(toSeconds: 0) }
+        if player.hasStoppedAfterPasses, let loop { seekForPlay(toSeconds: loop.lowerBound) }
         isPlaying = true
         leadIntoLoop()
         player.play()
