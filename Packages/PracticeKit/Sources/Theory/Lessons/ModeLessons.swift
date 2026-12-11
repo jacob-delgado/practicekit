@@ -45,8 +45,8 @@ extension TheoryLesson {
             text:
                 "Over a drone on \(home), play \(home) major, then \(home) major with its 7th lowered: \(mixolydian.name). Same home, one note changed, a different color. Without the drone your ear picks its own home.",
             hear: Hear(
-                label: "Hear \(home) Major, Then \(mixolydian.name)", scale: mixolydian,
-                sound: .comparison))
+                label: "Hear \(home) Major, Then \(mixolydian.name)",
+                sound: .comparison(mixolydian)))
     }
 
     private static func mixolydianLesson(_ mixolydian: ModalScale) -> TheoryLesson {
@@ -59,7 +59,7 @@ extension TheoryLesson {
             text:
                 "\(bridge) Without major's leading tone, \(change?.instead ?? ""), a half step under \(home) and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk. Play the backing chords (\(chords.joined(separator: " – "))) and land on \(change?.note ?? "") over the \(home) chord.",
             hear: Hear(
-                label: "Hear \(mixolydian.name) Over Its Chords", scale: mixolydian, sound: .chords)
+                label: "Hear \(mixolydian.name) Over Its Chords", sound: .chords(mixolydian))
         )
     }
 
@@ -72,8 +72,8 @@ extension TheoryLesson {
             text:
                 "\(bridge) Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (\(chords.joined(separator: " – "))).",
             hear: Hear(
-                label: "Hear \(home) Natural Minor, Then \(dorian.name)", scale: dorian,
-                sound: .comparison)
+                label: "Hear \(home) Natural Minor, Then \(dorian.name)",
+                sound: .comparison(dorian))
         )
     }
 
