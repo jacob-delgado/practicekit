@@ -3,17 +3,19 @@
 /// other than the one the page shows, so the answer is never on screen.
 extension Cards {
     /// Every mode card, deck by deck.
-    static var modeCards: [Card] { modesByEar + modeColors + modesOnEveryHome }
+    static let modeCards: [Card] = modesByEar + modeColors + modesOnEveryHome
 
     /// Telling the modes apart: by ear, and by what makes each one.
-    public static var modes: [Card] { modesByEar + modeColors }
+    public static let modes: [Card] = modesByEar + modeColors
+
+    /// The decks the mode cards are in.
+    private static let modeDecks = Set(modeCards.map(\.deck))
 
     /// The cards about `key`, leaving out the modes made of its notes. A
     /// key the circle writes the other way (C♯ major, D♭ on the circle)
     /// gets the circle spelling's cards too, as the chord and circle cards
     /// are written for the circle's twelve.
     public static func about(_ key: Key) -> [Card] {
-        let modeDecks = Set(modeCards.map(\.deck))
         let names = Set([key.name, Key(key.tonic).name])
         return all.filter { card in
             !modeDecks.contains(card.deck)
