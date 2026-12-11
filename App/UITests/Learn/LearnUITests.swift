@@ -18,7 +18,7 @@ final class LearnUITests: XCTestCase {
         // I, IV, V, I named by them
         XCTAssertTrue(app.buttons["7: C sharp diminished"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["4: G major"].exists)
-        XCTAssertTrue(app.buttons["Play D major, G major, A major, D major"].exists)
+        XCTAssertTrue(app.buttons["Hear D major, G major, A major, D major"].exists)
     }
 
     @MainActor
