@@ -156,4 +156,66 @@ struct PracticePlayerHaltTests {
         // Assert
         #expect(player.halt == .endOfSong)
     }
+
+    @Test func aChangedLoopPlaysOnBeforeTheAudioThreadTakesItUp() throws {
+        // Arrange: a half-second loop played its one pass
+        let player = try player()
+        player.loop = 0..<22_050
+        player.stopAfterPasses = 1
+        player.play()
+        _ = try player.renderOffline(frames: 44_100)
+        let stopped = player.halt
+
+        // Act: with no block rendered since
+        player.loop = nil
+
+        // Assert
+        #expect(stopped == .passesDone)
+        #expect(player.halt == nil)
+    }
+
+    @Test func moreTimesPlayOnBeforeTheAudioThreadTakesThemUp() throws {
+        // Arrange: a half-second loop played its one pass
+        let player = try player()
+        player.loop = 0..<22_050
+        player.stopAfterPasses = 1
+        player.play()
+        _ = try player.renderOffline(frames: 44_100)
+        let stopped = player.halt
+
+        // Act: with no block rendered since
+        player.stopAfterPasses = 3
+
+        // Assert
+        #expect(stopped == .passesDone)
+        #expect(player.halt == nil)
+    }
+
+    @Test func theSameLoopSetAgainLeavesItsPassesDone() throws {
+        // Arrange: a half-second loop played its one pass
+        let player = try player()
+        player.loop = 0..<22_050
+        player.stopAfterPasses = 1
+        player.play()
+        _ = try player.renderOffline(frames: 44_100)
+
+        // Act: with no block rendered since
+        player.loop = 0..<22_050
+
+        // Assert
+        #expect(player.halt == .passesDone)
+    }
+
+    @Test func aLoopNotTakenUpYetLeavesTheSongsEnd() throws {
+        // Arrange: the two-second song, played past its end
+        let player = try player()
+        player.play()
+        _ = try player.renderOffline(frames: 2 * 44_100 + 4_096)
+
+        // Act: with no block rendered since
+        player.loop = 0..<22_050
+
+        // Assert
+        #expect(player.halt == .endOfSong)
+    }
 }

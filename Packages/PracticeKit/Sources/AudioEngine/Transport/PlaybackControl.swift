@@ -32,13 +32,21 @@ public struct PlaybackControl: Equatable, Sendable {
     /// The stems' fader strips.
     public var mix = MixSettings()
     /// The looped range in frames, if any.
-    public var loop: Range<Int>?
+    public var loop: Range<Int>? {
+        didSet { if loop != oldValue { passesGeneration += 1 } }
+    }
     /// The latest jump request, if any.
     public var seek: SeekRequest?
     /// Frames of rest after each pass of the loop, before it plays again.
     public var loopRest = 0
     /// Stop after the loop has played this many times; nil loops forever.
-    public var stopAfterPasses: Int?
+    public var stopAfterPasses: Int? {
+        didSet { if stopAfterPasses != oldValue { passesGeneration += 1 } }
+    }
+    /// Increases with every change of ``loop`` or ``stopAfterPasses``, each
+    /// of which lets a loop that played its times play on: the renderer
+    /// says which it has taken up, as it does a seek's generation.
+    public private(set) var passesGeneration = 0
     /// The song's own click, following its beats: 0 is off, 1 full.
     public var clickVolume: Float = 0
     /// Whether the song's click plays on while it is paused, at
