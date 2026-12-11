@@ -49,4 +49,17 @@ struct TheoryLessonTests {
         // Assert
         #expect(first == .next)
     }
+
+    @Test func theIntervalsLessonPlaysAFifthThenAMajorThirdOnTheLowEString() throws {
+        // Arrange
+        let intervals = try #require(TheoryLesson.keys.first { $0.id == "keys.intervals" })
+
+        // Act
+        let hear = try #require(intervals.hear)
+
+        // Assert: open E, fret 7, open E, fret 4
+        #expect(hear.label == "Hear a Fifth, Then a Major Third")
+        #expect(hear.sound == .melody([40, 47, 40, 44]))
+        #expect(intervals.text.contains("2 frets up on the next string"))
+    }
 }

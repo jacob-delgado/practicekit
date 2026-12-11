@@ -10,8 +10,10 @@ extension TheoryLesson {
         TheoryLesson(
             id: "keys.intervals", chapter: .keys, title: "Intervals by sound and fret",
             text:
-                "A perfect fifth is 7 frets; a major third is 4. Play each on one string and say what you hear, then check yourself with the Intervals cards.",
-            hear: nil),
+                "A perfect fifth is 7 frets; a major third is 4. Play each on one string and say what you hear, then check yourself with the Intervals cards. A fifth is also 2 frets up on the next string (3 from the G string to the B): play the two notes together and that's a power chord.",
+            hear: Hear(
+                label: "Hear a Fifth, Then a Major Third",
+                sound: .melody([40, 47, 40, 44]))),
         TheoryLesson(
             id: "keys.sharps", chapter: .keys, title: "Each step clockwise adds a sharp",
             text:
