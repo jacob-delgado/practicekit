@@ -997,7 +997,9 @@ suggestion the user takes is recorded.
   where that major or minor is a shape the person passed on another
   home, that shape moved ("Play your C major (position 1), passed Nov
   20, 2 frets higher (D major's position 1), with C in place of each
-  C♯."), the shape a scale off the path starts in; a note
+  C♯."; one move, where a mode is played an octave from its major's
+  shape, the octave in words: "1 fret higher (D♭ major's position 3,
+  an octave higher)"), the shape a scale off the path starts in; a note
   written on a white key's neighbor with where it is played ("E♯
   (played as F)"), as is every such note the step names; as the
   person's own once it has passed, the same shape only when no note

@@ -59,14 +59,19 @@ public struct ScaleHowTo: Sendable {
         guard let passedOn = passed[yardstick.id] else {
             let modal = ModalScale(home: step.scale.key, mode: mode)
             let changes = modal.changes.map { (note: $0.note, instead: $0.instead) }
-            let named = yardstickName(modal, yardstick: yardstick) + farther
+            let named = yardstickName(modal, yardstick: yardstick)
             // The major or minor as a shape passed on another home, which
-            // the step moved there.
+            // the step moved there: one move from it, the octave the mode
+            // is played from its major in words, not a second count.
             if let link = yardstick.sameShape(amongPassed: passed) {
+                let octave =
+                    shape.frets == 0 ? "" : ", an octave \(shape.frets > 0 ? "higher" : "lower")"
                 return "Play your \(link.passed.titleInASentence), passed \(day(link.passedOn)), "
-                    + "\(Self.moved(link.frets)) (\(named)), with \(said(changes))\(moves)."
+                    + "\(Self.moved(link.frets + shape.frets)) (\(named)\(octave)), "
+                    + "with \(said(changes))\(moves)."
             }
-            return "Play \(named)\(farther.isEmpty ? "" : ",") with \(said(changes))\(moves)."
+            return
+                "Play \(named)\(farther)\(farther.isEmpty ? "" : ",") with \(said(changes))\(moves)."
         }
         let lead = shape.moved.isEmpty ? "Same shape as" : "Built on"
         return "\(lead) your \(yardstick.titleInASentence), passed \(day(passedOn))\(farther), "
