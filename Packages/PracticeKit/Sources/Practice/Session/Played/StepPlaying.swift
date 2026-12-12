@@ -107,8 +107,9 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
 
     /// A run was marked: how it was played. A player showing the step's
     /// song, having played `livePlayed` since the last run after what the
-    /// players closed on this step played, says; with none, the last to
-    /// close on this step, as it closed; or the click. What was played is
+    /// players closed on this step played, says; or the click in place of
+    /// the song's tracks, with nothing of the song played; with neither,
+    /// the last to close on this step, as it closed. What was played is
     /// forgotten, so the next run starts afresh.
     public mutating func runMarked(livePlayed: PlayedSinceLastRun?) -> Credit {
         let earlier = closedOnThisStep
@@ -118,7 +119,7 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
         case .player(let playing):
             return Credit(playing: playing, played: played)
         case .click(let playing):
-            return earlier.map(Self.credit) ?? Credit(playing: playing, played: nil)
+            return Credit(playing: playing, played: nil)
         case .nothing:
             return earlier.map(Self.credit) ?? Credit(playing: nil, played: nil)
         }

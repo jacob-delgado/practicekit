@@ -295,16 +295,32 @@ struct StepPlayingTests {
         #expect(credit.played == nil)
     }
 
-    @Test func aPlayerClosedOnTheStepOutranksTheClick() {
-        // Arrange
-        var step = Self.closedOnStepOne()
+    @Test func aRunToTheClickIsTheClicksOverAPlayerClosedBefore() {
+        // Arrange: the chorus looped, then the song's tracks gone and the
+        // click in their place
+        var step = Self.closedOnStepOne(played: Self.played(300, over: Self.chorus, from: 60))
         step.clickShows("to the click")
 
         // Act
         let credit = step.runMarked(livePlayed: nil)
 
-        // Assert
-        #expect(credit.playing == "looped")
+        // Assert: as the coach reads it
+        #expect(credit.playing == "to the click")
+        #expect(credit.played == nil)
+        #expect(step.playing == "to the click")
+    }
+
+    @Test func runsToTheClickLeaveNothingPlayedBeforeForTheSongImportedAgain() {
+        // Arrange: the chorus looped, then runs to the click
+        var step = Self.closedOnStepOne(played: Self.played(300, over: Self.chorus, from: 60))
+        step.clickShows("to the click")
+        _ = step.runMarked(livePlayed: nil)
+
+        // Act: the song imported again, half a minute of it, and a run
+        step.playerShows("whole song")
+        let credit = step.runMarked(livePlayed: Self.played(30))
+
+        // Assert: not the chorus from before the click
         #expect(credit.played == Self.played(30))
     }
 

@@ -35,11 +35,12 @@ switch over it.
 - **The step's song as played** (`Session/Played/StepPlaying.swift`):
   what shows the session step's song (`nothing`, `player`, `click`)
   and what the last player to close on the step showed and played. A
-  run marked on any screen is credited from it (`runMarked`), with what
-  every player of the step played since the last run
-  (`PlayedSinceLastRun.followed(by:)`); the coach reads `playing`. Its
-  transitions are events and never refuse. Generic over how a song
-  plays, as the app's `HowPlayed` is Journal's. The app's
+  run marked on any screen is credited from it (`runMarked`), to the
+  click too: the player showing, else the click, else the closed
+  player, with what every player of the step played since the last run
+  (`PlayedSinceLastRun.followed(by:)`); the coach reads `playing`, by
+  the same order. Its transitions are events and never refuse. Generic
+  over how a song plays, as the app's `HowPlayed` is Journal's. The app's
   `SessionModel` holds one `stepPlaying`, moved only by
   `changePlaying`. Tests: `StepPlayingTests`, `PlayedSinceLastRunTests`.
 - **The step's song playable** (`Session/SongsPlayable.swift`): the
