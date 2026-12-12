@@ -10,10 +10,10 @@ import Audio
 /// beat. A change of speed while paused is followed at once.
 ///
 /// One plain value, which the render thread keeps from block to block:
-/// it holds nothing on the heap, so changing it never allocates or
-/// frees. The clicks it plays sound through a ``SongClick`` of the
-/// renderer's, handed in.
-public enum ClickPlayedOn: Equatable, Sendable {
+/// `BitwiseCopyable`, which the compiler checks, so it holds nothing on
+/// the heap, and changing it never allocates or frees. The clicks it
+/// plays sound through a ``SongClick`` of the renderer's, handed in.
+enum ClickPlayedOn: Equatable, Sendable, BitwiseCopyable {
     /// Not clicking.
     case silent
     /// Clicking on, counted as far as `counted`.
@@ -24,7 +24,7 @@ public enum ClickPlayedOn: Equatable, Sendable {
     case songWaiting(Counted, handsOverAt: Int, songLead: Int)
 
     /// How far a click played on has counted, as if the song played on.
-    public struct Counted: Equatable, Sendable {
+    struct Counted: Equatable, Sendable, BitwiseCopyable {
         /// The song frame the next block's clicks are counted from.
         var frame: Int
         /// Song frames due but not yet counted, a block's speed being

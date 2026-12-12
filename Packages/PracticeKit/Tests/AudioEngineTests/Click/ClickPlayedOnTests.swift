@@ -52,18 +52,6 @@ struct ClickPlayedOnTests {
         return output
     }
 
-    /// The render thread keeps the click played on from block to block.
-    @Test func theClickPlayedOnHoldsNothingOnTheHeap() {
-        // Arrange
-        let playedOn = ClickPlayedOn.self
-
-        // Act
-        let plain = _isPOD(playedOn)
-
-        // Assert: changing or dropping it never allocates or frees memory
-        #expect(plain)
-    }
-
     @Test func aPausedSongClicksOnItsBeatsFromWhereItStands() throws {
         // Arrange: paused 30,000 frames in
         let renderer = try Self.renderer()
