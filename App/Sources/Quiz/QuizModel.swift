@@ -67,8 +67,15 @@ final class QuizModel {
     // MARK: The day
 
     /// Loads `person`'s quizzes: today's results if taken, else ready.
+    /// Another person's ratings and answers are put away before the read,
+    /// so a failure never shows theirs as this person's.
     func refresh(for person: Person?) {
         guard person?.id != shown.person?.id || !isAsking else { return }
+        if person?.id != shown.person?.id {
+            history = []
+            startingStandings = [:]
+            standingsOutsideAQuiz = [:]
+        }
         shown.person = person
         phase = .ready
         guard let journal, let person else { return }
