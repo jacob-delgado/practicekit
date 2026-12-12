@@ -42,10 +42,8 @@ struct OnlineLookupToggles: View {
 /// Settings › General's Online section: what the person practicing now
 /// lets PracticeKit look up. Each person chooses their own.
 struct OnlineLookupsSection: View {
-    @Bindable var people: PeopleModel
-    /// Who is practicing, as a window's person menu last chose: Settings
-    /// follows them.
-    @AppStorage(PeopleModel.currentKey) private var currentPersonID = ""
+    /// Who's practicing, shared with every window: Settings follows them.
+    let people: PeopleModel
 
     var body: some View {
         if let current = people.current {
@@ -59,10 +57,6 @@ struct OnlineLookupsSection: View {
             } footer: {
                 Text(footer).foregroundStyle(.primary)
             }
-            .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { note in
-                if (note.object as? PeopleModel) !== people { people.reload() }
-            }
-            .onChange(of: currentPersonID) { people.reload() }
         }
     }
 

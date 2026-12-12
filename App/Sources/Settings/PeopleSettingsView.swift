@@ -4,40 +4,12 @@ import SwiftUI
 
 /// The people who practice on this Mac: add, edit and remove them.
 struct PeopleSettingsView: View {
-    let journal: Journal?
+    /// Who's practicing: the library's, shared with every window.
+    let model: PeopleModel
     let problems: LibraryProblems
     /// Shows the Library pane, where another library folder is chosen.
     let showLibrary: () -> Void
-    /// Where who is practicing is kept: the app's settings, or a
-    /// preview's own, so a click in a live preview never changes who
-    /// practices in the app.
-    var defaults: UserDefaults = .standard
-    /// Made once the pane shows, not as it is made: SwiftUI makes the pane
-    /// again whenever Settings redraws, and the model reads the journal.
-    @State private var model: PeopleModel?
-
-    var body: some View {
-        // A stack, not a Group: a Group hands its modifiers to what is in
-        // it, so with no model yet there was no task to make one, and no
-        // frame, and Settings opened empty.
-        ZStack {
-            if let model {
-                PeoplePane(model: model, problems: problems, showLibrary: showLibrary)
-            }
-        }
-        .task {
-            if model == nil {
-                model = PeopleModel(journal: journal, problems: problems, defaults: defaults)
-            }
-        }
-    }
-}
-
-/// The people, each with Edit… and Remove…, and Add Person….
-private struct PeoplePane: View {
-    @Bindable var model: PeopleModel
-    let problems: LibraryProblems
-    let showLibrary: () -> Void
+    @State private var isAdding = false
     @State private var editing: Person?
     @State private var removing: Person?
 
@@ -67,15 +39,12 @@ private struct PeoplePane: View {
                     Text("Everyone here keeps their own journal on this Mac.")
                         .foregroundStyle(.primary)
                     Spacer()
-                    Button("Add Person…") { model.isAdding = true }
+                    Button("Add Person…") { isAdding = true }
                 }
             }
             LibraryProblemBanner(problems: problems, showLibrary: showLibrary)
         }
-        .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { note in
-            if (note.object as? PeopleModel) !== model { model.reload() }
-        }
-        .sheet(isPresented: $model.isAdding) {
+        .sheet(isPresented: $isAdding) {
             PersonSheet(title: "Add a Person", action: "Add") { model.add(name: $0, role: $1) }
         }
         .sheet(item: $editing) { person in
@@ -109,8 +78,9 @@ private struct PeoplePane: View {
 @MainActor
 private func peoplePreview(_ library: PreviewLibrary) -> some View {
     PeopleSettingsView(
-        journal: library.journal, problems: library.problems, showLibrary: {},
-        defaults: .previews
+        model: PeopleModel(
+            journal: library.journal, problems: library.problems, defaults: .previews),
+        problems: library.problems, showLibrary: {}
     )
     .settingsPane()
 }
@@ -131,7 +101,8 @@ private func peoplePreview(_ library: PreviewLibrary) -> some View {
     let problems = LibraryProblems()
     problems.noteNotOpened()
     return PeopleSettingsView(
-        journal: nil, problems: problems, showLibrary: {}, defaults: .previews
+        model: PeopleModel(journal: nil, problems: problems, defaults: .previews),
+        problems: problems, showLibrary: {}
     )
     .settingsPane()
 }

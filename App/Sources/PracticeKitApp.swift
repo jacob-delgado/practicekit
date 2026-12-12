@@ -42,7 +42,9 @@ struct PracticeKitApp: App {
     var body: some Scene {
         WindowGroup {
             // A new library folder chosen in Settings gives the window new
-            // models: its songs, journal and imports belong to the library.
+            // models: its songs, journal, people and imports belong to the
+            // library. Who's practicing is the library's, one for every
+            // window.
             MainWindow(open: .current())
                 .id(libraryFolder)
                 .environment(tuner)
@@ -75,14 +77,14 @@ struct PracticeKitApp: App {
         WindowGroup("Review", id: "review", for: URL.self) { $url in
             if let url {
                 ReviewView(
-                    url: url, readPeople: OpenLibrary.current().people,
+                    url: url, people: OpenLibrary.current().people,
                     checkForUpdates: updates.isAvailable ? { updates.check() } : nil)
             }
         }
         Settings {
             let open = OpenLibrary.current()
             SettingsView(
-                storage: StorageModel(location: open.location), journal: open.journal,
+                storage: StorageModel(location: open.location), people: open.people,
                 problems: open.problems, pedals: pedals, updates: updates
             )
             .id(libraryFolder)

@@ -14,15 +14,14 @@ final class OpenLibrary {
     let journal: Journal?
     /// What couldn't be done with the journal, said in every window.
     let problems = LibraryProblems()
+    /// Who practices here and who is practicing now, for every window and
+    /// Settings: choosing a person in one switches them all. Kept with the
+    /// journal it reads, so another library folder brings its own. Made
+    /// when first asked for, so a preview's people are in the journal first.
+    private(set) lazy var people = PeopleModel(journal: journal, problems: problems)
     /// Corrects song tempos for every window, so a correction in one moves
     /// the runs a session in another remembers.
     let tempoCorrector: TempoCorrector
-
-    /// Why the library's records couldn't be read.
-    enum Failure: Error {
-        /// The journal didn't open; ``problems`` says so in every window.
-        case journalNotOpened
-    }
 
     private static var open: OpenLibrary?
 
@@ -48,12 +47,6 @@ final class OpenLibrary {
                 }
             }
         #endif
-    }
-
-    /// The people who practice here.
-    func people() throws -> [Person] {
-        guard let journal else { throw Failure.journalNotOpened }
-        return try journal.people()
     }
 
     /// What opening the journal puts right from earlier versions and runs.

@@ -55,7 +55,7 @@ enum ReportFiles {
             }
             do {
                 let added = try file.takeIn(to: journal, songPaths: paths)
-                NotificationCenter.default.post(name: .peopleChanged, object: nil)
+                open.people.reload()
                 alert(
                     added == 0
                         ? "This reply was already taken in."

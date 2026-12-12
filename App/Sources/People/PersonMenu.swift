@@ -7,9 +7,9 @@ import SwiftUI
 /// buttons rather than a menu: SwiftUI's menu button fails the
 /// accessibility audit's action check.
 struct PersonMenu: View {
-    @Bindable var model: PeopleModel
-    /// Whether a session is on: switching waits until it stops.
-    var isLocked = false
+    let model: PeopleModel
+    /// Asks for a person to add, in this window.
+    let add: () -> Void
     @State private var isOpen = false
     @State private var addsWhenClosed = false
 
@@ -24,13 +24,14 @@ struct PersonMenu: View {
                 // Primary, as a borderless button's gray is faint at body
                 // size; dimmed while switching waits for the session.
                 Text(model.current?.name ?? "Nobody").lineLimit(1)
-                    .foregroundStyle(isLocked ? HierarchicalShapeStyle.secondary : .primary)
+                    .foregroundStyle(model.isLocked ? HierarchicalShapeStyle.secondary : .primary)
                 Image(systemName: "chevron.down").font(.caption).accessibilityHidden(true)
             }
         }
         .buttonStyle(.borderless)
-        .disabled(isLocked)
-        .help(isLocked ? "Stop the session to switch who's practicing" : "")
+        // A session on in any window: switching waits until it stops.
+        .disabled(model.isLocked)
+        .help(model.isLocked ? "Stop the session to switch who's practicing" : "")
         .accessibilityLabel("Who's practicing: \(model.current?.name ?? "nobody")")
         .popover(isPresented: $isOpen, arrowEdge: .bottom) {
             chooser
@@ -40,7 +41,7 @@ struct PersonMenu: View {
         .onChange(of: isOpen) { _, open in
             if !open, addsWhenClosed {
                 addsWhenClosed = false
-                model.isAdding = true
+                add()
             }
         }
     }
@@ -178,41 +179,27 @@ struct PersonSheet: View {
     }
 }
 
-/// The people of a journal kept in memory, `names` in order, the first
-/// practicing; nobody when the journal can't be made. Who practices is
-/// kept in the previews' settings, apart from the app's.
-@MainActor
-private func people(_ names: [String] = ["Sam"]) -> PeopleModel {
-    let problems = LibraryProblems()
-    do {
-        let journal = try Journal(url: nil)
-        for name in names { _ = try journal.addPerson(named: name, role: .student) }
-        return PeopleModel(journal: journal, problems: problems, defaults: .previews)
-    } catch {
-        // The menu then says nobody is practicing, which the picture shows.
-        return PeopleModel(journal: nil, problems: problems, defaults: .previews)
-    }
-}
-
 /// The menu as the sidebar's top shows it.
 @MainActor
-private func menuPreview(_ model: PeopleModel, isLocked: Bool = false) -> some View {
-    PersonMenu(model: model, isLocked: isLocked)
+private func menuPreview(_ model: PeopleModel) -> some View {
+    PersonMenu(model: model) {}
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .frame(width: 240, alignment: .leading)
 }
 
 #Preview("Sam practicing") {
-    menuPreview(people())
+    menuPreview(.preview())
 }
 
 #Preview("Locked: a session is on") {
-    menuPreview(people(), isLocked: true)
+    let people = PeopleModel.preview()
+    people.sessionStarted(in: SessionFlow())
+    return menuPreview(people)
 }
 
 #Preview("A long name") {
-    menuPreview(people(["Alexandra Montgomery-Whitfield"]))
+    menuPreview(.preview(["Alexandra Montgomery-Whitfield"]))
 }
 
 #Preview("Nobody: the journal didn't open") {

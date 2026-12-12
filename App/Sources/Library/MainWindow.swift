@@ -12,7 +12,10 @@ struct MainWindow: View {
     @State private var library: LibraryModel
     @State private var imports: ImportModel
     @State private var exports: ExportModel
-    @State private var people: PeopleModel
+    /// Who's practicing: the library's, shared with every window.
+    private let people: PeopleModel
+    /// Whether this window asks for a person to add.
+    @State private var isAddingPerson = false
     @State private var today: TodayModel
     @State private var sessions = SessionFlow()
     @State private var journalScreen: JournalModel
@@ -59,7 +62,7 @@ struct MainWindow: View {
         let journal = open.journal
         self.journal = journal
         tempoCorrector = open.tempoCorrector
-        _people = State(initialValue: PeopleModel(journal: journal, problems: problems))
+        people = open.people
         _today = State(initialValue: TodayModel(journal: journal, problems: problems))
         _journalScreen = State(initialValue: JournalModel(journal: journal, problems: problems))
         _progress = State(initialValue: ProgressModel(journal: journal, problems: problems))
@@ -130,7 +133,7 @@ struct MainWindow: View {
         // would redraw the menu bar and the window without end.
         .focusedSceneValue(\.rigs, play)
         .focusedSceneValue(\.setlistRun, setlistRun)
-        .modifier(FollowsSession(isUnderway: sessions.isUnderway, people: people, play: play))
+        .modifier(FollowsSession(sessions: sessions, people: people, play: play))
         // Playing along with a song is for that visit only. Another
         // screen opened, by a drop or a menu, leaves the launch tuner.
         .onChange(of: library.selection) { _, selection in
@@ -193,7 +196,7 @@ struct MainWindow: View {
                     sharing: reportSharing, journal: journal, person: people.current,
                     songs: library.songs)
             )
-            .sheet(isPresented: $people.isAdding) {
+            .sheet(isPresented: $isAddingPerson) {
                 PersonSheet(title: "Add a Person", action: "Add") { name, role in
                     people.add(name: name, role: role)
                 }
@@ -381,7 +384,7 @@ extension MainWindow {
         // a page.
         .onKeyPress(.space) { spaceInSidebar() }
         .safeAreaInset(edge: .top) {
-            PersonMenu(model: people, isLocked: sessions.isUnderway)
+            PersonMenu(model: people) { isAddingPerson = true }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .frame(maxWidth: .infinity, alignment: .leading)

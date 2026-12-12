@@ -5,9 +5,10 @@ final class PeopleUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// The person menu in `element`: the app, or one of its windows.
     @MainActor
-    private func personMenu(in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any)
+    private func personMenu(in element: XCUIElement) -> XCUIElement {
+        element.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing")).firstMatch
     }
 
@@ -20,6 +21,60 @@ final class PeopleUITests: XCTestCase {
         app.popovers.buttons["Add a Person…"].click()
         XCTAssertTrue(app.sheets.staticTexts["Add a Person"].waitForExistence(timeout: 10))
         return app
+    }
+
+    /// Adds `name` from the person menu of the app's only window; waits
+    /// until they are practicing.
+    @MainActor
+    private func addPerson(_ name: String, in app: XCUIApplication) {
+        let menu = personMenu(in: app)
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        menu.click()
+        app.popovers.buttons["Add a Person…"].click()
+        XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 10))
+        app.sheets.textFields.firstMatch.click()
+        app.typeText(name)
+        app.sheets.buttons["Add"].click()
+        waitUntil(menu, reads: "Who's practicing: \(name)")
+    }
+
+    /// Waits until `menu` names who's practicing as `label`.
+    @MainActor
+    private func waitUntil(_ menu: XCUIElement, reads label: String) {
+        expectation(for: NSPredicate(format: "label == %@", label), evaluatedWith: menu)
+        waitForExpectations(timeout: 10)
+    }
+
+    /// Waits until `menu` is dimmed, or until it isn't.
+    @MainActor
+    private func waitUntil(_ menu: XCUIElement, isEnabled: Bool) {
+        let enabled = NSPredicate(format: isEnabled ? "isEnabled == true" : "isEnabled == false")
+        expectation(for: enabled, evaluatedWith: menu)
+        waitForExpectations(timeout: 10)
+    }
+
+    /// Opens a second main window, in front of the first. Only the front
+    /// window is clicked after: a click on the other would bring it to the
+    /// front and swap the two.
+    @MainActor
+    private func openSecondWindow(
+        in app: XCUIApplication
+    ) -> (front: XCUIElement, back: XCUIElement) {
+        app.typeKey("n", modifierFlags: .command)
+        let back = app.windows.element(boundBy: 1)
+        XCTAssertTrue(back.waitForExistence(timeout: 10))
+        return (app.windows.element(boundBy: 0), back)
+    }
+
+    /// A second window in front, on Today, for a session; the first stays
+    /// on Journal, so the session's steps find only the new window's Today.
+    @MainActor
+    private func openSessionWindow(
+        in app: XCUIApplication
+    ) -> (front: XCUIElement, back: XCUIElement) {
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        return openSecondWindow(in: app)
     }
 
     @MainActor
@@ -45,5 +100,88 @@ final class PeopleUITests: XCTestCase {
 
         // Act & Assert
         try app.auditAccessibility()
+    }
+
+    @MainActor
+    func testAPersonChosenInOneWindowPracticesInEveryWindow() throws {
+        // Arrange: Alex has a goal today; Sam, added after, practices in
+        // two windows
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        addPerson("Alex", in: app)
+        app.buttons["Add a Goal…"].click()
+        XCTAssertTrue(app.popovers.textFields.firstMatch.waitForExistence(timeout: 5))
+        app.popovers.textFields.firstMatch.click()
+        app.typeText("Memorize the verse")
+        app.popovers.buttons["Add"].click()
+        XCTAssertTrue(app.checkBoxes["Memorize the verse"].waitForExistence(timeout: 5))
+        addPerson("Sam", in: app)
+        let (front, back) = openSecondWindow(in: app)
+
+        // Act: Alex chosen in the new window
+        personMenu(in: front).click()
+        app.popovers.buttons["Alex"].click()
+
+        // Assert: the first window practices as Alex too, Today with Alex's
+        // goal
+        waitUntil(personMenu(in: back), reads: "Who's practicing: Alex")
+        XCTAssertTrue(back.checkBoxes["Memorize the verse"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testASessionInOneWindowDimsThePersonMenuInAnother() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        let (_, back) = openSessionWindow(in: app)
+        XCTAssertTrue(personMenu(in: back).waitForExistence(timeout: 10))
+        XCTAssertTrue(personMenu(in: back).isEnabled)
+
+        // Act: a session in the new window
+        app.startSession()
+
+        // Assert: switching waits in the other window too
+        waitUntil(personMenu(in: back), isEnabled: false)
+    }
+
+    @MainActor
+    func testClosingAWindowMidSessionFreesThePersonMenuInAnother() throws {
+        // Arrange: a session in the new window dims the first's menu
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        let (front, back) = openSessionWindow(in: app)
+        app.startSession()
+        waitUntil(personMenu(in: back), isEnabled: false)
+
+        // Act: the session's window closed
+        front.buttons[XCUIIdentifierCloseWindow].click()
+
+        // Assert: the window left can switch who's practicing again
+        XCTAssertTrue(app.windows.element(boundBy: 1).waitForNonExistence(timeout: 10))
+        waitUntil(personMenu(in: app), isEnabled: true)
+    }
+
+    @MainActor
+    func testAPersonAddedInSettingsIsInAnOpenWindowsMenu() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(personMenu(in: app).waitForExistence(timeout: 10))
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.toolbars.buttons["People"].waitForExistence(timeout: 10))
+        app.toolbars.buttons["People"].click()
+
+        // Act: Alex, then Sam, added in Settings
+        for name in ["Alex", "Sam"] {
+            app.buttons["Add Person…"].click()
+            XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 5))
+            app.sheets.textFields.firstMatch.click()
+            app.typeText(name)
+            app.sheets.buttons["Add"].click()
+            XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5))
+        }
+        app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
+
+        // Assert: the window's menu has both, Sam practicing
+        let menu = personMenu(in: app)
+        waitUntil(menu, reads: "Who's practicing: Sam")
+        menu.click()
+        XCTAssertTrue(app.popovers.buttons["Alex"].waitForExistence(timeout: 5))
     }
 }

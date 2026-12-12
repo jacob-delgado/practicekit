@@ -1,6 +1,7 @@
 import AppKit
 import Audio
 import Journal
+import Library
 import Practice
 import Reports
 import SwiftUI
@@ -11,9 +12,9 @@ import SwiftUI
 /// journal.
 struct ReviewView: View {
     let url: URL
-    /// Reads the people who practice on this Mac, to sign the reply as
-    /// the one chosen in the person menu. Read only: nobody is added.
-    let readPeople: () throws -> [Person]
+    /// Who's practicing, as the person menu chose: the reply is from them,
+    /// and follows a change made while the window is open.
+    let people: PeopleModel
     /// Reads the report at `url`; a preview hands over one made in memory.
     var readReport: (URL) throws -> PracticeReport = PracticeReport.read(from:)
     /// Checks for a newer PracticeKit, which may read a report this one
@@ -29,11 +30,6 @@ struct ReviewView: View {
     @State private var playback = SoundPlayback<UUID>.stopped
     /// The take that didn't play when Play was pressed, and why.
     @State private var unplayable: (take: UUID, failure: SoundFilePlayer.Failure)?
-    /// Who's practicing, as the person menu chose: the reply is from them,
-    /// and follows a change made while the window is open.
-    @AppStorage(PeopleModel.currentKey) private var currentPersonID = ""
-    @State private var people: [Person] = []
-    @State private var peopleUnreadable = false
     /// Why the report couldn't be read, once reading it failed.
     @State private var unread: UnreadableReport.Reason?
 
@@ -50,7 +46,6 @@ struct ReviewView: View {
         }
         .frame(minWidth: 620, minHeight: 520)
         .task {
-            readThePeople()
             do {
                 report = try readReport(url)
             } catch {
@@ -58,9 +53,6 @@ struct ReviewView: View {
                 report = nil
                 unread = error is DecodingError ? .notUnderstood : .notOpened
             }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .peopleChanged)) { _ in
-            readThePeople()
         }
         // A take playing as the window closes stops with it.
         .onDisappear { player.stop() }
@@ -72,24 +64,15 @@ struct ReviewView: View {
         Date.FormatStyle(timeZone: report?.calendar.timeZone ?? .current)
     }
 
-    /// The name the reply is signed with: the person chosen in the person
-    /// menu, else the first, else the Mac user's first name, as the first
-    /// profile would be.
+    /// The name the reply is signed with: the person practicing, else the
+    /// Mac user's first name, as the first profile would be.
     private var reviewer: String {
-        let chosen = people.first { $0.id.uuidString == currentPersonID } ?? people.first
-        return chosen?.name ?? PeopleModel.firstName()
+        people.current?.name ?? PeopleModel.firstName()
     }
 
-    private func readThePeople() {
-        do {
-            people = try readPeople()
-            peopleUnreadable = false
-        } catch {
-            // Signed with the Mac user's name instead, and the footer says why.
-            people = []
-            peopleUnreadable = true
-        }
-    }
+    /// Whether nobody is practicing because the people couldn't be read:
+    /// signed with the Mac user's name instead, and the footer says why.
+    private var peopleUnreadable: Bool { people.current == nil }
 
     private func content(_ report: PracticeReport) -> some View {
         Form {
@@ -426,7 +409,7 @@ private struct UnreadableReport: View {
 #Preview("A month of practice, with takes") {
     let report = previewReport(.practiced(), takes: 2)
     return ReviewView(
-        url: previewReportURL, readPeople: { [previewReviewer] },
+        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
         readReport: { _ in try report.get() }
     )
     .frame(width: 680, height: 800)
@@ -435,7 +418,7 @@ private struct UnreadableReport: View {
 #Preview("A month of practice, dark") {
     let report = previewReport(.practiced(), takes: 2)
     return ReviewView(
-        url: previewReportURL, readPeople: { [previewReviewer] },
+        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
         readReport: { _ in try report.get() }
     )
     .frame(width: 680, height: 800)
@@ -446,7 +429,7 @@ private struct UnreadableReport: View {
     let report = previewReport(.practiced())
     return ReviewView(
         url: previewReportURL,
-        readPeople: { throw CocoaError(.fileReadCorruptFile) },
+        people: PeopleModel(journal: nil, problems: LibraryProblems(), defaults: .previews),
         readReport: { _ in try report.get() }
     )
     .frame(width: 680, height: 800)
@@ -455,7 +438,7 @@ private struct UnreadableReport: View {
 #Preview("No sessions in these days") {
     let report = previewReport(.empty())
     return ReviewView(
-        url: previewReportURL, readPeople: { [previewReviewer] },
+        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
         readReport: { _ in try report.get() }
     )
     .frame(width: 680, height: 800)
@@ -463,7 +446,7 @@ private struct UnreadableReport: View {
 
 #Preview("A report this version can't read") {
     ReviewView(
-        url: previewReportURL, readPeople: { [previewReviewer] },
+        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
         readReport: { _ in
             throw DecodingError.dataCorrupted(
                 .init(codingPath: [], debugDescription: "A newer report's field"))
@@ -475,7 +458,7 @@ private struct UnreadableReport: View {
 
 #Preview("A report whose file is missing") {
     ReviewView(
-        url: previewReportURL, readPeople: { [previewReviewer] },
+        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
         readReport: { _ in throw CocoaError(.fileReadNoSuchFile) },
         checkForUpdates: {}
     )
@@ -517,5 +500,3 @@ private func previewReport(
         return report
     }
 }
-
-@MainActor private let previewReviewer = Person(name: "Ms. Lee", role: .teacher, color: "blue")
