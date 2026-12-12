@@ -1,0 +1,26 @@
+# Reports (`Sources/Reports/`)
+
+Practice reports and the replies to them: made from the journal, sent
+as a `.practicekit` package, reviewed elsewhere, and taken back in. The
+package's `CLAUDE.md` still applies; this names the state that lives
+here, so a change to it starts from its type and its tests.
+
+## State machines
+
+- **Reply as written** (`ReplyDraft`): comments by subject, goals and
+  progress marks, each keeping the identity it was first written with,
+  and what was taken out since the reply was first sent
+  (`PracticeReport.takenBack`). A reply sent again is taken in once,
+  the latest send wins, and what it took out comes back out
+  (`ReplyImport`, `ReportReplies`). `ReplyDrafts` keeps each report's
+  reply as sent in the library, so a report opened again goes on from
+  it. Tests: `ReplyDraftTests`, `ReplyDraftsTests`,
+  `ReplyTakeBackTests`, `ReplyTests`.
+- **The review window** (`App/Sources/Reports/ReviewModel.swift`):
+  `reading`, `unreadable(why)` or `reviewing(report, draft)`; the draft
+  exists only beside the report it answers. UI tests:
+  `ReportReviewUITests`, `ReportsUITests`.
+- **A shared session's ending** (`PracticeReport.Session.ending`): the
+  journal's `PracticeSession.Ending`, read leniently, so an ending a
+  newer version names reads as not known rather than failing the
+  report. Tests: `ReportEndingTests`.
