@@ -432,7 +432,7 @@ extension PlayerModel {
         let clamped = min(max(0, seconds), durationSeconds)
         // The jump, any count-in and Play in one change of the controls.
         player.play(fromSeconds: clamped, countingIn: countIn)
-        songClick.handOverToTheSong()
+        songClick.songPlays()
         positionSeconds = clamped
     }
 
@@ -453,11 +453,8 @@ extension PlayerModel {
     /// jump and Play are one change of the player's controls, which also
     /// hands a click played on while paused to the song's own.
     private func startPlaying(_ player: PracticePlayer, fromSeconds asked: Double?) {
-        // A click played on while paused but held silent was never heard:
-        // let go as the song starts, it would click on from where the song
-        // paused, and the song wait for it. One heard is left to Play's
-        // own change, which hands it over.
-        songClick.stopIfHeld()
+        // Before the hand-off hears of Play, which may let a hold go.
+        songClick.playPressed()
         playsOnItsBeats()
         if let seconds = leadIntoLoop(from: asked ?? positionSeconds) ?? asked {
             let clamped = min(max(0, seconds), durationSeconds)
@@ -466,7 +463,7 @@ extension PlayerModel {
         } else {
             player.play()
         }
-        songClick.handOverToTheSong()
+        songClick.songPlays()
     }
 }
 

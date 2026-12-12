@@ -35,8 +35,7 @@ extension PlayerModel {
     /// accented one, for the beat lights: as the song plays, or played on
     /// while paused; nil while none is heard.
     var clickBeatHeard: Int? {
-        guard songClick.isOn, !songClick.isHeld, let beats = songClick.beats,
-            let frame = songClick.frameHeard(atSpeed: speed)
+        guard let beats = songClick.beats, let frame = songClick.frameHeard(atSpeed: speed)
         else { return nil }
         return beats.lastClick(atOrBefore: frame, grid: clickGrid).map(bar.beat(ofClick:))
     }
