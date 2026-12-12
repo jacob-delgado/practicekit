@@ -265,12 +265,16 @@ final class SettingsUITests: XCTestCase {
 
         // Assert: the session ended with them, the rig stopped as whoever
         // is left took over, recording nothing for the removed person, and
-        // the window carries on
+        // the window carries on, free to switch who's practicing again
         XCTAssertTrue(
             app.groups["PlayerBar"].buttons["Start a Session…"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Turn Amp On"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Count This as Practice"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["Library problem"].exists)
+        let menu = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing: ")).firstMatch
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: menu)
+        waitForExpectations(timeout: 10)
     }
 
     @MainActor
