@@ -122,52 +122,12 @@ final class ProgressModel {
     }
     private(set) var feelingsByWeek: [WeekFeeling] = []
     private(set) var findings: [String] = []
-    /// The tempo lines with a day in the range: song by song, the most
-    /// recent first, each song's whole line before its sections'.
-    private(set) var tempoLines: [TempoLine] = []
-    /// The line charted; the most recent by default.
-    var tempoLine: TempoLine?
-    /// The names of the sections with a line, by line: two songs can
-    /// share a section's identity, as a copied song does.
-    private(set) var sectionNames: [TempoLine: String] = [:]
+    /// The tempo chart: its lines, and the one charted with all it shows,
+    /// from one read.
+    private(set) var tempo = TempoChart.empty
     /// Where the sections that share a name with another of their song's
     /// start, in seconds, by line, to tell them apart.
     private(set) var sectionStarts: [TempoLine: Double] = [:]
-    /// That line's tempo held for the method's clean runs in a row, each
-    /// day.
-    private(set) var bestTempos: [DayTempo] = []
-    /// Behind a section's line, its whole song's, each day in the range,
-    /// so the gap between them shows; none behind a song's own line.
-    private(set) var wholeSongTempos: [DayTempo] = []
-    /// The song's cold run each day, clean or not, with its tempo and its
-    /// guitar, when the line is the whole song's: charted apart from the
-    /// line, which is warm reps only.
-    private(set) var coldRuns: [ColdRunPoint] = []
-    /// The days the song's cold run was played over a section or a loop,
-    /// when the line is the whole song's: no point, but a day the chart
-    /// says so for on hover, rather than nothing.
-    private(set) var coldRunsOverALoop: [Date] = []
-    /// The whole song's tempo held each day, and its cold runs, ever,
-    /// whatever the range: how far past full speed it is, whether or not
-    /// the range shows the days.
-    private(set) var heldEver: [DayTempo] = []
-    private(set) var coldRunsEver: [ColdRunPoint] = []
-    /// The charted line's fastest clean run alone each day in the range:
-    /// said on hover and in the values, not drawn, as one lucky run would
-    /// overstate the line.
-    private(set) var fastestRuns: [DayTempo] = []
-    /// The day the charted song came into Can play, when the line is the
-    /// whole song's and the day is in the range: a teacher sees whether
-    /// the tempo held after it.
-    private(set) var ableToPlayDay: Date?
-    /// Under a whole song's chart, its sections with a line in the range,
-    /// each with its latest tempo.
-    private(set) var songSections: [LatestTempo] = []
-    /// When charting a whole song, the section held on a later day than
-    /// the song's line last moved: why the line stayed still.
-    private(set) var sectionHeldSince: String?
-    /// Every line ever, for what a line says beyond its days.
-    private(set) var heldLines = HeldTempoLines(songs: [:], sections: [:])
     /// The most-drilled changes' best minute each day, at most four
     /// changes, so each line stays tellable apart.
     private(set) var changeDays: [ChangeDay] = []
@@ -225,7 +185,7 @@ final class ProgressModel {
         let lessonDays = try journal.lessonDays(for: person, in: span)
         lessons = lessonDays.count
         songsByStatus = Self.byStatus(try journal.statuses(for: person))
-        try refreshTempo(for: person, in: span)
+        tempo = try readTempo(for: person, from: journal, in: span)
         scaleStages = Self.scaleStages(
             try journal.scaleProgress(for: person),
             histories: try journal.scaleHistories(for: person))
@@ -291,51 +251,30 @@ final class ProgressModel {
         session.orderedSteps.flatMap(\.orderedReps)
     }
 
-    /// The tempo lines, most recently charted first, and the chosen one's
-    /// tempo held for the method's clean runs in a row, a day.
-    private func refreshTempo(for person: Person, in interval: DateInterval) throws {
-        guard let journal else { return }
+    /// The tempo chart read for `person` over `interval`, charting the
+    /// line charted now if it still has a day in the range.
+    private func readTempo(
+        for person: Person, from journal: Journal, in interval: DateInterval
+    ) throws -> TempoChart {
         // Read once, ever, whatever the range: how far past full speed a
         // song is takes every day, and the range is a part of it.
         let ever = DateInterval(start: .distantPast, end: interval.end)
-        let held = try journal.heldTempoLines(
-            for: person, in: ever, inARow: AppSettings.rules.cleanToPass, calendar: calendar)
         let firstDay = calendar.startOfDay(for: interval.start)
-        let lines = held.lines(from: firstDay)
-        tempoLines = lines.map(\.line)
-        sectionNames = Dictionary(
-            uniqueKeysWithValues: tempoLines.compactMap { line in
-                held.name(of: line).map { (line, $0) }
-            })
-        if tempoLine.map(tempoLines.contains) != true { tempoLine = tempoLines.first }
-        bestTempos = lines.first { $0.line == tempoLine }?.days ?? []
-        wholeSongTempos =
-            tempoLine.flatMap { line in
-                guard line.sectionID != nil else { return nil }
-                let whole = TempoLine(songPath: line.songPath, sectionID: nil)
-                return lines.first { $0.line == whole }?.days
-            } ?? []
-        // Cold runs and full speed are the whole song's.
-        let wholeSong = tempoLine?.sectionID == nil ? tempoLine?.songPath : nil
-        heldEver = wholeSong.flatMap { held.songs[$0] } ?? []
-        coldRunsEver =
-            try wholeSong.flatMap {
-                try journal.coldRuns(for: person, in: ever, calendar: calendar)[$0]
-            } ?? []
-        coldRuns = coldRunsEver.filter { $0.day >= firstDay }
-        coldRunsOverALoop =
-            try wholeSong.flatMap {
-                try journal.coldRunsOverALoop(
-                    for: person, in: DateInterval(start: firstDay, end: interval.end),
-                    calendar: calendar)[$0]
-            } ?? []
-        heldLines = held
-        fastestRuns = tempoLine.flatMap { held.fastest[$0] }?.filter { $0.day >= firstDay } ?? []
-        ableToPlayDay =
-            try wholeSong.flatMap { try journal.canPlayDates(for: person)[$0] }
-            .map(calendar.startOfDay).flatMap { $0 >= firstDay ? $0 : nil }
-        songSections = wholeSong.map { held.latestTempos(ofSectionsOf: $0, from: firstDay) } ?? []
-        sectionHeldSince = wholeSong.flatMap(held.sectionHeldSinceWholeSong)
+        let read = TempoChart.Read(
+            held: try journal.heldTempoLines(
+                for: person, in: ever, inARow: AppSettings.rules.cleanToPass, calendar: calendar),
+            coldRuns: try journal.coldRuns(for: person, in: ever, calendar: calendar),
+            coldRunsOverALoop: try journal.coldRunsOverALoop(
+                for: person, in: DateInterval(start: firstDay, end: interval.end),
+                calendar: calendar),
+            canPlay: try journal.canPlayDates(for: person), firstDay: firstDay)
+        return TempoChart(read, charting: tempo.line, calendar: calendar)
+    }
+
+    /// Charts `line` from what was read, or the most recent line if it
+    /// has no day in the range.
+    func chart(_ line: TempoLine) {
+        tempo = tempo.charting(line, calendar: calendar)
     }
 
 }
@@ -384,8 +323,8 @@ extension ProgressModel {
     /// files, for those that share a name with another of their song's:
     /// a found song's choruses are all "Chorus".
     func readSectionStarts(of songs: [Song]) {
-        let sections = tempoLines.filter { $0.sectionID != nil }
-        let byName = Dictionary(grouping: sections) { [$0.songPath, sectionNames[$0] ?? ""] }
+        let sections = tempo.lines.filter { $0.sectionID != nil }
+        let byName = Dictionary(grouping: sections) { [$0.songPath, tempo.sectionNames[$0] ?? ""] }
         let repeated = byName.values.filter { $0.count > 1 }.flatMap(\.self)
         var read: [String: SongSections] = [:]
         sectionStarts = repeated.reduce(into: [:]) { starts, line in
