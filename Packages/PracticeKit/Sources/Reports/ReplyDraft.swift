@@ -41,8 +41,50 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
     /// The goals suggested and then removed, which a send takes back.
     private var removedGoals: Set<UUID> = []
 
+    /// The kept file's format: raised when a field changes meaning, not
+    /// when one is added. A field missing from the file reads as empty,
+    /// so a reply kept by another version still reads, and its next send
+    /// keeps the identities it has.
+    public static let currentVersion = 1
+
+    private enum CodingKeys: String, CodingKey {
+        case version, written, sessions, marked, suggestedGoals, removedGoals
+    }
+
     /// Nothing written or marked yet.
     public init() {}
+
+    /// The reply kept in `decoder`, any field it lacks empty; one a newer
+    /// version kept is refused, as its fields may mean something else.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let version = try container.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        guard version <= Self.currentVersion else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .version, in: container,
+                debugDescription: "Kept by a newer version, \(version).")
+        }
+        written = try container.decodeIfPresent([Subject: Written].self, forKey: .written) ?? [:]
+        sessions = try container.decodeIfPresent([UUID].self, forKey: .sessions) ?? []
+        marked =
+            try container.decodeIfPresent(
+                [String: PracticeReport.SongStatus].self, forKey: .marked) ?? [:]
+        suggestedGoals =
+            try container.decodeIfPresent(
+                [PracticeReport.SuggestedGoal].self, forKey: .suggestedGoals) ?? []
+        removedGoals = try container.decodeIfPresent(Set<UUID>.self, forKey: .removedGoals) ?? []
+    }
+
+    /// Writes the reply, with this format's version.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(Self.currentVersion, forKey: .version)
+        try container.encode(written, forKey: .written)
+        try container.encode(sessions, forKey: .sessions)
+        try container.encode(marked, forKey: .marked)
+        try container.encode(suggestedGoals, forKey: .suggestedGoals)
+        try container.encode(removedGoals, forKey: .removedGoals)
+    }
 
     /// The reply to `report` that sending it saves, signed by `reviewer`
     /// at `date`: the comments written, the goals suggested, and the marks
