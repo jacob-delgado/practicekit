@@ -384,6 +384,7 @@ extension ReviewView {
         } catch {
             playback = .stopped
             unplayable = (recording.id, error)
+            if case .notStarted = error { SoundNotStartedNote.announce(pressAgain: "Play") }
         }
     }
 }
