@@ -42,3 +42,13 @@ switch over it.
   plays, as the app's `HowPlayed` is Journal's. The app's
   `SessionModel` holds one `stepPlaying`, moved only by
   `changePlaying`. Tests: `StepPlayingTests`, `PlayedSinceLastRunTests`.
+- **The step's song playable** (`Session/SongsPlayable.swift`): the
+  library's songs with their tracks, those the player couldn't open,
+  and those played with the click, answered for a step as `none`,
+  `playable`, `couldNotOpen`, `withClick(click)` or `gone`, afresh each
+  time. The app's `SessionModel` holds one `songsPlayable`, which the
+  window keeps current as the library changes. Tests:
+  `SongsPlayableTests`.
+- **Step set-ups** (`Session/StepSetUps.swift`): what each step has had
+  set up once as a player first showed its song (the left-off tempo,
+  the cold run), kept for the session. Tests: `StepSetUpsTests`.
