@@ -3,21 +3,12 @@ import Practice
 /// A song step played with the click where its separated tracks are gone,
 /// so the day's main step isn't lost (docs/design.md, *Session*).
 extension SessionModel {
-    /// A song played with the click in place of its tracks: the tempo the
-    /// click started at, and the song's full speed, which its runs are
-    /// said against.
-    struct ClickInstead: Equatable {
-        let bpm: Int
-        let fullSpeedBPM: Int
-    }
-
     /// The click in place of the step's song, on a step that counts runs,
     /// while the song's tracks can't play; nil otherwise, as once the song
     /// is imported again.
-    var stepClickInstead: ClickInstead? {
-        guard step.countsReps, let path = stepSong?.path, !playableSongPaths.contains(path)
-        else { return nil }
-        return clickInstead[path]
+    var stepClickInstead: SongsPlayable.ClickInstead? {
+        guard case .withClick(let click) = stepSongPlays else { return nil }
+        return click
     }
 
     /// Whether the step plays its song with the click in place of its
@@ -29,7 +20,7 @@ extension SessionModel {
     /// starts at `bpm`, and runs are said against `fullSpeedBPM`.
     func playWithClick(at bpm: Int, fullSpeedBPM: Int) {
         guard let path = stepSong?.path else { return }
-        clickInstead[path] = ClickInstead(bpm: bpm, fullSpeedBPM: fullSpeedBPM)
+        songsPlayable.playWithClick(path, .init(bpm: bpm, fullSpeedBPM: fullSpeedBPM))
         showClickInstead()
     }
 
