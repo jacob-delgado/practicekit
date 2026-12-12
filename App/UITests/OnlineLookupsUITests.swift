@@ -178,6 +178,40 @@ final class OnlineLookupsUITests: XCTestCase {
     }
 
     @MainActor
+    func testSomeoneRemovedIsNotAskedAgainInAnyWindow() throws {
+        // Arrange: Alex, added in a second window, answers there, which
+        // closes the question in the first
+        let app = launchAsked()
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
+        app.typeKey("n", modifierFlags: .command)
+        let back = app.windows.element(boundBy: 1)
+        XCTAssertTrue(back.waitForExistence(timeout: 10))
+        let menu = app.windows.element(boundBy: 0).descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing: ")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        menu.click()
+        app.popovers.buttons["Add a Person…"].click()
+        app.sheets.textFields.firstMatch.click()
+        app.typeText("Alex")
+        app.sheets.buttons["Add"].click()
+        XCTAssertTrue(back.staticTexts["Look Things Up Online?"].waitForExistence(timeout: 10))
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 10))
+
+        // Act: Alex removed in Settings
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.toolbars.buttons["People"].waitForExistence(timeout: 10))
+        app.toolbars.buttons["People"].click()
+        app.buttons["Remove Alex"].click()
+        app.sheets.buttons["Remove Alex"].firstMatch.click()
+        XCTAssertTrue(app.buttons["Edit Alex"].waitForNonExistence(timeout: 10))
+
+        // Assert: no window asks about Alex again
+        XCTAssertFalse(app.staticTexts["Look Things Up Online?"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testGeneralSettingsFollowThePersonPracticing() throws {
         // Arrange: the first person turns lyrics on; Alex, added, says Not
         // Now; Settings shows Alex's
