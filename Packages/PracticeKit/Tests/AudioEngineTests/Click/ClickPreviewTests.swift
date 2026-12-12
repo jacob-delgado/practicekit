@@ -179,6 +179,47 @@ struct ClickPreviewTests {
         #expect(abs(renderer.playhead().frame - Double(30_000 + played)) <= 2)
     }
 
+    /// Waiting for the bar's place would wait up to a long bar: past
+    /// about 4 seconds, the next beat is soon enough.
+    @Test func aBarLongerThanFourSecondsComesInOnTheNextBeat() throws {
+        // Arrange: 6 a bar at half speed, a bar 6 seconds long
+        let renderer = try Self.renderer()
+        var control = Self.paused(at: 30_000, speed: 0.5)
+        control.beatsPerBar = 6
+        control.previewsClick = true
+        _ = Self.render(renderer, control, blocks: 60)
+
+        // Act: Play
+        control.isPlaying = true
+        control.previewsClick = false
+        _ = Self.render(renderer, control, blocks: 200)
+
+        // Assert: held until the click played on reaches 55,125, its next
+        // beat, 13,380 output frames, the song's first click 3,075 frames
+        // in landing there, then played at half speed
+        let played = (200 * Self.block - 13_380) / 2
+        #expect(abs(renderer.playhead().frame - Double(30_000 + played)) <= 2)
+    }
+
+    @Test func pausedWhileTheSongWaitsNeitherClicksNorPlays() throws {
+        // Arrange: clicking while paused, then Play, the song waiting
+        let renderer = try Self.renderer()
+        var control = Self.paused(at: 30_000)
+        control.previewsClick = true
+        _ = Self.render(renderer, control, blocks: 60)
+        control.isPlaying = true
+        control.previewsClick = false
+        _ = Self.render(renderer, control, blocks: 10)
+
+        // Act: paused in the wait
+        control.isPlaying = false
+        let after = Self.render(renderer, control, blocks: 200)
+
+        // Assert: silent once the click sounding rings out, and where it was
+        #expect(Self.onsets(in: after).isEmpty)
+        #expect(renderer.playhead().frame == 30_000)
+    }
+
     @Test func aCountInAskedForOverTheClickPlayedOnIsKept() throws {
         // Arrange: clicking while paused, then a run's count-in asked for
         // a block before Play, as two changes of the controls can come

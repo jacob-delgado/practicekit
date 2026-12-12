@@ -171,6 +171,9 @@ Two strips stay visible on every screen, and the bar holds the click:
      after a count-in: the song waits less than a bar, so its own click's
      first lands on the next one heard in the same place in the bar, and
      the click carries on with no gap, none twice, and every bar whole.
+     In a bar longer than about 4 seconds as heard (a slow song slowed
+     down), it comes in on the next beat instead, a bar's wait being too
+     long; Space in the wait pauses, the song where it was.
      Past the last beat found, as the song's last notes ring out, the
      click keeps the tempo of the last few beats to the song's end, so a
      click that's on is heard there too, and the button never says *Stop

@@ -6,10 +6,12 @@ import Audio
 /// lands on the next of these in the same place in a bar, which play on
 /// until then: one steady click throughout, never a gap or a click twice,
 /// and every bar whole, so the song comes in on the preview's bar as
-/// after a count-in. A change of speed while paused is followed at once.
+/// after a count-in; in a bar longer than about 4 seconds, on the next
+/// beat. A change of speed while paused is followed at once.
 /// Never allocates while rendering.
 struct ClickPreview {
     private var click: SongClick
+    private let sampleRate: Double
     /// The song frame the next block's clicks are counted from, as if the
     /// song played on; nil while it doesn't click.
     private var position: Int?
@@ -25,6 +27,7 @@ struct ClickPreview {
 
     init(sampleRate: Double) {
         click = SongClick(sampleRate: sampleRate)
+        self.sampleRate = sampleRate
     }
 
     /// Takes the song's beats; called on the render thread with a list
@@ -54,7 +57,8 @@ struct ClickPreview {
     /// `songFrame` after `rest` source frames of a loop's rest, waits for
     /// its own click's first to land on the next click here in the same
     /// place in a bar, which clicks on until then. Less than a bar past
-    /// the rest; none, and stopped, when either runs out of beats.
+    /// the rest, or a beat in a long bar; none, and stopped, when either
+    /// runs out of beats.
     mutating func handOver(
         toSongAt songFrame: Int, after rest: Int, control: PlaybackControl
     ) -> Int {
@@ -84,18 +88,30 @@ struct ClickPreview {
 
     /// The source frame of the first click at or after `frame` in the same
     /// place in `control`'s bar as click `number`: within a bar's clicks,
-    /// as each click's number is one more than the last's.
+    /// as each click's number is one more than the last's. In a bar longer
+    /// than ``longestBarWaited`` as heard, the first click: a wait of up to
+    /// a bar would be long.
     private func landing(
         atOrAfter frame: Int, inBarPlaceOf number: Int, control: PlaybackControl
     ) -> Int? {
         let bar = max(control.beatsPerBar, 1)
         var next = click.click(atOrAfter: frame, grid: control.clickGrid)
+        if let first = next,
+            let second = click.click(atOrAfter: first.frame + 1, grid: control.clickGrid)
+        {
+            let barSeconds = Double((second.frame - first.frame) * bar) / control.speed / sampleRate
+            if barSeconds > Self.longestBarWaited { return first.frame }
+        }
         while let found = next {
             if (found.number - number).isMultiple(of: bar) { return found.frame }
             next = click.click(atOrAfter: found.frame + 1, grid: control.clickGrid)
         }
         return nil
     }
+
+    /// The longest bar, in seconds as heard, Play waits up to for its
+    /// place in the bar: the song comes in on the next beat in a longer.
+    private static let longestBarWaited = 4.0
 
     /// Adds the clicks due in the next `frames` to `destination`, at
     /// `control`'s speed, grid, accent and volume.
