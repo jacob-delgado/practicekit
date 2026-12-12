@@ -8,12 +8,24 @@ struct SongClickStateTests {
     /// Frames a second, few so the counts read plainly.
     private static let rate = 100.0
 
+    /// How Play starts the song.
+    enum Play: CaseIterable {
+        /// Where it stands, or with a jump.
+        case atOnce
+        /// After a count-in.
+        case countedIn
+    }
+
     /// On, and played on over the song paused at song frame `frame` at
     /// time 10.
     private static func playingOn(from frame: Int) -> SongClickState {
         var click = SongClickState()
         click.turnOn()
-        click.playOn(songAt: frame, at: 10)
+        do {
+            try click.playOn(songAt: frame, at: 10)
+        } catch {
+            Issue.record("A click that is on, over a paused song, was refused: \(error)")
+        }
         return click
     }
 
@@ -192,5 +204,35 @@ struct SongClickStateTests {
 
         // Assert
         #expect(Self.lights(click, playing: 9_000, at: 30) == 9_000)
+    }
+
+    /// The hand-off plays on only a click that is on: asked otherwise is
+    /// its mistake, refused for it to report, and nothing changes.
+    @Test func playedOnWhileOffIsRefused() {
+        // Arrange
+        var click = SongClickState()
+
+        // Act & Assert
+        #expect(throws: SongClickState.Refusal.off) { try click.playOn(songAt: 0, at: 10) }
+        #expect(!click.isPlayedOn)
+    }
+
+    /// The hand-off plays the click on only over a paused song: asked
+    /// while Play has handed it over, or stopped it, is its mistake.
+    @Test(arguments: Play.allCases)
+    func playedOnWhileTheSongPlaysIsRefused(play: Play) {
+        // Arrange: played on, then Play
+        var click = Self.playingOn(from: 1_000)
+        switch play {
+        case .atOnce: click.songPlays()
+        case .countedIn: click.songCountedIn()
+        }
+        let played = click
+
+        // Act & Assert
+        #expect(throws: SongClickState.Refusal.songPlays) {
+            try click.playOn(songAt: 2_000, at: 12)
+        }
+        #expect(click == played)
     }
 }

@@ -8,7 +8,9 @@ import Foundation
 /// what it says (``heardVolume``, ``isPlayedOn``), so what decides the
 /// click played on, and the beat lights' count of it, is here, where a
 /// test can run it in the app's order. Every event has an answer in every
-/// state: one that doesn't concern it leaves it as it is.
+/// state, so none throws: one that doesn't concern it leaves it as it
+/// is. Only playing it on is refused, asked of a click that's off or
+/// while the song plays, which the hand-off rules out.
 public struct SongClickState: Equatable, Sendable {
     /// On or off, and how loud.
     public private(set) var setting: SongClickSetting
@@ -64,11 +66,23 @@ extension SongClickState {
         playedOn.stop()
     }
 
+    /// Why it can't be played on: a mistake of its caller's, as the
+    /// hand-off plays on only a click that is on, over a paused song.
+    public enum Refusal: Error, Equatable {
+        /// It is off.
+        case off
+        /// The song plays: Play handed it over, or stopped it.
+        case songPlays
+    }
+
     /// Plays it on, `now`, from song frame `frame`, where the song is
-    /// paused; only while it is on.
-    public mutating func playOn(songAt frame: Int, at now: TimeInterval) {
-        guard setting.isOn else { return }
-        playedOn.playOn(from: frame, at: now)
+    /// paused; one played on already goes on as it is.
+    public mutating func playOn(songAt frame: Int, at now: TimeInterval) throws(Refusal) {
+        guard setting.isOn else { throw .off }
+        switch playedOn {
+        case .handingOver, .stoppedAtPlay: throw .songPlays
+        case .notPlayedOn, .playingOn: playedOn.playOn(from: frame, at: now)
+        }
     }
 
     /// Stops playing it on while the song is paused; it stays on for Play.

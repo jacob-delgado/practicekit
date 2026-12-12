@@ -95,10 +95,18 @@ extension SongClickModel {
     }
 
     /// Plays it on while the song is paused, from where it stands, in the
-    /// song's own callback.
+    /// song's own callback. The hand-off asks only over a paused song
+    /// whose click is on; asked otherwise is its mistake.
     private func playWhilePaused() {
-        guard !isSongPlaying(), player != nil else { return }
-        state.playOn(songAt: songAt, at: Self.now)
+        guard player != nil else { return }
+        guard !isSongPlaying() else {
+            return Mistake.report("The song's click was played on while the song plays")
+        }
+        do {
+            try state.playOn(songAt: songAt, at: Self.now)
+        } catch {
+            Mistake.report("The song's click was played on, refused: \(error)")
+        }
     }
 }
 
