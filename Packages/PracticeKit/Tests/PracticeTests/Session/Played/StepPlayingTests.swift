@@ -151,6 +151,19 @@ struct StepPlayingTests {
         #expect(onComingBack.played == nil)
     }
 
+    @Test func aPlayerOfAnotherSongLeavingLeavesTheClick() {
+        // Arrange: the step's song played with the click, its tracks gone,
+        // while the song's page of another shows
+        var step = StepPlaying<Playing>(step: 1)
+        step.clickShows("to the click")
+
+        // Act: that page left, or moved on to another song
+        step.noPlayerShows()
+
+        // Assert
+        #expect(step.playing == "to the click")
+    }
+
     @Test func theClickPlayingOneStepsSongShowsNoOtherSteps() {
         // Arrange: step 1's song played with the click, its tracks gone
         var step = StepPlaying<Playing>(step: 1)
