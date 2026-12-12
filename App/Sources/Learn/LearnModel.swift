@@ -1,3 +1,4 @@
+import Audio
 import AudioEngine
 import Foundation
 import Journal
@@ -54,6 +55,8 @@ final class LearnModel {
     /// Whether the page has opened yet, for the person it shows.
     @ObservationIgnored private var hasOpened = false
     @ObservationIgnored private let tone: ReferenceTone
+    /// The card's or the key's sound playing in turn: one at a time.
+    @ObservationIgnored private let sounds = SoundSequence()
     /// Keys or Modes, as each person last chose it.
     @ObservationIgnored private let viewChoices: TheoryViewChoices
 
@@ -282,22 +285,24 @@ final class LearnModel {
 
     /// I, IV, V, I: away from home and back.
     func playCadence() {
-        let chords = key.cadence
-        Task { [tone] in
-            for chord in chords {
+        sounds.play(
+            SoundSequence.Step.each(of: key.cadence, apart: .milliseconds(800)) { [tone] chord in
                 tone.strum(hertz: Self.triad(chord).map(Self.hertz))
-                try? await Task.sleep(for: .milliseconds(800))
-            }
-        }
+            })
     }
 
     func playCard() {
+        sounds.stop()
         switch deal.face.card?.sound {
         case .melody(let notes): playMelody(notes)
         case .chord(let notes): tone.strum(hertz: notes.map(Self.hertz))
         case .overDrone(let notes):
             tone.play(ScaleDemo.samples(scales: [notes], tempoBPM: 100, sampleRate: tone.rate))
-        case .progression(let chords): playChords(chords)
+        case .progression(let chords):
+            sounds.play(
+                SoundSequence.Step.each(of: chords, apart: .milliseconds(1_200)) { [tone] chord in
+                    tone.strum(hertz: chord.map(Self.hertz))
+                })
         case .chordsOverDrone(let home, let chords):
             let loop = chords.map {
                 ChordLoop.Chord(tonesMIDI: $0.tonesMIDI, bassMIDI: home, bars: $0.bars)
@@ -309,23 +314,17 @@ final class LearnModel {
         }
     }
 
-    private func playChords(_ chords: [[Int]]) {
-        Task { [tone] in
-            for chord in chords {
-                tone.strum(hertz: chord.map(Self.hertz))
-                try? await Task.sleep(for: .milliseconds(1_200))
-            }
-        }
-    }
-
     /// Plucks `notes`, MIDI note numbers, one after another.
     func playMelody(_ notes: [Int]) {
-        Task { [tone] in
-            for note in notes {
+        sounds.play(
+            SoundSequence.Step.each(of: notes, apart: .milliseconds(380)) { [tone] note in
                 tone.pluck(hertz: Self.hertz(note))
-                try? await Task.sleep(for: .milliseconds(380))
-            }
-        }
+            })
+    }
+
+    /// Ends the sound playing in turn: the page left, or its card answered.
+    func stopSounds() {
+        sounds.stop()
     }
 
     private static func hertz(_ midi: Int) -> Double { 440 * pow(2, Double(midi - 69) / 12) }
@@ -406,6 +405,7 @@ extension LearnModel {
     /// refused, said with Try Again, and its card stays to answer again.
     func answer(knewIt: Bool) {
         guard case .answer(let card) = deal.face else { return }
+        sounds.stop()
         if let journal, let person = shown.person {
             if case .unread = cardStandings {
                 problems.attempt(.notRead("your flash cards")) { [self] in
