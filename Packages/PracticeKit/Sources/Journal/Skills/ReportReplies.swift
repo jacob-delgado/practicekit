@@ -183,8 +183,9 @@ public final class SuggestedGoalTarget {
 /// When the reply a reviewer's comment or suggestion last came in was
 /// sent, by the item's identity: a reply sent before it, opened again,
 /// changes neither. Kept beside them, as ``ReportCommentPeriod`` is, so
-/// adding it changed no earlier model; an item without one came in before
-/// it was kept, and any reply counts as sent after it.
+/// adding it changed no earlier model. An item without one came in before
+/// it was kept: a comment counts as sent when it came in, and a
+/// suggestion, which keeps no time, as sent before any reply.
 @Model
 final class ReplyItemSent {
     /// The comment's or the suggestion's identity.
@@ -249,7 +250,8 @@ extension Journal {
         let kept = try context.fetch(
             FetchDescriptor<ReportComment>(predicate: #Predicate { $0.id == id })
         ).first
-        let isLatest = try noteSent(sentAt, of: id, for: comment.personID)
+        let isLatest = try noteSent(
+            sentAt, of: id, for: comment.personID, keptSince: kept?.receivedAt)
         let isEdited = isLatest && (kept.map { $0.text != comment.text } ?? false)
         if let kept, isEdited { kept.text = comment.text }
         if kept == nil { context.insert(comment) }
@@ -270,17 +272,21 @@ extension Journal {
 
     /// Notes that the item `itemID` of `personID`'s journal came in a reply
     /// sent at `sentAt`, unless one sent later is noted, and returns
-    /// whether that reply is the latest, so what it says stands.
-    private func noteSent(_ sentAt: Date, of itemID: UUID, for personID: UUID) throws -> Bool {
+    /// whether that reply is the latest, so what it says stands. An item
+    /// kept before sends were noted counts as sent at `keptSince`, when it
+    /// came in, if that is known: the reply it came in was sent by then.
+    private func noteSent(
+        _ sentAt: Date, of itemID: UUID, for personID: UUID, keptSince: Date? = nil
+    ) throws -> Bool {
         let noted = try context.fetch(
             FetchDescriptor<ReplyItemSent>(predicate: #Predicate { $0.itemID == itemID })
         ).first
-        guard let noted else {
+        guard sentAt > noted?.sentAt ?? keptSince ?? .distantPast else { return false }
+        if let noted {
+            noted.sentAt = sentAt
+        } else {
             context.insert(ReplyItemSent(itemID: itemID, personID: personID, sentAt: sentAt))
-            return true
         }
-        guard sentAt > noted.sentAt else { return false }
-        noted.sentAt = sentAt
         return true
     }
 

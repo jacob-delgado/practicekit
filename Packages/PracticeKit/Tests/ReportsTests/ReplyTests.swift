@@ -241,6 +241,36 @@ struct ReplyTests {
         #expect(try journal.pendingSuggestions(for: sam).isEmpty)
     }
 
+    /// A comment a version-27 journal took in has no send noted beside
+    /// it: it counts as sent when it came in, so an earlier reply opened
+    /// after the update leaves the later edit it holds.
+    @Test func aVersion27CommentKeepsItsEditFromAnEarlierReply() throws {
+        // Arrange: the edit, taken in on Wednesday by version 27
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "VersionTwentySevenEdit-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = Journal.url(inLibrary: folder)
+        let earlier = PracticeReport.Comment(sessionID: nil, day: Self.monday, text: "Lovely tone")
+        try Self.writeVersion27Store(at: url) { context, sam in
+            context.insert(
+                ReportComment(
+                    id: earlier.id, personID: sam.id, author: "Ms. Lee",
+                    text: "Lovely tone, and even", receivedAt: Self.monday + 2 * 86_400))
+        }
+        let journal = try Journal(url: url)
+        let sam = try #require(try journal.people().first)
+        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
+            by: "Ms. Lee", at: Self.monday + 86_400)
+        reply.comments = [earlier]
+
+        // Act: the reply sent on Tuesday, before the edit, opened again
+        let changed = try reply.takeIn(to: journal, songPaths: [])
+
+        // Assert
+        #expect(changed == 0)
+        #expect(try journal.comments(for: sam).map(\.text) == ["Lovely tone, and even"])
+    }
+
     /// An older PracticeKit took in a comment on all the days and a goal
     /// with a number without what it now keeps beside them; taking the
     /// reply in again adds those.
@@ -311,5 +341,24 @@ struct ReplyTests {
         #expect(throws: PracticeReport.ReplyFailure.unknownPerson) {
             try report.reply(by: "Ms. Lee").takeIn(to: other, songPaths: [])
         }
+    }
+}
+
+extension ReplyTests {
+    /// Writes a journal store at `url` as version 27 did, with Sam and what
+    /// `keep` adds for them.
+    private static func writeVersion27Store(
+        at url: URL, keeping keep: (ModelContext, Person) throws -> Void
+    ) throws {
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let schema = Schema(versionedSchema: JournalSchemaV27.self)
+        let container = try ModelContainer(
+            for: schema,
+            configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
+        let sam = Person(name: "Sam", role: .student, color: "blue")
+        container.mainContext.insert(sam)
+        try keep(container.mainContext, sam)
+        try container.mainContext.save()
     }
 }
