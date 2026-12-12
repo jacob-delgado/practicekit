@@ -276,10 +276,12 @@ final class LearnModel {
     // MARK: Sound
 
     func play(note: FretNote) {
+        sounds.stop()
         tone.pluck(hertz: Self.hertz(Fretboard.midi(string: note.string, fret: note.fret)))
     }
 
     func play(chord: Chord) {
+        sounds.stop()
         tone.strum(hertz: Self.triad(chord).map(Self.hertz))
     }
 
@@ -322,9 +324,11 @@ final class LearnModel {
             })
     }
 
-    /// Ends the sound playing in turn: the page left, or its card answered.
+    /// Ends the sound playing, in turn or at once, a drone too: the page
+    /// left, or its card answered.
     func stopSounds() {
         sounds.stop()
+        tone.stop()
     }
 
     private static func hertz(_ midi: Int) -> Double { 440 * pow(2, Double(midi - 69) / 12) }
@@ -405,7 +409,7 @@ extension LearnModel {
     /// refused, said with Try Again, and its card stays to answer again.
     func answer(knewIt: Bool) {
         guard case .answer(let card) = deal.face else { return }
-        sounds.stop()
+        stopSounds()
         if let journal, let person = shown.person {
             if case .unread = cardStandings {
                 problems.attempt(.notRead("your flash cards")) { [self] in
