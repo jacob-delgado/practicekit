@@ -197,23 +197,36 @@ struct SongPlaybackTests {
         var playback = SongPlayback.playing(.take(.firstAgain(after: 3)))
 
         // Act
-        let endsTake = playback.loopPlayed(times: 0)
+        let ending = playback.loopPlayed(times: 0)
 
         // Assert
-        #expect(endsTake == .noTake)
+        #expect(ending == nil)
         #expect(playback == .playing(.take(.playing(0))))
     }
 
     @Test(arguments: [RecordingAlong.take(.playing(1)), .run(.playing(1))])
-    func aTakeEndsAsTheLoopMovesOnFromItsPass(_ along: RecordingAlong) {
+    func aTakeEndsAtTheLoopsEndAsTheLoopMovesOnFromItsPass(_ along: RecordingAlong) {
         // Arrange
         var playback = SongPlayback.playing(along)
 
         // Act
-        let endsTake = playback.loopPlayed(times: 2)
+        let ending = playback.loopPlayed(times: 2)
 
         // Assert
-        #expect(endsTake == .takeEnds)
+        #expect(ending == .atTheLoopsEnd)
+        #expect(playback == .playing(.waiting(.off)))
+    }
+
+    @Test(arguments: [RecordingAlong.take(.playing(1)), .run(.playing(1))])
+    func aTakeEndsWhereTheSongIsAsANewLoopCountsItsPassesAgain(_ along: RecordingAlong) {
+        // Arrange
+        var playback = SongPlayback.playing(along)
+
+        // Act
+        let ending = playback.loopPlayed(times: 0)
+
+        // Assert
+        #expect(ending == .whereTheSongIs)
         #expect(playback == .playing(.waiting(.off)))
     }
 
@@ -225,10 +238,10 @@ struct SongPlaybackTests {
         var changed = playback
 
         // Act
-        let endsTake = changed.loopPlayed(times: 4)
+        let ending = changed.loopPlayed(times: 4)
 
         // Assert
-        #expect(endsTake == .noTake)
+        #expect(ending == nil)
         #expect(changed == playback)
     }
 

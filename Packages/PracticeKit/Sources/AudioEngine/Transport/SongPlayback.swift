@@ -210,16 +210,19 @@ extension SongPlayback {
     }
 
     /// The loop has played `passes` times, as the player counts them: a
-    /// take ends as the loop moves on from the pass it answers
+    /// take ends as the loop moves on from the pass it answers, or counts
+    /// its passes again, returning where it stops; nil while none ends
     /// (``RecordingAlong/afterLoop(played:)``).
-    public mutating func loopPlayed(times passes: Int) -> TakeEnding {
-        guard case .playing(let along) = self else { return .noTake }
-        guard let next = along.afterLoop(played: passes) else {
+    public mutating func loopPlayed(times passes: Int) -> RecordingAlong.LoopEnding? {
+        guard case .playing(let along) = self else { return nil }
+        switch along.afterLoop(played: passes) {
+        case .recordsOn(let next):
+            self = .playing(next)
+            return nil
+        case .takeEnds(let ending):
             self = .playing(.waiting(.off))
-            return .takeEnds
+            return ending
         }
-        self = .playing(next)
-        return .noTake
     }
 
     /// The person moved the song elsewhere, not Play or Record: a take
