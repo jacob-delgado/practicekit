@@ -101,9 +101,9 @@ struct StepPlayingTests {
 
         // Assert: the step's loop and what it played, the run through
         // worked out over the page's parts
-        #expect(step.closedOnThisStep?.playing == "looped")
-        #expect(step.closedOnThisStep?.played == Self.played(30))
+        #expect(step.playing == "looped")
         #expect(step.closedRunThrough == Self.runThrough("looped"))
+        #expect(step.runMarked(livePlayed: nil).played == Self.played(30))
     }
 
     @Test func theSongsPageHavingPlayedIsTakenAsItShowed() {
@@ -116,7 +116,7 @@ struct StepPlayingTests {
         step.noPlayerShows()
 
         // Assert
-        #expect(step.closedOnThisStep?.playing == "whole song")
+        #expect(step.playing == "whole song")
         #expect(step.closedRunThrough == Self.runThrough("whole song"))
     }
 
@@ -130,8 +130,8 @@ struct StepPlayingTests {
         step.noPlayerShows()
 
         // Assert
-        #expect(step.closedOnThisStep?.playing == "whole song")
-        #expect(step.closedOnThisStep?.played == nil)
+        #expect(step.playing == "whole song")
+        #expect(step.runMarked(livePlayed: nil).played == nil)
     }
 
     @Test func anotherStepForgetsWhatWasPlayedButNotHowItShowed() {
@@ -175,6 +175,17 @@ struct StepPlayingTests {
 
         // Assert
         #expect(step.playing == nil)
+    }
+
+    @Test func theSameStepAgainForgetsNothingPlayed() {
+        // Arrange
+        var step = Self.closedOnStepOne()
+
+        // Act
+        step.stepChanged(to: 1)
+
+        // Assert
+        #expect(step.runMarked(livePlayed: nil).played == Self.played(30))
     }
 
     @Test func aPlayerOfAnotherSongLeavingLeavesTheClick() {

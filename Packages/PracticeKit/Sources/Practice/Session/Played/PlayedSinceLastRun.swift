@@ -55,11 +55,11 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
         /// Adds `later`, played over the same stretch after it on another
         /// player: its time, and its last pass as played on from this one's.
         mutating func follow(with later: Share, leeway: Double) {
-            let seconds = seconds + later.seconds
+            let total = seconds + later.seconds
             play(
                 from: later.pass.lowerBound, to: later.pass.upperBound, sounding: later.sound,
                 leeway: leeway)
-            self.seconds = seconds
+            seconds = total
             stretch = later.stretch
         }
 
