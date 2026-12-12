@@ -59,7 +59,7 @@ struct LibraryCommands: Commands {
             Button("Back Up Library…") { BackupActions.backUp() }
             Button("Restore from Backup…") { BackupActions.restore() }
             Divider()
-            Button("Share Practice Report…") { reportSharing?.isPresented = true }
+            Button("Share Practice Report…") { reportSharing?.open() }
                 .disabled(reportSharing == nil)
             Button("Open Report or Reply…") {
                 ReportFiles.open { openWindow(id: "review", value: $0) }

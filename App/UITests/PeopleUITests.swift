@@ -173,6 +173,54 @@ final class PeopleUITests: XCTestCase {
     }
 
     @MainActor
+    func testAReportBeingMadeStaysWithWhoeverItWasOpenedFor() throws {
+        // Arrange: Sam's session today has a note, offered to keep private
+        // in his report, opened in a second window
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        addPerson("Alex", in: app)
+        addPerson("Sam", in: app)
+        app.startSession()
+        app.finishSession()
+        app.sheets.buttons["Add a Note…"].click()
+        XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 5))
+        app.typeText("Chorus change still slow")
+        app.sheets.buttons["Done"].click()
+        let (_, back) = openSecondWindow(in: app)
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Share Practice Report…"].click()
+        let note = app.sheets.checkBoxes.matching(
+            NSPredicate(format: "label CONTAINS %@", "Chorus change still slow")
+        ).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+
+        // Act: Alex chosen in the first window, then the report's days
+        // changed, which reads them again. Its window is brought back in
+        // front first (Command-`): the first window, now in front, covers
+        // the sheet, and a click there would land on it.
+        personMenu(in: back).click()
+        app.popovers.buttons["Alex"].click()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Alex")
+        app.typeKey("`", modifierFlags: .command)
+        let month = app.sheets.radioButtons["30 Days"]
+        wait(
+            for: [
+                expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: month)
+            ],
+            timeout: 5)
+        month.click()
+
+        // Assert: still Sam's report, with his note to keep private
+        expectation(for: NSPredicate(format: "value == 1"), evaluatedWith: month)
+        waitForExpectations(timeout: 5)
+        let nothing = "No practice or recordings in these days yet, so there's nothing to share."
+        XCTAssertFalse(
+            app.sheets.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", nothing, nothing)
+            ).firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(note.exists)
+    }
+
+    @MainActor
     func testAPersonAddedInSettingsIsInAnOpenWindowsMenu() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()

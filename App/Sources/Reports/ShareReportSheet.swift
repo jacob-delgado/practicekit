@@ -7,17 +7,33 @@ import Practice
 import Reports
 import SwiftUI
 
-/// Whether the window's Share Practice Report sheet is open: one object
-/// per window, published to the File menu. (A closure published instead
-/// changed on every redraw, so the menu and the window redrew each other
-/// without end.)
+/// The window's Share Practice Report sheet, and whose report it makes:
+/// one object per window, published to the File menu. (A closure published
+/// instead changed on every redraw, so the menu and the window redrew each
+/// other without end.)
 @MainActor
 @Observable
 final class ReportSharing {
-    var isPresented = false
+    /// Whose report the open sheet makes, nil while it's closed: whoever
+    /// was practicing as it opened. Kept, so a switch made meanwhile in
+    /// another window never saves it under someone else's name with this
+    /// person's notes, or sends someone else's notes without asking which
+    /// to keep private.
+    var person: Person?
     /// UI tests only: write this week's report and open it for review,
     /// since a test can't drive the file panel that opens one.
     var reviewsThisWeek = false
+    @ObservationIgnored private let people: PeopleModel
+
+    /// The sheet for the people of `people`.
+    init(people: PeopleModel) {
+        self.people = people
+    }
+
+    /// Opens the sheet on the report of whoever is practicing now.
+    func open() {
+        person = people.current
+    }
 }
 
 /// File → Share Practice Report…: which days, and which days' notes to keep
@@ -151,6 +167,10 @@ struct ShareReportSheet: View {
         .padding(20)
         .frame(width: 440)
         .task(id: DaysChosen(range: range, from: from, to: to)) { readDays() }
+        // Their report goes with them, as their journal does.
+        .onReceive(NotificationCenter.default.publisher(for: .personWillBeRemoved)) { note in
+            if note.object as? UUID == person.id { dismiss() }
+        }
     }
 
     /// A day's notes, every session's in turn, to choose whether to share.

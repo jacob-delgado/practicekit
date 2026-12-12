@@ -35,7 +35,7 @@ struct MainWindow: View {
     @State private var removal: SongRemoval
     private let tempoCorrector: TempoCorrector
     @State private var columns = NavigationSplitViewVisibility.all
-    @State private var reportSharing = ReportSharing()
+    @State private var reportSharing: ReportSharing
     /// Whether this window opens on the tuner: the first window of a launch,
     /// unless Settings turned it off.
     @State private var isTuningFirst: Bool
@@ -63,6 +63,7 @@ struct MainWindow: View {
         self.journal = journal
         tempoCorrector = open.tempoCorrector
         people = open.people
+        _reportSharing = State(initialValue: ReportSharing(people: open.people))
         _today = State(initialValue: TodayModel(journal: journal, problems: problems))
         _journalScreen = State(initialValue: JournalModel(journal: journal, problems: problems))
         _progress = State(initialValue: ProgressModel(journal: journal, problems: problems))
@@ -181,8 +182,8 @@ struct MainWindow: View {
     private var presenting: some View {
         columnsAndBar
             .focusedSceneValue(\.exporter, exports)
-            .sheet(isPresented: $reportSharing.isPresented) {
-                if let journal, let person = people.current {
+            .sheet(item: $reportSharing.person) { person in
+                if let journal {
                     ShareReportSheet(journal: journal, person: person, songs: library.songs)
                 }
             }
