@@ -267,6 +267,8 @@ final class ClickUITests: XCTestCase {
         app.typeKey(" ", modifierFlags: [])
         let songs = window.staticTexts["− and + change the song's speed."]
         XCTAssertTrue(songs.waitForExistence(timeout: 10), "the window shows the song's click")
+        // In front again, over the main window the song was chosen in.
+        app.typeKey("m", modifierFlags: [.command, .shift])
 
         // Act
         window.buttons["Start the Click"].click()
