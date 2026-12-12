@@ -108,18 +108,26 @@ struct ReplyTakeBackTests {
     }
 
     @Test func aMarkAcceptedStaysAcceptedWhenTakenOut() throws {
-        // Arrange: the mark accepted, then put back in the draft
+        // Arrange: the mark accepted
         var sent = try Sent()
         let mark = try #require(
             try sent.journal.pendingSuggestions(for: sent.sam).first { $0.kind == .status })
         try sent.journal.accept(mark, for: sent.sam, at: Self.monday + 86_400)
+
+        // Act: the mark taken out, and sent
         sent.takeOut(.mark)
+        let changed = try sent.send(on: 2)
 
-        // Act
-        try sent.send(on: 2)
-
-        // Assert: what the person chose stands
+        // Assert: nothing went, and what the person chose stands
+        #expect(changed == 0)
         #expect(try sent.journal.statuses(for: sent.sam)[Self.basketCase] == .ableToPlay)
+
+        // Act: the same mark put back, and sent
+        sent.draft.mark("Basket Case", as: "ableToPlay")
+        try sent.send(on: 3)
+
+        // Assert: it was kept, answered, so it doesn't wait again
+        #expect(try sent.journal.pendingSuggestions(for: sent.sam).map(\.kind) == [.goal])
     }
 
     /// Today keeps the suggestions it read; one a later reply took back
