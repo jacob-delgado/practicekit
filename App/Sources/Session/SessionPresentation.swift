@@ -303,11 +303,11 @@ private struct LoadsTheLeftOffTempo: ViewModifier {
 
     func body(content: Content) -> some View {
         content.onChange(of: leftOff, initial: true) { _, leftOff in
-            guard leftOff.canSet, let player, let bpm = flow.session?.takeLeftOffTempo() else {
-                return
-            }
+            guard leftOff.canSet, let player, let session = flow.session,
+                let bpm = session.takeLeftOffTempo()
+            else { return }
             player.play(atBPM: bpm)
-            player.forgetPlayed()
+            session.forgetPlayed(on: player)
         }
     }
 }

@@ -190,8 +190,10 @@ protocol RunsPlayed: AnyObject {
     /// What was played since the last run was marked, forgotten as it is
     /// read; nil when nothing was.
     func takePlayed() -> PlayedSinceLastRun?
-    /// Forgets what was played: another step begins, and what was played
-    /// in the last (a listen in Hear It) is none of its runs.
+    /// Forgets what was played since the last run: what comes next starts
+    /// the run afresh. A set-up forgets through
+    /// ``SessionModel/forgetPlayed(on:)``, which forgets what players
+    /// closed on the step played too.
     func forgetPlayed()
     /// The song it shows, by its path in the library.
     var songPath: String { get }
@@ -199,7 +201,7 @@ protocol RunsPlayed: AnyObject {
     /// through can have slipped.
     var songParts: [SongFocus.Part] { get }
     /// Loops `part` from a bar before it to a bar after, or with none
-    /// clears the loop: what was played before is forgotten.
+    /// clears the loop.
     func loop(_ part: SongFocus.Part?)
     /// Sets the song up for a run that tests it: full speed, in the band's
     /// key, its guitar off, and `part`, when given, looped.
@@ -281,6 +283,7 @@ extension SessionModel {
             stepSetUps.takeColdRun(onStep: run.index)
         else { return }
         player.setUpForTheTest(looping: nil)
+        forgetPlayed(on: player)
     }
 
     /// After a cold run that could count, played alone at full speed, and

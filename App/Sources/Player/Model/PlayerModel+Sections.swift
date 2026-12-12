@@ -119,7 +119,6 @@ extension PlayerModel: RunsPlayed {
 
     func loop(_ part: SongFocus.Part?) {
         setLoop(part.map { LoopPart.loop(of: $0, on: self) })
-        forgetPlayed()
     }
 
     var songParts: [SongFocus.Part] {

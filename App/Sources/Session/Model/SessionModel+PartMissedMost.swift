@@ -105,7 +105,10 @@ extension SessionModel {
     /// part's from the first; once only, so a loop moved since stays.
     private func work(on part: SongFocus.Part, inSong path: String) {
         guard partWorkedOn != part, workOn(.part(path: path, part)) else { return }
-        if let player = stepPlayer, player.songPath == path { player.loop(part) }
+        if let player = stepPlayer, player.songPath == path {
+            player.loop(part)
+            forgetPlayed(on: player)
+        }
     }
 
     /// What the step on the part missed most says it works on: "Work on
@@ -195,6 +198,9 @@ extension SessionModel {
             guard workOn(chosen) else { return }
             partsFound[run.index] = .chosen(chosen)
         }
-        if let player = stepPlayer, player.songPath == focus.path { player.loop(part) }
+        if let player = stepPlayer, player.songPath == focus.path {
+            player.loop(part)
+            forgetPlayed(on: player)
+        }
     }
 }

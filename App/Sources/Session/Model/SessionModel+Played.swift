@@ -55,6 +55,14 @@ extension SessionModel {
         if earlier != nil { handedOver(from: earlier) }
     }
 
+    /// The song was set up on `player` for what comes next (a tempo, a
+    /// loop, the test): what it and every player closed on the step
+    /// played before is none of the next run.
+    func forgetPlayed(on player: some RunsPlayed) {
+        player.forgetPlayed()
+        changePlaying { $0.playedForgotten() }
+    }
+
     /// The click shows in place of the step's song's tracks, as `playing`.
     func clickShows(_ playing: HowPlayed) {
         changePlaying { $0.clickShows(playing) }

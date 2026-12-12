@@ -19,11 +19,15 @@ struct RunThroughCoach: View {
             // tempo, not by a second button beside it.
             if let player {
                 if model.review?.kind == .review {
-                    FullSpeedGuitarOff(player: player, part: model.reviewPart)
+                    FullSpeedGuitarOff(player: player, part: model.reviewPart) {
+                        model.forgetPlayed(on: $0)
+                    }
                 } else if let part = model.reviewPart {
-                    LoopPart(player: player, part: part, bpm: model.runThroughLeftOffBPM)
+                    LoopPart(player: player, part: part, bpm: model.runThroughLeftOffBPM) {
+                        model.forgetPlayed(on: $0)
+                    }
                 } else if let bpm = model.runThroughLeftOffBPM {
-                    LeftOffTempo(player: player, bpm: bpm)
+                    LeftOffTempo(player: player, bpm: bpm) { model.forgetPlayed(on: $0) }
                 }
             }
             // Above the buttons it decides.
@@ -103,9 +107,13 @@ struct RunThroughOutcome: View {
             }
             if let player, model.isRepairing {
                 if let part = model.slippedPart {
-                    LoopPart(player: player, part: part, bpm: model.slipLoopBPM)
+                    LoopPart(player: player, part: part, bpm: model.slipLoopBPM) {
+                        model.forgetPlayed(on: $0)
+                    }
                 } else if model.runThroughNext != nil, let bpm = model.slipLoopBPM {
-                    LeftOffTempo(player: player, bpm: bpm, why: "a little slower than the run")
+                    LeftOffTempo(player: player, bpm: bpm, why: "a little slower than the run") {
+                        model.forgetPlayed(on: $0)
+                    }
                 }
             }
             if let fading = model.fadingLine, let player, let songStatus {

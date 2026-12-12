@@ -151,6 +151,20 @@ struct StepPlayingTests {
         #expect(onComingBack.played == nil)
     }
 
+    @Test func aSetUpForgetsWhatPlayersClosedOnTheStepPlayed() {
+        // Arrange: the bridge looped four minutes, then another screen and
+        // back
+        var step = Self.closedOnStepOne(played: Self.played(240, over: Self.chorus, from: 60))
+        step.playerShows("whole song")
+
+        // Act: Play the Whole Song set up, then once through
+        step.playedForgotten()
+        let credit = step.runMarked(livePlayed: Self.played(200))
+
+        // Assert
+        #expect(credit.played == Self.played(200))
+    }
+
     @Test func aPlayerOfAnotherSongLeavingLeavesTheClick() {
         // Arrange: the step's song played with the click, its tracks gone,
         // while the song's page of another shows

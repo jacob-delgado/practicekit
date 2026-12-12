@@ -105,6 +105,13 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
             runThrough: runThrough(shown))
     }
 
+    /// The song was set up for what comes next (a tempo, a loop, the
+    /// test): what every player of the step played before is none of the
+    /// next run.
+    public mutating func playedForgotten() {
+        closed?.played = nil
+    }
+
     /// A run was marked: how it was played. A player showing the step's
     /// song, having played `livePlayed` since the last run after what the
     /// players closed on this step played, says; or the click in place of
