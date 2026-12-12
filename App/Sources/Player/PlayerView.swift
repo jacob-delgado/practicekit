@@ -130,8 +130,8 @@ struct PlayerView: View {
             }
             .task(id: model.attempts) {
                 if recordsPlaying {
-                    model.onPlayed = { [song = model.song, songStatus] start, seconds in
-                        songStatus?.recordPlay(of: song, from: start, seconds: seconds)
+                    model.playRecorder = { [song = model.song, songStatus] in
+                        songStatus?.recorder(forPlaying: song)
                     }
                 }
                 await model.load()

@@ -74,16 +74,20 @@ final class PlayerModel {
     private(set) var isPlaying = false {
         didSet {
             wakeLock.hold(isPlaying)
-            if isPlaying { playingSince = .now } else { reportPlaying() }
+            if isPlaying { playingStretch = (.now, playRecorder?()) } else { reportPlaying() }
         }
     }
-    /// Told how long each stretch of playing lasted, to record it.
-    @ObservationIgnored var onPlayed: ((Date, Double) -> Void)?
+    /// Makes, as each stretch of playing starts, what records it once it
+    /// ends: from when, for how many seconds. Made at the start, so the
+    /// stretch is kept for whoever was practicing then.
+    @ObservationIgnored var playRecorder: (() -> ((Date, Double) -> Void)?)?
     /// Told when playback runs off the end of the song.
     @ObservationIgnored var onFinished: (() -> Void)?
     /// What Play does instead, while a setlist waits to open its next song.
     @ObservationIgnored var playInstead: (() -> Void)?
-    @ObservationIgnored private var playingSince: Date?
+    /// The stretch of playing in progress: since when, and what records it.
+    @ObservationIgnored private var playingStretch:
+        (since: Date, record: ((Date, Double) -> Void)?)?
     @ObservationIgnored private let wakeLock = WakeLock(reason: "Playing a song to practice with")
     /// Nothing, a marked start, or a loop (`LoopMarker`).
     /// Set through the loop functions in PlayerModel+Loop.swift.
@@ -530,9 +534,9 @@ extension PlayerModel {
     /// Reports the stretch of playing in progress, if any; the player is
     /// closing or paused.
     func reportPlaying() {
-        guard let start = playingSince else { return }
-        playingSince = nil
-        onPlayed?(start, Date.now.timeIntervalSince(start))
+        guard let stretch = playingStretch else { return }
+        playingStretch = nil
+        stretch.record?(stretch.since, Date.now.timeIntervalSince(stretch.since))
     }
 
     /// Whether the playhead moves between the position's updates: while
