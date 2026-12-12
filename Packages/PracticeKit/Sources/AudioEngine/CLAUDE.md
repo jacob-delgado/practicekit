@@ -126,13 +126,15 @@ main actor, in one place:
   in its render callback (`PlaybackControl.isClickPlayedOn`,
   `ClickPlayedOn`). The main actor keeps it as one value, `PlayedOnCount`,
   in the song's click's `SongClickState`, which the control's flag is set
-  from and the beat lights count from: played on, handing over after Play
-  until the song is heard moving, stopped at Play, or neither. The app's
-  `SongClickModel` tells that state each step of the hand-off and each
-  event of the song (Play pressed and played, a pause, a move, a speed
-  change, an input that couldn't start), and decides nothing itself, so
-  `SongClickStateTests` runs the sequence in the app's order. Play clears
-  it in the same control as it starts the song:
+  from and the beat lights count from: played on; handing over after Play,
+  where the song stood or with a jump, until the player reports the song
+  heard moving (`PracticePlayer.isHeardMoving`, read with the position),
+  not guessed from where it stands; stopped at Play, held or counted in;
+  or neither. The app's `SongClickModel` tells that state each step of the
+  hand-off and each event of the song (Play pressed and played, a pause, a
+  move, a speed change, an input that couldn't start), and decides nothing
+  itself, so `SongClickStateTests` runs the sequence in the app's order.
+  Play clears it in the same control as it starts the song:
   `PracticePlayer.play(fromSeconds:countingIn:)` sets the seek,
   `isPlaying` and `isClickPlayedOn` in one assignment, so no block sees
   one without the others. The song waits so its first click lands on the

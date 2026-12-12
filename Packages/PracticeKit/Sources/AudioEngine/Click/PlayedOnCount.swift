@@ -13,12 +13,14 @@ public enum PlayedOnCount: Equatable, Sendable {
     case notPlayedOn
     /// Played on over the paused song, counted from `start`.
     case playingOn(Start)
-    /// Play was pressed over it: it plays on, still counted from `start`,
-    /// until the song is heard moving from where it stood, and the song's
-    /// own click carries on from it.
+    /// Play was pressed over it, where the song stood or with a jump: it
+    /// plays on, still counted from `start`, until the player reports the
+    /// song heard moving (``songHeardMoving()``), and the song's own click
+    /// carries on from it.
     case handingOver(Start)
-    /// Play stopped it, held silent and never heard. Kept, uncounted,
-    /// only so a run whose input couldn't start plays it on again.
+    /// Play stopped it: held silent and never heard, or counted in, which
+    /// the song's callback stops it for. Kept, uncounted, only so a run
+    /// whose input couldn't start plays it on again.
     case stoppedAtPlay
 
     /// Where and when a click played on started.
@@ -27,10 +29,6 @@ public enum PlayedOnCount: Equatable, Sendable {
         let frame: Double
         /// When, in seconds of a clock the caller keeps.
         let since: TimeInterval
-        /// Where the song stands: after Play, until it is heard moving
-        /// from there, it waits for its click, and the click played on
-        /// goes on.
-        let songAt: Int
 
         /// The song frame it is at, `now`, at `speed`, `rate` frames a
         /// second.
@@ -56,9 +54,7 @@ public enum PlayedOnCount: Equatable, Sendable {
     public func frameHeard(
         songAt position: Int, isPlaying: Bool, at now: TimeInterval, speed: Double, rate: Double
     ) -> Int? {
-        if let start, !isPlaying || position == start.songAt {
-            return Int(start.frame(at: now, speed: speed, rate: rate))
-        }
+        if let start { return Int(start.frame(at: now, speed: speed, rate: rate)) }
         return isPlaying ? position : nil
     }
 
@@ -77,7 +73,7 @@ extension PlayedOnCount {
     /// paused; one played on or handing over already goes on as it is.
     public mutating func playOn(from frame: Int, at now: TimeInterval) {
         guard case .notPlayedOn = self else { return }
-        self = .playingOn(Start(frame: Double(frame), since: now, songAt: frame))
+        self = .playingOn(Start(frame: Double(frame), since: now))
     }
 
     /// Stops playing it on while the song is paused. One handing over,
@@ -92,9 +88,9 @@ extension PlayedOnCount {
         if case .playingOn(let start) = self { self = .handingOver(start) }
     }
 
-    /// Play, over one played on but held silent, which was never heard:
-    /// it stops, so it doesn't play on from where the song paused, the
-    /// song waiting for it.
+    /// Play, over one played on but held silent, which was never heard,
+    /// or with a count-in, for which the song's callback stops it: it
+    /// stops, kept only for a run whose input couldn't start.
     public mutating func stopAtPlay() {
         if isPlayedOn { self = .stoppedAtPlay }
     }
@@ -106,9 +102,15 @@ extension PlayedOnCount {
     public mutating func playOnAgain(from frame: Int, at now: TimeInterval) {
         switch self {
         case .handingOver, .stoppedAtPlay:
-            self = .playingOn(Start(frame: Double(frame), since: now, songAt: frame))
+            self = .playingOn(Start(frame: Double(frame), since: now))
         case .notPlayedOn, .playingOn: break
         }
+    }
+
+    /// The player reports the song heard moving: one handing over is done,
+    /// the song's own click carrying on.
+    public mutating func songHeardMoving() {
+        if case .handingOver = self { self = .notPlayedOn }
     }
 
     /// The song paused: one handing over, or stopped at Play, is done.
@@ -138,14 +140,13 @@ extension PlayedOnCount {
     /// from where it is, `rate` frames a second.
     public mutating func followSpeed(from old: Double, at now: TimeInterval, rate: Double) {
         guard let start else { return }
-        let counted = Start(
-            frame: start.frame(at: now, speed: old, rate: rate), since: now, songAt: start.songAt)
+        let counted = Start(frame: start.frame(at: now, speed: old, rate: rate), since: now)
         self = isPlayedOn ? .playingOn(counted) : .handingOver(counted)
     }
 
     /// One played on counts again from song frame `frame`, `now`.
     private mutating func countAgain(from frame: Int, at now: TimeInterval) {
         guard isPlayedOn else { return }
-        self = .playingOn(Start(frame: Double(frame), since: now, songAt: frame))
+        self = .playingOn(Start(frame: Double(frame), since: now))
     }
 }

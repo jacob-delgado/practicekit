@@ -21,9 +21,7 @@ struct SongClickStateTests {
     /// `position`.
     private static func lights(
         _ click: SongClickState, paused position: Int, at now: Double
-    )
-        -> Int?
-    {
+    ) -> Int? {
         click.frameHeard(songAt: position, isPlaying: false, at: now, speed: 1, rate: rate)
     }
 
@@ -57,14 +55,15 @@ struct SongClickStateTests {
         #expect(Self.lights(click, paused: 1_000, at: 11) == nil)
     }
 
-    /// A run plays the song before its input starts, which hands the
-    /// click played on over; the input failing, the song pauses again,
-    /// and the click plays on from where the song stands, as the hand-off
-    /// last left it.
+    /// A run plays the song, counted in, before its input starts, which
+    /// stops the click played on; the input failing, the song pauses
+    /// again, and the click plays on from where the song stands, as the
+    /// hand-off last left it.
     @Test func aRunWhoseInputCantStartPlaysTheClickOnAgain() {
-        // Arrange: played on from 1,000; the run's Play from the top
+        // Arrange: played on from 1,000; the run's Play from the top,
+        // counted in
         var click = Self.playingOn(from: 1_000)
-        click.songPlays()
+        click.songCountedIn()
 
         // Act: the input fails, then the song pauses at the top
         click.inputFailedToStart(songAt: 0, at: 12)
@@ -142,5 +141,56 @@ struct SongClickStateTests {
 
         // Assert
         #expect(!click.isPlayedOn)
+    }
+
+    /// The lights the song playing at `position` shows at time `now`.
+    private static func lights(
+        _ click: SongClickState, playing position: Int, at now: Double
+    ) -> Int? {
+        click.frameHeard(songAt: position, isPlaying: true, at: now, speed: 1, rate: rate)
+    }
+
+    /// A count-in asked for with Play counts the song in itself, and the
+    /// song's callback stops the click played on: the lights count the
+    /// song standing where it starts, not a click no longer heard.
+    @Test func playCountedInTheLightsFollowTheSongNotTheClickPlayedOn() {
+        // Arrange: paused at the top, played on from there at time 10
+        var click = Self.playingOn(from: 0)
+
+        // Act: Play counted in, two seconds in, the song standing at 0
+        click.songCountedIn()
+
+        // Assert
+        #expect(Self.lights(click, playing: 0, at: 12) == 0)
+    }
+
+    /// Play with a jump hands over to the song from where it jumps to:
+    /// the click played on goes on until the song comes in there, and the
+    /// lights count it, not the beat jumped to.
+    @Test func playWithAJumpTheLightsCountTheClickUntilTheSongComesIn() {
+        // Arrange: played on from 1,000 at time 10
+        var click = Self.playingOn(from: 1_000)
+
+        // Act: Play into the loop at 5,000, the song waiting there
+        click.songPlays()
+
+        // Assert: half a second on, the click played on, from 1,000
+        #expect(Self.lights(click, playing: 5_000, at: 10.5) == 1_050)
+    }
+
+    /// Once the song is heard moving, the hand-over is done: through a
+    /// loop's rests after, where the song stands where it stood at Play,
+    /// the lights count the song, not the click played on before.
+    @Test func theSongHeardMovingTheLightsFollowItForGood() {
+        // Arrange: paused at the loop's end, 9,000, in its rest; played
+        // on, then Play
+        var click = Self.playingOn(from: 9_000)
+        click.songPlays()
+
+        // Act: the song comes in; later, a rest at the loop's end again
+        click.songHeardMoving()
+
+        // Assert
+        #expect(Self.lights(click, playing: 9_000, at: 30) == 9_000)
     }
 }

@@ -114,6 +114,20 @@ extension SongClickState {
         playedOn.handOver()
     }
 
+    /// Play with a count-in, in the same change of the player's control
+    /// as the song starts: the count-in counts the song in itself, and the
+    /// song's callback stops a click played on.
+    public mutating func songCountedIn() {
+        playedOn.stopAtPlay()
+    }
+
+    /// The player reports the song heard moving
+    /// (``PracticePlayer/isHeardMoving``): a click played on handing over
+    /// is done, the song's own carrying on.
+    public mutating func songHeardMoving() {
+        playedOn.songHeardMoving()
+    }
+
     /// The input of Record, or of a run, couldn't start, `now`, the song
     /// at song frame `frame`, before the song pauses again: a click
     /// played on before Play plays on again from where the song stands,
