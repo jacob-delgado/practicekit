@@ -123,7 +123,11 @@ main actor, in one place:
   bar's first beat as the song pauses (`PlayerModel.onPaused`).
 - A click over a paused song with found beats is the song's own, played
   on in its render callback (`PlaybackControl.clickPlaysOn`,
-  `ClickPlayedOn`). Play clears it in the same control as it starts the
+  `ClickPlayedOn`). The main actor keeps it as one value, `PausedClick`
+  (stored once, as `SongClickModel.pausedClick`), which the control's
+  flag is set from and the beat lights count from: played on, handing
+  over after Play until the song is heard moving, or neither. Play
+  clears it in the same control as it starts the
   song: `PracticePlayer.play(fromSeconds:countingIn:)` sets the seek,
   `isPlaying` and `clickPlaysOn` in one assignment, so no block sees one
   without the others. The song waits so its first click lands on the
@@ -232,6 +236,7 @@ other modules:
 | Which click the bar starts and stops, and the hand-off between the song's and the metronome | `ClickHandOff`, carried out by `ClickOwners` (Metronome) | `ClickHandOffTests`, `ClickHandOffSequenceTests`, `ClickOwnersTwoWindowsTests` |
 | The song's own click, on or off at a kept level | `SongClickSetting` | `SongClickSettingTests` |
 | The click played on over the paused song, on the render thread: silent, clicking, or the song waiting for it at Play | `ClickPlayedOn` | `ClickPlayedOnTests` |
+| The paused song's own click on the main actor, and where the beat lights count it from: not played on, played on, or handing over at Play | `PausedClick` | `PausedClickTests` |
 | What plays along on Play: stopped, playing or unable to start, set by its model | `PlayAlongState` | `PlayUITests`, `CantPlayUITests` |
 
 The rest of the app's machines, the launch tuner's and Song Tempo's

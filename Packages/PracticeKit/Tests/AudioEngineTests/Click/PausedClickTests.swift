@@ -1,0 +1,116 @@
+import AudioEngine
+import Testing
+
+/// The paused song's own click on the main actor: played on or not, and
+/// where the beat lights count it from.
+struct PausedClickTests {
+    /// Frames a second, few so the counts read plainly.
+    private static let rate = 100.0
+
+    /// The click played on from song frame `frame` at time 10.
+    private static func playingOn(from frame: Int) -> PausedClick {
+        var click = PausedClick.notPlayedOn
+        click.playOn(from: frame, at: 10)
+        return click
+    }
+
+    @Test func aClickPlayedOnCountsOnFromWhereTheSongStoodAtItsSpeed() {
+        // Arrange
+        var click = PausedClick.notPlayedOn
+
+        // Act
+        click.playOn(from: 1_000, at: 10)
+
+        // Assert: two seconds on at half speed, a second of the song, and
+        // the player told to play it on
+        let heard = click.frameHeard(
+            songAt: 1_000, isPlaying: false, at: 12, speed: 0.5, rate: Self.rate)
+        #expect(heard == 1_100)
+        #expect(click.playsOn)
+    }
+
+    @Test func playHandsOverAndTheLightsFollowTheClickUntilTheSongMoves() {
+        // Arrange
+        var click = Self.playingOn(from: 1_000)
+
+        // Act
+        click.handOver()
+
+        // Assert: the control's flag off with Play's change; the click
+        // counted while the song waits where it stood, the song once it
+        // moves
+        #expect(!click.playsOn)
+        let waiting = click.frameHeard(
+            songAt: 1_000, isPlaying: true, at: 11, speed: 1, rate: Self.rate)
+        #expect(waiting == 1_100)
+        let moving = click.frameHeard(
+            songAt: 1_050, isPlaying: true, at: 11, speed: 1, rate: Self.rate)
+        #expect(moving == 1_050)
+    }
+
+    @Test func pausedAfterPlayTheClickHandingOverIsDone() {
+        // Arrange
+        var click = Self.playingOn(from: 1_000)
+        click.handOver()
+
+        // Act
+        click.songPaused()
+
+        // Assert: no light while paused with no click
+        #expect(click == .notPlayedOn)
+        let heard = click.frameHeard(
+            songAt: 3_000, isPlaying: false, at: 40, speed: 1, rate: Self.rate)
+        #expect(heard == nil)
+    }
+
+    @Test func stoppedWhilePausedTheLightsGoOut() {
+        // Arrange
+        var click = Self.playingOn(from: 1_000)
+
+        // Act
+        click.stop()
+
+        // Assert
+        #expect(click == .notPlayedOn)
+        #expect(!click.playsOn)
+    }
+
+    @Test func aJumpWhilePausedCountsFromWhereTheSongJumped() {
+        // Arrange
+        var click = Self.playingOn(from: 1_000)
+
+        // Act: to 5,000, at time 30
+        click.songMoved(to: 5_000, at: 30)
+
+        // Assert: half a second on from there
+        let heard = click.frameHeard(
+            songAt: 5_000, isPlaying: false, at: 30.5, speed: 1, rate: Self.rate)
+        #expect(heard == 5_050)
+    }
+
+    @Test func aSpeedChangedCountsOnAtTheNewSpeedFromWhereItWas() {
+        // Arrange: a second at full speed, to 1,100
+        var click = Self.playingOn(from: 1_000)
+
+        // Act
+        click.followSpeed(from: 1, at: 11, rate: Self.rate)
+
+        // Assert: two seconds more at half speed
+        let heard = click.frameHeard(
+            songAt: 1_000, isPlaying: false, at: 13, speed: 0.5, rate: Self.rate)
+        #expect(heard == 1_200)
+    }
+
+    @Test func playingOnAlreadyItGoesOnAsItIs() {
+        // Arrange
+        var click = Self.playingOn(from: 1_000)
+
+        // Act: asked again later, the song moved under it
+        click.playOn(from: 4_000, at: 20)
+
+        // Assert: still counted from the first, as the renderer plays it
+        let heard = click.frameHeard(
+            songAt: 4_000, isPlaying: false, at: 20, speed: 1, rate: Self.rate)
+        #expect(heard == 2_000)
+    }
+}
