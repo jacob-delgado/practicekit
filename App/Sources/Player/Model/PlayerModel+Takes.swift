@@ -119,7 +119,7 @@ extension PlayerModel {
         }
         // Played on over the paused song, it plays on again should the
         // run not start.
-        let clickPlayedOn = songClick.playsWhilePaused
+        let clickPlayedOn = songClick.pausedClick.playsOn
         // Played before the input starts, so the take is placed by a block
         // after the seek to the top.
         play(fromSeconds: start, countingIn: countIn(from: start, on: player), on: player)
