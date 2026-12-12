@@ -187,7 +187,10 @@ Two strips stay visible on every screen, and the bar holds the click:
      window answer for the song open last, and once it closes the one
      opened before; the bar answers for its own window's song. With two
      songs open, a metronome started beside one keeps on as the other
-     plays, its own click held silent, so one click is heard. ⌘K with the
+     plays, its own click held silent, so one click is heard; and of two
+     songs' own clicks on at once, one playing and one played on while
+     paused, say, the one that came on last is heard, the other held
+     silent until it goes. ⌘K with the
      Metronome window in front does what the bar's button does: the window
      shows the song's click and the tempo it clicks at in place of its
      own, in the bar's words, between − and + that step the song's

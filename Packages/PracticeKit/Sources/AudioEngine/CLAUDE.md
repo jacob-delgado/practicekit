@@ -100,7 +100,10 @@ main actor, in one place:
   (`ClickHandOff.holdsTheSongsOwnClick`, applied by
   `MetronomeModel.holdTheClicks()` to every open song's
   `PlayerModel.isClickHeld`), as set and unsaved, so two are never heard
-  whatever starts the metronome. While a song plays on its beats in a
+  whatever starts the metronome. Of two songs' own clicks on at once, in
+  two windows, the one that came on last is heard and the other held
+  the same way (`OwnClickHeard`), worked out again after every change
+  the hand-off makes. While a song plays on its beats in a
   step with a tempo of its own, the metronome is held silent instead
   (`ClickHandOff.holdsTheMetronome`): stopped, and started again from a
   bar's first beat as the song pauses (`PlayerModel.onPaused`).
