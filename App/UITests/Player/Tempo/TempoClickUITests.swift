@@ -51,4 +51,31 @@ final class TempoClickUITests: XCTestCase {
         XCTAssertFalse(bar(app).buttons["Click: 100 BPM"].exists)
         XCTAssertEqual(songClick.value as? Int, 1)
     }
+
+    /// Song Tempo lends the song's own click to hear the tempo chosen by;
+    /// closed with nothing changed, it gives back the metronome it took
+    /// over from.
+    @MainActor
+    func testSongTempoClosedUnchangedPutsTheMetronomeBack() throws {
+        // Arrange: the metronome clicking beside Song Long, its own click
+        // off, and Song Tempo open over it
+        let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
+        XCTAssertTrue(bar(app).buttons["Start the Click"].waitForExistence(timeout: 10))
+        bar(app).buttons["Start the Click"].click()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        let songClick = app.checkBoxes["Click along with the band"]
+        XCTAssertTrue(songClick.waitForExistence(timeout: 30))
+        app.typeKey("b", modifierFlags: [.command, .option])
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.checkBoxes["Click"].waitForExistence(timeout: 10))
+
+        // Act
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Assert: the metronome clicking again, the song's own click off
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(bar(app).buttons["Click: 100 BPM"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar(app).buttons["Stop the Click"].exists)
+        XCTAssertEqual(songClick.value as? Int, 0)
+    }
 }

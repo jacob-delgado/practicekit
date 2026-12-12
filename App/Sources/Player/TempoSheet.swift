@@ -33,8 +33,9 @@ struct TempoSheet: View {
     /// Whether the tempo chosen is being used, so a second Return in the
     /// same moment doesn't save it twice.
     @State private var isUsing = false
-    /// The click as it was before the sheet opened, to put back.
-    @State private var clickBefore: SongClickSetting?
+    /// The song's own click turned on as the sheet opened, so the tempo
+    /// chosen is heard, and what to put back as it closes.
+    @State private var clickTryout: SongClickTryout?
     /// What a preview has done before it opens; nil in the app.
     private let before: Before?
 
@@ -372,17 +373,16 @@ extension TempoSheet {
     /// The click on, to hear the tempo chosen, once the song's beats are
     /// found: as the sheet opens, or as they're found after.
     private func clickOn() {
-        guard model.hasBeats, clickBefore == nil else { return }
-        clickBefore = model.songClick
-        if !model.songClick.isOn { Click.setSongsClick(on: true, of: model, beside: metronome) }
+        guard model.hasBeats, clickTryout == nil else { return }
+        clickTryout = Click.tryOutSongsClick(of: model, beside: metronome)
     }
 
-    /// The click goes back to the song's tempo, and to how it was before.
+    /// The click goes back to the song's tempo, and to how it was before,
+    /// the metronome it took over from with it.
     private func disappear() {
         model.tempoTried = nil
-        guard let clickBefore, model.songClick != clickBefore else { return }
-        if !clickBefore.isOn { Click.setSongsClick(on: false, of: model, beside: metronome) }
-        model.songClick = clickBefore
+        guard let clickTryout else { return }
+        Click.endTryout(clickTryout, of: model, beside: metronome)
     }
 
     /// Reads what a correction moves. One that can't be read leaves the
