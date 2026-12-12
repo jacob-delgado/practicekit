@@ -40,6 +40,17 @@ public enum TunerListening: Equatable, Sendable {
         case leavesTheInput
     }
 
+    /// Why a change of what the screens hear wasn't taken.
+    public enum Refusal: Error, Equatable, Sendable {
+        /// No screen is open to close: each open has had its close.
+        case noScreenOpen
+        /// No start is going on to answer: the last screen closed while
+        /// it was asked for, or another start answered first.
+        case noStartGoingOn
+        /// The input isn't heard.
+        case notListening
+    }
+
     /// Why the input couldn't start.
     public enum Failure: Equatable, Sendable {
         /// The person hasn't let the app use the microphone.
@@ -95,11 +106,11 @@ public enum TunerListening: Equatable, Sendable {
 
     /// A screen closes; the input stops as the last closes while it is
     /// heard. The last closing while it starts leaves it off with nothing
-    /// to stop, and a close with none open changes nothing.
-    public mutating func close() -> Closing {
+    /// to stop; with none open, a close is refused.
+    public mutating func close() throws(Refusal) -> Closing {
         switch self {
         case .closed:
-            return .leavesTheInput
+            throw .noScreenOpen
         case .starting(let screens, let failure):
             self =
                 screens > 1
@@ -121,23 +132,23 @@ public enum TunerListening: Equatable, Sendable {
         }
     }
 
-    /// The start going on heard the input, nothing sounding yet; a start
-    /// no longer going on changes nothing.
-    public mutating func inputStarted() {
-        guard case .starting(let screens, _) = self else { return }
+    /// The start going on heard the input, nothing sounding yet; with
+    /// none going on, refused.
+    public mutating func inputStarted() throws(Refusal) {
+        guard case .starting(let screens, _) = self else { throw .noStartGoingOn }
         self = .listening(screens: screens, reading: nil)
     }
 
-    /// The start going on failed, for `failure`; a start no longer going
-    /// on changes nothing.
-    public mutating func couldNotListen(_ failure: Failure) {
-        guard case .starting(let screens, _) = self else { return }
+    /// The start going on failed, for `failure`; with none going on,
+    /// refused.
+    public mutating func couldNotListen(_ failure: Failure) throws(Refusal) {
+        guard case .starting(let screens, _) = self else { throw .noStartGoingOn }
         self = .unavailable(screens: screens, failure)
     }
 
-    /// The input heard `reading`, or no note; nothing unless listening.
-    public mutating func heard(_ reading: TunerReading?) {
-        guard case .listening(let screens, _) = self else { return }
+    /// The input heard `reading`, or no note; refused unless listening.
+    public mutating func heard(_ reading: TunerReading?) throws(Refusal) {
+        guard case .listening(let screens, _) = self else { throw .notListening }
         self = .listening(screens: screens, reading: reading)
     }
 }
