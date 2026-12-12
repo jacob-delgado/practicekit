@@ -15,9 +15,24 @@ protocol StepClick {
 }
 
 extension SessionModel {
-    /// The step's tempo changed within it (``clickTempo``): its scale's
-    /// gate part moved on, or the click came in place of its song.
-    func stepTempoChanged() {
-        stepClick.sessionStepTempoChanged(to: clickTempo)
+    /// Does `change`, telling the click if the step's tempo
+    /// (``clickTempo``) moved with it: the click came in place of the
+    /// song's tracks, or went as they came back.
+    func followingTheClickTempo(_ change: () -> Void) {
+        let before = clickTempo
+        change()
+        if clickTempo != before { stepClick.sessionStepTempoChanged(to: clickTempo) }
+    }
+
+    /// Tells the click as `scales`' tempo moves while it is the step's:
+    /// a part passed, by a run or the ear check, a review begun, the scale
+    /// known, or another chosen.
+    func clickFollows(_ scales: ScaleModel) {
+        scales.clickTempoChanged = { [weak self, weak scales] in
+            guard let self, let scales, run.step.kind == .scale, stepScales === scales else {
+                return
+            }
+            stepClick.sessionStepTempoChanged(to: clickTempo)
+        }
     }
 }
