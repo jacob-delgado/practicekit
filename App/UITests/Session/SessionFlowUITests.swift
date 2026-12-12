@@ -285,6 +285,31 @@ final class SessionFlowUITests: XCTestCase {
             ].exists)
     }
 
+    @MainActor
+    func testAPedalOnTheSongsPageMarksNoRunOfASongItCouldntOpen() throws {
+        // Arrange: on the Tune step, before any player opened the song,
+        // over to its own page, which can't open it
+        let app = FixtureLibrary(songs: ["Song Unreadable"]).launch()
+        app.startSession("10 min", song: "Song Unreadable")
+        XCTAssertTrue(app.buttons["I'll Use My Own Tuner"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Song Unreadable"].click()
+        XCTAssertTrue(app.staticTexts["Can't Play This Song"].waitForExistence(timeout: 10))
+
+        // Act: on to the cold run there, Clean as a MIDI pedal sends it,
+        // then back to the session
+        app.menuBars.menuItems["Next Step"].click()
+        app.menuBars.menuItems["Next Step"].click()
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Pedal: Clean"].click()
+        app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Assert: the cold run is still to come, so nothing was recorded
+        XCTAssertTrue(
+            app.staticTexts[
+                "Cold run first: play Song Unreadable once, before practicing it. A miss is normal: it shows what to work on today."
+            ].waitForExistence(timeout: 10))
+    }
+
     /// The bar's figure of `count` clean in a row.
     @MainActor
     private func barCount(_ count: Int, in app: XCUIApplication) -> XCUIElement {
