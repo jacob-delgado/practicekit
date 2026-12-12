@@ -408,19 +408,12 @@ extension LearnModel {
     }
 
     /// Records the answer to the card whose answer shows, moves it between
-    /// boxes, and turns to the next. With the person's cards unread, it
-    /// reads them first; if they still can't be read the answer is
-    /// refused, said with Try Again, and its card stays to answer again.
+    /// boxes, and turns to the next. A card's answer shows only with the
+    /// person's cards read, so its box is never worked out from none.
     func answer(knewIt: Bool) {
         guard case .answer(let card) = deal.face else { return }
         stopSounds()
         if let journal, let person = shown.person {
-            if case .unread = cardStandings {
-                problems.attempt(.notRead("your flash cards")) { [self] in
-                    guard shown.shows(person) else { return }
-                    try readCardStandings(for: person, from: journal)
-                }
-            }
             let date = Date.now
             guard
                 let box = cardStandings.box(afterAnswering: card.id, wasRight: knewIt, now: date)

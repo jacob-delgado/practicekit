@@ -2432,16 +2432,14 @@ read as written.
   card and the menu give up that key and keep their buttons for the
   pointer; behind a sheet the keys answer nothing. A card asked stays
   until it is answered, and an answer goes to the card whose answer
-  shows, even if another has come due since. While
-  the person's cards can't be read from the journal, an answer is
-  refused rather than saved from box 1, which would send a weekly card
-  back to daily: the window says it couldn't read them, with Try Again,
-  and the card keeps its answer showing to answer once they are read.
-  Cards that couldn't be read ask nothing, as after an answer whose
-  read failed: not an empty deck, which would say nothing is due, nor
-  *Start Fretboard Cards*, as to someone who never began, but "Your
-  flash cards couldn't be read, so none can be asked until they are."
-  with *Try Again* (Return), which asks the next card once they are.
+  shows, even if another has come due since. While the person's cards
+  can't be read from the journal, as after an answer whose read failed,
+  none is asked, so no answer is saved from box 1, which would send a
+  weekly card back to daily. The card shows not an empty deck, which
+  would say nothing is due, nor *Start Fretboard Cards*, as to someone
+  who never began, but "Your flash cards couldn't be read, so none can
+  be asked until they are." with *Try Again* (Return), which asks the
+  next card once they are.
 - **Lessons**, one list, the Keys chapter then the Modes chapter, each
   numbered within its chapter, in columns that wrap to the window, and
   the chosen lesson's text; choosing a lesson shows its chapter's view,
