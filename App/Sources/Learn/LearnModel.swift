@@ -99,8 +99,12 @@ final class LearnModel {
         // None to read without a journal or a person: none answered.
         cardStandings = journal != nil && person != nil ? .unread : .read([:])
         dealAnew(deck, on: .now, hearing: deal.hearing)
-        lessonsDone = []
-        scalesPassed = []
+        // Another person's lessons are put away before the read, so a
+        // failure never shows theirs; the same person's stay as they were.
+        if opensAnew {
+            lessonsDone = []
+            scalesPassed = []
+        }
         openPath()
         if let journal, let person {
             problems.attempt(.notRead("your flash cards and lessons")) { [self] in
