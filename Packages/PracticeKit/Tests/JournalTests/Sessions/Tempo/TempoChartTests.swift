@@ -21,8 +21,8 @@ struct TempoChartTests {
 
     /// Song A held on days 0 and 5, its chorus on day 4, song B on day 3;
     /// A's cold runs on days 1 and 5, one over a loop on day 6; A able
-    /// to play since day 5. The range starts on `firstDay`.
-    private static func read(from firstDay: Int = 2) -> TempoChart.Read {
+    /// to play since `ableToPlay`. The range starts on `firstDay`.
+    private static func read(from firstDay: Int = 2, ableToPlay: Int = 5) -> TempoChart.Read {
         let held = HeldTempoLines(
             songs: [
                 "A": [DayTempo(day: day(0), bpm: 80), DayTempo(day: day(5), bpm: 90)],
@@ -40,7 +40,7 @@ struct TempoChartTests {
         ]
         return TempoChart.Read(
             held: held, coldRuns: ["A": coldRuns], coldRunsOverALoop: ["A": [day(6)]],
-            canPlay: ["A": day(5)], firstDay: day(firstDay))
+            canPlay: ["A": day(ableToPlay)], firstDay: day(firstDay))
     }
 
     @Test func theLineWantedIsChartedWhenItHasADayInTheRange() {
@@ -101,11 +101,12 @@ struct TempoChartTests {
     }
 
     @Test func aDayToPlayBeforeTheRangeIsNotMarked() {
-        // Act: the range from day 6
-        let chart = TempoChart(Self.read(from: 6), charting: nil, calendar: Self.calendar)
+        // Act: song A charted from day 2, able to play since day 1
+        let chart = TempoChart(
+            Self.read(ableToPlay: 1), charting: Self.songA, calendar: Self.calendar)
 
-        // Assert: no line has a day in it
-        #expect(chart.line == nil)
+        // Assert
+        #expect(chart.line == Self.songA)
         #expect(chart.ableToPlayDay == nil)
     }
 
