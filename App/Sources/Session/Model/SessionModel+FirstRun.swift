@@ -391,7 +391,7 @@ struct FirstRun {
     let at: Date
 }
 
-/// How a run was played, or the session's song plays: its tempo at the
+/// How a run was played, or the step's song plays: its tempo at the
 /// player's speed and the song's own (full speed), when known, whether the
 /// song's guitar part was heard, what of the song it covers, and whether
 /// it was to the song or the click alone.

@@ -13,13 +13,17 @@ and boxed is here (`CardDeck`, `CardDeal`, `Leitner`).
 
 ## State machines
 
-Each is a value type whose transitions return the next state or refuse:
-`CardDeal` throws a typed refusal, and `Leitner.Standings` returns nil;
-one driven by events with an answer to each, as `StepPlaying`, never
-refuses. The app's model holds it and does the side effects around a transition,
-in the order it needs: an answer is saved and the cards read again
-before `answered(...)`, which deals the next card from them. Its views
-switch over it.
+Each is a value type. The cards' transitions return the next state or
+refuse: `CardDeal` throws a typed refusal, and `Leitner.Standings`
+returns nil. The app's `LearnModel` holds them and does the side
+effects around a transition, in the order it needs: an answer is saved
+and the cards read again before `answered(...)`, which deals the next
+card from them. Its views switch over them.
+
+The session's are driven by events, with an answer to each in every
+state, so they never refuse: `StepPlaying`, `SongsPlayable` and
+`StepSetUps`. The app's `SessionModel` holds each, tells it each event,
+and carries out what follows a change.
 
 - **Flash card deal** (`Cards/CardDeal.swift`): the deck dealt, its
   day and the standings it was dealt with, the position, the Which
@@ -39,17 +43,21 @@ switch over it.
   click too: the player showing, else the click, else the closed
   player, with what every player of the step played since the last run
   (`PlayedSinceLastRun.followed(by:)`); the coach reads `playing`, by
-  the same order. Its transitions are events and never refuse. Generic
-  over how a song plays, as the app's `HowPlayed` is Journal's. The app's
-  `SessionModel` holds one `stepPlaying`, moved only by
-  `changePlaying`. Tests: `StepPlayingTests`, `PlayedSinceLastRunTests`.
+  the same order; a run covers the stretch of the last pass played
+  through, else the one played longest. Generic over how a song plays
+  because the app's `HowPlayed` holds Journal types (`GuitarPart`),
+  which Practice doesn't import. The app's `SessionModel` holds one
+  `stepPlaying`, moved only by `changePlaying`. Tests:
+  `StepPlayingTests`, `PlayedSinceLastRunTests`.
 - **The step's song playable** (`Session/SongsPlayable.swift`): the
-  library's songs with their tracks, those the player couldn't open,
-  and those played with the click, answered for a step as `noSong`,
+  library's songs with their tracks, those a player couldn't open, and
+  those played with the click, answered for a step as `noSong`,
   `playable`, `couldNotOpen`, `withClick(click)` or `gone`, afresh each
-  time. The app's `SessionModel` holds one `songsPlayable`, which the
-  window keeps current as the library changes. Tests:
-  `SongsPlayableTests`.
-- **Step set-ups** (`Session/StepSetUps.swift`): what each step has had
-  set up once as a player first showed its song (the left-off tempo,
-  the cold run), kept for the session. Tests: `StepSetUpsTests`.
+  time. The app's `SessionModel` holds one `songsPlayable`, private to
+  it, kept current as the window tells it the library changed
+  (`libraryChanged`). Tests: `SongsPlayableTests`.
+- **Step set-ups** (`Session/StepSetUps.swift`): which set-ups each
+  step has had once as a player first showed its song (the song set to
+  its left-off tempo, the cold run set up), kept for the session. It
+  holds that each was done, never the tempo, which the app works out
+  (`SessionModel.leftOffBPM`). Tests: `StepSetUpsTests`.
