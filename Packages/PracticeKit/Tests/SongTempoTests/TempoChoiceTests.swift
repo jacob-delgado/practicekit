@@ -96,13 +96,13 @@ struct TempoChoiceTests {
         #expect(choice.isTyping)
     }
 
-    @Test func whatsTypedIsChosenAsItsTyped() {
+    @Test func whatsTypedIsChosenAsItsTyped() throws {
         // Arrange
         var choice = TempoChoice()
         choice.beginTyping()
 
         // Act
-        choice.type(46, in: Self.tempo)
+        try choice.type(46, in: Self.tempo)
 
         // Assert
         #expect(choice.chosen == .halve)
@@ -110,13 +110,13 @@ struct TempoChoiceTests {
     }
 
     @Test(arguments: [nil, 300.0, 12.0])
-    func whatIsNoSongsTempoCantBeUsed(typed: Double?) {
+    func whatIsNoSongsTempoCantBeUsed(typed: Double?) throws {
         // Arrange
         var choice = TempoChoice()
         choice.beginTyping()
 
         // Act
-        choice.type(typed, in: Self.tempo)
+        try choice.type(typed, in: Self.tempo)
 
         // Assert: nothing chosen from it, and Return does nothing
         #expect(choice.chosen == nil)
@@ -124,16 +124,16 @@ struct TempoChoiceTests {
         #expect(!choice.canUse(in: Self.tempo, canCorrect: true))
     }
 
-    @Test func aRefusalIsSaidUntilTypingGoesOn() {
+    @Test func aRefusalIsSaidUntilTypingGoesOn() throws {
         // Arrange
         var choice = TempoChoice()
         choice.beginTyping()
-        choice.type(300, in: Self.tempo)
+        try choice.type(300, in: Self.tempo)
 
         // Act: Return, then another digit
-        choice.refuse(300)
+        try choice.refuse(300)
         let said = choice.refused
-        choice.type(30, in: Self.tempo)
+        try choice.type(30, in: Self.tempo)
 
         // Assert
         #expect(said?.bpm == 300)
@@ -141,25 +141,25 @@ struct TempoChoiceTests {
         #expect(choice.typed == .noTempo)
     }
 
-    @Test func aRefusalGoesWithTheField() {
+    @Test func aRefusalGoesWithTheField() throws {
         // Arrange
         var choice = TempoChoice()
         choice.beginTyping()
-        choice.refuse(nil)
+        try choice.refuse(nil)
 
         // Act
-        choice.endTyping()
+        try choice.endTyping()
 
         // Assert
         #expect(choice.refused == nil)
         #expect(choice.field == .closed)
     }
 
-    @Test func aRowChosenWhileTypingForgetsTheRefusal() {
+    @Test func aRowChosenWhileTypingForgetsTheRefusal() throws {
         // Arrange
         var choice = TempoChoice()
         choice.beginTyping()
-        choice.refuse(300)
+        try choice.refuse(300)
 
         // Act
         choice.choose(.double)
@@ -168,25 +168,56 @@ struct TempoChoiceTests {
         #expect(choice.refused == nil)
     }
 
-    @Test func noRefusalIsSaidWithTheFieldClosed() {
-        // Arrange
-        var choice = TempoChoice()
-
-        // Act
-        choice.refuse(300)
-
-        // Assert
-        #expect(choice.refused == nil)
+    /// What the field says only while it is typed in, by name.
+    struct FieldEdit: Sendable, CustomTestStringConvertible {
+        let testDescription: String
+        let edit: @Sendable (inout TempoChoice) throws(TempoChoice.NotTyping) -> Void
     }
 
-    @Test func escapePutsBackWhatWasChosenAsTypingBegan() {
+    static let everyFieldEdit = [
+        FieldEdit(testDescription: "Typed") { choice throws(TempoChoice.NotTyping) in
+            try choice.type(120, in: Self.tempo)
+        },
+        FieldEdit(testDescription: "Refused") { choice throws(TempoChoice.NotTyping) in
+            try choice.refuse(300)
+        },
+        FieldEdit(testDescription: "Ended") { choice throws(TempoChoice.NotTyping) in
+            try choice.endTyping()
+        },
+        FieldEdit(testDescription: "Cancelled") { choice throws(TempoChoice.NotTyping) in
+            try choice.cancelTyping()
+        },
+    ]
+
+    @Test(arguments: everyFieldEdit)
+    func aFieldEditWithTheFieldNotTypedInIsRefused(_ fieldEdit: FieldEdit) {
+        // Arrange: asked to open by a digit, not typed in yet
+        var choice = TempoChoice(chosen: .halve)
+        choice.press(digit: 1)
+        let asked = choice
+
+        // Act
+        let refused: TempoChoice.NotTyping?
+        do {
+            try fieldEdit.edit(&choice)
+            refused = nil
+        } catch {
+            refused = error
+        }
+
+        // Assert: nothing chosen, said or closed
+        #expect(refused == TempoChoice.NotTyping())
+        #expect(choice == asked)
+    }
+
+    @Test func escapePutsBackWhatWasChosenAsTypingBegan() throws {
         // Arrange: Halve chosen, then 120 typed
         var choice = TempoChoice(chosen: .halve)
         choice.beginTyping()
-        choice.type(120, in: Self.tempo)
+        try choice.type(120, in: Self.tempo)
 
         // Act
-        choice.cancelTyping()
+        try choice.cancelTyping()
 
         // Assert
         #expect(choice.chosen == .halve)
@@ -194,15 +225,15 @@ struct TempoChoiceTests {
         #expect(choice.field == .closed)
     }
 
-    @Test func theFieldClosedKeepsWhatWasTyped() {
+    @Test func theFieldClosedKeepsWhatWasTyped() throws {
         // Arrange
         var choice = TempoChoice()
         choice.press(digit: 1)
         choice.beginTyping()
-        choice.type(120, in: Self.tempo)
+        try choice.type(120, in: Self.tempo)
 
         // Act
-        choice.endTyping()
+        try choice.endTyping()
 
         // Assert
         #expect(choice.chosen == .typed(bpm: 120))

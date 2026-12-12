@@ -67,6 +67,14 @@ public struct TempoChoice: Equatable, Sendable {
         public let bpm: Double?
     }
 
+    /// The field said what's typed in it, or closed, while it wasn't
+    /// typed in: each of those comes between ``beginTyping()`` and its
+    /// end.
+    public struct NotTyping: Error, Equatable, Sendable {
+        /// The refusal.
+        public init() {}
+    }
+
     /// The sheet as it opens, with `chosen` chosen (a preview's).
     public init(chosen: TempoCorrection? = nil) {
         self.chosen = chosen
@@ -194,36 +202,38 @@ extension TempoChoice {
     }
 
     /// The field's text now reads as `bpm`, or as no number: a song's
-    /// tempo is chosen as it's typed, so Return uses it.
-    public mutating func type(_ bpm: Double?, in tempo: CorrectableTempo) {
+    /// tempo is chosen as it's typed, so Return uses it. Refused unless
+    /// typing.
+    public mutating func type(_ bpm: Double?, in tempo: CorrectableTempo) throws(NotTyping) {
+        guard case .typing(var typing) = field else { throw NotTyping() }
         let isATempo = bpm.map { TempoCorrection.songTempos.contains($0.rounded()) } ?? false
-        if case .typing(var typing) = field {
-            typing.typed = isATempo ? .aTempo : .noTempo
-            field = .typing(typing)
-        }
+        typing.typed = isATempo ? .aTempo : .noTempo
+        field = .typing(typing)
         if isATempo, let bpm { choose(bpm: Int(bpm.rounded()), in: tempo) }
     }
 
     /// Return on what isn't a song's tempo: the field stays open, saying
-    /// so.
-    public mutating func refuse(_ bpm: Double?) {
-        guard case .typing(var typing) = field else { return }
+    /// so. Refused unless typing.
+    public mutating func refuse(_ bpm: Double?) throws(NotTyping) {
+        guard case .typing(var typing) = field else { throw NotTyping() }
         typing.typed = .refused(Refusal(bpm: bpm))
         field = .typing(typing)
     }
 
     /// The field closed with the tempo typed or chosen another way.
-    public mutating func endTyping() {
+    /// Refused unless typing.
+    public mutating func endTyping() throws(NotTyping) {
+        guard case .typing = field else { throw NotTyping() }
         field = .closed
     }
 
     /// Escape, or a click away from what can't be a tempo: the field
-    /// closes, and what was chosen as typing began comes back.
-    public mutating func cancelTyping() {
-        if case .typing(let typing) = field {
-            chosen = typing.chosenBefore
-            own = typing.ownBefore
-        }
+    /// closes, and what was chosen as typing began comes back. Refused
+    /// unless typing.
+    public mutating func cancelTyping() throws(NotTyping) {
+        guard case .typing(let typing) = field else { throw NotTyping() }
+        chosen = typing.chosenBefore
+        own = typing.ownBefore
         field = .closed
     }
 }

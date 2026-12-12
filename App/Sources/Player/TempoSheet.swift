@@ -333,15 +333,20 @@ extension TempoSheet {
     /// Follows the tempo field: what's typed is chosen as it's typed, so
     /// Return uses it; Escape puts back what was chosen before.
     private func edited(_ edit: TempoField.Edit) {
-        switch edit {
-        case .began: choice.beginTyping()
-        case .typed(let bpm): choice.type(bpm, in: songTempo)
-        case .refused(let bpm): choice.refuse(bpm)
-        case .ended: choice.endTyping()
-        case .submitted:
-            choice.endTyping()
-            use()
-        case .cancelled: choice.cancelTyping()
+        do {
+            switch edit {
+            case .began: choice.beginTyping()
+            case .typed(let bpm): try choice.type(bpm, in: songTempo)
+            case .refused(let bpm): try choice.refuse(bpm)
+            case .ended: try choice.endTyping()
+            case .submitted:
+                try choice.endTyping()
+                use()
+            case .cancelled: try choice.cancelTyping()
+            }
+        } catch {
+            // The field says the rest only once it has said it began.
+            Mistake.report("Song Tempo's field said \(edit) while not typed in")
         }
     }
 
