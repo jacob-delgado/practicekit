@@ -33,12 +33,13 @@ final class SessionFlow {
         if session == nil { origin = .today }
     }
 
-    /// Starts a session for `person` with the plan Today shows: starting is
+    /// Starts a session for `person` with the plan Today shows, its steps'
+    /// time kept by `timeKeeper` (none in a preview): starting is
     /// approving it. A plan left showing past the hour after tuning, as
     /// suggested, is suggested again first, so it opens by tuning.
     func start(
         journal: Journal?, corrector: TempoCorrector, person: Person?, today: TodayModel,
-        songs: [Song]
+        songs: [Song], timeKeeper: (any StepTimeKeeper)? = nil
     ) {
         today.replan()
         guard let journal, let person, let draft = today.draft else {
@@ -55,7 +56,9 @@ final class SessionFlow {
                 details: today.details(of: plan, songs: songs),
                 targets: today.targets(songs: songs),
                 rules: today.rules,
-                playableSongPaths: Set(songs.filter(\.isPlayable).map(\.relativePath)))
+                playableSongPaths: Set(songs.filter(\.isPlayable).map(\.relativePath)),
+                timeKeeper: timeKeeper)
+            session?.firstStepBegan()
             today.sittingStarted()
             problem = nil
         } catch SessionPlan.Failure.tooShort(let minimum) {

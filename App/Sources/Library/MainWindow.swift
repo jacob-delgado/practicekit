@@ -760,6 +760,6 @@ extension MainWindow {
     fileprivate func startSession() {
         sessions.start(
             journal: journal, corrector: tempoCorrector, person: people.current, today: today,
-            songs: library.songs)
+            songs: library.songs, timeKeeper: metronome)
     }
 }
