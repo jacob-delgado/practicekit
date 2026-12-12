@@ -152,10 +152,10 @@ struct ShareReportSheet: View {
                 // it; services that can't take a folder aren't offered.
                 Button("Share…") { share() }
                     .background(ShareAnchor(view: $shareAnchor))
-                    .disabled(cantShare)
+                    .disabled(!canShare)
                 Button("Save Report…") { save() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(cantShare)
+                    .disabled(!canShare)
             }
         }
         .padding(20)
@@ -219,10 +219,15 @@ struct ShareReportSheet: View {
         return !read.hasSessions && takesInRange.isEmpty
     }
 
-    /// Whether Share and Save are off: the days couldn't be read, or
-    /// there's nothing to send.
-    private var cantShare: Bool {
-        if case .unreadable = days { true } else { isEmpty }
+    /// Whether Share and Save are on: once the days are read, when there
+    /// is something to send, and never when they couldn't be read. While
+    /// they are read, a frame's work, they stay on, as they always were.
+    private var canShare: Bool {
+        switch days {
+        case .reading: true
+        case .read: !isEmpty
+        case .unreadable: false
+        }
     }
 
     private var takesInRange: [ReportDraft.Take] {

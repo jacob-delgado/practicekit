@@ -84,7 +84,7 @@ public struct CardDeal: Equatable, Sendable {
     ) throws(Refusal) -> CardDeal {
         guard case .answer = face else { throw .noAnswer }
         var next = self
-        if !deck.answeredLeave { next.position += 1 }
+        if !deck.answeredCardsLeave { next.position += 1 }
         next.hearing = hearing
         next.face = next.question(beside: page, standings: standings, now: now)
         return next
