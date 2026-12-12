@@ -13,7 +13,7 @@
 /// player in the journal's terms, which this module doesn't import.
 public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
     /// What shows the step's song now.
-    public enum Showing: Equatable, Sendable {
+    private enum Showing: Equatable, Sendable {
         /// Nothing: no player has shown it, or the window has gone to
         /// another screen or song.
         case nothing
@@ -25,16 +25,16 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
     }
 
     /// What a player showed of the step's song as it closed, loaded.
-    public struct Closed: Equatable, Sendable {
+    private struct Closed: Equatable, Sendable {
         /// The step it showed.
-        public let step: Int
+        let step: Int
         /// How the song played as it closed.
-        public let playing: Playing
+        let playing: Playing
         /// What was played since the last run; nil when nothing was, or
-        /// once a run is marked or the step changes.
-        public fileprivate(set) var played: PlayedSinceLastRun?
+        /// once a run is marked, a set-up forgets it or the step changes.
+        var played: PlayedSinceLastRun?
         /// What the review's run through played as it closed.
-        public let runThrough: RunThrough.Played
+        let runThrough: RunThrough.Played
     }
 
     /// How a run marked was played: as `playing`, nil when nothing is
@@ -46,13 +46,14 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
         public let played: PlayedSinceLastRun?
     }
 
-    /// The step on now.
-    public private(set) var step: Int
+    /// The step on now: the session run's, which the app's session model
+    /// tells it of as it moves (``stepChanged(to:)``).
+    private var step: Int
     /// What shows the step's song now.
-    public private(set) var showing = Showing.nothing
+    private var showing = Showing.nothing
     /// What the last player to close on a step's song showed, kept for
     /// that step, for a run marked once the window shows another screen.
-    public private(set) var closed: Closed?
+    private var closed: Closed?
 
     /// Nothing shown yet, on step `step`.
     public init(step: Int) {
@@ -105,7 +106,12 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
         _ playing: Playing, played: PlayedSinceLastRun?,
         runThrough: (Playing) -> RunThrough.Played
     ) {
-        let shown = played == nil ? closedOnThisStep?.playing ?? playing : playing
+        let shown: Playing
+        if played == nil, let earlier = closedOnThisStep {
+            shown = earlier.playing
+        } else {
+            shown = playing
+        }
         closed = Closed(
             step: step, playing: shown, played: playedBefore(played),
             runThrough: runThrough(shown))
@@ -142,6 +148,7 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
     /// its runs, and the click played the step left's song, not its own.
     /// How a player showed the step left stays, for coming back to it.
     public mutating func stepChanged(to step: Int) {
+        guard step != self.step else { return }
         self.step = step
         closed?.played = nil
         clickEnded()
@@ -159,7 +166,7 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
     }
 
     /// What the last player to close on the step on now showed.
-    public var closedOnThisStep: Closed? {
+    private var closedOnThisStep: Closed? {
         guard let closed, closed.step == step else { return nil }
         return closed
     }
