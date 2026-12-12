@@ -42,9 +42,9 @@ struct SessionPresentation: ViewModifier {
         return player.yourCapo
     }
 
-    /// The click's tempo while it runs.
+    /// The tempo heard (``Click/tempoHeard``).
     private var clickBPM: Int? {
-        metronome.isRunning ? Int(metronome.settings.tempoBPM.rounded()) : nil
+        Click(metronome: metronome, focused: player).tempoHeard
     }
 
     func body(content: Content) -> some View {
@@ -56,7 +56,7 @@ struct SessionPresentation: ViewModifier {
             .onChange(of: flow.session?.clickTempo, initial: true) { _, tempo in
                 metronome.follow(stepTempo: tempo)
             }
-            // Reps away from the song are played to the click, at its tempo.
+            // Reps away from the song are played to the tempo heard.
             .task(id: ClickTempo(session: flow.session.map(ObjectIdentifier.init), bpm: clickBPM)) {
                 flow.session?.clickBPM = clickBPM
             }

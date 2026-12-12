@@ -56,10 +56,14 @@ struct ClickControls: View {
     }
 
     /// The line beside the click where there's room: the step's tempo
-    /// while its click is off, or that the song's speed sets the click.
+    /// while its click is off, or while the song plays in it, or that the
+    /// song's speed sets the click.
     private var besideLine: String? {
         if let stepTempo = click.handOff.stepTempoUnheard {
             return "This step plays at \(stepTempo) BPM"
+        }
+        if let stepTempo = click.handOff.stepTempoBesideTheSong {
+            return "Step's click at pause: \(stepTempo) BPM"
         }
         return songsClick == nil ? nil : Self.songSetsTheClick
     }
