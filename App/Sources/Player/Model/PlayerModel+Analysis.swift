@@ -61,7 +61,7 @@ extension PlayerModel {
             frames: grid.beats.map { Int(($0 * rhythm.sampleRate).rounded()) },
             continuingTo: rhythm.frameCount)
         player.use(beats)
-        clickBeats = beats
+        songClick.beats = beats
         beatSearch = .found
         beatStrengths = grid.strengths
         beatTimes = grid.beats

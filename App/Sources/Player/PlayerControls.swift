@@ -290,9 +290,10 @@ extension PlayerControls {
 
     /// The click's volume, beside it, between a quiet and a loud speaker.
     fileprivate var clickVolume: some View {
-        HStack(spacing: 6) {
+        @Bindable var songClick = model.songClick
+        return HStack(spacing: 6) {
             Image(systemName: "speaker.fill").accessibilityHidden(true)
-            Slider(value: $model.songClick.level, in: SongClickSetting.levels)
+            Slider(value: $songClick.level, in: SongClickSetting.levels)
                 .frame(minWidth: 100, maxWidth: 160)
                 .accessibilityLabel("Click volume")
             Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
@@ -360,7 +361,7 @@ private func clicking(foundBPM: Double, savingIn name: String) -> PlayerModel {
     let model = PlayerModel.preview(withFilesIn: name)
     model.beatSearch = .found
     model.foundBeatsBPM = foundBPM
-    model.songClick.turnOn()
+    model.songClick.setting.turnOn()
     return model
 }
 
