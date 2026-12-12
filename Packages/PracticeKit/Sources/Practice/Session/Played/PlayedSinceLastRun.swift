@@ -4,9 +4,13 @@ import Theory
 /// credited with what it covered, not with the loop on as Clean or Miss is
 /// pressed: looping the chorus, clearing the loop and pressing Clean is
 /// the chorus's run, and thirty seconds of the intro isn't the whole
-/// song's. The run covers the stretch played longest; with no loop, a
-/// clean run is the whole song's only once the playing has covered most
-/// of it, else the passage played's, as a plain loop's run. A miss with
+/// song's. The run covers the stretch of the last pass played through (a
+/// loop from its start to its end, or most of the song with no loop), so
+/// listening to the song through, then one pass of the chorus, is the
+/// chorus's run; with no pass played through, the stretch played
+/// longest. With no loop, a clean run is the whole song's only once the
+/// playing has covered most of it, else the passage played's, as a plain
+/// loop's run. A miss with
 /// no loop is the whole song's however far it got, since stopping is how
 /// a run of the song is missed. Its tempo is the slowest played over that
 /// stretch, it was played with the guitar off only if the guitar was
@@ -31,6 +35,22 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
         /// of the song.
         var pass: ClosedRange<Double>
         var sound: PlayedSound
+
+        /// Whether the last pass played the stretch through: a loop from its
+        /// start to its end, or most of a song `songSeconds` long with no
+        /// loop.
+        func passIsThrough(ofSong songSeconds: Double, leeway: Double) -> Bool {
+            switch stretch {
+            case .wholeSong:
+                pass.upperBound - pass.lowerBound >= wholeSongShare * songSeconds
+            case .section(_, _, let loop):
+                pass.lowerBound <= loop.lowerBound + leeway
+                    && pass.upperBound >= loop.upperBound - leeway
+            case .loop(let passage):
+                pass.lowerBound <= passage.seconds.lowerBound + leeway
+                    && pass.upperBound >= passage.seconds.upperBound - leeway
+            }
+        }
 
         /// Adds `later`, played over the same stretch after it on another
         /// player: its time, and its last pass as played on from this one's.
@@ -64,6 +84,8 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
     private let songSeconds: Double
     private let leeway: Double
     private var shares: [Share] = []
+    /// Which of `shares` had the last pass played through.
+    private var lastThrough: Int?
     /// The parts of the song played with no loop, apart and in order.
     private var wholeSongPlayed: [ClosedRange<Double>] = []
 
@@ -78,7 +100,7 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
     /// was marked; nil when nothing has been played, which leaves it to
     /// the loop on now.
     public func covered(by rep: Rep) -> PlayedStretch? {
-        guard let most = mostPlayed else { return nil }
+        guard let most = runsStretch else { return nil }
         guard case .wholeSong = most.stretch, rep == .clean else { return most.stretch }
         let heard = wholeSongPlayed.reduce(0) { $0 + $1.upperBound - $1.lowerBound }
         if heard >= Self.wholeSongShare * songSeconds { return .wholeSong }
@@ -86,10 +108,10 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
         return .loop(LoopedPassage(seconds: first.lowerBound...last.upperBound, leeway: leeway))
     }
 
-    /// How the run sounded: the last pass over the stretch played
-    /// longest, which a run covers or, played with no loop, is a passage
-    /// of; nil when nothing has been played.
-    public var sound: PlayedSound? { mostPlayed?.sound }
+    /// How the run sounded: the last pass over the stretch the run
+    /// covers or, played with no loop, is a passage of; nil when nothing
+    /// has been played.
+    public var sound: PlayedSound? { runsStretch?.sound }
 
     /// Notes the song played from `start` to `end`, in seconds of the
     /// song, over `stretch`, sounding as `sound`: time over the same
@@ -102,11 +124,14 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
         if let index = shares.firstIndex(where: {
             stretch.continues($0.stretch) || stretch.isSaved(from: $0.stretch)
         }) {
+            let wasThrough = isThrough(shares[index])
             shares[index].play(from: start, to: end, sounding: sound, leeway: leeway)
             shares[index].stretch = stretch
+            if !wasThrough, isThrough(shares[index]) { lastThrough = index }
         } else {
             shares.append(
                 Share(stretch: stretch, seconds: end - start, pass: start...end, sound: sound))
+            if isThrough(shares[shares.count - 1]) { lastThrough = shares.count - 1 }
         }
         if case .wholeSong = stretch { addWholeSong(start...end) }
     }
@@ -116,18 +141,28 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
     /// same stretch adds up, and a pass `later` begins where this one's
     /// began starts it again, so a run marked after playing on the
     /// session's screen and then on the song's own page is credited with
-    /// both.
+    /// both. A pass played through on `later`, or finished there, came
+    /// after any on this one.
     public func followed(by later: PlayedSinceLastRun) -> PlayedSinceLastRun {
         var both = self
-        for share in later.shares {
-            if let index = both.shares.firstIndex(where: {
+        var finishedOnLater: Int?
+        var laterThrough: Int?
+        for (laterIndex, share) in later.shares.enumerated() {
+            let index: Int
+            if let found = both.shares.firstIndex(where: {
                 share.stretch.continues($0.stretch) || share.stretch.isSaved(from: $0.stretch)
             }) {
-                both.shares[index].follow(with: share, leeway: leeway)
+                let wasThrough = both.isThrough(both.shares[found])
+                both.shares[found].follow(with: share, leeway: leeway)
+                if !wasThrough, both.isThrough(both.shares[found]) { finishedOnLater = found }
+                index = found
             } else {
                 both.shares.append(share)
+                index = both.shares.count - 1
             }
+            if laterIndex == later.lastThrough { laterThrough = index }
         }
+        both.lastThrough = laterThrough ?? finishedOnLater ?? lastThrough
         for played in later.wholeSongPlayed { both.addWholeSong(played) }
         return both
     }
@@ -135,11 +170,20 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
     /// Forgets what was played: a run was marked.
     public mutating func startAgain() {
         shares = []
+        lastThrough = nil
         wholeSongPlayed = []
     }
 
-    /// The stretch played longest.
-    private var mostPlayed: Share? { shares.max(by: { $0.seconds < $1.seconds }) }
+    /// The stretch a run covers: the last pass played through's, else
+    /// the stretch played longest.
+    private var runsStretch: Share? {
+        lastThrough.map { shares[$0] } ?? shares.max(by: { $0.seconds < $1.seconds })
+    }
+
+    /// Whether `share`'s last pass played its stretch through.
+    private func isThrough(_ share: Share) -> Bool {
+        share.passIsThrough(ofSong: songSeconds, leeway: leeway)
+    }
 
     /// Adds `played` to the parts played with no loop, joining it to any
     /// it overlaps or follows within a moment, as the player's position
