@@ -40,10 +40,9 @@ final class SessionModel {
     var missesFound: [Int: [String: Int]] = [:]
     /// Whether Choose Part is open over such a step.
     var isChoosingPart = false
-    /// The steps whose cold run was set up to count as they started.
-    var coldRunsSetUp: Set<Int> = []
-    /// Whether the step's song is still to be set to its left-off tempo.
-    @ObservationIgnored var leftOffSetUp = LeftOffSetUp.due
+    /// What each step has had set up once, as a player first showed its
+    /// song: its left-off tempo, and its cold run set up to count.
+    @ObservationIgnored var stepSetUps = StepSetUps()
     /// The song's name as the library shows it, or its folder's when the
     /// library has it no more; nil without a song.
     let songName: String?
@@ -464,7 +463,6 @@ extension SessionModel {
         do { try run.go(to: step, at: date) } catch { return Self.nothingToDo(error) }
         guard from != run.index else { return }
         now = date
-        leftOffSetUp = .due
         tempoHeard.stepChanged()
         stepPlayer?.endTheRun()
         stepPlayer?.forgetPlayed()
