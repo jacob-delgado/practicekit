@@ -72,6 +72,9 @@ public struct MetronomeSettings: Equatable, Sendable {
         /// eighths, as a click every two seconds or more is too far apart
         /// to keep time by.
         case twiceABeat
+        /// Below ``tempoRange`` in 6/8 or 12/8, a beat of a dotted quarter
+        /// played alone clicks its three eighths, never two halves of it.
+        case threeTimesABeat
         /// Above ``tempoRange``, a click on every other beat, as clicks
         /// closer are too close to hear apart.
         case everyOtherBeat
@@ -80,7 +83,9 @@ public struct MetronomeSettings: Equatable, Sendable {
     /// How the click spaces its clicks at ``tempoBPM``.
     public var spacing: ClickSpacing {
         if tempoBPM > Self.tempoRange.upperBound { return .everyOtherBeat }
-        if tempoBPM < Self.tempoRange.lowerBound, clicksPerBeat == 1 { return .twiceABeat }
+        if tempoBPM < Self.tempoRange.lowerBound, clicksPerBeat == 1 {
+            return meter.isCompound ? .threeTimesABeat : .twiceABeat
+        }
         return .asSet
     }
 
@@ -89,6 +94,7 @@ public struct MetronomeSettings: Equatable, Sendable {
         switch spacing {
         case .asSet: clicksPerBeat
         case .twiceABeat: 2
+        case .threeTimesABeat: 3
         case .everyOtherBeat: 1
         }
     }

@@ -249,6 +249,7 @@ extension MetronomeSettings {
         case .asSet: bpm
         // Not "in eighths": in 6/8 a beat is a dotted quarter.
         case .twiceABeat: bpm + ", twice a beat"
+        case .threeTimesABeat: bpm + ", three times a beat"
         case .everyOtherBeat: bpm + ", every other beat"
         }
     }

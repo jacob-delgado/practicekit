@@ -98,6 +98,20 @@ struct ClickTrackSpacingTests {
         }
     }
 
+    /// 6/8 at 20 BPM, a click a beat chosen: a dotted quarter's three
+    /// eighths, never two halves of it.
+    @Test func belowTheSlowestTempoACompoundBeatClicksItsThreeEighths() {
+        // Arrange
+        var settings = Self.settings(bpm: 20)
+        settings.setMeter(Meter(beats: 6, noteValue: 8))
+
+        // Act
+        settings.clicksPerBeat = 1
+
+        // Assert
+        #expect(settings.playedClicksPerBeat == 3)
+    }
+
     /// Eighths at 236 BPM, halfway through a beat, crossing to 244: the
     /// next click falls where the eighths reach the next beat, then every
     /// other beat from it.
