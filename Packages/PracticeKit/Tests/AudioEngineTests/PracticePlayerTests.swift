@@ -74,6 +74,29 @@ struct PracticePlayerTests {
         #expect(beats.lastClick(atOrBefore: 469_665, grid: .asFound) == 21)
     }
 
+    /// Play over the click played on while paused: the song waits for it
+    /// to land, standing still, and is then heard moving, which ends the
+    /// hand-over for the beat lights.
+    @Test func playOverTheClickPlayedOnIsHeardMovingOnlyOnceTheSongComesIn() throws {
+        // Arrange: paused at 1 second, the click played on
+        let player = try PracticePlayer(stems: Self.silence(seconds: 10), output: .offline)
+        _ = player.useBeats(atSeconds: Array(stride(from: 0.25, through: 9.75, by: 0.5)))
+        player.clickVolume = 1
+        player.seek(toSeconds: 1)
+        player.isClickPlayedOn = true
+        _ = try player.renderOffline(frames: 4_096)
+
+        // Act: Play, a block into the wait, then 2 seconds on
+        player.play()
+        _ = try player.renderOffline(frames: 512)
+        let waiting = player.isHeardMoving
+        _ = try player.renderOffline(frames: Int(2 * Self.sampleRate))
+
+        // Assert
+        #expect(!waiting)
+        #expect(player.isHeardMoving)
+    }
+
     @Test func playingThroughAVAudioEngineProducesSoundAndMovesThePosition() throws {
         // Arrange
         let player = try player()

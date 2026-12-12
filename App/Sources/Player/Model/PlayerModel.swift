@@ -432,7 +432,7 @@ extension PlayerModel {
         let clamped = min(max(0, seconds), durationSeconds)
         // The jump, any count-in and Play in one change of the controls.
         player.play(fromSeconds: clamped, countingIn: countIn)
-        songClick.songPlays()
+        if countIn == nil { songClick.songPlays() } else { songClick.songCountedIn() }
         positionSeconds = clamped
     }
 
@@ -638,6 +638,7 @@ extension PlayerModel {
         let position = Double(player.position) / player.sampleRate
         notePlayed(from: positionSeconds, to: position)
         positionSeconds = position
+        if player.isHeardMoving { songClick.songHeardMoving() }
         loopPass = player.completedLoopPasses + 1
         followTake(on: player)
         // Stopped by itself, at the song's end or after the loop's times:

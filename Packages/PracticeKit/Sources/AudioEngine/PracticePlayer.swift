@@ -121,6 +121,13 @@ public final class PracticePlayer {
         return heard.rate == 0 && Int(heard.frame) == seek.frame
     }
 
+    /// Whether the song is heard moving, as the latest block left it:
+    /// not while it stands still, paused, counted in, waiting for a click
+    /// played on to land, or between a loop's passes.
+    public var isHeardMoving: Bool {
+        shared.playhead.withLock { $0.playhead.rate > 0 }
+    }
+
     /// The seek asked for that the audio thread hasn't taken up yet, if any.
     private var pendingSeek: SeekRequest? {
         guard let seek = control.seek,

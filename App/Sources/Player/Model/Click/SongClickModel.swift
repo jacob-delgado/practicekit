@@ -112,6 +112,21 @@ extension SongClickModel {
         state.songPlays()
     }
 
+    /// Play with a count-in, in the same change of the player's controls
+    /// as the song starts: the click played on stops.
+    func songCountedIn() {
+        state.songCountedIn()
+    }
+
+    /// The player reports the song heard moving: a click played on
+    /// handing over is done. Told every time the position is read while
+    /// playing, so it changes the state only when that ends a hand-over.
+    func songHeardMoving() {
+        var next = state
+        next.songHeardMoving()
+        if next != state { state = next }
+    }
+
     /// The input of Record, or of a run, couldn't start, before the song
     /// pauses again: a click played on before Play plays on again.
     func inputFailedToStart() {
@@ -138,7 +153,7 @@ extension SongClickModel {
 
     /// The song frame the click heard is at, at `speed`, for the beat
     /// lights: the song's as it plays, or the click's played on while
-    /// paused, and after Play, until the song is heard moving; nil while
+    /// paused, and after Play until the song is heard moving; nil while
     /// it is off or held.
     func frameHeard(atSpeed speed: Double) -> Int? {
         guard let player else { return nil }

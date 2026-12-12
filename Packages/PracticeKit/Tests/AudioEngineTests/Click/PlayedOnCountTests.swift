@@ -29,23 +29,39 @@ struct PlayedOnCountTests {
         #expect(click.isPlayedOn)
     }
 
-    @Test func playHandsOverAndTheLightsFollowTheClickUntilTheSongMoves() {
+    /// Play hands the click played on over: the control's flag goes off
+    /// with Play's own change, and the lights count the click, wherever
+    /// the song waits, until the player reports it heard moving.
+    @Test func playHandsOverAndTheLightsFollowTheClickUntilTheSongIsHeardMoving() {
         // Arrange
         var click = Self.playingOn(from: 1_000)
 
-        // Act
+        // Act: Play
         click.handOver()
 
-        // Assert: the control's flag off with Play's change; the click
-        // counted while the song waits where it stood, the song once it
-        // moves
+        // Assert: the click counted, the song waiting at 1,000 or at a
+        // jump's 5,000
         #expect(!click.isPlayedOn)
-        let waiting = click.frameHeard(
-            songAt: 1_000, isPlaying: true, at: 11, speed: 1, rate: Self.rate)
-        #expect(waiting == 1_100)
-        let moving = click.frameHeard(
+        for waitingAt in [1_000, 5_000] {
+            let heard = click.frameHeard(
+                songAt: waitingAt, isPlaying: true, at: 11, speed: 1, rate: Self.rate)
+            #expect(heard == 1_100)
+        }
+    }
+
+    @Test func theSongHeardMovingTheHandOverIsDone() {
+        // Arrange
+        var click = Self.playingOn(from: 1_000)
+        click.handOver()
+
+        // Act
+        click.songHeardMoving()
+
+        // Assert: the lights count the song
+        #expect(click == .notPlayedOn)
+        let heard = click.frameHeard(
             songAt: 1_050, isPlaying: true, at: 11, speed: 1, rate: Self.rate)
-        #expect(moving == 1_050)
+        #expect(heard == 1_050)
     }
 
     @Test func pausedAfterPlayTheClickHandingOverIsDone() {
