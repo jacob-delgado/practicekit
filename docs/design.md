@@ -2725,7 +2725,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   undoes an answer; and a mark is the same mark while it names the same
   song and status, even once the song's folder has moved. What a
   journal took in before sends were timed counts as sent before any
-  reply.
+  reply, so the first reply opened after the update stands, even an
+  earlier one: when a comment came in says only that its reply was sent
+  by then, and a later reply may have been sent before that.
 
 ### Settings
 
