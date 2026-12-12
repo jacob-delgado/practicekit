@@ -149,6 +149,33 @@ final class DrillChoiceUITests: XCTestCase {
     }
 
     @MainActor
+    func testAStepWithNoTempoLeavesYourClickLentToTheChords() throws {
+        // Arrange: ten minutes on Song A, your own click started, then lent
+        // to G Mixolydian's chords in Theory and Cards
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession("10 min")
+        let bar = app.groups["PlayerBar"]
+        XCTAssertTrue(bar.buttons["Start the Click"].waitForExistence(timeout: 10))
+        bar.buttons["Start the Click"].click()
+        XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 5))
+        app.outlines["Songs"].staticTexts["Theory and Cards"].click()
+        app.radioButtons["Modes"].click()
+        let lesson = app.buttons["2. Mixolydian: major with a flat 7th"]
+        XCTAssertTrue(lesson.waitForExistence(timeout: 5))
+        lesson.click()
+        app.buttons["Hear G Mixolydian over Its Chords"].click()
+        XCTAssertTrue(bar.buttons["Start the Click"].waitForExistence(timeout: 5))
+
+        // Act: the next step, with no tempo either, then the chords stopped
+        app.menuBars.menuItems["Next Step"].click()
+        app.descendants(matching: .any)["Backing chords: G major, F major over G"].firstMatch
+            .click()
+
+        // Assert: your click is given back
+        XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testTheEarCheckIsGradedAndGivesTheClickBack() throws {
         // Arrange: G Mixolydian's step, its click started
         let app = FixtureLibrary(songs: ["Song A"]).launch()

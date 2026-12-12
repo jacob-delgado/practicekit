@@ -144,8 +144,11 @@ final class MetronomeModel {
     /// holding a song's own click silent meanwhile, never turning it on or
     /// off; leaving it stops a click the step started, never one the
     /// person started themselves, and gives back the clicks a beat they
-    /// chose.
+    /// chose. A step with no tempo after one with none has no click to
+    /// stop, and leaves a click the person lent to a sound theirs to have
+    /// back.
     private func follow(stepTempo: Int?) {
+        guard stepTempo != nil || stepTempoBPM != nil else { return }
         stepTime.follow(stepTempo, in: &settings)
         guard let stepTempo else {
             stepsEnded(started: startedForStep)
