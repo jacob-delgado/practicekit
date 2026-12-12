@@ -12,7 +12,7 @@ extension SessionModel {
     /// at the click's tempo. Every run, to the click too, ends what was
     /// played before it on a closed player
     /// (``StepPlaying/runMarked(livePlayed:)``).
-    func played(forRun rep: Rep) -> HowPlayed {
+    func takePlayed(forRun rep: Rep) -> HowPlayed {
         guard run.step.kind.playsSong else { return HowPlayed() }
         let live = stepPlayer?.takePlayed()
         let credit = changePlaying { $0.runMarked(livePlayed: live) }

@@ -278,7 +278,7 @@ final class SessionModel {
     /// and the guitar heard, when it isn't the song showing. A rep of a
     /// step that plays the song keeps the slowest tempo played since the
     /// last, and the guitar off only if it was off all along
-    /// (``played(forRun:)``), or these with nothing played, for best clean
+    /// (``takePlayed(forRun:)``), or these with nothing played, for best clean
     /// tempo and the cold run with the guitar off; its full
     /// speed is what the coach says a run's tempo against, and sizes its
     /// help's slowing down by.
@@ -345,7 +345,7 @@ final class SessionModel {
         // was played since the last for the next to cover.
         guard run.canRecordRep else { return }
         let step = record.orderedSteps[run.index]
-        let played = played(forRun: rep)
+        let played = takePlayed(forRun: rep)
         let recorded: RepCoach.Recorded
         do {
             recorded = try run.record(
