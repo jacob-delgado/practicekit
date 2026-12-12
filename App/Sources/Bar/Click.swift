@@ -108,7 +108,7 @@ struct Click {
     private func start(at tempo: @autoclosure () -> Double?) {
         guard !metronome.isRunning else { return }
         if let tempo = tempo() { metronome.settings.tempoBPM = tempo }
-        metronome.toggle()
+        metronome.start(beside: player)
     }
 
     /// The tempo a song without found beats has to click at: its own at

@@ -168,8 +168,11 @@ Two strips stay visible on every screen, and the bar holds the click:
      click that's on is heard there too, and the button never says *Stop
      the Click* over silence. A metronome the person
      started before the song opened, or before its beats were found,
-     hands over to the song's click when it plays. ⌘K, the bar and the
-     Metronome window all answer for the song open last, so ⌘K with the
+     hands over to the song's click when it plays. ⌘K and the Metronome
+     window answer for the song open last, and once it closes the one
+     opened before; the bar answers for its own window's song. With two
+     songs open, a metronome started beside one keeps on as the other
+     plays, its own click held silent, so one click is heard. ⌘K with the
      Metronome window in front does what the bar's button does: the window
      shows the song's click and the tempo it clicks at in place of its
      own, in the bar's words, with "The song's speed sets this click.",
