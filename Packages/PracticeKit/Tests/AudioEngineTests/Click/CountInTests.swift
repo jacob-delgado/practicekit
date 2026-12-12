@@ -160,6 +160,26 @@ struct CountInTests {
         #expect(heard.source == 22_050)
     }
 
+    /// The beat lights count the count-in as heard: a listener behind
+    /// the output, its latency, hears its last beat until the song
+    /// reaches them, after the song is put out.
+    @Test func itsLastBeatIsHeardUntilTheSongReachesAListenerBehind() throws {
+        // Arrange: four clicks 5,000 apart, the song from 20,000, played
+        // past it as put out
+        let renderer = try Self.renderer(tone: false)
+        let countIn = CountIn(
+            clicks: 4, firstClick: 0, spacing: 5_000, beatsPerBar: 4, songStarts: 20_000)
+        _ = Self.render(renderer, Self.playing(after: countIn), blocks: 40)
+
+        // Act
+        let atTheOutput = renderer.countInBeatHeard()
+        let behind = renderer.countInBeatHeard(framesBehind: 1_024)
+
+        // Assert: 1,024 behind 20,480 is 19,456, after the fourth click
+        #expect(atTheOutput == nil)
+        #expect(behind == 3)
+    }
+
     @Test func theCountInWaitsForPlay() throws {
         // Arrange: asked for while paused
         let renderer = try Self.renderer(tone: false)

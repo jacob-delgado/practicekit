@@ -121,6 +121,13 @@ public final class PracticePlayer {
         return heard.rate == 0 && Int(heard.frame) == seek.frame
     }
 
+    /// The beat of its bar, from 0, the count-in of Play is heard on, as
+    /// the latest block left it, for the beat lights: until the song is
+    /// heard; nil with none under way.
+    public var countInBeatHeard: Int? {
+        shared.countInBeatHeard.load(ordering: .relaxed).beat
+    }
+
     /// Whether the click played on is still heard, as the latest block
     /// left it: while it clicks over the paused song, and after Play,
     /// through the song's wait and over its opening, until the song's own
@@ -453,6 +460,32 @@ private enum PublishedHalt: UInt8, AtomicRepresentable {
     }
 }
 
+/// A count-in's beat heard, or none, as one word the audio thread
+/// stores without a lock.
+private struct PublishedCountInBeat: AtomicRepresentable {
+    typealias AtomicRepresentation = Int.AtomicRepresentation
+
+    /// The beat, from 0.
+    let beat: Int?
+
+    init(_ beat: Int?) {
+        self.beat = beat
+    }
+
+    static func encodeAtomicRepresentation(
+        _ value: consuming PublishedCountInBeat
+    ) -> AtomicRepresentation {
+        Int.encodeAtomicRepresentation(value.beat ?? -1)
+    }
+
+    static func decodeAtomicRepresentation(
+        _ representation: consuming AtomicRepresentation
+    ) -> PublishedCountInBeat {
+        let beat = Int.decodeAtomicRepresentation(representation)
+        return PublishedCountInBeat(beat >= 0 ? beat : nil)
+    }
+}
+
 /// The latest seek and loop generations the audio thread has taken up:
 /// one value, released by one store, so a reader that sees either taken up
 /// reads what that block published with it.
@@ -491,8 +524,8 @@ private struct TakenUp: AtomicRepresentable {
 
 /// What the main actor and the audio thread share. Everything here is either
 /// synchronized (`control`, `beats`, `takes`, `anchor`, `playhead`,
-/// `clickPlayedOnHeard`, `outputLatency`, `takenUp`, `takenGeneration`,
-/// `halt`) or touched
+/// `clickPlayedOnHeard`, `countInBeatHeard`, `outputLatency`, `takenUp`,
+/// `takenGeneration`, `halt`) or touched
 /// only by the audio thread after initialization
 /// (`renderer`, `lastControl`, `usedTakes`), which is why the
 /// `@unchecked Sendable` is sound.
@@ -513,6 +546,8 @@ private final class RenderShared: @unchecked Sendable {
     let playhead: Mutex<PlayheadStamp>
     /// Whether the click played on is heard, from the latest block.
     let clickPlayedOnHeard = Atomic<Bool>(false)
+    /// The count-in's beat heard, from the latest block.
+    let countInBeatHeard = Atomic(PublishedCountInBeat(nil))
     /// Frames the output takes to reach the listener.
     let outputLatency = Atomic<Int>(0)
     /// The latest seek and loop generations the renderer has taken up.
@@ -536,7 +571,7 @@ private final class RenderShared: @unchecked Sendable {
     }
 
     /// Publishes what the listener hears as this block is rendered, the
-    /// song and the click played on: the renderer's output reaches them
+    /// song, the click played on and a count-in: the renderer's output reaches them
     /// after the rest of the time until the block plays and the output's
     /// latency, when the block's time is known. Offline, what is rendered
     /// counts as heard. Returns whether the playhead was published: the
@@ -561,6 +596,9 @@ private final class RenderShared: @unchecked Sendable {
         }
         clickPlayedOnHeard.store(
             renderer.isClickPlayedOnHeard(framesBehind: behind), ordering: .relaxed)
+        countInBeatHeard.store(
+            PublishedCountInBeat(renderer.countInBeatHeard(framesBehind: behind)),
+            ordering: .relaxed)
         return playhead.withLockIfAvailable { $0 = stamp } != nil
     }
 

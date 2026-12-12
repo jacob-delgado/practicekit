@@ -125,7 +125,9 @@ Two strips stay visible on every screen, and the bar holds the click:
    the bar, the Metronome window's lights drawn small, a gap between
    groups; with a song's own click, a light a click of its bar, the
    first accented, ticking with it in the bar and the Metronome window,
-   as the song plays or its click plays on while paused. While the
+   as the song plays or its click plays on while paused, and through a
+   run's or Record's count-in, its click on or off, a light a count-in
+   beat of its bar, as the Metronome window lights its own. While the
    click is a song's own, the song's speed sets it:
    the bar's − and + are then the Playback menu's *Slower* and
    *Faster* (− and =), step the song's speed as they do, and are

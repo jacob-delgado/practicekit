@@ -156,7 +156,11 @@ main actor, in one place:
   count-in asked for with Play counts the song in itself, and the click
   played on stops. One held silent was never heard, so Play stops it first
   (`SongClickState.playPressed()`): let go as the song starts, it would
-  click from where the song paused, and the song wait for it.
+  click from where the song paused, and the song wait for it. A count-in's
+  beat is reported the same way, for the beat lights
+  (`PracticePlayer.countInBeatHeard`, a listener's latency behind, its
+  voice kept until the song is heard), so they count a run's count-in, its
+  click on or off, as the metronome's lights count its own.
 - `ClickHandOffSequenceTests` plays every sequence of events from several
   starts through `ClickOwners`, as the app does, and checks that no two
   clicks are heard after any step of any event, and that the button says

@@ -72,7 +72,10 @@ public struct CountIn: Equatable, Sendable {
 }
 
 /// Plays a ``CountIn`` on the render thread: its clicks, a block at a
-/// time, and how long until the song. Never allocates while rendering.
+/// time, how long until the song, and which beat a listener hears. Kept
+/// after the song comes in, until the next pause or jump, so a listener
+/// behind the output still hears its last beat. Never allocates while
+/// rendering.
 struct CountInVoice {
     private let accent: [Float]
     private let normal: [Float]
@@ -109,10 +112,28 @@ struct CountInVoice {
         plan.map { max(0, $0.songStarts - clock) } ?? 0
     }
 
+    /// The beat of its bar, from 0, a listener `framesBehind` output
+    /// frames behind hears the count-in on: its last click heard, until
+    /// they hear the song. Nil before its first click, once the song is
+    /// heard, and with no count-in.
+    func beatHeard(framesBehind: Int) -> Int? {
+        guard let plan else { return nil }
+        let heard = clock - framesBehind
+        guard heard < plan.songStarts else { return nil }
+        var click = nextClick - 1
+        while click >= 0, plan.frame(ofClick: click) > heard { click -= 1 }
+        guard click >= 0 else { return nil }
+        return click % max(plan.beatsPerBar, 1)
+    }
+
     /// Adds the clicks due in the next `frames` to `destination`, counting
     /// them; done once every click has sounded and the song plays.
     mutating func render(into destination: StereoDestination, frames: Int) {
         guard let plan else { return }
+        guard nextClick < plan.clicks || voicePosition < max(accent.count, normal.count) else {
+            clock += frames
+            return
+        }
         for frame in 0..<frames {
             if nextClick < plan.clicks, plan.frame(ofClick: nextClick) == clock + frame {
                 voiceIsAccent = plan.accents(click: nextClick)
@@ -127,10 +148,5 @@ struct CountInVoice {
             voicePosition += 1
         }
         clock += frames
-        if nextClick == plan.clicks, voicePosition >= max(accent.count, normal.count),
-            clock >= plan.songStarts
-        {
-            self.plan = nil
-        }
     }
 }

@@ -62,8 +62,8 @@ struct ClickControls: View {
                 try? await Task.sleep(for: .milliseconds(30))
             }
         }
-        .task(id: songsClickIsHeard) {
-            while songsClickIsHeard, !Task.isCancelled {
+        .task(id: songsLightsMayTick) {
+            while songsLightsMayTick, !Task.isCancelled {
                 songBeat = songWhoseClickShows?.clickBeatHeard
                 try? await Task.sleep(for: .milliseconds(30))
             }
@@ -79,9 +79,13 @@ struct ClickControls: View {
         click.handOff.showsTheSongsClick ? click.player : nil
     }
 
-    /// Whether the bar shows the song's own click and it is heard, so its
-    /// lights tick.
-    private var songsClickIsHeard: Bool { songWhoseClickShows != nil && click.isRunning }
+    /// Whether the bar shows the song's own click and its lights may
+    /// tick: while it is heard, or while the song plays, which a count-in
+    /// can start with the click off.
+    private var songsLightsMayTick: Bool {
+        guard let song = songWhoseClickShows else { return false }
+        return click.isRunning || song.isPlaying
+    }
 
     /// The line beside the click where there's room: the step's tempo
     /// while its click is off, or what the song's own click's title

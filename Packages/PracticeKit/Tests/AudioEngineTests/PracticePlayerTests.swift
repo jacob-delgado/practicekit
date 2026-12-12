@@ -112,6 +112,39 @@ struct PracticePlayerTests {
         #expect(!player.isClickPlayedOnHeard)
     }
 
+    /// A run counted in two bars: the beat lights count the count-in's
+    /// beats in their bar, as heard, the way the metronome lights its
+    /// own; once the song is heard, its own beats.
+    @Test func throughACountInTheLightsCountItsBeatsThenTheSongs() throws {
+        // Arrange: a beat every half second; two bars of four counting in
+        // the song from 2 seconds, a click every half second
+        let player = try PracticePlayer(stems: Self.silence(seconds: 10), output: .offline)
+        let beats = player.useBeats(atSeconds: Array(stride(from: 0, through: 9.5, by: 0.5)))
+        let beat = Int(0.5 * Self.sampleRate)
+        let countIn = CountIn(
+            clicks: 8, firstClick: 0, spacing: Double(beat), beatsPerBar: 4,
+            songStarts: 8 * beat)
+
+        // Act: counted in, a quarter of a beat past each click
+        player.play(fromSeconds: 2, countingIn: countIn)
+        var counted: [Int?] = []
+        for _ in 0..<8 {
+            _ = try player.renderOffline(frames: beat / 4)
+            counted.append(player.countInBeatHeard)
+            _ = try player.renderOffline(frames: beat - beat / 4)
+        }
+
+        // Assert: each bar's beats in turn
+        #expect(counted == [0, 1, 2, 3, 0, 1, 2, 3])
+
+        // Act: a quarter of a beat into the song
+        _ = try player.renderOffline(frames: beat / 4)
+
+        // Assert: the song's own beat at 2 seconds, its fifth
+        #expect(player.countInBeatHeard == nil)
+        #expect(beats.lastClick(atOrBefore: player.position, grid: .asFound) == 4)
+    }
+
     @Test func playingThroughAVAudioEngineProducesSoundAndMovesThePosition() throws {
         // Arrange
         let player = try player()
