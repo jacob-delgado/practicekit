@@ -68,6 +68,8 @@ struct ClickHandOffSequenceTests {
         var stepStarted: ClickHandOff.StepClick
         /// The most clicks heard at once after any step.
         private(set) var mostHeard = 0
+        /// Whether the metronome was heard after any step.
+        private(set) var metronomeWasHeard = false
 
         init(_ world: World) {
             song = world.song.map { Song($0, isHeld: world.songIsHeld) }
@@ -96,6 +98,7 @@ struct ClickHandOffSequenceTests {
             case .song(let song, let step): carryOut(step, on: song)
             }
             mostHeard = max(mostHeard, world.heard)
+            metronomeWasHeard = metronomeWasHeard || world.metronomeIsHeard
         }
 
         private func carryOut(_ step: MetronomeStep) {
@@ -134,6 +137,14 @@ struct ClickHandOffSequenceTests {
             let owners = Owners(world)
             happen(to: owners)
             return (owners.world, owners.mostHeard)
+        }
+
+        /// Whether the metronome is heard on the way through the event
+        /// from `world`.
+        func letsTheMetronomeBeHeard(from world: World) -> Bool {
+            let owners = Owners(world)
+            happen(to: owners)
+            return owners.metronomeWasHeard
         }
 
         private func happen(to owners: Owners) {
@@ -220,6 +231,40 @@ struct ClickHandOffSequenceTests {
         for (world, _) in worlds {
             #expect(world.heard <= 1, "two clicks: \(world)")
         }
+    }
+
+    /// Every step one at a time, as the audio threads may take each up
+    /// in a block of its own: no block hears two clicks.
+    @Test func noStepOfAnEventEverHasTwoClicksHeard() {
+        // Arrange
+        let worlds = Self.reached(depth: 5)
+
+        // Act
+        let events = worlds.flatMap { reached in
+            Event.allCases.map { (reached.world, $0, $0.happen(to: reached.world).mostHeard) }
+        }
+
+        // Assert
+        for (world, event, mostHeard) in events {
+            #expect(mostHeard <= 1, "\(event) from \(world)")
+        }
+    }
+
+    /// The person's metronome ran beside a song with found beats before a
+    /// step with a tempo began; the song plays in the step, its own click
+    /// heard and the metronome held.
+    @Test func aStepEndingAsTheSongPlaysNeverLetsTheMetronomeClick() {
+        // Arrange
+        let playing = World(
+            song: .init(beatsFound: true, isPlaying: true, click: .on),
+            metronomeIsRunning: true, metronomeIsHeld: true, stepTempoBPM: 80)
+
+        // Act
+        let heard = Event.stepEnds.letsTheMetronomeBeHeard(from: playing)
+
+        // Assert: the song's own click hands over straight from the step
+        #expect(!heard)
+        #expect(Self.after([.stepEnds], from: playing).songsIsHeard)
     }
 
     @Test func theButtonSaysStopExactlyWhileAClickIsHeard() {

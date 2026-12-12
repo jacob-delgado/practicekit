@@ -16,10 +16,11 @@ final class MetronomeModel {
             if settings.sound == .spoken { prepareSpokenCount() }
         }
     }
-    /// Stopped, clicking, or counting something in.
-    private(set) var click = ClickState.stopped {
-        didSet { holdTheClicks() }
-    }
+    /// Stopped, clicking, or counting something in. Each change holds
+    /// the clicks again once the player has taken it up, never before: a
+    /// song's own click let go before the metronome stops would be heard
+    /// with it (``ClickOwners/holdTheClicks()``).
+    private(set) var click = ClickState.stopped
     private(set) var beat: Int?
     /// The settings a lead-in under way counts by, until it ends; nil
     /// with none under way.
@@ -96,7 +97,8 @@ final class MetronomeModel {
 
     /// Starts or stops the click; during a lead-in, whether it clicks on
     /// after it, the lead-in counting on undisturbed. A click lent out
-    /// (``lend()``) is the person's again.
+    /// (``lend()``) is the person's again. One step of the hand-off
+    /// (``ClickOwners/carryOut(_:)``), which holds the clicks after it.
     func toggle() {
         guard let player else { return }
         isLent = false
@@ -123,6 +125,7 @@ final class MetronomeModel {
         guard isRunning else { return }
         toggle()
         isLent = true
+        holdTheClicks()
     }
 
     /// Starts the click a sound had (``lend()``), unless it has been the
@@ -229,6 +232,8 @@ final class MetronomeModel {
         guard let player else { return 0 }
         leadInSettings = settings
         click = click.leadingIn()
+        // Every song's own click held before the lead-in is heard.
+        holdTheClicks()
         player.settings = click.playing(settings)
         // A fresh bar to count in from, a running click's too.
         player.start()
@@ -256,6 +261,7 @@ final class MetronomeModel {
         click = click.leadInEnded()
         if !isRunning { player?.stop() }
         player?.settings = settings
+        holdTheClicks()
     }
 }
 
