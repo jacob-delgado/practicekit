@@ -316,17 +316,20 @@ extension MetronomeModel: ClickOwners {
     }
 }
 
-/// The session tells the metronome of its steps (``StepTimeKeeper``).
-extension MetronomeModel: StepTimeKeeper {
-    func stepBegan(tempo: Int?) {
+/// The session tells the metronome of its steps (``StepClick``).
+extension MetronomeModel: StepClick {
+    func sessionStepBegan(tempo: Int?) {
         follow(stepTempo: tempo)
     }
 
-    func stepTempoChanged(to tempo: Int?) {
+    /// As a step beginning: a gate part moved on to, or the click chosen
+    /// in place of the song's tracks, is a new start, so a click the
+    /// person stopped starts again at the new tempo.
+    func sessionStepTempoChanged(to tempo: Int?) {
         follow(stepTempo: tempo)
     }
 
-    func stepsEnded() {
+    func sessionEnded() {
         follow(stepTempo: nil)
     }
 }

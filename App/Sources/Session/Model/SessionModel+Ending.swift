@@ -72,7 +72,7 @@ extension SessionModel {
     private func end(at date: Date) {
         guard case .ended(let ending, let endedAt) = run.state else { return }
         now = date
-        timeKeeper?.stepsEnded()
+        stepClick.sessionEnded()
         let left = record.orderedSteps[run.index]
         let paused = run.paused(at: endedAt)
         let paced = run.pacedSeconds

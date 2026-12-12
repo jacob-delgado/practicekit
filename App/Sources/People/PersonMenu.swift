@@ -1,5 +1,6 @@
 import Journal
 import Library
+import SongTempo
 import SwiftUI
 
 /// "Who's practicing?": the current person, and a popover to switch to
@@ -201,7 +202,7 @@ private func menuPreview(_ model: PeopleModel) -> some View {
 
 #Preview("Locked: a session is on") {
     let people = PeopleModel.preview()
-    people.sessionOpened(in: SessionFlow())
+    people.sessionOpened(in: SessionFlow(journal: nil, corrector: TempoCorrector(journal: nil)))
     return menuPreview(people)
 }
 
@@ -241,7 +242,7 @@ private var everyAvatar: some View {
 
 #Preview("Add a Person while a session is on") {
     let people = PeopleModel.preview()
-    people.sessionOpened(in: SessionFlow())
+    people.sessionOpened(in: SessionFlow(journal: nil, corrector: TempoCorrector(journal: nil)))
     return PersonSheet(
         title: "Add a Person", action: "Add", name: "Alex", note: people.addingNote(for:)
     ) { _, _ in }
