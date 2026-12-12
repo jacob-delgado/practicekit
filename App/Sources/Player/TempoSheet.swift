@@ -345,12 +345,13 @@ extension TempoSheet {
     }
 
     /// The click on or off; on while the sheet is open, so the tempo
-    /// chosen is heard.
+    /// chosen is heard. Through the hand-off, as the player's switch, so
+    /// it is never heard beside another click.
     private var clickIsOn: Binding<Bool> {
         Binding {
             model.songClick.isOn
         } set: {
-            $0 ? model.songClick.turnOn() : model.songClick.turnOff()
+            Click.setSongsClick(on: $0, of: model, beside: metronome)
         }
     }
 
