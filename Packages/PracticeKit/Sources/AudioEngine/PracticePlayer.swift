@@ -194,8 +194,9 @@ public final class PracticePlayer {
     public func useBeats(atSeconds seconds: [Double]) -> BeatList {
         let beats = BeatList(frames: seconds.map { Int(($0 * sampleRate).rounded()) })
         return shared.beats.withLock { handed in
-            if handed == nil { handed = beats }
-            return handed ?? beats
+            if let handed { return handed }
+            handed = beats
+            return beats
         }
     }
 
