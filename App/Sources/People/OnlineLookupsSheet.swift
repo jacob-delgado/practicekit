@@ -132,7 +132,8 @@ struct OnlineLookupsSheet: View {
 }
 
 /// Asks the person using the window about online lookups, the first time
-/// each person is chosen.
+/// each person is chosen. Every open window asks, as each switches to them;
+/// answered in one, the question closes in the rest.
 struct AsksAboutOnlineLookups: ViewModifier {
     let people: PeopleModel
     @State private var asking: Person?
@@ -146,9 +147,19 @@ struct AsksAboutOnlineLookups: ViewModifier {
                 else { return }
                 asking = person
             }
-            .sheet(item: $asking) { person in
+            .sheet(item: unanswered) { person in
                 OnlineLookupsSheet { people.setLookups($0, for: person) }
             }
+    }
+
+    /// The person being asked, until they have answered here or in another
+    /// window.
+    private var unanswered: Binding<Person?> {
+        Binding {
+            asking.flatMap { people.lookups(for: $0) == nil ? $0 : nil }
+        } set: {
+            asking = $0
+        }
     }
 }
 
