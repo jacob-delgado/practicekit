@@ -407,10 +407,17 @@ extension PracticeRenderer {
 
     /// While the song waits for the click played on to land
     /// (``ClickPlayedOn/songWaiting(_:handsOverAt:songLead:)``), the wait
-    /// at the speed now, which a speed changed since Play moves.
+    /// at the speed now, which a speed changed since Play moves. The
+    /// click silenced, turned off or held, leaves nothing to wait for:
+    /// the song comes in at once.
     private func waitForClickPlayedOn(_ control: PlaybackControl) {
         guard countIn.framesToSong > 0, let waiting = playedOn.framesToSong(speed: control.speed)
         else { return }
+        guard control.clickVolume > 0 else {
+            playedOn.stop()
+            countIn.start(nil)
+            return
+        }
         countIn.start(Self.countIn(waiting: waiting))
     }
 

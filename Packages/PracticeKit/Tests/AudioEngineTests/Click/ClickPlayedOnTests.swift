@@ -212,6 +212,27 @@ struct ClickPlayedOnTests {
         #expect(abs(renderer.playhead().frame - Double(30_000 + played)) <= 2)
     }
 
+    /// The click silenced while the song waits for it, turned off or held
+    /// for the metronome, leaves nothing to wait for: the song comes in
+    /// at once rather than sitting silent for the rest of the bar.
+    @Test func silencedWhileTheSongWaitsTheSongComesInAtOnce() throws {
+        // Arrange: clicking while paused, then Play, the song waiting
+        let renderer = try Self.renderer()
+        var control = Self.paused(at: 30_000)
+        control.clickPlaysOn = true
+        _ = Self.render(renderer, control, blocks: 60)
+        control.isPlaying = true
+        control.clickPlaysOn = false
+        _ = Self.render(renderer, control, blocks: 10)
+
+        // Act: silenced in the wait, then 20 blocks
+        control.clickVolume = 0
+        _ = Self.render(renderer, control, blocks: 20)
+
+        // Assert: played from where it waited for all 20
+        #expect(abs(renderer.playhead().frame - Double(30_000 + 20 * Self.block)) <= 2)
+    }
+
     /// Waiting for the bar's place would wait up to a long bar: past
     /// about 4 seconds, the next beat is soon enough.
     @Test func aBarLongerThanFourSecondsComesInOnTheNextBeat() throws {

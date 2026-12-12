@@ -134,7 +134,8 @@ main actor, in one place:
   without the others. The song waits so its first click lands on the
   next one heard in the same place in a bar (in a bar longer than about
   4 seconds, the next beat), the wait worked out again each block at the
-  speed then. Play with a jump (into the loop a bar early, at the loop's
+  speed then, and dropped if the click is silenced, turned off or held,
+  so the song never waits on a click no one hears. Play with a jump (into the loop a bar early, at the loop's
   start after its passes, a setlist's song from the top) hands over the
   same way, to the song from where it jumps to; a count-in asked for with
   Play counts the song in itself, and the click played on stops. One held
