@@ -3,7 +3,8 @@ import Journal
 import Library
 import Observation
 
-/// Who is practicing on this Mac, and who is practicing now.
+/// Who is practicing on this Mac, and who is practicing now: one for the
+/// app, so every window and Settings practice as the same person.
 @MainActor
 @Observable
 final class PeopleModel {
@@ -14,7 +15,9 @@ final class PeopleModel {
     /// What each person lets PracticeKit look up online, by their ID; a
     /// person not here hasn't been asked yet.
     private var choices: [UUID: OnlineChoice] = [:]
-    var isAdding = false
+    /// The windows with a session on, by their session flow: while any is,
+    /// who's practicing stays put in every window.
+    private var sessionsOn: Set<ObjectIdentifier> = []
     private let journal: Journal?
     private let problems: LibraryProblems
     /// Where the person practicing is remembered across launches.
@@ -36,10 +39,31 @@ final class PeopleModel {
         current.flatMap { choices[$0.id] } ?? OnlineChoice()
     }
 
-    /// Switches to `person`, remembered across launches.
+    /// Switches to `person`, remembered across launches. While a session
+    /// is on, the switch waits until it ends.
     func choose(_ person: Person) {
-        current = person
+        remember(person)
+        if !isLocked { current = person }
+    }
+
+    private func remember(_ person: Person) {
         defaults.set(person.id.uuidString, forKey: Self.currentKey)
+    }
+
+    /// Whether a session is on in any window: switching waits until it stops.
+    var isLocked: Bool { !sessionsOn.isEmpty }
+
+    /// `flow`'s window started a session: who's practicing stays until it
+    /// ends.
+    func sessionStarted(in flow: SessionFlow) {
+        sessionsOn.insert(ObjectIdentifier(flow))
+    }
+
+    /// `flow`'s window has no session on any more, or is closing. The last
+    /// to end takes up a choice made while sessions were on.
+    func sessionEnded(in flow: SessionFlow) {
+        guard sessionsOn.remove(ObjectIdentifier(flow)) != nil, !isLocked else { return }
+        load()
     }
 
     /// Whether anyone can be added: not without the journal they're kept in.
@@ -53,7 +77,6 @@ final class PeopleModel {
             let person = try journal.addPerson(named: name, role: role)
             load()
             choose(person)
-            changed()
         }
     }
 
@@ -61,11 +84,10 @@ final class PeopleModel {
     func update(_ person: Person, name: String, role: Person.Role) {
         guard let journal else { return }
         let name = name.trimmingCharacters(in: .whitespaces)
-        problems.attempt(.notSaved("the change to \(person.name)", of: person.id)) { [self] in
+        problems.attempt(.notSaved("the change to \(person.name)", of: person.id)) {
             person.name = name
             person.role = role
             try journal.save()
-            changed()
         }
     }
 
@@ -88,12 +110,12 @@ final class PeopleModel {
             try journal.setOnlineLookups(
                 coverArt: choice.coverArt, lyrics: choice.lyrics, for: person, at: date)
             choices[person.id] = choice
-            changed()
         }
     }
 
     /// Removes `person` and everything that is theirs. The last person stays;
-    /// removing the one practicing switches to the first left.
+    /// removing the one practicing switches to the first left at once: their
+    /// sessions end first, so there is no one to wait for.
     func remove(_ person: Person) {
         guard let journal, people.count > 1 else { return }
         let wasCurrent = current?.id == person.id
@@ -102,23 +124,15 @@ final class PeopleModel {
         problems.attempt(.couldNot("remove \(person.name)")) { [self] in
             try journal.remove(person)
             load()
-            if wasCurrent, let first = people.first { choose(first) }
-            changed()
+            if wasCurrent, let first = people.first {
+                remember(first)
+                current = first
+            }
         }
     }
 
-    /// Tells the other windows' person menus to read the people again.
-    private func changed() {
-        NotificationCenter.default.post(name: .peopleChanged, object: self)
-    }
-
-    /// Whether this window's session holds its person: set while one runs.
-    /// Ending it reads the people again, taking up any change made meanwhile.
-    var isHeld = false {
-        didSet { if oldValue, !isHeld { reload() } }
-    }
-
-    /// Reads the people again after another window changed them.
+    /// Reads the people again after the journal changed without this
+    /// model: a backup restored, or a reply taken in.
     func reload() {
         load()
     }
@@ -142,10 +156,10 @@ final class PeopleModel {
         }
         people = everyone
         self.choices = choices
-        // A window mid-session keeps its person; another window's choice
-        // waits until the session ends.
-        if isHeld, let held = people.first(where: { $0.id == current?.id }) {
-            current = held
+        // Mid-session, who's practicing stays; a choice made meanwhile
+        // waits until the sessions end.
+        if isLocked, let kept = people.first(where: { $0.id == current?.id }) {
+            current = kept
             return
         }
         let saved = defaults.string(forKey: Self.currentKey)
@@ -159,9 +173,26 @@ final class PeopleModel {
 }
 
 extension Notification.Name {
-    /// People were added, changed or removed (in Settings or another window).
-    static let peopleChanged = Notification.Name("PracticeKitPeopleChanged")
     /// A person is about to be removed (their id is the object): their
     /// session, if one is on, ends first.
     static let personWillBeRemoved = Notification.Name("PracticeKitPersonWillBeRemoved")
+}
+
+/// People as previews show them.
+extension PeopleModel {
+    /// The people of a journal kept in memory, `names` in order, each a
+    /// `role`, the first practicing; nobody when the journal can't be made.
+    /// Who practices is kept in the previews' settings, apart from the
+    /// app's.
+    static func preview(_ names: [String] = ["Sam"], role: Person.Role = .student) -> PeopleModel {
+        let problems = LibraryProblems()
+        do {
+            let journal = try Journal(url: nil)
+            for name in names { _ = try journal.addPerson(named: name, role: role) }
+            return PeopleModel(journal: journal, problems: problems, defaults: .previews)
+        } catch {
+            // Nobody is practicing then, which the preview shows.
+            return PeopleModel(journal: nil, problems: problems, defaults: .previews)
+        }
+    }
 }

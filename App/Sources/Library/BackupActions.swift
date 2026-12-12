@@ -75,7 +75,7 @@ enum BackupActions {
             let summary = try backup.restore(into: open.location, journal: journal)
             let rigs = RigStore().restore(backup.rigs)
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
-            NotificationCenter.default.post(name: .peopleChanged, object: nil)
+            open.people.reload()
             report(
                 "Restored \(summary.records) journal records, \(summary.songFiles) song files and \(rigs) people's rigs. Songs without stems can play again once you import them.",
                 title: "Backup Restored")

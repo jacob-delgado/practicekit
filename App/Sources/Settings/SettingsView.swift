@@ -1,6 +1,5 @@
 import AudioEngine
 import Controllers
-import Journal
 import Library
 import Practice
 import SwiftUI
@@ -8,13 +7,11 @@ import SwiftUI
 /// The Settings window (⌘,), one tab per kind of setting (HIG: "Settings").
 struct SettingsView: View {
     let storage: StorageModel
-    let journal: Journal?
+    /// Who's practicing: the library's, shared with every window.
+    let people: PeopleModel
     let problems: LibraryProblems
     let pedals: PedalsModel
     let updates: AppUpdates
-    /// Where the General and People panes read and keep who is
-    /// practicing: the app's settings, or a preview's own.
-    var peopleDefaults: UserDefaults = .standard
     // Kept: Settings opens on the pane last viewed, as the HIG asks, and
     // a button elsewhere can open it on the pane it names.
     @AppStorage(AppSettings.settingsPane, store: AppSettings.store) private var pane = Pane.general
@@ -24,19 +21,14 @@ struct SettingsView: View {
     var body: some View {
         TabView(selection: $pane) {
             Tab("General", systemImage: "gearshape", value: .general) {
-                GeneralSettingsView(
-                    updates: updates, journal: journal, problems: problems,
-                    peopleDefaults: peopleDefaults
-                )
-                .settingsPane()
+                GeneralSettingsView(updates: updates, people: people).settingsPane()
             }
             Tab("Library", systemImage: "externaldrive", value: .library) {
                 StorageSettingsView(model: storage).settingsPane()
             }
             Tab("People", systemImage: "person.2", value: .people) {
                 PeopleSettingsView(
-                    journal: journal, problems: problems, showLibrary: { pane = .library },
-                    defaults: peopleDefaults
+                    model: people, problems: problems, showLibrary: { pane = .library }
                 )
                 .settingsPane()
             }
@@ -63,12 +55,7 @@ extension View {
 /// practicing lets PracticeKit look up online.
 struct GeneralSettingsView: View {
     @Bindable var updates: AppUpdates
-    let journal: Journal?
-    let problems: LibraryProblems
-    /// Where who is practicing is kept, as the People pane keeps it.
-    var peopleDefaults: UserDefaults = .standard
-    /// Made once the pane shows, as the People pane makes its own.
-    @State private var people: PeopleModel?
+    let people: PeopleModel
     @AppStorage(AppSettings.appearance) private var appearance = Appearance.system
     @AppStorage(AppSettings.stepChime) private var playsStepChime = true
     @AppStorage(AppSettings.breakReminder) private var plansBreaks = true
@@ -140,12 +127,7 @@ struct GeneralSettingsView: View {
             // A grouped form's switch shows its name beside it, not on it:
             // name each one, so VoiceOver and tests find it by name.
             .accessibilityLabel("Plan a break in long sessions")
-            if let people { OnlineLookupsSection(people: people) }
-        }
-        .task {
-            if people == nil {
-                people = PeopleModel(journal: journal, problems: problems, defaults: peopleDefaults)
-            }
+            OnlineLookupsSection(people: people)
         }
     }
 }
@@ -162,9 +144,11 @@ private func settingsPreview() -> some View {
     shown.forEach(UserDefaults.previews.removeObject(forKey:))
     let library = PreviewLibrary.practiced()
     return SettingsView(
-        storage: .preview(songs: PreviewLibrary.songs), journal: library.journal,
+        storage: .preview(songs: PreviewLibrary.songs),
+        people: PeopleModel(
+            journal: library.journal, problems: library.problems, defaults: .previews),
         problems: library.problems, pedals: PedalsModel.preview(ControllerMap()),
-        updates: AppUpdates(enabled: false), peopleDefaults: .previews
+        updates: AppUpdates(enabled: false)
     )
     .defaultAppStorage(.previews)
 }
