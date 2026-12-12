@@ -1,0 +1,49 @@
+import Foundation
+import Journal
+
+/// The days a report would share, read before the person chooses which
+/// days' notes to keep private: the last lesson, whether the days hold a
+/// session, and each day's notes.
+public struct DaysToShare: Equatable, Sendable {
+    /// A day's notes, every session's in turn, to choose whether to share.
+    public struct DayNotes: Equatable, Sendable {
+        /// The day, at its start.
+        public let day: Date
+        /// Its sessions' notes, in the order they were played.
+        public let text: String
+    }
+
+    /// The last lesson day, which Since the Last Lesson starts from.
+    public let lastLesson: Date?
+    /// Whether the days hold a session.
+    public let hasSessions: Bool
+    /// The days with notes, in order.
+    public let notes: [DayNotes]
+
+    /// `person`'s `days` as of `now`, read from `journal`: Since the Last
+    /// Lesson from the last lesson day read with them.
+    @MainActor
+    public static func read(
+        _ days: ReportDays, for person: Person, from journal: Journal, at now: Date,
+        calendar: Calendar = .current
+    ) throws -> DaysToShare {
+        let lastLesson = try journal.lessonDays(
+            for: person, in: DateInterval(start: .distantPast, end: now)
+        ).max()
+        let resolved: ReportDays =
+            if case .sinceLesson = days { .sinceLesson(lastLesson) } else { days }
+        let sessions = try journal.sessions(
+            for: person, in: resolved.interval(at: now, calendar: calendar))
+        let byDay = Dictionary(
+            grouping: sessions.filter { !$0.note.isEmpty },
+            by: { calendar.startOfDay(for: $0.startedAt) })
+        return DaysToShare(
+            lastLesson: lastLesson, hasSessions: !sessions.isEmpty,
+            notes: byDay.keys.sorted().map { day in
+                DayNotes(
+                    day: day,
+                    text: (byDay[day] ?? []).sorted { $0.startedAt < $1.startedAt }.map(\.note)
+                        .joined(separator: " "))
+            })
+    }
+}
