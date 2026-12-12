@@ -8,7 +8,8 @@ import Theory
 struct PlayerControls: View {
     @Bindable var model: PlayerModel
     /// The click beside the song, through which its own click goes on and
-    /// off, so it never plays beside the metronome.
+    /// off, so it never plays beside the metronome; a preview with none
+    /// leaves the switch as it is.
     @Environment(MetronomeModel.self) private var metronome: MetronomeModel?
 
     var body: some View {
@@ -147,7 +148,10 @@ struct PlayerControls: View {
                     "Click along with the band",
                     isOn: Binding(
                         get: { model.songClick.isOn },
-                        set: { Click.setSongsClick(on: $0, of: model, beside: metronome) })
+                        set: { on in
+                            guard let metronome else { return }
+                            Click.setSongsClick(on: on, of: model, beside: metronome)
+                        })
                 )
                 .help(
                     "Clicking twice a beat, or on every other? Correct the tempo in "
@@ -361,7 +365,7 @@ private func clicking(foundBPM: Double, savingIn name: String) -> PlayerModel {
     let model = PlayerModel.preview(withFilesIn: name)
     model.beatSearch = .found
     model.foundBeatsBPM = foundBPM
-    Click.setSongsClick(on: true, of: model, beside: nil)
+    Click.setSongsClick(on: true, of: model, beside: MetronomeModel(offline: true))
     return model
 }
 

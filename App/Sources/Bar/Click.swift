@@ -66,59 +66,30 @@ struct Click {
 
 extension Click {
     /// Turns `player`'s own click on or off where the song shows it,
-    /// through the hand-off with `metronome` when there is one.
-    static func setSongsClick(on: Bool, of player: PlayerModel, beside metronome: MetronomeModel?) {
-        carryOut(
-            handOff(of: player, beside: metronome).songClickSet(on: on), on: player,
-            beside: metronome)
+    /// through the hand-off with `metronome`.
+    static func setSongsClick(on: Bool, of player: PlayerModel, beside metronome: MetronomeModel) {
+        metronome.make(metronome.handOff(beside: player).songClickSet(on: on), beside: player)
     }
 
     /// Song Tempo opening over `player`: its own click goes on, so the
     /// tempo chosen is heard against the song, taking over from the
     /// metronome; says what to put back as it closes.
     static func tryOutSongsClick(
-        of player: PlayerModel, beside metronome: MetronomeModel?
+        of player: PlayerModel, beside metronome: MetronomeModel
     ) -> SongClickTryout {
         let tryout = SongClickTryout(
-            handOff(of: player, beside: metronome), clickIsOn: player.songClick.isOn)
-        carryOut(tryout.changes, on: player, beside: metronome)
+            metronome.handOff(beside: player), clickIsOn: player.songClick.isOn)
+        metronome.make(tryout.changes, beside: player)
         return tryout
     }
 
     /// Song Tempo closing over `player`: what `tryout` changed goes back,
     /// unless the person changed it meanwhile.
     static func endTryout(
-        _ tryout: SongClickTryout, of player: PlayerModel, beside metronome: MetronomeModel?
+        _ tryout: SongClickTryout, of player: PlayerModel, beside metronome: MetronomeModel
     ) {
         let changes = tryout.ended(
-            handOff(of: player, beside: metronome), clickIsOn: player.songClick.isOn)
-        carryOut(changes, on: player, beside: metronome)
-    }
-
-    /// The hand-off beside `player`: with no metronome, as one stopped.
-    private static func handOff(
-        of player: PlayerModel, beside metronome: MetronomeModel?
-    ) -> ClickHandOff {
-        metronome?.handOff(beside: player)
-            ?? ClickHandOff(song: player.handOffSong, metronomeIsRunning: false)
-    }
-
-    /// Carries out `changes` beside `player`; with no metronome, a preview
-    /// has only the song's own click to change.
-    private static func carryOut(
-        _ changes: [ClickHandOff.Change], on player: PlayerModel, beside metronome: MetronomeModel?
-    ) {
-        if let metronome { return metronome.make(changes, beside: player) }
-        for change in changes {
-            switch change {
-            case .turnSongClickOn: player.songClick.carryOut(.turnOn)
-            case .turnSongClickOff: player.songClick.carryOut(.turnOff)
-            case .playSongClickWhilePaused: player.songClick.carryOut(.playOn)
-            case .stopSongClickWhilePaused: player.songClick.carryOut(.stopPlayingOn)
-            case .startMetronome, .startMetronomeAtTheSongsTempo, .startMetronomeAtTheStepsTempo,
-                .stopMetronome:
-                break
-            }
-        }
+            metronome.handOff(beside: player), clickIsOn: player.songClick.isOn)
+        metronome.make(changes, beside: player)
     }
 }

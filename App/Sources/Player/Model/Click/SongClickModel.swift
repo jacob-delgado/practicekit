@@ -11,9 +11,13 @@ import Observation
 /// player follows it. Its song's model (``PlayerModel``) tells it what
 /// the song does.
 ///
-/// Only the click hand-off turns it on or off, plays it on or holds it,
-/// through ``carryOut(_:)`` (``ClickOwners``, by the app's ``Click``), so
-/// nothing changes it around the hand-off; the person sets its level.
+/// The click hand-off turns it on or off, plays it on or stops it, and
+/// holds it or lets it go, through ``carryOut(_:)`` with a step only the
+/// hand-off can make (``ClickOwners``, by the app's ``Click``), so
+/// nothing changes it around the hand-off. Besides: the person sets its
+/// level, the setup saved beside the song is read as it opens or again
+/// (``useSaved(_:)``), and the song's events carry the click played on
+/// along with the song, undoing at most what its own Play began.
 @MainActor
 @Observable
 final class SongClickModel {
@@ -74,7 +78,7 @@ final class SongClickModel {
 extension SongClickModel {
     /// Changes the one thing `step`, the hand-off's, says.
     func carryOut(_ step: SongClickStep) {
-        switch step {
+        switch step.change {
         case .turnOn: state.turnOn()
         case .turnOff: state.turnOff()
         case .playOn: playWhilePaused()

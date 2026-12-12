@@ -39,7 +39,7 @@ struct ClickOwnersTwoWindowsTests {
 
         func carryOut(_ step: ClickStep<Song>) {
             guard case .song(let song, let step) = step else { return }
-            switch step {
+            switch step.change {
             case .turnOn: if song.click.click == .off { song.click.click = .on }
             case .turnOff: song.click.click = .off
             case .playOn: if !song.click.isPlaying { song.click.click = .playsOn }
