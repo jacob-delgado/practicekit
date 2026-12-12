@@ -29,6 +29,35 @@ struct PlayOverTheClickPlayedOnTests {
         #expect(gaps.allSatisfy { abs($0 - 22_050) <= 2 })
     }
 
+    /// Once the song's own click takes over, the click played on stays
+    /// heard by a listener behind the output, its latency, until its last
+    /// click reaches them: the beat lights count it until then.
+    @Test func handedOverItIsHeardUntilAListenerBehindReachesItsLastClick() throws {
+        // Arrange: clicking while paused, then Play, block by block until
+        // the song's own click takes over as put out
+        let renderer = try ClickPlayedOnFixture.renderer()
+        var control = ClickPlayedOnFixture.paused(at: 30_000)
+        control.isClickPlayedOn = true
+        _ = ClickPlayedOnFixture.render(renderer, control, blocks: 60)
+        control.isPlaying = true
+        control.isClickPlayedOn = false
+        var blocks = 0
+        while renderer.isClickPlayedOnHeard(), blocks < 1_000 {
+            _ = ClickPlayedOnFixture.render(renderer, control, blocks: 1)
+            blocks += 1
+        }
+
+        // Act: a listener 4,096 frames behind, then 4,096 frames on
+        let behindHears = renderer.isClickPlayedOnHeard(framesBehind: 4_096)
+        _ = ClickPlayedOnFixture.render(
+            renderer, control, blocks: 4_096 / ClickPlayedOnFixture.block)
+
+        // Assert
+        #expect(blocks < 1_000)
+        #expect(behindHears)
+        #expect(!renderer.isClickPlayedOnHeard(framesBehind: 4_096))
+    }
+
     /// Whether each click in `output` is accented: louder than the rest.
     private static func accents(in output: [Float]) -> [Bool] {
         let peaks = clickStarts(in: output).map { start in

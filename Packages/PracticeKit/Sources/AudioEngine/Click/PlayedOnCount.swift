@@ -15,9 +15,9 @@ public enum PlayedOnCount: Equatable, Sendable {
     /// Played on over the paused song, counted from `start`.
     case playingOn(Start)
     /// Play was pressed over it, where the song stood or with a jump: it
-    /// plays on, still counted from `start`, until the player reports the
-    /// song heard moving (``songHeardMoving()``), and the song's own click
-    /// carries on from it.
+    /// plays on, still counted from `start`, through the song's wait and
+    /// over its opening, until the player reports the song's own click
+    /// heard taking over from it (``clickHandedOver()``).
     case handingOver(Start)
     /// Play stopped it: held silent and never heard, or counted in, which
     /// the song's callback stops it for. Kept, uncounted, only so a run
@@ -50,8 +50,8 @@ public enum PlayedOnCount: Equatable, Sendable {
     /// The song frame the click heard is at, `now`, the song at
     /// `position` and playing or not, at `speed` and `rate` frames a
     /// second, for the beat lights: the click's played on while paused,
-    /// and after Play, until the song is heard moving; else the song's as
-    /// it plays. Nil while paused with none played on.
+    /// and after Play, until the song's own click takes over from it; else
+    /// the song's as it plays. Nil while paused with none played on.
     public func frameHeard(
         songAt position: Int, isPlaying: Bool, at now: TimeInterval, speed: Double, rate: Double
     ) -> Int? {
@@ -108,9 +108,9 @@ extension PlayedOnCount {
         }
     }
 
-    /// The player reports the song heard moving: one handing over is done,
-    /// the song's own click carrying on.
-    public mutating func songHeardMoving() {
+    /// The player reports the click played on no longer heard, the
+    /// song's own taking over: one handing over is done.
+    public mutating func clickHandedOver() {
         if case .handingOver = self { self = .notPlayedOn }
     }
 

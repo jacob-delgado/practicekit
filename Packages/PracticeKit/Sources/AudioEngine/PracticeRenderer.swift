@@ -50,6 +50,11 @@ public final class PracticeRenderer {
     /// sounds through.
     private var playedOn = ClickPlayedOn.silent
     private var playedOnClick: SongClick
+    /// Every output frame put out, paused or playing; and the one the
+    /// click played on last clicked through, its clicks heard until a
+    /// listener reaches it.
+    private var framesPutOut = 0
+    private var playedOnClickedThrough = Int.min
     private var countIn: CountInVoice
     private var voice = TakeVoice()
     private var focus: BandFocus
@@ -366,11 +371,22 @@ extension PracticeRenderer {
     }
 
     /// Adds the click played on over the paused song, as it is now, to
-    /// the next `frames` of `destination`.
+    /// the next `frames` of `destination`, noting how far it clicked.
     private func renderClickPlayedOn(
         into destination: StereoDestination, frames: Int, control: PlaybackControl
     ) {
+        let clicks = playedOn != .silent
         playedOn.render(into: destination, frames: frames, control: control, click: &playedOnClick)
+        framesPutOut += frames
+        if clicks { playedOnClickedThrough = framesPutOut }
+    }
+
+    /// Whether a listener `framesBehind` output frames behind the end of
+    /// the latest block still hears the click played on: while it clicks,
+    /// and after Play until the song's own click takes over from it, as
+    /// that reaches them.
+    public func isClickPlayedOnHeard(framesBehind: Int = 0) -> Bool {
+        playedOn != .silent || framesPutOut - framesBehind < playedOnClickedThrough
     }
 
     /// Play over the click played on while paused: the song starts where

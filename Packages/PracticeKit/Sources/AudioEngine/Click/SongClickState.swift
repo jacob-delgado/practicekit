@@ -135,11 +135,11 @@ extension SongClickState {
         playedOn.stopAtPlay()
     }
 
-    /// The player reports the song heard moving
-    /// (``PracticePlayer/isHeardMoving``): a click played on handing over
-    /// is done, the song's own carrying on.
-    public mutating func songHeardMoving() {
-        playedOn.songHeardMoving()
+    /// The player reports the click played on no longer heard
+    /// (``PracticePlayer/isClickPlayedOnHeard``), the song's own click
+    /// taking over from it: a click played on handing over is done.
+    public mutating func clickHandedOver() {
+        playedOn.clickHandedOver()
     }
 
     /// The input of Record, or of a run, couldn't start, `now`, the song
