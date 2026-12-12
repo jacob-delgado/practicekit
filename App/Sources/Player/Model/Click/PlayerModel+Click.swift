@@ -32,9 +32,12 @@ extension PlayerModel {
 /// The beat lights for the song's own click.
 extension PlayerModel {
     /// The beat of the bar the song's own click last played, 0 the
-    /// accented one, for the beat lights: as the song plays, or played on
-    /// while paused; nil while none is heard.
+    /// accented one, for the beat lights: a count-in's, as the Metronome
+    /// window lights its own, its click on or off, as the count-in sounds
+    /// either way; then the song's as it plays, or played on while
+    /// paused; nil while none is heard.
     var clickBeatHeard: Int? {
+        if let countIn = player?.countInBeatHeard { return countIn }
         guard let beats = songClick.beats, let frame = songClick.frameHeard(atSpeed: speed)
         else { return nil }
         return beats.lastClick(atOrBefore: frame, grid: clickGrid).map(bar.beat(ofClick:))

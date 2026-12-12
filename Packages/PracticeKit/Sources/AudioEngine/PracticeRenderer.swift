@@ -381,6 +381,13 @@ extension PracticeRenderer {
         if clicks { playedOnClickedThrough = framesPutOut }
     }
 
+    /// The beat of its bar, from 0, a listener `framesBehind` output
+    /// frames behind the end of the latest block hears a count-in on,
+    /// until they hear the song; nil with none under way.
+    public func countInBeatHeard(framesBehind: Int = 0) -> Int? {
+        countIn.beatHeard(framesBehind: framesBehind)
+    }
+
     /// Whether a listener `framesBehind` output frames behind the end of
     /// the latest block still hears the click played on: while it clicks,
     /// and after Play until the song's own click takes over from it, as
