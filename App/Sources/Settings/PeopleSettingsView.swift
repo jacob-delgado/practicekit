@@ -45,7 +45,9 @@ struct PeopleSettingsView: View {
             LibraryProblemBanner(problems: problems, showLibrary: showLibrary)
         }
         .sheet(isPresented: $isAdding) {
-            PersonSheet(title: "Add a Person", action: "Add") { model.add(name: $0, role: $1) }
+            PersonSheet(title: "Add a Person", action: "Add", note: model.addingNote(for:)) {
+                model.add(name: $0, role: $1)
+            }
         }
         .sheet(item: $editing) { person in
             PersonSheet(

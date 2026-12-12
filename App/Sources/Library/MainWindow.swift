@@ -197,8 +197,8 @@ struct MainWindow: View {
                     songs: library.songs)
             )
             .sheet(isPresented: $isAddingPerson) {
-                PersonSheet(title: "Add a Person", action: "Add") { name, role in
-                    people.add(name: name, role: role)
+                PersonSheet(title: "Add a Person", action: "Add", note: people.addingNote(for:)) {
+                    people.add(name: $0, role: $1)
                 }
             }
             .sheet(isPresented: $exports.isPresented) {

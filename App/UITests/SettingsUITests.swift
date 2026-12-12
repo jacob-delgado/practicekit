@@ -274,8 +274,8 @@ final class SettingsUITests: XCTestCase {
     }
 
     @MainActor
-    func testAPersonAddedMidSessionWaitsForTheSessionToEnd() throws {
-        // Arrange: Sam practicing
+    func testAPersonAddedMidSessionIsAddedButNotChosen() throws {
+        // Arrange: Sam practicing, mid-session
         let app = openSettings(songs: ["Song A"])
         Self.addPerson("Sam", in: app)
         Self.closeSettings(in: app)
@@ -285,23 +285,33 @@ final class SettingsUITests: XCTestCase {
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(
             app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
-
-        // Act: Alex is added in Settings, which makes Alex the one practicing
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(app.toolbars.buttons["People"].waitForExistence(timeout: 10))
-        Self.addPerson("Alex", in: app)
-        Self.closeSettings(in: app)
 
-        // Assert: Sam's session stays Sam's; Alex comes once it ends
-        let practicing = { (name: String) in
-            app.descendants(matching: .any)
-                .matching(NSPredicate(format: "label == %@", "Who's practicing: \(name)"))
-                .firstMatch
-        }
-        XCTAssertTrue(practicing("Sam").waitForExistence(timeout: 5))
+        // Act: Alex is added in Settings, then the session ends
+        app.toolbars.buttons["People"].click()
+        app.buttons["Add Person…"].click()
+        XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 5))
+        app.sheets.textFields.firstMatch.click()
+        app.typeText("Alex")
+        let why = "Sam's session is on, so Alex won't be chosen yet."
+        let said = app.sheets.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", why, why)
+        ).firstMatch.waitForExistence(timeout: 5)
+        app.sheets.buttons["Add"].click()
+        Self.closeSettings(in: app)
         app.stopSession()
         app.sheets.buttons["Done"].click()
-        XCTAssertTrue(practicing("Alex").waitForExistence(timeout: 10))
+
+        // Assert: the sheet said so; Sam practices on, with Alex in the menu
+        XCTAssertTrue(said, why)
+        let menu = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing: ")).firstMatch
+        XCTAssertFalse(
+            app.descendants(matching: .any)["Who's practicing: Alex"].waitForExistence(timeout: 3))
+        XCTAssertEqual(menu.label, "Who's practicing: Sam")
+        menu.click()
+        XCTAssertTrue(app.popovers.buttons["Alex"].waitForExistence(timeout: 5))
     }
 
     /// Closes the Settings window with its close button: Command-W could
