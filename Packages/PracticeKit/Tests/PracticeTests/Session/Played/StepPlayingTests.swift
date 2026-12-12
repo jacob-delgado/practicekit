@@ -217,7 +217,7 @@ struct StepPlayingTests {
         #expect(credit.played?.covered(by: .clean) == Self.chorus)
     }
 
-    @Test func todayWithNothingShowingTheCoachReadsNothing() {
+    @Test func withNothingShowingTheCoachReadsTheSongAsTheClosedPlayerShowedIt() {
         // Arrange
         var step = StepPlaying<Playing>(step: 1)
         step.playerShows("looped")
@@ -225,6 +225,17 @@ struct StepPlayingTests {
         // Act
         step.stepsPlayerClosed("looped", played: nil, runThrough: Self.runThrough)
         step.noPlayerShows()
+
+        // Assert: as a run marked now is credited
+        #expect(step.playing == "looped")
+    }
+
+    @Test func onAnotherStepTheCoachReadsNothingOfAPlayerClosedBefore() {
+        // Arrange
+        var step = Self.closedOnStepOne()
+
+        // Act
+        step.stepChanged(to: 2)
 
         // Assert
         #expect(step.playing == nil)

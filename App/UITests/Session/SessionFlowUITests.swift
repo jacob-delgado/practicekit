@@ -260,4 +260,33 @@ final class SessionFlowUITests: XCTestCase {
                 "Cold run first: play Song A once, before practicing it. A miss is normal: it shows what to work on today."
             ].exists)
     }
+
+    /// The bar's figure of `count` clean in a row.
+    @MainActor
+    private func barCount(_ count: Int, in app: XCUIApplication) -> XCUIElement {
+        let pattern = "(?s).*\\b\(count),? clean.*"
+        return app.groups["PlayerBar"].descendants(matching: .any).matching(
+            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", pattern, pattern)
+        ).firstMatch
+    }
+
+    @MainActor
+    func testTheBarCountsTheStepsLoopOnAnotherScreen() throws {
+        // Arrange: Song Parts 120's cold run, then two clean of the chorus,
+        // looped, which the bar counts
+        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
+        app.startSession(song: "Song Parts 120")
+        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        app.buttons["Clean"].click()
+        app.loopSection("Chorus")
+        for _ in 0..<2 { app.typeKey(.return, modifierFlags: []) }
+        XCTAssertTrue(barCount(2, in: app).waitForExistence(timeout: 5))
+
+        // Act: over to Play, the step's player closed, as a pedal leaves it
+        app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
+
+        // Assert: still the chorus's two, which the next Clean goes on from
+        XCTAssertTrue(barCount(2, in: app).waitForExistence(timeout: 5))
+    }
 }

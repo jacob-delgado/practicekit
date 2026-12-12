@@ -132,11 +132,13 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
     }
 
     /// How the step's song plays, as the coach reads it: as the player or
-    /// the click showing it plays; nil while nothing shows it.
+    /// the click showing it plays; with nothing showing it, as the last
+    /// player to close on this step showed it, as a run marked now is
+    /// credited; nil with none.
     public var playing: Playing? {
         switch showing {
         case .player(let playing), .click(let playing): playing
-        case .nothing: nil
+        case .nothing: closedOnThisStep?.playing
         }
     }
 
