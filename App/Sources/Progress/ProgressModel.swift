@@ -168,66 +168,123 @@ final class ProgressModel {
         }
     }
 
-    /// Reads everything for `person` up to `now`.
+    /// Reads everything for `person` up to `now`, and shows it once all of
+    /// it is read: a read that fails halfway leaves the last whole picture
+    /// showing, never two ranges or two people mixed.
     private func load(for person: Person, from journal: Journal, now: Date) throws {
+        show(try figures(for: person, from: journal, now: now))
+    }
+
+    /// Everything Progress shows for `person`, read up to `now`.
+    private func figures(
+        for person: Person, from journal: Journal, now: Date
+    ) throws -> ProgressFigures {
+        var figures = ProgressFigures(readAt: now)
         let all = DateInterval(start: .distantPast, end: now)
-        readAt = now
         // The range's whole days, as its charts draw them; All, every day.
-        let start = range.days == nil ? .distantPast : dayAxis(for: []).domain.lowerBound
+        let start =
+            range.days == nil
+            ? .distantPast
+            : DayAxis(lastDays: range.days, dataDays: [], today: now, calendar: calendar)
+                .domain.lowerBound
         let span = DateInterval(start: start, end: now)
         let days = try journal.days(for: person, in: span)
         let sessions = days.flatMap(\.sessions)
-        feelingsByWeek = Self.feelings(of: sessions, calendar: calendar)
-        minutesPracticed = Int((days.map(\.practicedSeconds).reduce(0, +) / 60).rounded())
-        sessionCount = sessions.count
+        figures.feelingsByWeek = Self.feelings(of: sessions, calendar: calendar)
+        figures.minutesPracticed = Int((days.map(\.practicedSeconds).reduce(0, +) / 60).rounded())
+        figures.sessionCount = sessions.count
+        figures.minutesByDay = Self.minutesByDay(days)
+        figures.cleanBySession = Self.cleanBySession(sessions)
         let practiced = Array(try journal.practiceDays(for: person, in: all).keys)
-        streak = Streak.days(practiced: Set(practiced), today: now, calendar: calendar)
+        figures.streak = Streak.days(practiced: Set(practiced), today: now, calendar: calendar)
         let lessonDays = try journal.lessonDays(for: person, in: span)
-        lessons = lessonDays.count
-        songsByStatus = Self.byStatus(try journal.statuses(for: person))
-        tempo = try readTempo(for: person, from: journal, in: span)
-        scaleStages = Self.scaleStages(
+        figures.lessons = lessonDays.count
+        figures.songsByStatus = Self.byStatus(try journal.statuses(for: person))
+        figures.tempo = try readTempo(for: person, from: journal, in: span)
+        figures.scaleStages = Self.scaleStages(
             try journal.scaleProgress(for: person),
             histories: try journal.scaleHistories(for: person))
-        cards = Self.cardTally(Array(try journal.cardReviews(for: person).values))
+        figures.cards = Self.cardTally(Array(try journal.cardReviews(for: person).values))
         let firstTimes = try rightFirstTime(of: person, in: span)
-        cardsRightFirstTime =
+        figures.cardsRightFirstTime =
             firstTimes.isEmpty ? nil : firstTimes.reduce(0, +) / Double(firstTimes.count)
-        try readQuiz(for: person, from: journal, start: start)
+        try readQuiz(into: &figures, for: person, from: journal, start: start)
         let changesEver = try journal.changeHistory(for: person, in: all)
-        changeDays = Self.changeDays(changesEver.filter { $0.at >= start }, calendar: calendar)
-        minutesByDay = days.map { day in
+        figures.changeDays = Self.changeDays(
+            changesEver.filter { $0.at >= start }, calendar: calendar)
+        let times = try journal.stepTimes(for: person)
+        figures.paces = StepPace.counts(times.map { ($0.plannedSeconds, $0.actualSeconds) })
+        figures.bestTimes = try bestTimes(in: sessions, from: journal)
+        figures.measures = try measuresOfGettingBetter(for: person, now: now)
+        figures.firstComparison = firstComparison(
+            after: practiced, now: now, measures: figures.measures)
+        figures.hasNothingYet =
+            figures.streak.longest == 0 && changesEver.isEmpty && figures.cards.boxes.isEmpty
+            && figures.quizDays == 0 && figures.songsByStatus.isEmpty && figures.scaleStages.isEmpty
+        figures.findings =
+            noticed(times: times, paces: figures.paces, bestTimes: figures.bestTimes)
+            + (try noticed(sessions: sessions, lessonDays: Array(lessonDays), for: person, in: span))
+        return figures
+    }
+
+    /// Shows `figures`, every one at once.
+    private func show(_ figures: ProgressFigures) {
+        readAt = figures.readAt
+        hasNothingYet = figures.hasNothingYet
+        measures = figures.measures
+        firstComparison = figures.firstComparison
+        minutesPracticed = figures.minutesPracticed
+        sessionCount = figures.sessionCount
+        streak = figures.streak
+        lessons = figures.lessons
+        songsByStatus = figures.songsByStatus
+        minutesByDay = figures.minutesByDay
+        cleanBySession = figures.cleanBySession
+        paces = figures.paces
+        bestTimes = figures.bestTimes
+        feelingsByWeek = figures.feelingsByWeek
+        findings = figures.findings
+        tempo = figures.tempo
+        changeDays = figures.changeDays
+        cards = figures.cards
+        cardsRightFirstTime = figures.cardsRightFirstTime
+        quizRatings = figures.quizRatings
+        quizStandings = figures.quizStandings
+        quizDays = figures.quizDays
+        scaleStages = figures.scaleStages
+    }
+
+    /// Each day's minutes practiced and planned.
+    private static func minutesByDay(_ days: [JournalDay]) -> [DayMinutes] {
+        days.map { day in
             DayMinutes(
                 day: day.day, practiced: day.practicedSeconds / 60,
                 planned: Double(day.sessions.map(\.plannedMinutes).reduce(0, +)))
         }
-        cleanBySession = sessions.compactMap { session in
+    }
+
+    /// Each session's share of reps played clean, cold runs aside; none
+    /// for a session without a rep.
+    private static func cleanBySession(_ sessions: [PracticeSession]) -> [SessionClean] {
+        sessions.compactMap { session in
             let reps = Self.reps(in: session).filter { !$0.isColdRun }
             guard !reps.isEmpty else { return nil }
             return SessionClean(
                 date: session.startedAt,
                 share: Double(reps.filter(\.isClean).count) / Double(reps.count))
         }
-        let times = try journal.stepTimes(for: person)
-        paces = StepPace.counts(times.map { ($0.plannedSeconds, $0.actualSeconds) })
-        bestTimes = try bestTimes(in: sessions, from: journal)
-        measures = try measuresOfGettingBetter(for: person, now: now)
-        firstComparison = firstComparison(after: practiced, now: now)
-        hasNothingYet =
-            streak.longest == 0 && changesEver.isEmpty && cards.boxes.isEmpty && quizDays == 0
-            && songsByStatus.isEmpty && scaleStages.isEmpty
-        findings =
-            noticed(times: times)
-            + (try noticed(sessions: sessions, lessonDays: Array(lessonDays), for: person, in: span))
     }
 
     /// The Daily Quiz's ratings each day from `start`, its standings now,
-    /// and its days ever.
-    private func readQuiz(for person: Person, from journal: Journal, start: Date) throws {
+    /// and its days ever, into `figures`.
+    private func readQuiz(
+        into figures: inout ProgressFigures, for person: Person, from journal: Journal,
+        start: Date
+    ) throws {
         let quiz = try QuizRecords.all(in: journal, for: person)
-        quizRatings = QuizRecords.ratingPoints(quiz, from: start)
-        quizStandings = QuizRating.standings(from: quiz)
-        quizDays = Set(quiz.map(\.day)).count
+        figures.quizRatings = QuizRecords.ratingPoints(quiz, from: start)
+        figures.quizStandings = QuizRating.standings(from: quiz)
+        figures.quizDays = Set(quiz.map(\.day)).count
     }
 
     /// Each slot of the week's grid with reps in `sessions`, each rep read
@@ -353,4 +410,32 @@ extension ProgressModel {
         model.refresh(for: library.person)
         return model
     }
+}
+
+/// Everything Progress shows for one person, read whole before any of it
+/// shows; nothing read, as before a first read.
+private struct ProgressFigures {
+    let readAt: Date
+    var hasNothingYet = false
+    var measures: [ProgressModel.Measure] = []
+    var firstComparison: Date?
+    var minutesPracticed = 0
+    var sessionCount = 0
+    var streak = (current: 0, longest: 0)
+    var lessons = 0
+    var songsByStatus: [(SongProgress.Status, Int)] = []
+    var minutesByDay: [ProgressModel.DayMinutes] = []
+    var cleanBySession: [ProgressModel.SessionClean] = []
+    var paces: [StepPace: Int] = [:]
+    var bestTimes: [ProgressModel.BestSlot] = []
+    var feelingsByWeek: [ProgressModel.WeekFeeling] = []
+    var findings: [String] = []
+    var tempo = TempoChart.empty
+    var changeDays: [ProgressModel.ChangeDay] = []
+    var cards = ProgressModel.CardTally(boxes: [], reviews: 0)
+    var cardsRightFirstTime: Double?
+    var quizRatings: [RatingPoint] = []
+    var quizStandings: [QuizTopic: QuizStanding] = [:]
+    var quizDays = 0
+    var scaleStages: [ProgressModel.Stage] = []
 }
