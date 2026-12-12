@@ -276,6 +276,29 @@ final class ClickUITests: XCTestCase {
     }
 
     @MainActor
+    func testBesideASongsClickTheMetronomesOwnSettingsAreDimmed() throws {
+        // Arrange: a song with found beats open
+        let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        XCTAssertTrue(
+            app.checkBoxes["Click along with the band"].waitForExistence(timeout: 30))
+
+        // Act
+        app.typeKey("m", modifierFlags: [.command, .shift])
+
+        // Assert: the window says where the song's click is set, and the
+        // metronome's settings, which it doesn't play, are dimmed
+        let window = app.windows["Metronome"]
+        let line = window.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'The song''s click is set in the player'"))
+        XCTAssertTrue(line.firstMatch.waitForExistence(timeout: 5))
+        let name = "Speed trainer: faster after clean runs"
+        let toggle = window.switches[name]
+        let trainer = toggle.waitForExistence(timeout: 2) ? toggle : window.checkBoxes[name]
+        XCTAssertFalse(trainer.isEnabled)
+    }
+
+    @MainActor
     func testStoppingTheClickOverAPausedSongStopsEveryClick() throws {
         // Arrange: the song's own click on, the song paused, and the
         // click started from the Metronome window: the song's, played on
