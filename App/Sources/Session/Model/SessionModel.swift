@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import Journal
 import Library
+import Metronome
 import Observation
 import Practice
 import SongTempo
@@ -326,10 +327,13 @@ final class SessionModel {
             for chords in chordSteps.values { chords.followYourCapo(capoOnYourGuitar ?? 0) }
         }
     }
-    /// The tempo heard: the click's while it runs, or the song's as it
-    /// plays in a step with its own tempo; nil with neither. Kept with
-    /// each rep of any other step (a scale, a warm-up, chord changes).
-    var clickBPM: Int?
+    /// The click heard, the metronome's or the song's as it plays in a
+    /// step with its own tempo, and the song's as it played there, until
+    /// the rep is marked or the step changes.
+    var tempoHeard = TempoHeard()
+    /// The tempo each rep of any step but the song's (a scale, a warm-up,
+    /// chord changes) is kept with (``TempoHeard/forARep``).
+    var clickBPM: Int? { tempoHeard.forARep }
 
     /// The session's song, by its path in the library.
     var songPath: String? { record.songPath }
@@ -364,6 +368,7 @@ final class SessionModel {
         runsPlayed?.runMarked()
         if played.covering != .wholeSong { hasPlayedALoop = true }
         let tempo = run.step.kind.repTempo(songBPM: played.tempoBPM, clickBPM: clickBPM)
+        tempoHeard.repMarked()
         let date = Date.now
         let songPath = run.step.kind.playsSong ? song(ofStep: run.index)?.path : nil
         problems.attempt(.notSaved("your rep")) { [journal, corrector] in
@@ -442,6 +447,7 @@ extension SessionModel {
         guard from != run.index else { return }
         now = date
         leftOffSetUp = .due
+        tempoHeard.stepChanged()
         runsPlayed?.endTheRun()
         runsPlayed?.forgetPlayed()
         stepShown?.since = nil

@@ -42,12 +42,14 @@ struct Click {
     /// Whether the bar's button says Stop: a click is heard.
     var isRunning: Bool { handOff.isClicking }
 
-    /// The tempo heard, which a rep away from the song is kept with: the
-    /// song's, at its speed, as it plays on its beats in a step, its click
-    /// on or off; else the metronome's while it clicks; nil with neither.
-    var tempoHeard: Int? {
-        if handOff.holdsTheMetronome { return player?.clickTempoBPM }
-        return metronome.isRunning ? Int(metronome.settings.tempoBPM.rounded()) : nil
+    /// The click heard, whose tempo a rep away from the song is kept with
+    /// (``TempoHeard``): the song's, at its speed, as it plays on its beats
+    /// in a step, its click on or off; else the metronome's while it
+    /// clicks; nil with neither.
+    var heard: TempoHeard.Click? {
+        if handOff.holdsTheMetronome { return player?.clickTempoBPM.map { .songPlaying(bpm: $0) } }
+        return metronome.isRunning
+            ? .metronome(bpm: Int(metronome.settings.tempoBPM.rounded())) : nil
     }
 
     /// The bar's button, ⌘K, or the Metronome window's Start or Stop.

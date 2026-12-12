@@ -145,7 +145,8 @@ Two strips stay visible on every screen, and the bar holds the click:
      the one played to. The bar says both, "Click: about 92 BPM" and,
      where there's room, "Step's click at pause: 80 BPM"; one press stops
      or starts both. A rep away from the song keeps the tempo heard, the
-     song's as it played. Paused, a song's own click stays as it was
+     song's as it played, even marked once it pauses and the step's
+     click is back, until a rep is marked or the step changes. Paused, a song's own click stays as it was
      set, silent, and nothing about it is saved. The next step, or the session's end,
      stops a click the step started, never one the person started.
      Turned off, the tempo reads "Click off: 80 BPM", and the bar adds

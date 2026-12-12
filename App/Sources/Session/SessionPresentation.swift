@@ -1,6 +1,7 @@
 import AppKit
 import Journal
 import Library
+import Metronome
 import SwiftUI
 
 /// What a window does for its session on every screen: the Session menu's
@@ -18,11 +19,11 @@ struct SessionPresentation: ViewModifier {
     let exists: (SidebarItem) -> Bool
     @Environment(MetronomeModel.self) private var metronome
 
-    /// The session and the click's tempo, which a new session or a change
+    /// The session and the click heard, which a new session or a change
     /// of either hands to the session.
-    private struct ClickTempo: Equatable {
+    private struct ClickHeard: Equatable {
         let session: ObjectIdentifier?
-        let bpm: Int?
+        let click: TempoHeard.Click?
     }
 
     /// The session and the capo on the person's guitar, which a new
@@ -42,9 +43,9 @@ struct SessionPresentation: ViewModifier {
         return player.yourCapo
     }
 
-    /// The tempo heard (``Click/tempoHeard``).
-    private var clickBPM: Int? {
-        Click(metronome: metronome, focused: player).tempoHeard
+    /// The click heard (``Click/heard``).
+    private var clickHeard: TempoHeard.Click? {
+        Click(metronome: metronome, focused: player).heard
     }
 
     func body(content: Content) -> some View {
@@ -57,8 +58,10 @@ struct SessionPresentation: ViewModifier {
                 metronome.follow(stepTempo: tempo)
             }
             // Reps away from the song are played to the tempo heard.
-            .task(id: ClickTempo(session: flow.session.map(ObjectIdentifier.init), bpm: clickBPM)) {
-                flow.session?.clickBPM = clickBPM
+            .task(
+                id: ClickHeard(session: flow.session.map(ObjectIdentifier.init), click: clickHeard)
+            ) {
+                flow.session?.tempoHeard.hear(clickHeard)
             }
             .onChange(
                 of: YourCapo(
