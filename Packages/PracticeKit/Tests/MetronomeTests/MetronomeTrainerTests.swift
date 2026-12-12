@@ -68,4 +68,20 @@ struct MetronomeTrainerTests {
         #expect(settings.tempoBPM == 100)
         #expect(trainer.cleanInARow == 0)
     }
+
+    /// The trainer turned on at 230 BPM asks for a cap of 250, past the
+    /// person's fastest.
+    @Test func theTrainerNeverStepsPastThePersonsFastest() {
+        // Arrange
+        var settings = Self.trainerSettings(cleanRuns: 1)
+        settings.tempoBPM = 238
+        settings.trainerCapBPM = 250
+        var trainer = MetronomeTrainer()
+
+        // Act
+        trainer.clean(&settings)
+
+        // Assert
+        #expect(settings.tempoBPM == 240)
+    }
 }

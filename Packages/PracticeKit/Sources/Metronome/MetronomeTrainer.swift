@@ -9,7 +9,8 @@ public struct MetronomeTrainer: Equatable, Sendable {
     public init() {}
 
     /// A clean run: after `settings`' clean runs in a row, the tempo steps
-    /// up by its step, up to its cap. Nothing while the trainer is off.
+    /// up by its step, up to its cap, one of the person's own tempos.
+    /// Nothing while the trainer is off.
     public mutating func clean(_ settings: inout MetronomeSettings) {
         guard settings.trainerStepBPM > 0 else { return }
         cleanInARow += 1
