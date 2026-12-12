@@ -3,7 +3,9 @@
 /// effect from the next click, the bar and beat carrying on: one that
 /// spaces the clicks otherwise (``ClickSpacing``, or clicks a beat) starts
 /// at the next beat, and every other beat, from an odd one, waits a beat
-/// so it clicks the even ones, a bar's first among them.
+/// so it clicks the even ones of each bar, its first among them: in a bar
+/// of an odd number of beats, the next bar's first comes a beat after the
+/// last.
 public struct ClickTrack: Sendable {
     /// What the next click is, for the beat lights.
     public struct Position: Equatable, Sendable {
@@ -67,8 +69,8 @@ public struct ClickTrack: Sendable {
             nextBeat += 1
             nextPart = 0
         }
-        if settings.beatsPerPlayedBeat == 2, !nextBeat.isMultiple(of: 2) {
-            framesUntilClick += sampleRate * 60 / settings.tempoBPM
+        if settings.beatsPerPlayedBeat == 2, !(nextBeat % settings.beatsPerBar).isMultiple(of: 2) {
+            framesUntilClick += framesPerBeat
             nextBeat += 1
         }
     }
@@ -77,8 +79,7 @@ public struct ClickTrack: Sendable {
     public mutating func render(into buffer: UnsafeMutableBufferPointer<Float>) {
         for frame in buffer.indices {
             if framesUntilClick <= 0 {
-                startClick()
-                framesUntilClick += framesPerClick()
+                framesUntilClick += startClick()
             }
             framesUntilClick -= 1
             if voicePosition < voice.count {
@@ -88,21 +89,36 @@ public struct ClickTrack: Sendable {
         }
     }
 
-    /// Frames from one click to the next, as the settings space them.
-    private func framesPerClick() -> Double {
-        sampleRate * 60 / settings.tempoBPM * Double(settings.beatsPerPlayedBeat)
-            / Double(settings.playedClicksPerBeat)
+    /// Frames a beat at the tempo.
+    private var framesPerBeat: Double { sampleRate * 60 / settings.tempoBPM }
+
+    /// The beats from `beat` of a bar to the next played: every other
+    /// beat's next is two on, but never past the next bar's first.
+    private func beatsToNextPlayed(from beat: Int) -> Int {
+        min(settings.beatsPerPlayedBeat, settings.beatsPerBar - beat)
     }
 
-    private mutating func startClick() {
+    /// Plays the next click; returns the frames to the one after it.
+    private mutating func startClick() -> Double {
         let bar = nextBeat / settings.beatsPerBar
         let beat = nextBeat % settings.beatsPerBar
         let isSubdivision = nextPart != 0
+        let framesPerPart = framesPerBeat / Double(settings.playedClicksPerBeat)
+        var framesToNext = framesPerPart
         nextPart += 1
         if nextPart >= settings.playedClicksPerBeat {
             nextPart = 0
-            nextBeat += settings.beatsPerPlayedBeat
+            let beats = beatsToNextPlayed(from: beat)
+            nextBeat += beats
+            framesToNext += Double(beats - 1) * framesPerBeat
         }
+        sound(bar: bar, beat: beat, isSubdivision: isSubdivision)
+        return framesToNext
+    }
+
+    /// Plays the click of `beat` of `bar`, or one of its subdivisions, as
+    /// the settings sound it.
+    private mutating func sound(bar: Int, beat: Int, isSubdivision: Bool) {
         if !isSubdivision { lastBeat = Position(bar: bar, beat: beat) }
         guard let voices = sounds.voices(for: settings.sound) else { return }
         let words = settings.sound == .spoken ? spoken : nil

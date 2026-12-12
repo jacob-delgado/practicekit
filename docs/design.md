@@ -351,9 +351,9 @@ stretch of it *Count this as practice* and *Start today's session*.
 - BPM 30–240 with −/+, slider and *Tap tempo*. A tempo from a song or a
   step outside that range is kept true, never rounded to it: below 30
   BPM (a 92 BPM song at a quarter of its speed is 23) the click plays
-  twice a beat, and above 240 every other beat, and the bar and the
-  window say so in those words ("Click: 23 BPM, twice a beat"), never
-  "in eighths", which a beat of 6/8 isn't.
+  twice a beat, and above 240 every other beat, each bar's first always
+  among them, and the bar and the window say so in those words ("Click:
+  23 BPM, twice a beat"), never "in eighths", which a beat of 6/8 isn't.
 - Time signature: 2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 12/8 (a slow blues or
   ballad).
 - 6/8 and 12/8 are counted as musicians count them: beats of a dotted
