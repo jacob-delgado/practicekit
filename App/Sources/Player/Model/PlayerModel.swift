@@ -723,4 +723,15 @@ extension PlayerModel {
             speed, nudged: nudge, stepBPM: AppSettings.rules.tempoUp(forFullSpeed: fullSpeed),
             fullSpeedBPM: fullSpeed)
     }
+
+    /// Slower or Faster by the song's own click, the bar's − and + while
+    /// it is the click: the speed steps so the click moves about 5 BPM, on
+    /// stops 5 BPM apart from its tempo at full speed, as the metronome's
+    /// − and + move it.
+    func nudgeSpeedByItsClick(_ nudge: SpeedNudge) {
+        guard let found = foundBeatsBPM else { return nudgeSpeed(nudge) }
+        let clickFullSpeed = Int(clickGrid.tempoBPM(ofFound: found).rounded())
+        speed = SongSettings.speed(
+            speed, nudged: nudge, stepBPM: 5, fullSpeedBPM: clickFullSpeed)
+    }
 }

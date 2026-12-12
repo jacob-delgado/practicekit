@@ -5,8 +5,8 @@ import SwiftUI
 /// faster, tap a tempo, and the beat lights; the tempo opens the Metronome
 /// window for the rest. In a step played to the click, the bar says when
 /// it is off. While the click is a song's own, following the band, the
-/// song's speed sets it, and Slower, Faster and Tap are disabled; its
-/// title is short, "Click: about 92 BPM", and the rest is said beside it
+/// song's speed sets it: − and + step the song's speed, so the click
+/// moves about 5 BPM, and Tap is disabled; its title is short, "Click: about 92 BPM", and the rest is said beside it
 /// where there's room, and always in its help and to VoiceOver.
 struct ClickControls: View {
     /// The song in the window, whose beats the click follows; else the
@@ -77,7 +77,7 @@ struct ClickControls: View {
         return songsClick.map(click.songsClickNote)
     }
 
-    /// Why Slower, Faster and Tap are disabled while the click is a song's.
+    /// Why Tap is disabled while the click is a song's.
     private static let songSetsTheClick = "The song's speed sets this click"
 
     private var full: some View {
@@ -166,18 +166,27 @@ struct ClickControls: View {
 
     /// Slower, the tempo and Faster: kept when Tap and the lights don't
     /// fit, as a step whose click is too fast is slowed here. Named for
-    /// the click, apart from the song's speed's Slower and Faster.
+    /// the click, apart from the song's speed's Slower and Faster; while
+    /// the click is a song's, they are the song's speed's, and named so.
     @ViewBuilder
     private var nudgedTempo: some View {
-        Button("Click Slower", systemImage: "minus") { metronome.nudge(-5) }
-            .labelStyle(.evenIcon)
-            .help(songsClick == nil ? "Click 5 BPM slower" : Self.songSetsTheClick)
-            .disabled(songsClick != nil)
-        tempoButton
-        Button("Click Faster", systemImage: "plus") { metronome.nudge(5) }
-            .labelStyle(.evenIcon)
-            .help(songsClick == nil ? "Click 5 BPM faster" : Self.songSetsTheClick)
-            .disabled(songsClick != nil)
+        if let songsClick {
+            Button("Slower", systemImage: "minus") { songsClick.nudgeSpeedByItsClick(.slower) }
+                .labelStyle(.evenIcon)
+                .help("Play the song slower, its click about 5 BPM slower")
+            tempoButton
+            Button("Faster", systemImage: "plus") { songsClick.nudgeSpeedByItsClick(.faster) }
+                .labelStyle(.evenIcon)
+                .help("Play the song faster, its click about 5 BPM faster")
+        } else {
+            Button("Click Slower", systemImage: "minus") { metronome.nudge(-5) }
+                .labelStyle(.evenIcon)
+                .help("Click 5 BPM slower")
+            tempoButton
+            Button("Click Faster", systemImage: "plus") { metronome.nudge(5) }
+                .labelStyle(.evenIcon)
+                .help("Click 5 BPM faster")
+        }
     }
 }
 

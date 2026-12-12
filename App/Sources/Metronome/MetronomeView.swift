@@ -148,7 +148,7 @@ struct MetronomeView: View {
     private var tempo: some View {
         if click.handOff.showsTheSongsClick, let song = click.player {
             SongClickRow(
-                title: click.songsClickTitle(song), note: click.songsClickNote(song),
+                song: song, title: click.songsClickTitle(song), note: click.songsClickNote(song),
                 isClicking: click.isRunning, toggle: click.toggle)
         } else {
             metronomeTempo
@@ -324,8 +324,10 @@ extension MetronomeView {
 /// The tempo row beside a song with found beats: its own click is the
 /// click there is, following the band, so Start and Stop do what the
 /// bar's button does, and the metronome's tempo, which nothing plays then,
-/// gives way to the song's, which its speed sets.
+/// gives way to the song's, which its speed sets: − and + step the song's
+/// speed, as the bar's do.
 private struct SongClickRow: View {
+    let song: PlayerModel
     /// "Click: about 92 BPM", as the bar says it.
     let title: String
     /// "Following the band; tempo estimated", as the bar says it.
@@ -335,13 +337,19 @@ private struct SongClickRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
+            Button("Slower", systemImage: "minus") { song.nudgeSpeedByItsClick(.slower) }
+                .labelStyle(.evenIcon)
+                .help("Play the song slower, its click about 5 BPM slower")
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.title2.weight(.semibold))
                     .monospacedDigit()
                 Text(note)
-                Text("The song's speed sets this click.")
+                Text("− and + change the song's speed.")
             }
+            Button("Faster", systemImage: "plus") { song.nudgeSpeedByItsClick(.faster) }
+                .labelStyle(.evenIcon)
+                .help("Play the song faster, its click about 5 BPM faster")
             Spacer()
             Button(isClicking ? "Stop the Click" : "Start the Click", action: toggle)
                 .keyboardShortcut(.space, modifiers: [])
