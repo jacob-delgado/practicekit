@@ -1,3 +1,4 @@
+import Audio
 import AudioEngine
 import Foundation
 import Quiz
@@ -8,7 +9,7 @@ import Quiz
 @MainActor
 final class QuizSounds {
     private let tone: ReferenceTone
-    private var playing: Task<Void, Never>?
+    private let sequence = SoundSequence()
 
     init(silent: Bool) {
         tone = ReferenceTone(silent: silent)
@@ -20,37 +21,26 @@ final class QuizSounds {
 
     /// Plays `sound` on `root` (a MIDI note), stopping anything playing.
     func play(_ sound: QuizSound, root: Int) {
-        stop()
-        playing = Task { [tone] in
-            switch sound {
-            case .melody(let notes):
-                await Self.pluck(notes.map { root + $0 }, apart: .milliseconds(450), on: tone)
-            case .together(let notes), .strum(let notes):
-                tone.strum(hertz: notes.map { Self.hertz(root + $0) })
-            case .chords(let chords):
-                await Self.strum(
-                    chords.map { $0.map { root + $0 } }, apart: .milliseconds(1_200), on: tone)
-            case .cadenceThenNote(let minor, let note):
-                await Self.cadence(minor: minor, then: note, on: root, with: tone)
+        sequence.play(Self.steps(of: sound, on: root, with: tone))
+    }
+
+    /// `sound` on `root`, step by step.
+    private static func steps(
+        of sound: QuizSound, on root: Int, with tone: ReferenceTone
+    ) -> [SoundSequence.Step] {
+        switch sound {
+        case .melody(let notes):
+            SoundSequence.Step.each(of: notes, apart: .milliseconds(450)) {
+                tone.pluck(hertz: hertz(root + $0))
             }
-        }
-    }
-
-    /// `notes` plucked one after another, `apart`.
-    private static func pluck(_ notes: [Int], apart: Duration, on tone: ReferenceTone) async {
-        for (index, note) in notes.enumerated() {
-            if index > 0 { try? await Task.sleep(for: apart) }
-            guard !Task.isCancelled else { return }
-            tone.pluck(hertz: hertz(note))
-        }
-    }
-
-    /// `chords` strummed one after another, `apart`.
-    private static func strum(_ chords: [[Int]], apart: Duration, on tone: ReferenceTone) async {
-        for (index, chord) in chords.enumerated() {
-            if index > 0 { try? await Task.sleep(for: apart) }
-            guard !Task.isCancelled else { return }
-            tone.strum(hertz: chord.map(hertz))
+        case .together(let notes), .strum(let notes):
+            [SoundSequence.Step { tone.strum(hertz: notes.map { hertz(root + $0) }) }]
+        case .chords(let chords):
+            SoundSequence.Step.each(of: chords, apart: .milliseconds(1_200)) { chord in
+                tone.strum(hertz: chord.map { hertz(root + $0) })
+            }
+        case .cadenceThenNote(let minor, let note):
+            cadence(minor: minor, then: note, on: root, with: tone)
         }
     }
 
@@ -58,18 +48,22 @@ final class QuizSounds {
     /// then `note` an octave up.
     private static func cadence(
         minor: Bool, then note: Int, on root: Int, with tone: ReferenceTone
-    ) async {
+    ) -> [SoundSequence.Step] {
         let third = minor ? 3 : 4
         let chords = [[0, third, 7], [5, minor ? 8 : 9, 12], [7, 11, 14], [0, third, 7]]
-        await strum(chords.map { $0.map { root + $0 } }, apart: .milliseconds(750), on: tone)
-        try? await Task.sleep(for: .milliseconds(1_050))
-        guard !Task.isCancelled else { return }
-        tone.pluck(hertz: hertz(root + 12 + note))
+        let strums = SoundSequence.Step.each(of: chords, apart: .milliseconds(750)) { chord in
+            tone.strum(hertz: chord.map { hertz(root + $0) })
+        }
+        return strums
+            + [
+                SoundSequence.Step(after: .milliseconds(1_050)) {
+                    tone.pluck(hertz: hertz(root + 12 + note))
+                }
+            ]
     }
 
     func stop() {
-        playing?.cancel()
-        playing = nil
+        sequence.stop()
     }
 
     private static func hertz(_ midi: Int) -> Double { 440 * pow(2, Double(midi - 69) / 12) }
