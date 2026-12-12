@@ -13,7 +13,7 @@ are added as features land:
 
 | Module | Responsibility | Status |
 | --- | --- | --- |
-| `Audio` | shared audio values: `AudioSamples`, `Semitones`, `Decibels` | started |
+| `Audio` | shared audio values (`AudioSamples`, `Semitones`, `Decibels`), a sound file playing, and sounds played in turn | started |
 | `Library` | where the song library lives and what is in it | started |
 | `Analysis` | tempo, tuning, loudness, waveform peaks (Accelerate) | started |
 | `Separation` | Demucs `htdemucs_ft` on Core AI, model download and verification, writing stems | started |
@@ -22,10 +22,10 @@ are added as features land:
 | `Pipeline` | import (separate) and export (render practice mixes) | started |
 | `Journal` | the practice journal in SwiftData: people, and what they practiced | started |
 | `Navigation` | Back and Forward through the screens of a window | started |
-| `Practice` | the method: its rules, session plans, the rep coach, the session clock | started |
 | `Metronome` | metronome settings, synthesized click sounds, sample-accurate click track, tap tempo, and which click plays: the hand-off between the song's own and the metronome (`ClickHandOff`, `SongsBeside`, `OwnClickHeard`); AudioEngine's `MetronomePlayer` plays it | started |
 | `Tuner` | pitch detection (YIN) and what the tuner shows: note, cents, string, advice; it hears through AudioEngine's `LiveInput` | started |
-| `Theory` | notes, scales and where they fall on the neck (positions open and 1–5) | started |
+| `Practice` | the method: its rules, session plans, the rep coach, the session clock, and how flash cards are dealt and boxed | started |
+| `Theory` | notes, scales and where they fall on the neck (positions open and 1–5), and the flash cards and Theory page they make | started |
 | `Quiz` | the Daily Quiz: questions generated from music theory and the chord database, the planner, ratings and scoring, and a day's run and results | started |
 | `Tabs` | tabs read from Guitar Pro 7 and 8 and MusicXML, lined up with the song | started |
 | `Backup` | one versioned file with each song's small files and the whole journal, and restoring it | started |
@@ -58,7 +58,9 @@ are made again from the songs.
 Every mode is an `enum`, never inferred from Booleans and optionals
 (CLAUDE.md, *State machines are declared*), so a contradictory state cannot
 be written down and every `switch` is checked by the compiler. Where the
-rules matter they live in the package as value types with tests.
+rules matter they live in the package as value types with tests. A few
+rows hold no enum: a value worked out from one read, or a task, where
+that value is the whole state.
 
 | Machine | States | Where | Tested in |
 | --- | --- | --- | --- |
@@ -74,6 +76,7 @@ rules matter they live in the package as value types with tests.
 | Rig play timing | `off`, `offInSession`, `freePlay(since:)`, `inSession` | `PlayTiming` (Practice) | `PlayTimingTests` |
 | Changes minute | `none`, or `chosen(change, ready \| running(until:) \| held(remaining:) \| counting \| saved(count))`; held while the session isn't running | `MinuteDrill` (Practice) | `MinuteDrillTests`, `ChordPairUITests` |
 | Scale step | `learning(step, passed:)`, `passed(step, next:)`, `review(step, minute:, coldRun:)`, `pathDone`, `failed(sentence)`; the path's scale or the one chosen, after a passed scale due from memory | `ScaleModel.Mode` (app) | `ScaleStepUITests`, `DrillChoiceUITests` |
+| Review step's run through | `awaitingRun`, `askingIfItKeptGoing`, `askingWhereItSlipped(miss, among:)`, `rated(ending, slippedIn:)`; a later run is a rep (`alreadyRated`), and an answer it isn't asking is refused | `RunThrough.Phase` (Practice) | `RunThroughTests`, `ReviewUITests` |
 | Scale review minute | `ready`, `countingIn(until:, minute:)`, `running(until:)`, `held(remaining:)`, `over`; held while the session isn't running | `ReviewMinute` (Practice) | `ReviewMinuteTests`, `ScaleStepUITests` |
 | Coach help | `hidden`, `offered(reason, suggestions, taken:)`; leaves with its step | `CoachHelp` (Practice) | `SessionRunTests` |
 | Song status | want to learn, working on, able to play, mastered | `SongProgress.Status` (Journal) | `SongProgressTests` |
@@ -88,12 +91,12 @@ rules matter they live in the package as value types with tests.
 | Recording along | `waiting(off \| arming \| armed)`, `take(pass:)`, `run(pass:)`, what playing records, the run's take (`RunTake`) also waiting while paused; a take ends as its pass is over (`LoopEnding`): at the loop's end as the loop moves on from it, where the song is as a seek or a new loop counts the passes again | `RecordingAlong` (AudioEngine), within `SongPlayback` | `RecordingAlongTests` |
 | Play along | `stopped`, `playing`, `couldNotStart`, one value so a failure never shows while it plays; any state leads to any other, so the model sets it, a start reaching the output playing and one failing saying so | `PlayAlongState` (AudioEngine), `PlayAlongModel.state` (app) | `PlayUITests`, `CantPlayUITests` |
 | Sound file playing | `stopped`, `playing(sound)`; a sound's end stops it unless another started since | `SoundPlayback` (Audio) | `SoundPlaybackTests` |
-| Reply as written | comments by subject (`allTheDays`, `session`, `day`), each keeping the identity it was first written with, so a reply sent again is taken in once and its latest edit wins | `ReplyDraft` (Reports) | `ReplyDraftTests` |
 | Looper | `empty`, `armed`, `recording`, `looping` on the render thread; `off` or `engaged(droppedLayer:rigStopsSeen:)` in the rig, whose state says whether it plays or waits, and why (`LooperModel.power`, read, never kept), the rig tells the looper as it stops its engine (`RigPlayer.stop()`), so the render thread leaves out the layer armed or recording before the engine runs again; the model follows the rig while the looper is in it, counting its stops (`PlayModel.stops`), only to say so | `LoopTrack.Phase`, `LooperEngagement` (AudioEngine), `LooperModel` (app) | `LoopTrackTests`, `LooperEngagementTests`, `LooperUITests` |
 | Metronome | `stopped`, `running`, `leadingIn(thenRunning:)`; Start or Stop in a lead-in changes only what follows it | `ClickState` (Metronome) | `ClickStateTests` |
 | Click hand-off | `metronome(isRunning:)`, `stepsClick(bpm:, isRunning:)`, `metronomeBesideASongWithoutBeats(isRunning:)`, `songPlaying(clickIsOn:)`, `songPaused(off \| waitsForPlay \| playsOn)`, `metronomeBesideASongWithBeats`, `songPlayingInAStep(bpm:, clickIsOn:, stepClickIsOn:)`, read afresh from the song beside the click, the metronome and the step's tempo (`StepTime`); a press (the bar's, ⌘K or the Metronome window's), the song's click switched, a step beginning or ending, a sound giving the click back (`clickAskedFor`), or the song starting to play returns the changes that carry it out; the song's own click is held silent while the metronome clicks, so two are never heard | `ClickHandOff`, carried out by `ClickOwners`, `SongsBeside`, `OwnClickHeard`, and `SongClickTryout` for Song Tempo (Metronome); `Click`, `MetronomeModel` (app) | `ClickHandOffTests`, `ClickHandOffSequenceTests`, `ClickOwnersTwoWindowsTests`, `SongsBesideTests`, `OwnClickHeardTests`, `SongClickTryoutTests`, `ClickUITests`, `TwoWindowClickUITests`, `TempoClickUITests` |
 | Song's own click | on or off, with the level it plays at kept while off and saved with the song | `SongClickSetting` (AudioEngine) | `SongClickSettingTests`, `SongSettingsTests` |
-| Review window | `reading`, `unreadable(notUnderstood \| notOpened)`, `reviewing(report, draft)`; the reply as written exists only beside the report it answers | `ReviewModel.State` (Reports) | `ReviewModelTests`, `ReportReviewUITests`, `ReportsUITests` |
+| Reply as written | comments by subject (`allTheDays`, `session`, `day`), goals and marks, each keeping the identity it was first written with, so a reply sent again is taken in once and its latest edit wins; what was taken out since goes back out (`takenBack`); kept as sent between openings (`ReplyDrafts`) | `ReplyDraft`, `ReplyDrafts` (Reports) | `ReplyDraftTests`, `ReplyDraftsTests`, `ReplyTakeBackTests`, `ReplyTests` |
+| Report review window | `reading`, `unreadable(notUnderstood \| notOpened)`, `reviewing(report, draft)`; the reply as written exists only beside the report it answers | `ReviewModel.State` (Reports) | `ReviewModelTests`, `ReportReviewUITests`, `ReportsUITests` |
 | Tempo chart | the lines with a day in the range, and the line charted (wanted if it has a day in the range, else the most recent) with all it shows, from one read; choosing a line charts it from that read | `TempoChart` (Journal), `ProgressModel.tempo` (app) | `TempoChartTests`, `TempoChartUITests` |
 | Share sheet's days | `reading`, `read(DaysToShare)`, `unreadable`; Share and Save are off while unreadable | `ShareReportSheet.DaysRead` (app), `DaysToShare` (Reports) | `DaysToShareTests`, `ReportsUITests` |
 | Sounds in turn | no enum: the task playing is the state; a new sequence or Stop ends the one playing | `SoundSequence` (Audio) | `SoundSequenceTests` |

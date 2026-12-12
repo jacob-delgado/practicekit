@@ -14,5 +14,4 @@ maps the rest.
   wanted if it has a day in the range, else the most recent; choosing
   another charts it from the same read (`charting(_:)`), so the line
   named and its data never come from two reads. The app's
-  `ProgressModel.tempo` holds it. Tests:
-  `Sessions/Tempo/TempoChartTests`.
+  `ProgressModel.tempo` holds it. Tests: `TempoChartTests`.

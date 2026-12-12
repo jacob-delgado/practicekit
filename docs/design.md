@@ -2643,7 +2643,15 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   All These Days…*, as a field on the page would take the keyboard as
   the window opens), suggested goals, progress marks (for example
   *Able to play → Mastered*), *Send reply…*. Nothing they open changes their
-  own journal. Each session says its song's full speed and how it felt
+  own journal. A report opened again goes on from the reply last sent
+  to it, each item under the identity it was sent with, so a reply
+  sent again is taken in once. When that reply can't be read, the
+  window says "The reply you sent before couldn't be read, so what you
+  send again may arrive twice." with *Try Again*, which goes on from
+  it once it reads, keeping what was written meanwhile; when a reply
+  sent can't be kept, it says "Your reply was saved, but it couldn't
+  be kept here to go on with when you open this report again." with
+  *Try Again*, which keeps the reply as sent. Each session says its song's full speed and how it felt
   ("Basket Case (full speed 92 BPM), felt OK"), and each step what a
   teacher judges readiness to move up by: its reps in the order played,
   each run of clean or missed reps by their tempos (three or more alike
