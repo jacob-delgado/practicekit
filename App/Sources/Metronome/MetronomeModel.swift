@@ -145,7 +145,7 @@ final class MetronomeModel {
     /// off; leaving it stops a click the step started, never one the
     /// person started themselves, and gives back the clicks a beat they
     /// chose.
-    func follow(stepTempo: Int?) {
+    private func follow(stepTempo: Int?) {
         stepTime.follow(stepTempo, in: &settings)
         guard let stepTempo else {
             stepsEnded(started: startedForStep)
@@ -310,5 +310,20 @@ extension MetronomeModel: ClickOwners {
                 }
             }
         }
+    }
+}
+
+/// The session tells the metronome of its steps (``StepTimeKeeper``).
+extension MetronomeModel: StepTimeKeeper {
+    func stepBegan(tempo: Int?) {
+        follow(stepTempo: tempo)
+    }
+
+    func stepTempoChanged(to tempo: Int?) {
+        follow(stepTempo: tempo)
+    }
+
+    func stepsEnded() {
+        follow(stepTempo: nil)
     }
 }

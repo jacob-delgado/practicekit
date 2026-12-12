@@ -111,8 +111,9 @@ final class SessionModel {
         journal: Journal, problems: LibraryProblems, corrector: TempoCorrector, person: Person,
         plan: ApprovedPlan, songPath: String?, songName: String?, details: [String?],
         targets: PlanTargets, rules: PracticeRules, playableSongPaths: Set<String>,
-        at date: Date = .now
+        timeKeeper: (any StepTimeKeeper)? = nil, at date: Date = .now
     ) throws {
+        self.timeKeeper = timeKeeper
         self.journal = journal
         self.problems = problems
         self.corrector = corrector
@@ -262,6 +263,9 @@ final class SessionModel {
         if AppSettings.playsStepChime { NSSound(named: "Glass")?.play() }
     }
 
+    /// What keeps time for the steps, told as each begins and as they end
+    /// (SessionModel+StepTime.swift); none in a preview.
+    let timeKeeper: (any StepTimeKeeper)?
     /// How the step's song plays, as the players and the click showing it
     /// say, and as the last of them to close showed it
     /// (``StepPlaying``): a run marked on any screen is credited from it.
@@ -465,6 +469,7 @@ extension SessionModel {
         recallTheScaleIfDue()
         findThePartMissedMostIfDue()
         setUpTheColdRunIfDue()
+        timeKeeper?.stepBegan(tempo: clickTempo)
         // While paused, at the moment the pause began: no activity falls
         // inside a pause, should the session be ended at launch instead.
         let moment = run.standing(at: date)

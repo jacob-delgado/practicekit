@@ -136,6 +136,31 @@ final class ClickUITests: XCTestCase {
     }
 
     @MainActor
+    func testAStepAtTheTempoOfTheOneBeforeStartsItsClick() throws {
+        // Arrange: ten minutes on Song 120, on to its reps, its tracks
+        // deleted there and played with the click, at 120; the click
+        // stopped
+        let app = FixtureLibrary(songs: ["Song 120"], screen: Self.wide).launch()
+        app.startSession("10 min", song: "Song 120")
+        for _ in 0..<3 where !app.buttons["Clean"].waitForExistence(timeout: 3) {
+            app.typeKey(.rightArrow, modifierFlags: .command)
+        }
+        app.deleteTracksInSettings(of: "Song 120")
+        XCTAssertTrue(app.buttons["Play It with the Click"].waitForExistence(timeout: 10))
+        app.buttons["Play It with the Click"].click()
+        XCTAssertTrue(bar(app).buttons["Click: 120 BPM"].waitForExistence(timeout: 5))
+        bar(app).buttons["Stop the Click"].click()
+        XCTAssertTrue(bar(app).buttons["Start the Click"].waitForExistence(timeout: 5))
+
+        // Act: on to Eyes Closed, on the song played with the click too
+        app.typeKey(.rightArrow, modifierFlags: .command)
+
+        // Assert: its click starts, as every step's with a tempo does
+        XCTAssertTrue(bar(app).buttons["Stop the Click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar(app).buttons["Click: 120 BPM"].exists)
+    }
+
+    @MainActor
     func testWhileTheSongPlaysTheClickFollowsItsBeats() throws {
         // Arrange: the metronome clicking, then a song with found beats
         let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()

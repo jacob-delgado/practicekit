@@ -52,11 +52,7 @@ struct SessionPresentation: ViewModifier {
         content
             .focusedSceneValue(\.session, flow.session)
             .task(id: flow.session.map(ObjectIdentifier.init)) { await flow.keepTime() }
-            // A step with a tempo starts the click at it; the next step, or
-            // the session's end, stops a click the step started.
-            .onChange(of: flow.session?.clickTempo, initial: true) { _, tempo in
-                metronome.follow(stepTempo: tempo)
-            }
+            .modifier(FollowsTheStepsTempo(flow: flow))
             // Reps away from the song are played to the tempo heard.
             .task(
                 id: ClickHeard(session: flow.session.map(ObjectIdentifier.init), click: clickHeard)
@@ -181,6 +177,38 @@ private struct KeepsWhatWasPracticed: ViewModifier {
                 (note.object as? UUID).map(flow.personWillBeRemoved)
             }
             .onDisappear { flow.interrupt() }
+    }
+}
+
+/// A step's tempo changing within it, as its scale's gate part moves on
+/// or the click comes in place of its song, is told to the session for
+/// the metronome; a step beginning, and the session's end, the session
+/// tells it itself, as a step at the last one's tempo changes nothing
+/// here.
+private struct FollowsTheStepsTempo: ViewModifier {
+    let flow: SessionFlow
+
+    /// The session, its step (none once ended), and the step's tempo.
+    private struct StepTempo: Equatable {
+        let session: ObjectIdentifier?
+        let step: Int?
+        let bpm: Int?
+    }
+
+    private var stepTempo: StepTempo {
+        let session = flow.session
+        return StepTempo(
+            session: session.map(ObjectIdentifier.init),
+            step: session.flatMap { $0.isEnded ? nil : $0.index }, bpm: session?.clickTempo)
+    }
+
+    func body(content: Content) -> some View {
+        content.onChange(of: stepTempo) { before, now in
+            guard now.session == before.session, now.step == before.step, now.step != nil else {
+                return
+            }
+            flow.session?.stepTempoChanged()
+        }
     }
 }
 

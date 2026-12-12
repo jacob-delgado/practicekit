@@ -343,7 +343,7 @@ private func songWithBeats(clicking on: Bool, for preview: String) -> PlayerMode
 
 #Preview("A step's click, clicking at the step's tempo") {
     let metronome = MetronomeModel(offline: true)
-    metronome.follow(stepTempo: 80)
+    metronome.stepBegan(tempo: 80)
     return clickPreview(metronome: metronome)
 }
 
@@ -401,14 +401,14 @@ private func songWithBeats(clicking on: Bool, for preview: String) -> PlayerMode
 
 #Preview("A step's own tempo beside a song with beats, clicking") {
     let metronome = MetronomeModel(offline: true)
-    metronome.follow(stepTempo: 80)
+    metronome.stepBegan(tempo: 80)
     return clickPreview(
         player: songWithBeats(clicking: true, for: "step's tempo, clicking"), metronome: metronome)
 }
 
 #Preview("A step's own tempo beside a song with beats, off") {
     let metronome = MetronomeModel(offline: true)
-    metronome.follow(stepTempo: 80)
+    metronome.stepBegan(tempo: 80)
     metronome.toggle()
     return clickPreview(
         player: songWithBeats(clicking: true, for: "step's tempo, off"), metronome: metronome)
@@ -418,7 +418,7 @@ private func songWithBeats(clicking on: Bool, for preview: String) -> PlayerMode
 @MainActor
 private func stepClickOff() -> MetronomeModel {
     let metronome = MetronomeModel(offline: true)
-    metronome.follow(stepTempo: 80)
+    metronome.stepBegan(tempo: 80)
     metronome.toggle()
     return metronome
 }
