@@ -52,16 +52,11 @@ extension PlayerModel {
                     home: PitchClass(key.tonic), mode: key.isMinor ? .aeolian : .ionian))
         }
         readKey()
-        guard let grid, let rhythm = stems[.drums] ?? stems[.other], grid.beats.count > 1 else {
+        guard let grid, grid.beats.count > 1 else {
             beatSearch = .noneFound
             return
         }
-        // Clicked on to the song's end, so a click that's on is heard.
-        let beats = BeatList(
-            frames: grid.beats.map { Int(($0 * rhythm.sampleRate).rounded()) },
-            continuingTo: rhythm.frameCount)
-        player.use(beats)
-        songClick.beats = beats
+        songClick.beats = player.useBeats(atSeconds: grid.beats)
         beatSearch = .found
         beatStrengths = grid.strengths
         beatTimes = grid.beats

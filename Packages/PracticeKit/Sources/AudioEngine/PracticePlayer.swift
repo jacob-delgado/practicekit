@@ -178,11 +178,20 @@ public final class PracticePlayer {
         set { control.focus = newValue }
     }
 
-    /// Hands the song's beats to the audio thread for its click. Kept for
-    /// the player's life and never replaced, so the audio thread only takes
-    /// a reference and never frees anything.
-    public func use(_ beats: BeatList) {
-        shared.beats.withLock { if $0 == nil { $0 = beats } }
+    /// Hands the song's beats, found `seconds` into it, to the audio
+    /// thread for its click, continued from the last found to the song's
+    /// end at the tempo of the last few: past the last beat found, as the
+    /// song's last notes ring out, a click that's on still keeps time.
+    /// Returns the list the click plays, for the beat lights. Kept for the
+    /// player's life and never replaced, so the audio thread only takes a
+    /// reference and never frees anything: the first handed over stays.
+    public func useBeats(atSeconds seconds: [Double]) -> BeatList {
+        let beats = BeatList(
+            frames: seconds.map { Int(($0 * sampleRate).rounded()) }, continuingTo: length)
+        return shared.beats.withLock { handed in
+            if handed == nil { handed = beats }
+            return handed ?? beats
+        }
     }
 
     /// The song's click: 0 is off.

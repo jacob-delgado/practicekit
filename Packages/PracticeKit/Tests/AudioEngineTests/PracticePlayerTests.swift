@@ -20,6 +20,39 @@ struct PracticePlayerTests {
         return try PracticePlayer(stems: stems, output: .offline)
     }
 
+    /// `seconds` of silence in each stem.
+    private static func silence(seconds: Double) -> [Stem: AudioSamples] {
+        let silence = [Float](repeating: 0, count: Int(seconds * sampleRate))
+        var stems: [Stem: AudioSamples] = [:]
+        for stem in Stem.allCases {
+            stems[stem] = AudioSamples(channels: [silence, silence], sampleRate: sampleRate)
+        }
+        return stems
+    }
+
+    /// Past a song's last beat found, as its last notes ring out, its
+    /// click goes on at the tempo of the last few beats, not the last
+    /// gap alone, which may be a drummer's push or a fill.
+    @Test func pastTheLastBeatFoundTheClickKeepsTheTempoOfTheLastFew() throws {
+        // Arrange: ten silent seconds, beats every half second to 3, then
+        // one 0.6 seconds on; paused at 4 seconds, past them, the click on
+        let player = try PracticePlayer(stems: Self.silence(seconds: 10), output: .offline)
+        _ = player.useBeats(atSeconds: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.6])
+        player.clickVolume = 1
+        player.seek(toSeconds: 4)
+        player.clickPlaysOn = true
+
+        // Act
+        let rendered = try player.renderOffline(frames: Int(2 * Self.sampleRate))
+
+        // Assert: a click every 0.525 seconds, the last four gaps' mean,
+        // not every 0.6
+        let onsets = clickStarts(in: rendered.channels[0])
+        let gaps = zip(onsets.dropFirst(), onsets).map { $0 - $1 }
+        #expect(gaps.count >= 2)
+        #expect(gaps.allSatisfy { abs($0 - 23_152) <= 2 })
+    }
+
     @Test func playingThroughAVAudioEngineProducesSoundAndMovesThePosition() throws {
         // Arrange
         let player = try player()
