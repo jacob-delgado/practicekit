@@ -48,14 +48,17 @@ struct ClickPreview {
     }
 
     /// Play was pressed: how many output frames the song, played from
-    /// `songFrame`, waits for its own click's first to land on the next
-    /// click here in the same place in a bar, which clicks on until then.
-    /// Less than a bar; none, and stopped, when either runs out of beats.
-    mutating func handOver(toSongAt songFrame: Int, control: PlaybackControl) -> Int {
+    /// `songFrame` after `rest` source frames of a loop's rest, waits for
+    /// its own click's first to land on the next click here in the same
+    /// place in a bar, which clicks on until then. Less than a bar past
+    /// the rest; none, and stopped, when either runs out of beats.
+    mutating func handOver(
+        toSongAt songFrame: Int, after rest: Int, control: PlaybackControl
+    ) -> Int {
         let grid = control.clickGrid
         guard let position, let songs = click.click(atOrAfter: songFrame, grid: grid),
             let landing = landing(
-                atOrAfter: position + songs.frame - songFrame, inBarPlaceOf: songs.number,
+                atOrAfter: position + rest + songs.frame - songFrame, inBarPlaceOf: songs.number,
                 control: control)
         else {
             stop()
