@@ -159,7 +159,7 @@ struct CoachView: View {
                 Button("Feeling Tense") { model.askForHelp(.tense) }
             }
             // Help with a song that can't play would be help with nothing.
-            .disabled(model.stepSongCantPlay)
+            .disabled(model.stepSongBlocksRuns)
         }
     }
 

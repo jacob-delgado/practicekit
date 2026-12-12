@@ -45,7 +45,7 @@ switch over it.
   `changePlaying`. Tests: `StepPlayingTests`, `PlayedSinceLastRunTests`.
 - **The step's song playable** (`Session/SongsPlayable.swift`): the
   library's songs with their tracks, those the player couldn't open,
-  and those played with the click, answered for a step as `none`,
+  and those played with the click, answered for a step as `noSong`,
   `playable`, `couldNotOpen`, `withClick(click)` or `gone`, afresh each
   time. The app's `SessionModel` holds one `songsPlayable`, which the
   window keeps current as the library changes. Tests:

@@ -632,7 +632,7 @@ extension MainWindow {
                     guitarOff: playingAlong == song.id,
                     importAgain: imports.chooseFile(of:),
                     // A song it couldn't open takes no runs, on any screen.
-                    loaded: { session?.playerOpened(song.relativePath, phase: $0) },
+                    loaded: { session?.playerLoaded(song.relativePath, phase: $0) },
                     // Showing the session step's song, it plays for the
                     // step: a run marked after it closes takes in what
                     // it played.
