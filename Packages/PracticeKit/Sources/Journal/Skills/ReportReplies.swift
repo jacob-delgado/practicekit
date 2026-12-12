@@ -401,10 +401,12 @@ extension Journal {
     /// Accepts `suggestion` at `date`: a goal is the reviewer's, with its
     /// number when it has one, from that day until the day it is for, or
     /// that day alone once that day has passed; a status becomes the
-    /// song's.
+    /// song's. One a later reply took back since it was read is gone, and
+    /// accepting it changes nothing.
     public func accept(
         _ suggestion: ReportSuggestion, for person: Person, at date: Date = .now
     ) throws {
+        guard try isKept(suggestion) else { return }
         switch suggestion.kind {
         case .goal:
             let id = suggestion.id
@@ -424,10 +426,21 @@ extension Journal {
         try commit()
     }
 
-    /// Declines `suggestion`; it stays recorded as declined.
+    /// Declines `suggestion`; it stays recorded as declined. One a later
+    /// reply took back since it was read is gone, and declining it
+    /// changes nothing.
     public func decline(_ suggestion: ReportSuggestion) throws {
+        guard try isKept(suggestion) else { return }
         suggestion.answerValue = ReportSuggestion.Answer.declined.rawValue
         try commit()
+    }
+
+    /// Whether `suggestion` is still in the journal, as a list read before
+    /// a later reply took it back still holds it.
+    private func isKept(_ suggestion: ReportSuggestion) throws -> Bool {
+        let id = suggestion.id
+        return try context.fetchCount(
+            FetchDescriptor<ReportSuggestion>(predicate: #Predicate { $0.id == id })) > 0
     }
 
     /// Removes `person`'s comments and suggestions, with the person.

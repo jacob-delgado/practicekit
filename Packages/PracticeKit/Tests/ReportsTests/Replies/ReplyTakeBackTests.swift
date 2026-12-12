@@ -121,4 +121,22 @@ struct ReplyTakeBackTests {
         // Assert: what the person chose stands
         #expect(try sent.journal.statuses(for: sent.sam)[Self.basketCase] == .ableToPlay)
     }
+
+    /// Today keeps the suggestions it read; one a later reply took back
+    /// while it showed is gone from the journal, and accepting it there
+    /// adds nothing.
+    @Test func aSuggestionTakenBackIsNotAcceptedFromAnOldList() throws {
+        // Arrange: the goal as Today read it, then taken out and sent again
+        var sent = try Sent()
+        let held = try #require(
+            try sent.journal.pendingSuggestions(for: sent.sam).first { $0.kind == .goal })
+        sent.takeOut(.goal)
+        try sent.send(on: 2)
+
+        // Act
+        try sent.journal.accept(held, for: sent.sam, at: Self.monday + 2 * 86_400)
+
+        // Assert
+        #expect(try sent.journal.goals(for: sent.sam, on: Self.monday + 2 * 86_400).isEmpty)
+    }
 }
