@@ -94,13 +94,16 @@ public struct Recording: Sendable {
     let songRate: Double
     let sourceStart: Int
     let speed: Double
+    /// The song frame the take ends at, where it was recorded past.
+    var end: Int?
 
     /// The take, its sound at the song's rate: work for off the main actor,
     /// as a long take takes a while to convert.
     public func take() -> Take {
-        Take(
+        let take = Take(
             samples: Take.resampled(samples, from: sampleRate, to: songRate),
             sourceStart: sourceStart, speed: speed)
+        return end.map(take.ending(at:)) ?? take
     }
 }
 

@@ -31,6 +31,14 @@ public final class Take: Sendable, Identifiable {
         sourceStart..<sourceStart + Int((Double(samples.count) * speed).rounded())
     }
 
+    /// The take up to song frame `end`: what answers the song from there
+    /// on, as a take recorded past its loop's end has, left out.
+    public func ending(at end: Int) -> Take {
+        let kept = max(0, frame(answering: end))
+        return Take(
+            samples: Array(samples.prefix(kept)), sourceStart: sourceStart, speed: speed, id: id)
+    }
+
     /// The take's frame that answers song frame `source`.
     func frame(answering source: Int) -> Int {
         Int((Double(source - sourceStart) / speed).rounded())

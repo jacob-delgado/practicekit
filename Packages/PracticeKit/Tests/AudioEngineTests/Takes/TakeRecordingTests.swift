@@ -68,4 +68,47 @@ struct TakeRecordingTests {
         #expect(abs(take.samples.count - 44_100) <= 4_096)
         #expect(take.speed == 1)
     }
+
+    @Test(arguments: [1.0, 0.5])
+    func aTakeEndingAtAFrameKeepsWhatAnswersTheSongBeforeIt(speed: Double) {
+        // Arrange: a second of playing from song frame 1,000, as a take
+        // the loop moved on from has, half of it before the loop's end
+        let recorded = Take(
+            samples: (0..<44_100).map(Float.init), sourceStart: 1_000, speed: speed)
+        let loopEnd = 1_000 + Int(22_050 * speed)
+
+        // Act
+        let take = recorded.ending(at: loopEnd)
+
+        // Assert: what answers the song up to the loop's end, and no more
+        #expect(take.sourceRange == 1_000..<loopEnd)
+        #expect(take.samples.count == 22_050)
+        #expect(take.samples.last == 22_049)
+        #expect(take.id == recorded.id)
+    }
+
+    @Test func aTakeTheLoopMovedOnFromEndsAtTheLoopsEnd() throws {
+        // Arrange: offline, a second's loop, a quarter of a second in
+        let rate = 44_100.0
+        let silence = [Float](repeating: 0, count: Int(rate * 4))
+        var stems: [Stem: AudioSamples] = [:]
+        for stem in Stem.allCases {
+            stems[stem] = AudioSamples(channels: [silence, silence], sampleRate: rate)
+        }
+        let player = try PracticePlayer(stems: stems, output: .offline)
+        player.loop = 0..<44_100
+        player.play()
+        _ = try player.renderOffline(frames: 11_025)
+        try player.startRecording(channel: 0)
+        _ = try player.renderOffline(frames: 44_100)
+        try #require(player.completedLoopPasses == 1)
+
+        // Act: stopped as the loop moved on from the take's pass
+        let take = try #require(player.stopRecordingAtTheLoopsEnd()).take()
+
+        // Assert: from where it began to the loop's end
+        #expect(abs(take.sourceStart - 11_025) <= 4_096)
+        #expect(take.sourceRange.upperBound == 44_100)
+        #expect(!player.isRecording)
+    }
 }

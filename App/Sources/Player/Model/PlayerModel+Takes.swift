@@ -272,8 +272,11 @@ extension PlayerModel {
         guard isRecording else { return }
         player.drainRecording()
         let passes = player.completedLoopPasses
-        guard changePlayback({ $0.loopPlayed(times: passes) }) != nil else { return }
-        keepTake(from: player)
+        switch changePlayback({ $0.loopPlayed(times: passes) }) {
+        case nil: break
+        case .atTheLoopsEnd: keep(player.stopRecordingAtTheLoopsEnd(), from: player)
+        case .whereTheSongIs: keepTake(from: player)
+        }
     }
 
     /// Keeps the take being recorded as the song is left, as if recording
@@ -378,10 +381,16 @@ extension PlayerModel {
             + "is connected, then record it again."
     }
 
-    /// Stops recording at once, the take having ended, then converts and
-    /// saves it off the main actor and reads the takes again.
+    /// Stops recording at once, the take having ended where the song is,
+    /// then keeps it.
     func keepTake(from player: PracticePlayer) {
-        guard let recording = player.stopRecording() else { return }
+        keep(player.stopRecording(), from: player)
+    }
+
+    /// Converts `recording`, stopped on `player`, and saves it off the main
+    /// actor, then reads the takes again.
+    private func keep(_ recording: Recording?, from player: PracticePlayer) {
+        guard let recording else { return }
         let saving = TakeSaves.save(recording, in: song.folder, sampleRate: player.sampleRate)
         Task {
             do {
