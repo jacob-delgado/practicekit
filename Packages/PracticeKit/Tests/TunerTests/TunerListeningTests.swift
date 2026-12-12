@@ -4,7 +4,21 @@ import Tuner
 /// The tuner screens sharing one input: the first to open starts it, once,
 /// it stops with the last to close, and what they show as it goes.
 struct TunerListeningTests {
+    private typealias Refusal = TunerListening.Refusal
     private static let a110 = TuningTarget().reading(hertz: 110, pitchOfA: .standard)
+
+    /// What `change` was refused for on `listening`, or nil once taken.
+    private static func refusal(
+        of change: (inout TunerListening) throws(Refusal) -> Void,
+        on listening: inout TunerListening
+    ) -> Refusal? {
+        do {
+            try change(&listening)
+            return nil
+        } catch {
+            return error
+        }
+    }
 
     @Test func theFirstScreenToOpenStartsTheInput() {
         // Arrange
@@ -43,13 +57,13 @@ struct TunerListeningTests {
         #expect(listening == .listening(screens: 2, reading: Self.a110))
     }
 
-    @Test func theLastScreenClosingWhileTheInputStartsLeavesItOff() {
+    @Test func theLastScreenClosingWhileTheInputStartsLeavesItOff() throws {
         // Arrange: the only screen asking for the microphone
         var listening = TunerListening.closed(lastFailure: nil)
         _ = listening.open()
 
         // Act: closed before the answer
-        let stops = listening.close()
+        let stops = try listening.close()
 
         // Assert: nothing to stop, and the answer starts nothing
         #expect(stops == .leavesTheInput)
@@ -57,14 +71,14 @@ struct TunerListeningTests {
         #expect(listening == .closed(lastFailure: nil))
     }
 
-    @Test func aStartAnsweredAfterAnotherBeganGoesOnOnce() {
+    @Test func aStartAnsweredAfterAnotherBeganGoesOnOnce() throws {
         // Arrange: a screen closed during its start, another opened, and
         // the first start answered and heard
         var listening = TunerListening.closed(lastFailure: nil)
         _ = listening.open()
-        _ = listening.close()
+        _ = try listening.close()
         _ = listening.open()
-        listening.inputStarted()
+        try listening.inputStarted()
 
         // Act: the second start answered
         let goesOn = listening.isStarting
@@ -73,37 +87,42 @@ struct TunerListeningTests {
         #expect(!goesOn)
     }
 
-    @Test func aStartAnsweredAfterTheLastScreenClosedChangesNothing() {
+    @Test func anAnswerToAStartNoLongerGoingOnIsRefused() throws {
         // Arrange: the only screen closed while the microphone was asked for
         var listening = TunerListening.starting(screens: 1, lastFailure: nil)
-        _ = listening.close()
+        _ = try listening.close()
 
         // Act: the answer comes, heard or not
-        listening.inputStarted()
-        listening.couldNotListen(.microphoneNotAllowed)
+        let heard = Self.refusal(
+            of: { shared throws(Refusal) in try shared.inputStarted() }, on: &listening)
+        let failed = Self.refusal(
+            of: { shared throws(Refusal) in try shared.couldNotListen(.microphoneNotAllowed) },
+            on: &listening)
 
         // Assert: the microphone stays off, and nothing is said
+        #expect(heard == .noStartGoingOn)
+        #expect(failed == .noStartGoingOn)
         #expect(listening == .closed(lastFailure: nil))
     }
 
     @Test(arguments: [TunerListening.Failure.microphoneNotAllowed, .noInput])
-    func aStartThatFailedSaysWhyToTheScreensOpen(failure: TunerListening.Failure) {
+    func aStartThatFailedSaysWhyToTheScreensOpen(failure: TunerListening.Failure) throws {
         // Arrange
         var listening = TunerListening.starting(screens: 2, lastFailure: nil)
 
         // Act
-        listening.couldNotListen(failure)
+        try listening.couldNotListen(failure)
 
         // Assert
         #expect(listening == .unavailable(screens: 2, failure))
         #expect(listening.failure == failure)
     }
 
-    @Test func aStartThatFailedIsTriedAgainByTheNextScreen() {
+    @Test func aStartThatFailedIsTriedAgainByTheNextScreen() throws {
         // Arrange: the microphone refused
         var listening = TunerListening.closed(lastFailure: nil)
         _ = listening.open()
-        listening.couldNotListen(.microphoneNotAllowed)
+        try listening.couldNotListen(.microphoneNotAllowed)
 
         // Act
         let starts = listening.open()
@@ -113,10 +132,10 @@ struct TunerListeningTests {
         #expect(listening == .starting(screens: 2, lastFailure: .microphoneNotAllowed))
     }
 
-    @Test func aStartThatFailedIsStillSaidAsTheLastScreenClosesAndOneOpens() {
+    @Test func aStartThatFailedIsStillSaidAsTheLastScreenClosesAndOneOpens() throws {
         // Arrange: the microphone refused, and the screen closed
         var listening = TunerListening.unavailable(screens: 1, .microphoneNotAllowed)
-        _ = listening.close()
+        _ = try listening.close()
 
         // Act
         let starts = listening.open()
@@ -126,93 +145,94 @@ struct TunerListeningTests {
         #expect(listening.failure == .microphoneNotAllowed)
     }
 
-    @Test func aStartHeardAfterOneFailedSaysNothingIsWrong() {
+    @Test func aStartHeardAfterOneFailedSaysNothingIsWrong() throws {
         // Arrange
         var listening = TunerListening.starting(screens: 1, lastFailure: .noInput)
 
         // Act
-        listening.inputStarted()
+        try listening.inputStarted()
 
         // Assert
         #expect(listening == .listening(screens: 1, reading: nil))
         #expect(listening.failure == nil)
     }
 
-    @Test func theOnlyScreenClosingStopsTheInput() {
+    @Test func theOnlyScreenClosingStopsTheInput() throws {
         // Arrange
         var listening = TunerListening.listening(screens: 1, reading: Self.a110)
 
         // Act
-        let stops = listening.close()
+        let stops = try listening.close()
 
         // Assert
         #expect(stops == .stopsTheInput)
         #expect(listening == .closed(lastFailure: nil))
     }
 
-    @Test func aScreenClosingWhileAnotherIsOpenKeepsTheInput() {
+    @Test func aScreenClosingWhileAnotherIsOpenKeepsTheInput() throws {
         // Arrange: the Tuner window open, then the tuner the app opens on
         var listening = TunerListening.listening(screens: 1, reading: nil)
         _ = listening.open()
 
         // Act: the tuner the app opens on left
-        let stops = listening.close()
+        let stops = try listening.close()
 
         // Assert
         #expect(stops == .leavesTheInput)
         #expect(listening == .listening(screens: 1, reading: nil))
     }
 
-    @Test func theLastOfSeveralClosingStopsTheInput() {
+    @Test func theLastOfSeveralClosingStopsTheInput() throws {
         // Arrange: two open, one closed
         var listening = TunerListening.listening(screens: 2, reading: nil)
-        _ = listening.close()
+        _ = try listening.close()
 
         // Act
-        let stops = listening.close()
+        let stops = try listening.close()
 
         // Assert
         #expect(stops == .stopsTheInput)
     }
 
-    @Test func aCloseWithNoneOpenLeavesTheNextOpenTheOnlyOne() {
-        // Arrange: closed once more than opened
-        var listening = TunerListening.closed(lastFailure: nil)
-        _ = listening.close()
-        _ = listening.open()
-        listening.inputStarted()
+    @Test func aCloseWithNoneOpenIsRefused() {
+        // Arrange: every screen closed, the last start having failed
+        var listening = TunerListening.closed(lastFailure: .noInput)
 
-        // Act
-        let stops = listening.close()
+        // Act: closed once more than opened
+        let refused = Self.refusal(
+            of: { shared throws(Refusal) in _ = try shared.close() }, on: &listening)
 
-        // Assert: the screen opened after was the only one
-        #expect(stops == .stopsTheInput)
+        // Assert: the next screen to open is the only one, told why
+        #expect(refused == .noScreenOpen)
+        #expect(listening == .closed(lastFailure: .noInput))
     }
 
-    @Test func theLastScreenClosingWhileUnavailableKeepsSayingWhy() {
+    @Test func theLastScreenClosingWhileUnavailableKeepsSayingWhy() throws {
         // Arrange
         var listening = TunerListening.unavailable(screens: 2, .noInput)
-        _ = listening.close()
+        _ = try listening.close()
 
         // Act
-        let stops = listening.close()
+        let stops = try listening.close()
 
         // Assert: nothing heard to stop
         #expect(stops == .leavesTheInput)
         #expect(listening == .closed(lastFailure: .noInput))
     }
 
-    @Test func aReadingShowsOnlyWhileListening() {
+    @Test func aReadingShowsOnlyWhileListening() throws {
         // Arrange
         var listening = TunerListening.listening(screens: 1, reading: nil)
         var starting = TunerListening.starting(screens: 1, lastFailure: nil)
 
         // Act
-        listening.heard(Self.a110)
-        starting.heard(Self.a110)
+        try listening.heard(Self.a110)
+        let refused = Self.refusal(
+            of: { shared throws(Refusal) in try shared.heard(Self.a110) }, on: &starting)
 
         // Assert
         #expect(listening.reading == Self.a110)
-        #expect(starting.reading == nil)
+        #expect(refused == .notListening)
+        #expect(starting == .starting(screens: 1, lastFailure: nil))
     }
 }

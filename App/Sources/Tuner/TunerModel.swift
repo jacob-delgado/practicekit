@@ -74,23 +74,31 @@ final class TunerModel {
     private func start() async {
         let allowed = await mayListen()
         guard listening.isStarting else { return }
-        guard allowed else { return listening.couldNotListen(.microphoneNotAllowed) }
-        let detector = Detector()
         do {
-            try source.start { [weak self] samples, rate in
-                let pitch = detector.add(samples, rate: rate)
-                Task { @MainActor [weak self] in self?.show(pitch) }
+            guard allowed else { return try listening.couldNotListen(.microphoneNotAllowed) }
+            let detector = Detector()
+            do {
+                try source.start { [weak self] samples, rate in
+                    let pitch = detector.add(samples, rate: rate)
+                    Task { @MainActor [weak self] in self?.show(pitch) }
+                }
+            } catch {
+                return try listening.couldNotListen(.noInput)
             }
-            listening.inputStarted()
+            try listening.inputStarted()
         } catch {
-            listening.couldNotListen(.noInput)
+            Mistake.report("The tuner's start, still going on, was refused its answer: \(error)")
         }
     }
 
     /// A screen showing the tuner closed: listening stops with the last,
     /// so the Tuner window keeps hearing as a Tune step ends.
     func close() {
-        guard listening.close() == .stopsTheInput else { return }
+        do {
+            guard try listening.close() == .stopsTheInput else { return }
+        } catch {
+            return Mistake.report("A tuner screen closed with none open: \(error)")
+        }
         source.stop()
     }
 
@@ -119,19 +127,21 @@ final class TunerModel {
         launchTunedAt = launch.tunedAt
     }
 
+    /// Shows the pitch the input heard, `hertz`, or that it heard none.
     private func show(_ hertz: Double?) {
-        guard isListening else { return }
-        if let hertz {
-            let reading = target.reading(hertz: hertz, pitchOfA: pitchOfA)
-            listening.heard(reading)
-            launch.hear(reading)
-            quietBlocks = 0
-        } else {
-            quietBlocks += 1
-            // Keep the last note on screen through a short gap; clear it after
-            // about a second of silence.
-            if quietBlocks > 20 { listening.heard(nil) }
+        let reading = hertz.map { target.reading(hertz: $0, pitchOfA: pitchOfA) }
+        quietBlocks = reading == nil ? quietBlocks + 1 : 0
+        // Keep the last note on screen through a short gap; clear it after
+        // about a second of silence.
+        guard reading != nil || quietBlocks > 20 else { return }
+        do {
+            try listening.heard(reading)
+        } catch {
+            // Sent before the input stopped, and come after: no screen
+            // hears it.
+            return
         }
+        if let reading { launch.hear(reading) }
     }
 }
 
