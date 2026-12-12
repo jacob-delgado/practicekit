@@ -181,6 +181,52 @@ final class PeopleUITests: XCTestCase {
     }
 
     @MainActor
+    func testASongsTimeGoesToWhoeverWasPracticingWhenItStarted() throws {
+        // Arrange: Alex starts a song a minute long, and Sam is chosen
+        // while it plays on
+        let app = FixtureLibrary(songs: ["Long Song"]).launch()
+        addPerson("Sam", in: app)
+        addPerson("Alex", in: app)
+        app.outlines["Songs"].staticTexts["Long Song"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.buttons["Play"].click()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10))
+        let menu = personMenu(in: app)
+        menu.click()
+        app.popovers.buttons["Sam"].click()
+        waitUntil(menu, reads: "Who's practicing: Sam")
+        // Long enough to count as a minute: time shows in whole minutes.
+        sleep(35)
+
+        // Act: paused
+        app.buttons["Pause"].click()
+
+        // Assert: none of the time is Sam's
+        XCTAssertTrue(time(reading: "0 min just playing", in: app))
+
+        // Act: Alex chosen again, and the song opened afresh
+        menu.click()
+        app.popovers.buttons["Alex"].click()
+        waitUntil(menu, reads: "Who's practicing: Alex")
+        app.outlines["Songs"].staticTexts["Today"].click()
+        app.outlines["Songs"].staticTexts["Long Song"].click()
+
+        // Assert: it is all Alex's
+        XCTAssertTrue(time(reading: "1 min just playing", in: app))
+    }
+
+    /// Whether the song's time line comes to end with `text` within ten
+    /// seconds: "0 min practiced, 1 min just playing".
+    @MainActor
+    private func time(reading text: String, in app: XCUIApplication) -> Bool {
+        let line = app.staticTexts.matching(
+            NSPredicate(format: "label ENDSWITH %@ OR value ENDSWITH %@", text, text))
+        let shown = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "count > 0"), object: line)
+        return XCTWaiter.wait(for: [shown], timeout: 10) == .completed
+    }
+
+    @MainActor
     func testAPersonAddedInSettingsIsInAnOpenWindowsMenu() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()

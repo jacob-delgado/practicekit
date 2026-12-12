@@ -99,11 +99,23 @@ final class SongStatusModel {
         return byLastTime.lazy.compactMap { playable[$0] }.first
     }
 
-    /// Records time just playing `song` outside a session.
-    func recordPlay(of song: Song, from start: Date, seconds: Double) {
-        guard let journal, let person = shown.person else { return }
+    /// What records time just playing `song` outside a session, once it
+    /// ends, for the person practicing now: someone chosen meanwhile
+    /// doesn't take it, and someone removed meanwhile takes it with them.
+    func recorder(forPlaying song: Song) -> (Date, Double) -> Void {
+        let player = shown.person?.id
+        return { [self] start, seconds in
+            recordPlay(of: song, by: player, from: start, seconds: seconds)
+        }
+    }
+
+    private func recordPlay(of song: Song, by personID: UUID?, from start: Date, seconds: Double) {
+        guard let journal, let personID else { return }
         let path = song.relativePath
         problems.attempt(.notSaved("your time just playing")) {
+            guard let person = try journal.people().first(where: { $0.id == personID }) else {
+                return
+            }
             try journal.recordPlay(of: path, for: person, from: start, seconds: seconds)
         }
     }
