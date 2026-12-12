@@ -136,7 +136,9 @@ struct OnlineLookupsSheet: View {
 /// answered in one, the question closes in the rest.
 struct AsksAboutOnlineLookups: ViewModifier {
     let people: PeopleModel
-    @State private var asking: Person?
+    /// Who this window is asking, by ID, until they answer: asked only
+    /// while they are the one practicing, so never once removed.
+    @State private var asking: UUID?
     /// Off in UI tests, which ask for it only when testing it.
     @AppStorage("asksAboutOnlineLookups") private var asks = true
 
@@ -145,20 +147,33 @@ struct AsksAboutOnlineLookups: ViewModifier {
             .task(id: people.current?.id) {
                 guard asks, let person = people.current, people.lookups(for: person) == nil
                 else { return }
-                asking = person
+                asking = person.id
+            }
+            // Answered here or in another window: this one stops asking,
+            // so a later change to who's here can't bring the question back.
+            .onChange(of: hasAnswered) { _, answered in
+                if answered { asking = nil }
             }
             .sheet(item: unanswered) { person in
                 OnlineLookupsSheet { people.setLookups($0, for: person) }
             }
     }
 
-    /// The person being asked, until they have answered here or in another
-    /// window.
+    /// Whether the person practicing has answered, here or in another window.
+    private var hasAnswered: Bool {
+        people.current.map { people.lookups(for: $0) != nil } ?? false
+    }
+
+    /// The person being asked, while they are the one practicing and
+    /// haven't answered.
     private var unanswered: Binding<Person?> {
         Binding {
-            asking.flatMap { people.lookups(for: $0) == nil ? $0 : nil }
+            guard let person = people.current, person.id == asking, !hasAnswered else {
+                return nil
+            }
+            return person
         } set: {
-            asking = $0
+            asking = $0?.id
         }
     }
 }

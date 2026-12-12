@@ -114,9 +114,10 @@ final class PeopleModel {
         choices[person.id]
     }
 
-    /// Keeps `person`'s choice of what to look up online.
+    /// Keeps `person`'s choice of what to look up online; nothing for
+    /// someone removed, whose choices went with them.
     func setLookups(_ choice: OnlineChoice, for person: Person) {
-        guard let journal else { return }
+        guard let journal, people.contains(where: { $0.id == person.id }) else { return }
         let date = Date.now
         let what = "what \(person.name) lets PracticeKit look up online"
         problems.attempt(.notSaved(what, of: person.id)) { [self] in
