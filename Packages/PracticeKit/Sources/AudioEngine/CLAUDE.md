@@ -140,20 +140,21 @@ main actor, in one place:
   hand-off and each event of the song (Play pressed and played, a pause, a
   move, a speed change, an input that couldn't start), and decides nothing
   itself, so `SongClickStateTests` runs the sequence in the app's order.
-  Play clears it in the same control as it starts the song:
+  Play clears the control's `isClickPlayedOn` in the same assignment as it
+  starts the song, and the state moves to handing over:
   `PracticePlayer.play(fromSeconds:countingIn:)` sets the seek,
-  `isPlaying` and `isClickPlayedOn` in one assignment, so no block sees
-  one without the others. The song waits so its first click lands on the
-  next one heard in the same place in a bar (in a bar longer than about 4
-  seconds, the next beat), the wait worked out again each block at the
-  speed then, and dropped if the click is silenced, turned off or held, so
-  the song never waits on a click no one hears. Play with a jump (into the
-  loop a bar early, at the loop's start after its passes, a setlist's song
-  from the top) hands over the same way, to the song from where it jumps
-  to; a count-in asked for with Play counts the song in itself, and the
-  click played on stops. One held silent was never heard, so Play stops it
-  first (`SongClickState.playPressed()`): let go as the song starts, it
-  would click from where the song paused, and the song wait for it.
+  `isPlaying` and `isClickPlayedOn` at once, so no block sees one without
+  the others. The song waits so its first click lands on the next one
+  heard in the same place in a bar (in a bar longer than about 4 seconds,
+  the next beat), the wait worked out again each block at the speed then,
+  and dropped if the click is silenced, turned off or held, so the song
+  never waits on a click no one hears. Play with a jump (into the loop a
+  bar early, at the loop's start after its passes, a setlist's song from
+  the top) hands over the same way, to the song from where it jumps to; a
+  count-in asked for with Play counts the song in itself, and the click
+  played on stops. One held silent was never heard, so Play stops it first
+  (`SongClickState.playPressed()`): let go as the song starts, it would
+  click from where the song paused, and the song wait for it.
 - `ClickHandOffSequenceTests` plays every sequence of events from several
   starts through `ClickOwners`, as the app does, and checks that no two
   clicks are heard after any step of any event, and that the button says

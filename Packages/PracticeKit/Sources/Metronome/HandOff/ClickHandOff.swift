@@ -55,7 +55,8 @@ public enum ClickHandOff: Equatable, Sendable {
         public enum Click: Equatable, Sendable {
             /// Off.
             case off
-            /// On, heard while the song plays: paused, from Play.
+            /// On: heard while the song plays; while it is paused, silent
+            /// until Play (the bar's "Off until Play").
             case on
             /// On, and played on while the song is paused, from where it
             /// stands, in the song's callback; the song's own carries on
