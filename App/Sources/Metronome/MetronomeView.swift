@@ -1,3 +1,4 @@
+import AudioEngine
 import Metronome
 import Practice
 import SwiftUI
@@ -363,17 +364,19 @@ private struct SongClickRow: View {
         VStack(alignment: .leading, spacing: 4) {
             // − and + either side of the tempo, as in the bar.
             HStack(spacing: 12) {
+                // No key: the Playback menu's Slower and Faster act on the
+                // window in front, which this one isn't a song's.
                 Button("Slower", systemImage: "minus") { song.nudgeSpeed(.slower) }
                     .labelStyle(.evenIcon)
-                    .help("Play the song slower, and its click with it (-)")
-                    .disabled(!song.canNudgeSpeed(.slower))
+                    .help("Play the song slower, and its click with it")
+                    .disabled(!canNudgeSpeed(.slower))
                 Text(title)
                     .font(.title2.weight(.semibold))
                     .monospacedDigit()
                 Button("Faster", systemImage: "plus") { song.nudgeSpeed(.faster) }
                     .labelStyle(.evenIcon)
-                    .help("Play the song faster, and its click with it (=)")
-                    .disabled(!song.canNudgeSpeed(.faster))
+                    .help("Play the song faster, and its click with it")
+                    .disabled(!canNudgeSpeed(.faster))
                 Spacer()
                 Button(isClicking ? "Stop the Click" : "Start the Click", action: toggle)
                     .keyboardShortcut(.space, modifiers: [])
@@ -382,6 +385,12 @@ private struct SongClickRow: View {
             Text(note)
             Text("− and + change the song's speed.")
         }
+    }
+
+    /// Whether − or + can move the song's speed: never while Song Tempo
+    /// is open over it, which reads the song at the speed it opened at.
+    private func canNudgeSpeed(_ nudge: SpeedNudge) -> Bool {
+        !song.isShowingTempo && song.canNudgeSpeed(nudge)
     }
 }
 

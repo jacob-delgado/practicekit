@@ -174,6 +174,13 @@ struct ClickControls: View {
         return metronome.isRunning ? "Click: \(tempo)" : "Click off: \(tempo)"
     }
 
+    /// " (-)": the Playback menu's key for a speed button, said only for
+    /// the song in this window, which that menu acts on; never another
+    /// window's, as the bar shows with no song of its own.
+    private func speedKey(_ key: String) -> String {
+        player == nil ? "" : " (\(key))"
+    }
+
     /// "Click off: this step plays at 80 BPM", in a step with a tempo
     /// whose click is off, as the button says Start.
     private var offInStep: String? {
@@ -192,13 +199,13 @@ struct ClickControls: View {
         if let songsClick {
             Button("Slower", systemImage: "minus") { songsClick.nudgeSpeed(.slower) }
                 .labelStyle(.evenIcon)
-                .help("Play the song slower, and its click with it (-)")
-                .disabled(!songsClick.canNudgeSpeed(.slower))
+                .help("Play the song slower, and its click with it" + speedKey("-"))
+                .disabled(songsClick.isShowingTempo || !songsClick.canNudgeSpeed(.slower))
             tempoButton
             Button("Faster", systemImage: "plus") { songsClick.nudgeSpeed(.faster) }
                 .labelStyle(.evenIcon)
-                .help("Play the song faster, and its click with it (=)")
-                .disabled(!songsClick.canNudgeSpeed(.faster))
+                .help("Play the song faster, and its click with it" + speedKey("="))
+                .disabled(songsClick.isShowingTempo || !songsClick.canNudgeSpeed(.faster))
         } else {
             Button("Click Slower", systemImage: "minus") { metronome.nudge(-5) }
                 .labelStyle(.evenIcon)
