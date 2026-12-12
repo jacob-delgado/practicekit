@@ -128,13 +128,12 @@ extension ProgressModel {
     }
 
     /// The day the first comparison comes, for someone who practiced on
-    /// `practiceDays`, when none of `measuresRead` has a verdict yet and
-    /// that day is still to come; nil when the measures have something to
-    /// say.
-    func firstComparison(
-        after practiceDays: [Date], now: Date, measures measuresRead: [Measure]
+    /// `practiceDays`, when none of `measures` has a verdict yet and that
+    /// day is still to come; nil when the measures have something to say.
+    static func firstComparison(
+        after practiceDays: [Date], now: Date, measures: [Measure], calendar: Calendar
     ) -> Date? {
-        guard measuresRead.allSatisfy({ $0.trend == .notEnoughYet }) else { return nil }
+        guard measures.allSatisfy({ $0.trend == .notEnoughYet }) else { return nil }
         let day = Comparison.firstVerdictDay(
             practiceDays: practiceDays, today: now, calendar: calendar)
         return day > calendar.startOfDay(for: now) ? day : nil

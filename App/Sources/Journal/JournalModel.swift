@@ -8,36 +8,10 @@ import Quiz
 /// The journal screen: a month of practice and the days in it.
 @MainActor
 @Observable
+@dynamicMemberLookup
 final class JournalModel {
-    private(set) var month: Date
-    private(set) var days: [JournalDay] = []
-    /// The month's Daily Quiz days, by day.
-    private(set) var quizzes: [Date: QuizScoring.Day] = [:]
-    private(set) var block: BlockPosition?
-    /// Every week of the current block.
-    private(set) var blockWeeks: [BlockWeek] = []
-    /// The days still to come in each week of the block, by week number.
-    private(set) var blockDaysToCome: [Int: Int] = [:]
-    /// The scale worked on in each week that practiced scales, by week
-    /// number, with its gate's parts passed by the week's end.
-    private(set) var blockScales: [Int: GateProgress] = [:]
-    /// The month's lesson days.
-    private(set) var lessonDays: Set<Date> = []
-    /// Whether today is a lesson day, whichever month is showing.
-    private(set) var isLessonToday = false
-    /// How each rated lesson went, by its day.
-    private var lessonFeelings: [Date: PracticeSession.Feeling] = [:]
-    /// Reviewers' comments, by the session they are about.
-    private(set) var comments: [UUID: [ReportComment]] = [:]
-    /// Reviewers' comments on whole days, by the start of the day.
-    private(set) var dayComments: [Date: [ReportComment]] = [:]
-    /// Reviewers' comments on a report's days as a whole, those days
-    /// touching the month, in the order received.
-    private(set) var periodComments: [PeriodComment] = []
-    /// Each time the coach offered help, by session.
-    private(set) var help: [UUID: [HelpEpisode]] = [:]
-    /// How each session ended and what its steps were, by session.
-    private(set) var details: [UUID: SessionDetails] = [:]
+    /// The month shown and everything in it, read whole for one person.
+    private(set) var monthRead: MonthRead
     var expanded: Set<Date> = []
     let rules = PracticeRules()
     private let journal: Journal?
@@ -50,8 +24,17 @@ final class JournalModel {
     init(journal: Journal?, problems: LibraryProblems, now: Date = .now) {
         self.journal = journal
         self.problems = problems
-        month = Calendar.current.dateInterval(of: .month, for: now)?.start ?? now
+        monthRead = MonthRead(
+            person: nil, month: Calendar.current.dateInterval(of: .month, for: now)?.start ?? now)
     }
+
+    /// A part of the month shown, by name: `days` is `monthRead.days`.
+    subscript<Value>(dynamicMember keyPath: KeyPath<MonthRead, Value>) -> Value {
+        monthRead[keyPath: keyPath]
+    }
+
+    /// The first day of the month shown.
+    var month: Date { monthRead.month }
 
     /// The month's days in calendar rows, with nil padding before the first.
     private var grid: [Date?] {
@@ -76,26 +59,42 @@ final class JournalModel {
 
     /// Every day with practice or a quiz, newest first.
     var entryDates: [Date] {
-        Set(days.map { calendar.startOfDay(for: $0.day) } + quizzes.keys).sorted(by: >)
+        Set(monthRead.days.map { calendar.startOfDay(for: $0.day) } + monthRead.quizzes.keys)
+            .sorted(by: >)
     }
 
     /// The quiz taken on `date`'s day, if any.
-    func quiz(_ date: Date) -> QuizScoring.Day? { quizzes[calendar.startOfDay(for: date)] }
-
-    func day(_ date: Date) -> JournalDay? {
-        days.first { calendar.isDate($0.day, inSameDayAs: date) }
+    func quiz(_ date: Date) -> QuizScoring.Day? {
+        monthRead.quizzes[calendar.startOfDay(for: date)]
     }
 
+    func day(_ date: Date) -> JournalDay? {
+        monthRead.days.first { calendar.isDate($0.day, inSameDayAs: date) }
+    }
+
+    /// Reads `person`'s month shown again.
     func refresh(for person: Person?) {
+        load(month, for: person)
+    }
+
+    /// Reads `month`, the first of a month, for `person`, and shows it once
+    /// all of it is read. A read that fails keeps the month shown only
+    /// while it is that person's: another person's is put away before the
+    /// read, so a failure shows nothing rather than their practice under
+    /// this person's name.
+    private func load(_ month: Date, for person: Person?) {
         shown.person = person
+        if monthRead.person != person?.id {
+            monthRead = MonthRead(person: person?.id, month: monthRead.month)
+        }
         guard let journal, let person, let interval = calendar.dateInterval(of: .month, for: month)
         else {
-            show(MonthRead())
+            monthRead = MonthRead(person: person?.id, month: month)
             return
         }
         problems.attempt(.notRead("this month's practice")) { [self] in
             guard shown.shows(person) else { return }
-            try load(for: person, from: journal, in: interval, now: .now)
+            monthRead = try read(month, for: person, from: journal, in: interval, now: .now)
         }
     }
 
@@ -105,21 +104,13 @@ final class JournalModel {
         if shown.shows(person) { refresh(for: person) }
     }
 
-    /// Reads `person`'s practice in the month `interval`, and their block
-    /// as of `now`, and shows it once all of it is read: a read that fails
-    /// halfway leaves the last whole month showing, never two mixed.
-    private func load(
-        for person: Person, from journal: Journal, in interval: DateInterval, now: Date
-    ) throws {
-        show(try read(for: person, from: journal, in: interval, now: now))
-    }
-
-    /// `person`'s practice in the month `interval`, and their block as of
-    /// `now`.
+    /// `person`'s practice in `month`, the first of the month `interval`,
+    /// and their block as of `now`.
     private func read(
-        for person: Person, from journal: Journal, in interval: DateInterval, now: Date
+        _ month: Date, for person: Person, from journal: Journal, in interval: DateInterval,
+        now: Date
     ) throws -> MonthRead {
-        var read = MonthRead()
+        var read = MonthRead(person: person.id, month: month)
         read.days = try journal.days(for: person, in: interval)
         read.quizzes = try Dictionary(
             QuizScoring.days(from: QuizRecords.all(in: journal, for: person))
@@ -163,24 +154,6 @@ final class JournalModel {
         return read
     }
 
-    /// Shows `read`, every part of it at once.
-    private func show(_ read: MonthRead) {
-        days = read.days
-        quizzes = read.quizzes
-        lessonDays = read.lessonDays
-        isLessonToday = read.isLessonToday
-        lessonFeelings = read.lessonFeelings
-        comments = read.comments
-        dayComments = read.dayComments
-        periodComments = read.periodComments
-        help = read.help
-        details = read.details
-        block = read.block
-        blockWeeks = read.blockWeeks
-        blockDaysToCome = read.blockDaysToCome
-        blockScales = read.blockScales
-    }
-
     /// The scale worked on in each of `weeks` that practiced scales, as
     /// the scale path reads `person`'s passes.
     private func scalesWorkedOn(
@@ -200,13 +173,14 @@ final class JournalModel {
         }
     }
 
+    /// Shows the month `offset` months from the one shown, for `person`;
+    /// if it can't be read, the month shown stays, and Try Again reads it.
     func showMonth(_ offset: Int, for person: Person?) {
-        month = calendar.date(byAdding: .month, value: offset, to: month) ?? month
-        refresh(for: person)
+        load(calendar.date(byAdding: .month, value: offset, to: month) ?? month, for: person)
     }
 
     func isLessonDay(_ date: Date) -> Bool {
-        lessonDays.contains(calendar.startOfDay(for: date))
+        monthRead.lessonDays.contains(calendar.startOfDay(for: date))
     }
 
     /// Marks `date` as a lesson day, or unmarks it, as the journal has it:
@@ -235,33 +209,51 @@ final class JournalModel {
 
     /// How the lesson on `date` felt, if it was rated.
     func lessonFeeling(_ date: Date) -> PracticeSession.Feeling? {
-        lessonFeelings[calendar.startOfDay(for: date)]
+        monthRead.lessonFeelings[calendar.startOfDay(for: date)]
     }
 
-    func expandAll() { expanded = Set(days.map(\.day)) }
+    func expandAll() { expanded = Set(monthRead.days.map(\.day)) }
     func collapseAll() { expanded = [] }
 }
 
-/// How a session ended and what its steps were, as the journal shows them.
-/// A month of the person's practice and their block, read whole before
+/// A month of one person's practice and their block, read whole before
 /// any of it shows; nothing read, as with no one practicing.
-private struct MonthRead {
+struct MonthRead {
+    /// Whose practice it is; nil with no one to show.
+    let person: UUID?
+    /// The first day of the month.
+    let month: Date
     var days: [JournalDay] = []
+    /// The month's Daily Quiz days, by day.
     var quizzes: [Date: QuizScoring.Day] = [:]
+    /// The month's lesson days.
     var lessonDays: Set<Date> = []
+    /// Whether today is a lesson day, whichever month is showing.
     var isLessonToday = false
+    /// How each rated lesson went, by its day.
     var lessonFeelings: [Date: PracticeSession.Feeling] = [:]
+    /// Reviewers' comments, by the session they are about.
     var comments: [UUID: [ReportComment]] = [:]
+    /// Reviewers' comments on whole days, by the start of the day.
     var dayComments: [Date: [ReportComment]] = [:]
+    /// Reviewers' comments on a report's days as a whole, those days
+    /// touching the month, in the order received.
     var periodComments: [PeriodComment] = []
+    /// Each time the coach offered help, by session.
     var help: [UUID: [HelpEpisode]] = [:]
+    /// How each session ended and what its steps were, by session.
     var details: [UUID: SessionDetails] = [:]
     var block: BlockPosition?
+    /// Every week of the current block.
     var blockWeeks: [BlockWeek] = []
+    /// The days still to come in each week of the block, by week number.
     var blockDaysToCome: [Int: Int] = [:]
+    /// The scale worked on in each week that practiced scales, by week
+    /// number, with its gate's parts passed by the week's end.
     var blockScales: [Int: GateProgress] = [:]
 }
 
+/// How a session ended and what its steps were, as the journal shows them.
 struct SessionDetails: Equatable {
     /// Finished, stopped early, or interrupted.
     let ending: PracticeSession.Ending
