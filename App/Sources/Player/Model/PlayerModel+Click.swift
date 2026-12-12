@@ -27,8 +27,13 @@ extension PlayerModel {
         return "The song's tempo is \(missed)"
     }
 
+    /// The song as the hand-off sees it.
+    var handOffSong: ClickHandOff.Song {
+        ClickHandOff.Song(beatsFound: hasBeats, isPlaying: isPlaying, click: clickForHandOff)
+    }
+
     /// The song's own click as the hand-off sees it.
-    var clickForHandOff: ClickHandOff.Song.Click {
+    private var clickForHandOff: ClickHandOff.Song.Click {
         guard songClick.isOn else { return .off }
         return playsClickWhilePaused && !isPlaying ? .playsOnWhilePaused : .on
     }

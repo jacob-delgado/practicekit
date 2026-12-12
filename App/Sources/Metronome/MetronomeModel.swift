@@ -272,10 +272,7 @@ extension MetronomeModel: ClickOwners {
     var isLeadingIn: Bool { click.isLeadingIn }
     var metronomeIsHeld: Bool { isHeld }
 
-    func handOffSong(_ song: PlayerModel) -> ClickHandOff.Song {
-        ClickHandOff.Song(
-            beatsFound: song.hasBeats, isPlaying: song.isPlaying, click: song.clickForHandOff)
-    }
+    func handOffSong(_ song: PlayerModel) -> ClickHandOff.Song { song.handOffSong }
 
     func isClickHeld(_ song: PlayerModel) -> Bool { song.isClickHeld }
 
