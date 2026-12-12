@@ -55,6 +55,24 @@ struct ReviewModelTests {
         }
     }
 
+    @Test func aReportOpenedAgainGoesOnFromTheReplySent() throws {
+        // Arrange: a comment sent
+        let opened = try Opened()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        let sending = opened.model()
+        sending.read()
+        sending.draft[day: Self.monday] = "Lovely tone."
+        try sending.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+
+        // Act: the report opened again
+        let reopened = opened.model()
+        reopened.read()
+
+        // Assert: the comment, under the identity it was sent with
+        #expect(reopened.draftProblem == nil)
+        #expect(try opened.comments(of: reopened.draft) == opened.comments(of: sending.draft))
+    }
+
     @Test func readingAgainKeepsTheReplyBeingWritten() throws {
         // Arrange: the window read, and a comment written
         let opened = try Opened()
