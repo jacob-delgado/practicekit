@@ -132,18 +132,21 @@ final class PeopleModel {
     /// sessions end first, so there is no one to wait for.
     func remove(_ person: Person) {
         guard let journal, people.count > 1 else { return }
-        let wasCurrent = current?.id == person.id
+        let id = person.id
+        let wasCurrent = current?.id == id
         // Their session, if one is on, ends (and is saved) first.
-        NotificationCenter.default.post(name: .personWillBeRemoved, object: person.id)
+        NotificationCenter.default.post(name: .personWillBeRemoved, object: id)
         problems.attempt(.couldNot("remove \(person.name)")) { [self] in
             try journal.remove(person)
-            // Not touched once removed, as reading the people again would.
-            if wasCurrent { current = nil }
-            load()
+            // Gone from the list as soon as the removal is saved, so a read
+            // of the people that fails next can't list or choose them.
+            people.removeAll { $0.id == id }
+            choices[id] = nil
             if wasCurrent, let first = people.first {
                 remember(first)
                 current = first
             }
+            load()
         }
     }
 
