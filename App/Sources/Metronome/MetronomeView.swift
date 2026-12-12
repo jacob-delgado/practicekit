@@ -17,8 +17,11 @@ struct MetronomeView: View {
         Form {
             Section {
                 tempo
-                if click.handOff.showsTheSongsClick, let song = click.player {
+                if let song = songsClick {
                     SongBeatLights(beats: song.bar.beats, beat: songBeat)
+                    Text(
+                        "The song's click is set in the player, in its Click row: the settings "
+                            + "below are the metronome's.")
                 } else {
                     BeatLightRow(model: model)
                 }
@@ -60,6 +63,8 @@ struct MetronomeView: View {
                     Text(backbeat).fixedSize(horizontal: false, vertical: true)
                 }
             }
+            // The song's click plays none of these.
+            .disabled(songsClick != nil)
             Section("Sound") {
                 Picker("Click sound", selection: $model.settings.sound) {
                     Text("Click").tag(ClickSound.click)
@@ -91,6 +96,7 @@ struct MetronomeView: View {
                     )
                 }
             }
+            .disabled(songsClick != nil)
             Section("Practice") {
                 Toggle("Gap click: play some bars, then leave some silent", isOn: gap)
                 if model.settings.gapBarsOn > 0 {
@@ -136,6 +142,7 @@ struct MetronomeView: View {
                     trainerRuns
                 }
             }
+            .disabled(songsClick != nil)
             if let problem = model.problem {
                 TintedIconLabel.problem(problem)
             }
@@ -146,15 +153,21 @@ struct MetronomeView: View {
         .task {
             while !Task.isCancelled {
                 model.pollBeat()
-                songBeat = click.handOff.showsTheSongsClick ? click.player?.clickBeatHeard : nil
+                songBeat = songsClick?.clickBeatHeard
                 try? await Task.sleep(for: .milliseconds(30))
             }
         }
     }
 
+    /// The song whose own click the window shows, in place of the
+    /// metronome's; nil while it shows the metronome.
+    private var songsClick: PlayerModel? {
+        click.handOff.showsTheSongsClick ? click.player : nil
+    }
+
     @ViewBuilder
     private var tempo: some View {
-        if click.handOff.showsTheSongsClick, let song = click.player {
+        if let song = songsClick {
             SongClickRow(
                 song: song, title: click.songsClickTitle(song), note: click.songsClickNote(song),
                 isClicking: click.isRunning, toggle: click.toggle)

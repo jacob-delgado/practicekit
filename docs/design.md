@@ -185,7 +185,11 @@ Two strips stay visible on every screen, and the bar holds the click:
      shows the song's click and the tempo it clicks at in place of its
      own, in the bar's words, between − and + that step the song's
      speed as the bar's do, with "− and + change the song's speed.", and
-     its *Start the Click* and *Stop the Click* are the bar's. On a
+     its *Start the Click* and *Stop the Click* are the bar's; the
+     metronome's settings, which the song's click doesn't play (the
+     rhythm, the sound and count-in, the gap click and the speed
+     trainer), are dimmed, under a line saying the song's click is set in
+     the player, in its *Click* row. On a
      song whose beats weren't found, or are still being sought, the
      metronome starts at the song's tempo at its speed, not the last one
      set, and once the search ends without beats, the *Click* row says the
