@@ -49,7 +49,8 @@ applies.
 - **Free.** Dropping an object's last reference frees it on the thread
   that drops it, so the main actor always holds one longer:
   - an object handed over once is never replaced (`BeatList`,
-    `SpokenWords`: `use(_:)` sets them only while empty);
+    `SpokenWords`: `useBeats(atSeconds:)` and `use(_:)` set them only
+    while empty);
   - one that is replaced stays alive until the audio side has moved past
     it: `Handoff<Value>` keeps the value replaced one hand-off longer
     (`TakeRecorder`'s capture), `PracticePlayer.use(_ takes:)` keeps each
