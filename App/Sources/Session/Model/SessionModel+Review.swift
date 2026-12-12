@@ -253,9 +253,10 @@ extension SessionModel {
 
     /// Takes the tempo to set the step's song to as a player shows it, its
     /// tempo known: where it was left off, once a step; nil after, so a
-    /// tempo the person chooses stays on coming back to it.
+    /// tempo the person chooses stays on coming back to the song or to the
+    /// step.
     func takeLeftOffTempo() -> Int? {
-        leftOffSetUp.take(leftOffBPM)
+        stepSetUps.takeLeftOffTempo(leftOffBPM, onStep: run.index)
     }
 
     /// The current step's name: "Review", or "Play-through" for a review

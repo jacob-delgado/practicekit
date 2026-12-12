@@ -243,9 +243,9 @@ private struct ShowsTheStepsPlayer: ViewModifier {
 /// The cold run asks for the tempo the song was left off at, which is
 /// what it tests, and so does a play-through of another song: the song is
 /// set to it as the step begins, once the player knows the song's tempo,
-/// rather than left for a button to do. Once a step (``LeftOffSetUp``),
+/// rather than left for a button to do. Once a step (``StepSetUps``),
 /// so a tempo the person sets after it stays, also on coming back to the
-/// song from another screen.
+/// song from another screen or to the step from another.
 private struct LoadsTheLeftOffTempo: ViewModifier {
     let flow: SessionFlow
     let player: PlayerModel?

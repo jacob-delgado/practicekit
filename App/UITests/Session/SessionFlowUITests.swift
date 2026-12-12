@@ -214,20 +214,48 @@ final class SessionFlowUITests: XCTestCase {
         XCTAssertFalse(menu.isEnabled)
     }
 
+    /// Starts a session on Song 120, `length` long with `drills`, on to
+    /// its cold run `after` steps in, set to 110 of 120 BPM where it was
+    /// left off, then made faster, to the next of the method's 6 BPM steps
+    /// down from full speed: 114.
     @MainActor
-    func testATempoChosenAfterTheLeftOffTempoStaysOnComingBack() throws {
-        // Arrange: the cold run set to 110 of 120 BPM, then made faster, to
-        // the next of the method's 6 BPM steps down from full speed: 114
+    private func startAColdRunMadeFaster(
+        _ length: String = "5 min", drills: [String] = [], after: Int = 0
+    ) -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song 120"], heldUnderFullSpeed: ("Song 120", 110))
             .launch()
-        app.startSession(song: "Song 120")
+        app.startSession(length, song: "Song 120", drills: drills)
+        for _ in 0..<after { app.typeKey(.rightArrow, modifierFlags: .command) }
         XCTAssertTrue(app.staticTexts["92%"].waitForExistence(timeout: 10))
         app.typeKey("=", modifierFlags: [])
         XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    @MainActor
+    func testATempoChosenAfterTheLeftOffTempoStaysOnComingBack() throws {
+        // Arrange
+        let app = startAColdRunMadeFaster()
 
         // Act: over to Play, and back
         goToPlay(app)
         app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Assert: the tempo chosen, not set back to where it was left off
+        XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["92%"].waitForExistence(timeout: 2))
+    }
+
+    @MainActor
+    func testATempoChosenAfterTheLeftOffTempoStaysOnStepsBackToIt() throws {
+        // Arrange: the cold run after tuning and hearing the song, then its
+        // chord changes
+        let app = startAColdRunMadeFaster("15 min", drills: ["Chord changes"], after: 2)
+
+        // Act: on to the changes, and back
+        app.typeKey(.rightArrow, modifierFlags: .command)
+        XCTAssertTrue(app.buttons["Add Chords…"].waitForExistence(timeout: 5))
+        app.typeKey(.leftArrow, modifierFlags: .command)
 
         // Assert: the tempo chosen, not set back to where it was left off
         XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 10))

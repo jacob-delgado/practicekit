@@ -277,10 +277,9 @@ extension SessionModel {
     /// band's key, its guitar off. Once a step, so the guitar kept on stays
     /// on, coming back to the step.
     func setUpTheColdRunIfDue() {
-        guard coldRunCanCount != nil, !coldRunsSetUp.contains(run.index),
-            let player = stepPlayer, player.songPath == stepSong?.path
+        guard coldRunCanCount != nil, let player = stepPlayer, player.songPath == stepSong?.path,
+            stepSetUps.takeColdRun(onStep: run.index)
         else { return }
-        coldRunsSetUp.insert(run.index)
         player.setUpForTheTest(looping: nil)
     }
 
