@@ -187,8 +187,10 @@ struct PlaybackCommands: Commands {
             Divider()
             Button("Slower") { playerWithoutASheet?.nudgeSpeed(.slower) }
                 .keyboardShortcut("-", modifiers: [])
+                .disabled(player?.canNudgeSpeed(.slower) != true)
             Button("Faster") { playerWithoutASheet?.nudgeSpeed(.faster) }
                 .keyboardShortcut("=", modifiers: [])
+                .disabled(player?.canNudgeSpeed(.faster) != true)
             Button("Key Down") { playerWithoutASheet.map { $0.keyShift = $0.keyShift.lowered } }
                 .keyboardShortcut(.downArrow, modifiers: .option)
             Button("Key Up") { playerWithoutASheet.map { $0.keyShift = $0.keyShift.raised } }

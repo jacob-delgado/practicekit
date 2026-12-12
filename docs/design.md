@@ -127,11 +127,11 @@ Two strips stay visible on every screen, and the bar holds the click:
    first accented, ticking with it in the bar and the Metronome window,
    as the song plays or its click plays on while paused. While the
    click is a song's own, the song's speed sets it:
-   the bar's − and +, named *Slower* and *Faster* then, as the song's
-   own speed commands are, step the song's speed so its click moves
-   about 5 BPM, and *Tap* is disabled; in the menu, *Click Slower*,
-   *Click Faster* and *Tap Tempo* are disabled, *Slower* and *Faster*
-   being there already.
+   the bar's − and + are then the Playback menu's *Slower* and
+   *Faster* (− and =), step the song's speed as they do, and are
+   disabled, as they are, at its slowest and fastest; *Tap* is
+   disabled, and in the menu so are *Click Slower*, *Click Faster* and
+   *Tap Tempo*.
    The tempo opens the Metronome window for the meter,
    accents and spoken count. Practicing to a click is how slow and right
    becomes fast and right, and beginners skip it because it's harder, so it
@@ -1643,6 +1643,7 @@ suggestion the user takes is recorded.
   pedal's too) move a step of the method's tempos, counted from full
   speed (6 BPM on a 120 BPM song: 114, 108), so the coach's next tempo
   is a press away and full speed is always a stop; without one, 5%.
+  They are disabled at 25% and 125%, where they'd do nothing.
   The sheet opens saying the tempo is how many times a minute the foot
   taps, that the click follows it when it can and Progress measures
   runs against it, and that it doesn't change how fast the song plays

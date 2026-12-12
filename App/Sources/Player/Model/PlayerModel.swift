@@ -770,20 +770,20 @@ extension PlayerModel {
 extension PlayerModel {
     /// Slower or Faster, a step of the practice method's tempos at a time.
     func nudgeSpeed(_ nudge: SpeedNudge) {
-        let fullSpeed = song.info.fullSpeedBPM
-        speed = SongSettings.speed(
-            speed, nudged: nudge, stepBPM: AppSettings.rules.tempoUp(forFullSpeed: fullSpeed),
-            fullSpeedBPM: fullSpeed)
+        speed = nudgedSpeed(nudge)
     }
 
-    /// Slower or Faster by the song's own click, the bar's − and + while
-    /// it is the click: the speed steps so the click moves about 5 BPM, on
-    /// stops 5 BPM apart from its tempo at full speed, as the metronome's
-    /// − and + move it.
-    func nudgeSpeedByItsClick(_ nudge: SpeedNudge) {
-        guard let found = foundBeatsBPM else { return nudgeSpeed(nudge) }
-        let clickFullSpeed = Int(clickGrid.tempoBPM(ofFound: found).rounded())
-        speed = SongSettings.speed(
-            speed, nudged: nudge, stepBPM: 5, fullSpeedBPM: clickFullSpeed)
+    /// Whether Slower or Faster moves the speed: not at its slowest or
+    /// fastest, where the menu items and the − and + beside a song's
+    /// click are disabled.
+    func canNudgeSpeed(_ nudge: SpeedNudge) -> Bool {
+        nudgedSpeed(nudge) != speed
+    }
+
+    private func nudgedSpeed(_ nudge: SpeedNudge) -> Double {
+        let fullSpeed = song.info.fullSpeedBPM
+        return SongSettings.speed(
+            speed, nudged: nudge, stepBPM: AppSettings.rules.tempoUp(forFullSpeed: fullSpeed),
+            fullSpeedBPM: fullSpeed)
     }
 }
