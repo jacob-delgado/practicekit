@@ -123,7 +123,19 @@ extension ClickOwners {
         if songsBeside.takesTheClick(song) {
             make(handOff(beside: song).songStartedPlaying(), beside: song)
         }
+        if handOffSong(song).click != .off { hearOwnClick(of: song) }
         holdTheClicks()
+    }
+
+    /// `song` plays with its own click on: that one is heard, and another
+    /// song's played on while it is paused, out of time with it, stops,
+    /// on still for its own Play.
+    private func hearOwnClick(of song: Song) {
+        for other in songsBeside.all
+        where other !== song && handOffSong(other).click == .playsOnWhilePaused {
+            carryOut(.song(other, .stopPlayingOn))
+        }
+        ownClickHeard.prefer(song)
     }
 
     /// A session step with a tempo of its own, `bpm`, began: returns the
@@ -151,6 +163,18 @@ extension ClickOwners {
             handOff(beside: song).songStartedPlaying().forEach { carryOut($0, beside: song) }
         }
         holdTheClicks()
+    }
+
+    /// The song whose click a window showing `song` shows and acts on:
+    /// `song`, unless nothing is heard from it as another's own click is,
+    /// for now (``OwnClickHeard``).
+    public func songHeard(over song: Song?) -> Song? {
+        guard let song, !isLeadingIn, isClickHeld(song), let heard = ownClickHeard.heard,
+            heard !== song, songsBeside.all.contains(where: { $0 === heard })
+        else { return song }
+        let handOff = handOff(beside: song)
+        let heldForAnother = handOff.showsTheSongsClick && handOff.isClicking
+        return heldForAnother ? heard : song
     }
 
     /// Holds each song's own click silent, unsaved, while its hand-off

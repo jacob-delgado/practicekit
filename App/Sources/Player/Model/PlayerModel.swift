@@ -221,7 +221,14 @@ final class PlayerModel {
     /// Whether the song's own click is held silent, as set and unsaved,
     /// while the metronome is the click (``ClickHandOff/holdsTheSongsOwnClick``).
     var isClickHeld = false {
-        didSet { player?.clickVolume = heardClickVolume }
+        didSet {
+            player?.clickVolume = heardClickVolume
+            // Let go, the renderer plays the click on again from where the
+            // song stands, and the lights count from there with it.
+            if oldValue, !isClickHeld, playsClickWhilePaused {
+                clickPlayedOn = startClickPlayedOn()
+            }
+        }
     }
     /// The whole song's volume against the guitar, kept from song to song.
     var songVolume: Float = PlayerModel.savedSongVolume {

@@ -12,10 +12,13 @@ struct Click {
 
     /// The click beside `focused`, the song in the window in front, or
     /// else the song the metronome has beside it, whichever window that
-    /// is in: ⌘K, the bar and the Metronome window answer alike.
+    /// is in: ⌘K, the bar and the Metronome window answer alike. While
+    /// that song's own click is held for another song's, heard in its own
+    /// window, it is that one's, the click heard
+    /// (``ClickOwners/songHeard(over:)``).
     init(metronome: MetronomeModel, focused: PlayerModel? = nil) {
         self.metronome = metronome
-        player = focused ?? metronome.songBeside
+        player = metronome.songHeard(over: focused ?? metronome.songBeside)
     }
 
     /// Who clicks, as things stand.
