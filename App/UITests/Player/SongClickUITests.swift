@@ -1,12 +1,27 @@
 import XCTest
 
-/// The song's click in the player's controls (docs/design.md, *Bottom of
-/// every screen*): the beats in a bar and where the accent falls, as the
-/// click plays them.
+/// The song's click in the player's controls and the bar (docs/design.md,
+/// *Bottom of every screen*): the beats in a bar and where the accent
+/// falls, as the click plays them, and the bar's − and + beside it, the
+/// song's Slower and Faster.
 final class SongClickUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
+
+    @MainActor
+    private func bar(_ app: XCUIApplication) -> XCUIElement { app.groups["PlayerBar"] }
+
+    /// The bar's tempo while the click is a song's own, saying `words`.
+    @MainActor
+    private func songsClick(_ app: XCUIApplication, saying words: String) -> XCUIElement {
+        bar(app).buttons.matching(
+            NSPredicate(format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", words, words)
+        ).firstMatch
+    }
+
+    /// A screen wide enough for the bar to show the click in full.
+    private static let wide = "1600x1000"
 
     @MainActor
     func testTheAccentStaysInTheBarWhenTheBarIsShorter() throws {
@@ -28,5 +43,53 @@ final class SongClickUITests: XCTestCase {
 
         // Assert: on the click the engine accents, the first of 3
         XCTAssertTrue(app.staticTexts["Accent on click 1 of 3"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testPlusOnASongsClickPlaysTheSongFaster() throws {
+        // Arrange: the song open, its beats found, its click's tempo shown
+        let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        XCTAssertTrue(
+            app.checkBoxes["Click along with the band"].waitForExistence(timeout: 30))
+        let tempo = songsClick(app, saying: "Click off: about")
+        XCTAssertTrue(tempo.waitForExistence(timeout: 5))
+        let before = tempo.label
+
+        // Act: faster
+        bar(app).buttons["Faster"].click()
+
+        // Assert: faster: the song's speed up, and its click's tempo with it
+        let moved = NSPredicate(
+            format: "label BEGINSWITH 'Click off: about' AND label != %@", before)
+        XCTAssertTrue(bar(app).buttons.matching(moved).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(bar(app).buttons["Click Faster"].exists)
+
+        // Act: slower
+        bar(app).buttons["Slower"].click()
+
+        // Assert: slower: back to the speed, and the tempo, it had
+        XCTAssertTrue(bar(app).buttons[before].waitForExistence(timeout: 5))
+    }
+
+    /// − and + beside a song's click are the Playback menu's Slower and
+    /// Faster, which can't go past the speed's limits.
+    @MainActor
+    func testAtTheFastestSpeedPlusBesideASongsClickIsDisabled() throws {
+        // Arrange: the song open, its beats found, its click's tempo shown
+        let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        XCTAssertTrue(
+            app.checkBoxes["Click along with the band"].waitForExistence(timeout: 30))
+        XCTAssertTrue(songsClick(app, saying: "Click off: about").waitForExistence(timeout: 5))
+
+        // Act: the menu's Faster to the fastest, 1.25×
+        for _ in 0..<6 { app.typeKey("=", modifierFlags: []) }
+
+        // Assert
+        let faster = bar(app).buttons["Faster"]
+        XCTAssertTrue(faster.waitForExistence(timeout: 5))
+        XCTAssertFalse(faster.isEnabled)
+        XCTAssertTrue(bar(app).buttons["Slower"].isEnabled)
     }
 }
