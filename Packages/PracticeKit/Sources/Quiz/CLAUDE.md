@@ -8,9 +8,13 @@ lives here, so a change to it starts from its type and its tests.
 ## State machine
 
 - **Daily Quiz run** (`Run/QuizRun.swift`): a run always has a question
-  showing. `answer(_:at:)`, `next(at:root:)` and `leave(at:)` are its
-  transitions; each refuses what the question showing has no use for
-  (`QuizRun.Refusal`) and returns what the app keeps in the journal.
+  showing, each `Asked` with its `answer`: `waiting`,
+  `answered(choice:right:seconds:)` or `left(seconds:)`.
+  `QuizRun.start(...)` begins a run (nil when the planner has no
+  question). `answer(_:at:)` refuses `.answered` or `.noSuchChoice` and
+  returns the question to keep; `next(at:root:)` refuses
+  `.notAnswered` and returns `.asking`, or `.over` after the tenth;
+  `leave(at:)` never refuses, and returns the questions left, to keep.
   Time counts from the question's last playing (`played(at:)`). A day
   as it ended is a `QuizResult`: the questions missed are the day's ten
   less those answered, so a quiz the app quit during reads as stopped.

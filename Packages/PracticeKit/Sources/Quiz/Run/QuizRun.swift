@@ -8,34 +8,68 @@ import Foundation
 public struct QuizRun: Sendable {
     /// A question as put, and how it went.
     public struct Asked: Identifiable, Equatable, Sendable {
+        /// How a question went.
+        public enum Answer: Equatable, Sendable {
+            /// Showing, not answered yet.
+            case waiting
+            /// Answered, right or not, `seconds` after it showed: with
+            /// `choice`, by its index, or nil for a choice read back that
+            /// the question no longer has.
+            case answered(choice: Int?, right: Bool, seconds: Double)
+            /// Not answered, the quiz left `seconds` after it showed.
+            case left(seconds: Double)
+        }
+
         /// Its place in the day's quiz, from 0.
         public let order: Int
         /// The question and its choices.
         public let item: QuizItem
         /// The ear-training root, kept for replays.
         public let root: Int
-        /// The choice given, by its index; nil until answered, or when
-        /// left unanswered.
-        public var choice: Int?
-        /// How it went; nil until answered or left.
-        public var outcome: QuizOutcome?
-        /// Seconds spent on it.
-        public var seconds: Double
+        /// How it went.
+        public internal(set) var answer: Answer
         /// Its place.
         public var id: Int { order }
 
-        /// The question `item` at `order`, heard on `root`.
-        public init(
-            order: Int, item: QuizItem, root: Int, choice: Int? = nil,
-            outcome: QuizOutcome? = nil, seconds: Double = 0
-        ) {
+        /// The question `item` at `order`, heard on `root`, gone as
+        /// `answer` says.
+        public init(order: Int, item: QuizItem, root: Int, answer: Answer = .waiting) {
             self.order = order
             self.item = item
             self.root = root
-            self.choice = choice
-            self.outcome = outcome
-            self.seconds = seconds
+            self.answer = answer
         }
+
+        /// How it went, as the journal and the score count it; nil while
+        /// it waits.
+        public var outcome: QuizOutcome? {
+            switch answer {
+            case .waiting: nil
+            case .answered(_, let right, _): right ? .right : .wrong
+            case .left: .unanswered
+            }
+        }
+
+        /// The choice given, by its index, if one was.
+        public var choice: Int? {
+            if case .answered(let choice, _, _) = answer { choice } else { nil }
+        }
+
+        /// Seconds spent on it: none while it waits.
+        public var seconds: Double {
+            switch answer {
+            case .waiting: 0
+            case .answered(_, _, let seconds), .left(let seconds): seconds
+            }
+        }
+    }
+
+    /// What ``next(at:root:)`` did.
+    public enum Next: Equatable, Sendable {
+        /// Put another question.
+        case asking
+        /// None left: the last was answered, so the run is over.
+        case over
     }
 
     /// What the question showing has no use for.
@@ -98,12 +132,10 @@ public struct QuizRun: Sendable {
     /// moves its topic's rating; returns it as answered, to keep.
     public mutating func answer(_ index: Int, at now: Date) throws(Refusal) -> Asked {
         var question = current
-        guard question.outcome == nil else { throw .answered }
+        guard question.answer == .waiting else { throw .answered }
         guard question.item.choices.indices.contains(index) else { throw .noSuchChoice }
         let right = index == question.item.answerIndex
-        question.choice = index
-        question.outcome = right ? .right : .wrong
-        question.seconds = secondsToAnswer(at: now)
+        question.answer = .answered(choice: index, right: right, seconds: secondsToAnswer(at: now))
         asked[asked.count - 1] = question
         let topic = question.item.question.topic
         standings[topic] = (standings[topic] ?? .start).answering(
@@ -112,32 +144,32 @@ public struct QuizRun: Sendable {
     }
 
     /// Puts the next question at `now`, heard on `root`, once the one
-    /// showing is answered; false after the last, when the run is over.
-    public mutating func next(at now: Date, root: Int) throws(Refusal) -> Bool {
-        guard current.outcome != nil else { throw .notAnswered }
-        guard asked.count < slots.count else { return false }
+    /// showing is answered; after the last, none, and the run is over.
+    public mutating func next(at now: Date, root: Int) throws(Refusal) -> Next {
+        guard current.answer != .waiting else { throw .notAnswered }
+        guard asked.count < slots.count else { return .over }
         let slot = slots[asked.count]
         let item = planner.next(for: slot, standing: standings[slot.topic] ?? .start)
         asked.append(Asked(order: asked.count, item: item, root: root))
         shownAt = now
         lastPlayedAt = nil
-        return true
+        return .asking
     }
 
     /// Leaves the run at `now`, which ends it: the question showing, if
     /// unanswered, and the rest, chosen as they would have been, count as
-    /// unanswered. Returns them, to keep.
+    /// unanswered. Returns them, to keep. Never refused: leaving a run
+    /// left already leaves nothing more.
     public mutating func leave(at now: Date) -> [Asked] {
         var left: [Asked] = []
-        if current.outcome == nil {
-            asked[asked.count - 1].outcome = .unanswered
-            asked[asked.count - 1].seconds = secondsToAnswer(at: now)
+        if current.answer == .waiting {
+            asked[asked.count - 1].answer = .left(seconds: secondsToAnswer(at: now))
             left.append(current)
         }
         while asked.count < slots.count {
             let slot = slots[asked.count]
             let item = planner.next(for: slot, standing: standings[slot.topic] ?? .start)
-            let question = Asked(order: asked.count, item: item, root: 0, outcome: .unanswered)
+            let question = Asked(order: asked.count, item: item, root: 0, answer: .left(seconds: 0))
             asked.append(question)
             left.append(question)
         }

@@ -31,7 +31,7 @@ struct QuizRunTests {
         #expect(run.asked.count == 1)
         #expect(run.current.order == 0)
         #expect(run.current.root == 2)
-        #expect(run.current.outcome == nil)
+        #expect(run.current.answer == .waiting)
         #expect(run.shownAt == Self.shown)
     }
 
@@ -47,9 +47,7 @@ struct QuizRunTests {
         let answered = try run.answer(choice, at: Self.shown.addingTimeInterval(9))
 
         // Assert
-        #expect(answered.choice == choice)
-        #expect(answered.outcome == (right ? .right : .wrong))
-        #expect(answered.seconds == 9)
+        #expect(answered.answer == .answered(choice: choice, right: right, seconds: 9))
         #expect(run.current == answered)
         let moved = QuizStanding.start.answering(item.question.rank, right: right)
         #expect(run.standings[topic] == moved)
@@ -75,7 +73,7 @@ struct QuizRunTests {
         #expect(throws: QuizRun.Refusal.noSuchChoice) {
             try run.answer(past, at: Self.shown.addingTimeInterval(8))
         }
-        #expect(run.current.outcome == nil)
+        #expect(run.current.answer == .waiting)
     }
 
     @Test func nextWaitsForAnAnswer() throws {
@@ -92,7 +90,7 @@ struct QuizRunTests {
     @Test func tenAnswersEndTheRun() throws {
         // Arrange
         var run = try Self.started()
-        var nexts: [Bool] = []
+        var nexts: [QuizRun.Next] = []
 
         // Act
         for _ in 0..<QuizPlanner.length {
@@ -101,7 +99,7 @@ struct QuizRunTests {
         }
 
         // Assert
-        #expect(nexts == Array(repeating: true, count: 9) + [false])
+        #expect(nexts == Array(repeating: .asking, count: 9) + [.over])
         #expect(run.asked.map(\.order) == Array(0..<QuizPlanner.length))
         #expect(Set(run.asked.map(\.item.question.id)).count == QuizPlanner.length)
     }
@@ -145,8 +143,8 @@ struct QuizRunTests {
 
         // Assert
         #expect(left.map(\.order) == Array(1..<QuizPlanner.length))
-        #expect(left.allSatisfy { $0.outcome == .unanswered && $0.choice == nil })
-        #expect(left.first?.seconds == 15)
+        #expect(left.first?.answer == .left(seconds: 15))
+        #expect(left.dropFirst().allSatisfy { $0.answer == .left(seconds: 0) })
         #expect(run.asked.count == QuizPlanner.length)
         #expect(run.asked[0].outcome == .right)
     }
