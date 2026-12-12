@@ -1,3 +1,4 @@
+import Practice
 import SwiftUI
 import Theory
 
@@ -36,7 +37,7 @@ struct LearnCommands: Commands {
             // A key for hearing it again with both hands on the guitar.
             Button("Play the Sound") { theory?.playCard() }
                 .keyboardShortcut("p", modifiers: [])
-                .disabled(theory?.currentCard == nil)
+                .disabled(theory?.deal.face.card == nil)
         }
         CommandGroup(after: .toolbar) {
             Picker(
@@ -79,24 +80,27 @@ extension LearnCommands {
     private static var isSheetInFront: Bool { NSApp.keyWindow?.sheetParent != nil }
 
     private var returnTitle: String {
-        guard let theory else { return "Show Answer" }
-        if theory.isShowingAnswer { return "I Knew It" }
-        return theory.currentCard == nil ? theory.newCardsTitle : "Show Answer"
+        switch theory?.deal.face {
+        case .answer: "I Knew It"
+        case .empty: theory?.newCardsTitle ?? "Show Answer"
+        case .question, nil: "Show Answer"
+        }
     }
 
     private var canPressReturn: Bool {
-        guard let theory else { return false }
-        return theory.isShowingAnswer || theory.currentCard != nil || theory.deck == .due
+        switch theory?.deal.face {
+        case .question, .answer: true
+        case .empty: theory?.deck == .due
+        case nil: false
+        }
     }
 
     private func pressReturn() {
         guard let theory else { return }
-        if theory.isShowingAnswer {
-            theory.answer(knewIt: true)
-        } else if theory.currentCard != nil {
-            theory.showAnswer()
-        } else {
-            theory.deck = theory.newCardsDeck
+        switch theory.deal.face {
+        case .answer: theory.answer(knewIt: true)
+        case .question: theory.showAnswer()
+        case .empty: theory.deck = theory.newCardsDeck
         }
     }
 }

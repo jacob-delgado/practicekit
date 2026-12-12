@@ -37,33 +37,39 @@ struct FlashCard: View {
     }
 
     @ViewBuilder private var content: some View {
-        if let card = model.answerShown ?? model.currentCard {
-            Text("\(howOften(card)) · \(card.deck.rawValue)")
-                .font(.caption)
-            Text(card.prompt).font(.title3.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-            Button("Play the Sound", systemImage: "speaker.wave.2") { model.playCard() }
-            if model.isShowingAnswer {
-                Text(card.answer).font(.title2.weight(.bold))
-                HStack {
-                    Button("Not Yet") { model.answer(knewIt: false) }
-                        .keyboardShortcut(
-                            keys.takesDelete ? KeyboardShortcut(.delete, modifiers: []) : nil)
-                    Button("I Knew It") { model.answer(knewIt: true) }
-                        .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
-                }
-            } else {
-                Button("Show Answer") { model.showAnswer() }
+        switch model.deal.face {
+        case .question(let card):
+            question(card)
+            Button("Show Answer") { model.showAnswer() }
+                .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
+        case .answer(let card):
+            question(card)
+            Text(card.answer).font(.title2.weight(.bold))
+            HStack {
+                Button("Not Yet") { model.answer(knewIt: false) }
+                    .keyboardShortcut(
+                        keys.takesDelete ? KeyboardShortcut(.delete, modifiers: []) : nil)
+                Button("I Knew It") { model.answer(knewIt: true) }
                     .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
             }
-        } else if model.deck == .due {
+        case .empty where model.deck == .due:
             // A way on, not only a sentence.
             Text(nothingDue).fixedSize(horizontal: false, vertical: true)
             Button(model.newCardsTitle) { model.deck = model.newCardsDeck }
                 .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
-        } else {
+        case .empty:
             Text("No cards here yet.")
         }
+    }
+
+    /// The card's question, and its sound to play.
+    @ViewBuilder
+    private func question(_ card: Card) -> some View {
+        Text("\(howOften(card)) · \(card.deck.rawValue)")
+            .font(.caption)
+        Text(card.prompt).font(.title3.weight(.semibold))
+            .fixedSize(horizontal: false, vertical: true)
+        Button("Play the Sound", systemImage: "speaker.wave.2") { model.playCard() }
     }
 
     /// Where to start: the low E string for someone who has answered no
@@ -87,7 +93,7 @@ struct FlashCard: View {
 
     private var deckPicker: some View {
         Picker("Deck", selection: $model.deck) {
-            ForEach(LearnModel.Deck.allCases) { Text(model.title(of: $0)).tag($0) }
+            ForEach(CardDeck.allCases) { Text(model.title(of: $0)).tag($0) }
         }
         .labelsHidden()
     }
@@ -96,7 +102,7 @@ struct FlashCard: View {
 /// The card at the width the page gives it, showing `deck`, its answer
 /// shown when `answered`.
 @MainActor
-private func cardPreview(_ deck: LearnModel.Deck, answered: Bool = false) -> some View {
+private func cardPreview(_ deck: CardDeck, answered: Bool = false) -> some View {
     let model = LearnModel.preview()
     model.deck = deck
     if answered { model.showAnswer() }
