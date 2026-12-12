@@ -1,4 +1,5 @@
 import AudioEngine
+import Reports
 import SwiftUI
 import Tuner
 
@@ -76,9 +77,11 @@ struct PracticeKitApp: App {
         // A report opened for review, in its own window.
         WindowGroup("Review", id: "review", for: URL.self) { $url in
             if let url {
+                let library = OpenLibrary.current()
                 ReviewView(
-                    url: url, people: OpenLibrary.current().people,
-                    checkForUpdates: updates.isAvailable ? { updates.check() } : nil)
+                    url: url, people: library.people,
+                    checkForUpdates: updates.isAvailable ? { updates.check() } : nil,
+                    drafts: ReplyDrafts(inLibrary: library.location.folder))
             }
         }
         Settings {

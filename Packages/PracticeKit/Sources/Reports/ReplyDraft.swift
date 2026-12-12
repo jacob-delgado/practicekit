@@ -6,17 +6,19 @@ import Foundation
 /// so the same reply sent twice (saved again with a word added, or after
 /// AirDrop failed) is taken in once, and the latest send wins: a comment
 /// or mark edited since an earlier send replaces what that one brought,
-/// and a mark answered already is offered again as changed.
-public struct ReplyDraft: Equatable, Sendable {
+/// and a mark answered already is offered again as changed. Kept with
+/// its report once sent (``ReplyDrafts``), it keeps them however often
+/// the report is opened again.
+public struct ReplyDraft: Codable, Equatable, Sendable {
     /// What a comment is on.
-    private enum Subject: Hashable, Sendable {
+    private enum Subject: Codable, Hashable, Sendable {
         case allTheDays
         case session(UUID)
         case day(Date)
     }
 
     /// A comment as written so far, and its identity.
-    private struct Written: Equatable, Sendable {
+    private struct Written: Codable, Equatable, Sendable {
         let id: UUID
         var text: String
     }
