@@ -113,4 +113,23 @@ struct PausedClickTests {
             songAt: 4_000, isPlaying: false, at: 20, speed: 1, rate: Self.rate)
         #expect(heard == 2_000)
     }
+
+    /// Held silent while the metronome clicked, the renderer stopped the
+    /// click played on, and plays it on again from where the song stands
+    /// as the hold lifts: the lights count from there, not on from where
+    /// it first started.
+    @Test func theLightsCountAgainFromWhereTheSongStandsAfterAHoldLifts() {
+        // Arrange: played on from 1,000 at time 10, the song paused at
+        // 1,000
+        var click = Self.playingOn(from: 1_000)
+
+        // Act: the hold lifts at time 40
+        click.letGo(songAt: 1_000, at: 40)
+
+        // Assert: half a second on from where the song stands, not
+        // thirty and a half
+        let heard = click.frameHeard(
+            songAt: 1_000, isPlaying: false, at: 40.5, speed: 1, rate: Self.rate)
+        #expect(heard == 1_050)
+    }
 }
