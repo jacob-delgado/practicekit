@@ -38,6 +38,9 @@ struct FixtureLibrary {
     /// Whether the app is refused the microphone, as System Settings'
     /// Privacy pane can refuse it.
     var microphoneRefused = false
+    /// Whether the microphone, allowed, can't start, as when its device
+    /// is gone.
+    var inputFailsToStart = false
     /// Whether a song's player can't start its sound output, as when the
     /// chosen output device is gone.
     var soundUnavailable = false
@@ -115,7 +118,8 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_JOURNAL": journalWontOpen ? "unopenable" : nil,
             "PRACTICEKIT_UI_TEST_LOCKED_FOLDER": lockedFolder,
             "PRACTICEKIT_UI_TEST_LOCKED_FILE": lockedFile,
-            "PRACTICEKIT_UI_TEST_MICROPHONE": microphoneRefused ? "refused" : nil,
+            "PRACTICEKIT_UI_TEST_MICROPHONE": microphoneRefused
+                ? "refused" : inputFailsToStart ? "no-input" : nil,
             "PRACTICEKIT_UI_TEST_SOUND": soundUnavailable ? "unavailable" : nil,
             "PRACTICEKIT_UI_TEST_TUNER": tunerHearsInTune ? "in-tune" : nil,
             "PRACTICEKIT_UI_TEST_QUIZ": quiz,

@@ -80,7 +80,8 @@ final class PlayerModel {
                 reportPlaying()
             }
             if !playback.isPlaying {
-                clickPlayedOn = nil
+                // Unless it plays on, as Record that couldn't start leaves it.
+                if !playsClickWhilePaused { clickPlayedOn = nil }
                 onPaused?()
             }
         }
