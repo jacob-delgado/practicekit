@@ -183,7 +183,8 @@ struct LearnView: View {
     /// named by number while it asks, its note a question mark until the
     /// answer shows.
     private func cardBoard(_ place: FretNote) -> some View {
-        let answer = model.isShowingAnswer ? model.answerShown?.answer : nil
+        let answer: String? =
+            if case .answer(let card) = model.deal.face { card.answer } else { nil }
         return FretboardView(
             notes: [place], frets: 0...12,
             summary: answer.map { "Fretboard: \($0), at the place the card asked about" }

@@ -16,16 +16,11 @@ final class LearnModel {
     /// chapters, so a lesson shows its own.
     typealias Showing = TheoryLesson.Chapter
 
-    /// The flash card decks: what is due, the key or mode shown, telling
-    /// the modes apart, the fretboard, the notes in each chord, and
-    /// intervals.
-    enum Deck: CaseIterable, Identifiable {
-        case due, shown, modes, fretboard, chordNotes, intervals
-        var id: Self { self }
-    }
+    /// The page as it first opens: G major, in Keys.
+    private static let firstPage = TheoryPage.keys(Key(PitchClass(7)))
 
     /// Keys or Modes, and the key or mode it shows.
-    private(set) var page = TheoryPage.keys(Key(PitchClass(7)))
+    private(set) var page = firstPage
     /// The key chosen in Keys, or the parent key of the mode shown.
     var key: Key { page.key }
     var showing: Showing { page.showing }
@@ -36,29 +31,13 @@ final class LearnModel {
     var neckView = NeckChart.View.notes
     /// The backing chord sounding now, for the targets; nil while none plays.
     var chordNow: ModeGuide.BackingChord?
-    var deck = Deck.due {
-        didSet {
-            position = 0
-            answerShown = nil
-            deckDay = .now
-            deckStandings = standings
-            drawHearing()
-        }
+    /// The flash card on the table: its deck, and its question or answer.
+    private(set) var deal: CardDeal
+    /// The deck chosen: choosing one, even the same again, deals it anew.
+    var deck: CardDeck {
+        get { deal.deck }
+        set { dealAnew(newValue, on: .now, hearing: nextHearing()) }
     }
-    /// How a Which Mode card shown is heard: drawn for each showing, and
-    /// the same until it is answered, so Play the Sound repeats it.
-    private var hearing = ModeHearing(home: PitchClass(9), sound: .scale)
-    /// The day the deck was chosen, whose order it keeps while open: at
-    /// midnight, the card shown is still the one answered.
-    private var deckDay = Date.now
-    /// Where each card stood as the deck was chosen: an order by what is
-    /// due keeps it while open, so answering a card doesn't move the rest
-    /// under the next position.
-    private var deckStandings: [String: Leitner.Standing] = [:]
-    private(set) var position = 0
-    /// The card whose answer shows, kept as it was shown: past midnight
-    /// another may become due ahead of it, and the answer is to this one.
-    private(set) var answerShown: Card?
     /// The person's answered cards, as last read from the journal.
     private var cardStandings = Leitner.Standings.unread
     /// The lesson chosen, on the one path of Keys then Modes.
@@ -87,14 +66,22 @@ final class LearnModel {
         self.problems = problems
         tone = ReferenceTone(silent: silent)
         viewChoices = TheoryViewChoices(defaults: defaults)
-        drawHearing()
+        var generator = SystemRandomNumberGenerator()
+        deal = .deal(
+            .due, beside: Self.firstPage, standings: [:], on: .now,
+            hearing: ModeHearing.draw(after: PitchClass(9), using: &generator))
     }
 
     /// A new home and sound for the next Which Mode card: never the home
     /// just heard, which would give the next answer a head start.
-    private func drawHearing() {
+    private func nextHearing() -> ModeHearing {
         var generator = SystemRandomNumberGenerator()
-        hearing = ModeHearing.draw(after: hearing.home, using: &generator)
+        return ModeHearing.draw(after: deal.hearing.home, using: &generator)
+    }
+
+    /// Deals `deck` anew on `day`, its Which Mode cards heard as `hearing`.
+    private func dealAnew(_ deck: CardDeck, on day: Date, hearing: ModeHearing) {
+        deal = .deal(deck, beside: page, standings: standings, on: day, hearing: hearing)
     }
 
     /// Reads `person`'s practice again, as the page appears. The page opens
@@ -105,11 +92,8 @@ final class LearnModel {
         let opensAnew = !hasOpened || person?.id != shown.person?.id
         hasOpened = true
         shown.person = person
-        position = 0
-        answerShown = nil
         cardStandings = .unread
-        deckDay = .now
-        deckStandings = [:]
+        dealAnew(deck, on: .now, hearing: deal.hearing)
         lessonsDone = []
         scalesPassed = []
         openPath()
@@ -128,7 +112,8 @@ final class LearnModel {
     /// Reads `person`'s card reviews, the lessons done and the scales passed.
     private func load(for person: Person, from journal: Journal) throws {
         try readCardStandings(for: person, from: journal)
-        deckStandings = standings
+        // Dealt again as read, on the day it was dealt.
+        dealAnew(deck, on: deal.day, hearing: deal.hearing)
         lessonsDone = try journal.theoryLessonsDone(for: person)
         scalesPassed = Set(
             try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
@@ -175,7 +160,7 @@ final class LearnModel {
     /// page has.
     private func turn(to next: TheoryPage) {
         page = next
-        if deck == .shown { position = 0; answerShown = nil }
+        deal = deal.turningThePage(to: next, standings: standings, now: .now)
         if !neckChart.views.contains(neckView) { neckView = .notes }
     }
 
@@ -279,7 +264,7 @@ final class LearnModel {
     }
 
     func playCard() {
-        switch currentCard?.sound {
+        switch deal.face.card?.sound {
         case .melody(let notes): playMelody(notes)
         case .chord(let notes): tone.strum(hertz: notes.map(Self.hertz))
         case .overDrone(let notes):
@@ -325,44 +310,9 @@ final class LearnModel {
 // MARK: Cards
 
 extension LearnModel {
-    /// The cards of the chosen deck.
-    var cards: [Card] {
-        switch deck {
-        // In the day's order, so no answer follows from the one before,
-        // the missed first. A card answered leaves, and the rest keep
-        // their places, so the same position is the next card.
-        case .due:
-            Leitner.studyOrder(
-                Cards.inDailyOrder(dueCards, on: deckDay), standings: standings, now: .now)
-        // A fifth up, so the answer is never the one on the page, and
-        // none the page answers.
-        case .shown:
-            switch showing {
-            case .keys: Cards.about(key.neighbors.dominant, besides: key)
-            case .modes: Cards.about(modal.fifthUp)
-            }
-        // Mixed: each Which Mode card is on A, so in a fixed order the
-        // order would give the answer before the ear did.
-        case .modes:
-            Cards.inDailyOrder(Cards.modes, on: deckDay)
-        // Due first, the missed first, then new from the low E string.
-        case .fretboard:
-            Leitner.studyOrder(
-                Cards.fretboardInDailyOrder(on: deckDay), standings: deckStandings, now: deckDay)
-        // Due first, the missed first, then new from the open chords.
-        case .chordNotes:
-            Leitner.studyOrder(
-                Cards.chordNotesInDailyOrder(on: deckDay), standings: deckStandings, now: deckDay)
-        case .intervals:
-            Cards.inDailyOrder(
-                Cards.all.filter { [.intervalsByEar, .intervalSizes].contains($0.deck) },
-                on: deckDay)
-        }
-    }
-
     /// What the deck is called: the shown deck asks about the key or mode a
     /// fifth up from the page's.
-    func title(of deck: Deck) -> String {
+    func title(of deck: CardDeck) -> String {
         switch deck {
         case .due: "Due"
         case .shown: fifthUpName
@@ -373,20 +323,7 @@ extension LearnModel {
         }
     }
 
-    var currentCard: Card? {
-        let cards = cards
-        return cards.isEmpty ? nil : Cards.heard(cards[position % cards.count], as: hearing)
-    }
-
     func box(of card: Card) -> Int { standings[card.id]?.box ?? 1 }
-
-    /// The cards answered before that are due today.
-    private var dueCards: [Card] {
-        Cards.all.filter { card in
-            guard let standing = standings[card.id] else { return false }
-            return Leitner.isDue(box: standing.box, reviewed: standing.reviewed, now: .now)
-        }
-    }
 
     /// Where each card answered stands now, as far as known.
     private var standings: [String: Leitner.Standing] { cardStandings.known }
@@ -395,7 +332,9 @@ extension LearnModel {
     func isNew(_ card: Card) -> Bool { standings[card.id] == nil }
 
     /// Whether a card's answer shows.
-    var isShowingAnswer: Bool { answerShown != nil }
+    var isShowingAnswer: Bool {
+        if case .answer = deal.face { true } else { false }
+    }
 
     /// The key or mode a fifth up from the page's, which A Fifth Up asks
     /// about: "D major" beside G major, "D Mixolydian" beside G Mixolydian.
@@ -409,7 +348,7 @@ extension LearnModel {
     /// The deck the empty Due deck offers: the Fretboard, where a
     /// beginner starts, to someone who has answered no card, else the
     /// cards a fifth up.
-    var newCardsDeck: Deck { standings.isEmpty ? .fretboard : .shown }
+    var newCardsDeck: CardDeck { standings.isEmpty ? .fretboard : .shown }
 
     /// The button opening `newCardsDeck`.
     var newCardsTitle: String { standings.isEmpty ? "Start Fretboard Cards" : "Learn New Cards" }
@@ -417,22 +356,28 @@ extension LearnModel {
     /// Whether the card shown asks what the circle of fifths shows: a key
     /// a fifth from another, or a relative minor, inside its major.
     var circleAnswersTheCard: Bool {
-        guard !isShowingAnswer, let card = currentCard else { return false }
+        guard case .question(let card) = deal.face else { return false }
         return [.circle, .relativeMinors].contains(card.deck)
     }
 
     /// Where on the neck the Fretboard card shown asks about, which the
     /// neck then shows alone; nil for another card.
-    var cardPlace: FretNote? { (answerShown ?? currentCard).flatMap(Cards.place(of:)) }
+    var cardPlace: FretNote? { deal.face.card.flatMap(Cards.place(of:)) }
 
-    func showAnswer() { answerShown = currentCard }
+    func showAnswer() {
+        do {
+            deal = try deal.turned()
+        } catch {
+            Self.nothingToDo(error)
+        }
+    }
 
     /// Records the answer to the card whose answer shows, moves it between
     /// boxes, and turns to the next. With the person's cards unread, it
     /// reads them first; if they still can't be read the answer is
     /// refused, said with Try Again, and its card stays to answer again.
     func answer(knewIt: Bool) {
-        guard let card = answerShown else { return }
+        guard case .answer(let card) = deal.face else { return }
         if let journal, let person = shown.person {
             if case .unread = cardStandings {
                 problems.attempt(.notRead("your flash cards")) { [self] in
@@ -455,11 +400,20 @@ extension LearnModel {
                 try readCardStandings(for: person, from: journal)
             }
         }
-        answerShown = nil
-        drawHearing()
-        // A card just reviewed leaves the Due deck, so the same position is
-        // already the next card there.
-        if deck != .due { position += 1 }
+        do {
+            deal = try deal.answered(
+                beside: page, standings: standings, now: .now, hearing: nextHearing())
+        } catch {
+            Self.nothingToDo(error)
+        }
+    }
+
+    /// What a card's button or key the face has no use for needs: nothing,
+    /// as its button and menu item are off then.
+    private static func nothingToDo(_ refusal: CardDeal.Refusal) {
+        switch refusal {
+        case .noQuestion, .noAnswer: break
+        }
     }
 }
 
