@@ -12,6 +12,27 @@ public final class BeatList: Sendable {
         self.frames = frames.sorted()
     }
 
+    /// The beats at `frames`, sorted, and on from the last to `end` at
+    /// the tempo of the last few: past the last beat found, as the song's
+    /// last notes ring out, a click that's on still keeps time.
+    public convenience init(frames: [Int], continuingTo end: Int) {
+        let found = frames.sorted()
+        let last = found.suffix(Self.gapsKept + 1)
+        guard let first = last.first, let final = last.last, last.count > 1 else {
+            self.init(frames: found)
+            return
+        }
+        let gap = Double(final - first) / Double(last.count - 1)
+        let more = gap >= 1 ? Int((Double(end - final) / gap).rounded(.down)) : 0
+        let continued = more > 0 ? (1...more).map { final + Int((Double($0) * gap).rounded()) } : []
+        self.init(frames: found + continued)
+    }
+
+    /// How many of the last gaps between beats found set the tempo they
+    /// continue at: enough to steady it, few enough to follow a song that
+    /// drifted.
+    private static let gapsKept = 4
+
     /// The index of the first beat at or after `frame`.
     func firstIndex(atOrAfter frame: Int) -> Int {
         var low = 0

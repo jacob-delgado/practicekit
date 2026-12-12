@@ -52,13 +52,15 @@ extension PlayerModel {
                     home: PitchClass(key.tonic), mode: key.isMinor ? .aeolian : .ionian))
         }
         readKey()
-        guard let grid, let rate = stems[.drums]?.sampleRate ?? stems[.other]?.sampleRate,
-            grid.beats.count > 1
-        else {
+        guard let grid, let rhythm = stems[.drums] ?? stems[.other], grid.beats.count > 1 else {
             beatSearch = .noneFound
             return
         }
-        player.use(BeatList(frames: grid.beats.map { Int(($0 * rate).rounded()) }))
+        // Clicked on to the song's end, so a click that's on is heard.
+        player.use(
+            BeatList(
+                frames: grid.beats.map { Int(($0 * rhythm.sampleRate).rounded()) },
+                continuingTo: rhythm.frameCount))
         beatSearch = .found
         beatStrengths = grid.strengths
         beatTimes = grid.beats

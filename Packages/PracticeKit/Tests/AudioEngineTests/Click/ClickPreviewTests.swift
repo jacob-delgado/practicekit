@@ -76,6 +76,28 @@ struct ClickPreviewTests {
         #expect(renderer.playhead().frame == 30_000)
     }
 
+    /// Past the last beat found, as in a song's last notes ringing out,
+    /// a click that is on is still heard.
+    @Test func pastTheLastBeatFoundTheClickKeepsTheTempoOfTheLastBeats() throws {
+        // Arrange: beats to 110,250, then four 20,000 apart; paused past
+        // them
+        let renderer = try Self.renderer()
+        let found =
+            Array(stride(from: 0, through: 110_250, by: 22_050)) + [
+                130_250, 150_250, 170_250, 190_250,
+            ]
+        renderer.use(BeatList(frames: found, continuingTo: 441_000))
+        var control = Self.paused(at: 200_000)
+
+        // Act
+        control.previewsClick = true
+        let onsets = Self.onsets(in: Self.render(renderer, control, blocks: 200))
+
+        // Assert: on 20,000 apart from the last
+        let expected = [210_250, 230_250, 250_250, 270_250, 290_250].map { $0 - 200_000 }
+        #expect(onsets == expected)
+    }
+
     @Test func atHalfSpeedTheClicksSpreadAsTheSongWould() throws {
         // Arrange
         let renderer = try Self.renderer()
