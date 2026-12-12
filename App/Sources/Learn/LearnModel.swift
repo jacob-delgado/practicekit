@@ -437,11 +437,15 @@ extension LearnModel {
         }
     }
 
-    /// What a card's button or key the face has no use for needs: nothing,
-    /// as its button and menu item are off then.
+    /// What a refused Show Answer or answer needs: none can come from the
+    /// person, as the card's buttons and the Cards menu's Return act on the
+    /// face showing, and an answer is given only with its answer showing.
+    /// So one is a mistake; naming every case makes a new refusal a
+    /// compile error.
     private static func nothingToDo(_ refusal: CardDeal.Refusal) {
         switch refusal {
-        case .noQuestion, .noAnswer: break
+        case .noQuestion, .noAnswer:
+            Mistake.report("The flash card refused what its buttons rule out: \(refusal)")
         }
     }
 }
