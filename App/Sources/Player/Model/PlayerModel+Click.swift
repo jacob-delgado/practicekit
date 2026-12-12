@@ -13,15 +13,16 @@ extension PlayerModel {
     }
 
     /// What to know of the song's click's tempo, as the bar and the
-    /// player's click switch both say it: "; the song's tempo is 104" when
-    /// the click can't play the tempo confirmed, or "; tempo not checked"
-    /// until it is confirmed (Song Tempo).
-    var clickTempoCaveat: String {
-        guard song.info.isTempoConfirmed else { return "; tempo not checked" }
+    /// player's click switch both say it: "The song's tempo is 104" when
+    /// the click can't play the tempo confirmed, or "Tempo estimated", in
+    /// the Tempo row's word, until it is confirmed (Song Tempo); nil
+    /// otherwise.
+    var clickTempoCaveat: String? {
+        guard song.info.isTempoConfirmed else { return "Tempo estimated" }
         // At a slower speed the two can round to one number: then it says
         // nothing more.
-        guard let missed = tempoTheClickMisses, missed != clickTempoBPM else { return "" }
-        return "; the song's tempo is \(missed)"
+        guard let missed = tempoTheClickMisses, missed != clickTempoBPM else { return nil }
+        return "The song's tempo is \(missed)"
     }
 
     /// The song's own click as the hand-off sees it.

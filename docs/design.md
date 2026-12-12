@@ -152,7 +152,8 @@ Two strips stay visible on every screen, and the bar holds the click:
      the band where it speeds up or slows down, and the bar shows the
      tempo it clicks at alone, paused or playing, as about that: "Click:
      about 92 BPM, following the band". Until the song's tempo is
-     confirmed (Song Tempo) it adds "; tempo not checked", and when the
+     confirmed (Song Tempo) it adds "; tempo estimated", the Tempo row's
+     word, and when the
      click can't play the tempo confirmed, "; the song's tempo is 104";
      turned off, it reads "Click off: about 92 BPM, …". Paused with its
      click on, the button says *Start the Click*, as nothing is heard, and
@@ -183,9 +184,10 @@ Two strips stay visible on every screen, and the bar holds the click:
      drums have no steady beat; a tempo the speed trainer or the person
      sets after that stays when the click stops and starts again.
    - The song's click is turned on in the player's controls, its *Click*
-     row's box reading *Following the band*, in the bar's words, with
-     "; tempo not checked" until the tempo is confirmed, and "; the
-     song's tempo is 104" when the click can't play it;
+     row's box reading *Click along with the band*, which says what it
+     does alone, followed by words of its own, in the text's color:
+     "Tempo estimated" until the tempo is confirmed, and "The song's
+     tempo is 104" when the click can't play it;
      turned on, its volume appears beside it (between two speakers), as
      the person left it when it was last on (kept with the song), and
      *Beats in a bar* (2, 3, 4 or 6) below. The row's labels keep the

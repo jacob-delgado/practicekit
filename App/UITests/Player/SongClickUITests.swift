@@ -15,7 +15,7 @@ final class SongClickUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song Long"]).launch()
         XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
         app.outlines["Songs"].staticTexts["Song Long"].click()
-        let click = app.checkBoxes["Click following the band; tempo not checked"]
+        let click = app.checkBoxes["Click along with the band"]
         XCTAssertTrue(click.waitForExistence(timeout: 30))
         click.click()
         let moveAccent = app.buttons["Move Accent"]

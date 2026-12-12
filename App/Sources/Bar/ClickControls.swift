@@ -172,7 +172,7 @@ extension Click {
             handOff == .songPaused(.waitsForPlay)
             ? "following the band when it plays" : "following the band"
         return (isOff ? "Click off: " : "Click: ") + song.aboutClickTempo + follows
-            + song.clickTempoCaveat
+            + (song.clickTempoCaveat.map { "; " + $0.lowercased() } ?? "")
     }
 }
 

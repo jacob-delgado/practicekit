@@ -142,17 +142,19 @@ struct PlayerControls: View {
         GridRow(alignment: .firstTextBaseline) {
             Text("Click").fontWeight(.medium)
             FlowLayout(spacing: 16) {
+                // Says "Click" itself, as the box reads alone.
                 Toggle(
-                    clickWhose,
+                    "Click along with the band",
                     isOn: Binding(
                         get: { model.songClick.isOn },
                         set: { Click.setSongsClick(on: $0, of: model, beside: metronome) })
                 )
-                // The row's label said too, as the box reads alone.
-                .accessibilityLabel("Click \(clickWhose.lowercased())")
                 .help(
                     "Clicking twice a beat, or on every other? Correct the tempo in "
                         + "Song Tempo… (⌥⌘B)")
+                // Its own words, in the text's color: dimmed, it read as
+                // part of the switch, or disabled.
+                if let caveat = model.clickTempoCaveat { Text(caveat) }
                 if model.songClick.isOn { clickVolume }
             }
             .gridCellColumns(2)
@@ -284,13 +286,6 @@ extension PlayerControls {
     /// counting from the first click played.
     fileprivate var accentPlace: String {
         "Accent on click \(model.bar.accentPlace) of \(model.bar.beats)"
-    }
-
-    /// "Following the band", in the bar's words for the song's own click,
-    /// with "; tempo not checked" until its tempo is confirmed, or "; the
-    /// song's tempo is 104" when the click can't play it.
-    fileprivate var clickWhose: String {
-        "Following the band" + model.clickTempoCaveat
     }
 
     /// The click's volume, beside it, between a quiet and a loud speaker.
