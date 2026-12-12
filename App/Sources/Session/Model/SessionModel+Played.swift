@@ -15,10 +15,10 @@ extension SessionModel {
         if let withClick = playedWithClick(atBPM: clickBPM) { return withClick }
         let shown = shownOnThisStep
         stepShown?.since = nil
-        if runsPlayed == nil, let shown {
+        if stepPlayer == nil, let shown {
             return Self.played(rep, as: shown.playing, since: shown.since)
         }
-        return Self.played(rep, as: songPlaying, since: runsPlayed?.takePlayed())
+        return Self.played(rep, as: songPlaying, since: stepPlayer?.takePlayed())
     }
 
     private static func played(

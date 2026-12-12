@@ -129,7 +129,7 @@ struct ChoosePartSheet: View {
                 if case .partMissedMost = $0 { true } else { false }
             }
             session.go(to: middle ?? 0)
-            session.runsPlayed = previewSongParts
+            session.stepPlayer = previewSongParts
             act(session)
         }
     }

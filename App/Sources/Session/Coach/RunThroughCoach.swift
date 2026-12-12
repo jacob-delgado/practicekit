@@ -156,7 +156,7 @@ struct RunThroughOutcome: View {
 
     #Preview("Review missed: where did it slip?") {
         coachPreview(on: .review) { session in
-            session.runsPlayed = previewParts
+            session.stepPlayer = previewParts
             session.record(.miss)
             session.answer(.ended(.stopped))
             // As it shows a moment after it appears, taking answers.
@@ -166,7 +166,7 @@ struct RunThroughOutcome: View {
 
     #Preview("Review stopped in the bridge") {
         coachPreview(on: .review) { session in
-            session.runsPlayed = previewParts
+            session.stepPlayer = previewParts
             session.record(.miss)
             session.answer(.ended(.stopped))
             session.runThroughSlipped(in: previewParts.songParts[2])
@@ -182,7 +182,7 @@ struct RunThroughOutcome: View {
     #Preview("Review too short for its song: one part") {
         // Four minutes and a half at full speed, in a step of three or so.
         coachPreview(on: .review, song: PreviewLibrary.lessFamiliarSong) { session in
-            session.runsPlayed = previewParts
+            session.stepPlayer = previewParts
             session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, songSeconds: 270)
         }
         .focusedSceneValue(\.player, PlayerModel.preview())
@@ -190,7 +190,7 @@ struct RunThroughOutcome: View {
 
     #Preview("Review stopped in the bridge, to loop") {
         coachPreview(on: .review) { session in
-            session.runsPlayed = previewParts
+            session.stepPlayer = previewParts
             session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
             session.record(.miss)
             session.answer(.ended(.stopped))
@@ -201,7 +201,7 @@ struct RunThroughOutcome: View {
 
     #Preview("Review's bridge held: once more") {
         coachPreview(on: .review) { session in
-            session.runsPlayed = previewParts
+            session.stepPlayer = previewParts
             session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
             session.record(.miss)
             session.answer(.ended(.stopped))
@@ -213,7 +213,7 @@ struct RunThroughOutcome: View {
 
     #Preview("Review once more: missed, back to the loop") {
         coachPreview(on: .review) { session in
-            session.runsPlayed = previewParts
+            session.stepPlayer = previewParts
             session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
             session.record(.miss)
             session.answer(.ended(.stopped))
@@ -225,7 +225,7 @@ struct RunThroughOutcome: View {
 
     #Preview("Review once more: clean") {
         coachPreview(on: .review) { session in
-            session.runsPlayed = previewParts
+            session.stepPlayer = previewParts
             session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
             session.record(.miss)
             session.answer(.ended(.stopped))

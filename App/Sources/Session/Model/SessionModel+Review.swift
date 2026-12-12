@@ -207,7 +207,7 @@ extension SessionModel {
     /// (``ReviewPart``). Nil while it plays the whole song, or the song
     /// has no parts marked to play one of.
     var reviewPartChosen: ReviewPart? {
-        reviewPart(among: runsPlayed?.songParts, playing: songPlaying)
+        reviewPart(among: stepPlayer?.songParts, playing: songPlaying)
     }
 
     /// The part the review plays of its song, `playing` with `parts`
@@ -234,8 +234,8 @@ extension SessionModel {
     /// song's full speed showing. With the step's player closed (marked
     /// on another screen), as it showed when it closed.
     var runThroughPlaying: RunThrough.Played {
-        if runsPlayed == nil, let shown = shownOnThisStep { return shown.runThrough }
-        return runThrough(over: runsPlayed?.songParts, playing: songPlaying)
+        if stepPlayer == nil, let shown = shownOnThisStep { return shown.runThrough }
+        return runThrough(over: stepPlayer?.songParts, playing: songPlaying)
     }
 
     /// What the review's run through plays, its song `playing` with

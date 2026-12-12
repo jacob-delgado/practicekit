@@ -27,7 +27,7 @@ extension SessionModel {
     /// the part missed most finds its part, as the player can say the
     /// song's parts, and a cold run that can count is set up.
     func handedOver(from earlier: (any RunsPlayed)?) {
-        if runsPlayed !== earlier { runsPlayed?.forgetPlayed() }
+        if stepPlayer !== earlier { stepPlayer?.forgetPlayed() }
         findThePartMissedMostIfDue()
         setUpTheColdRunIfDue()
     }
@@ -59,7 +59,7 @@ extension SessionModel {
     /// player handed over must show the song: a step before can leave
     /// another's.
     private func findThePartMissedMost(inSong path: String) {
-        guard let player = runsPlayed, player.songPath == path, let person = record.person
+        guard let player = stepPlayer, player.songPath == path, let person = record.person
         else { return }
         let parts = player.songParts
         let index = run.index
@@ -105,7 +105,7 @@ extension SessionModel {
     /// part's from the first; once only, so a loop moved since stays.
     private func work(on part: SongFocus.Part, inSong path: String) {
         guard partWorkedOn != part, workOn(.part(path: path, part)) else { return }
-        if let player = runsPlayed, player.songPath == path { player.loop(part) }
+        if let player = stepPlayer, player.songPath == path { player.loop(part) }
     }
 
     /// What the step on the part missed most says it works on: "Work on
@@ -156,7 +156,7 @@ extension SessionModel {
 
     /// The song's parts, for Choose Part: as the player showing it says.
     var partsToChoose: [SongFocus.Part] {
-        guard case .partMissedMost(let focus) = run.step.step, let player = runsPlayed,
+        guard case .partMissedMost(let focus) = run.step.step, let player = stepPlayer,
             player.songPath == focus.path
         else { return [] }
         return player.songParts
@@ -195,6 +195,6 @@ extension SessionModel {
             guard workOn(chosen) else { return }
             partsFound[run.index] = .chosen(chosen)
         }
-        if let player = runsPlayed, player.songPath == focus.path { player.loop(part) }
+        if let player = stepPlayer, player.songPath == focus.path { player.loop(part) }
     }
 }
