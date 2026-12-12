@@ -40,7 +40,7 @@ struct QuizQuestionView: View {
 /// answering, the right one is marked, and a wrong pick too.
 private struct Choices: View {
     let model: QuizModel
-    let asked: QuizModel.Asked
+    let asked: QuizRun.Asked
 
     var body: some View {
         let isTrueFalse = asked.item.question.format == .trueFalse

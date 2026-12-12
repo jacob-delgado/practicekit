@@ -11,32 +11,18 @@ import Quiz
 @MainActor
 @Observable
 final class QuizModel {
-    enum Phase: Equatable {
+    enum Phase {
         /// Today's quiz hasn't been started.
         case ready
-        /// Under way.
-        case asking
+        /// Under way, kept in the journal as `day`.
+        case asking(QuizRun, day: QuizDay)
         /// Done for today: the results show.
-        case done
+        case done(QuizResult)
     }
 
-    /// A question as put today, and how it went.
-    struct Asked: Identifiable, Equatable {
-        let order: Int
-        let item: QuizItem
-        /// The ear-training root, kept for replays.
-        let root: Int
-        var choice: Int?
-        var outcome: QuizOutcome?
-        var seconds: Double = 0
-        var id: Int { order }
-    }
-
-    private(set) var phase: Phase = .ready
-    /// Today's questions so far, in order.
-    private(set) var asked: [Asked] = []
-    /// Each topic's rating now.
-    private(set) var standings: [QuizTopic: QuizStanding] = [:]
+    private(set) var phase = Phase.ready
+    /// Each topic's rating as last read, or as today's quiz left it.
+    private var ratings: [QuizTopic: QuizStanding] = [:]
     /// Each topic's rating before today's quiz, for today's change.
     private(set) var startingStandings: [QuizTopic: QuizStanding] = [:]
     /// Every answer before today and today's.
@@ -52,12 +38,6 @@ final class QuizModel {
     @ObservationIgnored private let sounds: QuizSounds
     /// Whose quizzes show: work for someone else leaves them as they are.
     @ObservationIgnored private var shown = PersonShown()
-    @ObservationIgnored private var planner: QuizPlanner?
-    @ObservationIgnored private var slots: [QuizSlot] = []
-    @ObservationIgnored private var quizDay: QuizDay?
-    @ObservationIgnored private var shownAt = Date.now
-    /// When the current question's sound last played, if it has one.
-    @ObservationIgnored private var lastPlayedAt: Date?
     @ObservationIgnored let calendar = Calendar.current
 
     init(journal: Journal?, problems: LibraryProblems, silent: Bool) {
@@ -68,21 +48,39 @@ final class QuizModel {
         Task.detached(priority: .utility) { _ = QuizBank.all.count }
     }
 
+    /// Today's questions so far, in order.
+    var asked: [QuizRun.Asked] {
+        switch phase {
+        case .ready: []
+        case .asking(let run, _): run.asked
+        case .done(let result): result.asked
+        }
+    }
+
+    /// Each topic's rating now.
+    var standings: [QuizTopic: QuizStanding] {
+        if case .asking(let run, _) = phase { run.standings } else { ratings }
+    }
+
     /// The question showing now, while the quiz is under way.
-    var current: Asked? { phase == .asking ? asked.last : nil }
+    var current: QuizRun.Asked? {
+        if case .asking(let run, _) = phase { run.current } else { nil }
+    }
 
     /// Whether the current question was answered and its explanation shows.
     var isShowingAnswer: Bool { current?.outcome != nil }
+
+    /// Whether today's quiz is under way.
+    private var isAsking: Bool {
+        if case .asking = phase { true } else { false }
+    }
 
     // MARK: The day
 
     /// Loads `person`'s quizzes: today's results if taken, else ready.
     func refresh(for person: Person?) {
-        guard person?.id != shown.person?.id || phase != .asking else { return }
+        guard person?.id != shown.person?.id || !isAsking else { return }
         shown.person = person
-        planner = nil
-        quizDay = nil
-        asked = []
         phase = .ready
         guard let journal, let person else { return }
         let personID = person.id
@@ -91,7 +89,7 @@ final class QuizModel {
         }
         problems.attempt(.notRead("your quizzes")) { [self] in
             // A quiz started since shows its own questions.
-            guard shown.shows(person), phase != .asking else { return }
+            guard shown.shows(person), !isAsking else { return }
             try load(for: person, from: journal, now: .now)
         }
     }
@@ -101,11 +99,13 @@ final class QuizModel {
         history = try QuizRecords.all(in: journal, for: person)
         let today = calendar.startOfDay(for: now)
         startingStandings = QuizRating.standings(from: history.filter { $0.day < today })
-        standings = QuizRating.standings(from: history)
+        ratings = QuizRating.standings(from: history)
         if try journal.quizDay(for: person, on: now, calendar: calendar) != nil {
-            asked = try todaysQuestions(
-                in: DateInterval(start: today, duration: 86_400), of: person, from: journal)
-            phase = .done
+            phase = .done(
+                QuizResult(
+                    asked: try todaysQuestions(
+                        in: DateInterval(start: today, duration: 86_400), of: person,
+                        from: journal)))
         } else {
             phase = .ready
         }
@@ -113,9 +113,9 @@ final class QuizModel {
 
     /// Starts today's quiz, which uses up the day.
     func start() {
-        guard phase == .ready, let journal, let person = shown.person else { return }
+        guard case .ready = phase, let journal, let person = shown.person else { return }
         problems.attempt(.couldNot("start today's quiz")) { [self] in
-            guard phase == .ready, shown.shows(person) else { return }
+            guard case .ready = phase, shown.shows(person) else { return }
             try begin(for: person, in: journal, at: .now)
         }
     }
@@ -126,86 +126,71 @@ final class QuizModel {
     private func begin(for person: Person, in journal: Journal, at now: Date) throws {
         try load(for: person, from: journal, now: now)
         let learned = Set(try journal.cardReviews(for: person).filter { $0.value.box >= 2 }.keys)
-        guard phase == .ready,
+        guard case .ready = phase,
             let quiz = try journal.startQuiz(for: person, at: now, calendar: calendar)
         else { return }
-        quizDay = quiz
-        var planner = QuizPlanner(
+        let planner = QuizPlanner(
             bank: Self.questions, history: history, learnedCards: learned, today: quiz.day,
             seed: QuizRandom.seed(day: quiz.day, person: person.id))
-        slots = planner.slots()
-        self.planner = planner
-        phase = .asking
-        ask(now: now)
-    }
-
-    /// Puts the next slot's question, chosen from the rating as it stands.
-    private func ask(now: Date) {
-        guard var planner, asked.count < slots.count else { return }
-        let slot = slots[asked.count]
-        let item = planner.next(for: slot, standing: standings[slot.topic] ?? .start)
-        self.planner = planner
-        asked.append(Asked(order: asked.count, item: item, root: QuizSounds.randomRoot()))
-        shownAt = now
-        lastPlayedAt = nil
+        guard
+            let run = QuizRun.start(
+                planner: planner, standings: ratings, at: now, root: QuizSounds.randomRoot())
+        else { return }
+        phase = .asking(run, day: quiz)
         replay(now: now)
     }
 
     /// Answers the current question with choice `index`.
     func answer(_ index: Int, now: Date = .now) {
-        guard var question = current, question.outcome == nil,
-            question.item.choices.indices.contains(index)
-        else { return }
-        let right = index == question.item.answerIndex
-        question.choice = index
-        question.outcome = right ? .right : .wrong
-        question.seconds = secondsToAnswer(at: now)
-        asked[asked.count - 1] = question
-        sounds.stop()
-        keep(question)
-        let topic = question.item.question.topic
-        standings[topic] = (standings[topic] ?? .start).answering(
-            question.item.question.rank, right: right)
-        reviewCard(of: question.item.question, right: right)
+        guard case .asking(var run, let quiz) = phase else { return }
+        do {
+            let question = try run.answer(index, at: now)
+            phase = .asking(run, day: quiz)
+            sounds.stop()
+            keep(question, of: quiz)
+            reviewCard(of: question.item.question, right: question.outcome == .right)
+        } catch {
+            Self.nothingToDo(error)
+        }
     }
 
     /// On to the next question, or the results after the last.
     func next(now: Date = .now) {
-        guard isShowingAnswer else { return }
-        if asked.count < slots.count {
-            ask(now: now)
-        } else {
-            finish(early: false, now: now)
+        guard case .asking(var run, let quiz) = phase else { return }
+        do {
+            if try run.next(at: now, root: QuizSounds.randomRoot()) {
+                phase = .asking(run, day: quiz)
+                replay(now: now)
+            } else {
+                finish(run, of: quiz, early: false, now: now)
+            }
+        } catch {
+            Self.nothingToDo(error)
+        }
+    }
+
+    /// What a question's button or key the question showing has no use
+    /// for needs: nothing, as its button is off then.
+    private static func nothingToDo(_ refusal: QuizRun.Refusal) {
+        switch refusal {
+        case .answered, .notAnswered, .noSuchChoice: break
         }
     }
 
     /// Ends the quiz for the day if it is under way: leaving the row, the
     /// app, or the window. What wasn't answered counts as wrong.
     func leave(now: Date = .now) {
-        guard phase == .asking else { return }
+        guard case .asking(var run, let quiz) = phase else { return }
         sounds.stop()
-        if var question = current, question.outcome == nil {
-            question.outcome = .unanswered
-            question.seconds = secondsToAnswer(at: now)
-            asked[asked.count - 1] = question
-            keep(question)
-        }
-        while var planner, asked.count < slots.count {
-            let slot = slots[asked.count]
-            let item = planner.next(for: slot, standing: standings[slot.topic] ?? .start)
-            self.planner = planner
-            let question = Asked(
-                order: asked.count, item: item, root: 0, choice: nil, outcome: .unanswered)
-            asked.append(question)
-            keep(question)
-        }
-        finish(early: true, now: now)
+        for question in run.leave(at: now) { keep(question, of: quiz) }
+        finish(run, of: quiz, early: true, now: now)
     }
 
-    private func finish(early: Bool, now: Date) {
-        if let journal, let quizDay {
+    /// Ends `run`, kept in the journal as `quiz`, at `now`: its results show.
+    private func finish(_ run: QuizRun, of quiz: QuizDay, early: Bool, now: Date) {
+        if let journal {
             problems.attempt(.notSaved("the end of today's quiz")) {
-                try journal.endQuiz(quizDay, early: early, at: now)
+                try journal.endQuiz(quiz, early: early, at: now)
             }
         }
         if let journal, let person = shown.person {
@@ -214,16 +199,19 @@ final class QuizModel {
                 history = try QuizRecords.all(in: journal, for: person)
             }
         }
-        phase = .done
+        ratings = run.standings
+        phase = .done(QuizResult(asked: run.asked))
     }
 
     /// Plays the current question's sound again, if it has one; its time
     /// to answer counts from now.
     func replay(now: Date = .now) {
-        guard let question = current, case .sound(let sound) = question.item.question.presentation
+        guard case .asking(var run, let quiz) = phase,
+            case .sound(let sound) = run.current.item.question.presentation
         else { return }
-        lastPlayedAt = now
-        sounds.play(sound, root: question.root)
+        run.played(at: now)
+        phase = .asking(run, day: quiz)
+        sounds.play(sound, root: run.current.root)
     }
 
     /// Plays what the current question sets its answer beside, if it has
@@ -233,17 +221,13 @@ final class QuizModel {
         sounds.play(contrast.sound, root: question.root)
     }
 
-    /// The current question's time to answer by `now`.
-    private func secondsToAnswer(at now: Date) -> Double {
-        QuizScoring.secondsToAnswer(shownAt: shownAt, lastPlayedAt: lastPlayedAt, answeredAt: now)
-    }
-
     // MARK: The journal
 
-    private func keep(_ question: Asked) {
-        guard let journal, let person = shown.person, let quizDay else { return }
+    /// Keeps `question` of today's quiz, `quiz`, in the journal.
+    private func keep(_ question: QuizRun.Asked, of quiz: QuizDay) {
+        guard let journal, let person = shown.person else { return }
         let asked = question.item.question
-        let (personID, day, order) = (person.id, quizDay.day, question.order)
+        let (personID, day, order) = (person.id, quiz.day, question.order)
         let outcome = (question.outcome ?? .unanswered).rawValue
         let choice = question.choice.map { question.item.choices[$0] } ?? ""
         let seconds = question.seconds
@@ -271,14 +255,14 @@ final class QuizModel {
     /// Today's questions as answered, for the results after a relaunch.
     private func todaysQuestions(
         in day: DateInterval, of person: Person, from journal: Journal
-    ) throws -> [Asked] {
+    ) throws -> [QuizRun.Asked] {
         try journal.quizAnswers(for: person, in: day).compactMap { answer in
             guard let question = Self.bank[answer.questionID] else { return nil }
             let choices = question.fixedChoices ?? Array(question.choices)
             let item = QuizItem(
                 question: question, choices: choices,
                 answerIndex: choices.firstIndex(of: question.answer) ?? 0, isReview: false)
-            return Asked(
+            return QuizRun.Asked(
                 order: answer.order, item: item, root: 0,
                 choice: choices.firstIndex(of: answer.choice),
                 outcome: QuizOutcome(rawValue: answer.outcome), seconds: answer.seconds)
@@ -309,31 +293,32 @@ extension QuizModel {
     /// Answers the question showing with its right choice, `seconds`
     /// after it showed.
     func previewAnswerRight(after seconds: Double = 8) {
-        guard let asked = current else { return }
-        answer(asked.item.answerIndex, now: shownAt.addingTimeInterval(seconds))
+        guard case .asking(let run, _) = phase else { return }
+        answer(run.current.item.answerIndex, now: run.shownAt.addingTimeInterval(seconds))
     }
 
     /// Answers the question showing with the choice after the right one,
     /// `seconds` after it showed.
     func previewAnswerWrong(after seconds: Double = 12) {
-        guard let asked = current else { return }
+        guard case .asking(let run, _) = phase else { return }
+        let item = run.current.item
         answer(
-            (asked.item.answerIndex + 1) % max(asked.item.choices.count, 1),
-            now: shownAt.addingTimeInterval(seconds))
+            (item.answerIndex + 1) % max(item.choices.count, 1),
+            now: run.shownAt.addingTimeInterval(seconds))
     }
 
     /// Answers the rest of today's quiz, every third question wrong, taking
     /// 6 to 18 seconds over each and 2 more to read its answer.
     func previewFinish() {
         for _ in 0..<QuizPlanner.length {
-            guard let asked = current else { return }
-            let seconds = 6 + Double(asked.order % 5) * 3
-            if asked.order % 3 == 2 {
+            guard case .asking(let run, _) = phase else { return }
+            let seconds = 6 + Double(run.current.order % 5) * 3
+            if run.current.order % 3 == 2 {
                 previewAnswerWrong(after: seconds)
             } else {
                 previewAnswerRight(after: seconds)
             }
-            next(now: shownAt.addingTimeInterval(seconds + 2))
+            next(now: run.shownAt.addingTimeInterval(seconds + 2))
         }
     }
 

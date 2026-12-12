@@ -18,7 +18,7 @@ struct QuizView: View {
                 switch model.phase {
                 case .ready: QuizStart(model: model)
                 case .asking: QuizQuestionView(model: model)
-                case .done: QuizResults(model: model)
+                case .done(let result): QuizResults(model: model, result: result)
                 }
             }
             .padding(24)

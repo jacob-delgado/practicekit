@@ -9,11 +9,12 @@ import SwiftUI
 /// what a learner acts on.
 struct QuizResults: View {
     let model: QuizModel
+    let result: QuizResult
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Summary(model: model)
-            QuestionList(asked: model.asked)
+            Summary(model: model, result: result)
+            QuestionList(asked: result.asked)
             VStack(alignment: .leading, spacing: 8) {
                 Text("Your rating in each topic").font(.title3.weight(.semibold))
                 Text("It rises with right answers, more for hard ones, and falls with misses.")
@@ -40,19 +41,22 @@ struct QuizResults: View {
 
 private struct Summary: View {
     let model: QuizModel
+    let result: QuizResult
 
     var body: some View {
         let streak = model.summary.streak
         VStack(alignment: .leading, spacing: 8) {
-            Text(Self.headline(answered: QuizPlanner.length - model.unanswered, right: model.score))
-                .font(.system(size: 40, weight: .bold, design: .rounded))
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            if model.unanswered > 0 {
-                Text(Self.unansweredLine(model.unanswered))
+            Text(
+                Self.headline(answered: QuizPlanner.length - result.unanswered, right: result.score)
+            )
+            .font(.system(size: 40, weight: .bold, design: .rounded))
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+            if result.unanswered > 0 {
+                Text(Self.unansweredLine(result.unanswered))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text("\(model.points) points in \(Self.duration(model.seconds))")
+            Text("\(result.points) points in \(Self.duration(result.seconds))")
                 .font(.title3)
             // Read every day of the first week, then folded away, where
             // repeated daily it was noise.
@@ -194,7 +198,7 @@ private struct LastThirtyDays: View {
 
 /// Every question today: the right answer, yours, and why.
 private struct QuestionList: View {
-    let asked: [QuizModel.Asked]
+    let asked: [QuizRun.Asked]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -221,7 +225,7 @@ private struct QuestionList: View {
         }
     }
 
-    private func answerLine(_ question: QuizModel.Asked) -> String {
+    private func answerLine(_ question: QuizRun.Asked) -> String {
         let right = question.item.question.answer
         switch question.outcome {
         case .right: return "Right: \(right)"
@@ -233,33 +237,32 @@ private struct QuestionList: View {
     }
 }
 
-#Preview("Today's results, two weeks in") {
-    let quiz = QuizModel.preview(pastDays: 14)
+/// Today's results after `pastDays` days of quizzes, today's taken by
+/// `take`.
+@MainActor
+private func resultsPreview(pastDays: Int = 0, _ take: (QuizModel) -> Void) -> some View {
+    let quiz = QuizModel.preview(pastDays: pastDays)
     quiz.model.start()
-    quiz.model.previewFinish()
+    take(quiz.model)
     return ScrollView {
-        QuizResults(model: quiz.model).frame(width: 712).padding()
+        if let result = quiz.model.result {
+            QuizResults(model: quiz.model, result: result).frame(width: 712).padding()
+        }
     }
     .frame(height: 760)
+}
+
+#Preview("Today's results, two weeks in") {
+    resultsPreview(pastDays: 14) { $0.previewFinish() }
 }
 
 #Preview("A first quiz's results") {
-    let quiz = QuizModel.preview()
-    quiz.model.start()
-    quiz.model.previewFinish()
-    return ScrollView {
-        QuizResults(model: quiz.model).frame(width: 712).padding()
-    }
-    .frame(height: 760)
+    resultsPreview { $0.previewFinish() }
 }
 
 #Preview("Left after one question") {
-    let quiz = QuizModel.preview(pastDays: 3)
-    quiz.model.start()
-    quiz.model.previewAnswerRight()
-    quiz.model.leave()
-    return ScrollView {
-        QuizResults(model: quiz.model).frame(width: 712).padding()
+    resultsPreview(pastDays: 3) { model in
+        model.previewAnswerRight()
+        model.leave()
     }
-    .frame(height: 760)
 }
