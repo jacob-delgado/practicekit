@@ -51,21 +51,43 @@ public enum MetronomeStep: Equatable, Sendable {
     case letGo
 }
 
-/// What changes of a song's own click.
-public enum SongClickStep: Equatable, Sendable {
-    /// It is turned on.
-    case turnOn
-    /// It is turned off.
-    case turnOff
-    /// It plays on while the song is paused.
-    case playOn
-    /// It stops playing on while the song is paused, still on for when it
-    /// plays.
-    case stopPlayingOn
-    /// It is held silent, as set and unsaved.
-    case hold
-    /// It is heard again as it is set.
-    case letGo
+/// What changes of a song's own click: made only here, by the click
+/// hand-off (``ClickOwners``), so a song's click changes by no other way
+/// and nothing changes it around the hand-off. Its owner reads
+/// ``change``.
+public struct SongClickStep: Equatable, Sendable {
+    /// What changes.
+    public enum Change: Equatable, Sendable {
+        /// It is turned on.
+        case turnOn
+        /// It is turned off.
+        case turnOff
+        /// It plays on while the song is paused.
+        case playOn
+        /// It stops playing on while the song is paused, still on for when
+        /// it plays.
+        case stopPlayingOn
+        /// It is held silent, as set and unsaved.
+        case hold
+        /// It is heard again as it is set.
+        case letGo
+    }
+
+    /// What changes.
+    public let change: Change
+
+    /// Turns it on.
+    static let turnOn = Self(change: .turnOn)
+    /// Turns it off.
+    static let turnOff = Self(change: .turnOff)
+    /// Plays it on while the song is paused.
+    static let playOn = Self(change: .playOn)
+    /// Stops playing it on while the song is paused.
+    static let stopPlayingOn = Self(change: .stopPlayingOn)
+    /// Holds it silent.
+    static let hold = Self(change: .hold)
+    /// Lets go of a hold.
+    static let letGo = Self(change: .letGo)
 }
 
 /// The tempo the metronome starts at.

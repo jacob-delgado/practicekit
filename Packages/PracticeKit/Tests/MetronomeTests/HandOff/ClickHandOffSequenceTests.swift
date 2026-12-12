@@ -111,7 +111,7 @@ struct ClickHandOffSequenceTests {
         }
 
         private func carryOut(_ step: SongClickStep, on song: Song) {
-            switch step {
+            switch step.change {
             case .turnOn: if song.click.click == .off { song.click.click = .on }
             case .turnOff: song.click.click = .off
             case .playOn:

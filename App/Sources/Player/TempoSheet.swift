@@ -17,7 +17,8 @@ struct TempoSheet: View {
     let undoManager: UndoManager?
     @Environment(TempoCorrector.self) private var corrector: TempoCorrector?
     /// The click beside the song, through which its own click goes on to
-    /// hear the tempo, so it never plays beside the metronome.
+    /// hear the tempo, so it never plays beside the metronome; a preview
+    /// with none leaves the click as it is.
     @Environment(MetronomeModel.self) private var metronome: MetronomeModel?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openSettings) private var openSettings
@@ -356,8 +357,9 @@ extension TempoSheet {
     private var clickIsOn: Binding<Bool> {
         Binding {
             model.songClick.isOn
-        } set: {
-            Click.setSongsClick(on: $0, of: model, beside: metronome)
+        } set: { on in
+            guard let metronome else { return }
+            Click.setSongsClick(on: on, of: model, beside: metronome)
         }
     }
 
@@ -378,7 +380,7 @@ extension TempoSheet {
     /// The click on, to hear the tempo chosen, once the song's beats are
     /// found: as the sheet opens, or as they're found after.
     private func clickOn() {
-        guard model.hasBeats, clickTryout == nil else { return }
+        guard let metronome, model.hasBeats, clickTryout == nil else { return }
         clickTryout = Click.tryOutSongsClick(of: model, beside: metronome)
     }
 
@@ -386,7 +388,7 @@ extension TempoSheet {
     /// the metronome it took over from with it.
     private func disappear() {
         model.tempoTried = nil
-        guard let clickTryout else { return }
+        guard let metronome, let clickTryout else { return }
         Click.endTryout(clickTryout, of: model, beside: metronome)
     }
 
