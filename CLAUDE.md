@@ -297,6 +297,8 @@ Simple-UX principles that hold everywhere:
 | --- | --- |
 | `App/CLAUDE.md` | anything under `App/`: scenes, views, UI tests, HIG specifics |
 | `Packages/PracticeKit/CLAUDE.md` | Swift in the package: module rules, Swift-specific style, tests |
+| `Packages/PracticeKit/Sources/Audio/CLAUDE.md` | a sound file playing, or sounds played in turn |
+| `Packages/PracticeKit/Sources/Journal/CLAUDE.md` | Progress's tempo chart, worked out from one read |
 | `Packages/PracticeKit/Sources/Pipeline/CLAUDE.md` | import or export: writing into the library |
 | `Packages/PracticeKit/Sources/AudioEngine/CLAUDE.md` | playback, the click (its hand-off in `Sources/Metronome` too), takes or the rig: what the audio threads may do, how state reaches them, the playback machines |
 | `Packages/PracticeKit/Sources/Practice/CLAUDE.md` | the practice method's state machines: the flash card deal and the rest |
