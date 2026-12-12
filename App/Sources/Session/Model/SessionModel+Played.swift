@@ -94,9 +94,10 @@ extension SessionModel {
         }
     }
 
-    /// Whether `player` shows the step's song, loaded: one closed before
-    /// then showed nothing of it, so what an earlier player showed stands.
-    private func showsTheStepsSong(_ player: PlayerModel) -> Bool {
+    /// Whether `player` shows the step's song, loaded: one loading, or
+    /// that couldn't open it, shows nothing of it yet, so what an earlier
+    /// player showed stands, opening and closing alike.
+    func showsTheStepsSong(_ player: PlayerModel) -> Bool {
         guard let focus = stepSong else { return false }
         return player.song.relativePath == focus.path && player.phase.isReady
     }
