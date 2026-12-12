@@ -89,19 +89,31 @@ main actor, in one place:
 - Play asks it in Play's own call (`ClickHandOff.songStartedPlaying()`,
   through `PlayerModel.onPlaysOnItsBeats`, which `MetronomeModel.open(_:)`
   sets): a metronome running beside a song with found beats stops as the
-  song starts, and the song's own click comes in on its beats. A view's
-  `onChange` would hand over a turn later, the metronome heard into the
-  song first.
+  song starts, and the song's own click comes in on its beats. It is told
+  on the effect side, just before Play starts the engine and once a run's
+  recording has started, so a Record or run that fails changes no click.
+  A view's `onChange` would hand over a turn later, the metronome heard
+  into the song first. A metronome started beside a song in another
+  window is left running (`SongsBeside.takesTheClick(_:)`).
 - While the metronome clicks, for the person, a step or a count-in
   (`ClickState.isLeadingIn`), the song's own click is held silent
   (`ClickHandOff.holdsTheSongsOwnClick`, applied by
-  `MetronomeModel.holdTheSongsClick()` to `PlayerModel.isClickHeld`), as
-  set and unsaved, so two are never heard whatever starts the metronome.
+  `MetronomeModel.holdTheClicks()` to every open song's
+  `PlayerModel.isClickHeld`), as set and unsaved, so two are never heard
+  whatever starts the metronome. While a song plays on its beats in a
+  step with a tempo of its own, the metronome is held silent instead
+  (`ClickHandOff.holdsTheMetronome`): stopped, and started again from a
+  bar's first beat as the song pauses (`PlayerModel.onPaused`).
 - A click over a paused song with found beats is the song's own, played
   on in its render callback (`PlaybackControl.previewsClick`,
-  `ClickPreview`); Play clears it in the same control as it starts the
-  song, which waits so its first click lands on the next one heard in
-  the same place in a bar.
+  `ClickPreview`). Play clears it in the same control as it starts the
+  song: `PracticePlayer.play(fromSeconds:countingIn:)` sets the seek,
+  `isPlaying` and `previewsClick` in one assignment, so no block sees one
+  without the others. The song waits so its first click lands on the
+  next one heard in the same place in a bar (in a bar longer than about
+  4 seconds, the next beat), the wait worked out again each block at the
+  speed then; a count-in asked for with Play counts the song in itself,
+  and the click played on stops.
 - `ClickHandOffSequenceTests` plays every sequence of events from several
   starts and checks that no two clicks are heard, and that the button
   says Stop exactly while one is.
@@ -119,12 +131,19 @@ main actor, in one place:
   counters. The audio side acts when the number differs from the one it
   applied last, so the same control can be handed over on every block.
 - **What must happen before the engine runs again is told, not observed.**
-  `RigPlayer.stop()` tells its `RigLooper` as it stops the engine: it
+  `RigPlayer.stop()` tells its `RigLooper` once the engine has stopped: it
   stores the Records asked by then (`recordsAskedByStop`, relaxed) and adds
-  one to `rigStops`, releasing; the looper's first block after takes the
-  count up, acquiring, before anything else, so the layer the stop cut is
-  left out before any more is recorded. A model observing the rig would
-  see the stop a turn late, after the engine had run again.
+  one to `rigStops`, releasing. That the looper's first block after sees
+  the count rests on `engine.start()`, which synchronizes with the audio
+  thread it starts, as much as on the release and acquire. The block
+  try-locks its control first, then takes the count up, acquiring, before
+  capturing or rendering anything, so the layer the stop cut is left out
+  before any more is recorded. A model observing the rig would see the
+  stop a turn late, after the engine had run again. `attach`,
+  `captureLooper` and `detachLooper` stop and restart the engine to rewire
+  it without telling the looper, by design: the rig doesn't stop for the
+  person, so nothing recorded is cut; one whose restart fails stops, and
+  that stop tells it.
 - **Audio threads to the main actor: atomics.** A reading drawn on its own
   is `.relaxed`: the metronome's and looper's `beat`, the looper's `phase`
   and `layers`, the input meter's level, `outputLatency` and
