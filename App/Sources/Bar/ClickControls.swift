@@ -6,8 +6,9 @@ import SwiftUI
 /// window for the rest. In a step played to the click, the bar says when
 /// it is off. While the click is a song's own, following the band, the
 /// song's speed sets it: − and + step the song's speed, so the click
-/// moves about 5 BPM, and Tap is disabled; its title is short, "Click: about 92 BPM", and the rest is said beside it
-/// where there's room, and always in its help and to VoiceOver.
+/// moves about 5 BPM, and Tap is disabled; its title is short, "Click:
+/// about 92 BPM", and the rest is said beside it where there's room, and
+/// always in its help and to VoiceOver.
 struct ClickControls: View {
     /// The song in the window, whose beats the click follows; else the
     /// song the metronome has beside it.
