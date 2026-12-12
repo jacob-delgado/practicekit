@@ -326,7 +326,8 @@ final class SessionModel {
             for chords in chordSteps.values { chords.followYourCapo(capoOnYourGuitar ?? 0) }
         }
     }
-    /// The click's tempo while it runs; nil while it is stopped. Kept with
+    /// The tempo heard: the click's while it runs, or the song's as it
+    /// plays in a step with its own tempo; nil with neither. Kept with
     /// each rep of any other step (a scale, a warm-up, chord changes).
     var clickBPM: Int?
 

@@ -132,9 +132,15 @@ Two strips stay visible on every screen, and the bar holds the click:
    is never more than a key away:
    - A step with a tempo of its own starts the click at it: the warm-up
      at 60, the scale at the tempo of the gate part being played (80,
-     then 60). The click is the step's while it lasts, through Play of
-     any song open: a song's own click stays as it was set, silent, and
-     nothing about it is saved. The next step, or the session's end,
+     then 60). The click is the step's while it lasts, but while a song
+     with found beats plays, the song's own click is heard, as it is set,
+     and the step's is held silent, to come back at the step's tempo as
+     the song pauses: two tempos at once would fight, and the song sets
+     the one played to. The bar says both, "Click: about 92 BPM" and,
+     where there's room, "Step's click at pause: 80 BPM"; one press stops
+     or starts both. A rep away from the song keeps the tempo heard, the
+     song's as it played. Paused, a song's own click stays as it was
+     set, silent, and nothing about it is saved. The next step, or the session's end,
      stops a click the step started, never one the person started.
      Turned off, the tempo reads "Click off: 80 BPM", and the bar adds
      "This step plays at 80 BPM". A sound that borrowed the click, as a

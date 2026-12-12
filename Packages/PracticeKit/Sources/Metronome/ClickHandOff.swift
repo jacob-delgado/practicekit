@@ -4,21 +4,23 @@
 /// were found clicks on them, as a steady click would fight a band that
 /// drifts: while it plays, and while it is paused, played on in its own
 /// callback from where it stands. The metronome clicks otherwise, and at
-/// a session step's own tempo.
+/// a session step's own tempo, except while a song plays on its beats.
 ///
 /// Worked out afresh from what owns the clicks (the song open, the
 /// metronome, and the step's tempo, ``StepTime``): an event returns the
 /// ``Change``s that carry it out, in order, and the hand-off after them is
 /// read from those again. The song's own click is held silent while the
-/// metronome clicks (``holdsTheSongsOwnClick``), so two are never heard,
-/// and the button says Stop whenever a click is heard.
+/// metronome clicks (``holdsTheSongsOwnClick``), and the metronome while
+/// a song plays on its beats in a step (``holdsTheMetronome``), so two
+/// are never heard, and the button says Stop whenever a click is heard.
 public enum ClickHandOff: Equatable, Sendable {
     /// No song open and no step tempo: the metronome, clicking or not, at
     /// its own tempo.
     case metronome(isRunning: Bool)
     /// A session step with a tempo of its own, a scale's or a warm-up's:
-    /// the metronome, which starts at the step's `bpm`. A song open plays
-    /// without its own click meanwhile, which the step never changes.
+    /// the metronome, which starts at the step's `bpm`, while no song
+    /// plays on its found beats. A song open is held without its own
+    /// click meanwhile, which the step never changes.
     case stepsClick(bpm: Int, isRunning: Bool)
     /// A song open whose beats weren't found, or aren't yet: the
     /// metronome, clicking or not, which starts at the song's tempo.
@@ -34,6 +36,11 @@ public enum ClickHandOff: Equatable, Sendable {
     /// the song's own held silent, until the song's takes over as it plays
     /// (``songStartedPlaying()``).
     case metronomeBesideASongWithBeats
+    /// A song plays on its found beats in a session step with a tempo of
+    /// its own, `bpm`: the song's own click, on or off, is heard, and the
+    /// step's, the metronome, running or not, is held silent until the
+    /// song pauses.
+    case songPlayingInAStep(bpm: Int, clickIsOn: Bool, stepClickIsOn: Bool)
 
     /// A paused song's own click.
     public enum PausedClick: Equatable, Sendable {
@@ -121,7 +128,10 @@ public enum ClickHandOff: Equatable, Sendable {
     /// running or not, and the session's step at `stepTempoBPM`, if it has
     /// a tempo of its own.
     public init(song: Song?, metronomeIsRunning: Bool, stepTempoBPM: Int? = nil) {
-        if let stepTempoBPM {
+        if let stepTempoBPM, let song, song.beatsFound, song.isPlaying {
+            self = .songPlayingInAStep(
+                bpm: stepTempoBPM, clickIsOn: song.click != .off, stepClickIsOn: metronomeIsRunning)
+        } else if let stepTempoBPM {
             self = .stepsClick(bpm: stepTempoBPM, isRunning: metronomeIsRunning)
         } else if let song {
             self = Self.besides(song, metronomeIsRunning: metronomeIsRunning)
@@ -150,7 +160,7 @@ public enum ClickHandOff: Equatable, Sendable {
         case .metronome(let isRunning), .stepsClick(_, let isRunning),
             .metronomeBesideASongWithoutBeats(let isRunning):
             isRunning
-        case .songPlaying(let clickIsOn): clickIsOn
+        case .songPlaying(let clickIsOn), .songPlayingInAStep(_, let clickIsOn, _): clickIsOn
         case .songPaused(let click): click == .playsOn
         case .metronomeBesideASongWithBeats: true
         }
@@ -165,8 +175,21 @@ public enum ClickHandOff: Equatable, Sendable {
         case .stepsClick, .metronomeBesideASongWithBeats: true
         case .metronome(let isRunning), .metronomeBesideASongWithoutBeats(let isRunning):
             isRunning
-        case .songPlaying, .songPaused: false
+        case .songPlaying, .songPaused, .songPlayingInAStep: false
         }
+    }
+
+    /// Whether the metronome is held silent, running or not, as the song
+    /// plays on its beats in a step (``songPlayingInAStep(bpm:clickIsOn:stepClickIsOn:)``).
+    public var holdsTheMetronome: Bool {
+        if case .songPlayingInAStep = self { true } else { false }
+    }
+
+    /// The step's tempo while the song plays in it, its click the song's:
+    /// the bar says both. Nil otherwise.
+    public var stepTempoBesideTheSong: Int? {
+        guard case .songPlayingInAStep(let bpm, _, _) = self else { return nil }
+        return bpm
     }
 
     /// Whether the bar and the Metronome window show the song's click and
@@ -174,7 +197,7 @@ public enum ClickHandOff: Equatable, Sendable {
     /// as the song's speed sets it.
     public var showsTheSongsClick: Bool {
         switch self {
-        case .songPlaying, .songPaused: true
+        case .songPlaying, .songPaused, .songPlayingInAStep: true
         case .metronome, .stepsClick, .metronomeBesideASongWithoutBeats,
             .metronomeBesideASongWithBeats:
             false
@@ -195,6 +218,8 @@ public enum ClickHandOff: Equatable, Sendable {
     /// tempo at the step's. Over a paused song it is the song's own,
     /// played on from where it stands, which carries on as it plays;
     /// stopped, the song's click goes off, so one press leaves no click.
+    /// As a song plays in a step, both the song's click and the step's
+    /// for when it pauses, so one press leaves one click or none.
     public func pressed() -> [Change] {
         switch self {
         case .metronome(let isRunning):
@@ -209,6 +234,10 @@ public enum ClickHandOff: Equatable, Sendable {
         case .songPaused(.waitsForPlay): [.playSongClickWhilePaused]
         case .songPaused(.playsOn): [.stopSongClickWhilePaused, .turnSongClickOff]
         case .metronomeBesideASongWithBeats: [.stopMetronome]
+        case .songPlayingInAStep(let bpm, let clickIsOn, _):
+            clickIsOn
+                ? [.turnSongClickOff, .stopMetronome]
+                : [.turnSongClickOn, .startMetronomeAtTheStepsTempo(bpm: bpm)]
         }
     }
 
@@ -220,6 +249,7 @@ public enum ClickHandOff: Equatable, Sendable {
             isRunning
         case .songPlaying, .songPaused: false
         case .metronomeBesideASongWithBeats: true
+        case .songPlayingInAStep(_, _, let stepClickIsOn): stepClickIsOn
         }
     }
 
@@ -238,13 +268,16 @@ public enum ClickHandOff: Equatable, Sendable {
     }
 
     /// A session step with a tempo of its own began: the metronome starts
-    /// at its tempo, unless a click is on already. Says which click it
-    /// started, for ``stepEnded(started:)``.
+    /// at its tempo, unless a click is on already, held silent while a
+    /// song plays on its beats. Says which click it started, for
+    /// ``stepEnded(started:)``.
     public func stepBegan() -> StepStart {
-        guard case .stepsClick(let bpm, isRunning: false) = self else {
-            return StepStart(changes: [], started: .none)
+        switch self {
+        case .stepsClick(let bpm, isRunning: false),
+            .songPlayingInAStep(let bpm, _, stepClickIsOn: false):
+            StepStart(changes: [.startMetronomeAtTheStepsTempo(bpm: bpm)], started: .metronome)
+        default: StepStart(changes: [], started: .none)
         }
-        return StepStart(changes: [.startMetronomeAtTheStepsTempo(bpm: bpm)], started: .metronome)
     }
 
     /// The step that started `started` ended: that click stops, never one
@@ -255,8 +288,9 @@ public enum ClickHandOff: Equatable, Sendable {
 
     /// A sound that clicks the beat itself gives back the click it
     /// borrowed: the song's own while a song with found beats is open,
-    /// played on if it is paused, never the metronome beside it;
-    /// otherwise the metronome. A click on already stays as it is.
+    /// played on if it is paused, never the metronome beside it, and in a
+    /// step the step's as well, for when it pauses; otherwise the
+    /// metronome. A click on already stays as it is.
     public func clickAskedFor() -> [Change] {
         switch self {
         case .songPlaying(let clickIsOn): clickIsOn ? [] : [.turnSongClickOn]
@@ -267,6 +301,9 @@ public enum ClickHandOff: Equatable, Sendable {
             isRunning ? [] : [.startMetronomeAtTheStepsTempo(bpm: bpm)]
         case .metronome(let isRunning), .metronomeBesideASongWithoutBeats(let isRunning):
             isRunning ? [] : [.startMetronome]
+        case .songPlayingInAStep(let bpm, let clickIsOn, let stepClickIsOn):
+            (clickIsOn ? [] : [.turnSongClickOn])
+                + (stepClickIsOn ? [] : [.startMetronomeAtTheStepsTempo(bpm: bpm)])
         }
     }
 

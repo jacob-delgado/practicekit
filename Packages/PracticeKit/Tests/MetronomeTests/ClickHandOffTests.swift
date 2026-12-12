@@ -65,15 +65,49 @@ struct ClickHandOffTests {
         #expect(read == .metronomeBesideASongWithBeats)
     }
 
-    @Test(arguments: [false, true])
-    func aStepWithATempoOfItsOwnHasTheClickWhateverSongIsOpen(isRunning: Bool) {
+    @Test(arguments: [(false, true), (true, true), (true, false)])
+    func aStepWithATempoOfItsOwnHasTheClickBesideASongNotPlayingOnItsBeats(
+        isRunning: Bool, beatsFound: Bool
+    ) {
+        // Arrange: paused, or playing without beats
+        let song = Self.song(playing: !beatsFound, click: .on, beatsFound: beatsFound)
+
         // Act
-        let read = ClickHandOff(
-            song: Self.song(playing: true, click: .on), metronomeIsRunning: isRunning,
-            stepTempoBPM: 80)
+        let read = ClickHandOff(song: song, metronomeIsRunning: isRunning, stepTempoBPM: 80)
 
         // Assert
         #expect(read == .stepsClick(bpm: 80, isRunning: isRunning))
+    }
+
+    @Test(arguments: [(Song.Click.on, false), (.off, true)])
+    func aSongPlayingOnItsBeatsInAStepHasItsOwnClick(click: Song.Click, isRunning: Bool) {
+        // Act
+        let read = ClickHandOff(
+            song: Self.song(playing: true, click: click), metronomeIsRunning: isRunning,
+            stepTempoBPM: 80)
+
+        // Assert: the step's click kept for when it pauses
+        #expect(
+            read == .songPlayingInAStep(bpm: 80, clickIsOn: click == .on, stepClickIsOn: isRunning))
+        #expect(read.stepTempoBesideTheSong == 80)
+        #expect(read.holdsTheMetronome)
+        #expect(!read.holdsTheSongsOwnClick)
+        #expect(read.showsTheSongsClick)
+    }
+
+    @Test(arguments: [
+        (true, [ClickHandOff.Change.turnSongClickOff, .stopMetronome]),
+        (false, [.turnSongClickOn, .startMetronomeAtTheStepsTempo(bpm: 80)]),
+    ])
+    func aPressWhileTheSongPlaysInAStepTurnsBothClicksOnOrOff(
+        clickIsOn: Bool, changes: [ClickHandOff.Change]
+    ) {
+        // Arrange
+        let handOff = ClickHandOff.songPlayingInAStep(
+            bpm: 80, clickIsOn: clickIsOn, stepClickIsOn: clickIsOn)
+
+        // Act & Assert: the song's now, the step's at pause
+        #expect(handOff.pressed() == changes)
     }
 
     /// A paused song whose click is on is heard only once it plays: the
@@ -83,6 +117,8 @@ struct ClickHandOffTests {
         (.songPaused(.off), false), (.songPlaying(clickIsOn: true), true),
         (.songPlaying(clickIsOn: false), false), (.metronomeBesideASongWithBeats, true),
         (.stepsClick(bpm: 80, isRunning: false), false),
+        (.songPlayingInAStep(bpm: 80, clickIsOn: false, stepClickIsOn: true), false),
+        (.songPlayingInAStep(bpm: 80, clickIsOn: true, stepClickIsOn: false), true),
     ])
     func theButtonSaysStopOnlyWhileAClickIsHeard(handOff: ClickHandOff, isClicking: Bool) {
         // Act & Assert
@@ -153,10 +189,10 @@ struct ClickHandOffTests {
         #expect(ended.isEmpty)
     }
 
-    @Test func aStepNeverTurnsASongsClickOnOrOff() {
-        // Arrange: a song open with found beats, its click off
+    @Test func aStepNeverTurnsAPausedSongsClickOnOrOff() {
+        // Arrange: a song paused with found beats, its click off
         let handOff = ClickHandOff(
-            song: Self.song(playing: true), metronomeIsRunning: false, stepTempoBPM: 80)
+            song: Self.song(playing: false), metronomeIsRunning: false, stepTempoBPM: 80)
 
         // Act
         let changes = handOff.stepBegan().changes + handOff.pressed() + handOff.clickAskedFor()
@@ -172,6 +208,20 @@ struct ClickHandOffTests {
             ClickHandOff.metronomeBesideASongWithBeats.songStartedPlaying()
                 == [.stopMetronome, .turnSongClickOn])
         #expect(ClickHandOff.stepsClick(bpm: 80, isRunning: true).songStartedPlaying().isEmpty)
+    }
+
+    @Test func aStepBegunAsTheSongPlaysStartsItsClickForThePause() {
+        // Arrange
+        let handOff = ClickHandOff(
+            song: Self.song(playing: true, click: .on), metronomeIsRunning: false,
+            stepTempoBPM: 80)
+
+        // Act
+        let start = handOff.stepBegan()
+
+        // Assert: held silent until then
+        #expect(start.changes == [.startMetronomeAtTheStepsTempo(bpm: 80)])
+        #expect(start.started == .metronome)
     }
 
     /// A lead-in, a sound's click given back, or the person's: whatever
@@ -209,8 +259,11 @@ struct ClickHandOffSequenceTests {
         /// Clicks heard now: the metronome, and the song's own unless the
         /// hand-off holds it silent.
         var heard: Int {
-            (metronomeIsRunning ? 1 : 0) + (songsIsHeard ? 1 : 0)
+            (metronomeIsHeard ? 1 : 0) + (songsIsHeard ? 1 : 0)
         }
+
+        /// Whether the metronome is heard: running, unless held silent.
+        var metronomeIsHeard: Bool { metronomeIsRunning && !handOff.holdsTheMetronome }
 
         /// Whether the song's own click is heard.
         var songsIsHeard: Bool {
@@ -374,16 +427,34 @@ struct ClickHandOffSequenceTests {
         #expect(world.handOff.songStartedPlaying().isEmpty)
     }
 
-    @Test func aStepsClickKeepsOnThroughPlayAndLeavesTheSongsAlone() {
-        // Arrange: a song paused, its click off; a step with a tempo begins
-        var world = World(song: .init(beatsFound: true, isPlaying: false, click: .off))
+    @Test func aStepsClickGivesWayToTheSongsWhileItPlaysAndComesBackAtPause() {
+        // Arrange: a song paused, its click on; a step with a tempo begins
+        var world = World(song: .init(beatsFound: true, isPlaying: false, click: .on))
         Event.stepBegins.happen(to: &world)
+        let begun = world
 
-        // Act
+        // Act: play, then pause
         Event.play.happen(to: &world)
+        let playing = world
+        Event.pause.happen(to: &world)
+
+        // Assert: the step's, then the song's own alone, then the step's
+        #expect(begun.metronomeIsHeard && begun.heard == 1)
+        #expect(playing.songsIsHeard && playing.heard == 1)
+        #expect(world.metronomeIsHeard && world.heard == 1)
+    }
+
+    @Test func whileASongPlaysOnItsBeatsInAStepOnlyItsOwnClickIsEverHeard() {
+        // Act
+        let worlds = Self.reached(depth: 6)
 
         // Assert
-        #expect(world.metronomeIsRunning)
-        #expect(world.song?.click == .off)
+        for world in worlds {
+            guard world.stepTempoBPM != nil, let song = world.song, song.beatsFound,
+                song.isPlaying
+            else { continue }
+            #expect(!world.metronomeIsHeard, "\(world)")
+            #expect(world.songsIsHeard == (song.click != .off), "\(world)")
+        }
     }
 }

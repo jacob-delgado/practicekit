@@ -76,6 +76,7 @@ final class PlayerModel {
             } else {
                 reportPlaying()
             }
+            if !playback.isPlaying { onPaused?() }
         }
     }
     /// Whether the song is playing.
@@ -93,6 +94,9 @@ final class PlayerModel {
     /// metronome beside it hands over then, never a turn later. Told only
     /// once Play or a run has started, so one that fails changes no click.
     @ObservationIgnored var onPlaysOnItsBeats: (() -> Void)?
+    /// Told as the song stops playing, paused or at its end: a step's
+    /// click held silent as it played comes back (``ClickHandOff/holdsTheMetronome``).
+    @ObservationIgnored var onPaused: (() -> Void)?
     /// The stretch of playing in progress: since when, and what records it.
     @ObservationIgnored private var playingStretch:
         (since: Date, record: ((Date, Double) -> Void)?)?
