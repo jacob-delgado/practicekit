@@ -280,6 +280,14 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     public var suggestedGoals: [SuggestedGoal] = []
     /// A reply's progress marks: new statuses for songs.
     public var marks: [SongStatus] = []
+    /// A reply's comments, goals and marks taken out since an earlier
+    /// send, by identity, for that send to be taken back; none in a reply
+    /// from before they were said.
+    public var takenBack: [UUID] {
+        get { savedTakenBack ?? [] }
+        set { savedTakenBack = newValue }
+    }
+    private var savedTakenBack: [UUID]?
     /// The person's takes that go along, their files in `recordings/`.
     /// Empty in a report made before recordings were carried.
     public var recordings: [Recording] {
@@ -288,32 +296,12 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     }
     private var savedRecordings: [Recording]?
 
-    /// One take of the person playing along, shared with the report.
-    public struct Recording: Codable, Equatable, Sendable, Identifiable {
-        /// The take's identity, which also names its file, so a report from
-        /// anywhere can never point outside its own package.
-        public let id: UUID
-        /// The song it was played along with, by name.
-        public let song: String
-        /// When it was recorded.
-        public let recordedAt: Date
-        /// The song's speed while recording; 1 is as recorded.
-        public let speed: Double
-
-        /// A recording of `song` from `recordedAt`, played at `speed`.
-        public init(id: UUID = UUID(), song: String, recordedAt: Date, speed: Double) {
-            self.id = id
-            self.song = song
-            self.recordedAt = recordedAt
-            self.speed = speed
-        }
-    }
-
     private enum CodingKeys: String, CodingKey {
         case version, kind, id, personID, personName, from, to, createdAt, timeZone
         case sessions, lessons, songs, reviewer, comments, suggestedGoals, marks
         case savedRecordings = "recordings"
         case savedCleanInARow = "cleanInARow"
+        case savedTakenBack = "takenBack"
     }
 
     /// A report on `person` for `interval`. Notes are left out on the days
@@ -455,5 +443,28 @@ extension PracticeReport.Step {
                     keyShift: keyShifts[$0.id].map(KeyShift.init(semitones:)),
                     run: onceMore.contains($0.id) ? .onceMore : nil)
             }, passages: tally.passages, runThrough: tally.runThrough)
+    }
+}
+
+extension PracticeReport {
+    /// One take of the person playing along, shared with the report.
+    public struct Recording: Codable, Equatable, Sendable, Identifiable {
+        /// The take's identity, which also names its file, so a report from
+        /// anywhere can never point outside its own package.
+        public let id: UUID
+        /// The song it was played along with, by name.
+        public let song: String
+        /// When it was recorded.
+        public let recordedAt: Date
+        /// The song's speed while recording; 1 is as recorded.
+        public let speed: Double
+
+        /// A recording of `song` from `recordedAt`, played at `speed`.
+        public init(id: UUID = UUID(), song: String, recordedAt: Date, speed: Double) {
+            self.id = id
+            self.song = song
+            self.recordedAt = recordedAt
+            self.speed = speed
+        }
     }
 }

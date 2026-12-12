@@ -21,6 +21,9 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
     private struct Written: Codable, Equatable, Sendable {
         let id: UUID
         var text: String
+
+        /// Whether nothing but spaces is written.
+        var isBlank: Bool { text.trimmingCharacters(in: .whitespaces).isEmpty }
     }
 
     private var written: [Subject: Written] = [:]
@@ -29,14 +32,22 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
     /// The marks, by song.
     private var marked: [String: PracticeReport.SongStatus] = [:]
     /// The goals suggested, in the order suggested.
-    public var suggestedGoals: [PracticeReport.SuggestedGoal] = []
+    public var suggestedGoals: [PracticeReport.SuggestedGoal] = [] {
+        didSet {
+            let kept = Set(suggestedGoals.map(\.id))
+            removedGoals.formUnion(oldValue.map(\.id).filter { !kept.contains($0) })
+        }
+    }
+    /// The goals suggested and then removed, which a send takes back.
+    private var removedGoals: Set<UUID> = []
 
     /// Nothing written or marked yet.
     public init() {}
 
     /// The reply to `report` that sending it saves, signed by `reviewer`
     /// at `date`: the comments written, the goals suggested, and the marks
-    /// that change a song's status in the report.
+    /// that change a song's status in the report; and what was taken out
+    /// since it was written, for a send before to be taken back.
     public func reply(
         to report: PracticeReport, by reviewer: String, at date: Date = .now
     ) -> PracticeReport {
@@ -44,6 +55,7 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
         reply.comments = comments
         reply.suggestedGoals = suggestedGoals
         reply.marks = marks(changing: report.songs)
+        reply.takenBack = takenOut(changing: report.songs)
         return reply
     }
 
@@ -85,9 +97,7 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
         let subjects =
             [Subject.allTheDays] + sessions.map(Subject.session) + days.sorted().map(Subject.day)
         return subjects.compactMap { subject in
-            guard let comment = written[subject],
-                !comment.text.trimmingCharacters(in: .whitespaces).isEmpty
-            else { return nil }
+            guard let comment = written[subject], !comment.isBlank else { return nil }
             return switch subject {
             case .allTheDays:
                 PracticeReport.Comment(id: comment.id, sessionID: nil, day: nil, text: comment.text)
@@ -118,5 +128,15 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
             guard let mark = marked[song.song], mark.status != song.status else { return nil }
             return mark
         }
+    }
+
+    /// What was written and taken out again: comments cleared, goals
+    /// removed, and marks put back as `songs` have them in the report.
+    private func takenOut(changing songs: [PracticeReport.SongStatus]) -> [UUID] {
+        let cleared = written.values.filter(\.isBlank).map(\.id)
+        let putBack = songs.compactMap { song in
+            marked[song.song].flatMap { $0.status == song.status ? $0.id : nil }
+        }
+        return (cleared + putBack + removedGoals).sorted { $0.uuidString < $1.uuidString }
     }
 }

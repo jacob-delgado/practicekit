@@ -1,0 +1,124 @@
+import Foundation
+import Journal
+import Reports
+import Testing
+
+/// What a reviewer takes out of a reply after sending it, sent again: a
+/// comment cleared, a goal removed, a mark put back as the report has it.
+@MainActor
+struct ReplyTakeBackTests {
+    private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
+    private static let week = DateInterval(start: monday - 86_400, duration: 8 * 86_400)
+    private static let basketCase = "Green Day/Basket Case"
+
+    /// What is taken out, and what it was in the person's journal.
+    enum TakenOut: String, CaseIterable, Sendable {
+        case comment, goal
+        case mark = "status"
+    }
+
+    /// Sam's journal with a session on Monday, on Basket Case, which they
+    /// are working on, and a reply with a comment, a goal and a mark,
+    /// sent on Tuesday and taken in.
+    @MainActor
+    private struct Sent {
+        let journal: Journal
+        let sam: Person
+        let report: PracticeReport
+        var draft = ReplyDraft()
+
+        init() throws {
+            let monday = ReplyTakeBackTests.monday
+            journal = try Journal(url: nil)
+            sam = try journal.addPerson(named: "Sam", role: .student)
+            let session = try journal.startSession(
+                for: sam, plannedMinutes: 10, songPath: ReplyTakeBackTests.basketCase,
+                steps: [("song", 10)], at: monday)
+            try journal.finish(session, at: monday + 600, pausedSeconds: 0)
+            try journal.setStatus(
+                .workingOn, of: ReplyTakeBackTests.basketCase, for: sam, at: monday)
+            report = try PracticeReport.make(from: journal, for: sam, in: ReplyTakeBackTests.week)
+            draft[day: monday] = "Lovely tone"
+            draft.suggestedGoals = [.init(day: monday + 3 * 86_400, text: "Slow chorus")]
+            draft.mark("Basket Case", as: "ableToPlay")
+            try send(on: 1)
+        }
+
+        /// Sends the draft `days` after Monday, and takes it in.
+        @discardableResult
+        func send(on days: Double) throws -> Int {
+            try draft.reply(
+                to: report, by: "Ms. Lee", at: ReplyTakeBackTests.monday + days * 86_400
+            )
+            .takeIn(to: journal, songPaths: [ReplyTakeBackTests.basketCase])
+        }
+
+        /// Takes `takenOut` out of the draft.
+        mutating func takeOut(_ takenOut: TakenOut) {
+            switch takenOut {
+            case .comment: draft[day: ReplyTakeBackTests.monday] = ""
+            case .goal: draft.suggestedGoals = []
+            case .mark: draft.mark("Basket Case", as: "workingOn")
+            }
+        }
+
+        /// What the person has from the reply, by kind, in order.
+        func received() throws -> [String] {
+            let comments = try journal.comments(for: sam).map { _ in TakenOut.comment.rawValue }
+            return (comments + (try journal.pendingSuggestions(for: sam).map(\.kindValue))).sorted()
+        }
+    }
+
+    @Test(arguments: TakenOut.allCases)
+    func whatIsTakenOutAfterASendIsTakenBack(_ takenOut: TakenOut) throws {
+        // Arrange
+        var sent = try Sent()
+        sent.takeOut(takenOut)
+
+        // Act
+        let changed = try sent.send(on: 2)
+
+        // Assert: it alone is gone
+        #expect(changed == 1)
+        #expect(
+            try sent.received()
+                == TakenOut.allCases.map(\.rawValue).filter { $0 != takenOut.rawValue }.sorted())
+    }
+
+    @Test func anEarlierReplyOpenedAgainLeavesWhatWasTakenBack() throws {
+        // Arrange: the Tuesday reply kept; the comment then taken out, and
+        // that reply sent on Wednesday as a file and read back
+        var sent = try Sent()
+        let tuesday = sent.draft.reply(to: sent.report, by: "Ms. Lee", at: Self.monday + 86_400)
+        sent.takeOut(.comment)
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "TakenBack-\(UUID().uuidString).practicekit")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try sent.draft.reply(to: sent.report, by: "Ms. Lee", at: Self.monday + 2 * 86_400)
+            .write(to: folder)
+        try PracticeReport.read(from: folder).takeIn(
+            to: sent.journal, songPaths: [Self.basketCase])
+
+        // Act
+        let changed = try tuesday.takeIn(to: sent.journal, songPaths: [Self.basketCase])
+
+        // Assert: the comment stays taken back
+        #expect(changed == 0)
+        #expect(try sent.received() == ["goal", "status"])
+    }
+
+    @Test func aMarkAcceptedStaysAcceptedWhenTakenOut() throws {
+        // Arrange: the mark accepted, then put back in the draft
+        var sent = try Sent()
+        let mark = try #require(
+            try sent.journal.pendingSuggestions(for: sent.sam).first { $0.kind == .status })
+        try sent.journal.accept(mark, for: sent.sam, at: Self.monday + 86_400)
+        sent.takeOut(.mark)
+
+        // Act
+        try sent.send(on: 2)
+
+        // Assert: what the person chose stands
+        #expect(try sent.journal.statuses(for: sent.sam)[Self.basketCase] == .ableToPlay)
+    }
+}
