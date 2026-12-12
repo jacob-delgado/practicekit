@@ -34,7 +34,7 @@ struct StepPlayingTests {
     ) -> StepPlaying<Playing> {
         var step = StepPlaying<Playing>(step: 1)
         step.playerShows(playing)
-        step.stepsPlayerClosed(playing, played: played, runThrough: runThrough)
+        step.sessionScreenPlayerClosed(playing, played: played, runThrough: runThrough)
         step.noPlayerShows()
         return step
     }
@@ -251,7 +251,7 @@ struct StepPlayingTests {
         #expect(credit.played?.covered(by: .clean) == Self.chorus)
     }
 
-    @Test func theStepsPlayerClosingTakesInWhatTheSongsPagePlayed() {
+    @Test func theSessionScreensPlayerClosingTakesInWhatTheSongsPagePlayed() {
         // Arrange: three minutes of the chorus on the song's page, then
         // the session's screen
         var step = StepPlaying<Playing>(step: 1)
@@ -262,7 +262,8 @@ struct StepPlayingTests {
         step.playerShows("looped")
 
         // Act: half a minute there, then Clean on another screen
-        step.stepsPlayerClosed("looped", played: Self.played(30), runThrough: Self.runThrough)
+        step.sessionScreenPlayerClosed(
+            "looped", played: Self.played(30), runThrough: Self.runThrough)
         step.noPlayerShows()
         let credit = step.runMarked(livePlayed: nil)
 
@@ -276,7 +277,7 @@ struct StepPlayingTests {
         step.playerShows("looped")
 
         // Act
-        step.stepsPlayerClosed("looped", played: nil, runThrough: Self.runThrough)
+        step.sessionScreenPlayerClosed("looped", played: nil, runThrough: Self.runThrough)
         step.noPlayerShows()
 
         // Assert: as a run marked now is credited

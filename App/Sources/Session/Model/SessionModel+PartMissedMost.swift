@@ -26,7 +26,7 @@ extension SessionModel {
     /// `earlier`: it forgets what it played before, a long day's step on
     /// the part missed most finds its part, as the player can say the
     /// song's parts, and a cold run that can count is set up.
-    func handedOver(from earlier: (any RunsPlayed)?) {
+    func handedOver(from earlier: (any StepPlayer)?) {
         if stepPlayer !== earlier { stepPlayer?.forgetPlayed() }
         findThePartMissedMostIfDue()
         setUpTheColdRunIfDue()

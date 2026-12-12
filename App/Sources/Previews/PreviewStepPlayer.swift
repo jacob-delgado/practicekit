@@ -3,7 +3,7 @@ import Practice
 /// A player in a session's previews, which loads no song: it shows the
 /// sample song with `songParts` marked, and has played nothing.
 @MainActor
-final class PreviewStepPlayer: RunsPlayed {
+final class PreviewStepPlayer: StepPlayer {
     /// One with no parts marked.
     static let plain = PreviewStepPlayer()
 
