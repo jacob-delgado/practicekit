@@ -191,13 +191,20 @@ final class ClickUITests: XCTestCase {
         XCTAssertTrue(tempo.waitForExistence(timeout: 5))
         let before = tempo.label
 
-        // Act
+        // Act: faster
         bar(app).buttons["Faster"].click()
 
-        // Assert: the song's speed up, and its click's tempo with it
+        // Assert: faster: the song's speed up, and its click's tempo with it
         let moved = NSPredicate(
             format: "label BEGINSWITH 'Click off: about' AND label != %@", before)
         XCTAssertTrue(bar(app).buttons.matching(moved).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(bar(app).buttons["Click Faster"].exists)
+
+        // Act: slower
+        bar(app).buttons["Slower"].click()
+
+        // Assert: slower: back to the speed, and the tempo, it had
+        XCTAssertTrue(bar(app).buttons[before].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -292,13 +299,49 @@ final class ClickUITests: XCTestCase {
         // Assert: the window says where the song's click is set, and the
         // metronome's settings, which it doesn't play, are dimmed
         let window = app.windows["Metronome"]
+        let set = "The song's click is set in the player"
         let line = window.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH 'The song''s click is set in the player'"))
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", set, set))
         XCTAssertTrue(line.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(window.radioButtons["4/4"].isEnabled, "Rhythm")
+        XCTAssertFalse(window.radioButtons["Woodblock"].isEnabled, "Sound")
         let name = "Speed trainer: faster after clean runs"
         let toggle = window.switches[name]
         let trainer = toggle.waitForExistence(timeout: 2) ? toggle : window.checkBoxes[name]
-        XCTAssertFalse(trainer.isEnabled)
+        XCTAssertFalse(trainer.isEnabled, "Practice")
+    }
+
+    /// Two clicks are never heard at once: a step's click gives way to the
+    /// song's own while a song with found beats plays, and comes back at
+    /// pause.
+    @MainActor
+    func testAStepsClickGivesWayWhileASongPlaysAndComesBackAtPause() throws {
+        // Arrange: the scale step clicking at 80, then a song with found
+        // beats open, its own click off
+        let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        XCTAssertTrue(bar(app).buttons["Click: 80 BPM"].waitForExistence(timeout: 5))
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        XCTAssertTrue(
+            app.checkBoxes["Click along with the band"].waitForExistence(timeout: 30))
+        XCTAssertTrue(bar(app).buttons["Stop the Click"].exists)
+
+        // Act: play
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert: playing: the song's click, off, shown; the step's silent
+        // until pause, so the button says nothing is heard
+        let songs = songsClick(app, saying: "Step's click at pause: 80 BPM")
+        XCTAssertTrue(songs.waitForExistence(timeout: 10))
+        XCTAssertTrue(bar(app).buttons["Start the Click"].exists)
+        XCTAssertFalse(bar(app).buttons["Click: 80 BPM"].exists)
+
+        // Act: pause
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert: paused: the step's click back
+        XCTAssertTrue(bar(app).buttons["Click: 80 BPM"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar(app).buttons["Stop the Click"].exists)
     }
 
     @MainActor
