@@ -37,7 +37,9 @@ extension SessionModel {
     }
 
     /// Where the song was left off, for its cold run: the tempo last held
-    /// of the whole song, under its full speed; nil once it has held full
+    /// of the whole song, under its full speed, never one only played, as
+    /// the cold run tests what holds (``SongPracticed/leftOffBPM`` falls
+    /// back on the last tempo played); nil once it has held full
     /// speed on any day, as the cold run then asks for full speed, even
     /// after a slower day; on a part, to the click, or never held.
     var coldRunLeftOffBPM: Int? {
