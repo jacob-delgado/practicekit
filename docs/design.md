@@ -2430,8 +2430,9 @@ read as written.
   with both hands on the guitar). While a session takes Return or Delete
   (counting runs, or a review's Kept Going and Where It Slipped), the
   card and the menu give up that key and keep their buttons for the
-  pointer; behind a sheet the keys answer nothing. An answer goes to the
-  card whose answer shows, even if another has come due since. While
+  pointer; behind a sheet the keys answer nothing. A card asked stays
+  until it is answered, and an answer goes to the card whose answer
+  shows, even if another has come due since. While
   the person's cards can't be read from the journal, an answer is
   refused rather than saved from box 1, which would send a weekly card
   back to daily: the window says it couldn't read them, with Try Again,

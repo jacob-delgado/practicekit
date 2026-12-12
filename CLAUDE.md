@@ -299,6 +299,7 @@ Simple-UX principles that hold everywhere:
 | `Packages/PracticeKit/CLAUDE.md` | Swift in the package: module rules, Swift-specific style, tests |
 | `Packages/PracticeKit/Sources/Pipeline/CLAUDE.md` | import or export: writing into the library |
 | `Packages/PracticeKit/Sources/AudioEngine/CLAUDE.md` | playback, the click (its hand-off in `Sources/Metronome` too), takes or the rig: what the audio threads may do, how state reaches them, the playback machines |
+| `Packages/PracticeKit/Sources/Practice/CLAUDE.md` | the practice method's state machines: the flash card deal and the rest |
 | `docs/design.md` | any screen, the practice method's rules, or the journal data model |
 | `scripts/CLAUDE.md` | a gate script, its test, or a data file a gate reads |
 | `.claude/rules/ci-cd.md` | loads for `.github/**`: workflows, pins, required checks |
