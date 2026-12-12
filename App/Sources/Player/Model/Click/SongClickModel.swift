@@ -6,8 +6,10 @@ import Observation
 /// A song's own click, on its found beats: on or off at a level, as the
 /// person set it and kept beside the song; held silent while another
 /// click is heard (``ClickHandOff/holdsTheSongsOwnClick``); and played on
-/// while the song is paused, counted for the beat lights. Its song's
-/// model (``PlayerModel``) tells it what the song does.
+/// while the song is paused, counted for the beat lights. What it does is
+/// the package's ``SongClickState``, told each event here; the song's
+/// player follows it. Its song's model (``PlayerModel``) tells it what
+/// the song does.
 ///
 /// Only the click hand-off turns it on or off, plays it on or holds it,
 /// through ``carryOut(_:)`` (``ClickOwners``, by the app's ``Click``), so
@@ -15,39 +17,23 @@ import Observation
 @MainActor
 @Observable
 final class SongClickModel {
-    /// On or off, and how loud.
-    private(set) var setting = SongClickSetting() {
+    /// On or off at a level, held or not, and the click played on, which
+    /// the song's player follows.
+    private(set) var state = SongClickState() {
         didSet {
-            if !setting.isOn { playedOn.stop() }
-            player?.clickVolume = heardVolume
-            onSettingChanged?()
+            player?.clickVolume = state.heardVolume
+            player?.isClickPlayedOn = state.isPlayedOn
+            if state.setting != oldValue.setting { onSettingChanged?() }
         }
-    }
-    /// The click played on while the song is paused, from where it
-    /// stands (``ClickHandOff/Song/Click/playsOn``), and where the beat
-    /// lights count it from: Play hands it to the song's own. The
-    /// player's control follows it.
-    private(set) var playedOn = PlayedOnCount.notPlayedOn {
-        didSet { player?.isClickPlayedOn = playedOn.isPlayedOn }
     }
     /// The beats it plays, which go on past the last found; nil until
     /// they are found.
     @ObservationIgnored var beats: BeatList?
-    /// Whether it is held silent, as set and unsaved, while the metronome
-    /// is the click (``ClickHandOff/holdsTheSongsOwnClick``).
-    private(set) var isHeld = false {
-        didSet {
-            player?.clickVolume = heardVolume
-            if oldValue, !isHeld, let player {
-                playedOn.letGo(songAt: player.position, at: Self.now)
-            }
-        }
-    }
     /// The song's player, once it is ready, which plays the click.
     @ObservationIgnored var player: PracticePlayer? {
         didSet {
-            player?.clickVolume = heardVolume
-            player?.isClickPlayedOn = playedOn.isPlayedOn
+            player?.clickVolume = state.heardVolume
+            player?.isClickPlayedOn = state.isPlayedOn
         }
     }
     /// Whether the song plays, as its model says.
@@ -55,27 +41,33 @@ final class SongClickModel {
     /// Told as the setting changes, to keep it beside the song.
     @ObservationIgnored var onSettingChanged: (() -> Void)?
 
+    /// On or off, and how loud.
+    var setting: SongClickSetting { state.setting }
+
     /// Whether it clicks.
-    var isOn: Bool { setting.isOn }
+    var isOn: Bool { state.setting.isOn }
+
+    /// Whether it is held silent, as set and unsaved, while the metronome
+    /// is the click (``ClickHandOff/holdsTheSongsOwnClick``).
+    var isHeld: Bool { state.isHeld }
 
     /// How loud it plays while on, kept while it is off.
     var level: Float {
-        get { setting.level }
-        set { setting.level = newValue }
+        get { state.level }
+        set { state.level = newValue }
     }
-
-    /// What the song's player plays it at: its level while on, silent
-    /// while off or held.
-    var heardVolume: Float { isHeld ? 0 : setting.volume }
 
     /// As the click hand-off sees it.
     var handOffClick: ClickHandOff.Song.Click {
-        guard setting.isOn else { return .off }
-        return playedOn.isPlayedOn && !isSongPlaying() ? .playsOn : .on
+        guard state.setting.isOn else { return .off }
+        return state.isPlayedOn && !isSongPlaying() ? .playsOn : .on
     }
 
     /// The clock the click played on is counted by.
     private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
+    /// Where the song stands, for the click played on.
+    private var songAt: Int { player?.position ?? 0 }
 }
 
 /// Changing it: by the click hand-off, and as the song's setup is read.
@@ -83,77 +75,74 @@ extension SongClickModel {
     /// Changes the one thing `step`, the hand-off's, says.
     func carryOut(_ step: SongClickStep) {
         switch step {
-        case .turnOn: setting.turnOn()
-        case .turnOff: setting.turnOff()
+        case .turnOn: state.turnOn()
+        case .turnOff: state.turnOff()
         case .playOn: playWhilePaused()
-        case .stopPlayingOn: playedOn.stop()
-        case .hold: isHeld = true
-        case .letGo: isHeld = false
+        case .stopPlayingOn: state.stopPlayingOn()
+        case .hold: state.hold()
+        case .letGo: state.letGo(songAt: songAt, at: Self.now)
         }
     }
 
     /// The setup saved beside the song, read as it opens: as the person
     /// last left the click.
     func useSaved(_ saved: SongClickSetting) {
-        setting = saved
+        state.useSaved(saved)
     }
 
     /// Plays it on while the song is paused, from where it stands, in the
-    /// song's own callback; it must be on.
+    /// song's own callback.
     private func playWhilePaused() {
-        guard setting.isOn, !isSongPlaying(), let player else { return }
-        playedOn.playOn(from: player.position, at: Self.now)
+        guard !isSongPlaying(), player != nil else { return }
+        state.playOn(songAt: songAt, at: Self.now)
     }
 }
 
 /// Following the song as it plays, pauses and moves.
 extension SongClickModel {
-    /// Play, over a click played on but held silent, which was never
-    /// heard: it stops first, so it doesn't play on from where the song
-    /// paused, the song waiting for it.
-    func stopIfHeld() {
-        if isHeld { playedOn.stop() }
+    /// Play was pressed, before the hand-off hears of it: a click played
+    /// on but held silent, never heard, stops.
+    func playPressed() {
+        state.playPressed()
     }
 
     /// Play, in the same change of the player's controls as the song
-    /// starts: the click played on hands over to the song's own, and the
-    /// lights count it until the song is heard moving.
-    func handOverToTheSong() {
-        playedOn.handOver()
+    /// starts: the click played on hands over to the song's own.
+    func songPlays() {
+        state.songPlays()
     }
 
-    /// The song paused: a click handing over is done; one still played
-    /// on, as Record that couldn't start leaves it, goes on.
+    /// The input of Record, or of a run, couldn't start, before the song
+    /// pauses again: a click played on before Play plays on again.
+    func inputFailedToStart() {
+        state.inputFailedToStart(songAt: songAt, at: Self.now)
+    }
+
+    /// The song paused: what Play began over a click played on is done.
     func songPaused() {
-        playedOn.songPaused()
-    }
-
-    /// A run that played the song couldn't start its input, and paused
-    /// it again: a click played on before, `wasPlayingOn`, plays on again
-    /// from where the song stands, as the hand-off last left it.
-    func runFailedToStart(wasPlayingOn: Bool) {
-        if wasPlayingOn { playWhilePaused() }
+        state.songPaused()
     }
 
     /// The song moved while paused: a click played on starts again there.
     func songMoved() {
-        guard !isSongPlaying(), let player else { return }
-        playedOn.songMoved(to: player.position, at: Self.now)
+        guard !isSongPlaying(), player != nil else { return }
+        state.songMoved(to: songAt, at: Self.now)
     }
 
     /// The speed changed from `old`: the click played on counts on at the
     /// new one from where it is.
     func followSpeed(from old: Double) {
         guard let player else { return }
-        playedOn.followSpeed(from: old, at: Self.now, rate: player.sampleRate)
+        state.speedChanged(from: old, at: Self.now, rate: player.sampleRate)
     }
 
-    /// The song frame the click heard is at, at `speed`: the song's as it
-    /// plays, or the click's played on while paused, and after Play, until
-    /// the song is heard moving.
+    /// The song frame the click heard is at, at `speed`, for the beat
+    /// lights: the song's as it plays, or the click's played on while
+    /// paused, and after Play, until the song is heard moving; nil while
+    /// it is off or held.
     func frameHeard(atSpeed speed: Double) -> Int? {
         guard let player else { return nil }
-        return playedOn.frameHeard(
+        return state.frameHeard(
             songAt: player.position, isPlaying: isSongPlaying(), at: Self.now, speed: speed,
             rate: player.sampleRate)
     }

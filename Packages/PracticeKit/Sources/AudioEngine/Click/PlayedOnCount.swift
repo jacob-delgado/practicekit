@@ -17,6 +17,9 @@ public enum PlayedOnCount: Equatable, Sendable {
     /// until the song is heard moving from where it stood, and the song's
     /// own click carries on from it.
     case handingOver(Start)
+    /// Play stopped it, held silent and never heard. Kept, uncounted,
+    /// only so a run whose input couldn't start plays it on again.
+    case stoppedAtPlay
 
     /// Where and when a click played on started.
     public struct Start: Equatable, Sendable {
@@ -62,7 +65,7 @@ public enum PlayedOnCount: Equatable, Sendable {
     /// Where a click played on, or handing over, started; nil with none.
     private var start: Start? {
         switch self {
-        case .notPlayedOn: nil
+        case .notPlayedOn, .stoppedAtPlay: nil
         case .playingOn(let start), .handingOver(let start): start
         }
     }
@@ -89,10 +92,33 @@ extension PlayedOnCount {
         if case .playingOn(let start) = self { self = .handingOver(start) }
     }
 
-    /// The song paused: one handing over is done. One still played on,
-    /// as Record that couldn't start leaves it, goes on.
+    /// Play, over one played on but held silent, which was never heard:
+    /// it stops, so it doesn't play on from where the song paused, the
+    /// song waiting for it.
+    public mutating func stopAtPlay() {
+        if isPlayedOn { self = .stoppedAtPlay }
+    }
+
+    /// The input of Record, or of a run, couldn't start, `now`, the song at
+    /// song frame `frame`: what Play began is undone, so one handing over
+    /// or stopped by it plays on again from where the song stands. One
+    /// still played on, Play never pressed, goes on as it is.
+    public mutating func playOnAgain(from frame: Int, at now: TimeInterval) {
+        switch self {
+        case .handingOver, .stoppedAtPlay:
+            self = .playingOn(Start(frame: Double(frame), since: now, songAt: frame))
+        case .notPlayedOn, .playingOn: break
+        }
+    }
+
+    /// The song paused: one handing over, or stopped at Play, is done.
+    /// One still played on, as Record that couldn't start leaves it, goes
+    /// on.
     public mutating func songPaused() {
-        if case .handingOver = self { self = .notPlayedOn }
+        switch self {
+        case .handingOver, .stoppedAtPlay: self = .notPlayedOn
+        case .notPlayedOn, .playingOn: break
+        }
     }
 
     /// The song moved while paused, to song frame `frame`, `now`: the

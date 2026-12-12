@@ -43,6 +43,8 @@ extension PlayerModel {
         do {
             try startInput(on: player)
         } catch {
+            // Before the pause, which ends what a Play would have begun.
+            songClick.inputFailedToStart()
             do {
                 try changePlayback { playback throws(Refusal) in
                     try playback.takeFailedToStart(playingFrom: start, replacing: replaced)
@@ -117,15 +119,15 @@ extension PlayerModel {
         } catch {
             return Self.nothingToDo(error)
         }
-        // Played on over the paused song, it plays on again should the
-        // run not start.
-        let clickPlayedOn = songClick.playedOn.isPlayedOn
         // Played before the input starts, so the take is placed by a block
         // after the seek to the top.
         play(fromSeconds: start, countingIn: countIn(from: start, on: player), on: player)
         do {
             try startInput(on: player)
         } catch {
+            // Before the pause, which ends what Play began: a click played
+            // on over the paused song plays on again.
+            songClick.inputFailedToStart()
             do {
                 try changePlayback { playback throws(Refusal) in try playback.runFailedToStart() }
             } catch {
@@ -133,7 +135,6 @@ extension PlayerModel {
             }
             // Paused again, from playing or from the count-in just begun.
             player.pause()
-            songClick.runFailedToStart(wasPlayingOn: clickPlayedOn)
             recordingProblem = .noInput
             return
         }
