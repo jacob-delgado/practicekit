@@ -85,6 +85,8 @@ struct LearnView: View {
         .focusedSceneValue(\.theory, model)
         .focusedSceneValue(\.scaleListener, listener)
         .task(id: person?.id) { model.refresh(for: person) }
+        // A melody or a progression stops with the page.
+        .onDisappear { model.stopSounds() }
         .task(id: songs.map(\.id)) {
             let keys = await SongKey.likelyKeys(of: songs)
             if !Task.isCancelled { songKeys = keys }

@@ -1,3 +1,4 @@
+import Audio
 import AudioEngine
 import Foundation
 import Journal
@@ -52,6 +53,8 @@ final class ChordStepModel {
     private let reads: SongFileReads
     private let person: Person
     @ObservationIgnored private let tone: ReferenceTone
+    /// A change heard, chord by chord: Hear pressed again starts it over.
+    @ObservationIgnored private let sounds = SoundSequence()
 
     /// A minute: 60 seconds, or under UI test 2, so a test can finish
     /// one, or as many as `PRACTICEKIT_UI_TEST_DRILL_MINUTE` says, so a
@@ -251,11 +254,10 @@ final class ChordStepModel {
     func hear(_ change: ChordChange) {
         guard let first = voicing(for: change.from), let second = voicing(for: change.to)
         else { return }
-        tone.strum(hertz: first.hertz)
-        Task { [tone] in
-            try? await Task.sleep(for: .seconds(1.2))
-            tone.strum(hertz: second.hertz)
-        }
+        sounds.play([
+            SoundSequence.Step { [tone] in tone.strum(hertz: first.hertz) },
+            SoundSequence.Step(after: .seconds(1.2)) { [tone] in tone.strum(hertz: second.hertz) },
+        ])
     }
 
     /// Starts a minute on the chosen change after `countIn` seconds of
