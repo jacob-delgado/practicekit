@@ -163,14 +163,14 @@ struct LoopTrackTests {
         #expect(track.layerCount == 0)
     }
 
-    @Test func aLayerThatWouldFinishInTheStopsTurnIsntKept() {
+    @Test func aLayerThatWouldFinishInTheStopsTurnIsntKept() throws {
         // Arrange: the first loop, one bar, ten frames from its end
         let track = LoopTrack(sampleRate: Self.rate)
         var control = Self.control()
         Self.render(track, control, frames: 1)
         control.record += 1
         Self.render(track, control, frames: 3_989)
-        #expect(track.phase == .recording)
+        try #require(track.phase == .recording)
 
         // Act: stopped and started again in one turn, before any block
         track.rigStopped(recordsAsked: control.record)
