@@ -316,4 +316,30 @@ final class MetronomeUITests: XCTestCase {
         XCTAssertTrue(window.buttons["Stop the Click"].waitForExistence(timeout: 5))
         XCTAssertEqual(window.radioButtons["Spoken"].value as? Int, 1)
     }
+
+    /// The window's − and + step the song's speed, never behind Song
+    /// Tempo, which reads the song at the speed it was opened at.
+    @MainActor
+    func testTheSongsSpeedCantChangeHereBehindSongTempo() throws {
+        // Arrange: Song Long open, its beats found, and the window beside
+        // it
+        let app = FixtureLibrary(songs: ["Song Long"], screen: "1600x1000").launch()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        XCTAssertTrue(
+            app.checkBoxes["Click along with the band"].waitForExistence(timeout: 30))
+        app.typeKey("m", modifierFlags: [.command, .shift])
+        let window = app.windows["Metronome"]
+        let slower = window.buttons["Slower"]
+        XCTAssertTrue(slower.waitForExistence(timeout: 5))
+        XCTAssertTrue(slower.isEnabled)
+        app.windows["Song Long"].outlines["Songs"].staticTexts["Song Long"].click()
+
+        // Act
+        app.typeKey("b", modifierFlags: [.command, .option])
+
+        // Assert
+        XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(slower.isEnabled)
+        XCTAssertFalse(window.buttons["Faster"].isEnabled)
+    }
 }
