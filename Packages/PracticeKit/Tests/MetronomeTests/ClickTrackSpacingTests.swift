@@ -76,6 +76,28 @@ struct ClickTrackSpacingTests {
         #expect(heard.prefix(next.count).map { [$0.bar, $0.beat] } == next)
     }
 
+    /// 3/4 or 5/4 at 260 BPM, every other beat: the bar's one is clicked
+    /// in every bar, the beat after an odd bar's last click its next one.
+    @Test(arguments: [
+        (Meter(beats: 3, noteValue: 4), [[0, 2], [1, 0], [1, 2], [2, 0]]),
+        (Meter(beats: 5, noteValue: 4), [[0, 2], [0, 4], [1, 0], [1, 2]]),
+    ])
+    func aboveTheFastestTempoEveryBarOfAnOddMeterClicksItsOne(meter: Meter, next: [[Int]]) {
+        // Arrange
+        var track = Self.track(meter, bpm: 260)
+
+        // Act: the first click, bar 1's one, then the next
+        let heard = Self.beatsAndFrames(of: &track, seconds: 60 / 260 * 7.5)
+
+        // Assert: the beats, each on its own beat's frame
+        let beat = Self.rate * 60 / 260
+        let counted = next.map { $0[0] * meter.beats + $0[1] }
+        #expect(heard.prefix(next.count).map { [$0.beat.bar, $0.beat.beat] } == next)
+        for (click, beats) in zip(heard, counted) {
+            #expect(abs(Double(click.frame) - Double(beats) * beat) <= 1)
+        }
+    }
+
     /// Eighths at 236 BPM, halfway through a beat, crossing to 244: the
     /// next click falls where the eighths reach the next beat, then every
     /// other beat from it.
