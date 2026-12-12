@@ -6,11 +6,12 @@ import SwiftUI
 /// for the person to play, and for a review of one part, `part`, that
 /// part looped as ``LoopPart`` loops it; gone once it is, however it was
 /// set, a line in its place saying what is off. What was played before
-/// is forgotten: a few bars heard slower, with the guitar, are none of
-/// the run.
+/// is forgotten (`forgetPlayed`): a few bars heard slower, with the
+/// guitar, are none of the run.
 struct FullSpeedGuitarOff: View {
     let player: PlayerModel
     var part: SongFocus.Part?
+    let forgetPlayed: (PlayerModel) -> Void
 
     /// What is off once it is set, said, not only in the help, as the
     /// person hears less of the song: the "other" stem holds everything
@@ -27,6 +28,7 @@ struct FullSpeedGuitarOff: View {
                     ?? "Set Full Speed, Guitar Off"
             ) {
                 player.setUpForTheTest(looping: part)
+                forgetPlayed(player)
             }
             .help(
                 (part.map { "Loop the \($0.name) from a bar before it to a bar after, and play it" }
@@ -51,6 +53,8 @@ struct ColdRunSetUp: View {
     let day: Int
     /// The days that pass it.
     let days: Int
+    /// Forgets what was played before the song is set up again.
+    let forgetPlayed: (PlayerModel) -> Void
 
     /// What the step set, the guitar part named, as the "other" stem
     /// holds more than guitar; Key, when the step moved it back.
@@ -82,7 +86,7 @@ struct ColdRunSetUp: View {
                 Button("Turn the Guitar Off") { player.turnGuitarOff() }
                     .help("Turn the song's guitar off again, so this run can count")
             } else {
-                FullSpeedGuitarOff(player: player)
+                FullSpeedGuitarOff(player: player, forgetPlayed: forgetPlayed)
             }
         }
         // The step changed the player as it began, before a note: said to
@@ -111,17 +115,18 @@ struct ClearTheLoop: View {
 
 /// Sets the song to `bpm`, where it was left off unless `why` says
 /// otherwise, while it plays at another; what was played before is
-/// forgotten.
+/// forgotten (`forgetPlayed`).
 struct LeftOffTempo: View {
     let player: PlayerModel
     let bpm: Int
     var why = "where you left off"
+    let forgetPlayed: (PlayerModel) -> Void
 
     var body: some View {
         if player.playingTempoBPM != bpm {
             Button("Set \(bpm) BPM") {
                 player.play(atBPM: bpm)
-                player.forgetPlayed()
+                forgetPlayed(player)
             }
             .help("Play the song at \(bpm) BPM, \(why)")
         }
@@ -131,11 +136,12 @@ struct LeftOffTempo: View {
 /// Loops `part` from a bar before it, so the person comes in on time, to
 /// a bar after it, so they play through its last change, at `bpm` when
 /// given; gone once the loop is on it at that tempo. What was played
-/// before is forgotten.
+/// before is forgotten (`forgetPlayed`).
 struct LoopPart: View {
     let player: PlayerModel
     let part: SongFocus.Part
     var bpm: Int?
+    let forgetPlayed: (PlayerModel) -> Void
 
     var body: some View {
         let loop = Self.loop(of: part, on: player)
@@ -143,7 +149,7 @@ struct LoopPart: View {
             Button("Loop the \(part.name)" + (bpm.map { " at \($0) BPM" } ?? "")) {
                 player.setLoop(loop)
                 if let bpm { player.play(atBPM: bpm) }
-                player.forgetPlayed()
+                forgetPlayed(player)
             }
             .help(
                 "Loop the \(part.name) from a bar before it to a bar after"
@@ -173,12 +179,13 @@ struct LoopPart: View {
 /// a run over one part, back on it; at the run's tempo, `bpm`, when the
 /// song's is known; the song's guitar off for a review, as a play-through
 /// plays along with it. Gone once it is.
-/// What was played before is forgotten.
+/// What was played before is forgotten (`forgetPlayed`).
 struct SetUpOnceMore: View {
     let player: PlayerModel
     let part: SongFocus.Part?
     let bpm: Int?
     let kind: ReviewTarget.Kind
+    let forgetPlayed: (PlayerModel) -> Void
 
     private var guitarOff: Bool { kind == .review }
 
@@ -195,7 +202,7 @@ struct SetUpOnceMore: View {
                 player.setLoop(loop)
                 if let bpm { player.play(atBPM: bpm) }
                 if guitarOff { player.turnGuitarOff() }
-                player.forgetPlayed()
+                forgetPlayed(player)
             }
             .help(
                 (part.map { "Loop the \($0.name) and play it" }
@@ -207,7 +214,7 @@ struct SetUpOnceMore: View {
 }
 
 #Preview("Full speed, guitar off: to set") {
-    FullSpeedGuitarOff(player: PlayerModel.preview())
+    FullSpeedGuitarOff(player: PlayerModel.preview()) { $0.forgetPlayed() }
         .frame(width: 244, alignment: .leading)
         .padding()
 }
@@ -215,7 +222,7 @@ struct SetUpOnceMore: View {
 #Preview("Full speed, guitar off: set") {
     let player = PlayerModel.preview()
     player.mix[.other].isMuted = true
-    return FullSpeedGuitarOff(player: player)
+    return FullSpeedGuitarOff(player: player) { $0.forgetPlayed() }
         .frame(width: 244, alignment: .leading)
         .padding()
 }
@@ -223,19 +230,19 @@ struct SetUpOnceMore: View {
 #Preview("Today's cold run, set up") {
     let player = PlayerModel.preview()
     player.turnGuitarOff()
-    return ColdRunSetUp(player: player, day: 1, days: 2)
+    return ColdRunSetUp(player: player, day: 1, days: 2) { $0.forgetPlayed() }
         .frame(width: 244, alignment: .leading)
         .padding()
 }
 
 #Preview("Today's cold run, the guitar brought back") {
-    ColdRunSetUp(player: PlayerModel.preview(), day: 2, days: 2)
+    ColdRunSetUp(player: PlayerModel.preview(), day: 2, days: 2) { $0.forgetPlayed() }
         .frame(width: 244, alignment: .leading)
         .padding()
 }
 
 #Preview("Left off at 80 BPM") {
-    LeftOffTempo(player: PlayerModel.preview(), bpm: 80)
+    LeftOffTempo(player: PlayerModel.preview(), bpm: 80) { $0.forgetPlayed() }
         .frame(width: 244, alignment: .leading)
         .padding()
 }
@@ -244,7 +251,7 @@ struct SetUpOnceMore: View {
     LoopPart(
         player: PlayerModel.preview(),
         part: SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120), bpm: 82
-    )
+    ) { $0.forgetPlayed() }
     .frame(width: 244, alignment: .leading)
     .padding()
 }
@@ -254,13 +261,15 @@ struct SetUpOnceMore: View {
         player: PlayerModel.preview(),
         part: SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120), bpm: 82,
         kind: .review
-    )
+    ) { $0.forgetPlayed() }
     .frame(width: 244, alignment: .leading)
     .padding()
 }
 
 #Preview("Once more, the whole song") {
-    SetUpOnceMore(player: PlayerModel.preview(), part: nil, bpm: 70, kind: .playThrough)
-        .frame(width: 244, alignment: .leading)
-        .padding()
+    SetUpOnceMore(player: PlayerModel.preview(), part: nil, bpm: 70, kind: .playThrough) {
+        $0.forgetPlayed()
+    }
+    .frame(width: 244, alignment: .leading)
+    .padding()
 }

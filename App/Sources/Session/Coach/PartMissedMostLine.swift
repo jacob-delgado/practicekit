@@ -24,7 +24,7 @@ struct PartMissedMostLine: View {
 
     @ViewBuilder private var buttons: some View {
         if let player, let part = model.partWorkedOn {
-            LoopPart(player: player, part: part)
+            LoopPart(player: player, part: part) { model.forgetPlayed(on: $0) }
         }
         if model.offersChoosePart {
             Button("Choose Part…") { model.openChoosePart() }

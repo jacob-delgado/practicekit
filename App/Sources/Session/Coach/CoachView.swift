@@ -34,13 +34,15 @@ struct CoachView: View {
                 // plays it, then why.
                 if let canCount = model.coldRunCanCount, let day = model.coldRunDay {
                     if let player {
-                        ColdRunSetUp(player: player, day: day, days: model.rules.coldRunDaysToPass)
+                        ColdRunSetUp(
+                            player: player, day: day, days: model.rules.coldRunDaysToPass,
+                            forgetPlayed: { model.forgetPlayed(on: $0) })
                     }
                     recordForTheTeacher
                     Text(canCount).fixedSize(horizontal: false, vertical: true)
                 }
                 if let player, let bpm = model.coldRunLeftOffBPM {
-                    LeftOffTempo(player: player, bpm: bpm)
+                    LeftOffTempo(player: player, bpm: bpm) { model.forgetPlayed(on: $0) }
                 }
                 // Above the buttons it decides.
                 Text(model.practiceStep.cleanMeans).fixedSize(horizontal: false, vertical: true)
@@ -77,7 +79,8 @@ struct CoachView: View {
                     if let player, let review = model.review {
                         SetUpOnceMore(
                             player: player, part: model.runThrough?.played?.part,
-                            bpm: model.stepFirstRunBPM, kind: review.kind)
+                            bpm: model.stepFirstRunBPM, kind: review.kind
+                        ) { model.forgetPlayed(on: $0) }
                     }
                 } else if model.coach.hasPassed {
                     Text("Passed: \(model.coach.target) clean in a row.")
