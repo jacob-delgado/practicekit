@@ -1,22 +1,22 @@
 import AudioEngine
 import Testing
 
-/// The paused song's own click on the main actor: played on or not, and
-/// where the beat lights count it from.
-struct PausedClickTests {
+/// The click played on over the paused song, on the main actor: played
+/// on or not, and where the beat lights count it from.
+struct PlayedOnCountTests {
     /// Frames a second, few so the counts read plainly.
     private static let rate = 100.0
 
     /// The click played on from song frame `frame` at time 10.
-    private static func playingOn(from frame: Int) -> PausedClick {
-        var click = PausedClick.notPlayedOn
+    private static func playingOn(from frame: Int) -> PlayedOnCount {
+        var click = PlayedOnCount.notPlayedOn
         click.playOn(from: frame, at: 10)
         return click
     }
 
     @Test func aClickPlayedOnCountsOnFromWhereTheSongStoodAtItsSpeed() {
         // Arrange
-        var click = PausedClick.notPlayedOn
+        var click = PlayedOnCount.notPlayedOn
 
         // Act
         click.playOn(from: 1_000, at: 10)
@@ -26,7 +26,7 @@ struct PausedClickTests {
         let heard = click.frameHeard(
             songAt: 1_000, isPlaying: false, at: 12, speed: 0.5, rate: Self.rate)
         #expect(heard == 1_100)
-        #expect(click.playsOn)
+        #expect(click.isPlayedOn)
     }
 
     @Test func playHandsOverAndTheLightsFollowTheClickUntilTheSongMoves() {
@@ -39,7 +39,7 @@ struct PausedClickTests {
         // Assert: the control's flag off with Play's change; the click
         // counted while the song waits where it stood, the song once it
         // moves
-        #expect(!click.playsOn)
+        #expect(!click.isPlayedOn)
         let waiting = click.frameHeard(
             songAt: 1_000, isPlaying: true, at: 11, speed: 1, rate: Self.rate)
         #expect(waiting == 1_100)
@@ -72,7 +72,7 @@ struct PausedClickTests {
 
         // Assert
         #expect(click == .notPlayedOn)
-        #expect(!click.playsOn)
+        #expect(!click.isPlayedOn)
     }
 
     @Test func aJumpWhilePausedCountsFromWhereTheSongJumped() {
@@ -144,7 +144,7 @@ struct PausedClickTests {
         click.songPaused()
 
         // Assert: still played on, and counted on from where it started
-        #expect(click.playsOn)
+        #expect(click.isPlayedOn)
         let heard = click.frameHeard(
             songAt: 1_000, isPlaying: false, at: 12, speed: 1, rate: Self.rate)
         #expect(heard == 1_200)

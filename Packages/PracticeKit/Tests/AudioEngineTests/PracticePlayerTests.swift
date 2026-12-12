@@ -45,7 +45,7 @@ struct PracticePlayerTests {
         _ = player.useBeats(atSeconds: Self.beatsToTheEnd)
         player.clickVolume = 1
         player.seek(toSeconds: 9.98)
-        player.clickPlaysOn = true
+        player.isClickPlayedOn = true
 
         // Act
         let rendered = try player.renderOffline(frames: Int(2 * Self.sampleRate))
@@ -94,13 +94,13 @@ struct PracticePlayerTests {
     @Test func playEndsTheClickPlayedOnWhilePaused() throws {
         // Arrange
         let player = try player()
-        player.clickPlaysOn = true
+        player.isClickPlayedOn = true
 
         // Act
         player.play()
 
         // Assert
-        #expect(!player.clickPlaysOn)
+        #expect(!player.isClickPlayedOn)
     }
 
     @Test func pausingFadesTheSoundOutAndStopsThePosition() throws {

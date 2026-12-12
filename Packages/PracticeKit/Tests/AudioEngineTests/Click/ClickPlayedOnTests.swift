@@ -58,7 +58,7 @@ struct ClickPlayedOnTests {
         var control = Self.paused(at: 30_000)
 
         // Act
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         let onsets = clickStarts(in: Self.render(renderer, control, blocks: 200))
 
         // Assert: its next beats, as if it played on, and the song still
@@ -81,7 +81,7 @@ struct ClickPlayedOnTests {
         var control = Self.paused(at: 200_000)
 
         // Act
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         let onsets = clickStarts(in: Self.render(renderer, control, blocks: 200))
 
         // Assert: on 20,000 apart from the last
@@ -97,7 +97,7 @@ struct ClickPlayedOnTests {
         var control = Self.paused(at: 440_000)
 
         // Act
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         let onsets = clickStarts(in: Self.render(renderer, control, blocks: 200))
 
         // Assert: on 22,050 apart from the last
@@ -111,7 +111,7 @@ struct ClickPlayedOnTests {
         var control = Self.paused(at: 30_000, speed: 0.5)
 
         // Act
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         let onsets = clickStarts(in: Self.render(renderer, control, blocks: 200))
 
         // Assert: half a second of song a second of output
@@ -122,12 +122,12 @@ struct ClickPlayedOnTests {
         // Arrange: clicking while paused for 60 blocks, mid-beat
         let renderer = try Self.renderer()
         var control = Self.paused(at: 30_000)
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         let before = Self.render(renderer, control, blocks: 60)
 
         // Act: Play, the song's click on
         control.isPlaying = true
-        control.clickPlaysOn = false
+        control.isClickPlayedOn = false
         let after = Self.render(renderer, control, blocks: 120)
 
         // Assert: one click every half second throughout, give or take
@@ -154,12 +154,12 @@ struct ClickPlayedOnTests {
         // bar
         let renderer = try Self.renderer()
         var control = Self.paused(at: 90_000)
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         let before = Self.render(renderer, control, blocks: 100)
 
         // Act: Play
         control.isPlaying = true
-        control.clickPlaysOn = false
+        control.isClickPlayedOn = false
         let after = Self.render(renderer, control, blocks: 300)
 
         // Assert: the song's first click, a bar's first, comes in on the
@@ -175,13 +175,13 @@ struct ClickPlayedOnTests {
         // Arrange: clicking while paused for 60 blocks, mid-beat
         let renderer = try Self.renderer()
         var control = Self.paused(at: 30_000)
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         let before = Self.render(renderer, control, blocks: 60)
 
         // Act: Play from 70,000
         control.seek = SeekRequest(frame: 70_000, generation: 2)
         control.isPlaying = true
-        control.clickPlaysOn = false
+        control.isClickPlayedOn = false
         let after = Self.render(renderer, control, blocks: 120)
 
         // Assert: one click every half second throughout; the song held
@@ -198,7 +198,7 @@ struct ClickPlayedOnTests {
         // Arrange
         let renderer = try Self.renderer()
         var control = Self.paused(at: 30_000)
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         _ = Self.render(renderer, control, blocks: 60)
 
         // Act: Play, then two seconds more
@@ -219,10 +219,10 @@ struct ClickPlayedOnTests {
         // Arrange: clicking while paused, then Play, the song waiting
         let renderer = try Self.renderer()
         var control = Self.paused(at: 30_000)
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         _ = Self.render(renderer, control, blocks: 60)
         control.isPlaying = true
-        control.clickPlaysOn = false
+        control.isClickPlayedOn = false
         _ = Self.render(renderer, control, blocks: 10)
 
         // Act: silenced in the wait, then 20 blocks
@@ -240,12 +240,12 @@ struct ClickPlayedOnTests {
         let renderer = try Self.renderer()
         var control = Self.paused(at: 30_000, speed: 0.5)
         control.beatsPerBar = 6
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         _ = Self.render(renderer, control, blocks: 60)
 
         // Act: Play
         control.isPlaying = true
-        control.clickPlaysOn = false
+        control.isClickPlayedOn = false
         _ = Self.render(renderer, control, blocks: 200)
 
         // Assert: held until the click played on reaches 55,125, its next
@@ -259,10 +259,10 @@ struct ClickPlayedOnTests {
         // Arrange: clicking while paused, then Play, the song waiting
         let renderer = try Self.renderer()
         var control = Self.paused(at: 30_000)
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         _ = Self.render(renderer, control, blocks: 60)
         control.isPlaying = true
-        control.clickPlaysOn = false
+        control.isClickPlayedOn = false
         _ = Self.render(renderer, control, blocks: 10)
 
         // Act: paused in the wait
@@ -279,7 +279,7 @@ struct ClickPlayedOnTests {
         // a block before Play, as two changes of the controls can come
         let renderer = try Self.renderer()
         var control = Self.paused(at: 30_000)
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         _ = Self.render(renderer, control, blocks: 10)
         control.seek = SeekRequest(
             frame: 50_000, generation: 2,
@@ -289,7 +289,7 @@ struct ClickPlayedOnTests {
 
         // Act: Play
         control.isPlaying = true
-        control.clickPlaysOn = false
+        control.isClickPlayedOn = false
         let onsets = clickStarts(in: Self.render(renderer, control, blocks: 160))
 
         // Assert: the count-in's clicks, the song waiting for its end
@@ -302,10 +302,10 @@ struct ClickPlayedOnTests {
         // its click
         let renderer = try Self.renderer()
         var control = Self.paused(at: 30_000)
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         _ = Self.render(renderer, control, blocks: 60)
         control.isPlaying = true
-        control.clickPlaysOn = false
+        control.isClickPlayedOn = false
         _ = Self.render(renderer, control, blocks: 10)
 
         // Act: half speed while it waits
@@ -332,12 +332,12 @@ struct ClickPlayedOnTests {
         while renderer.playhead().frame < 70_000 { _ = Self.render(renderer, control, blocks: 1) }
         _ = Self.render(renderer, control, blocks: 4)
         control.isPlaying = false
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         let before = Self.render(renderer, control, blocks: 20)
 
         // Act: Play, following where the song is heard
         control.isPlaying = true
-        control.clickPlaysOn = false
+        control.isClickPlayedOn = false
         var after: [Float] = []
         var heard: [Double] = []
         for _ in 0..<300 {
@@ -359,11 +359,11 @@ struct ClickPlayedOnTests {
         // Arrange
         let renderer = try Self.renderer()
         var control = Self.paused(at: 30_000)
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         _ = Self.render(renderer, control, blocks: 10)
 
         // Act
-        control.clickPlaysOn = false
+        control.isClickPlayedOn = false
         let onsets = clickStarts(in: Self.render(renderer, control, blocks: 200))
 
         // Assert
@@ -377,7 +377,7 @@ struct ClickPlayedOnTests {
         control.clickVolume = 0
 
         // Act
-        control.clickPlaysOn = true
+        control.isClickPlayedOn = true
         let onsets = clickStarts(in: Self.render(renderer, control, blocks: 200))
 
         // Assert

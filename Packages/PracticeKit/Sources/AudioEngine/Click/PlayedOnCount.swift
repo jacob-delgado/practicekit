@@ -1,23 +1,25 @@
 import Foundation
 
-/// The paused song's own click as the main actor keeps it: played on or
-/// not, and where the beat lights count it from. The render thread plays
-/// it on (``ClickPlayedOn``) from what the player's control says
-/// (``playsOn``, as ``PracticePlayer/clickPlaysOn``), so here it is
-/// counted from where and when it started, at the speed the song plays.
-/// One value, so the control and the count never disagree.
-public enum PausedClick: Equatable, Sendable {
+/// The song's own click played on over the paused song, as the main
+/// actor counts it, from the first click played on until the song next
+/// pauses: where and when it started, for the beat lights, and whether
+/// the song's callback plays it on (``isPlayedOn``, which the player's
+/// ``PracticePlayer/isClickPlayedOn`` is set from). The render thread
+/// plays it (``ClickPlayedOn``), counted here at the speed the song plays.
+/// One value, so the control's flag and the lights' count never
+/// disagree.
+public enum PlayedOnCount: Equatable, Sendable {
     /// Not played on: off, on for Play, or the song plays.
     case notPlayedOn
-    /// Played on from where the song stands, counted from `count`.
-    case playsOn(Count)
-    /// Play was pressed over it: it plays on, still counted from `count`,
+    /// Played on over the paused song, counted from `start`.
+    case playingOn(Start)
+    /// Play was pressed over it: it plays on, still counted from `start`,
     /// until the song is heard moving from where it stood, and the song's
     /// own click carries on from it.
-    case handingOver(Count)
+    case handingOver(Start)
 
     /// Where and when a click played on started.
-    public struct Count: Equatable, Sendable {
+    public struct Start: Equatable, Sendable {
         /// The song frame it counts from.
         let frame: Double
         /// When, in seconds of a clock the caller keeps.
@@ -34,11 +36,13 @@ public enum PausedClick: Equatable, Sendable {
         }
     }
 
-    /// Whether the song's callback plays it on: what the player's control
-    /// says. Not while it hands over, which Play's own change of the
-    /// control starts.
-    public var playsOn: Bool {
-        if case .playsOn = self { true } else { false }
+    /// Whether the song's callback plays it on: the player's control's
+    /// flag (``PracticePlayer/isClickPlayedOn``), true only while it is
+    /// played on over the paused song. False from Play, whose own change
+    /// of the control hands it over, though the callback clicks on until
+    /// the song comes in.
+    public var isPlayedOn: Bool {
+        if case .playingOn = self { true } else { false }
     }
 
     /// The song frame the click heard is at, `now`, the song at
@@ -49,40 +53,40 @@ public enum PausedClick: Equatable, Sendable {
     public func frameHeard(
         songAt position: Int, isPlaying: Bool, at now: TimeInterval, speed: Double, rate: Double
     ) -> Int? {
-        if let count, !isPlaying || position == count.songAt {
-            return Int(count.frame(at: now, speed: speed, rate: rate))
+        if let start, !isPlaying || position == start.songAt {
+            return Int(start.frame(at: now, speed: speed, rate: rate))
         }
         return isPlaying ? position : nil
     }
 
-    /// The count of a click played on, or handing over; nil with none.
-    private var count: Count? {
+    /// Where a click played on, or handing over, started; nil with none.
+    private var start: Start? {
         switch self {
         case .notPlayedOn: nil
-        case .playsOn(let count), .handingOver(let count): count
+        case .playingOn(let start), .handingOver(let start): start
         }
     }
 }
 
-/// How the paused click changes, as the person and the song change it.
-extension PausedClick {
+/// How the click played on changes, as the person and the song change it.
+extension PlayedOnCount {
     /// Plays it on, `now`, from song frame `frame`, where the song is
     /// paused; one played on or handing over already goes on as it is.
     public mutating func playOn(from frame: Int, at now: TimeInterval) {
-        guard self == .notPlayedOn else { return }
-        self = .playsOn(Count(frame: Double(frame), since: now, songAt: frame))
+        guard case .notPlayedOn = self else { return }
+        self = .playingOn(Start(frame: Double(frame), since: now, songAt: frame))
     }
 
     /// Stops playing it on while the song is paused. One handing over,
     /// the song playing, goes on until the song comes in.
     public mutating func stop() {
-        if playsOn { self = .notPlayedOn }
+        if isPlayedOn { self = .notPlayedOn }
     }
 
     /// Play, in the same change of the player's control as the song
     /// starts: one played on hands over to the song's own.
     public mutating func handOver() {
-        if case .playsOn(let count) = self { self = .handingOver(count) }
+        if case .playingOn(let start) = self { self = .handingOver(start) }
     }
 
     /// The song paused: one handing over is done. One still played on,
@@ -107,15 +111,15 @@ extension PausedClick {
     /// The speed changed, `now`, from `old`: it counts on at the new one
     /// from where it is, `rate` frames a second.
     public mutating func followSpeed(from old: Double, at now: TimeInterval, rate: Double) {
-        guard let count else { return }
-        let counted = Count(
-            frame: count.frame(at: now, speed: old, rate: rate), since: now, songAt: count.songAt)
-        self = playsOn ? .playsOn(counted) : .handingOver(counted)
+        guard let start else { return }
+        let counted = Start(
+            frame: start.frame(at: now, speed: old, rate: rate), since: now, songAt: start.songAt)
+        self = isPlayedOn ? .playingOn(counted) : .handingOver(counted)
     }
 
     /// One played on counts again from song frame `frame`, `now`.
     private mutating func countAgain(from frame: Int, at now: TimeInterval) {
-        guard playsOn else { return }
-        self = .playsOn(Count(frame: Double(frame), since: now, songAt: frame))
+        guard isPlayedOn else { return }
+        self = .playingOn(Start(frame: Double(frame), since: now, songAt: frame))
     }
 }
