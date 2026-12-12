@@ -41,22 +41,49 @@ public enum RecordingAlong: Equatable, Sendable {
             self = halt == .passesDone ? .firstAgain(after: passes) : .playing(passes)
         }
 
-        /// The pass once the loop has played `passes` times; nil once the
-        /// take ends. A count that rises has moved on from the pass; one
-        /// that falls was counted again by a seek or a new loop the take
-        /// didn't start, unless it is Play's seek to the loop's start that
-        /// the take awaits.
-        func afterLoop(played passes: Int) -> Pass? {
+        /// The pass a take answers once the loop has played `passes`
+        /// times, or where it ends. A count that rises has moved on from
+        /// the pass, which ended at the loop's end; one that falls was
+        /// counted again by a seek or a new loop the take didn't start,
+        /// unless it is Play's seek to the loop's start that the take
+        /// awaits.
+        func afterLoop(played passes: Int) -> Following {
             switch self {
-            case .playing(let pass): passes == pass ? self : nil
-            case .firstAgain(let played):
-                switch passes {
-                case played: self
-                case ..<played: .playing(passes)
-                default: nil
-                }
+            case .playing(let pass) where passes == pass: .answers(self)
+            case .playing(let pass) where passes > pass: .ends(.atTheLoopsEnd)
+            case .playing: .ends(.whereTheSongIs)
+            case .firstAgain(let played) where passes == played: .answers(self)
+            case .firstAgain(let played) where passes < played: .answers(.playing(passes))
+            case .firstAgain: .ends(.atTheLoopsEnd)
             }
         }
+
+        /// A take's pass once the loop has played on: still the one it
+        /// answers, or over, and where the take ends.
+        enum Following {
+            case answers(Pass)
+            case ends(LoopEnding)
+        }
+    }
+
+    /// Where a take the loop's passes end stops.
+    public enum LoopEnding: Equatable, Sendable {
+        /// At the loop's end, where its pass ended: the loop moved on from
+        /// it, so what was recorded since came round the loop again, and
+        /// would play against the wrong place.
+        case atTheLoopsEnd
+        /// Where the song is: a seek or a new loop the take didn't start
+        /// counted the loop's passes again, the song playing on from where
+        /// it was.
+        case whereTheSongIs
+    }
+
+    /// What is recorded once the loop has played on.
+    public enum AfterLoop: Equatable, Sendable {
+        /// Recording on, as the value says: nothing ends.
+        case recordsOn(RecordingAlong)
+        /// The take recorded ends, as the value says.
+        case takeEnds(LoopEnding)
     }
 
     /// Whether a take of a session's run is being recorded.
@@ -84,13 +111,24 @@ public enum RecordingAlong: Equatable, Sendable {
     }
 
     /// What is recorded once the loop has played `passes` times, as the
-    /// player counts them: nil once the take ends, the loop having moved
-    /// on from the pass it answers.
-    public func afterLoop(played passes: Int) -> RecordingAlong? {
+    /// player counts them: a take ends as its pass is over, the loop having
+    /// moved on from it or counted its passes again.
+    public func afterLoop(played passes: Int) -> AfterLoop {
         switch self {
-        case .waiting: self
-        case .take(let pass): pass.afterLoop(played: passes).map(RecordingAlong.take)
-        case .run(let pass): pass.afterLoop(played: passes).map(RecordingAlong.run)
+        case .waiting: .recordsOn(self)
+        case .take(let pass): Self.following(pass.afterLoop(played: passes), as: Self.take)
+        case .run(let pass): Self.following(pass.afterLoop(played: passes), as: Self.run)
+        }
+    }
+
+    /// What a take recorded `as` it is records on as, `following` its
+    /// pass, or where it ends.
+    private static func following(
+        _ following: Pass.Following, as recorded: (Pass) -> RecordingAlong
+    ) -> AfterLoop {
+        switch following {
+        case .answers(let pass): .recordsOn(recorded(pass))
+        case .ends(let ending): .takeEnds(ending)
         }
     }
 

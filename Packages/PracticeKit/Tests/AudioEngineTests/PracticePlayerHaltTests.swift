@@ -261,7 +261,7 @@ struct PracticePlayerHaltTests {
 
         // Assert: the take begun, and recording still
         #expect(record == .takeBegins(playingFrom: .whereItIs, replacing: .off))
-        #expect(ending == .noTake)
+        #expect(ending == nil)
         #expect(playback.isRecording)
     }
 }

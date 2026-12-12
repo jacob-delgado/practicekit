@@ -266,12 +266,14 @@ extension PlayerModel {
     }
 
     /// While recording, moves the input off its thread; a take ends as
-    /// the loop moves on from the pass it answers.
+    /// the loop moves on from the pass it answers, or counts its passes
+    /// again.
     func followTake(on player: PracticePlayer) {
         guard isRecording else { return }
         player.drainRecording()
         let passes = player.completedLoopPasses
-        if changePlayback({ $0.loopPlayed(times: passes) }) == .takeEnds { keepTake(from: player) }
+        guard changePlayback({ $0.loopPlayed(times: passes) }) != nil else { return }
+        keepTake(from: player)
     }
 
     /// Keeps the take being recorded as the song is left, as if recording
