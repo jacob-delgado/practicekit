@@ -86,6 +86,9 @@ main actor, in one place:
   changes that carry an event out. Every path that turns a click on or
   off goes through it, by the app's `Click`: the bar, ⌘K, the Metronome
   window, the player's click switch, Song Tempo, steps, sounds and Play.
+  A song's own click (the app's `SongClickModel`) has no other way in:
+  it changes only by a hand-off step (`SongClickStep`), but for the
+  level the person sets and the setup read as the song opens.
 - Play asks it in Play's own call (`ClickHandOff.songStartedPlaying()`,
   through `PlayerModel.onPlaysOnItsBeats`, which `MetronomeModel.open(_:)`
   sets): a metronome running beside a song with found beats stops as the
@@ -103,7 +106,7 @@ main actor, in one place:
   (`ClickState.isLeadingIn`), the song's own click is held silent
   (`ClickHandOff.holdsTheSongsOwnClick`, applied by
   `ClickOwners.holdTheClicks()` to every open song's
-  `PlayerModel.isClickHeld`), as set and unsaved, so two are never heard
+  `SongClickModel.isHeld`), as set and unsaved, so two are never heard
   whatever starts the metronome. Every click to hold is held before any
   is let go, and the metronome's model holds them again only once its
   player has taken a change up, so no audio block hears two between one

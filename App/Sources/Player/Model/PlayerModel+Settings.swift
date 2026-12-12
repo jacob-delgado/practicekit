@@ -29,7 +29,7 @@ extension PlayerModel {
         speed = saved.speed
         keyShift = saved.keyShift
         correctsTuning = saved.correctsTuning
-        songClick.setting = saved.click
+        songClick.useSaved(saved.click)
         bar = ClickBar(beats: saved.beatsPerBar, accentOffset: saved.accentOffset)
     }
 

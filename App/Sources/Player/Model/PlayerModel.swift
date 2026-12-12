@@ -457,7 +457,7 @@ extension PlayerModel {
         // let go as the song starts, it would click on from where the song
         // paused, and the song wait for it. One heard is left to Play's
         // own change, which hands it over.
-        if songClick.isHeld { songClick.stopWhilePaused() }
+        songClick.stopIfHeld()
         playsOnItsBeats()
         if let seconds = leadIntoLoop(from: asked ?? positionSeconds) ?? asked {
             let clamped = min(max(0, seconds), durationSeconds)

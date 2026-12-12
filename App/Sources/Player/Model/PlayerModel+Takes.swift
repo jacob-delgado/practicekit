@@ -133,7 +133,7 @@ extension PlayerModel {
             }
             // Paused again, from playing or from the count-in just begun.
             player.pause()
-            if clickPlayedOn { songClick.playWhilePaused() }
+            songClick.runFailedToStart(wasPlayingOn: clickPlayedOn)
             recordingProblem = .noInput
             return
         }
