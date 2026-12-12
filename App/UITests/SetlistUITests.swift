@@ -268,11 +268,7 @@ final class SetlistUITests: XCTestCase {
         XCTAssertTrue(text(app, containing: "2, Song B").waitForExistence(timeout: 5))
 
         // Act: Song B's separated tracks deleted in Settings
-        app.typeKey(",", modifierFlags: .command)
-        app.toolbars.buttons["Library"].click()
-        app.buttons["Delete Tracks of Song B"].click()
-        app.buttons["Delete Tracks"].click()
-        app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
+        app.deleteTracksInSettings(of: "Song B")
 
         // Assert: why it is dimmed, and a way to play it again
         XCTAssertTrue(text(app, containing: "2, Song B, Can't play").waitForExistence(timeout: 10))

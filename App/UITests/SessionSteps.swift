@@ -114,4 +114,15 @@ extension XCUIApplication {
             predicate: NSPredicate(format: "value == %d", isOn ? 1 : 0), object: focusToggle)
         return XCTWaiter.wait(for: [reads], timeout: 5) == .completed
     }
+
+    /// Deletes the separated tracks of the song `name` in Settings, then
+    /// closes Settings: as a person frees space mid-session.
+    @MainActor
+    func deleteTracksInSettings(of name: String) {
+        typeKey(",", modifierFlags: .command)
+        toolbars.buttons["Library"].click()
+        buttons["Delete Tracks of \(name)"].click()
+        buttons["Delete Tracks"].click()
+        windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
+    }
 }

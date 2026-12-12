@@ -270,11 +270,7 @@ final class SessionFlowUITests: XCTestCase {
         app.startSession(song: "Song A")
         XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
         goToPlay(app)
-        app.typeKey(",", modifierFlags: .command)
-        app.toolbars.buttons["Library"].click()
-        app.buttons["Delete Tracks of Song A"].click()
-        app.buttons["Delete Tracks"].click()
-        app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
+        app.deleteTracksInSettings(of: "Song A")
 
         // Act: Clean, as a MIDI pedal sends it, then back to the session
         app.menuBars.menuBarItems["File"].click()
