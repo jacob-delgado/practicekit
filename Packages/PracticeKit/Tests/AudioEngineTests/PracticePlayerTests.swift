@@ -30,16 +30,21 @@ struct PracticePlayerTests {
         return stems
     }
 
-    /// Past a song's last beat found, as its last notes ring out, its
-    /// click goes on at the tempo of the last few beats, not the last
-    /// gap alone, which may be a drummer's push or a fill.
+    /// Beats found to within a beat of a ten-second song's end, as the
+    /// beat tracker finds them: every half second to 9, then one 0.6
+    /// seconds on, a drummer's push.
+    private static let beatsToTheEnd = Array(stride(from: 0.0, through: 9.0, by: 0.5)) + [9.6]
+
+    /// Past a song's last beat found, as at its end, its click goes on at
+    /// the tempo of the last few beats, not the last gap alone, which may
+    /// be a push or a fill.
     @Test func pastTheLastBeatFoundTheClickKeepsTheTempoOfTheLastFew() throws {
-        // Arrange: ten silent seconds, beats every half second to 3, then
-        // one 0.6 seconds on; paused at 4 seconds, past them, the click on
+        // Arrange: paused at the song's end, past the last beat, the click
+        // on
         let player = try PracticePlayer(stems: Self.silence(seconds: 10), output: .offline)
-        _ = player.useBeats(atSeconds: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.6])
+        _ = player.useBeats(atSeconds: Self.beatsToTheEnd)
         player.clickVolume = 1
-        player.seek(toSeconds: 4)
+        player.seek(toSeconds: 9.98)
         player.clickPlaysOn = true
 
         // Act
@@ -50,7 +55,23 @@ struct PracticePlayerTests {
         let onsets = clickStarts(in: rendered.channels[0])
         let gaps = zip(onsets.dropFirst(), onsets).map { $0 - $1 }
         #expect(gaps.count >= 2)
-        #expect(gaps.allSatisfy { abs($0 - 23_152) <= 2 })
+        #expect(gaps.allSatisfy { abs(Double($0) - 23_152.5) <= 2 })
+    }
+
+    /// The beat lights count the list the click plays, so past the last
+    /// beat found they count on with it at the same tempo.
+    @Test func theBeatsHandedBackCountOnAsTheClickPlaysPastTheLast() throws {
+        // Arrange
+        let player = try PracticePlayer(stems: Self.silence(seconds: 10), output: .offline)
+
+        // Act
+        let beats = player.useBeats(atSeconds: Self.beatsToTheEnd)
+
+        // Assert: beat 19, the last found, at 423,360; 20 and 21 0.525
+        // seconds apart after it, at 446,513 and 469,665
+        #expect(beats.lastClick(atOrBefore: 446_512, grid: .asFound) == 19)
+        #expect(beats.lastClick(atOrBefore: 446_513, grid: .asFound) == 20)
+        #expect(beats.lastClick(atOrBefore: 469_665, grid: .asFound) == 21)
     }
 
     @Test func playingThroughAVAudioEngineProducesSoundAndMovesThePosition() throws {

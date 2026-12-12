@@ -31,10 +31,10 @@ struct BeatListTests {
         #expect(Self.beats.lastClick(atOrBefore: frame, grid: .split(into: 2)) == click)
     }
 
-    /// The click keeps the list's last gap past its end, as paused at a
-    /// song's end: the lights count on with it.
+    /// The click keeps the tempo of the list's last beats past its end,
+    /// as paused at a song's end: the lights count on with it.
     @Test(arguments: [(4_999, 4), (5_000, 5), (7_200, 7)] as [(Int, Int?)])
-    func pastTheListsLastBeatItCountsOnAtItsLastGap(frame: Int, click: Int?) {
+    func pastTheListsLastBeatItCountsOnAtItsTempo(frame: Int, click: Int?) {
         // Act & Assert
         #expect(Self.beats.lastClick(atOrBefore: frame, grid: .asFound) == click)
     }
@@ -44,11 +44,15 @@ struct BeatListTests {
         #expect(Self.beats.lastClick(atOrBefore: 4_600, grid: .split(into: 2)) == 9)
     }
 
-    @Test func pastTheLastBeatFoundItCountsOnAsTheClickPlays() {
-        // Arrange
-        let beats = BeatList(frames: [0, 1_000, 2_000], continuingTo: 10_000)
+    /// Past the last beat found, beats go on at the mean of the last
+    /// four gaps, one tempo, so a beat many past it hasn't drifted.
+    @Test(arguments: [(5_624, 4), (5_625, 5), (13_499, 11), (13_500, 12)] as [(Int, Int?)])
+    func pastTheLastBeatItCountsOnAtTheMeanOfTheLastFourGaps(frame: Int, click: Int?) {
+        // Arrange: gaps of 1,000, 1,000, 1,000 and 1,500, a mean of 1,125;
+        // beat 5 at 5,625, beat 12 eight on at 13,500
+        let beats = BeatList(frames: [0, 1_000, 2_000, 3_000, 4_500])
 
         // Act & Assert
-        #expect(beats.lastClick(atOrBefore: 5_500, grid: .asFound) == 5)
+        #expect(beats.lastClick(atOrBefore: frame, grid: .asFound) == click)
     }
 }

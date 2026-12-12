@@ -77,7 +77,7 @@ struct ClickPlayedOnTests {
             Array(stride(from: 0, through: 110_250, by: 22_050)) + [
                 130_250, 150_250, 170_250, 190_250,
             ]
-        renderer.use(BeatList(frames: found, continuingTo: 441_000))
+        renderer.use(BeatList(frames: found))
         var control = Self.paused(at: 200_000)
 
         // Act
