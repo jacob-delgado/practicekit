@@ -188,8 +188,9 @@ Two strips stay visible on every screen, and the bar holds the click:
 - **One person practices at a time, in the whole app** (decided
   2026-12-11): choosing someone in any window's person menu switches every
   window and Settings at once. While a session is on in any window,
-  switching waits until it stops: the person menu is dimmed in every
-  window, and someone added meanwhile is chosen when it ends.
+  switching waits until it is over, its summary closed, since the summary
+  marks the song for the session's person: the person menu is dimmed in
+  every window, and someone added meanwhile is chosen when it ends.
 - No profile lock for now. Open question: with no lock, anyone can open the
   Teacher profile (see *Open questions*).
 - **Online lookups** (#39, #10): each person chooses whether PracticeKit may
