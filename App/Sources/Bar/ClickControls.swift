@@ -145,7 +145,7 @@ struct ClickControls: View {
     /// title says "Click at Play": the button says Start, as nothing is
     /// heard yet.
     private var offUntilPlay: String? {
-        click.handOff == .songPaused(.waitsForPlay) ? "Off until Play" : nil
+        click.handOff == .songPaused(.on) ? "Off until Play" : nil
     }
 
     /// The click's tempo, named so it isn't read as the song's beside it,
@@ -228,7 +228,7 @@ extension Click {
             case .songPaused(.off), .songPlaying(clickIsOn: false),
                 .songPlayingInAStep(_, clickIsOn: false, _):
                 "Click off: "
-            case .songPaused(.waitsForPlay): "Click at Play: "
+            case .songPaused(.on): "Click at Play: "
             default: "Click: "
             }
         return said + song.aboutClickTempo

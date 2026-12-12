@@ -19,7 +19,7 @@ struct ClickOwnersTwoWindowsTests {
         /// or played on while paused, unless held silent.
         var isHeard: Bool {
             guard !isHeld else { return false }
-            return click.isPlaying ? click.click != .off : click.click == .playsOnWhilePaused
+            return click.isPlaying ? click.click != .off : click.click == .playsOn
         }
     }
 
@@ -42,9 +42,9 @@ struct ClickOwnersTwoWindowsTests {
             switch step {
             case .turnOn: if song.click.click == .off { song.click.click = .on }
             case .turnOff: song.click.click = .off
-            case .playOn: if !song.click.isPlaying { song.click.click = .playsOnWhilePaused }
+            case .playOn: if !song.click.isPlaying { song.click.click = .playsOn }
             case .stopPlayingOn:
-                if song.click.click == .playsOnWhilePaused { song.click.click = .on }
+                if song.click.click == .playsOn { song.click.click = .on }
             case .hold: song.isHeld = true
             case .letGo: song.isHeld = false
             }
@@ -59,7 +59,7 @@ struct ClickOwnersTwoWindowsTests {
         /// Play in the window showing `song`, as the app's player does it.
         func play(_ song: Song) {
             song.click.isPlaying = true
-            if song.click.click == .playsOnWhilePaused { song.click.click = .on }
+            if song.click.click == .playsOn { song.click.click = .on }
             songStartedPlaying(song)
         }
     }

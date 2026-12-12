@@ -132,7 +132,7 @@ extension ClickOwners {
     /// on still for its own Play.
     private func hearOwnClick(of song: Song) {
         for other in songsBeside.all
-        where other !== song && handOffSong(other).click == .playsOnWhilePaused {
+        where other !== song && handOffSong(other).click == .playsOn {
             carryOut(.song(other, .stopPlayingOn))
         }
         ownClickHeard.prefer(song)
