@@ -66,9 +66,10 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
     }
 
     /// No player shows the step's song: the window shows another screen,
-    /// or another song.
+    /// or another song. The click, standing in for the song's tracks,
+    /// goes on showing it.
     public mutating func noPlayerShows() {
-        showing = .nothing
+        if case .player = showing { showing = .nothing }
     }
 
     /// The click shows in place of the song's tracks, as `playing`.
