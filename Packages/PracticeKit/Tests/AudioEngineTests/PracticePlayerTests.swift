@@ -32,12 +32,13 @@ struct PracticePlayerTests {
 
     /// Beats found to within a beat of a ten-second song's end, as the
     /// beat tracker finds them: every half second to 9, then one 0.6
-    /// seconds on, a drummer's push.
+    /// seconds on, the final hit landing late.
     private static let beatsToTheEnd = Array(stride(from: 0.0, through: 9.0, by: 0.5)) + [9.6]
 
     /// Past a song's last beat found, as at its end, its click goes on at
-    /// the tempo of the last few beats, not the last gap alone, which may
-    /// be a push or a fill.
+    /// the tempo of the last few beats, which one late final hit doesn't
+    /// move: paused there, it counts in the next run-through from the
+    /// top at the song's tempo.
     @Test func pastTheLastBeatFoundTheClickKeepsTheTempoOfTheLastFew() throws {
         // Arrange: paused at the song's end, past the last beat, the click
         // on
@@ -50,12 +51,12 @@ struct PracticePlayerTests {
         // Act
         let rendered = try player.renderOffline(frames: Int(2 * Self.sampleRate))
 
-        // Assert: a click every 0.525 seconds, the last four gaps' mean,
-        // not every 0.6
+        // Assert: a click every 0.5 seconds, the last four gaps' median,
+        // not every 0.6 or 0.525
         let onsets = clickStarts(in: rendered.channels[0])
         let gaps = zip(onsets.dropFirst(), onsets).map { $0 - $1 }
         #expect(gaps.count >= 2)
-        #expect(gaps.allSatisfy { abs(Double($0) - 23_152.5) <= 2 })
+        #expect(gaps.allSatisfy { abs($0 - 22_050) <= 2 })
     }
 
     /// The beat lights count the list the click plays, so past the last
@@ -67,11 +68,11 @@ struct PracticePlayerTests {
         // Act
         let beats = player.useBeats(atSeconds: Self.beatsToTheEnd)
 
-        // Assert: beat 19, the last found, at 423,360; 20 and 21 0.525
-        // seconds apart after it, at 446,513 and 469,665
-        #expect(beats.lastClick(atOrBefore: 446_512, grid: .asFound) == 19)
-        #expect(beats.lastClick(atOrBefore: 446_513, grid: .asFound) == 20)
-        #expect(beats.lastClick(atOrBefore: 469_665, grid: .asFound) == 21)
+        // Assert: beat 19, the last found, at 423,360; 20 and 21 0.5
+        // seconds apart after it, at 445,410 and 467,460
+        #expect(beats.lastClick(atOrBefore: 445_409, grid: .asFound) == 19)
+        #expect(beats.lastClick(atOrBefore: 445_410, grid: .asFound) == 20)
+        #expect(beats.lastClick(atOrBefore: 467_460, grid: .asFound) == 21)
     }
 
     /// Play over the click played on while paused: the song waits for it

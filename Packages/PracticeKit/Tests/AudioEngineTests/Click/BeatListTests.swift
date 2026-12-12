@@ -44,13 +44,26 @@ struct BeatListTests {
         #expect(Self.beats.lastClick(atOrBefore: 4_600, grid: .split(into: 2)) == 9)
     }
 
-    /// Past the last beat found, beats go on at the mean of the last
-    /// four gaps, one tempo, so a beat many past it hasn't drifted.
-    @Test(arguments: [(5_624, 4), (5_625, 5), (13_499, 11), (13_500, 12)] as [(Int, Int?)])
-    func pastTheLastBeatItCountsOnAtTheMeanOfTheLastFourGaps(frame: Int, click: Int?) {
-        // Arrange: gaps of 1,000, 1,000, 1,000 and 1,500, a mean of 1,125;
-        // beat 5 at 5,625, beat 12 eight on at 13,500
+    /// Past the last beat found, beats go on at the median of the last
+    /// four gaps, which one push, fill or late final hit doesn't move:
+    /// one tempo, so a beat many past it hasn't drifted.
+    @Test(arguments: [(5_499, 4), (5_500, 5), (12_499, 11), (12_500, 12)] as [(Int, Int?)])
+    func pastTheLastBeatOneOddGapLeavesTheTempo(frame: Int, click: Int?) {
+        // Arrange: gaps of 1,000, 1,000, 1,000 and 1,500, a median of
+        // 1,000; beat 5 at 5,500, beat 12 eight on at 12,500
         let beats = BeatList(frames: [0, 1_000, 2_000, 3_000, 4_500])
+
+        // Act & Assert
+        #expect(beats.lastClick(atOrBefore: frame, grid: .asFound) == click)
+    }
+
+    /// The median of four gaps is the middle two's mean, so a song whose
+    /// last beats slow evenly goes on at the tempo they slowed to midway.
+    @Test(arguments: [(6_449, 4), (6_450, 5), (7_599, 5), (7_600, 6)] as [(Int, Int?)])
+    func pastTheLastBeatTheMiddleTwoGapsSetTheTempo(frame: Int, click: Int?) {
+        // Arrange: gaps of 1,000, 1,100, 1,200 and 2,000, the middle two's
+        // mean 1,150; beat 5 at 6,450, beat 6 at 7,600
+        let beats = BeatList(frames: [0, 1_000, 2_100, 3_300, 5_300])
 
         // Act & Assert
         #expect(beats.lastClick(atOrBefore: frame, grid: .asFound) == click)
