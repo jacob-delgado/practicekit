@@ -139,4 +139,24 @@ struct ReplyTakeBackTests {
         // Assert
         #expect(try sent.journal.goals(for: sent.sam, on: Self.monday + 2 * 86_400).isEmpty)
     }
+
+    /// A reply is for one person: what it takes back is theirs alone,
+    /// whatever identity it names.
+    @Test func aReplyTakesBackOnlyItsOwnPersonsItems() throws {
+        // Arrange: Ana's comment, named by a reply for Sam
+        let sent = try Sent()
+        let ana = try sent.journal.addPerson(named: "Ana", role: .student)
+        let anas = ReportComment(
+            id: UUID(), personID: ana.id, author: "Ms. Lee", text: "Keep the wrist loose",
+            receivedAt: Self.monday)
+        try sent.journal.receive(anas, sentAt: Self.monday)
+        var reply = sent.draft.reply(to: sent.report, by: "Ms. Lee", at: Self.monday + 2 * 86_400)
+        reply.takenBack = [anas.id]
+
+        // Act
+        try reply.takeIn(to: sent.journal, songPaths: [Self.basketCase])
+
+        // Assert
+        #expect(try sent.journal.comments(for: ana).map(\.text) == ["Keep the wrist loose"])
+    }
 }
