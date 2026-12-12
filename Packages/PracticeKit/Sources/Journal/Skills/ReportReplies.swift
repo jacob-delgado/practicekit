@@ -184,8 +184,10 @@ public final class SuggestedGoalTarget {
 /// sent, by the item's identity: a reply sent before it, opened again,
 /// changes neither. Kept beside them, as ``ReportCommentPeriod`` is, so
 /// adding it changed no earlier model. An item without one came in before
-/// it was kept: a comment counts as sent when it came in, and a
-/// suggestion, which keeps no time, as sent before any reply.
+/// it was kept, and its send is unknown: it counts as older than any real
+/// one, so the next reply opened stands. When a comment came in says only
+/// that its reply was sent by then, and a later reply may have been sent
+/// before that, so it decides nothing.
 @Model
 final class ReplyItemSent {
     /// The comment's or the suggestion's identity.
@@ -250,8 +252,7 @@ extension Journal {
         let kept = try context.fetch(
             FetchDescriptor<ReportComment>(predicate: #Predicate { $0.id == id })
         ).first
-        let isLatest = try noteSent(
-            sentAt, of: id, for: comment.personID, keptSince: kept?.receivedAt)
+        let isLatest = try noteSent(sentAt, of: id, for: comment.personID)
         // A later reply took it back.
         guard kept != nil || isLatest else { return false }
         let isEdited = isLatest && (kept.map { $0.text != comment.text } ?? false)
@@ -275,15 +276,12 @@ extension Journal {
     /// Notes that the item `itemID` of `personID`'s journal came in a reply
     /// sent at `sentAt`, unless one sent later is noted, and returns
     /// whether that reply is the latest, so what it says stands. An item
-    /// kept before sends were noted counts as sent at `keptSince`, when it
-    /// came in, if that is known: the reply it came in was sent by then.
-    private func noteSent(
-        _ sentAt: Date, of itemID: UUID, for personID: UUID, keptSince: Date? = nil
-    ) throws -> Bool {
+    /// kept before sends were noted counts as sent before any reply.
+    private func noteSent(_ sentAt: Date, of itemID: UUID, for personID: UUID) throws -> Bool {
         let noted = try context.fetch(
             FetchDescriptor<ReplyItemSent>(predicate: #Predicate { $0.itemID == itemID })
         ).first
-        guard sentAt > noted?.sentAt ?? keptSince ?? .distantPast else { return false }
+        guard sentAt > noted?.sentAt ?? .distantPast else { return false }
         if let noted {
             noted.sentAt = sentAt
         } else {
@@ -353,8 +351,7 @@ extension Journal {
         let suggestion = try context.fetch(
             FetchDescriptor<ReportSuggestion>(predicate: #Predicate { $0.id == itemID })
         ).first
-        guard try noteSent(sentAt, of: itemID, for: personID, keptSince: comment?.receivedAt)
-        else { return false }
+        guard try noteSent(sentAt, of: itemID, for: personID) else { return false }
         if let comment {
             context.delete(comment)
             try context.delete(

@@ -242,32 +242,35 @@ struct ReplyTests {
     }
 
     /// A comment a version-27 journal took in has no send noted beside
-    /// it: it counts as sent when it came in, so an earlier reply opened
-    /// after the update leaves the later edit it holds.
-    @Test func aVersion27CommentKeepsItsEditFromAnEarlierReply() throws {
-        // Arrange: the edit, taken in on Wednesday by version 27
+    /// it, and when it came in says only that its reply was sent by then:
+    /// a later reply may have been sent before that. An unknown send
+    /// counts as older than any real one, so an edit sent the evening
+    /// before the first reply was opened still comes in.
+    @Test func aVersion27CommentTakesAnEditSentBeforeItWasTakenIn() throws {
+        // Arrange: Monday's reply, taken in on Tuesday by version 27
         let folder = FileManager.default.temporaryDirectory.appending(
             path: "VersionTwentySevenEdit-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let url = Journal.url(inLibrary: folder)
-        let earlier = PracticeReport.Comment(sessionID: nil, day: Self.monday, text: "Lovely tone")
+        let comment = PracticeReport.Comment(
+            sessionID: nil, day: Self.monday, text: "Lovely tone, and even")
         try Self.writeVersion27Store(at: url) { context, sam in
             context.insert(
                 ReportComment(
-                    id: earlier.id, personID: sam.id, author: "Ms. Lee",
-                    text: "Lovely tone, and even", receivedAt: Self.monday + 2 * 86_400))
+                    id: comment.id, personID: sam.id, author: "Ms. Lee", text: "Lovely tone",
+                    receivedAt: Self.monday + 86_400))
         }
         let journal = try Journal(url: url)
         let sam = try #require(try journal.people().first)
         var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
-            by: "Ms. Lee", at: Self.monday + 86_400)
-        reply.comments = [earlier]
+            by: "Ms. Lee", at: Self.monday + 43_200)
+        reply.comments = [comment]
 
-        // Act: the reply sent on Tuesday, before the edit, opened again
+        // Act: the edit, sent Monday evening, opened after the update
         let changed = try reply.takeIn(to: journal, songPaths: [])
 
         // Assert
-        #expect(changed == 0)
+        #expect(changed == 1)
         #expect(try journal.comments(for: sam).map(\.text) == ["Lovely tone, and even"])
     }
 
