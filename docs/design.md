@@ -2426,7 +2426,7 @@ read as written.
   panel on the page's background, where their circles show. The Cards
   menu holds the card's buttons with their keys: Return's item named
   for what it does now (*Show Answer*, *I Knew It*, *Start Fretboard
-  Cards* or *Learn New Cards*), *Not Yet* (Delete) and *Play the Sound* (P, to hear it again
+  Cards*, *Learn New Cards* or *Try Again*), *Not Yet* (Delete) and *Play the Sound* (P, to hear it again
   with both hands on the guitar). While a session takes Return or Delete
   (counting runs, or a review's Kept Going and Where It Slipped), the
   card and the menu give up that key and keep their buttons for the
@@ -2436,6 +2436,11 @@ read as written.
   refused rather than saved from box 1, which would send a weekly card
   back to daily: the window says it couldn't read them, with Try Again,
   and the card keeps its answer showing to answer once they are read.
+  Cards that couldn't be read ask nothing, as after an answer whose
+  read failed: not an empty deck, which would say nothing is due, nor
+  *Start Fretboard Cards*, as to someone who never began, but "Your
+  flash cards couldn't be read, so none can be asked until they are."
+  with *Try Again* (Return), which asks the next card once they are.
 - **Lessons**, one list, the Keys chapter then the Modes chapter, each
   numbered within its chapter, in columns that wrap to the window, and
   the chosen lesson's text; choosing a lesson shows its chapter's view,

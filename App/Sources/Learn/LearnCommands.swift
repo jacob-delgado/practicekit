@@ -83,13 +83,14 @@ extension LearnCommands {
         switch theory?.deal.face {
         case .answer: "I Knew It"
         case .empty: theory?.newCardsTitle ?? "Show Answer"
+        case .unread: "Try Again"
         case .question, nil: "Show Answer"
         }
     }
 
     private var canPressReturn: Bool {
         switch theory?.deal.face {
-        case .question, .answer: true
+        case .question, .answer, .unread: true
         case .empty: theory?.deck == .due
         case nil: false
         }
@@ -101,6 +102,7 @@ extension LearnCommands {
         case .answer: theory.answer(knewIt: true)
         case .question: theory.showAnswer()
         case .empty: theory.deck = theory.newCardsDeck
+        case .unread: theory.readCardsAgain()
         }
     }
 }

@@ -38,8 +38,9 @@ final class LearnModel {
         get { deal.deck }
         set { dealAnew(newValue, on: .now, hearing: nextHearing()) }
     }
-    /// The person's answered cards, as last read from the journal.
-    private var cardStandings = Leitner.Standings.unread
+    /// The person's answered cards, as last read from the journal: none
+    /// until a person's are read.
+    private var cardStandings = Leitner.Standings.read([:])
     /// The lesson chosen, on the one path of Keys then Modes.
     private(set) var lessonIndex = 0
     /// The lessons the person marked done, by ID.
@@ -68,7 +69,7 @@ final class LearnModel {
         viewChoices = TheoryViewChoices(defaults: defaults)
         var generator = SystemRandomNumberGenerator()
         deal = .deal(
-            .due, beside: Self.firstPage, standings: [:], on: .now,
+            .due, beside: Self.firstPage, standings: .read([:]), on: .now,
             hearing: ModeHearing.draw(after: PitchClass(9), using: &generator))
     }
 
@@ -81,7 +82,7 @@ final class LearnModel {
 
     /// Deals `deck` anew on `day`, its Which Mode cards heard as `hearing`.
     private func dealAnew(_ deck: CardDeck, on day: Date, hearing: ModeHearing) {
-        deal = .deal(deck, beside: page, standings: standings, on: day, hearing: hearing)
+        deal = .deal(deck, beside: page, standings: cardStandings, on: day, hearing: hearing)
     }
 
     /// Reads `person`'s practice again, as the page appears. The page opens
@@ -92,7 +93,8 @@ final class LearnModel {
         let opensAnew = !hasOpened || person?.id != shown.person?.id
         hasOpened = true
         shown.person = person
-        cardStandings = .unread
+        // None to read without a journal or a person: none answered.
+        cardStandings = journal != nil && person != nil ? .unread : .read([:])
         dealAnew(deck, on: .now, hearing: deal.hearing)
         lessonsDone = []
         scalesPassed = []
@@ -112,19 +114,29 @@ final class LearnModel {
     /// Reads `person`'s card reviews, the lessons done and the scales passed.
     private func load(for person: Person, from journal: Journal) throws {
         try readCardStandings(for: person, from: journal)
-        // Dealt again as read, on the day it was dealt.
-        dealAnew(deck, on: deal.day, hearing: deal.hearing)
         lessonsDone = try journal.theoryLessonsDone(for: person)
         scalesPassed = Set(
             try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
     }
 
-    /// Reads where each of `person`'s answered cards stands.
+    /// Reads where each of `person`'s answered cards stands, and asks the
+    /// card that couldn't be asked while they were unread.
     private func readCardStandings(for person: Person, from journal: Journal) throws {
         cardStandings = .read(
             try journal.cardReviews(for: person).mapValues {
                 Leitner.Standing(box: $0.box, reviewed: $0.reviewedAt)
             })
+        deal = deal.read(cardStandings, beside: page, now: .now)
+    }
+
+    /// The card's Try Again: reads the person's cards again, after they
+    /// couldn't be.
+    func readCardsAgain() {
+        guard let journal, let person = shown.person else { return }
+        problems.attempt(.notRead("your flash cards")) { [self] in
+            guard shown.shows(person) else { return }
+            try readCardStandings(for: person, from: journal)
+        }
     }
 
     /// Opens the path on its first lesson not done, whose chapter the page
@@ -160,7 +172,7 @@ final class LearnModel {
     /// page has.
     private func turn(to next: TheoryPage) {
         page = next
-        deal = deal.turningThePage(to: next, standings: standings, now: .now)
+        deal = deal.turningThePage(to: next, standings: cardStandings, now: .now)
         if !neckChart.views.contains(neckView) { neckView = .notes }
     }
 
@@ -402,7 +414,7 @@ extension LearnModel {
         }
         do {
             deal = try deal.answered(
-                beside: page, standings: standings, now: .now, hearing: nextHearing())
+                beside: page, standings: cardStandings, now: .now, hearing: nextHearing())
         } catch {
             Self.nothingToDo(error)
         }
@@ -427,5 +439,13 @@ extension LearnModel {
     /// A model with no journal and no sound, for previews.
     static func preview() -> LearnModel {
         LearnModel(journal: nil, problems: LibraryProblems(), silent: true, defaults: .previews)
+    }
+
+    /// A model whose person's cards couldn't be read, for previews.
+    static func previewCardsUnread() -> LearnModel {
+        let model = preview()
+        model.cardStandings = .unread
+        model.dealAnew(.due, on: .now, hearing: model.deal.hearing)
+        return model
     }
 }

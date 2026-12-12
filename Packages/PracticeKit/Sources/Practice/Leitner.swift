@@ -85,7 +85,7 @@ extension Leitner {
 extension Leitner {
     /// A person's answered cards, as read from the journal: unread until
     /// then, and when the read failed.
-    public enum Standings: Sendable {
+    public enum Standings: Equatable, Sendable {
         /// Not read: the boxes the cards are in aren't known.
         case unread
         /// Each answered card's standing, by card ID.
