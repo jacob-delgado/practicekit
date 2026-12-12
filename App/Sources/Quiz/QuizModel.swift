@@ -167,11 +167,15 @@ final class QuizModel {
         }
     }
 
-    /// What a question's button or key the question showing has no use
-    /// for needs: nothing, as its button is off then.
+    /// What a refused answer or Next needs: none can come from the person,
+    /// as the choices, keyed 1 to 4 or T and F, are the question's own and
+    /// show only while it waits, and Next only once it is answered. So one
+    /// is a mistake; naming every case makes a new refusal a compile error.
     private static func nothingToDo(_ refusal: QuizRun.Refusal) {
         switch refusal {
-        case .answered, .notAnswered, .noSuchChoice: break
+        case .answered, .notAnswered, .noSuchChoice:
+            Mistake.report(
+                "The Daily Quiz refused what its question's buttons rule out: \(refusal)")
         }
     }
 
