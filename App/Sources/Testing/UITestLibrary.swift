@@ -28,6 +28,11 @@
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_MICROPHONE"] == "refused"
         }
 
+        /// Whether the test's microphone, allowed, can't start.
+        static var inputFailsToStart: Bool {
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_MICROPHONE"] == "no-input"
+        }
+
         /// Whether the test asks for a quiz of chord boxes only.
         static var quizShowsChordBoxes: Bool {
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_QUIZ"] == "chord-boxes"

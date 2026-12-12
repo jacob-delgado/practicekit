@@ -41,8 +41,7 @@ extension PlayerModel {
         replacing replaced: RecordingAlong.RunTake
     ) {
         do {
-            try player.startRecording(
-                channel: UserDefaults.standard.integer(forKey: AppSettings.recordingInput))
+            try startInput(on: player)
         } catch {
             do {
                 try changePlayback { playback throws(Refusal) in
@@ -118,12 +117,14 @@ extension PlayerModel {
         } catch {
             return Self.nothingToDo(error)
         }
+        // Played on over the paused song, it plays on again should the
+        // run not start.
+        let clickPlayedOn = playsClickWhilePaused
         // Played before the input starts, so the take is placed by a block
         // after the seek to the top.
         play(fromSeconds: start, countingIn: countIn(from: start, on: player), on: player)
         do {
-            try player.startRecording(
-                channel: UserDefaults.standard.integer(forKey: AppSettings.recordingInput))
+            try startInput(on: player)
         } catch {
             do {
                 try changePlayback { playback throws(Refusal) in try playback.runFailedToStart() }
@@ -132,11 +133,22 @@ extension PlayerModel {
             }
             // Paused again, from playing or from the count-in just begun.
             player.pause()
+            if clickPlayedOn { playClickWhilePaused() }
             recordingProblem = .noInput
             return
         }
         recordingProblem = nil
         playsOnItsBeats()
+    }
+
+    /// Starts recording the input chosen in Settings along with the song.
+    /// A UI test's input that can't start throws as a device gone does.
+    private func startInput(on player: PracticePlayer) throws(PracticePlayer.RecordingFailure) {
+        #if DEBUG
+            if UITestLibrary.isActive, UITestLibrary.inputFailsToStart { throw .noInput }
+        #endif
+        try player.startRecording(
+            channel: UserDefaults.standard.integer(forKey: AppSettings.recordingInput))
     }
 
     /// The run's take, arming or armed, isn't made.
