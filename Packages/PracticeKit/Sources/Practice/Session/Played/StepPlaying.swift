@@ -124,11 +124,12 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
     }
 
     /// Another step, `step`, begins: what was played before it is none of
-    /// its runs. How a player showed the step left stays, for coming back
-    /// to it.
+    /// its runs, and the click played the step left's song, not its own.
+    /// How a player showed the step left stays, for coming back to it.
     public mutating func stepChanged(to step: Int) {
         self.step = step
         closed?.played = nil
+        if case .click = showing { showing = .nothing }
     }
 
     /// How the step's song plays, as the coach reads it: as the player or

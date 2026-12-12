@@ -469,6 +469,7 @@ extension SessionModel {
         stepPlayer?.endTheRun()
         stepPlayer?.forgetPlayed()
         changePlaying { $0.stepChanged(to: run.index) }
+        showClickInstead()
         if ladders[run.index] == nil, run.coach.hasPassed { noteLadder() }
         recallTheScaleIfDue()
         findThePartMissedMostIfDue()

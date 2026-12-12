@@ -151,6 +151,20 @@ struct StepPlayingTests {
         #expect(onComingBack.played == nil)
     }
 
+    @Test func theClickPlayingOneStepsSongShowsNoOtherSteps() {
+        // Arrange: step 1's song played with the click, its tracks gone
+        var step = StepPlaying<Playing>(step: 1)
+        step.clickShows("to the click")
+
+        // Act: on to step 2, with nothing telling of its song, and a run
+        step.stepChanged(to: 2)
+        let credit = step.runMarked(livePlayed: nil)
+
+        // Assert: nothing known of how it played
+        #expect(step.playing == nil)
+        #expect(credit.playing == nil)
+    }
+
     @Test func aRunMarkedForgetsWhatTheClosedPlayerPlayedEvenWithAnotherShowing() {
         // Arrange
         var step = Self.closedOnStepOne()
