@@ -1,15 +1,14 @@
 import Foundation
 import Observation
-import Reports
 
 /// A report opened for review, and the reply written to it (docs/design.md,
 /// *Reports*): read once as the window opens, then reviewed with the
 /// reply as written, which goes on from the one sent before.
 @MainActor
 @Observable
-final class ReviewModel {
+public final class ReviewModel {
     /// Why a report couldn't be read.
-    enum Unreadable {
+    public enum Unreadable: Sendable {
         /// What it says can't be understood, which a newer PracticeKit may.
         case notUnderstood
         /// Its file can't be opened at all.
@@ -17,7 +16,7 @@ final class ReviewModel {
     }
 
     /// The window's one mode.
-    enum State {
+    public enum State {
         /// Until the report is read: the window keeps its size.
         case reading
         /// It couldn't be: the window says why and what to do.
@@ -27,14 +26,15 @@ final class ReviewModel {
     }
 
     /// What went wrong keeping the reply as sent.
-    enum DraftProblem {
+    public enum DraftProblem: Sendable {
         /// The reply sent before couldn't be read: a comment sent again
         /// would come in twice.
         case notRead
         /// The reply just sent couldn't be kept for the report opened again.
         case notKept
 
-        var sentence: String {
+        /// What went wrong, and what it means, said plainly.
+        public var sentence: String {
             switch self {
             case .notRead:
                 "The reply you sent before couldn't be read, so what you send again may arrive twice."
@@ -44,30 +44,33 @@ final class ReviewModel {
         }
     }
 
-    private(set) var state = State.reading
+    /// The mode the window is in.
+    public private(set) var state = State.reading
     /// The reply kept from an earlier send that couldn't be read, or the
     /// one just sent that couldn't be kept.
-    private(set) var draftProblem: DraftProblem?
+    public private(set) var draftProblem: DraftProblem?
     @ObservationIgnored private let url: URL
     @ObservationIgnored private let readReport: (URL) throws -> PracticeReport
     @ObservationIgnored private let drafts: ReplyDrafts?
 
     /// The report at `url`, read by `readReport`, its replies kept in
     /// `drafts`: none in a preview.
-    init(url: URL, readReport: @escaping (URL) throws -> PracticeReport, drafts: ReplyDrafts?) {
+    public init(
+        url: URL, readReport: @escaping (URL) throws -> PracticeReport, drafts: ReplyDrafts?
+    ) {
         self.url = url
         self.readReport = readReport
         self.drafts = drafts
     }
 
     /// The report under review, once read.
-    var report: PracticeReport? {
+    public var report: PracticeReport? {
         if case .reviewing(let report, _) = state { report } else { nil }
     }
 
     /// The reply as written: comments, goals and marks, each keeping its
     /// identity however often it is sent. Written only while reviewing.
-    var draft: ReplyDraft {
+    public var draft: ReplyDraft {
         get {
             if case .reviewing(_, let draft) = state { draft } else { ReplyDraft() }
         }
@@ -78,7 +81,7 @@ final class ReviewModel {
     }
 
     /// Reads the report, then the reply sent to it before, if one was.
-    func read() {
+    public func read() {
         do {
             let report = try readReport(url)
             state = .reviewing(report, ReplyDraft())
@@ -90,14 +93,14 @@ final class ReviewModel {
 
     /// Saves the reply as written, signed by `reviewer`, at `file`, then
     /// keeps it to go on from when the report opens again.
-    func send(by reviewer: String, to file: URL) throws {
+    public func send(by reviewer: String, to file: URL) throws {
         guard case .reviewing(let report, let draft) = state else { return }
         try draft.reply(to: report, by: reviewer).write(to: file)
         keep(draft, of: report)
     }
 
     /// Tries again what went wrong keeping the reply.
-    func retry() {
+    public func retry() {
         guard case .reviewing(let report, let draft) = state, let draftProblem else { return }
         switch draftProblem {
         case .notRead: readDraft(of: report)
