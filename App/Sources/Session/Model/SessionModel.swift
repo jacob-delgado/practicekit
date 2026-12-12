@@ -116,7 +116,7 @@ final class SessionModel {
         self.journal = journal
         self.problems = problems
         self.corrector = corrector
-        self.playableSongPaths = playableSongPaths
+        songsPlayable = SongsPlayable(playable: playableSongPaths)
         let items = targets.items(of: plan.steps.map(\.step))
         var planned: [SessionStep.Plan] = []
         for (index, (step, detail)) in zip(plan.steps, details).enumerated() {
@@ -174,25 +174,18 @@ final class SessionModel {
         }
     }
 
-    /// The library's songs that can play, by path: those at the start, kept
-    /// current by the window on every screen, so a song whose files go
-    /// mid-session stops taking runs, from a pedal on any screen too.
-    var playableSongPaths: Set<String>
-    /// Songs the player couldn't open, by path: tracks that can't be read,
-    /// or sound that won't start.
-    private var failedSongPaths: Set<String> = []
-    /// Songs played with the click in place of their tracks, gone from
-    /// the library, by path (SessionModel+Click.swift).
-    var clickInstead: [String: ClickInstead] = [:]
+    /// Which songs can play, and how (``SongsPlayable``): the library's
+    /// with their tracks, kept current by the window on every screen, those
+    /// the player couldn't open, and those played with the click instead.
+    var songsPlayable: SongsPlayable
+    /// How the step's song plays now.
+    var stepSongPlays: SongsPlayable.StepSong {
+        songsPlayable.stepSong(at: stepSong?.path, countsRuns: step.countsReps)
+    }
     /// Whether the step plays a song that can't play now: its separated
     /// tracks are gone, the player couldn't open it, or the song is gone;
     /// unless it is played with the click instead.
-    var stepSongCantPlay: Bool {
-        guard !stepPlaysWithClick else { return false }
-        return stepSong.map {
-            !playableSongPaths.contains($0.path) || failedSongPaths.contains($0.path)
-        } ?? false
-    }
+    var stepSongCantPlay: Bool { stepSongPlays.cantPlay }
     /// The song the step plays: a song step's, or the song the review is
     /// of.
     var stepSong: SongFocus? { song(ofStep: run.index) }
@@ -332,8 +325,8 @@ final class SessionModel {
     /// read takes no runs, until it loads.
     func playerOpened(_ path: String, phase: PlayerModel.Phase) {
         switch phase {
-        case .failed: failedSongPaths.insert(path)
-        case .ready: failedSongPaths.remove(path)
+        case .failed: songsPlayable.playerFailed(path)
+        case .ready: songsPlayable.playerOpened(path)
         case .loading: break
         }
     }
