@@ -227,9 +227,9 @@ struct ReviewView: View {
     private func heading(_ session: PracticeReport.Session) -> String {
         let ended =
             switch session.ending {
-            case "stopped": ", stopped early"
-            case "interrupted": ", cut short"
-            default: ""
+            case .stopped: ", stopped early"
+            case .interrupted: ", cut short"
+            case .finished, nil: ""
             }
         let song = session.song.map { name in
             ", \(name)" + (session.fullSpeedBPM.map { " (full speed \($0) BPM)" } ?? "")
