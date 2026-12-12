@@ -523,17 +523,15 @@ extension PlayerModel {
         return outcome
     }
 
-    /// What a change of the playback its mode doesn't take needs: nothing,
-    /// as Pause while paused, or the microphone answering for a run no
-    /// longer being armed. A take ended or undone with none recorded is a
-    /// mistake here, never the person's.
+    /// What a change of the playback its mode doesn't take needs: nothing
+    /// where it can be asked so, as Pause of a song paused already, a run
+    /// marked with no take of it, or the microphone answering for a run no
+    /// longer arming. The callers rule out the rest, so one is a mistake.
     static func nothingToDo(_ refusal: Refusal) {
         switch refusal {
-        case .alreadyPlaying, .alreadyPaused, .runArmed, .recording, .runNotArmed, .notArming,
-            .notTheRun:
-            break
-        case .notRecording:
-            assertionFailure("A take was ended or undone with none being recorded")
+        case .alreadyPaused, .notTheRun, .notArming: break
+        case .alreadyPlaying, .runArmed, .recording, .runNotArmed, .notRecording:
+            Mistake.report("The song's playback refused what its caller ruled out: \(refusal)")
         }
     }
 }
