@@ -39,3 +39,32 @@ public struct SongsBeside<Song: AnyObject> {
         return !all.contains { $0 === startedBeside }
     }
 }
+
+/// Which song's own click is heard of several on at once, each in a
+/// window of its own: one at a time, as two would fight. The one that
+/// came on last is heard, so the click a press or Play just asked for is
+/// the one heard; every other is held silent until it goes. Each song is
+/// held by identity.
+public struct OwnClickHeard<Song: AnyObject> {
+    /// The songs whose own click was on to be heard when last asked.
+    private var on: [ObjectIdentifier] = []
+    /// The one of them heard.
+    private weak var kept: Song?
+
+    /// None on.
+    public init() {}
+
+    /// Of the songs whose own click is on to be heard, `heard`, the one
+    /// heard: the one that came on last, else the one heard before, else
+    /// the last of them. Nil with none.
+    public mutating func choose(among heard: [Song]) -> Song? {
+        let cameOn = heard.filter { !on.contains(ObjectIdentifier($0)) }
+        on = heard.map(ObjectIdentifier.init)
+        if let newest = cameOn.last {
+            kept = newest
+        } else if !heard.contains(where: { $0 === kept }) {
+            kept = heard.last
+        }
+        return kept
+    }
+}

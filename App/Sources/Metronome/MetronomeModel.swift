@@ -37,6 +37,9 @@ final class MetronomeModel {
     /// found beats. ⌘K, the Metronome window, a step and a sound all read
     /// this one; the bar reads the song in its own window.
     var songBeside: PlayerModel? { songs.last }
+    /// Which song's own click is heard while several are on, each in its
+    /// own window (``holdTheClicks()``).
+    @ObservationIgnored private var ownClickHeard = OwnClickHeard<PlayerModel>()
     /// The tempo of the session's step, while it has one of its own: the
     /// click is the step's then (``ClickHandOff/stepsClick(bpm:isRunning:)``).
     private(set) var stepTempoBPM: Int? {
@@ -212,16 +215,21 @@ final class MetronomeModel {
     }
 
     /// Holds the song's own click silent, unsaved, while the hand-off says
-    /// so (``ClickHandOff/holdsTheSongsOwnClick``), and through a lead-in,
-    /// which counts alone; and the metronome while the song plays on its
-    /// beats in a step (``ClickHandOff/holdsTheMetronome``), though never
-    /// through a lead-in.
-    private func holdTheClicks() {
-        var holdsTheMetronome = false
+    /// so (``ClickHandOff/holdsTheSongsOwnClick``), through a lead-in,
+    /// which counts alone, and while another song's own click is heard,
+    /// the one that came on last (``OwnClickHeard``); and the metronome
+    /// while the song plays on its beats in a step
+    /// (``ClickHandOff/holdsTheMetronome``), though never through a
+    /// lead-in.
+    func holdTheClicks() {
         // Every song open, whichever window is in front.
-        for song in songs.all {
-            let handOff = Click(metronome: self, focused: song).handOff
-            let holds = handOff.holdsTheSongsOwnClick || click.isLeadingIn
+        let handOffs = songs.all.map { ($0, Click(metronome: self, focused: $0).handOff) }
+        let ownClickOn = handOffs.filter { $0.1.showsTheSongsClick && $0.1.isClicking }
+        let heard = ownClickHeard.choose(among: ownClickOn.map(\.0))
+        var holdsTheMetronome = false
+        for (song, handOff) in handOffs {
+            let heldForAnother = ownClickOn.contains { $0.0 === song } && song !== heard
+            let holds = handOff.holdsTheSongsOwnClick || click.isLeadingIn || heldForAnother
             if song.isClickHeld != holds { song.isClickHeld = holds }
             holdsTheMetronome = holdsTheMetronome || handOff.holdsTheMetronome
         }

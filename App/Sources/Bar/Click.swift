@@ -90,6 +90,9 @@ struct Click {
     }
 
     private func make(_ changes: [ClickHandOff.Change]) {
+        // A song's own click turned on is heard over another's on in
+        // another window, which is held silent meanwhile.
+        defer { metronome.holdTheClicks() }
         for change in changes {
             switch change {
             case .startMetronome: start(at: nil)
