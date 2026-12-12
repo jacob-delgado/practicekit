@@ -165,6 +165,18 @@ struct StepPlayingTests {
         #expect(credit.played == Self.played(200))
     }
 
+    @Test func theSongImportedAgainEndsTheClickShowingIt() {
+        // Arrange: the step's song played with the click
+        var step = StepPlaying<Playing>(step: 1)
+        step.clickShows("to the click")
+
+        // Act: its tracks back, with no player showing it yet
+        step.clickEnded()
+
+        // Assert
+        #expect(step.playing == nil)
+    }
+
     @Test func aPlayerOfAnotherSongLeavingLeavesTheClick() {
         // Arrange: the step's song played with the click, its tracks gone,
         // while the song's page of another shows

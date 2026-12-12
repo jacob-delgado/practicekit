@@ -15,21 +15,15 @@ extension SessionModel {
     /// tracks.
     var stepPlaysWithClick: Bool { stepClickInstead != nil }
 
-    /// Plays the step's song with the click in place of its tracks, on
-    /// this step and every later one on it that counts runs: the click
-    /// starts at `bpm`, and runs are said against `fullSpeedBPM`.
-    func playWithClick(at bpm: Int, fullSpeedBPM: Int) {
-        guard let path = stepSong?.path else { return }
-        songsPlayable.playWithClick(path, .init(bpm: bpm, fullSpeedBPM: fullSpeedBPM))
-        showClickInstead()
-    }
-
     /// Tells the coach how the step's song plays with the click, as the
     /// player tells it of a song it shows: at no tempo of the song's,
     /// against its full speed, with nothing of it heard, over what the
-    /// step works on.
+    /// step works on; off the click, that the click shows it no longer.
     func showClickInstead() {
-        guard let played = playedWithClick(atBPM: nil) else { return }
+        guard let played = playedWithClick(atBPM: nil) else {
+            changePlaying { $0.clickEnded() }
+            return
+        }
         clickShows(played)
     }
 
