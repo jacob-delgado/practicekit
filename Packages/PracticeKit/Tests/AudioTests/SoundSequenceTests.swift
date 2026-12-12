@@ -56,4 +56,22 @@ struct SoundSequenceTests {
         // Assert
         #expect(heard.sounds.isEmpty)
     }
+
+    /// Answering a card while its melody plays: the note sounding rings
+    /// out, and none after it plays.
+    @Test func stopAfterASoundEndsTheRest() async throws {
+        // Arrange: C heard, E and G waiting their turn
+        let heard = Heard()
+        let sequence = SoundSequence(sleep: { _ in try await Task.sleep(for: .milliseconds(100)) })
+        sequence.play(heard.steps(["C", "E", "G"]))
+        while heard.sounds.isEmpty { await Task.yield() }
+
+        // Act
+        sequence.stop()
+        // Time for the rest to be heard, were they still to play.
+        try await Task.sleep(for: .milliseconds(400))
+
+        // Assert
+        #expect(heard.sounds == ["C"])
+    }
 }
