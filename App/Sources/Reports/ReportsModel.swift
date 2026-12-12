@@ -54,18 +54,28 @@ enum ReportFiles {
                 )
             }
             do {
-                let added = try file.takeIn(to: journal, songPaths: paths)
+                let taken = try file.takeIn(to: journal, songPaths: paths)
                 open.people.reload()
-                alert(
-                    added == 0
-                        ? "This reply was already taken in."
-                        : "\(file.reviewer)'s reply is in: comments are in your journal, and suggestions wait on Today for you to accept or decline.",
-                    title: "Reply Received")
+                alert(Self.sentence(taken, from: file.reviewer), title: "Reply Received")
             } catch PracticeReport.ReplyFailure.unknownPerson {
                 alert("This reply is for \(file.personName), who doesn't practice on this Mac.")
             } catch {
                 alert("This reply could not be taken in.")
             }
+        }
+    }
+
+    /// What taking in a reply from `reviewer` did, `taken`, said plainly.
+    private static func sentence(_ taken: PracticeReport.TakenIn, from reviewer: String) -> String {
+        let brought =
+            "comments are in your journal, and suggestions wait on Today for you to accept or decline"
+        let tookBack = "what \(reviewer) took out since an earlier reply is gone"
+        return switch (taken.brought > 0, taken.takenBack > 0) {
+        case (true, false): "\(reviewer)'s reply is in: \(brought)."
+        case (true, true): "\(reviewer)'s reply is in: \(brought). And \(tookBack)."
+        case (false, true): "\(reviewer)'s reply is in: \(tookBack)."
+        case (false, false):
+            "Nothing in this reply is new: it was taken in before, or a later reply from \(reviewer) replaced it."
         }
     }
 

@@ -13,21 +13,40 @@ extension PracticeReport {
         case newerVersion(Int)
     }
 
+    /// What taking in a reply did: what it brought, and what it took back.
+    public struct TakenIn: Equatable, Sendable {
+        /// Comments, goals and marks new, or edited since an earlier send.
+        public var brought: Int
+        /// What the reviewer took out since an earlier send, gone now.
+        public var takenBack: Int
+
+        /// A reply that brought `brought` and took back `takenBack`.
+        public init(brought: Int, takenBack: Int) {
+            self.brought = brought
+            self.takenBack = takenBack
+        }
+
+        /// A reply that changed nothing: taken in already, or every item
+        /// in it replaced by a later reply.
+        public static let nothing = TakenIn(brought: 0, takenBack: 0)
+    }
+
     /// Takes in this reply: its comments go into the person's journal and its
     /// goals and marks wait there for the person to accept or decline.
     /// Anything already taken in is skipped, so importing twice adds
     /// nothing, unless this reply was sent after the one it came in and
     /// the reviewer has edited it since, when the edit replaces it, or
     /// taken it out, when it goes: a reply sent earlier, opened again,
-    /// changes nothing. Returns how many items were added, changed or
-    /// taken back. A song
+    /// changes nothing. Returns how many items it brought and took back.
+    /// A song
     /// named in a goal or a mark is the one of `songPaths` the report's
     /// sessions played by that name, as two songs can share one, else the
     /// first so named.
     @MainActor
     @discardableResult
-    public func takeIn(to journal: Journal, songPaths: [String], at date: Date = .now) throws -> Int
-    {
+    public func takeIn(
+        to journal: Journal, songPaths: [String], at date: Date = .now
+    ) throws -> TakenIn {
         guard kind == .reply else { throw ReplyFailure.notAReply }
         guard version <= Self.currentVersion else { throw ReplyFailure.newerVersion(version) }
         guard let person = try journal.people().first(where: { $0.id == personID }) else {
@@ -38,10 +57,11 @@ extension PracticeReport {
                 for: person, in: DateInterval(start: from, end: max(from, to))
             ).reversed().compactMap(\.songPath),
             inLibrary: songPaths)
-        return try takeInComments(to: journal, at: date)
+        let brought =
+            try takeInComments(to: journal, at: date)
             + takeInGoals(to: journal, songs: songs)
             + takeInMarks(to: journal, songs: songs)
-            + takeBack(from: journal)
+        return TakenIn(brought: brought, takenBack: try takeBack(from: journal))
     }
 
     /// Takes back what the reviewer took out of the reply since an

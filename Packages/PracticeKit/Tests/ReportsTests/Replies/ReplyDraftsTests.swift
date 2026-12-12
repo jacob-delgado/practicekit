@@ -54,7 +54,7 @@ struct ReplyDraftsTests {
             .takeIn(to: journal, songPaths: [])
 
         // Assert: one comment, as last sent
-        #expect(changed == 1)
+        #expect(changed == .init(brought: 1, takenBack: 0))
         #expect(
             try journal.comments(for: reported.sam).map(\.text) == ["Lovely tone. Mind the bridge."]
         )

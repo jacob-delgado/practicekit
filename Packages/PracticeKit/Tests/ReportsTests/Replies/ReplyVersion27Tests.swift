@@ -56,7 +56,7 @@ struct ReplyVersion27Tests {
         let changed = try reply.takeIn(to: journal, songPaths: ["Green Day/Basket Case"])
 
         // Assert: the comment once, the mark still declined
-        #expect(changed == 0)
+        #expect(changed == .nothing)
         #expect(try journal.comments(for: sam).map(\.text) == ["Lovely tone"])
         #expect(try journal.pendingSuggestions(for: sam).isEmpty)
     }
@@ -90,7 +90,7 @@ struct ReplyVersion27Tests {
         let changed = try reply.takeIn(to: journal, songPaths: [])
 
         // Assert
-        #expect(changed == 1)
+        #expect(changed == .init(brought: 1, takenBack: 0))
         #expect(try journal.comments(for: sam).map(\.text) == ["Lovely tone, and even"])
     }
 
@@ -123,7 +123,7 @@ struct ReplyVersion27Tests {
         let changed = try reply.takeIn(to: journal, songPaths: ["Green Day/Basket Case"])
 
         // Assert
-        #expect(changed == 1)
+        #expect(changed == .init(brought: 1, takenBack: 0))
         #expect(try journal.pendingSuggestions(for: sam).map(\.status) == ["ableToPlay"])
     }
 }
