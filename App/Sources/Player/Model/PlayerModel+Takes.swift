@@ -149,13 +149,11 @@ extension PlayerModel {
     }
 
     /// Two bars counted in to the song from `seconds`, on its click and as
-    /// loud as it; nil until its beats are found.
+    /// loud as it is set, on or off; nil until its beats are found.
     private func countIn(from seconds: Double, on player: PracticePlayer) -> CountIn? {
-        var countIn = CountIn(
+        CountIn(
             bars: 2, before: clickGrid.clicks(onBeatsAt: beatTimes), of: bar, from: seconds,
-            outputFramesPerSecond: player.sampleRate / speed)
-        countIn?.volume = SongClickSetting.startingLevel
-        return countIn
+            outputFramesPerSecond: player.sampleRate / speed, loudAs: songClick)
     }
 
     /// The session's run was marked: a take of it stops and is kept.
