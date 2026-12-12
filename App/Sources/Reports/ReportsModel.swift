@@ -56,6 +56,9 @@ enum ReportFiles {
             do {
                 let taken = try file.takeIn(to: journal, songPaths: paths)
                 open.people.reload()
+                if taken != .nothing {
+                    NotificationCenter.default.post(name: .replyTakenIn, object: file.personID)
+                }
                 alert(Self.sentence(taken, from: file.reviewer), title: "Reply Received")
             } catch PracticeReport.ReplyFailure.unknownPerson {
                 alert("This reply is for \(file.personName), who doesn't practice on this Mac.")
@@ -85,4 +88,11 @@ enum ReportFiles {
         alert.informativeText = message
         alert.runModal()
     }
+}
+
+extension Notification.Name {
+    /// A reply changed what its person has: its object is their identity.
+    /// A screen showing them reads their comments and suggestions again,
+    /// or it would offer one the reply took back.
+    static let replyTakenIn = Notification.Name("PracticeKitReplyTakenIn")
 }
