@@ -51,7 +51,8 @@
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_TUNER"] == "in-tune"
         }
 
-        /// Whether the test makes a song's sound output fail to start.
+        /// Whether the test makes the sound output fail to start: a
+        /// song's, and what plays along on Play.
         static var soundUnavailable: Bool {
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_SOUND"] == "unavailable"
         }
