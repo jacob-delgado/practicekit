@@ -20,6 +20,8 @@ struct PlayerView: View {
     /// The click every window's bar shows, whose song this is while it is
     /// open.
     @Environment(MetronomeModel.self) private var metronome: MetronomeModel?
+    /// Whether the window is in front, the one the menus act on.
+    @Environment(\.appearsActive) private var appearsActive
     private let recordsPlaying: Bool
     private let practice: (() -> Void)?
 
@@ -107,6 +109,11 @@ struct PlayerView: View {
             }
             .focusedSceneValue(\.player, model)
             .onAppear { metronome?.open(model) }
+            // The song in the window last in front is the one ⌘K, a step
+            // and a sound answer for from a window with no song of its own.
+            .onChange(of: appearsActive) { _, active in
+                if active { metronome?.open(model) }
+            }
             .onChange(of: model.phase.isReady) { _, ready in
                 if ready, guitarOff { model.playWithGuitarOff() }
                 if ready, let startLoop { model.setLoop(startLoop) }

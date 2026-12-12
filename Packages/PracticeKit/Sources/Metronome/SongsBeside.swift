@@ -54,6 +54,17 @@ public struct OwnClickHeard<Song: AnyObject> {
     /// None on.
     public init() {}
 
+    /// The song whose own click was heard when last asked, while it is
+    /// on; nil with none.
+    public var heard: Song? { kept }
+
+    /// `song` plays, its own click on: heard over the others on, as Play
+    /// asks for it.
+    public mutating func prefer(_ song: Song) {
+        kept = song
+        if !on.contains(ObjectIdentifier(song)) { on.append(ObjectIdentifier(song)) }
+    }
+
     /// Of the songs whose own click is on to be heard, `heard`, the one
     /// heard: the one that came on last, else the one heard before, else
     /// the last of them. Nil with none.
