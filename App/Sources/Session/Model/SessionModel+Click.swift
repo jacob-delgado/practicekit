@@ -46,6 +46,6 @@ extension SessionModel {
     /// was last played at; full speed for another's, or one never played.
     func clickInsteadTempo(fullSpeedBPM: Int) -> Int {
         guard stepSong?.path == songPath else { return fullSpeedBPM }
-        return songBefore.held.last?.bpm ?? songBefore.lastTempoBPM ?? fullSpeedBPM
+        return songBefore.leftOffBPM ?? fullSpeedBPM
     }
 }
