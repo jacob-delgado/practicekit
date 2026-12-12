@@ -184,17 +184,22 @@ Two strips stay visible on every screen, and the bar holds the click:
      silence. A metronome the person
      started before the song opened, or before its beats were found,
      hands over to the song's click when it plays. ⌘K and the Metronome
-     window answer for the song open last, and once it closes the one
-     opened before; the bar answers for its own window's song. With two
-     songs open, a metronome started beside one keeps on as the other
-     plays, its own click held silent, so one click is heard; and of two
-     songs' own clicks on at once, one playing and one played on while
-     paused, say, the one that came on last is heard, the other held
-     silent until it goes. ⌘K with the
+     window answer for the song in the window last in front, and once it
+     closes the one opened before; the bar answers for its own window's
+     song. With two songs open, a metronome started beside one keeps on
+     as the other plays, its own click held silent, so one click is
+     heard; and of two songs' own clicks on at once, one playing and one
+     played on while paused, say, the one that came on last is heard, the
+     other held silent until it goes, and its window's bar shows and
+     stops the one heard. Play hears the song that plays: another's
+     click played on while paused stops, on for its own Play. ⌘K with the
      Metronome window in front does what the bar's button does: the window
      shows the song's click and the tempo it clicks at in place of its
      own, in the bar's words, between − and + that step the song's
-     speed as the bar's do, with "− and + change the song's speed.", and
+     speed as the bar's do (disabled while Song Tempo is open over the
+     song; the Playback menu's - and = keys act on the window in front,
+     so neither names them here), with "− and + change the song's
+     speed.", and
      its *Start the Click* and *Stop the Click* are the bar's; the
      metronome's settings, which the song's click doesn't play (the
      rhythm, the sound and count-in, the gap click and the speed
@@ -1671,7 +1676,10 @@ suggestion the user takes is recorded.
   tap your foot to. If it isn't, choose another.", and how to tell:
   with the song's beats found, the click plays the tempo chosen while
   the sheet is open (turned on for it, as the sheet opens or once the
-  beats are found, and put back after; a *Click* box beside Tap Tempo),
+  beats are found, taking over from a metronome running beside the
+  song, and put back after, the metronome with it while the song is
+  paused and the click left on; a *Click* box beside Tap Tempo, which
+  turns the song's click on and off as the player's switch does),
   "Press Space, tap your foot to the song, and choose the tempo that
   clicks once each time your foot lands, not twice or every other
   time. Counting 1 2 3 4, the snare usually hits on 2 and 4" (twice or
