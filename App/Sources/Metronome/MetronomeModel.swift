@@ -279,7 +279,7 @@ extension MetronomeModel: ClickOwners {
     func carryOut(_ step: ClickStep<PlayerModel>) {
         switch step {
         case .metronome(let step, let song): carryOut(step, beside: song)
-        case .song(let song, let step): carryOut(step, on: song)
+        case .song(let song, let step): song.songClick.carryOut(step)
         }
     }
 
@@ -292,10 +292,6 @@ extension MetronomeModel: ClickOwners {
         case .hold: isHeld = true
         case .letGo: isHeld = false
         }
-    }
-
-    private func carryOut(_ step: SongClickStep, on song: PlayerModel) {
-        song.songClick.carryOut(step)
     }
 
     /// The tempo `start` asks the metronome to start at beside `song`;
