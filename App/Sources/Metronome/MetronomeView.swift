@@ -18,7 +18,7 @@ struct MetronomeView: View {
         Form {
             Section {
                 tempo
-                if let song = songsClick {
+                if let song = songWhoseClickShows {
                     SongBeatLights(beats: song.bar.beats, beat: songBeat)
                     Text(
                         "The song's click is set in the player, in its Click row: the settings "
@@ -65,7 +65,7 @@ struct MetronomeView: View {
                 }
             }
             // The song's click plays none of these.
-            .disabled(songsClick != nil)
+            .disabled(songWhoseClickShows != nil)
             Section("Sound") {
                 Picker("Click sound", selection: $model.settings.sound) {
                     Text("Click").tag(ClickSound.click)
@@ -97,7 +97,7 @@ struct MetronomeView: View {
                     )
                 }
             }
-            .disabled(songsClick != nil)
+            .disabled(songWhoseClickShows != nil)
             Section("Practice") {
                 Toggle("Gap click: play some bars, then leave some silent", isOn: gap)
                 if model.settings.gapBarsOn > 0 {
@@ -143,7 +143,7 @@ struct MetronomeView: View {
                     trainerRuns
                 }
             }
-            .disabled(songsClick != nil)
+            .disabled(songWhoseClickShows != nil)
             if let problem = model.problem {
                 TintedIconLabel.problem(problem)
             }
@@ -154,7 +154,7 @@ struct MetronomeView: View {
         .task {
             while !Task.isCancelled {
                 model.pollBeat()
-                songBeat = songsClick?.clickBeatHeard
+                songBeat = songWhoseClickShows?.clickBeatHeard
                 try? await Task.sleep(for: .milliseconds(30))
             }
         }
@@ -162,13 +162,13 @@ struct MetronomeView: View {
 
     /// The song whose own click the window shows, in place of the
     /// metronome's; nil while it shows the metronome.
-    private var songsClick: PlayerModel? {
+    private var songWhoseClickShows: PlayerModel? {
         click.handOff.showsTheSongsClick ? click.player : nil
     }
 
     @ViewBuilder
     private var tempo: some View {
-        if let song = songsClick {
+        if let song = songWhoseClickShows {
             SongClickRow(
                 song: song, title: click.songsClickTitle(song), note: click.songsClickNote(song),
                 isClicking: click.isRunning, toggle: click.toggle)
