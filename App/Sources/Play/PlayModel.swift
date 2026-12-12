@@ -80,11 +80,13 @@ final class PlayModel {
         player.rig = rigs[slot]
     }
 
-    /// Switches to `person`'s rigs as who's practicing changes, once the
-    /// rig isn't playing: a stretch being played stays with whoever started
-    /// it. The last stretch isn't the new person's to count.
+    /// Switches to `person`'s rigs as who's practicing changes. The rig
+    /// stops first, keeping the stretch played so far for whoever played
+    /// it; the new person starts on their own rigs and time, and isn't
+    /// offered the last stretch to count.
     func follow(_ person: Person?) {
-        guard !isPlaying, person?.id != self.person?.id else { return }
+        guard person?.id != self.person?.id else { return }
+        stop()
         lastPlay = nil
         countedLastPlay = false
         load(for: person)

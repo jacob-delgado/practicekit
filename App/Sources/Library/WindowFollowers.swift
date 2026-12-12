@@ -24,29 +24,28 @@ struct FollowsSetlists: ViewModifier {
     }
 }
 
-/// Keeps the pedals and the rig on the person practicing: each person has
-/// their own.
+/// Keeps the pedals and the rig on the person practicing, as each person
+/// has their own. A switch, made in this window or another, stops the rig
+/// and pauses a song playing here (``EnvironmentValues/personPracticing``):
+/// what was played so far is kept for whoever played it.
 struct FollowsPerson: ViewModifier {
     let person: Person?
     let play: PlayModel
     @Environment(PedalsModel.self) private var pedals: PedalsModel?
 
-    /// Who's practicing, and whether the rig plays: a switch made while it
-    /// plays reaches the rig once it stops.
-    private struct RigOwner: Equatable {
-        let person: UUID?
-        let isPlaying: Bool
-    }
-
     func body(content: Content) -> some View {
         content
             .onChange(of: person?.id, initial: true) { _, id in pedals?.use(person: id) }
-            // Play loads the rigs as it opens; a switch made after, in this
-            // window or another, changes them where they show.
-            .onChange(of: RigOwner(person: person?.id, isPlaying: play.isPlaying)) {
-                play.follow(person)
-            }
+            // Play loads the rigs as it opens; a switch made after changes
+            // them where they show.
+            .onChange(of: person?.id) { play.follow(person) }
+            .environment(\.personPracticing, person?.id)
     }
+}
+
+extension EnvironmentValues {
+    /// Who's practicing, by ID: a song playing pauses as it changes.
+    @Entry var personPracticing: UUID?
 }
 
 /// While the window's session runs, the rig counts its playing as the

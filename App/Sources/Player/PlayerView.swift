@@ -16,6 +16,7 @@ struct PlayerView: View {
     @Environment(SongStatusModel.self) private var songStatus: SongStatusModel?
     @Environment(\.undoManager) private var undoManager
     @Environment(TempoCorrector.self) private var corrector: TempoCorrector?
+    @Environment(\.personPracticing) private var personPracticing
     private let recordsPlaying: Bool
     private let practice: (() -> Void)?
 
@@ -137,6 +138,9 @@ struct PlayerView: View {
                 await model.load()
             }
             .task(id: model.isPlaying) { songStatus?.readTime(on: model.song) }
+            // Someone else chosen, in any window: the stretch played so far
+            // is kept for whoever played it, and the next is theirs.
+            .onChange(of: personPracticing) { model.pause() }
             .onDisappear {
                 closing?(model)
                 model.finishRecordingOnLeaving()
