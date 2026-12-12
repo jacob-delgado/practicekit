@@ -88,8 +88,23 @@ final class ExportUITests: XCTestCase {
 
     @MainActor
     func testTheExportSheetPassesTheAccessibilityAudit() throws {
-        // Arrange
+        // Arrange: with the 75% copies off, and audited once the mixes are
+        // counted, as the count changes the sentence and Export. The audit
+        // on CI's macOS 27.0.1 formats an element's text as a printf
+        // format: the sentence's "75% speed" reads as "% s", and
+        // testmanagerd crashed reading a string that wasn't there each time
+        // the copies were on, and passed each time they were off
+        // (2026-12-12). macOS 27.2's audit doesn't.
         let app = openExportSheet()
+        let slowerCopies = app.checkBoxes["Also make copies at 75% speed"]
+        if slowerCopies.value as? Int == 1 { slowerCopies.click() }
+        let counted = app.staticTexts.matching(
+            NSPredicate(
+                format: "(label BEGINSWITH %@ AND NOT label CONTAINS %@) "
+                    + "OR (value BEGINSWITH %@ AND NOT value CONTAINS %@)",
+                "Makes ", "%", "Makes ", "%")
+        ).firstMatch
+        XCTAssertTrue(counted.waitForExistence(timeout: 10))
 
         // Act & Assert
         try app.auditAccessibility()
