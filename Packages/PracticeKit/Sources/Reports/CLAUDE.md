@@ -18,7 +18,7 @@ here, so a change to it starts from its type and its tests.
   (`LibraryBackup.replies`), or a restored library would send each item
   again under a new identity. Tests: `ReplyDraftTests`, `ReplyDraftsTests`,
   `ReplyTakeBackTests`, `ReplyTests`.
-- **The review window** (`App/Sources/Reports/ReviewModel.swift`):
+- **The review window** (`ReviewModel`):
   `reading`, `unreadable(why)` or `reviewing(report, draft)`; the draft
   exists only beside the report it answers. UI tests:
   `ReportReviewUITests`, `ReportsUITests`.
