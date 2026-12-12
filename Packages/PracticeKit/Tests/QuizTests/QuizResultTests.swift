@@ -31,6 +31,20 @@ struct QuizResultTests {
         #expect(result.seconds == 35)
     }
 
+    @Test func aQuizCutShortCountsTheQuestionsNeverPutAsMissed() throws {
+        // Arrange: the app quit after four answers, before any was left,
+        // so the rest were never kept
+        let outcomes: [QuizOutcome] = [.right, .wrong, .right, .right]
+        let answered = try outcomes.enumerated().map { try Self.asked($0.offset, $0.element) }
+
+        // Act
+        let result = QuizResult(asked: answered)
+
+        // Assert: stopped after four, not four of four
+        #expect(result.score == 3)
+        #expect(result.unanswered == 6)
+    }
+
     @Test func pointsCountRightAnswersWithTheirBonus() throws {
         // Arrange: an intermediate one right in 8 seconds, one wrong
         let right = try Self.asked(0, .right, rank: .intermediate, seconds: 8)

@@ -14,9 +14,14 @@ public struct QuizResult: Equatable, Sendable {
     /// Right answers, out of the day's ten.
     public var score: Int { asked.filter { $0.outcome == .right }.count }
 
-    /// The questions the quiz ended before they were answered: missed in
-    /// the score, though they don't move the rating.
-    public var unanswered: Int { asked.filter { $0.outcome == .unanswered }.count }
+    /// The questions answered, right or wrong.
+    public var answered: Int { asked.filter { $0.outcome == .right || $0.outcome == .wrong }.count }
+
+    /// The day's questions the quiz ended before they were answered:
+    /// missed in the score, though they don't move the rating. Those
+    /// never kept count too, as when the app quit before the quiz was
+    /// left: otherwise four answers would read as four of four.
+    public var unanswered: Int { QuizPlanner.length - answered }
 
     /// The day's points, bonus included.
     public var points: Int {
