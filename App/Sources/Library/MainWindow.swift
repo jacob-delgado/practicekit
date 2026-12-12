@@ -149,16 +149,6 @@ struct MainWindow: View {
                 selection: library.selection, person: people.current, setlists: setlists,
                 run: $setlistRun)
         )
-        // A session's reps keep the tempo its song is playing at, against
-        // its full speed, and whether its guitar part is silent.
-        .onChange(of: sessionPlaying, initial: true) { _, playing in
-            session?.songPlaying = playing
-        }
-        // What a run covered is what played, which the player showing the
-        // step's song keeps.
-        .onChange(of: sessionPlayer.map(ObjectIdentifier.init), initial: true) {
-            session?.stepPlayer = sessionPlayer
-        }
         // A tempo corrected mid-session moves the tempo the coach's next
         // time steps from.
         .onChange(of: tempoCorrector.corrections.count) { session?.tempoMoved() }
@@ -771,22 +761,5 @@ extension MainWindow {
         sessions.start(
             journal: journal, corrector: tempoCorrector, person: people.current, today: today,
             songs: library.songs)
-        sessions.session?.songPlaying = sessionPlaying
-        sessions.session?.stepPlayer = sessionPlayer
-    }
-
-    /// How the song the session's step plays is playing; no tempo, the
-    /// guitar heard and the whole song, when the player shows another
-    /// song or none.
-    fileprivate var sessionPlaying: HowPlayed {
-        sessionPlayer.map(HowPlayed.init(showing:)) ?? HowPlayed()
-    }
-
-    /// The player, while it shows the song the session's step plays.
-    private var sessionPlayer: PlayerModel? {
-        guard let session, let player, player.song.relativePath == session.stepSong?.path else {
-            return nil
-        }
-        return player
     }
 }

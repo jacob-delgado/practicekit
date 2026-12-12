@@ -9,16 +9,12 @@ extension SessionModel {
     /// step that doesn't play it.
     /// With the step's player closed (marked on another screen), as it
     /// played until it closed. A run marked on any player ends what was
-    /// played before it on a closed one.
+    /// played before it on a closed one (``StepPlaying/runMarked(livePlayed:)``).
     func played(forRun rep: Rep) -> HowPlayed {
         guard run.step.kind.playsSong else { return HowPlayed() }
         if let withClick = playedWithClick(atBPM: clickBPM) { return withClick }
-        let shown = shownOnThisStep
-        stepShown?.since = nil
-        if stepPlayer == nil, let shown {
-            return Self.played(rep, as: shown.playing, since: shown.since)
-        }
-        return Self.played(rep, as: songPlaying, since: stepPlayer?.takePlayed())
+        let credit = stepPlaying.runMarked(livePlayed: stepPlayer?.takePlayed())
+        return Self.played(rep, as: credit.playing ?? HowPlayed(), since: credit.played)
     }
 
     private static func played(
@@ -35,10 +31,36 @@ extension SessionModel {
         return played
     }
 
-    /// What the player showed as it closed, if it showed the step on now.
-    var shownOnThisStep: StepShown? {
-        guard let stepShown, stepShown.step == run.index else { return nil }
-        return stepShown
+    /// `player` shows the step's song, as `playing`: newly handed over, or
+    /// playing it otherwise. The window says so on every screen. A player
+    /// newly handed over forgets what it played before: looping the
+    /// chorus before the session, or in a step with no song, is none of
+    /// this step's runs.
+    func playerShows(_ player: any RunsPlayed, playing: HowPlayed) {
+        let before = songPlaying
+        let earlier = stepPlayer
+        stepPlaying.playerShows(playing)
+        stepPlayer = player
+        followPlaying(from: before)
+        if player !== earlier { handedOver(from: earlier) }
+    }
+
+    /// No player shows the step's song: the window shows another screen,
+    /// or another song.
+    func noPlayerShows() {
+        let before = songPlaying
+        let earlier = stepPlayer
+        stepPlaying.noPlayerShows()
+        stepPlayer = nil
+        followPlaying(from: before)
+        if earlier != nil { handedOver(from: earlier) }
+    }
+
+    /// The click shows in place of the step's song's tracks, as `playing`.
+    func clickShows(_ playing: HowPlayed) {
+        let before = songPlaying
+        stepPlaying.clickShows(playing)
+        followPlaying(from: before)
     }
 
     /// Keeps what the session screen's player shows as it closes, set up
@@ -46,7 +68,10 @@ extension SessionModel {
     /// there.
     func stepPlayerClosing(_ player: PlayerModel) {
         guard showsTheStepsSong(player) else { return }
-        keep(player, playing: HowPlayed(showing: player), since: player.takePlayed())
+        let playing = HowPlayed(showing: player)
+        stepPlaying.stepsPlayerClosed(
+            playing, played: player.takePlayed(),
+            runThrough: runThrough(over: player.songParts, playing: playing))
     }
 
     /// Takes in what the song's own page shows as it closes, when it shows
@@ -56,13 +81,8 @@ extension SessionModel {
     /// loop, the guitar heard); with none earlier, it is all there is.
     func songPagePlayerClosing(_ player: PlayerModel) {
         guard showsTheStepsSong(player) else { return }
-        if let since = player.takePlayed() {
-            keep(player, playing: HowPlayed(showing: player), since: since)
-        } else {
-            let earlier = shownOnThisStep
-            keep(
-                player, playing: earlier?.playing ?? HowPlayed(showing: player),
-                since: earlier?.since)
+        stepPlaying.songPageClosed(HowPlayed(showing: player), played: player.takePlayed()) {
+            runThrough(over: player.songParts, playing: $0)
         }
     }
 
@@ -72,22 +92,4 @@ extension SessionModel {
         guard let focus = stepSong else { return false }
         return player.song.relativePath == focus.path && player.phase.isReady
     }
-
-    /// Keeps what `player` showed of the step on now, played as `playing`
-    /// with `since` played since the last run.
-    private func keep(_ player: PlayerModel, playing: HowPlayed, since: PlayedSinceLastRun?) {
-        stepShown = StepShown(
-            step: run.index, playing: playing, since: since,
-            runThrough: runThrough(over: player.songParts, playing: playing))
-    }
-}
-
-/// What the step's player showed as it closed: how its song played, what
-/// was played since the last run, and what the review's run through
-/// plays.
-struct StepShown {
-    let step: Int
-    let playing: HowPlayed
-    var since: PlayedSinceLastRun?
-    let runThrough: RunThrough.Played
 }

@@ -315,8 +315,9 @@ private func savedPreview(
         // here, on the step that shows it, as the player tells it: at
         // full speed.
         let fullSpeed = song?.info.fullSpeedBPM
-        session.songPlaying = HowPlayed(
-            tempoBPM: fullSpeed, fullSpeedBPM: fullSpeed, guitar: guitar)
+        session.previewShows(
+            HowPlayed(
+                tempoBPM: fullSpeed, fullSpeedBPM: fullSpeed, guitar: guitar))
         session.record(.clean)
         if let reps = session.kinds.lastIndex(of: .song) { session.go(to: reps) }
         for rep in [Rep.miss, .clean, .clean, .clean] { session.record(rep) }

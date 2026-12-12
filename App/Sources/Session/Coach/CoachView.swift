@@ -293,22 +293,23 @@ private struct HelpCard: View {
 
 #Preview("Cold run due, a loop on") {
     coachPreview(on: .song) { session in
-        session.songPlaying = HowPlayed(
-            tempoBPM: 92, fullSpeedBPM: 92,
-            covering: .section(id: "chorus", name: "Chorus", loop: 30...45))
+        session.previewShows(
+            HowPlayed(
+                tempoBPM: 92, fullSpeedBPM: 92,
+                covering: .section(id: "chorus", name: "Chorus", loop: 30...45)))
     }
 }
 
 #Preview("After a clean cold run at 72 of 92 BPM") {
     coachPreview(on: .song) { session in
-        session.songPlaying = HowPlayed(tempoBPM: 72, fullSpeedBPM: 92)
+        session.previewShows(HowPlayed(tempoBPM: 72, fullSpeedBPM: 92))
         session.record(.clean)
     }
 }
 
 #Preview("After a missed cold run at full speed, with the guitar off") {
     coachPreview(on: .song) { session in
-        session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent)
+        session.previewShows(HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent))
         session.record(.miss)
     }
 }
@@ -321,7 +322,7 @@ private struct HelpCard: View {
         let player = PlayerModel.preview()
         player.turnGuitarOff()
         return coachPreview(on: .song) { session in
-            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent)
+            session.previewShows(HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent))
         } prepared: { library in
             held(at: 92, in: library)
         }
@@ -330,7 +331,7 @@ private struct HelpCard: View {
 
     #Preview("Cold run first, the guitar kept on") {
         coachPreview(on: .song) { session in
-            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
+            session.previewShows(HowPlayed(tempoBPM: 92, fullSpeedBPM: 92))
         } prepared: { library in
             held(at: 92, in: library)
         }
@@ -343,7 +344,7 @@ private struct HelpCard: View {
         let player = PlayerModel.preview(playback: .paused(.armed))
         player.turnGuitarOff()
         return coachPreview(on: .song) { session in
-            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent)
+            session.previewShows(HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent))
         } prepared: { library in
             held(at: 92, in: library)
         }
@@ -352,7 +353,7 @@ private struct HelpCard: View {
 
     #Preview("After a cold run slower than where the song was left off") {
         coachPreview(on: .song) { session in
-            session.songPlaying = HowPlayed(tempoBPM: 72, fullSpeedBPM: 92)
+            session.previewShows(HowPlayed(tempoBPM: 72, fullSpeedBPM: 92))
             session.record(.clean)
         } prepared: { library in
             held(at: 80, in: library)
@@ -382,7 +383,7 @@ private struct HelpCard: View {
 
 #Preview("A cold run of its own, played") {
     coachPreview(on: .song, drills: [.warmUp, .changes]) { session in
-        session.songPlaying = HowPlayed(tempoBPM: 72, fullSpeedBPM: 92)
+        session.previewShows(HowPlayed(tempoBPM: 72, fullSpeedBPM: 92))
         session.record(.clean)
     }
 }
@@ -398,7 +399,7 @@ private struct HelpCard: View {
 
 #Preview("A song too long at 72 BPM for the step to pass") {
     coachPreview(on: .song) { session in
-        session.songPlaying = HowPlayed(tempoBPM: 72, fullSpeedBPM: 92, wholeRunSeconds: 261)
+        session.previewShows(HowPlayed(tempoBPM: 72, fullSpeedBPM: 92, wholeRunSeconds: 261))
         session.record(.clean)
     }
 }
@@ -406,9 +407,10 @@ private struct HelpCard: View {
 #Preview("Counting a loop that isn't a section") {
     coachPreview(on: .song) { session in
         session.record(.clean)
-        session.songPlaying = HowPlayed(
-            tempoBPM: 72, fullSpeedBPM: 92,
-            covering: .loop(LoopedPassage(seconds: 12...18, leeway: 2.6)))
+        session.previewShows(
+            HowPlayed(
+                tempoBPM: 72, fullSpeedBPM: 92,
+                covering: .loop(LoopedPassage(seconds: 12...18, leeway: 2.6))))
         session.record(.clean)
     }
 }
@@ -428,14 +430,14 @@ private struct HelpCard: View {
 
 #Preview("Passed at 80 of 92 BPM, with next time's tempo") {
     coachPreview(on: .song) { session in
-        session.songPlaying = HowPlayed(tempoBPM: 80, fullSpeedBPM: 92)
+        session.previewShows(HowPlayed(tempoBPM: 80, fullSpeedBPM: 92))
         for _ in 0...session.coach.target { session.record(.clean) }
     }
 }
 
 #Preview("Passed at full speed") {
     coachPreview(on: .song) { session in
-        session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
+        session.previewShows(HowPlayed(tempoBPM: 92, fullSpeedBPM: 92))
         for _ in 0...session.coach.target { session.record(.clean) }
     }
 }
@@ -443,9 +445,10 @@ private struct HelpCard: View {
 #Preview("Passed, then the chorus looped") {
     coachPreview(on: .song) { session in
         for _ in 0...session.coach.target { session.record(.clean) }
-        session.songPlaying = HowPlayed(
-            tempoBPM: 92, fullSpeedBPM: 92,
-            covering: .section(id: "chorus", name: "Chorus", loop: 30...45))
+        session.previewShows(
+            HowPlayed(
+                tempoBPM: 92, fullSpeedBPM: 92,
+                covering: .section(id: "chorus", name: "Chorus", loop: 30...45)))
     }
 }
 

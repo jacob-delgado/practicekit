@@ -123,24 +123,12 @@ struct RunThroughOutcome: View {
 
 #if DEBUG
     /// The parts a preview's review asks about, in place of a player's.
-    @MainActor
-    private final class PreviewParts: RunsPlayed {
-        let songPath = PreviewLibrary.typicalSong.relativePath
-        let songParts = SongFocus.Part.numbered([
-            SongFocus.Part(id: "verse", name: "Verse", seconds: 10...40),
-            SongFocus.Part(id: "chorus-1", name: "Chorus", seconds: 40...65),
-            SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120),
-            SongFocus.Part(id: "chorus-2", name: "Chorus", seconds: 120...150),
-        ])
-        func takePlayed() -> PlayedSinceLastRun? { nil }
-        func forgetPlayed() {}
-        func loop(_ part: SongFocus.Part?) {}
-        func setUpForTheTest(looping part: SongFocus.Part?) {}
-        func runMarked() {}
-        func endTheRun() {}
-    }
-
-    @MainActor private let previewParts = PreviewParts()
+    @MainActor private let previewParts = PreviewStepPlayer(parts: [
+        SongFocus.Part(id: "verse", name: "Verse", seconds: 10...40),
+        SongFocus.Part(id: "chorus-1", name: "Chorus", seconds: 40...65),
+        SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120),
+        SongFocus.Part(id: "chorus-2", name: "Chorus", seconds: 120...150),
+    ])
 
     #Preview("Review, its run asked for") {
         coachPreview(on: .review)
@@ -156,7 +144,7 @@ struct RunThroughOutcome: View {
 
     #Preview("Review missed: where did it slip?") {
         coachPreview(on: .review) { session in
-            session.stepPlayer = previewParts
+            session.previewShows(HowPlayed(), by: previewParts)
             session.record(.miss)
             session.answer(.ended(.stopped))
             // As it shows a moment after it appears, taking answers.
@@ -166,7 +154,7 @@ struct RunThroughOutcome: View {
 
     #Preview("Review stopped in the bridge") {
         coachPreview(on: .review) { session in
-            session.stepPlayer = previewParts
+            session.previewShows(HowPlayed(), by: previewParts)
             session.record(.miss)
             session.answer(.ended(.stopped))
             session.runThroughSlipped(in: previewParts.songParts[2])
@@ -182,16 +170,15 @@ struct RunThroughOutcome: View {
     #Preview("Review too short for its song: one part") {
         // Four minutes and a half at full speed, in a step of three or so.
         coachPreview(on: .review, song: PreviewLibrary.lessFamiliarSong) { session in
-            session.stepPlayer = previewParts
-            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, songSeconds: 270)
+            session.previewShows(
+                HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, songSeconds: 270), by: previewParts)
         }
         .focusedSceneValue(\.player, PlayerModel.preview())
     }
 
     #Preview("Review stopped in the bridge, to loop") {
         coachPreview(on: .review) { session in
-            session.stepPlayer = previewParts
-            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
+            session.previewShows(HowPlayed(tempoBPM: 92, fullSpeedBPM: 92), by: previewParts)
             session.record(.miss)
             session.answer(.ended(.stopped))
             session.runThroughSlipped(in: previewParts.songParts[2])
@@ -201,8 +188,7 @@ struct RunThroughOutcome: View {
 
     #Preview("Review's bridge held: once more") {
         coachPreview(on: .review) { session in
-            session.stepPlayer = previewParts
-            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
+            session.previewShows(HowPlayed(tempoBPM: 92, fullSpeedBPM: 92), by: previewParts)
             session.record(.miss)
             session.answer(.ended(.stopped))
             session.runThroughSlipped(in: previewParts.songParts[2])
@@ -213,8 +199,7 @@ struct RunThroughOutcome: View {
 
     #Preview("Review once more: missed, back to the loop") {
         coachPreview(on: .review) { session in
-            session.stepPlayer = previewParts
-            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
+            session.previewShows(HowPlayed(tempoBPM: 92, fullSpeedBPM: 92), by: previewParts)
             session.record(.miss)
             session.answer(.ended(.stopped))
             session.runThroughSlipped(in: previewParts.songParts[2])
@@ -225,8 +210,7 @@ struct RunThroughOutcome: View {
 
     #Preview("Review once more: clean") {
         coachPreview(on: .review) { session in
-            session.stepPlayer = previewParts
-            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92)
+            session.previewShows(HowPlayed(tempoBPM: 92, fullSpeedBPM: 92), by: previewParts)
             session.record(.miss)
             session.answer(.ended(.stopped))
             session.runThroughSlipped(in: previewParts.songParts[2])
@@ -278,23 +262,24 @@ struct RunThroughOutcome: View {
 
     #Preview("Review clean, slower than the test") {
         coachPreview(on: .review, song: PreviewLibrary.lessFamiliarSong) { session in
-            session.songPlaying = HowPlayed(tempoBPM: 80, fullSpeedBPM: 92, guitar: .silent)
+            session.previewShows(HowPlayed(tempoBPM: 80, fullSpeedBPM: 92, guitar: .silent))
             session.record(.clean)
         }
     }
 
     #Preview("Review clean, at full speed with the guitar off") {
         coachPreview(on: .review, song: PreviewLibrary.lessFamiliarSong) { session in
-            session.songPlaying = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent)
+            session.previewShows(HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent))
             session.record(.clean)
         }
     }
 
     #Preview("Review asked for, a loop on") {
         coachPreview(on: .review, song: PreviewLibrary.lessFamiliarSong) { session in
-            session.songPlaying = HowPlayed(
-                tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent,
-                covering: .section(id: "bridge", name: "Bridge", loop: 60...75))
+            session.previewShows(
+                HowPlayed(
+                    tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent,
+                    covering: .section(id: "bridge", name: "Bridge", loop: 60...75)))
         }
     }
 #endif
