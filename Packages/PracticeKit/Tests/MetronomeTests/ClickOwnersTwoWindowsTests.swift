@@ -135,4 +135,25 @@ struct ClickOwnersTwoWindowsTests {
         #expect(first.click.click == .on)
         #expect(first.isHeard)
     }
+
+    @Test func aSongClosedStopsItsClickPlayedOnAndTheOtherIsHeardAgain() {
+        // Arrange: the first playing with its own click on, then ⌘K over
+        // the second, paused: the second's heard, the first's held
+        let windows = TwoWindows()
+        let owners = windows.owners
+        let first = windows.first
+        let second = windows.second
+        first.click.click = .on
+        owners.play(first)
+        owners.press(in: second)
+
+        // Act
+        owners.songClosed(second)
+
+        // Assert: none heard from a song no window shows
+        #expect(second.click.click == .on)
+        #expect(!second.isHeld)
+        #expect(first.isHeard)
+        #expect(owners.songBeside === first)
+    }
 }
