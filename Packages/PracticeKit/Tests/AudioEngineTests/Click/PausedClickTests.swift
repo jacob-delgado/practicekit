@@ -132,4 +132,21 @@ struct PausedClickTests {
             songAt: 1_000, isPlaying: false, at: 40.5, speed: 1, rate: Self.rate)
         #expect(heard == 1_050)
     }
+
+    /// Record from paused whose input can't start sets the song playing
+    /// and paused again before Play ever hands the click over: the click
+    /// plays on, and the lights stay lit with it rather than going out.
+    @Test func aRecordThatCantStartLeavesTheLightsCountingTheClickPlayedOn() {
+        // Arrange: played on from 1,000 at time 10
+        var click = Self.playingOn(from: 1_000)
+
+        // Act: paused again by the Record that couldn't start
+        click.songPaused()
+
+        // Assert: still played on, and counted on from where it started
+        #expect(click.playsOn)
+        let heard = click.frameHeard(
+            songAt: 1_000, isPlaying: false, at: 12, speed: 1, rate: Self.rate)
+        #expect(heard == 1_200)
+    }
 }
