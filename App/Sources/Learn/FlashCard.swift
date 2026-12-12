@@ -59,6 +59,12 @@ struct FlashCard: View {
                 .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
         case .empty:
             Text("No cards here yet.")
+        case .unread:
+            // Not an empty deck, which would say nothing is due.
+            TintedIconLabel.problem(
+                "Your flash cards couldn't be read, so none can be asked until they are.")
+            Button("Try Again") { model.readCardsAgain() }
+                .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
         }
     }
 
@@ -133,6 +139,12 @@ private func dueCardPreview() -> some View {
 
 #Preview("Nothing due") {
     cardPreview(.due)
+}
+
+#Preview("Cards that couldn't be read") {
+    FlashCard(model: .previewCardsUnread())
+        .frame(width: 280)
+        .padding()
 }
 
 #Preview("Due: a card from yesterday") {
