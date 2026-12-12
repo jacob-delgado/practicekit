@@ -166,9 +166,11 @@ final class MetronomeModel {
     }
 
     /// The view showing `song` closes it: no click follows it any more,
-    /// unless another song opened since.
+    /// unless another song opened since, and its click played on while
+    /// paused stops, so none is heard from a song no window shows.
     func close(_ song: PlayerModel) {
         song.onPlaysOnItsBeats = nil
+        song.stopClickWhilePaused()
         if songBeside === song { songBeside = nil }
     }
 
