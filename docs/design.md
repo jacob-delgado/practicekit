@@ -124,8 +124,11 @@ Two strips stay visible on every screen, and the bar holds the click:
    *Tap* (tap in time, a few taps or more), and a light for each beat of
    the bar, the Metronome window's lights drawn small, a gap between
    groups. While the click is a song's own, the song's speed sets it:
-   Slower, Faster and Tap are disabled, in the bar and the menu, and
-   where there's room the bar says "The song's speed sets this click".
+   the bar's − and +, named *Slower* and *Faster* then, as the song's
+   own speed commands are, step the song's speed so its click moves
+   about 5 BPM, and *Tap* is disabled; in the menu, *Click Slower*,
+   *Click Faster* and *Tap Tempo* are disabled, *Slower* and *Faster*
+   being there already.
    The tempo opens the Metronome window for the meter,
    accents and spoken count. Practicing to a click is how slow and right
    becomes fast and right, and beginners skip it because it's harder, so it
@@ -177,8 +180,9 @@ Two strips stay visible on every screen, and the bar holds the click:
      plays, its own click held silent, so one click is heard. ⌘K with the
      Metronome window in front does what the bar's button does: the window
      shows the song's click and the tempo it clicks at in place of its
-     own, in the bar's words, with "The song's speed sets this click.",
-     and its *Start the Click* and *Stop the Click* are the bar's. On a
+     own, in the bar's words, between − and + that step the song's
+     speed as the bar's do, with "− and + change the song's speed.", and
+     its *Start the Click* and *Stop the Click* are the bar's. On a
      song whose beats weren't found, or are still being sought, the
      metronome starts at the song's tempo at its speed, not the last one
      set, and once the search ends without beats, the *Click* row says the

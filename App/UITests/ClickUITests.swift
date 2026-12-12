@@ -175,8 +175,28 @@ final class ClickUITests: XCTestCase {
         let songs = songsClick(app, saying: "Click off: about")
         XCTAssertTrue(songs.waitForExistence(timeout: 5))
         XCTAssertFalse(bar(app).buttons["Click off: 100 BPM"].exists)
-        XCTAssertFalse(bar(app).buttons["Click Faster"].isEnabled)
+        XCTAssertFalse(bar(app).buttons["Click Faster"].exists)
         XCTAssertFalse(bar(app).buttons["Tap Tempo"].isEnabled)
+    }
+
+    @MainActor
+    func testPlusOnASongsClickPlaysTheSongFaster() throws {
+        // Arrange: the song open, its beats found, its click's tempo shown
+        let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        XCTAssertTrue(
+            app.checkBoxes["Click along with the band"].waitForExistence(timeout: 30))
+        let tempo = songsClick(app, saying: "Click off: about")
+        XCTAssertTrue(tempo.waitForExistence(timeout: 5))
+        let before = tempo.label
+
+        // Act
+        bar(app).buttons["Faster"].click()
+
+        // Assert: the song's speed up, and its click's tempo with it
+        let moved = NSPredicate(
+            format: "label BEGINSWITH 'Click off: about' AND label != %@", before)
+        XCTAssertTrue(bar(app).buttons.matching(moved).firstMatch.waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -244,7 +264,7 @@ final class ClickUITests: XCTestCase {
         let songClick = app.checkBoxes["Click along with the band"]
         XCTAssertTrue(songClick.waitForExistence(timeout: 30))
         app.typeKey(" ", modifierFlags: [])
-        let songs = window.staticTexts["The song's speed sets this click."]
+        let songs = window.staticTexts["− and + change the song's speed."]
         XCTAssertTrue(songs.waitForExistence(timeout: 10), "the window shows the song's click")
 
         // Act
