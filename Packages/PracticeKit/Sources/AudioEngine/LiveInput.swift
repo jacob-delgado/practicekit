@@ -7,7 +7,8 @@
 public protocol SampleSource: AnyObject {
     /// Starts delivering blocks to `receive`, on a thread of the source's
     /// choosing. Call it once until ``stop()``: a second start installs a
-    /// second tap and crashes.
+    /// second tap and crashes. A start that throws may have begun, as a
+    /// tap installed before its engine refused to start: stop it too.
     func start(receive: @escaping @Sendable ([Float], Double) -> Void) throws
     /// Stops delivering.
     func stop()
@@ -49,7 +50,8 @@ public final class LiveInput: SampleSource {
 
     /// Starts hearing the input; blocks arrive on the input's own thread.
     /// Call it once until ``stop()``: a second start installs a second tap
-    /// on the input, which crashes.
+    /// on the input, which crashes. One that throws as its engine won't
+    /// start has tapped the input: stop it, which takes the tap off.
     public func start(receive: @escaping @Sendable ([Float], Double) -> Void) throws {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)

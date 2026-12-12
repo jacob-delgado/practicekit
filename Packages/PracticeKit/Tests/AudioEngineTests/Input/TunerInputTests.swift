@@ -9,6 +9,12 @@ struct TunerInputTests {
     /// An input that taps once a start, as `LiveInput` does, counting a
     /// start over a tap still on: the second tap, which crashes the app.
     private final class TappedInput: SampleSource {
+        /// The engine refused to start once the input was tapped.
+        struct EngineWontStart: Error {}
+
+        /// Whether a start fails after its tap, as `LiveInput`'s does when
+        /// its engine won't start.
+        var failsAfterTapping = false
         private(set) var starts = 0
         private(set) var stops = 0
         private(set) var secondTaps = 0
@@ -18,6 +24,7 @@ struct TunerInputTests {
             starts += 1
             if isTapped { secondTaps += 1 }
             isTapped = true
+            if failsAfterTapping { throw EngineWontStart() }
         }
 
         func stop() {
@@ -89,5 +96,36 @@ struct TunerInputTests {
         #expect(stopsWithOneOpen == 0)
         #expect(source.stops == 1)
         #expect(input.listening == .closed(lastFailure: nil))
+    }
+
+    /// How a screen opens again after the input's start failed.
+    enum OpeningAgain: CaseIterable, Sendable {
+        /// Another opens beside the one still saying why.
+        case besideTheFirst
+        /// The first closes, and one opens.
+        case afterTheFirstClosed
+    }
+
+    @Test(arguments: OpeningAgain.allCases)
+    func aStartThatFailedLeavesNoTapForTheNext(_ again: OpeningAgain) async throws {
+        // Arrange: a start that tapped the input, then failed
+        let source = TappedInput()
+        source.failsAfterTapping = true
+        let input = TunerInput(source: source, mayListen: { true })
+        _ = input.open()
+        try await input.start(receive: Self.ignore)
+        let failed = input.listening.failure
+        source.failsAfterTapping = false
+
+        // Act: a screen opens again, starting the input
+        if again == .afterTheFirstClosed { try input.close() }
+        _ = input.open()
+        try await input.start(receive: Self.ignore)
+
+        // Assert: heard, never tapped twice
+        #expect(failed == .noInput)
+        #expect(source.starts == 2)
+        #expect(source.secondTaps == 0)
+        #expect(input.listening.isListening)
     }
 }
