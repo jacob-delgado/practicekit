@@ -169,6 +169,38 @@ final class SetlistUITests: XCTestCase {
     }
 
     @MainActor
+    func testNextSongWithTheSameSongNextPlaysItFromTheTop() throws {
+        // Arrange: a setlist of a 64-second song twice, played eight or
+        // more seconds into its first time
+        let app = openSetlists(songs: ["Song Long"])
+        makeSetlist(app, "Twice", songs: ["Song Long"])
+        app.buttons["Add Songs…"].click()
+        let again = app.sheets.checkBoxes["Song Long"]
+        XCTAssertTrue(again.waitForExistence(timeout: 5))
+        again.click()
+        app.sheets.buttons["Add"].click()
+        XCTAssertTrue(text(app, containing: "2, Song Long").waitForExistence(timeout: 5))
+        app.buttons["Play Setlist"].click()
+        XCTAssertTrue(text(app, containing: "Song 1 of 2").waitForExistence(timeout: 10))
+        let clock = { (seconds: ClosedRange<Int>) in
+            let times = seconds.map { String(format: "0:%02d", $0) }
+            return app.staticTexts.matching(
+                NSPredicate(format: "label IN %@ OR value IN %@", times, times)
+            ).firstMatch
+        }
+        XCTAssertTrue(clock(8...30).waitForExistence(timeout: 30))
+
+        // Act: on to the same song, paused at once to read where it plays
+        app.buttons["Next Song"].click()
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert: its second time, from the top
+        XCTAssertTrue(text(app, containing: "Song 2 of 2").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 5), "paused")
+        XCTAssertTrue(clock(0...5).exists)
+    }
+
+    @MainActor
     func testAFirstSongThatNeedsARetuneWaitsForPlay() throws {
         // Arrange: a setlist opening with a song recorded in Drop D
         let app = openSetlists(songs: ["Song Dropped 120", "Song A"])
