@@ -357,24 +357,25 @@ private struct SongClickRow: View {
     let toggle: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            Button("Slower", systemImage: "minus") { song.nudgeSpeedByItsClick(.slower) }
-                .labelStyle(.evenIcon)
-                .help("Play the song slower, its click about 5 BPM slower")
-            VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 4) {
+            // − and + either side of the tempo, as in the bar.
+            HStack(spacing: 12) {
+                Button("Slower", systemImage: "minus") { song.nudgeSpeedByItsClick(.slower) }
+                    .labelStyle(.evenIcon)
+                    .help("Play the song slower, its click about 5 BPM slower")
                 Text(title)
                     .font(.title2.weight(.semibold))
                     .monospacedDigit()
-                Text(note)
-                Text("− and + change the song's speed.")
+                Button("Faster", systemImage: "plus") { song.nudgeSpeedByItsClick(.faster) }
+                    .labelStyle(.evenIcon)
+                    .help("Play the song faster, its click about 5 BPM faster")
+                Spacer()
+                Button(isClicking ? "Stop the Click" : "Start the Click", action: toggle)
+                    .keyboardShortcut(.space, modifiers: [])
+                    .buttonStyle(.borderedProminent)
             }
-            Button("Faster", systemImage: "plus") { song.nudgeSpeedByItsClick(.faster) }
-                .labelStyle(.evenIcon)
-                .help("Play the song faster, its click about 5 BPM faster")
-            Spacer()
-            Button(isClicking ? "Stop the Click" : "Start the Click", action: toggle)
-                .keyboardShortcut(.space, modifiers: [])
-                .buttonStyle(.borderedProminent)
+            Text(note)
+            Text("− and + change the song's speed.")
         }
     }
 }
