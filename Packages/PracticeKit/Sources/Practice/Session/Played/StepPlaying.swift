@@ -1,0 +1,160 @@
+/// How the step's song is played, as the players that show it say: what
+/// shows it now, and what the last of them to close showed, so a run
+/// marked on any screen, by a key or a pedal, is credited with how it was
+/// played (``runMarked(livePlayed:)``), and the coach reads the song as
+/// it plays (``playing``).
+///
+/// The players are the session's screen's and the song's own page's, one
+/// at a time in a window. The one showing the step's song keeps what it
+/// plays since the last run itself, and hands it over as a run is marked
+/// (`livePlayed`); one closing hands it over here.
+///
+/// Generic over how a song plays (`Playing`): the app reads it off its
+/// player in the journal's terms, which this module doesn't import.
+public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
+    /// What shows the step's song now.
+    public enum Showing: Equatable, Sendable {
+        /// Nothing: no player has shown it, or the window has gone to
+        /// another screen or song.
+        case nothing
+        /// A player, the song playing as `Playing` says.
+        case player(Playing)
+        /// The click, in place of the song's separated tracks, which are
+        /// gone.
+        case click(Playing)
+    }
+
+    /// What a player showed of the step's song as it closed, loaded.
+    public struct Closed: Equatable, Sendable {
+        /// The step it showed.
+        public let step: Int
+        /// How the song played as it closed.
+        public let playing: Playing
+        /// What was played since the last run; nil when nothing was, or
+        /// once a run is marked or the step changes.
+        public fileprivate(set) var played: PlayedSinceLastRun?
+        /// What the review's run through played as it closed.
+        public let runThrough: RunThrough.Played
+    }
+
+    /// How a run marked was played: as `playing`, nil when nothing is
+    /// known of it, over what was `played` since the last run.
+    public struct Credit: Equatable, Sendable {
+        /// How the song played; nil when nothing showed it.
+        public let playing: Playing?
+        /// What was played since the last run; nil when nothing was.
+        public let played: PlayedSinceLastRun?
+    }
+
+    /// The step on now.
+    public private(set) var step: Int
+    /// What shows the step's song now.
+    public private(set) var showing = Showing.nothing
+    /// What the last player to close on a step's song showed, kept for
+    /// that step, for a run marked once the window shows another screen.
+    public private(set) var closed: Closed?
+
+    /// Nothing shown yet, on step `step`.
+    public init(step: Int) {
+        self.step = step
+    }
+
+    /// A player shows the step's song, as `playing`: newly, or playing it
+    /// otherwise (a loop, the speed, the guitar, Key).
+    public mutating func playerShows(_ playing: Playing) {
+        showing = .player(playing)
+    }
+
+    /// No player shows the step's song: the window shows another screen,
+    /// or another song.
+    public mutating func noPlayerShows() {
+        showing = .nothing
+    }
+
+    /// The click shows in place of the song's tracks, as `playing`.
+    public mutating func clickShows(_ playing: Playing) {
+        showing = .click(playing)
+    }
+
+    /// The session's screen's player closed, loaded, showing the step's
+    /// song: as `playing`, set up for the step, having played `played`
+    /// since the last run, and its run through as `runThrough`.
+    public mutating func stepsPlayerClosed(
+        _ playing: Playing, played: PlayedSinceLastRun?, runThrough: RunThrough.Played
+    ) {
+        closed = Closed(step: step, playing: playing, played: played, runThrough: runThrough)
+    }
+
+    /// The song's own page closed, loaded, showing the step's song as
+    /// `playing`, having played `played` since the last run. Having
+    /// played nothing, it leaves how an earlier player showed the step,
+    /// as the page isn't set up for it (no loop, the guitar heard); with
+    /// none earlier, it is all there is. The run through is worked out
+    /// over the page's parts (`runThrough`), as the person may have
+    /// renamed them there.
+    public mutating func songPageClosed(
+        _ playing: Playing, played: PlayedSinceLastRun?,
+        runThrough: (Playing) -> RunThrough.Played
+    ) {
+        let kept =
+            played == nil
+            ? closedOnThisStep.map { (playing: $0.playing, played: $0.played) } : nil
+        let shown = kept ?? (playing, played)
+        closed = Closed(
+            step: step, playing: shown.playing, played: shown.played,
+            runThrough: runThrough(shown.playing))
+    }
+
+    /// A run was marked: how it was played. A player showing the step's
+    /// song, having played `livePlayed` since the last run, says; with
+    /// none, the last to close on this step, as it closed; or the click.
+    /// What was played is forgotten, so the next run starts afresh.
+    public mutating func runMarked(livePlayed: PlayedSinceLastRun?) -> Credit {
+        let earlier = closedOnThisStep
+        closed?.played = nil
+        switch showing {
+        case .player(let playing):
+            return Credit(playing: playing, played: livePlayed)
+        case .click(let playing):
+            return earlier.map(Self.credit) ?? Credit(playing: playing, played: nil)
+        case .nothing:
+            return earlier.map(Self.credit) ?? Credit(playing: nil, played: nil)
+        }
+    }
+
+    /// Another step, `step`, begins: what was played before it is none of
+    /// its runs. How a player showed the step left stays, for coming back
+    /// to it.
+    public mutating func stepChanged(to step: Int) {
+        self.step = step
+        closed?.played = nil
+    }
+
+    /// How the step's song plays, as the coach reads it: as the player or
+    /// the click showing it plays; nil while nothing shows it.
+    public var playing: Playing? {
+        switch showing {
+        case .player(let playing), .click(let playing): playing
+        case .nothing: nil
+        }
+    }
+
+    /// What the last player to close on the step on now showed.
+    public var closedOnThisStep: Closed? {
+        guard let closed, closed.step == step else { return nil }
+        return closed
+    }
+
+    /// What the review's run through plays, as the last player to close
+    /// on this step showed it, while no player shows the step's song; nil
+    /// while one does, whose parts the app reads.
+    public var closedRunThrough: RunThrough.Played? {
+        if case .player = showing { return nil }
+        return closedOnThisStep?.runThrough
+    }
+
+    /// A run credited as `closed` showed it.
+    private static func credit(_ closed: Closed) -> Credit {
+        Credit(playing: closed.playing, played: closed.played)
+    }
+}
