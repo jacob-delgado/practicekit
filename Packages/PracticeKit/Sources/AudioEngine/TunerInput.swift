@@ -3,9 +3,9 @@ import Tuner
 
 /// The input the tuner's screens share, as ``TunerListening`` counts
 /// them: started once, for the first screen to open, once the microphone
-/// may be heard, and stopped as the last closes. Started twice without a
-/// stop, ``LiveInput`` would put a second tap on its input, which crashes
-/// the app.
+/// may be heard, and stopped as the last closes, or as its start fails.
+/// Started twice without a stop, ``LiveInput`` would put a second tap on
+/// its input, which crashes the app.
 @MainActor
 @Observable
 public final class TunerInput {
@@ -49,6 +49,9 @@ public final class TunerInput {
         do {
             try source.start(receive: receive)
         } catch {
+            // What the start began goes with it: the next start would tap
+            // the input over its tap.
+            source.stop()
             return try listening.couldNotListen(.noInput)
         }
         try listening.inputStarted()
