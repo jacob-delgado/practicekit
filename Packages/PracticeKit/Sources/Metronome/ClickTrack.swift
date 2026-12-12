@@ -1,6 +1,9 @@
 /// The metronome as it plays: renders clicks sample-accurately into the
 /// audio thread's buffers. Rendering never allocates; a settings change takes
-/// effect from the next click without losing the beat.
+/// effect from the next click, the bar and beat carrying on: one that
+/// spaces the clicks otherwise (``ClickSpacing``, or clicks a beat) starts
+/// at the next beat, and every other beat, from an odd one, waits a beat
+/// so it clicks the even ones, a bar's first among them.
 public struct ClickTrack: Sendable {
     /// What the next click is, for the beat lights.
     public struct Position: Equatable, Sendable {
@@ -17,8 +20,10 @@ public struct ClickTrack: Sendable {
     private let sounds: ClickSounds
     private var spoken: SpokenWords?
     private let sampleRate: Double
-    private var clickIndex = 0
-    private var bar = 0
+    /// The beat the next click is on, counted from the first, and which
+    /// of its clicks it is.
+    private var nextBeat = 0
+    private var nextPart = 0
     private var framesUntilClick = 0.0
     private var voice: [Float] = []
     private var voicePosition = 0
@@ -49,7 +54,23 @@ public struct ClickTrack: Sendable {
 
     /// Plays by `settings` from the next click on.
     public mutating func apply(_ settings: MetronomeSettings) {
+        let before = self.settings
         self.settings = settings
+        guard
+            before.playedClicksPerBeat != settings.playedClicksPerBeat
+                || before.beatsPerPlayedBeat != settings.beatsPerPlayedBeat
+        else { return }
+        // Mid-beat, on to the next beat, as the old spacing would reach it.
+        if nextPart > 0 {
+            let partFrames = sampleRate * 60 / before.tempoBPM / Double(before.playedClicksPerBeat)
+            framesUntilClick += Double(before.playedClicksPerBeat - nextPart) * partFrames
+            nextBeat += 1
+            nextPart = 0
+        }
+        if settings.beatsPerPlayedBeat == 2, !nextBeat.isMultiple(of: 2) {
+            framesUntilClick += sampleRate * 60 / settings.tempoBPM
+            nextBeat += 1
+        }
     }
 
     /// Adds the clicks of the next `buffer.count` frames into `buffer`.
@@ -74,15 +95,14 @@ public struct ClickTrack: Sendable {
     }
 
     private mutating func startClick() {
-        let perBeat = settings.playedClicksPerBeat
-        // Counted in clicks a beat; every other beat played counts two.
-        let counted = clickIndex * settings.beatsPerPlayedBeat
-        let perBar = perBeat * settings.beatsPerBar
-        bar = counted / perBar
-        let inBar = counted % perBar
-        let beat = inBar / perBeat
-        let isSubdivision = inBar % perBeat != 0
-        clickIndex += 1
+        let bar = nextBeat / settings.beatsPerBar
+        let beat = nextBeat % settings.beatsPerBar
+        let isSubdivision = nextPart != 0
+        nextPart += 1
+        if nextPart >= settings.playedClicksPerBeat {
+            nextPart = 0
+            nextBeat += settings.beatsPerPlayedBeat
+        }
         if !isSubdivision { lastBeat = Position(bar: bar, beat: beat) }
         guard let voices = sounds.voices(for: settings.sound) else { return }
         let words = settings.sound == .spoken ? spoken : nil
