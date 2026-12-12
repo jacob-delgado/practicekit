@@ -173,6 +173,32 @@ final class DrillChoiceUITests: XCTestCase {
     }
 
     @MainActor
+    func testAnEarCheckStartedOnOneModeEndsWhenAnotherIsChosen() throws {
+        // Arrange: G Mixolydian's ear check, its first round answered
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        startSession(on: "G", "Mixolydian", in: app)
+        let ear = app.groups["Ear check"]
+        XCTAssertTrue(ear.buttons["Start the Ear Check"].waitForExistence(timeout: 10))
+        ear.buttons["Start the Ear Check"].click()
+        ear.buttons["ear-right-choice"].click()
+        let secondRound = ear.staticTexts["Round 2 of 5: which did you hear? 1 right so far."]
+        XCTAssertTrue(secondRound.waitForExistence(timeout: 5))
+
+        // Act: A Dorian chosen in the step
+        app.buttons["Choose Scale…"].click()
+        let homes = app.sheets.radioGroups.matching(identifier: "Key")
+        XCTAssertTrue(homes.firstMatch.waitForExistence(timeout: 5))
+        homes.radioButtons["A"].firstMatch.click()
+        app.chooseType("Dorian")
+        app.sheets.buttons["Choose"].click()
+
+        // Assert: A Dorian's own check, not yet started
+        XCTAssertTrue(app.staticTexts["A Dorian"].waitForExistence(timeout: 10))
+        XCTAssertTrue(ear.buttons["Start the Ear Check"].waitForExistence(timeout: 5))
+        XCTAssertFalse(secondRound.exists)
+    }
+
+    @MainActor
     func testAModeIsChosenByTheNoteItChanges() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
