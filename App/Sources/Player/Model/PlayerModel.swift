@@ -25,7 +25,7 @@ final class PlayerModel {
     /// Where a save beside the song that fails is said, with Try Again.
     @ObservationIgnored let problems: LibraryProblems
     private(set) var phase = Phase.loading {
-        didSet { songClick.player = player }
+        didSet { songClick.use(player) }
     }
     private(set) var peaks: [Float] = []
     /// Each stem's shape, finely enough to zoom in 16 times.
@@ -193,7 +193,9 @@ final class PlayerModel {
     @ObservationIgnored var takesLoad = 0
     /// The click on the song's own beats: on or off, how loud, held
     /// silent for another click, and played on while the song is paused.
-    let songClick = SongClickModel()
+    @ObservationIgnored private(set) lazy var songClick = SongClickModel(
+        isSongPlaying: { [weak self] in self?.isPlaying == true },
+        settingChanged: { [weak self] in self?.saveSettings() })
     /// The whole song's volume against the guitar, kept from song to song.
     var songVolume: Float = PlayerModel.savedSongVolume {
         didSet {
@@ -288,8 +290,6 @@ final class PlayerModel {
         self.reads = reads
         chordLane = ChordLane(folder: song.folder, reads: reads)
         tabLane = TabLane(folder: song.folder, reads: reads)
-        songClick.isSongPlaying = { [weak self] in self?.isPlaying == true }
-        songClick.onSettingChanged = { [weak self] in self?.saveSettings() }
         readFiles()
     }
 

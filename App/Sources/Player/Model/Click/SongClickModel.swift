@@ -25,25 +25,28 @@ final class SongClickModel {
     /// the song's player follows.
     private(set) var state = SongClickState() {
         didSet {
-            player?.clickVolume = state.heardVolume
-            player?.isClickPlayedOn = state.isPlayedOn
-            if state.setting != oldValue.setting { onSettingChanged?() }
+            tellThePlayer()
+            if state.setting != oldValue.setting { settingChanged() }
         }
     }
     /// The beats it plays, which go on past the last found; nil until
     /// they are found.
     @ObservationIgnored var beats: BeatList?
-    /// The song's player, once it is ready, which plays the click.
-    @ObservationIgnored var player: PracticePlayer? {
-        didSet {
-            player?.clickVolume = state.heardVolume
-            player?.isClickPlayedOn = state.isPlayedOn
-        }
-    }
+    /// The song's player, once it is ready, which plays the click
+    /// (``use(_:)``).
+    @ObservationIgnored private(set) var player: PracticePlayer?
     /// Whether the song plays, as its model says.
-    @ObservationIgnored var isSongPlaying: () -> Bool = { false }
+    private let isSongPlaying: () -> Bool
     /// Told as the setting changes, to keep it beside the song.
-    @ObservationIgnored var onSettingChanged: (() -> Void)?
+    private let settingChanged: () -> Void
+
+    /// The click of a song whose model says whether it plays,
+    /// `isSongPlaying`, and keeps the setting as `settingChanged` tells
+    /// it; off until the setup beside the song is read.
+    init(isSongPlaying: @escaping () -> Bool, settingChanged: @escaping () -> Void) {
+        self.isSongPlaying = isSongPlaying
+        self.settingChanged = settingChanged
+    }
 
     /// On or off, and how loud.
     var setting: SongClickSetting { state.setting }
@@ -72,6 +75,20 @@ final class SongClickModel {
 
     /// Where the song stands, for the click played on.
     private var songAt: Int { player?.position ?? 0 }
+
+    /// Plays through `player`, the song's once it is ready, telling it how
+    /// loud the click plays and whether it plays on.
+    func use(_ player: PracticePlayer?) {
+        self.player = player
+        tellThePlayer()
+    }
+
+    /// Tells the player what the state says: how loud, and whether the
+    /// click plays on.
+    private func tellThePlayer() {
+        player?.clickVolume = state.heardVolume
+        player?.isClickPlayedOn = state.isPlayedOn
+    }
 }
 
 /// Changing it: by the click hand-off, and as the song's setup is read.
