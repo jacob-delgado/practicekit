@@ -3,25 +3,10 @@ import Quiz
 
 /// What the results and charts show, all derived from the answers.
 extension QuizModel {
-    /// Right answers today, out of 10.
-    var score: Int { asked.filter { $0.outcome == .right }.count }
-
-    /// Today's questions the quiz ended before they were answered: missed
-    /// in the score, though they don't move the rating.
-    var unanswered: Int { asked.filter { $0.outcome == .unanswered }.count }
-
-    /// Today's points, bonus included.
-    var points: Int {
-        asked.reduce(0) {
-            $0
-                + QuizScoring.points(
-                    rank: $1.item.question.rank, outcome: $1.outcome ?? .unanswered,
-                    seconds: $1.seconds)
-        }
+    /// Today's results, once the quiz is done.
+    var result: QuizResult? {
+        if case .done(let result) = phase { result } else { nil }
     }
-
-    /// Time spent answering today.
-    var seconds: Double { asked.reduce(0) { $0 + $1.seconds } }
 
     /// Works out the streak, the last 30 days and the rating charts from
     /// the answers, once each time they change.
