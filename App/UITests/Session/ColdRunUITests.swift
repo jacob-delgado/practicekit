@@ -238,6 +238,27 @@ final class ColdRunUITests: XCTestCase {
     }
 
     @MainActor
+    func testPausingInTheRunsCountInLeavesItArmedForTheNextPlay() throws {
+        // Arrange: the run for the teacher armed, Play counting it in
+        let app = Self.setUpForAColdRunThatCanCount()
+        app.checkBoxes["Record this run for your teacher"].click()
+        XCTAssertTrue(Self.text(Self.armedLine, in: app).waitForExistence(timeout: 5))
+        app.typeKey(" ", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
+
+        // Act: paused in the two bars counted in, before the song comes in
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert: no take, and armed again, so the next Play counts in
+        XCTAssertTrue(app.buttons["Stop Recording"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(Self.text(Self.armedLine, in: app).waitForExistence(timeout: 5))
+        XCTAssertEqual(
+            app.checkBoxes["Record this run for your teacher"].value as? Int, 1, "checked")
+        let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
+        XCTAssertFalse(take.firstMatch.exists)
+    }
+
+    @MainActor
     func testTheSessionMenuArmsARunForTheTeacher() throws {
         // Arrange
         let app = Self.setUpForAColdRunThatCanCount()
