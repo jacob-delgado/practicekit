@@ -112,8 +112,13 @@ main actor, in one place:
   without the others. The song waits so its first click lands on the
   next one heard in the same place in a bar (in a bar longer than about
   4 seconds, the next beat), the wait worked out again each block at the
-  speed then; a count-in asked for with Play counts the song in itself,
-  and the click played on stops.
+  speed then. Play with a jump (into the loop a bar early, at the loop's
+  start after its passes, a setlist's song from the top) hands over the
+  same way, to the song from where it jumps to; a count-in asked for with
+  Play counts the song in itself, and the click played on stops. One held
+  silent was never heard, so Play stops it first
+  (`PlayerModel.startPlaying`): let go as the song starts, it would click
+  from where the song paused, and the song wait for it.
 - `ClickHandOffSequenceTests` plays every sequence of events from several
   starts and checks that no two clicks are heard, and that the button
   says Stop exactly while one is.

@@ -28,7 +28,10 @@ struct SetlistPlayback: ViewModifier {
             }
             .onChange(of: model.phase) {
                 guard model.phase.isReady, let run, run.takeStart() else { return }
-                start(in: run)
+                setUp(for: run)
+                // Played directly: Play may still open the next song, as it
+                // did a moment ago.
+                model.play()
             }
             // The same song twice in a row, or again from the top: it
             // doesn't reopen, so start it here.
@@ -37,8 +40,9 @@ struct SetlistPlayback: ViewModifier {
                 // must not take the next song's start.
                 guard let run, run.current?.id == model.song.id else { return }
                 if model.phase.isReady, run.takeStart() {
-                    model.seek(toSeconds: 0)
-                    start(in: run)
+                    setUp(for: run)
+                    // The jump to the top and Play in one change.
+                    model.play(fromSeconds: 0)
                 }
             }
             .onChange(of: run?.isAwaitingNext, initial: true) {
@@ -53,15 +57,12 @@ struct SetlistPlayback: ViewModifier {
             }
     }
 
-    private func start(in run: SetlistRun) {
-        // Set up as the setlist just asked: the chords, notes and tab
-        // follow the guitar in the person's hands.
+    /// Sets the song up as the setlist just asked: the chords, notes and
+    /// tab follow the guitar in the person's hands.
+    private func setUp(for run: SetlistRun) {
         model.yourTuning = run.guitar.tuning
         model.yourCapo = run.guitar.capo
         if run.pace == .full { model.playAtFullSpeedForThisVisit() }
-        // Played directly: Play may still open the next song, as it
-        // did a moment ago.
-        model.play()
     }
 }
 
