@@ -148,8 +148,8 @@ struct MetronomeView: View {
     private var tempo: some View {
         if click.handOff.showsTheSongsClick, let song = click.player {
             SongClickRow(
-                said: click.songsClickSaid(song), isClicking: click.isRunning,
-                toggle: click.toggle)
+                title: click.songsClickTitle(song), note: click.songsClickNote(song),
+                isClicking: click.isRunning, toggle: click.toggle)
         } else {
             metronomeTempo
         }
@@ -326,17 +326,20 @@ extension MetronomeView {
 /// bar's button does, and the metronome's tempo, which nothing plays then,
 /// gives way to the song's, which its speed sets.
 private struct SongClickRow: View {
-    /// "Click: about 92 BPM, following the band", as the bar says it.
-    let said: String
+    /// "Click: about 92 BPM", as the bar says it.
+    let title: String
+    /// "Following the band; tempo estimated", as the bar says it.
+    let note: String
     let isClicking: Bool
     let toggle: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(said)
+                Text(title)
                     .font(.title2.weight(.semibold))
                     .monospacedDigit()
+                Text(note)
                 Text("The song's speed sets this click.")
             }
             Spacer()
