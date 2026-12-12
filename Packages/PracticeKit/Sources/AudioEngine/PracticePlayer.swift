@@ -276,17 +276,38 @@ public final class PracticePlayer {
     /// ``Recording/take()`` brings the sound to the song's rate, which is
     /// for off the main actor.
     public func stopRecording() -> Recording? {
+        stopRecording(endingAt: nil)
+    }
+
+    /// Stops recording at once, as ``stopRecording()`` does, the take
+    /// ending at the loop's end, where the pass it answers ended: what was
+    /// recorded since came round the loop again, and would play against
+    /// the wrong place.
+    public func stopRecordingAtTheLoopsEnd() -> Recording? {
+        stopRecording(endingAt: control.loop?.upperBound)
+    }
+
+    /// Stops recording at once, the take ending at song frame `end`, or
+    /// where the song is.
+    private func stopRecording(endingAt end: Int?) -> Recording? {
         guard output == .speakers else {
             defer { offlineTakeStart = nil }
-            guard let start = offlineTakeStart, position > start else { return nil }
-            let frames = Int(Double(position - start) / speed)
+            let stop = end ?? position
+            guard let start = offlineTakeStart, stop > start else { return nil }
+            let frames = Int(Double(stop - start) / speed)
             return Recording(
                 samples: [Float](repeating: 0, count: frames), sampleRate: sampleRate,
                 songRate: sampleRate, sourceStart: start, speed: speed)
         }
-        return recorder.stop(
-            anchor: anchor, inputLatency: engine.inputNode.presentationLatency,
-            outputLatency: engine.outputNode.presentationLatency, songRate: sampleRate)
+        guard
+            var recording = recorder.stop(
+                anchor: anchor, inputLatency: engine.inputNode.presentationLatency,
+                outputLatency: engine.outputNode.presentationLatency, songRate: sampleRate)
+        else { return nil }
+        guard let end else { return recording }
+        guard recording.sourceStart < end else { return nil }
+        recording.end = end
+        return recording
     }
 
     /// Whether the song's click plays on while it is paused, from where
