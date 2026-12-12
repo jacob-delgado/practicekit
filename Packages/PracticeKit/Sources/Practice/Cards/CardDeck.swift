@@ -5,18 +5,18 @@ import Theory
 /// the key or mode a fifth up from the page's, telling the modes apart,
 /// the fretboard, the notes in each chord, and intervals.
 public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
-    case due, shown, modes, fretboard, chordNotes, intervals
+    case due, fifthUp, modes, fretboard, chordNotes, intervals
 
     /// The deck itself.
     public var id: Self { self }
 
     /// Whether the deck asks about what the Theory page shows: A Fifth Up,
     /// whose cards change as the page turns.
-    public var followsThePage: Bool { self == .shown }
+    public var followsThePage: Bool { self == .fifthUp }
 
     /// Whether a card answered leaves the deck: Due, so the same position
     /// is already the next card.
-    public var answeredLeave: Bool { self == .due }
+    public var answeredCardsLeave: Bool { self == .due }
 
     /// The deck's cards in the order they are asked, beside `page`, dealt
     /// on `day` with the person's cards standing as `dealt` then and as
@@ -34,7 +34,7 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
                 now: now)
         // A fifth up, so the answer is never the one on the page, and
         // none the page answers.
-        case .shown:
+        case .fifthUp:
             switch page {
             case .keys(let key): Cards.about(key.neighbors.dominant, besides: key)
             case .modes(let modal): Cards.about(modal.fifthUp)

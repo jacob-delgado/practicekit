@@ -146,7 +146,7 @@ struct CardDealTests {
 
     @Test func aFifthUpStartsAgainAsThePageTurns() throws {
         // Arrange: G major's card a fifth up answered once, the next turned
-        let first = try Self.deal(.shown).turned()
+        let first = try Self.deal(.fifthUp).turned()
         let deal = try first.answered(
             beside: Self.gMajor, standings: .read([:]), now: Self.monday, hearing: Self.onA
         ).turned()

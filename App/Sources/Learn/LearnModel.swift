@@ -337,12 +337,12 @@ final class LearnModel {
 // MARK: Cards
 
 extension LearnModel {
-    /// What the deck is called: the shown deck asks about the key or mode a
-    /// fifth up from the page's.
+    /// What the deck is called: A Fifth Up's names the key or mode a fifth
+    /// up from the page's.
     func title(of deck: CardDeck) -> String {
         switch deck {
         case .due: "Due"
-        case .shown: fifthUpName
+        case .fifthUp: fifthUpName
         case .modes: "Which Mode"
         case .fretboard: "Fretboard"
         case .chordNotes: "Chord Notes"
@@ -375,7 +375,7 @@ extension LearnModel {
     /// The deck the empty Due deck offers: the Fretboard, where a
     /// beginner starts, to someone who has answered no card, else the
     /// cards a fifth up.
-    var newCardsDeck: CardDeck { standings.isEmpty ? .fretboard : .shown }
+    var newCardsDeck: CardDeck { standings.isEmpty ? .fretboard : .fifthUp }
 
     /// The button opening `newCardsDeck`.
     var newCardsTitle: String { standings.isEmpty ? "Start Fretboard Cards" : "Learn New Cards" }

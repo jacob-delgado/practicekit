@@ -81,7 +81,7 @@ struct FlashCard: View {
     /// Where to start: the low E string for someone who has answered no
     /// card, the key or mode a fifth up for someone caught up.
     private var nothingDue: String {
-        guard model.newCardsDeck == .shown else {
+        guard model.newCardsDeck == .fifthUp else {
             return
                 "You haven't learned any cards yet. Start with the notes on the low E string, where G, E and Em have their root."
         }
@@ -152,15 +152,15 @@ private func dueCardPreview() -> some View {
 }
 
 #Preview("A fifth up: a question") {
-    cardPreview(.shown)
+    cardPreview(.fifthUp)
 }
 
 #Preview("A fifth up: the answer shown") {
-    cardPreview(.shown, answered: true)
+    cardPreview(.fifthUp, answered: true)
 }
 
 #Preview("A fifth up: the answer shown, dark") {
-    cardPreview(.shown, answered: true)
+    cardPreview(.fifthUp, answered: true)
         .preferredColorScheme(.dark)
 }
 
