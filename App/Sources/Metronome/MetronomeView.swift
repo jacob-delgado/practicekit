@@ -397,11 +397,13 @@ private struct SongBeatLights: View {
 }
 
 /// The window beside the sample song with its beats found, its own
-/// click `on` or off; its click's level saves into a folder of its own.
+/// click `on` or off; its click's level saves into a folder of its own,
+/// `preview`'s, as a folder shared with a preview rendered alongside is
+/// emptied under it.
 @MainActor
-private func besideASong(clicking on: Bool) -> MetronomeModel {
+private func besideASong(clicking on: Bool, for preview: String) -> MetronomeModel {
     let model = MetronomeModel(offline: true)
-    let song = PlayerModel.preview(withFilesIn: "Metronome Window")
+    let song = PlayerModel.preview(withFilesIn: "Metronome Window, \(preview)")
     song.beatSearch = .found
     song.foundBeatsBPM = song.song.info.tempoBPM
     if on { song.songClick.turnOn() }
@@ -410,17 +412,17 @@ private func besideASong(clicking on: Bool) -> MetronomeModel {
 }
 
 #Preview("Beside a paused song, its click on for when it plays") {
-    MetronomeView(model: besideASong(clicking: true))
+    MetronomeView(model: besideASong(clicking: true, for: "on for when it plays"))
         .frame(width: 560, height: 780)
 }
 
 #Preview("Beside a paused song, its click off") {
-    MetronomeView(model: besideASong(clicking: false))
+    MetronomeView(model: besideASong(clicking: false, for: "off"))
         .frame(width: 560, height: 780)
 }
 
 #Preview("Beside a paused song, its click played on") {
-    let model = besideASong(clicking: false)
+    let model = besideASong(clicking: false, for: "played on")
     Click(metronome: model).toggle()
     return MetronomeView(model: model)
         .frame(width: 560, height: 780)
