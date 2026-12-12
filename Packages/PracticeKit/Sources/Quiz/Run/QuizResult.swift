@@ -15,7 +15,9 @@ public struct QuizResult: Equatable, Sendable {
     public var score: Int { asked.filter { $0.outcome == .right }.count }
 
     /// The questions answered, right or wrong.
-    public var answered: Int { asked.filter { $0.outcome == .right || $0.outcome == .wrong }.count }
+    public var answered: Int {
+        asked.filter { if case .answered = $0.answer { true } else { false } }.count
+    }
 
     /// The day's questions the quiz ended before they were answered:
     /// missed in the score, though they don't move the rating. Those

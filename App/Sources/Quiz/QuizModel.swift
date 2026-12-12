@@ -21,8 +21,9 @@ final class QuizModel {
     }
 
     private(set) var phase = Phase.ready
-    /// Each topic's rating as last read, or as today's quiz left it.
-    private var ratings: [QuizTopic: QuizStanding] = [:]
+    /// Each topic's rating while no quiz is under way: as last read, or as
+    /// today's quiz left it. Under way, the run holds them.
+    private var standingsOutsideAQuiz: [QuizTopic: QuizStanding] = [:]
     /// Each topic's rating before today's quiz, for today's change.
     private(set) var startingStandings: [QuizTopic: QuizStanding] = [:]
     /// Every answer before today and today's.
@@ -48,27 +49,15 @@ final class QuizModel {
         Task.detached(priority: .utility) { _ = QuizBank.all.count }
     }
 
-    /// Today's questions so far, in order.
-    var asked: [QuizRun.Asked] {
-        switch phase {
-        case .ready: []
-        case .asking(let run, _): run.asked
-        case .done(let result): result.asked
-        }
-    }
-
-    /// Each topic's rating now.
+    /// Each topic's rating now: the run's while a quiz is under way.
     var standings: [QuizTopic: QuizStanding] {
-        if case .asking(let run, _) = phase { run.standings } else { ratings }
+        if case .asking(let run, _) = phase { run.standings } else { standingsOutsideAQuiz }
     }
 
     /// The question showing now, while the quiz is under way.
     var current: QuizRun.Asked? {
         if case .asking(let run, _) = phase { run.current } else { nil }
     }
-
-    /// Whether the current question was answered and its explanation shows.
-    var isShowingAnswer: Bool { current?.outcome != nil }
 
     /// Whether today's quiz is under way.
     private var isAsking: Bool {
@@ -99,7 +88,7 @@ final class QuizModel {
         history = try QuizRecords.all(in: journal, for: person)
         let today = calendar.startOfDay(for: now)
         startingStandings = QuizRating.standings(from: history.filter { $0.day < today })
-        ratings = QuizRating.standings(from: history)
+        standingsOutsideAQuiz = QuizRating.standings(from: history)
         if try journal.quizDay(for: person, on: now, calendar: calendar) != nil {
             phase = .done(
                 QuizResult(
@@ -134,7 +123,8 @@ final class QuizModel {
             seed: QuizRandom.seed(day: quiz.day, person: person.id))
         guard
             let run = QuizRun.start(
-                planner: planner, standings: ratings, at: now, root: QuizSounds.randomRoot())
+                planner: planner, standings: standingsOutsideAQuiz, at: now,
+                root: QuizSounds.randomRoot())
         else { return }
         phase = .asking(run, day: quiz)
         replay(now: now)
@@ -158,10 +148,11 @@ final class QuizModel {
     func next(now: Date = .now) {
         guard case .asking(var run, let quiz) = phase else { return }
         do {
-            if try run.next(at: now, root: QuizSounds.randomRoot()) {
+            switch try run.next(at: now, root: QuizSounds.randomRoot()) {
+            case .asking:
                 phase = .asking(run, day: quiz)
                 replay(now: now)
-            } else {
+            case .over:
                 finish(run, of: quiz, early: false, now: now)
             }
         } catch {
@@ -199,7 +190,7 @@ final class QuizModel {
                 history = try QuizRecords.all(in: journal, for: person)
             }
         }
-        ratings = run.standings
+        standingsOutsideAQuiz = run.standings
         phase = .done(QuizResult(asked: run.asked))
     }
 
@@ -223,12 +214,13 @@ final class QuizModel {
 
     // MARK: The journal
 
-    /// Keeps `question` of today's quiz, `quiz`, in the journal.
+    /// Keeps `question` of today's quiz, `quiz`, in the journal, once
+    /// answered or left.
     private func keep(_ question: QuizRun.Asked, of quiz: QuizDay) {
-        guard let journal, let person = shown.person else { return }
+        guard let journal, let person = shown.person, let outcome = question.outcome?.rawValue
+        else { return }
         let asked = question.item.question
         let (personID, day, order) = (person.id, quiz.day, question.order)
-        let outcome = (question.outcome ?? .unanswered).rawValue
         let choice = question.choice.map { question.item.choices[$0] } ?? ""
         let seconds = question.seconds
         problems.attempt(.notSaved("your answer")) {
@@ -262,10 +254,16 @@ final class QuizModel {
             let item = QuizItem(
                 question: question, choices: choices,
                 answerIndex: choices.firstIndex(of: question.answer) ?? 0, isReview: false)
-            return QuizRun.Asked(
-                order: answer.order, item: item, root: 0,
-                choice: choices.firstIndex(of: answer.choice),
-                outcome: QuizOutcome(rawValue: answer.outcome), seconds: answer.seconds)
+            let choice = choices.firstIndex(of: answer.choice)
+            let answered: QuizRun.Asked.Answer =
+                switch QuizOutcome(rawValue: answer.outcome) {
+                case .right: .answered(choice: choice, right: true, seconds: answer.seconds)
+                case .wrong: .answered(choice: choice, right: false, seconds: answer.seconds)
+                // One a newer version names counts as unanswered, as the
+                // score does.
+                case .unanswered, nil: .left(seconds: answer.seconds)
+                }
+            return QuizRun.Asked(order: answer.order, item: item, root: 0, answer: answered)
         }
     }
 

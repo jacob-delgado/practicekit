@@ -26,7 +26,7 @@ are added as features land:
 | `Metronome` | metronome settings, synthesized click sounds, sample-accurate click track, tap tempo, and which click plays: the hand-off between the song's own and the metronome (`ClickHandOff`, `SongsBeside`, `OwnClickHeard`); AudioEngine's `MetronomePlayer` plays it | started |
 | `Tuner` | pitch detection (YIN) and what the tuner shows: note, cents, string, advice; it hears through AudioEngine's `LiveInput` | started |
 | `Theory` | notes, scales and where they fall on the neck (positions open and 1–5) | started |
-| `Quiz` | the Daily Quiz: questions generated from music theory and the chord database | started |
+| `Quiz` | the Daily Quiz: questions generated from music theory and the chord database, the planner, ratings and scoring, and a day's run and results | started |
 | `Tabs` | tabs read from Guitar Pro 7 and 8 and MusicXML, lined up with the song | started |
 | `Backup` | one versioned file with each song's small files and the whole journal, and restoring it | started |
 | `Controllers` | MIDI pedals and controllers: presses, the actions they trigger, listening with CoreMIDI | started |
@@ -98,7 +98,7 @@ rules matter they live in the package as value types with tests.
 | Share sheet's days | `reading`, `read(DaysToShare)`, `unreadable`; Share and Save are off while unreadable | `ShareReportSheet.DaysRead` (app), `DaysToShare` (Reports) | `DaysToShareTests`, `ReportsUITests` |
 | Sounds in turn | no enum: the task playing is the state; a new sequence or Stop ends the one playing | `SoundSequence` (Audio) | `SoundSequenceTests` |
 | Card standings | `unread`, `read(standings)`; no answer moves a card while unread | `Leitner.Standings` (Practice) | `LeitnerTests` |
-| Daily Quiz | `ready`, `asking(QuizRun, day:)`, `done(QuizResult)`; the run always has a question showing, and answer, next and leave refuse what it has no use for | `QuizRun`, `QuizResult` (Quiz), `QuizModel.Phase` (app) | `QuizRunTests`, `QuizResultTests`, `QuizUITests` |
+| Daily Quiz | `ready`, `asking(QuizRun, day:)`, `done(QuizResult)`; the run always has a question showing, each `waiting`, `answered(choice:right:seconds:)` or `left(seconds:)`; `answer` refuses an answered question or a choice it lacks, `next` an unanswered one and returns `asking` or `over`, and `leave` never refuses | `QuizRun`, `QuizResult` (Quiz), `QuizModel.Phase` (app) | `QuizRunTests`, `QuizResultTests`, `QuizUITests` |
 | Flash card deal | `unread`, `empty`, `question(card)`, `answer(card)`, at a position in the deck dealt on its day; Show Answer turns a question, an answer gives way to the next question, and A Fifth Up starts again as the page turns | `CardDeal` (Practice), `LearnModel.deal` (app) | `CardDealTests`, `UnreadCardsTests`, `FlashCardUITests` |
 
 ## Decisions and their evidence

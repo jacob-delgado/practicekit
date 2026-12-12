@@ -11,9 +11,13 @@ struct QuizResultTests {
         let question = try #require(QuizBank.all.first { $0.rank == rank })
         let item = QuizItem(
             question: question, choices: [question.answer], answerIndex: 0, isReview: false)
-        return QuizRun.Asked(
-            order: order, item: item, root: 0, choice: outcome == .right ? 0 : nil,
-            outcome: outcome, seconds: seconds)
+        let answer: QuizRun.Asked.Answer =
+            switch outcome {
+            case .right: .answered(choice: 0, right: true, seconds: seconds)
+            case .wrong: .answered(choice: nil, right: false, seconds: seconds)
+            case .unanswered: .left(seconds: seconds)
+            }
+        return QuizRun.Asked(order: order, item: item, root: 0, answer: answer)
     }
 
     @Test func aQuizLeftEarlyCountsItsUnansweredAsMissed() throws {
