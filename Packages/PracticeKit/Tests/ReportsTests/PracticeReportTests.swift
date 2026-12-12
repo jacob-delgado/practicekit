@@ -129,7 +129,7 @@ struct PracticeReportTests {
         let report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
 
         // Assert
-        #expect(report.sessions.first?.ending == "stopped")
+        #expect(report.sessions.first?.ending == .stopped)
         #expect(report.sessions.first?.steps.first?.title == "F major, position 3")
     }
 

@@ -33,9 +33,10 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         public let steps: [Step]
         /// How it felt, and the person's note (empty if left out).
         public let feeling: String?, note: String
-        /// How it ended: "finished", "stopped" or "interrupted"; nil in a
-        /// report from before endings were kept.
-        public var ending: String?
+        /// How it ended, as written: kept as text, so a report from a
+        /// newer version, its session ended a way this one has no name
+        /// for, still opens.
+        fileprivate var savedEnding: String?
         /// The song's tempo at full speed, in BPM; nil with no song, a
         /// tempo not known, or in a report from before it was kept.
         public var fullSpeedBPM: Int?
@@ -57,6 +58,18 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// with neither, a rest or a tuning, says nothing.
         public var namedSteps: [Step] {
             steps.filter { $0.title != nil || $0.tally.line != nil }
+        }
+
+        /// How it ended; nil in a report from before endings were kept,
+        /// or ended a way this version has no name for.
+        public var ending: PracticeSession.Ending? {
+            savedEnding.flatMap(PracticeSession.Ending.init(rawValue:))
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case id, startedAt, plannedMinutes, practicedMinutes, practicedSeconds, song, steps
+            case feeling, note, fullSpeedBPM, help, heldBPM, sections
+            case savedEnding = "ending"
         }
     }
 
@@ -341,7 +354,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                 feeling: session.feelingValue,
                 note: privateDays.contains(calendar.startOfDay(for: session.startedAt))
                     ? "" : session.note,
-                ending: endings[session.id]?.rawValue,
+                savedEnding: endings[session.id]?.rawValue,
                 fullSpeedBPM: session.songPath.flatMap { fullSpeeds[$0] },
                 help: try journal.help(in: session),
                 heldBPM: try session.songPath.flatMap { song in
