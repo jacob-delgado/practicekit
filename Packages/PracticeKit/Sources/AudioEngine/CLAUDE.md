@@ -60,8 +60,8 @@ applies.
     retains and releases nothing. `PlaybackControl` and
     `MetronomeSettings` are checked (`_isPOD`, in
     `aControlHoldsNothingOnTheHeap` and `settingsHoldNothingOnTheHeap`),
-    as is the state the renderer keeps of the click played on
-    (`ClickPlayedOn`, `theClickPlayedOnHoldsNothingOnTheHeap`);
+    and the state the renderer keeps of the click played on
+    (`ClickPlayedOn`) is `BitwiseCopyable`, which the compiler checks;
     `LooperControl` is numbers. A field added to one of them is a number,
     a `Bool` or a plain enum;
   - a reference the audio side copies or takes is retained, and
