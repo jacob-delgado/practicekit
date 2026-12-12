@@ -28,6 +28,20 @@ public final class BeatList: Sendable {
         self.init(frames: found + continued)
     }
 
+    /// Which click `grid` played last at or before `frame`, counted from
+    /// 0 at the first played, for the beat lights; nil before the first.
+    public func lastClick(atOrBefore frame: Int, grid: ClickGrid) -> Int? {
+        var index = firstIndex(atOrAfter: frame + 1) - 1
+        // Back to the last beat clicked: at most every third is.
+        while index >= 0, !grid.clicks(beat: index) { index -= 1 }
+        guard index >= 0 else { return nil }
+        let start = frames[index]
+        let gap = index + 1 < frames.count ? frames[index + 1] - start : 0
+        let part =
+            gap > 0 ? min((frame - start) * grid.clicksPerBeat / gap, grid.clicksPerBeat - 1) : 0
+        return grid.clickNumber(beat: index, part: max(part, 0))
+    }
+
     /// How many of the last gaps between beats found set the tempo they
     /// continue at: enough to steady it, few enough to follow a song that
     /// drifted.

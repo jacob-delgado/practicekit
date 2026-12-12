@@ -14,6 +14,9 @@ struct ClickControls: View {
     let player: PlayerModel?
     @Environment(MetronomeModel.self) private var metronome
     @Environment(\.openWindow) private var openWindow
+    /// The beat of the bar the song's own click last played, for the
+    /// lights; nil while it isn't heard.
+    @State private var songBeat: Int?
 
     private var click: Click { Click(metronome: metronome, focused: player) }
 
@@ -58,6 +61,13 @@ struct ClickControls: View {
                 try? await Task.sleep(for: .milliseconds(30))
             }
         }
+        .task(id: songsClickIsHeard) {
+            while songsClickIsHeard, !Task.isCancelled {
+                songBeat = songsClick?.clickBeatHeard
+                try? await Task.sleep(for: .milliseconds(30))
+            }
+            songBeat = nil
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Metronome")
     }
@@ -66,6 +76,10 @@ struct ClickControls: View {
     private var songsClick: PlayerModel? {
         click.handOff.showsTheSongsClick ? click.player : nil
     }
+
+    /// Whether the bar shows the song's own click and it is heard, so its
+    /// lights tick.
+    private var songsClickIsHeard: Bool { songsClick != nil && click.isRunning }
 
     /// The line beside the click where there's room: the step's tempo
     /// while its click is off, or what the song's own click's title
@@ -98,10 +112,13 @@ struct ClickControls: View {
         .fixedSize()
     }
 
-    /// A light a beat of the bar, while the click is the metronome's.
+    /// A light a beat of the bar, the metronome's or the song's own
+    /// click's, lit as each clicks.
     @ViewBuilder
     private var lights: some View {
-        if songsClick == nil {
+        if let songsClick {
+            BeatLights(songBar: songsClick.bar.beats, beat: songBeat)
+        } else {
             BeatLights(
                 settings: metronome.settings, beat: metronome.isRunning ? metronome.beat : nil)
         }
@@ -236,21 +253,35 @@ extension MetronomeSettings {
 /// A light a beat, which beat of the bar just clicked, the Metronome
 /// window's lights drawn small, with a gap between the bar's groups.
 private struct BeatLights: View {
-    let settings: MetronomeSettings
+    /// Each beat's emphasis, in order.
+    let emphases: [BeatEmphasis]
+    /// The beats after the first that start a group.
+    let groupStarts: Set<Int>
     let beat: Int?
 
     var body: some View {
-        let groupStarts = Set(settings.beatGroups.dropFirst().map(\.lowerBound))
         HStack(spacing: 4) {
-            ForEach(0..<settings.beatsPerBar, id: \.self) { index in
-                light(index).padding(.leading, groupStarts.contains(index) ? 4 : 0)
+            ForEach(emphases.indices, id: \.self) { index in
+                BeatLight(emphasis: emphases[index], isLit: beat == index, normal: 8)
+                    .padding(.leading, groupStarts.contains(index) ? 4 : 0)
             }
         }
         .accessibilityHidden(true)
     }
+}
 
-    private func light(_ index: Int) -> some View {
-        BeatLight(emphasis: settings.emphasis(ofBeat: index), isLit: beat == index, normal: 8)
+extension BeatLights {
+    /// The metronome's bar, as `settings` accent and group it.
+    init(settings: MetronomeSettings, beat: Int?) {
+        self.init(
+            emphases: (0..<settings.beatsPerBar).map(settings.emphasis(ofBeat:)),
+            groupStarts: Set(settings.beatGroups.dropFirst().map(\.lowerBound)), beat: beat)
+    }
+
+    /// A song's click's bar of `beats`, its first accented, as it plays.
+    init(songBar beats: Int, beat: Int?) {
+        self.init(
+            emphases: (0..<beats).map { $0 == 0 ? .accent : .normal }, groupStarts: [], beat: beat)
     }
 }
 

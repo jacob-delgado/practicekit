@@ -62,7 +62,10 @@ final class PlayerModel {
     /// The song's tab.
     let tabLane: TabLane
     private(set) var durationSeconds = 0.0
-    private(set) var positionSeconds = 0.0
+    private(set) var positionSeconds = 0.0 {
+        // A jump while paused starts the click played on again there.
+        didSet { if !isPlaying, playsClickWhilePaused { clickPlayedOn = startClickPlayedOn() } }
+    }
     /// The loop pass playing now, from 1.
     private(set) var loopPass = 1
     /// Paused or playing, and what is recorded along with it: changed
@@ -76,7 +79,10 @@ final class PlayerModel {
             } else {
                 reportPlaying()
             }
-            if !playback.isPlaying { onPaused?() }
+            if !playback.isPlaying {
+                clickPlayedOn = nil
+                onPaused?()
+            }
         }
     }
     /// Whether the song is playing.
@@ -195,8 +201,22 @@ final class PlayerModel {
     /// where it stands (``ClickHandOff/PausedClick/playsOn``): Play hands
     /// it to the song's own.
     private(set) var playsClickWhilePaused = false {
-        didSet { player?.previewsClick = playsClickWhilePaused }
+        didSet {
+            player?.previewsClick = playsClickWhilePaused
+            // Kept through Play, as it plays on until the song comes in.
+            if playsClickWhilePaused {
+                clickPlayedOn = startClickPlayedOn()
+            } else if !isPlaying {
+                clickPlayedOn = nil
+            }
+        }
     }
+    /// Where the click played on while paused counts from, for the beat
+    /// lights; nil while none is (``ClickPlayedOn``).
+    @ObservationIgnored var clickPlayedOn: ClickPlayedOn?
+    /// The beats the song's own click plays, continued to its end; nil
+    /// until they are found.
+    @ObservationIgnored var clickBeats: BeatList?
     /// Whether the song's own click is held silent, as set and unsaved,
     /// while the metronome is the click (``ClickHandOff/holdsTheSongsOwnClick``).
     var isClickHeld = false {
@@ -231,6 +251,7 @@ final class PlayerModel {
     var speed = 1.0 {
         didSet {
             player?.speed = speed
+            followSpeedWithClickPlayedOn(from: oldValue)
             applyLoopRest()  // the rest is in seconds of real time
             saveSettings()
         }
@@ -332,6 +353,15 @@ final class PlayerModel {
         attempts += 1
     }
 
+    /// Stop after the loop plays this many times; nil loops forever.
+    var stopAfterPasses: Int? {
+        didSet { player?.stopAfterPasses = stopAfterPasses }
+    }
+}
+
+/// Loading the song, and Play, the speed, the section and the pitch as
+/// the controls change them.
+extension PlayerModel {
     /// Decodes the stems (off the main actor) and starts the player, when
     /// loading: one already loaded, or failed until Try Again, stays as
     /// it is.
@@ -390,11 +420,6 @@ final class PlayerModel {
 
     /// The section playing now, if any.
     var currentSection: SongSection? { sections.section(at: positionSeconds) }
-
-    /// Stop after the loop plays this many times; nil loops forever.
-    var stopAfterPasses: Int? {
-        didSet { player?.stopAfterPasses = stopAfterPasses }
-    }
 
     /// The Key shift, and with Match Your Tuner on, the recording pulled
     /// to the pitch of A the tuner tunes to (A440 unless changed): again
