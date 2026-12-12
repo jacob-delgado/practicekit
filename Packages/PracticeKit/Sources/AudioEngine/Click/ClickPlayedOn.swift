@@ -13,6 +13,9 @@ import Audio
 /// `BitwiseCopyable`, which the compiler checks, so it holds nothing on
 /// the heap, and changing it never allocates or frees. The clicks it
 /// plays sound through a ``SongClick`` of the renderer's, handed in.
+/// Every change has an answer in every state, so none throws, as nothing
+/// on the render thread could report it: one that doesn't concern it
+/// leaves it as it is.
 enum ClickPlayedOn: Equatable, Sendable, BitwiseCopyable {
     /// Not clicking.
     case silent

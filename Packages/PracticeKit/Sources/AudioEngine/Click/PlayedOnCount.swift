@@ -7,7 +7,8 @@ import Foundation
 /// ``PracticePlayer/isClickPlayedOn`` is set from). The render thread
 /// plays it (``ClickPlayedOn``), counted here at the speed the song plays.
 /// One value, so the control's flag and the lights' count never
-/// disagree.
+/// disagree. Every event has an answer in every state, so none throws:
+/// one that doesn't concern it leaves it as it is.
 public enum PlayedOnCount: Equatable, Sendable {
     /// Not played on: off, on for Play, or the song plays.
     case notPlayedOn
