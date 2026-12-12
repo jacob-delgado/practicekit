@@ -20,6 +20,9 @@ struct ReviewView: View {
     /// Checks for a newer PracticeKit, which may read a report this one
     /// can't; nil in a build that can't update itself.
     var checkForUpdates: (() -> Void)?
+    /// Where each report's reply is kept once sent, so opened again it
+    /// goes on from it; nil in a preview, which keeps none.
+    var drafts: ReplyDrafts?
     @State private var report: PracticeReport?
     /// The reply as written: comments, goals and marks, each keeping its
     /// identity however often it is sent; a comment on a moment in a take
@@ -32,6 +35,9 @@ struct ReviewView: View {
     @State private var unplayable: (take: UUID, failure: SoundFilePlayer.Failure)?
     /// Why the report couldn't be read, once reading it failed.
     @State private var unread: UnreadableReport.Reason?
+    /// The reply kept from an earlier send that couldn't be read, or the
+    /// one just sent that couldn't be kept.
+    @State private var draftProblem: DraftProblem?
 
     var body: some View {
         Group {
@@ -53,6 +59,7 @@ struct ReviewView: View {
                 report = nil
                 unread = error is DecodingError ? .notUnderstood : .notOpened
             }
+            if let report { readDraft(of: report) }
         }
         // A take playing as the window closes stops with it.
         .onDisappear { player.stop() }
@@ -205,6 +212,13 @@ struct ReviewView: View {
                 Button("Send Reply…") { send(report) }
                     .keyboardShortcut(.defaultAction)
             }
+            if let draftProblem {
+                HStack(alignment: .firstTextBaseline) {
+                    TintedIconLabel.problem(draftProblem.sentence)
+                    Spacer()
+                    Button("Try Again") { retry(draftProblem, of: report) }
+                }
+            }
         }
     }
 
@@ -273,6 +287,55 @@ extension ReviewView {
             alert.informativeText =
                 "The reply couldn't be saved there. Choose another place and try again."
             alert.runModal()
+            return
+        }
+        keepDraft(of: report)
+    }
+
+    /// What went wrong keeping the reply as sent.
+    private enum DraftProblem {
+        /// The reply sent before couldn't be read: a comment sent again
+        /// would come in twice.
+        case notRead
+        /// The reply just sent couldn't be kept for the report opened again.
+        case notKept
+
+        var sentence: String {
+            switch self {
+            case .notRead:
+                "The reply you sent before couldn't be read, so what you send again may arrive twice."
+            case .notKept:
+                "Your reply was saved, but it couldn't be kept here to go on with when you open this report again."
+            }
+        }
+    }
+
+    /// Goes on from the reply to `report` sent before, if one was.
+    private func readDraft(of report: PracticeReport) {
+        guard let drafts else { return }
+        do {
+            draft = try drafts.draft(for: report)
+            draftProblem = nil
+        } catch {
+            draftProblem = .notRead
+        }
+    }
+
+    /// Keeps the reply as sent, to go on from when `report` opens again.
+    private func keepDraft(of report: PracticeReport) {
+        guard let drafts else { return }
+        do {
+            try drafts.keep(draft, for: report)
+            draftProblem = nil
+        } catch {
+            draftProblem = .notKept
+        }
+    }
+
+    private func retry(_ problem: DraftProblem, of report: PracticeReport) {
+        switch problem {
+        case .notRead: readDraft(of: report)
+        case .notKept: keepDraft(of: report)
         }
     }
 }
