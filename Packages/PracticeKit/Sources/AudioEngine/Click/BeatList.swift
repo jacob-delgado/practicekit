@@ -1,21 +1,23 @@
 /// A song's beats as source frames, handed to the render thread once and
 /// never replaced, so the audio thread only ever holds a reference to it.
-/// Past the last found, they go on at the tempo of the last few, worked
-/// out as asked, not the last gap alone, which may be a push or a fill:
-/// as a song's last notes ring out, and paused at its end, a click that's
-/// on still keeps time.
+/// Past the last found, they go on at the tempo of the last few, the
+/// median of their gaps, worked out as asked: not the last gap alone, nor
+/// a mean that one push, fill or late final hit moves. As a song's last
+/// notes ring out, and paused at its end, a click that's on still keeps
+/// time, and counts the next run-through in from the top at the song's
+/// tempo.
 public final class BeatList: Sendable {
     /// Each beat's source frame, in order.
     let frames: [Int]
     /// The gap the beats past the last found go on at, in source frames:
-    /// the mean of the last few found; nil with too few, or too close, to
-    /// go on from.
+    /// the median of the last few found; nil with too few, or too close,
+    /// to go on from.
     private let gapPastTheLast: Double?
 
     /// The beats at `frames`, sorted.
     public init(frames: [Int]) {
         self.frames = frames.sorted()
-        gapPastTheLast = Self.meanGap(endingThe: self.frames)
+        gapPastTheLast = Self.medianGap(endingThe: self.frames)
     }
 
     /// Which click `grid` played last at or before `frame`, counted from
@@ -36,12 +38,16 @@ public final class BeatList: Sendable {
     /// drifted.
     private static let gapsKept = 4
 
-    /// The mean of the last ``gapsKept`` gaps between `frames`, sorted;
-    /// nil with fewer than two, or closer than a frame apart.
-    private static func meanGap(endingThe frames: [Int]) -> Double? {
+    /// The median of the last ``gapsKept`` gaps between `frames`, sorted,
+    /// the middle two's mean in an even count; nil with fewer than two
+    /// frames, or closer than a frame apart.
+    private static func medianGap(endingThe frames: [Int]) -> Double? {
         let last = frames.suffix(gapsKept + 1)
-        guard let first = last.first, let final = last.last, last.count > 1 else { return nil }
-        let gap = Double(final - first) / Double(last.count - 1)
+        let gaps = zip(last.dropFirst(), last).map { Double($0 - $1) }.sorted()
+        guard !gaps.isEmpty else { return nil }
+        let middle = gaps.count / 2
+        let gap =
+            gaps.count.isMultiple(of: 2) ? (gaps[middle - 1] + gaps[middle]) / 2 : gaps[middle]
         return gap >= 1 ? gap : nil
     }
 
