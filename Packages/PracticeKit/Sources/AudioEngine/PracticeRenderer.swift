@@ -402,7 +402,7 @@ extension PracticeRenderer {
         fade.silence()
         click.reset()
         voice.reset()
-        countIn.start(Self.countIn(waiting: waiting))
+        countIn.start(Self.silentCountIn(holdingSongFor: waiting))
     }
 
     /// While the song waits for the click played on to land
@@ -418,12 +418,12 @@ extension PracticeRenderer {
             countIn.start(nil)
             return
         }
-        countIn.start(Self.countIn(waiting: waiting))
+        countIn.start(Self.silentCountIn(holdingSongFor: waiting))
     }
 
     /// A count-in of no clicks, which holds the song `frames` output
     /// frames while it waits for the click played on.
-    private static func countIn(waiting frames: Int) -> CountIn? {
+    private static func silentCountIn(holdingSongFor frames: Int) -> CountIn? {
         frames > 0
             ? CountIn(clicks: 0, firstClick: 0, spacing: 1, beatsPerBar: 1, songStarts: frames)
             : nil
