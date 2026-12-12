@@ -248,29 +248,32 @@ extension Journal {
     public func receive(
         _ comment: ReportComment, sentAt: Date, about days: DateInterval? = nil
     ) throws -> Bool {
-        let id = comment.id
-        let kept = try context.fetch(
-            FetchDescriptor<ReportComment>(predicate: #Predicate { $0.id == id })
-        ).first
-        let isLatest = try noteSent(sentAt, of: id, for: comment.personID)
-        // A later reply took it back.
-        guard kept != nil || isLatest else { return false }
-        let isEdited = isLatest && (kept.map { $0.text != comment.text } ?? false)
-        if let kept, isEdited { kept.text = comment.text }
-        if kept == nil { context.insert(comment) }
-        let hasDays =
-            try context.fetchCount(
-                FetchDescriptor<ReportCommentPeriod>(predicate: #Predicate { $0.commentID == id }))
-            > 0
-        let addsDays = days != nil && !hasDays
-        if let days, addsDays {
-            context.insert(
-                ReportCommentPeriod(commentID: id, personID: comment.personID, days: days))
+        try atomically {
+            let id = comment.id
+            let kept = try context.fetch(
+                FetchDescriptor<ReportComment>(predicate: #Predicate { $0.id == id })
+            ).first
+            let isLatest = try noteSent(sentAt, of: id, for: comment.personID)
+            // A later reply took it back.
+            guard kept != nil || isLatest else { return false }
+            let isEdited = isLatest && (kept.map { $0.text != comment.text } ?? false)
+            if let kept, isEdited { kept.text = comment.text }
+            if kept == nil { context.insert(comment) }
+            let hasDays =
+                try context.fetchCount(
+                    FetchDescriptor<ReportCommentPeriod>(
+                        predicate: #Predicate { $0.commentID == id }))
+                > 0
+            let addsDays = days != nil && !hasDays
+            if let days, addsDays {
+                context.insert(
+                    ReportCommentPeriod(commentID: id, personID: comment.personID, days: days))
+            }
+            let isChanged = kept == nil || isEdited || addsDays
+            guard isChanged || isLatest else { return false }
+            try commit()
+            return isChanged
         }
-        let isChanged = kept == nil || isEdited || addsDays
-        guard isChanged || isLatest else { return false }
-        try commit()
-        return isChanged
     }
 
     /// Notes that the item `itemID` of `personID`'s journal came in a reply
@@ -279,7 +282,8 @@ extension Journal {
     /// kept before sends were noted counts as sent before any reply.
     private func noteSent(_ sentAt: Date, of itemID: UUID, for personID: UUID) throws -> Bool {
         let noted = try context.fetch(
-            FetchDescriptor<ReplyItemSent>(predicate: #Predicate { $0.itemID == itemID })
+            FetchDescriptor<ReplyItemSent>(
+                predicate: #Predicate { $0.itemID == itemID && $0.personID == personID })
         ).first
         guard sentAt > noted?.sentAt ?? .distantPast else { return false }
         if let noted {
@@ -316,40 +320,51 @@ extension Journal {
     public func receive(
         _ suggestion: ReportSuggestion, sentAt: Date, target: SuggestedGoalTarget? = nil
     ) throws -> Bool {
-        let id = suggestion.id
-        let kept = try context.fetch(
-            FetchDescriptor<ReportSuggestion>(predicate: #Predicate { $0.id == id })
-        ).first
-        let isLatest = try noteSent(sentAt, of: id, for: suggestion.personID)
-        // A later reply took it back.
-        guard kept != nil || isLatest else { return false }
-        let isEdited = isLatest && (kept.map { !$0.says(the: suggestion) } ?? false)
-        if let kept, isEdited { kept.offerAgain(as: suggestion) }
-        if kept == nil { context.insert(suggestion) }
-        let hasTarget =
-            try context.fetchCount(
-                FetchDescriptor<SuggestedGoalTarget>(
-                    predicate: #Predicate { $0.suggestionID == id })) > 0
-        let addsTarget = target != nil && !hasTarget
-        if let target, addsTarget { context.insert(target) }
-        let isChanged = kept == nil || isEdited || addsTarget
-        guard isChanged || isLatest else { return false }
-        try commit()
-        return isChanged
+        try atomically {
+            let id = suggestion.id
+            let kept = try context.fetch(
+                FetchDescriptor<ReportSuggestion>(predicate: #Predicate { $0.id == id })
+            ).first
+            let isLatest = try noteSent(sentAt, of: id, for: suggestion.personID)
+            // A later reply took it back.
+            guard kept != nil || isLatest else { return false }
+            let isEdited = isLatest && (kept.map { !$0.says(the: suggestion) } ?? false)
+            if let kept, isEdited { kept.offerAgain(as: suggestion) }
+            if kept == nil { context.insert(suggestion) }
+            let hasTarget =
+                try context.fetchCount(
+                    FetchDescriptor<SuggestedGoalTarget>(
+                        predicate: #Predicate { $0.suggestionID == id })) > 0
+            let addsTarget = target != nil && !hasTarget
+            if let target, addsTarget { context.insert(target) }
+            let isChanged = kept == nil || isEdited || addsTarget
+            guard isChanged || isLatest else { return false }
+            try commit()
+            return isChanged
+        }
     }
 
     /// Takes back the comment or suggestion `itemID` of `personID`'s
     /// journal, which a reply the reviewer sent at `sentAt` took out, when
     /// that reply is the latest it has come in: a comment goes, and a
     /// suggestion still waiting for an answer; one answered stays as the
-    /// person answered it. Returns whether anything went.
+    /// person answered it. Another person's item of that identity is
+    /// theirs, and stays. Returns whether anything went; nothing goes
+    /// unless all of it does.
     @discardableResult
     public func takeBack(_ itemID: UUID, sentAt: Date, for personID: UUID) throws -> Bool {
+        try atomically { try takeBackUnsaved(itemID, sentAt: sentAt, for: personID) }
+    }
+
+    /// ``takeBack(_:sentAt:for:)``'s work, unsaved where it throws.
+    private func takeBackUnsaved(_ itemID: UUID, sentAt: Date, for personID: UUID) throws -> Bool {
         let comment = try context.fetch(
-            FetchDescriptor<ReportComment>(predicate: #Predicate { $0.id == itemID })
+            FetchDescriptor<ReportComment>(
+                predicate: #Predicate { $0.id == itemID && $0.personID == personID })
         ).first
         let suggestion = try context.fetch(
-            FetchDescriptor<ReportSuggestion>(predicate: #Predicate { $0.id == itemID })
+            FetchDescriptor<ReportSuggestion>(
+                predicate: #Predicate { $0.id == itemID && $0.personID == personID })
         ).first
         guard try noteSent(sentAt, of: itemID, for: personID) else { return false }
         if let comment {
@@ -433,6 +448,17 @@ extension Journal {
         guard try isKept(suggestion) else { return }
         suggestion.answerValue = ReportSuggestion.Answer.declined.rawValue
         try commit()
+    }
+
+    /// Does `work`, all of it or none: a throw part way undoes what it
+    /// changed, which the next save would keep otherwise.
+    private func atomically<Result>(_ work: () throws -> Result) throws -> Result {
+        do {
+            return try work()
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     /// Whether `suggestion` is still in the journal, as a list read before
