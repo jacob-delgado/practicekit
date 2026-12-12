@@ -40,11 +40,12 @@ final class PeopleModel {
         current.flatMap { choices[$0.id] } ?? OnlineChoice()
     }
 
-    /// Switches to `person`, remembered across launches. While a session
-    /// is on, the switch waits until it ends.
+    /// Switches to `person`, remembered across launches; not while a
+    /// session is open, when nothing waits to switch later.
     func choose(_ person: Person) {
+        guard !isLocked else { return }
         remember(person)
-        if !isLocked { current = person }
+        current = person
     }
 
     private func remember(_ person: Person) {
@@ -61,17 +62,17 @@ final class PeopleModel {
         sessionsOpen.insert(ObjectIdentifier(flow))
     }
 
-    /// `flow`'s window closed its session's summary, or is closing. The last
-    /// to close takes up a choice made while sessions were open.
+    /// `flow`'s window closed its session's summary, or is closing.
     func sessionClosed(in flow: SessionFlow) {
-        guard sessionsOpen.remove(ObjectIdentifier(flow)) != nil, !isLocked else { return }
-        load()
+        sessionsOpen.remove(ObjectIdentifier(flow))
     }
 
     /// Whether anyone can be added: not without the journal they're kept in.
     var canAdd: Bool { journal != nil }
 
-    /// Adds a person and switches to them.
+    /// Adds a person and switches to them. While a session is open they
+    /// are only added, for the person menu once it's over, as
+    /// ``addingNote(for:)`` says where they're added.
     func add(name: String, role: Person.Role) {
         guard let journal else { return }
         let name = name.trimmingCharacters(in: .whitespaces)
@@ -80,6 +81,16 @@ final class PeopleModel {
             load()
             choose(person)
         }
+    }
+
+    /// What adding `name` does while a session is open, said where they're
+    /// added: nil when no session is.
+    func addingNote(for name: String) -> String? {
+        guard isLocked, let current else { return nil }
+        let name = name.trimmingCharacters(in: .whitespaces)
+        let added = name.isEmpty ? "the person you add" : name
+        return "\(current.name)'s session is on, so \(added) won't be chosen yet. "
+            + "Choose them from the person menu once it's over."
     }
 
     /// Changes `person`'s name and role.
@@ -125,6 +136,8 @@ final class PeopleModel {
         NotificationCenter.default.post(name: .personWillBeRemoved, object: person.id)
         problems.attempt(.couldNot("remove \(person.name)")) { [self] in
             try journal.remove(person)
+            // Not touched once removed, as reading the people again would.
+            if wasCurrent { current = nil }
             load()
             if wasCurrent, let first = people.first {
                 remember(first)
@@ -158,14 +171,12 @@ final class PeopleModel {
         }
         people = everyone
         self.choices = choices
-        // Mid-session, who's practicing stays; a choice made meanwhile
-        // waits until the sessions end.
-        if isLocked, let kept = people.first(where: { $0.id == current?.id }) {
-            current = kept
-            return
-        }
+        // Who's practicing stays while they're here; the one remembered
+        // from the last launch only when nobody is yet.
         let saved = defaults.string(forKey: Self.currentKey)
-        current = people.first { $0.id.uuidString == saved } ?? people.first
+        current =
+            people.first { $0.id == current?.id }
+            ?? people.first { $0.id.uuidString == saved } ?? people.first
     }
 
     /// The Mac user's first name, for the first profile.

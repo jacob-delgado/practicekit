@@ -190,7 +190,8 @@ Two strips stay visible on every screen, and the bar holds the click:
   window and Settings at once. While a session is on in any window,
   switching waits until it is over, its summary closed, since the summary
   marks the song for the session's person: the person menu is dimmed in
-  every window, and someone added meanwhile is chosen when it ends.
+  every window. Someone added meanwhile is added without being chosen,
+  which the Add sheet says; nothing waits to switch once it's over.
 - No profile lock for now. Open question: with no lock, anyone can open the
   Teacher profile (see *Open questions*).
 - **Online lookups** (#39, #10): each person chooses whether PracticeKit may

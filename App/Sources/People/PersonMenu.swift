@@ -131,6 +131,8 @@ struct Avatar: View {
 struct PersonSheet: View {
     let title: String
     let action: String
+    /// What saving the name typed does that isn't plain, if anything.
+    let note: (String) -> String?
     let save: (String, Person.Role) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
@@ -138,10 +140,12 @@ struct PersonSheet: View {
 
     init(
         title: String, action: String, name: String = "", role: Person.Role = .student,
+        note: @escaping (String) -> String? = { _ in nil },
         save: @escaping (String, Person.Role) -> Void
     ) {
         self.title = title
         self.action = action
+        self.note = note
         self.save = save
         _name = State(initialValue: name)
         _role = State(initialValue: role)
@@ -161,6 +165,9 @@ struct PersonSheet: View {
                         .tag(Person.Role.teacher)
                 }
                 .pickerStyle(.radioGroup)
+            }
+            if let note = note(name) {
+                Text(note).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Spacer()
@@ -230,6 +237,14 @@ private var everyAvatar: some View {
 
 #Preview("Add a Person: no name yet") {
     PersonSheet(title: "Add a Person", action: "Add") { _, _ in }
+}
+
+#Preview("Add a Person while a session is on") {
+    let people = PeopleModel.preview()
+    people.sessionOpened(in: SessionFlow())
+    return PersonSheet(
+        title: "Add a Person", action: "Add", name: "Alex", note: people.addingNote(for:)
+    ) { _, _ in }
 }
 
 #Preview("Edit a teacher") {
