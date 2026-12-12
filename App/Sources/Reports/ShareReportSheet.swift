@@ -64,15 +64,8 @@ struct ShareReportSheet: View {
     /// audio, so a choice they can see.
     @State private var includesRecordings = true
     @State private var problem: String?
-    /// The days in range with notes, read when the days chosen change; nil
-    /// when they couldn't be read, so nothing is shared until the person
-    /// can choose which notes to keep private.
-    @State private var daysWithNotes: [DayNotes]? = []
-    /// Whether the days chosen hold a session, read with the notes; true
-    /// until read, so the sheet doesn't open saying there's nothing.
-    @State private var hasSessions = true
-    /// The last lesson day, read with the days with notes.
-    @State private var lastLesson: Date?
+    /// The days chosen, read when they change.
+    @State private var days = DaysRead.reading
     /// The Share button's view, for the share picker to point at.
     @State private var shareAnchor: NSView?
 
@@ -102,9 +95,9 @@ struct ShareReportSheet: View {
                 .fixedSize()
                 .padding(.leading, 20)
             }
-            if let daysWithNotes, !daysWithNotes.isEmpty {
+            if case .read(let read) = days, !read.notes.isEmpty {
                 Text("Notes to share").font(.headline)
-                ForEach(daysWithNotes, id: \.day) { notes in
+                ForEach(read.notes, id: \.day) { notes in
                     let day = notes.day
                     // The note's start under its day: by date alone, which
                     // note was which had to be remembered.
@@ -136,7 +129,7 @@ struct ShareReportSheet: View {
                     "Include my recordings (\(takes.count) \(takes.count == 1 ? "take" : "takes"))",
                     isOn: $includesRecordings)
             }
-            if daysWithNotes == nil {
+            if case .unreadable = days {
                 HStack(alignment: .firstTextBaseline) {
                     Text(
                         "Which days have notes couldn't be read from your journal, so the report can't be made yet."
@@ -158,10 +151,10 @@ struct ShareReportSheet: View {
                 // it; services that can't take a folder aren't offered.
                 Button("Share…") { share() }
                     .background(ShareAnchor(view: $shareAnchor))
-                    .disabled(daysWithNotes == nil || isEmpty)
+                    .disabled(cantShare)
                 Button("Save Report…") { save() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(daysWithNotes == nil || isEmpty)
+                    .disabled(cantShare)
             }
         }
         .padding(20)
@@ -173,10 +166,15 @@ struct ShareReportSheet: View {
         }
     }
 
-    /// A day's notes, every session's in turn, to choose whether to share.
-    private struct DayNotes {
-        let day: Date
-        let text: String
+    /// The days chosen as read.
+    private enum DaysRead {
+        /// Until read: the sheet doesn't open saying there's nothing.
+        case reading
+        /// Read: their notes to choose from, and whether there's anything.
+        case read(DaysToShare)
+        /// They couldn't be read: nothing is shared until the person can
+        /// choose which notes to keep private.
+        case unreadable
     }
 
     /// What the days in the report depend on.
@@ -189,45 +187,41 @@ struct ShareReportSheet: View {
     /// Reads the last lesson day and the days in range with notes.
     private func readDays() {
         do {
-            let lesson = try journal.lessonDays(
-                for: person, in: DateInterval(start: .distantPast, end: .now)
-            ).max()
-            lastLesson = lesson
-            let sessions = try journal.sessions(for: person, in: interval(lastLesson: lesson))
-            hasSessions = !sessions.isEmpty
-            let byDay = Dictionary(
-                grouping: sessions.filter { !$0.note.isEmpty },
-                by: { Calendar.current.startOfDay(for: $0.startedAt) })
-            daysWithNotes = byDay.keys.sorted().map { day in
-                DayNotes(
-                    day: day,
-                    text: (byDay[day] ?? []).sorted { $0.startedAt < $1.startedAt }.map(\.note)
-                        .joined(separator: " "))
-            }
+            days = .read(
+                try DaysToShare.read(
+                    reportDays(lastLesson: nil), for: person, from: journal, at: .now))
         } catch {
-            daysWithNotes = nil
+            days = .unreadable
         }
     }
 
-    private var interval: DateInterval { interval(lastLesson: lastLesson) }
-
-    /// The days chosen, up to now, from `lastLesson` for Since the Last
-    /// Lesson.
-    private func interval(lastLesson: Date?) -> DateInterval {
-        let days: ReportDays =
-            switch range {
-            case .week: .thisWeek
-            case .sinceLesson: .sinceLesson(lastLesson)
-            case .month: .last30Days
-            case .chosen: .chosen(first: from, last: to)
-            }
-        return days.interval(at: .now)
+    /// The days chosen, up to now, from the last lesson read for Since the
+    /// Last Lesson.
+    private var interval: DateInterval {
+        let lastLesson: Date? = if case .read(let read) = days { read.lastLesson } else { nil }
+        return reportDays(lastLesson: lastLesson).interval(at: .now)
     }
 
-    /// The takes recorded in these days, with their songs.
+    /// The days chosen, from `lastLesson` for Since the Last Lesson.
+    private func reportDays(lastLesson: Date?) -> ReportDays {
+        switch range {
+        case .week: .thisWeek
+        case .sinceLesson: .sinceLesson(lastLesson)
+        case .month: .last30Days
+        case .chosen: .chosen(first: from, last: to)
+        }
+    }
+
     /// Nothing to send: no session and no take in the days chosen.
     private var isEmpty: Bool {
-        daysWithNotes != nil && !hasSessions && takesInRange.isEmpty
+        guard case .read(let read) = days else { return false }
+        return !read.hasSessions && takesInRange.isEmpty
+    }
+
+    /// Whether Share and Save are off: the days couldn't be read, or
+    /// there's nothing to send.
+    private var cantShare: Bool {
+        if case .unreadable = days { true } else { isEmpty }
     }
 
     private var takesInRange: [ReportDraft.Take] {
