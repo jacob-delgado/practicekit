@@ -1,0 +1,129 @@
+import Foundation
+import Observation
+import Reports
+
+/// A report opened for review, and the reply written to it (docs/design.md,
+/// *Reports*): read once as the window opens, then reviewed with the
+/// reply as written, which goes on from the one sent before.
+@MainActor
+@Observable
+final class ReviewModel {
+    /// Why a report couldn't be read.
+    enum Unreadable {
+        /// What it says can't be understood, which a newer PracticeKit may.
+        case notUnderstood
+        /// Its file can't be opened at all.
+        case notOpened
+    }
+
+    /// The window's one mode.
+    enum State {
+        /// Until the report is read: the window keeps its size.
+        case reading
+        /// It couldn't be: the window says why and what to do.
+        case unreadable(Unreadable)
+        /// Read: its days, and the reply as written to it.
+        case reviewing(PracticeReport, ReplyDraft)
+    }
+
+    /// What went wrong keeping the reply as sent.
+    enum DraftProblem {
+        /// The reply sent before couldn't be read: a comment sent again
+        /// would come in twice.
+        case notRead
+        /// The reply just sent couldn't be kept for the report opened again.
+        case notKept
+
+        var sentence: String {
+            switch self {
+            case .notRead:
+                "The reply you sent before couldn't be read, so what you send again may arrive twice."
+            case .notKept:
+                "Your reply was saved, but it couldn't be kept here to go on with when you open this report again."
+            }
+        }
+    }
+
+    private(set) var state = State.reading
+    /// The reply kept from an earlier send that couldn't be read, or the
+    /// one just sent that couldn't be kept.
+    private(set) var draftProblem: DraftProblem?
+    @ObservationIgnored private let url: URL
+    @ObservationIgnored private let readReport: (URL) throws -> PracticeReport
+    @ObservationIgnored private let drafts: ReplyDrafts?
+
+    /// The report at `url`, read by `readReport`, its replies kept in
+    /// `drafts`: none in a preview.
+    init(url: URL, readReport: @escaping (URL) throws -> PracticeReport, drafts: ReplyDrafts?) {
+        self.url = url
+        self.readReport = readReport
+        self.drafts = drafts
+    }
+
+    /// The report under review, once read.
+    var report: PracticeReport? {
+        if case .reviewing(let report, _) = state { report } else { nil }
+    }
+
+    /// The reply as written: comments, goals and marks, each keeping its
+    /// identity however often it is sent. Written only while reviewing.
+    var draft: ReplyDraft {
+        get {
+            if case .reviewing(_, let draft) = state { draft } else { ReplyDraft() }
+        }
+        set {
+            guard case .reviewing(let report, _) = state else { return }
+            state = .reviewing(report, newValue)
+        }
+    }
+
+    /// Reads the report, then the reply sent to it before, if one was.
+    func read() {
+        do {
+            let report = try readReport(url)
+            state = .reviewing(report, ReplyDraft())
+            readDraft(of: report)
+        } catch {
+            state = .unreadable(error is DecodingError ? .notUnderstood : .notOpened)
+        }
+    }
+
+    /// Saves the reply as written, signed by `reviewer`, at `file`, then
+    /// keeps it to go on from when the report opens again.
+    func send(by reviewer: String, to file: URL) throws {
+        guard case .reviewing(let report, let draft) = state else { return }
+        try draft.reply(to: report, by: reviewer).write(to: file)
+        keep(draft, of: report)
+    }
+
+    /// Tries again what went wrong keeping the reply.
+    func retry() {
+        guard case .reviewing(let report, let draft) = state, let draftProblem else { return }
+        switch draftProblem {
+        case .notRead: readDraft(of: report)
+        case .notKept: keep(draft, of: report)
+        }
+    }
+
+    /// Goes on from the reply to `report` sent before, if one was.
+    private func readDraft(of report: PracticeReport) {
+        guard let drafts else { return }
+        do {
+            draft = try drafts.draft(for: report)
+            draftProblem = nil
+        } catch {
+            draftProblem = .notRead
+        }
+    }
+
+    /// Keeps `draft` as sent, to go on from when `report` opens again.
+    private func keep(_ draft: ReplyDraft, of report: PracticeReport) {
+        guard let drafts else { return }
+        do {
+            try drafts.keep(draft, for: report)
+            draftProblem = nil
+        } catch {
+            draftProblem = .notKept
+        }
+    }
+}
