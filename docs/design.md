@@ -156,7 +156,11 @@ Two strips stay visible on every screen, and the bar holds the click:
      once, in the song's own sound. Play comes in on the click's bar, as
      after a count-in: the song waits less than a bar, so its own click's
      first lands on the next one heard in the same place in the bar, and
-     the click carries on with no gap, none twice, and every bar whole. A metronome the person
+     the click carries on with no gap, none twice, and every bar whole.
+     Past the last beat found, as the song's last notes ring out, the
+     click keeps the tempo of the last few beats to the song's end, so a
+     click that's on is heard there too, and the button never says *Stop
+     the Click* over silence. A metronome the person
      started before the song opened, or before its beats were found,
      hands over to the song's click when it plays. ⌘K, the bar and the
      Metronome window all answer for the song open last, so ⌘K with the
