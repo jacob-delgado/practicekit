@@ -63,7 +63,12 @@ final class PeopleUITests: XCTestCase {
         app.typeKey("n", modifierFlags: .command)
         let back = app.windows.element(boundBy: 1)
         XCTAssertTrue(back.waitForExistence(timeout: 10))
-        return (app.windows.element(boundBy: 0), back)
+        let front = app.windows.element(boundBy: 0)
+        // Settled on Today, shown once the window has read the songs: a
+        // popover opened while it redraws to show them can close at once.
+        XCTAssertTrue(
+            front.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        return (front, back)
     }
 
     /// A second window in front, on Today, for a session; the first stays
@@ -181,9 +186,9 @@ final class PeopleUITests: XCTestCase {
     }
 
     @MainActor
-    func testASongsTimeGoesToWhoeverWasPracticingWhenItStarted() throws {
-        // Arrange: Alex starts a song a minute long, and Sam is chosen
-        // while it plays on
+    func testChoosingSomeoneElsePausesTheSongAndStartsTheirOwnTime() throws {
+        // Arrange: Alex plays a song a minute long for half of it, long
+        // enough to count as a minute: time shows in whole minutes
         let app = FixtureLibrary(songs: ["Long Song"]).launch()
         addPerson("Sam", in: app)
         addPerson("Alex", in: app)
@@ -191,28 +196,57 @@ final class PeopleUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10))
+        sleep(35)
         let menu = personMenu(in: app)
+
+        // Act: Sam chosen while it plays
         menu.click()
         app.popovers.buttons["Sam"].click()
-        waitUntil(menu, reads: "Who's practicing: Sam")
-        // Long enough to count as a minute: time shows in whole minutes.
-        sleep(35)
 
-        // Act: paused
-        app.buttons["Pause"].click()
-
-        // Assert: none of the time is Sam's
+        // Assert: paused, and none of Alex's time is Sam's
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
         XCTAssertTrue(time(reading: "0 min just playing", in: app))
 
-        // Act: Alex chosen again, and the song opened afresh
+        // Act: Sam plays as long from the start, as the song is too short
+        // for both from where it is, then Alex is chosen again and the song
+        // opened afresh
+        app.buttons["Stop the Song"].click()
+        app.buttons["Play"].click()
+        sleep(35)
+        app.buttons["Pause"].click()
+        let samsTime = time(reading: "1 min just playing", in: app)
         menu.click()
         app.popovers.buttons["Alex"].click()
         waitUntil(menu, reads: "Who's practicing: Alex")
         app.outlines["Songs"].staticTexts["Today"].click()
         app.outlines["Songs"].staticTexts["Long Song"].click()
 
-        // Assert: it is all Alex's
+        // Assert: what each played after the switch is their own
+        XCTAssertTrue(samsTime, "Sam's playing after the switch is his")
         XCTAssertTrue(time(reading: "1 min just playing", in: app))
+    }
+
+    @MainActor
+    func testChoosingSomeoneElseInAnotherWindowStopsTheAmpAndLoadsTheirRig() throws {
+        // Arrange: Sam plays through his rig, Drive on, in the first window
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        addPerson("Alex", in: app)
+        addPerson("Sam", in: app)
+        app.outlines["Songs"].staticTexts["Play"].click()
+        let drive = app.checkBoxes["Drive pedal"]
+        XCTAssertTrue(drive.waitForExistence(timeout: 5))
+        drive.click()
+        app.buttons["Turn Amp On"].click()
+        XCTAssertTrue(app.buttons["Turn Amp Off"].firstMatch.waitForExistence(timeout: 5))
+        let (front, back) = openSecondWindow(in: app)
+
+        // Act: Alex chosen in the new window
+        personMenu(in: front).click()
+        app.popovers.buttons["Alex"].click()
+
+        // Assert: the first window's amp is off, on Alex's own rig
+        XCTAssertTrue(back.buttons["Turn Amp On"].waitForExistence(timeout: 10))
+        XCTAssertEqual(back.checkBoxes["Drive pedal"].value as? Int, 0)
     }
 
     /// Whether the song's time line comes to end with `text` within ten

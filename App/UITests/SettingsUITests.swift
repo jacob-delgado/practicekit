@@ -263,14 +263,14 @@ final class SettingsUITests: XCTestCase {
         app.sheets.buttons["Remove Sam"].firstMatch.click()
         Self.closeSettings(in: app)
 
-        // Assert: the session ended with them, the rig stops without
-        // recording for the removed person, and the window carries on
+        // Assert: the session ended with them, the rig stopped as whoever
+        // is left took over, recording nothing for the removed person, and
+        // the window carries on
         XCTAssertTrue(
             app.groups["PlayerBar"].buttons["Start a Session…"].waitForExistence(timeout: 10))
-        // The bar's or the rig board's: both turn it off.
-        app.buttons["Turn Amp Off"].firstMatch.click()
         XCTAssertTrue(app.buttons["Turn Amp On"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Count This as Practice"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["Library problem"].exists)
     }
 
     @MainActor
