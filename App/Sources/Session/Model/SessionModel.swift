@@ -158,6 +158,7 @@ final class SessionModel {
         }
         readSongBefore()
         wakeLock.hold(true)
+        if let scales { clickFollows(scales) }
         stepClick.sessionStepBegan(tempo: clickTempo)
     }
 
@@ -488,8 +489,10 @@ extension SessionModel {
         guard case .scaleFromMemory = run.step.step, scalesFromMemory == nil,
             let step = scales?.step, let person = record.person
         else { return }
-        scalesFromMemory = ScaleModel(
+        let recall = ScaleModel(
             journal: journal, person: person, recalling: step, rules: rules, on: now)
+        clickFollows(recall)
+        scalesFromMemory = recall
     }
 
     func next() { go(to: index + 1) }
@@ -685,8 +688,10 @@ extension SessionModel {
     /// tracks are there now. The step's song, played with the click while
     /// its tracks were gone, is the click's no longer once they're back.
     func libraryChanged(playable: Set<String>) {
-        songsPlayable.libraryChanged(playable: playable)
-        showClickInstead()
+        followingTheClickTempo {
+            songsPlayable.libraryChanged(playable: playable)
+            showClickInstead()
+        }
     }
 
     /// Plays the step's song with the click in place of its tracks, on
@@ -694,7 +699,9 @@ extension SessionModel {
     /// starts at `bpm`, and runs are said against `fullSpeedBPM`.
     func playWithClick(at bpm: Int, fullSpeedBPM: Int) {
         guard let path = stepSong?.path else { return }
-        songsPlayable.playWithClick(path, .init(bpm: bpm, fullSpeedBPM: fullSpeedBPM))
-        showClickInstead()
+        followingTheClickTempo {
+            songsPlayable.playWithClick(path, .init(bpm: bpm, fullSpeedBPM: fullSpeedBPM))
+            showClickInstead()
+        }
     }
 }

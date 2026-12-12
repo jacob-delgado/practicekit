@@ -69,8 +69,15 @@ final class ScaleModel {
     }
 
     private(set) var mode = Mode.pathDone(review: nil) {
-        didSet { heldRun = nil }
+        didSet {
+            heldRun = nil
+            if Self.clickTempo(in: mode) != Self.clickTempo(in: oldValue) { clickTempoChanged() }
+        }
     }
+    /// Told as the click's tempo (``clickTempo``) changes with the mode,
+    /// however it changed: a part passed, by a run or the ear check, a
+    /// review begun, the scale known, or another scale chosen.
+    @ObservationIgnored var clickTempoChanged: () -> Void = {}
     /// How the last run from memory went: the check's, or the review's.
     private(set) var coldRunResult: ColdRunResult?
     /// Why the last run, clean but slower than its part's tempo, held the
@@ -205,10 +212,15 @@ final class ScaleModel {
 
     /// The click's tempo: the part being played's, if it has one; from
     /// memory, the tempo the scale passed at.
-    var clickTempo: Int? {
-        if case .checking(let step, _) = mode { return step.reviewPart.tempoBPM }
-        if case .review(let step, _, _) = mode { return step.reviewPart.tempoBPM }
-        return partBeingPlayed?.tempoBPM
+    var clickTempo: Int? { Self.clickTempo(in: mode) }
+
+    /// The click's tempo in `mode`.
+    private static func clickTempo(in mode: Mode) -> Int? {
+        switch mode {
+        case .checking(let step, _), .review(let step, _, _): step.reviewPart.tempoBPM
+        case .learning(_, let gate): gate.current?.tempoBPM
+        case .passed, .pathDone, .failed: nil
+        }
     }
 
     /// Whether the next Clean or Miss judges a run from memory: the
