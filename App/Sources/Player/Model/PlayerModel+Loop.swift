@@ -115,14 +115,15 @@ extension PlayerModel {
         song.info.tempoBPM.map { 60 / $0 * Double(beatsPerBar) } ?? 2
     }
 
-    /// With the lead-in on, Play from anywhere in the loop starts the loop
-    /// again a bar early, so the person can come in on time. Play from
-    /// outside the loop starts where they chose.
-    func leadIntoLoop() {
+    /// Where Play from `seconds` starts instead: with the lead-in on, from
+    /// anywhere in the loop, the loop again a bar early, so the person can
+    /// come in on time; nil from outside the loop, which starts where they
+    /// chose.
+    func leadIntoLoop(from seconds: Double) -> Double? {
         guard UserDefaults.standard.bool(forKey: LoopSetting.leadIn), let loop,
-            loop.contains(positionSeconds)
-        else { return }
-        seekForPlay(toSeconds: max(0, loop.lowerBound - barSeconds))
+            loop.contains(seconds)
+        else { return nil }
+        return max(0, loop.lowerBound - barSeconds)
     }
 
     /// Hands the rest between passes to the audio thread: seconds of real

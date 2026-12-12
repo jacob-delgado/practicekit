@@ -428,28 +428,30 @@ extension PlayerModel {
         fromSeconds seconds: Double, countingIn countIn: CountIn?, on player: PracticePlayer
     ) {
         let clamped = min(max(0, seconds), durationSeconds)
-        if let countIn {
-            player.play(fromSeconds: clamped, countingIn: countIn)
-        } else {
-            player.seek(toSeconds: clamped)
-            player.play()
-        }
+        // The jump, any count-in and Play in one change of the controls.
+        player.play(fromSeconds: clamped, countingIn: countIn)
         playsClickWhilePaused = false
         positionSeconds = clamped
     }
 
     /// Plays `player` from `start`, where Play's transition said, a bar
-    /// early into the loop with the lead-in on.
+    /// early into the loop with the lead-in on. A jump and Play are one
+    /// change of the player's controls, which also hands a click played on
+    /// while paused to the song's own.
     func startPlaying(_ player: PracticePlayer, from start: SongPlayback.Start) {
-        switch start {
-        case .whereItIs: break
-        case .songStart: seekForPlay(toSeconds: 0)
-        case .loopStart: if let loop { seekForPlay(toSeconds: loop.lowerBound) }
+        let asked: Double? =
+            switch start {
+            case .whereItIs: nil
+            case .songStart: 0
+            case .loopStart: loop?.lowerBound
+            }
+        if let seconds = leadIntoLoop(from: asked ?? positionSeconds) ?? asked {
+            let clamped = min(max(0, seconds), durationSeconds)
+            player.play(fromSeconds: clamped)
+            positionSeconds = clamped
+        } else {
+            player.play()
         }
-        leadIntoLoop()
-        // Hands a click played on while paused to the song's own, in the
-        // same change of the player's controls.
-        player.play()
         playsClickWhilePaused = false
     }
 }
