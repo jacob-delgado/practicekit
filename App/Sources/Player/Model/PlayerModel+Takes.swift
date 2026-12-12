@@ -119,7 +119,7 @@ extension PlayerModel {
         }
         // Played on over the paused song, it plays on again should the
         // run not start.
-        let clickPlayedOn = playsClickWhilePaused
+        let clickPlayedOn = songClick.playsWhilePaused
         // Played before the input starts, so the take is placed by a block
         // after the seek to the top.
         play(fromSeconds: start, countingIn: countIn(from: start, on: player), on: player)
@@ -133,7 +133,7 @@ extension PlayerModel {
             }
             // Paused again, from playing or from the count-in just begun.
             player.pause()
-            if clickPlayedOn { playClickWhilePaused() }
+            if clickPlayedOn { songClick.playWhilePaused() }
             recordingProblem = .noInput
             return
         }
@@ -165,7 +165,7 @@ extension PlayerModel {
     private func countIn(from seconds: Double, on player: PracticePlayer) -> CountIn? {
         CountIn(
             bars: 2, before: clickGrid.clicks(onBeatsAt: beatTimes), of: bar, from: seconds,
-            outputFramesPerSecond: player.sampleRate / speed, loudAs: songClick)
+            outputFramesPerSecond: player.sampleRate / speed, loudAs: songClick.setting)
     }
 
     /// The session's run was marked: a take of it stops and is kept.

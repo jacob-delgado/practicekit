@@ -111,10 +111,10 @@ extension Click {
         if let metronome { return metronome.make(changes, beside: player) }
         for change in changes {
             switch change {
-            case .turnSongClickOn: player.songClick.turnOn()
-            case .turnSongClickOff: player.songClick.turnOff()
-            case .playSongClickWhilePaused: player.playClickWhilePaused()
-            case .stopSongClickWhilePaused: player.stopClickWhilePaused()
+            case .turnSongClickOn: player.songClick.setting.turnOn()
+            case .turnSongClickOff: player.songClick.setting.turnOff()
+            case .playSongClickWhilePaused: player.songClick.playWhilePaused()
+            case .stopSongClickWhilePaused: player.songClick.stopWhilePaused()
             case .startMetronome, .startMetronomeAtTheSongsTempo, .startMetronomeAtTheStepsTempo,
                 .stopMetronome:
                 break
