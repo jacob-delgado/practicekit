@@ -2,6 +2,7 @@ import Backup
 import Foundation
 import Journal
 import Library
+import Reports
 import Testing
 
 @MainActor
@@ -188,6 +189,36 @@ struct LibraryBackupTests {
 
         // Assert
         #expect(read.rigs == rigs)
+    }
+
+    /// A reply the reviewer sent from this library is kept beside it, so
+    /// a report opened again goes on from it: restored, the report reopened
+    /// on a new Mac sends each comment once, not twice.
+    @Test func aBackupCarriesTheRepliesSent() throws {
+        // Arrange: Sam's report, replied to from the old library
+        let old = Self.folder()
+        let new = Self.folder()
+        defer {
+            try? FileManager.default.removeItem(at: old)
+            try? FileManager.default.removeItem(at: new)
+        }
+        try FileManager.default.createDirectory(at: old, withIntermediateDirectories: true)
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: DateInterval(start: .now - 7 * 86_400, end: .now))
+        var sent = ReplyDraft()
+        sent[day: Calendar.current.startOfDay(for: .now)] = "Lovely tone"
+        try ReplyDrafts(inLibrary: old).keep(sent, for: report)
+        let file = old.appending(path: "backup.\(LibraryBackup.fileExtension)")
+
+        // Act
+        try LibraryBackup(library: LibraryLocation(folder: old), journal: journal).write(to: file)
+        _ = try LibraryBackup.read(from: file).restore(
+            into: LibraryLocation(folder: new), journal: try Journal(url: nil))
+
+        // Assert
+        #expect(try ReplyDrafts(inLibrary: new).draft(for: report) == sent)
     }
 
     @Test func aBackupFromBeforeRigsStillOpens() throws {
