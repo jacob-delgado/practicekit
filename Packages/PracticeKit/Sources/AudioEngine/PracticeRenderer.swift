@@ -374,8 +374,8 @@ extension PracticeRenderer {
             preview.stop()
             return
         }
-        let frame = Int(timeline.heard(at: Double(emitted)).frame)
-        let waiting = preview.handOver(toSongAt: frame, control: control)
+        let (frame, rest) = whereTheSongPlaysOn(control)
+        let waiting = preview.handOver(toSongAt: frame, after: rest, control: control)
         do {
             try transport.seek(to: frame)
         } catch {
@@ -391,6 +391,16 @@ extension PracticeRenderer {
             waiting > 0
                 ? CountIn(clicks: 0, firstClick: 0, spacing: 1, beatsPerBar: 1, songStarts: waiting)
                 : nil)
+    }
+
+    /// Where the song plays on from as heard, and the source frames of rest
+    /// to come first: never the loop's end, which the transport would read
+    /// past, but its start, after what is left of the rest between passes.
+    private func whereTheSongPlaysOn(_ control: PlaybackControl) -> (frame: Int, rest: Int) {
+        let heard = Int(timeline.heard(at: Double(emitted)).frame)
+        guard let loop = transport.loop, heard == loop.upperBound else { return (heard, 0) }
+        let rested = Int(timeline.framesStanding(at: Double(emitted)) * control.speed)
+        return (loop.lowerBound, max(0, transport.restBetweenPasses - rested))
     }
 
     /// What a seek or loop the transport refused needs: nothing. Playing

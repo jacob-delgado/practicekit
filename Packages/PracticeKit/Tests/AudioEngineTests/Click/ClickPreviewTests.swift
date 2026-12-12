@@ -180,6 +180,42 @@ struct ClickPreviewTests {
         #expect(renderer.playhead().frame == 50_000)
     }
 
+    @Test func playInTheLoopsRestPlaysTheLoopAgainOnTheClick() throws {
+        // Arrange: a loop over two beats with a beat's rest after each
+        // pass, paused in the rest, and the click played on, a click to a
+        // bar
+        let renderer = try Self.renderer()
+        var control = Self.paused(at: 30_000)
+        control.beatsPerBar = 1
+        control.loop = 30_000..<70_000
+        control.loopRest = 22_050
+        control.isPlaying = true
+        while renderer.playhead().frame < 70_000 { _ = Self.render(renderer, control, blocks: 1) }
+        _ = Self.render(renderer, control, blocks: 4)
+        control.isPlaying = false
+        control.previewsClick = true
+        let before = Self.render(renderer, control, blocks: 20)
+
+        // Act: Play, following where the song is heard
+        control.isPlaying = true
+        control.previewsClick = false
+        var after: [Float] = []
+        var heard: [Double] = []
+        for _ in 0..<300 {
+            after += Self.render(renderer, control, blocks: 1)
+            heard.append(renderer.playhead().frame)
+        }
+
+        // Assert: the rest's end, about 39 blocks on; then the loop again,
+        // never past its end, its clicks on the played-on ones' beat: a
+        // beat apart, or a pass's end and rest
+        let gaps = Self.onsets(in: before + after).adjacentGaps
+        #expect(heard.prefix(38).allSatisfy { $0 == 30_000 })
+        #expect(heard.allSatisfy { $0 <= 70_000 })
+        #expect(heard.contains { (30_000..<70_000).contains($0) })
+        #expect(gaps.allSatisfy { abs($0 - 22_050) <= 2 || abs($0 - 40_000) <= 2 })
+    }
+
     @Test func turnedOffItsClicksStop() throws {
         // Arrange
         let renderer = try Self.renderer()
@@ -208,4 +244,9 @@ struct ClickPreviewTests {
         // Assert
         #expect(onsets.isEmpty)
     }
+}
+
+extension [Int] {
+    /// How far each element is from the one before.
+    fileprivate var adjacentGaps: [Int] { zip(dropFirst(), self).map { $0 - $1 } }
 }

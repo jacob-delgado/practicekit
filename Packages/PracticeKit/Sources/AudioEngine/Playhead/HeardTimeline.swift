@@ -71,6 +71,20 @@ struct HeardTimeline {
         used = min(used + 1, spans.count)
     }
 
+    /// How many output frames before `output` the latest stretch begun by
+    /// then ended, the sound standing at its end since, as through a rest
+    /// between the loop's passes; 0 while it still sounds.
+    func framesStanding(at output: Double) -> Double {
+        guard output >= floor.output else { return 0 }
+        for back in 0..<used {
+            let span = spans[(newest - back + spans.count) % spans.count]
+            guard span.start <= output, span.rate > 0 else { continue }
+            let end = span.start + Double(span.source.count) / span.rate
+            return max(0, output - end)
+        }
+        return 0
+    }
+
     /// What sounds at output frame `output`: the latest stretch begun by
     /// then, or what was heard before them all.
     func heard(at output: Double) -> Playhead {
