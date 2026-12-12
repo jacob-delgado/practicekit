@@ -27,18 +27,25 @@ paths:
   (`scripts/ui-test-seconds.txt`); when one part runs minutes longer than
   the others, refresh that file from a passing run's `ui-test-seconds-*`
   artifacts, as its header says.
-- **Stacks run the macOS jobs at their ends.** `scope` runs them on `main`
-  (the UI suite nightly, below), on a pull request onto `main` (a stack's
-  bottom) and on one labeled `full-ci` (its top, which holds every commit). Label a stack's top PR
-  `full-ci` after `gh stack submit`; the PRs between run the Linux checks.
-- **The UI suite runs before a merge, not after.** A pull request onto
-  `main` runs it unless it changes only documents (Markdown, or anything in
-  `docs/`: `scripts/needs-ui-tests.sh`), counting a renamed file's old path;
-  a stack's `full-ci` top always runs it, since its files are listed against
-  the pull request below. `main` runs it nightly and by hand
-  (`workflow_dispatch`), never on a push, since a run there held all five
-  macOS runners while the next pull request waited. A nightly failure is
-  two pull requests that passed alone and break together: fix it first.
+- **Stacks run the macOS jobs at their ends.** `scope` runs lint and the
+  unit tests on `main`, on a pull request onto `main` (a stack's bottom)
+  and on one labeled `full-ci` (its top, which holds every commit). Label
+  a stack's top PR `full-ci` after `gh stack submit`; the PRs between run
+  the Linux checks.
+- **CI runs the UI suite nightly on `main`, never on a pull request.** A
+  pull request's touched screens' suites run on a Mac before it's pushed
+  (`just test-ui-only`), and its description names the suites that ran.
+  CI's runners (macOS 27.0.1) froze in the window server and crashed
+  Apple's test daemon in an audit, failing parts for an hour at a time
+  where the app was fine, and one run takes most of the macOS runners, so
+  pull requests queued for hours behind each other (2026-12-11). The
+  nightly run, or one started by hand (`workflow_dispatch`), is the full
+  suite: it finds a screen broken by a change that didn't touch it. Start
+  one by hand on `main` or a branch with no open pull request: on a pull
+  request's branch its `ci-gate`, which skips commit-lint, reports on the
+  same commit as the pull request's own. A nightly failure is fixed before
+  anything else merges. Never on a push, since a run there held all five macOS
+  runners while the next pull request waited.
 - **CodeQL's Swift scan runs where the macOS jobs do:** on `main`, weekly,
   and on a pull request onto `main` or labeled `full-ci` (a stack's ends), so
   every change is scanned before it merges. The PRs between scan Actions
