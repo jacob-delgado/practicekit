@@ -61,7 +61,7 @@ final class SongClickModel {
     /// How loud it plays while on, kept while it is off.
     var level: Float {
         get { state.level }
-        set { state.level = newValue }
+        set { update { $0.level = newValue } }
     }
 
     /// As the click hand-off sees it.
@@ -83,6 +83,18 @@ final class SongClickModel {
         tellThePlayer()
     }
 
+    /// Moves the state by `transition`, set only if it changed: one that
+    /// changes nothing, as a paused jump or a speed change with no click
+    /// played on, redraws nothing that shows the click and tells the
+    /// player nothing.
+    private func update<Failure: Error>(
+        _ transition: (inout SongClickState) throws(Failure) -> Void
+    ) throws(Failure) {
+        var next = state
+        try transition(&next)
+        if next != state { state = next }
+    }
+
     /// Tells the player what the state says: how loud, and whether the
     /// click plays on.
     private func tellThePlayer() {
@@ -96,19 +108,19 @@ extension SongClickModel {
     /// Changes the one thing `step`, the hand-off's, says.
     func carryOut(_ step: SongClickStep) {
         switch step.change {
-        case .turnOn: state.turnOn()
-        case .turnOff: state.turnOff()
+        case .turnOn: update { $0.turnOn() }
+        case .turnOff: update { $0.turnOff() }
         case .playOn: playWhilePaused()
-        case .stopPlayingOn: state.stopPlayingOn()
-        case .hold: state.hold()
-        case .letGo: state.letGo(songAt: songAt, at: Self.now)
+        case .stopPlayingOn: update { $0.stopPlayingOn() }
+        case .hold: update { $0.hold() }
+        case .letGo: update { $0.letGo(songAt: songAt, at: Self.now) }
         }
     }
 
     /// The setup saved beside the song, read as it opens: as the person
     /// last left the click.
     func useSaved(_ saved: SongClickSetting) {
-        state.useSaved(saved)
+        update { $0.useSaved(saved) }
     }
 
     /// Plays it on while the song is paused, from where it stands, in the
@@ -120,7 +132,9 @@ extension SongClickModel {
             return Mistake.report("The song's click was played on while the song plays")
         }
         do {
-            try state.playOn(songAt: songAt, at: Self.now)
+            try update { click throws(SongClickState.Refusal) in
+                try click.playOn(songAt: songAt, at: Self.now)
+            }
         } catch {
             Mistake.report("The song's click was played on, refused: \(error)")
         }
@@ -132,52 +146,50 @@ extension SongClickModel {
     /// Play was pressed, before the hand-off hears of it: a click played
     /// on but held silent, never heard, stops.
     func playPressed() {
-        state.playPressed()
+        update { $0.playPressed() }
     }
 
     /// Play, in the same change of the player's controls as the song
     /// starts: the click played on hands over to the song's own.
     func songPlays() {
-        state.songPlays()
+        update { $0.songPlays() }
     }
 
     /// Play with a count-in, in the same change of the player's controls
     /// as the song starts: the click played on stops.
     func songCountedIn() {
-        state.songCountedIn()
+        update { $0.songCountedIn() }
     }
 
     /// The player reports the song heard moving: a click played on
     /// handing over is done. Told every time the position is read while
     /// playing, so it changes the state only when that ends a hand-over.
     func songHeardMoving() {
-        var next = state
-        next.songHeardMoving()
-        if next != state { state = next }
+        update { $0.songHeardMoving() }
     }
 
     /// The input of Record, or of a run, couldn't start, before the song
     /// pauses again: a click played on before Play plays on again.
     func inputFailedToStart() {
-        state.inputFailedToStart(songAt: songAt, at: Self.now)
+        update { $0.inputFailedToStart(songAt: songAt, at: Self.now) }
     }
 
     /// The song paused: what Play began over a click played on is done.
     func songPaused() {
-        state.songPaused()
+        update { $0.songPaused() }
     }
 
     /// The song moved while paused: a click played on starts again there.
     func songMoved() {
         guard !isSongPlaying(), player != nil else { return }
-        state.songMoved(to: songAt, at: Self.now)
+        update { $0.songMoved(to: songAt, at: Self.now) }
     }
 
     /// The speed changed from `old`: the click played on counts on at the
     /// new one from where it is.
     func followSpeed(from old: Double) {
         guard let player else { return }
-        state.speedChanged(from: old, at: Self.now, rate: player.sampleRate)
+        update { $0.speedChanged(from: old, at: Self.now, rate: player.sampleRate) }
     }
 
     /// The song frame the click heard is at, at `speed`, for the beat
