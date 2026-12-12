@@ -22,8 +22,15 @@ app_coverage_min_lines := "80"
 # The app the UI tests launch, as the system shows it running.
 app_executable := derived_data + "/Build/Products/Debug/PracticeKit.app/Contents/MacOS/PracticeKit"
 xcodebuild := "xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -destination 'platform=macOS' -derivedDataPath " + derived_data
-# A hung UI test fails on its own after three minutes, with a spindump.
+# A UI test fails after three minutes, with a spindump, unless its runner
+# hangs along with the app; on CI the hang sampler ends that app instead.
 ui_test_flags := "-test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 180"
+# CI's parts run a failed UI test once more, in a fresh test runner, as
+# the one before may have been left waiting on an app the hang sampler
+# (scripts/sample-hung-app.sh) ended: a runner's stall gets a second chance,
+# and a real failure fails twice. Local runs don't retry, so a test watched
+# failing red-first fails at once.
+ui_test_retry := "-retry-tests-on-failure -test-iterations 2 -test-repetition-relaunch-enabled YES"
 testshape := "swift run --quiet --package-path Tools/TestShape testshape"
 # Swift files the format, lint and test-shape gates read: tracked, and not
 # spike code or vendored sources.
@@ -117,7 +124,7 @@ test-ui-only +tests: check-launch
 # One of several parts of the UI tests, as CI runs them side by side, keeping its coverage,
 # and samples of an app a hung test left stuck (tmp/hang-samples)
 test-ui-shard shard shards: check-launch
-    scripts/sample-hung-app.sh "{{ app_executable }}" tmp/hang-samples & watcher=$!; trap 'kill "${watcher}" 2>/dev/null || true' EXIT; only="$(scripts/ui-test-shard.sh {{ shard }} {{ shards }} | sed 's|^|-only-testing:PracticeKitUITests/|')"; {{ xcodebuild }} test -quiet {{ ui_test_flags }} ${only}
+    scripts/sample-hung-app.sh "{{ app_executable }}" tmp/hang-samples & watcher=$!; trap 'kill "${watcher}" 2>/dev/null || true' EXIT; only="$(scripts/ui-test-shard.sh {{ shard }} {{ shards }} | sed 's|^|-only-testing:PracticeKitUITests/|')"; {{ xcodebuild }} test -quiet {{ ui_test_flags }} {{ ui_test_retry }} ${only}
     xcrun xccov view --archive --json "$(ls -td {{ derived_data }}/Logs/Test/*.xcresult | head -1)" > tmp/ui-coverage-{{ shard }}.json
     scripts/check-ui-test-leftovers.sh
 
