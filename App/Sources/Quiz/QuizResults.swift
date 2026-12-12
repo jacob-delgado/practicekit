@@ -47,7 +47,7 @@ private struct Summary: View {
         let streak = model.summary.streak
         VStack(alignment: .leading, spacing: 8) {
             Text(
-                Self.headline(answered: QuizPlanner.length - result.unanswered, right: result.score)
+                Self.headline(answered: result.answered, right: result.score)
             )
             .font(.system(size: 40, weight: .bold, design: .rounded))
             .fixedSize(horizontal: false, vertical: true)

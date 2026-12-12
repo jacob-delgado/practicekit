@@ -2579,7 +2579,9 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   start says so before the day is used ("any question you haven't
   answered counts as missed"), and the results say how many ("The 9
   questions you didn't answer count as missed in today's score, but
-  don't change your rating").
+  don't change your rating"). A quiz the app quit in the middle of, with
+  no leaving to keep the rest, reads the same: stopped after the
+  questions answered, the rest missed, never a score out of fewer.
 - **Time:** hidden while answering; never punished. A right answer earns
   10 × rank (Beginner 10 to Expert 50), and 50% more within 10 seconds
   or 25% more within 20, as the results say it (for the first 7 quiz
