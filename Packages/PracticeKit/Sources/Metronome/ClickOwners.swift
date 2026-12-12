@@ -139,14 +139,18 @@ extension ClickOwners {
     /// The steps with a tempo of their own ended, the click a step
     /// started `started`: that one stops, while the step's tempo is still
     /// known, so a click it held silent stops unheard, never one the
-    /// person started; and a song playing on its beats keeps its own.
+    /// person started; and a song playing on its beats keeps its own. One
+    /// change, held once after it: the metronome held as the song played
+    /// is never let go to click before the song's takes over from it.
     public func stepsEnded(started: ClickHandOff.StepClick) {
-        make(handOff(beside: songBeside).stepEnded(started: started), beside: songBeside)
+        handOff(beside: songBeside).stepEnded(started: started)
+            .forEach { carryOut($0, beside: songBeside) }
         stepTempoBPM = nil
-        holdTheClicks()
-        for song in songsBeside.all where handOffSong(song).isPlaying {
-            songStartedPlaying(song)
+        for song in songsBeside.all
+        where handOffSong(song).isPlaying && songsBeside.takesTheClick(song) {
+            handOff(beside: song).songStartedPlaying().forEach { carryOut($0, beside: song) }
         }
+        holdTheClicks()
     }
 
     /// Holds each song's own click silent, unsaved, while its hand-off
@@ -155,25 +159,33 @@ extension ClickOwners {
     /// heard, the one that came on last (``OwnClickHeard``); and the
     /// metronome while a song plays on its beats in a step
     /// (``ClickHandOff/holdsTheMetronome``), though never through a
-    /// lead-in.
+    /// lead-in. Every click to hold is held before any is let go, so no
+    /// two are heard between one step and the next.
     public func holdTheClicks() {
+        let holds = clicksToHold()
+        for (song, holds) in holds.songs where holds && !isClickHeld(song) {
+            carryOut(.song(song, .hold))
+        }
+        if holds.metronome, !metronomeIsHeld { carryOut(.metronome(.hold, beside: nil)) }
+        for (song, holds) in holds.songs where !holds && isClickHeld(song) {
+            carryOut(.song(song, .letGo))
+        }
+        if !holds.metronome, metronomeIsHeld { carryOut(.metronome(.letGo, beside: nil)) }
+    }
+
+    /// Which clicks are to be held silent as things stand: each song's
+    /// own, and the metronome.
+    private func clicksToHold() -> (songs: [(Song, Bool)], metronome: Bool) {
         // Every song open, whichever window is in front.
         let handOffs = songsBeside.all.map { ($0, handOff(beside: $0)) }
         let ownClickOn = handOffs.filter { $0.1.showsTheSongsClick && $0.1.isClicking }.map(\.0)
         let heard = ownClickHeard.choose(among: ownClickOn)
-        var holdsTheMetronome = false
-        for (song, handOff) in handOffs {
+        let songs = handOffs.map { song, handOff in
             let heldForAnother = ownClickOn.contains { $0 === song } && song !== heard
-            let holds = handOff.holdsTheSongsOwnClick || isLeadingIn || heldForAnother
-            if isClickHeld(song) != holds {
-                carryOut(.song(song, holds ? .hold : .letGo))
-            }
-            holdsTheMetronome = holdsTheMetronome || handOff.holdsTheMetronome
+            return (song, handOff.holdsTheSongsOwnClick || isLeadingIn || heldForAnother)
         }
-        let holdsNow = holdsTheMetronome && !isLeadingIn
-        if metronomeIsHeld != holdsNow {
-            carryOut(.metronome(holdsNow ? .hold : .letGo, beside: nil))
-        }
+        let metronome = handOffs.contains { $0.1.holdsTheMetronome } && !isLeadingIn
+        return (songs, metronome)
     }
 
     /// Carries out `change`, worked out beside `song`.
