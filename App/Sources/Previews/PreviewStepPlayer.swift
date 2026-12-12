@@ -9,6 +9,8 @@ final class PreviewStepPlayer: StepPlayer {
 
     let songPath = PreviewLibrary.typicalSong.relativePath
     let songParts: [SongFocus.Part]
+    /// How it plays the song, as a preview last said.
+    var playing = HowPlayed()
 
     /// The sample song with `parts` marked, numbered as a player numbers
     /// them.
@@ -28,6 +30,7 @@ extension SessionModel {
     /// The step's song shown by `player`, which loads none, as `playing`:
     /// as the window tells the session of its own player.
     func previewShows(_ playing: HowPlayed, by player: PreviewStepPlayer = .plain) {
-        playerShows(player, playing: playing)
+        player.playing = playing
+        playerShows(player)
     }
 }

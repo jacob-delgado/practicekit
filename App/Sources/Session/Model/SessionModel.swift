@@ -304,9 +304,8 @@ final class SessionModel {
     @ObservationIgnored var earlierBestDays: [TempoLine: [PracticeProgress.TempoLadder.Day]] = [:]
     /// The player showing the step's song, which says what a run played
     /// on it covered; nil while it shows another song or none. Set with
-    /// ``stepPlaying`` as a player shows the song, only in
-    /// SessionModel+Played.swift.
-    @ObservationIgnored weak var stepPlayer: (any StepPlayer)?
+    /// ``stepPlaying`` as a player shows the song (``playerShows(_:)``).
+    @ObservationIgnored private(set) weak var stepPlayer: (any StepPlayer)?
     /// The capo on the person's guitar, from the player showing the
     /// session's song in standard tuning; nil otherwise. The song's chord
     /// changes with no way chosen yet are shown behind it.
@@ -390,9 +389,43 @@ final class SessionModel {
     }
 }
 
-/// How the step's song plays, followed as it changes: what changes it
-/// is in SessionModel+Played.swift; this file holds what may set it.
+/// How the step's song plays, and the player showing it, followed as
+/// they change: this file holds what may set them, so the player and
+/// how it plays it are set together; the runs, closings and set-ups
+/// that change how it plays are in SessionModel+Played.swift, and
+/// ``go(to:)`` moves it on to another step.
 extension SessionModel {
+    /// `player` shows the step's song, as it plays it now: newly handed
+    /// over, or playing it otherwise. The window says so on every screen.
+    /// A player newly handed over forgets what it played before: looping
+    /// the chorus before the session, or in a step with no song, is none
+    /// of this step's runs.
+    func playerShows(_ player: any StepPlayer) {
+        let earlier = stepPlayer
+        stepPlayer = player
+        changePlaying { $0.playerShows(player.playing) }
+        if player !== earlier { handedOver(from: earlier) }
+    }
+
+    /// No player shows the step's song: the window shows another screen,
+    /// or another song.
+    func noPlayerShows() {
+        let earlier = stepPlayer
+        stepPlayer = nil
+        changePlaying { $0.noPlayerShows() }
+        if earlier != nil { handedOver(from: earlier) }
+    }
+
+    /// The player showing the step's song, newly handed over from
+    /// `earlier`: it forgets what it played before, a long day's step on
+    /// the part missed most finds its part, as the player can say the
+    /// song's parts, and a cold run that can count is set up.
+    private func handedOver(from earlier: (any StepPlayer)?) {
+        if stepPlayer !== earlier { stepPlayer?.forgetPlayed() }
+        findThePartMissedMostIfDue()
+        setUpTheColdRunIfDue()
+    }
+
     /// Moves the step's playing by `transition` (SessionModel+Played.swift),
     /// and follows how the song plays after it.
     func changePlaying<Result>(_ transition: (inout StepPlaying<HowPlayed>) -> Result) -> Result {

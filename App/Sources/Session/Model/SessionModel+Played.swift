@@ -34,27 +34,6 @@ extension SessionModel {
         return played
     }
 
-    /// `player` shows the step's song, as `playing`: newly handed over, or
-    /// playing it otherwise. The window says so on every screen. A player
-    /// newly handed over forgets what it played before: looping the
-    /// chorus before the session, or in a step with no song, is none of
-    /// this step's runs.
-    func playerShows(_ player: any StepPlayer, playing: HowPlayed) {
-        let earlier = stepPlayer
-        stepPlayer = player
-        changePlaying { $0.playerShows(playing) }
-        if player !== earlier { handedOver(from: earlier) }
-    }
-
-    /// No player shows the step's song: the window shows another screen,
-    /// or another song.
-    func noPlayerShows() {
-        let earlier = stepPlayer
-        stepPlayer = nil
-        changePlaying { $0.noPlayerShows() }
-        if earlier != nil { handedOver(from: earlier) }
-    }
-
     /// The song was set up on `player` for what comes next (a tempo, a
     /// loop, the test): what it and every player closed on the step
     /// played before is none of the next run.
@@ -110,6 +89,8 @@ extension SessionModel {
 /// run's take.
 @MainActor
 protocol StepPlayer: AnyObject {
+    /// How it plays the step's song now, as the coach reads it.
+    var playing: HowPlayed { get }
     /// What was played since the last run was marked, forgotten as it is
     /// read; nil when nothing was.
     func takePlayed() -> PlayedSinceLastRun?

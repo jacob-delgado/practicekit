@@ -108,6 +108,8 @@ extension PlayerModel {
 }
 
 extension PlayerModel: StepPlayer {
+    var playing: HowPlayed { HowPlayed(showing: self) }
+
     func takePlayed() -> PlayedSinceLastRun? {
         defer { playedSinceRun = nil }
         return playedSinceRun

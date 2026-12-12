@@ -220,14 +220,13 @@ private struct ShowsTheStepsPlayer: ViewModifier {
         Shown(
             session: flow.session.map(ObjectIdentifier.init),
             player: playerShowingStepSong.map(ObjectIdentifier.init),
-            playing: playerShowingStepSong.map(HowPlayed.init(showing:)))
+            playing: playerShowingStepSong?.playing)
     }
 
     func body(content: Content) -> some View {
         content.onChange(of: shown, initial: true) {
             if let playerShowingStepSong {
-                flow.session?.playerShows(
-                    playerShowingStepSong, playing: HowPlayed(showing: playerShowingStepSong))
+                flow.session?.playerShows(playerShowingStepSong)
             } else {
                 flow.session?.noPlayerShows()
             }
