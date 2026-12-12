@@ -26,12 +26,13 @@ public final class ReviewModel {
     }
 
     /// What went wrong keeping the reply as sent.
-    public enum DraftProblem: Sendable {
+    public enum DraftProblem: Equatable, Sendable {
         /// The reply sent before couldn't be read: a comment sent again
         /// would come in twice.
         case notRead
-        /// The reply just sent couldn't be kept for the report opened again.
-        case notKept
+        /// The reply just sent, `sent`, couldn't be kept for the report
+        /// opened again.
+        case notKept(ReplyDraft)
 
         /// What went wrong, and what it means, said plainly.
         public var sentence: String {
@@ -80,8 +81,11 @@ public final class ReviewModel {
         }
     }
 
-    /// Reads the report, then the reply sent to it before, if one was.
+    /// Reads the report, then the reply sent to it before, if one was:
+    /// once, as the window opens, so its showing again never replaces
+    /// what is being written.
     public func read() {
+        guard case .reading = state else { return }
         do {
             let report = try readReport(url)
             state = .reviewing(report, ReplyDraft())
@@ -101,18 +105,19 @@ public final class ReviewModel {
 
     /// Tries again what went wrong keeping the reply.
     public func retry() {
-        guard case .reviewing(let report, let draft) = state, let draftProblem else { return }
+        guard case .reviewing(let report, _) = state, let draftProblem else { return }
         switch draftProblem {
         case .notRead: readDraft(of: report)
-        case .notKept: keep(draft, of: report)
+        case .notKept(let sent): keep(sent, of: report)
         }
     }
 
-    /// Goes on from the reply to `report` sent before, if one was.
+    /// Goes on from the reply to `report` sent before, if one was, with
+    /// whatever was written while it couldn't be read.
     private func readDraft(of report: PracticeReport) {
         guard let drafts else { return }
         do {
-            draft = try drafts.draft(for: report)
+            draft = draft.goingOn(from: try drafts.draft(for: report))
             draftProblem = nil
         } catch {
             draftProblem = .notRead
@@ -126,7 +131,7 @@ public final class ReviewModel {
             try drafts.keep(draft, for: report)
             draftProblem = nil
         } catch {
-            draftProblem = .notKept
+            draftProblem = .notKept(draft)
         }
     }
 }

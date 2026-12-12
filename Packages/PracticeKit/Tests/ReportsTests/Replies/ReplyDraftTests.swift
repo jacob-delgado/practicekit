@@ -55,6 +55,39 @@ struct ReplyDraftTests {
         #expect(try journal.pendingSuggestions(for: reported.sam).count == 2)
     }
 
+    @Test func aReplyWrittenWhileTheKeptOneWasUnreadableGoesOnFromIt() throws {
+        // Arrange: a mark and a goal kept; another mark and goal written
+        let report = try Reported().report
+        var kept = ReplyDraft()
+        kept.mark("Basket Case", as: "ableToPlay")
+        kept.suggestedGoals = [.init(day: Self.monday + 86_400, text: "Slow chorus")]
+        let keptMark = try #require(kept.reply(to: report, by: "Ms. Lee").marks.first)
+        var written = ReplyDraft()
+        written.mark("Basket Case", as: "fullyLearned")
+        written.suggestedGoals = [.init(day: Self.monday + 86_400, text: "20 minutes")]
+
+        // Act
+        let reply = written.goingOn(from: kept).reply(to: report, by: "Ms. Lee")
+
+        // Assert: the mark as written, under the identity it was sent with
+        #expect(reply.marks.map(\.id) == [keptMark.id])
+        #expect(reply.marks.map(\.status) == ["fullyLearned"])
+        #expect(reply.suggestedGoals.map(\.text) == ["Slow chorus", "20 minutes"])
+    }
+
+    @Test func aBlankReplyGoingOnFromTheKeptOneIsIt() {
+        // Arrange
+        var kept = ReplyDraft()
+        kept[day: Self.monday] = "Lovely tone"
+        kept.mark("Basket Case", as: "ableToPlay")
+
+        // Act
+        let going = ReplyDraft().goingOn(from: kept)
+
+        // Assert
+        #expect(going == kept)
+    }
+
     @Test func anEditedReplySentAgainBringsTheEdit() throws {
         // Arrange: a comment and a mark sent, then both changed
         let reported = try Reported()

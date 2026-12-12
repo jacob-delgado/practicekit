@@ -152,6 +152,31 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
         }
     }
 
+    /// This reply, written while the one sent before, `kept`, couldn't be
+    /// read, going on from it: what is written or marked here wins, under
+    /// the identity `kept` sent it with, so a send replaces that one's
+    /// rather than bringing it twice; what only `kept` has stays, and the
+    /// goals of both are suggested. A blank reply going on from `kept` is
+    /// `kept`.
+    public func goingOn(from kept: ReplyDraft) -> ReplyDraft {
+        var going = kept
+        for (subject, comment) in written where !comment.isBlank {
+            going.written[subject] = Written(
+                id: kept.written[subject]?.id ?? comment.id, text: comment.text)
+        }
+        going.sessions += sessions.filter { session in
+            !kept.sessions.contains(session) && going.written[.session(session)] != nil
+        }
+        for (song, mark) in marked {
+            going.marked[song] = PracticeReport.SongStatus(
+                id: kept.marked[song]?.id ?? mark.id, song: song, status: mark.status)
+        }
+        let keptGoals = Set(kept.suggestedGoals.map(\.id))
+        going.suggestedGoals += suggestedGoals.filter { !keptGoals.contains($0.id) }
+        going.removedGoals.formUnion(removedGoals)
+        return going
+    }
+
     /// The status `song` is marked as: its status in the report until it
     /// is marked.
     public func status(of song: PracticeReport.SongStatus) -> String {
