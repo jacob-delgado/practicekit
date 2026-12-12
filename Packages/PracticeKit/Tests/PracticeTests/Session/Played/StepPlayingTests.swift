@@ -166,31 +166,55 @@ struct StepPlayingTests {
         #expect(credit.played == nil)
     }
 
-    @Test func todayAPlayerShowingLeavesOutWhatAClosedOnePlayed() {
-        // Arrange: three minutes of the chorus on the session's screen,
-        // then the song's own page
-        var step = Self.closedOnStepOne(played: Self.played(180, over: Self.chorus, from: 60))
+    @Test func aRunTakesInWhatAClosedPlayerPlayedBeforeTheOneShowing() throws {
+        // Arrange: three minutes of the chorus at 60 on the session's
+        // screen, then the song's own page
+        let chorus = Self.played(180, over: Self.chorus, from: 60, at: 60)
+        var step = Self.closedOnStepOne(played: chorus)
         step.playerShows("whole song")
 
-        // Act: half a minute of the whole song there, and Clean
-        let credit = step.runMarked(livePlayed: Self.played(30))
+        // Act: half a minute of the whole song at 92 there, and Clean
+        let credit = step.runMarked(livePlayed: Self.played(30, at: 92))
 
-        // Assert: the chorus is left out
+        // Assert: the chorus, played longest, at its tempo
+        let played = try #require(credit.played)
         #expect(credit.playing == "whole song")
-        #expect(credit.played == Self.played(30))
+        #expect(played.covered(by: .clean) == Self.chorus)
+        #expect(played.sound?.slowestBPM == 60)
     }
 
-    @Test func todayAPlayerClosingReplacesWhatAnEarlierOnePlayed() {
+    @Test func theSongsPageClosingTakesInWhatAnEarlierPlayerPlayed() {
         // Arrange
         var step = Self.closedOnStepOne(played: Self.played(180, over: Self.chorus, from: 60))
         step.playerShows("whole song")
 
-        // Act
+        // Act: half a minute of the whole song on the page, then Clean on
+        // another screen
         step.songPageClosed("whole song", played: Self.played(30), runThrough: Self.runThrough)
         step.noPlayerShows()
+        let credit = step.runMarked(livePlayed: nil)
 
-        // Assert: the chorus is left out
-        #expect(step.closedOnThisStep?.played == Self.played(30))
+        // Assert
+        #expect(credit.played?.covered(by: .clean) == Self.chorus)
+    }
+
+    @Test func theStepsPlayerClosingTakesInWhatTheSongsPagePlayed() {
+        // Arrange: three minutes of the chorus on the song's page, then
+        // the session's screen
+        var step = StepPlaying<Playing>(step: 1)
+        step.playerShows("whole song")
+        step.songPageClosed(
+            "whole song", played: Self.played(180, over: Self.chorus, from: 60),
+            runThrough: Self.runThrough)
+        step.playerShows("looped")
+
+        // Act: half a minute there, then Clean on another screen
+        step.stepsPlayerClosed("looped", played: Self.played(30), runThrough: Self.runThrough)
+        step.noPlayerShows()
+        let credit = step.runMarked(livePlayed: nil)
+
+        // Assert
+        #expect(credit.played?.covered(by: .clean) == Self.chorus)
     }
 
     @Test func todayWithNothingShowingTheCoachReadsNothing() {

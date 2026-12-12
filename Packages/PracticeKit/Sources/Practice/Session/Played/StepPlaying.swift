@@ -78,43 +78,44 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
 
     /// The session's screen's player closed, loaded, showing the step's
     /// song: as `playing`, set up for the step, having played `played`
-    /// since the last run, and its run through as `runThrough`.
+    /// since the last run, after what an earlier player on this step
+    /// played, and its run through as `runThrough`.
     public mutating func stepsPlayerClosed(
         _ playing: Playing, played: PlayedSinceLastRun?, runThrough: RunThrough.Played
     ) {
-        closed = Closed(step: step, playing: playing, played: played, runThrough: runThrough)
+        closed = Closed(
+            step: step, playing: playing, played: playedBefore(played), runThrough: runThrough)
     }
 
     /// The song's own page closed, loaded, showing the step's song as
-    /// `playing`, having played `played` since the last run. Having
-    /// played nothing, it leaves how an earlier player showed the step,
-    /// as the page isn't set up for it (no loop, the guitar heard); with
-    /// none earlier, it is all there is. The run through is worked out
-    /// over the page's parts (`runThrough`), as the person may have
-    /// renamed them there.
+    /// `playing`, having played `played` since the last run, after what
+    /// an earlier player on this step played. Having played nothing, it
+    /// leaves how an earlier player showed the step, as the page isn't
+    /// set up for it (no loop, the guitar heard); with none earlier, it
+    /// is all there is. The run through is worked out over the page's
+    /// parts (`runThrough`), as the person may have renamed them there.
     public mutating func songPageClosed(
         _ playing: Playing, played: PlayedSinceLastRun?,
         runThrough: (Playing) -> RunThrough.Played
     ) {
-        let kept =
-            played == nil
-            ? closedOnThisStep.map { (playing: $0.playing, played: $0.played) } : nil
-        let shown = kept ?? (playing, played)
+        let shown = played == nil ? closedOnThisStep?.playing ?? playing : playing
         closed = Closed(
-            step: step, playing: shown.playing, played: shown.played,
-            runThrough: runThrough(shown.playing))
+            step: step, playing: shown, played: playedBefore(played),
+            runThrough: runThrough(shown))
     }
 
     /// A run was marked: how it was played. A player showing the step's
-    /// song, having played `livePlayed` since the last run, says; with
-    /// none, the last to close on this step, as it closed; or the click.
-    /// What was played is forgotten, so the next run starts afresh.
+    /// song, having played `livePlayed` since the last run after what the
+    /// players closed on this step played, says; with none, the last to
+    /// close on this step, as it closed; or the click. What was played is
+    /// forgotten, so the next run starts afresh.
     public mutating func runMarked(livePlayed: PlayedSinceLastRun?) -> Credit {
         let earlier = closedOnThisStep
+        let played = playedBefore(livePlayed)
         closed?.played = nil
         switch showing {
         case .player(let playing):
-            return Credit(playing: playing, played: livePlayed)
+            return Credit(playing: playing, played: played)
         case .click(let playing):
             return earlier.map(Self.credit) ?? Credit(playing: playing, played: nil)
         case .nothing:
@@ -151,6 +152,13 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
     public var closedRunThrough: RunThrough.Played? {
         if case .player = showing { return nil }
         return closedOnThisStep?.runThrough
+    }
+
+    /// What the players closed on this step played since the last run,
+    /// followed by `later`, played since on another.
+    private func playedBefore(_ later: PlayedSinceLastRun?) -> PlayedSinceLastRun? {
+        guard let earlier = closedOnThisStep?.played else { return later }
+        return later.map(earlier.followed(by:)) ?? earlier
     }
 
     /// A run credited as `closed` showed it.
