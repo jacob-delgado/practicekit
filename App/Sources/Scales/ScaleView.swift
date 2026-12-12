@@ -226,6 +226,9 @@ struct ScaleView: View {
                     EarCheckRow(step: step, isPassed: gate.passed.contains(part)) {
                         model.pass(part)
                     }
+                    // Its rounds are the scale's it began on: another
+                    // chosen starts its own check.
+                    .id(step.id)
                 } else {
                     GateRow(
                         title: step.describe(part),
