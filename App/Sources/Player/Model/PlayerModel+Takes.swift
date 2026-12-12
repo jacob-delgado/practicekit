@@ -136,6 +136,7 @@ extension PlayerModel {
             return
         }
         recordingProblem = nil
+        playsOnItsBeats()
     }
 
     /// The run's take, arming or armed, isn't made.

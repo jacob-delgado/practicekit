@@ -76,7 +76,6 @@ final class PlayerModel {
             } else {
                 reportPlaying()
             }
-            if playback.isPlaying, hasBeats { onPlaysOnItsBeats?() }
         }
     }
     /// Whether the song is playing.
@@ -91,7 +90,8 @@ final class PlayerModel {
     @ObservationIgnored var playInstead: (() -> Void)?
     /// Told in the same call as the song starts playing on its found
     /// beats, or as they are found while it plays, before it is heard: a
-    /// metronome beside it hands over then, never a turn later.
+    /// metronome beside it hands over then, never a turn later. Told only
+    /// once Play or a run has started, so one that fails changes no click.
     @ObservationIgnored var onPlaysOnItsBeats: (() -> Void)?
     /// The stretch of playing in progress: since when, and what records it.
     @ObservationIgnored private var playingStretch:
@@ -445,6 +445,7 @@ extension PlayerModel {
             case .songStart: 0
             case .loopStart: loop?.lowerBound
             }
+        playsOnItsBeats()
         if let seconds = leadIntoLoop(from: asked ?? positionSeconds) ?? asked {
             let clamped = min(max(0, seconds), durationSeconds)
             player.play(fromSeconds: clamped)
@@ -576,6 +577,12 @@ extension PlayerModel {
         // None of the song was heard to keep.
         case .takeUnmade: _ = player.stopRecording()
         }
+    }
+
+    /// The song starts playing on its found beats: a metronome beside it
+    /// hands over (``onPlaysOnItsBeats``).
+    func playsOnItsBeats() {
+        if hasBeats { onPlaysOnItsBeats?() }
     }
 
     /// Plays the song's own click on while it is paused, from where it
