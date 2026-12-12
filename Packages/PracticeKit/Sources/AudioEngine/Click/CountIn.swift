@@ -36,10 +36,11 @@ public struct CountIn: Equatable, Sendable {
     /// at or after `start`, the first on a bar's first beat of `bar`, so a
     /// pickup before the song's first bar is counted as the end of the
     /// last. A song second lasts `outputFramesPerSecond` output frames.
-    /// Nil without two clicks after `start` to time it by.
+    /// The clicks are as loud as the song's own `click` is set, on or
+    /// off. Nil without two clicks after `start` to time it by.
     public init?(
         bars: Int, before clicks: [ClickGrid.Click], of bar: ClickBar, from start: Double,
-        outputFramesPerSecond: Double
+        outputFramesPerSecond: Double, loudAs click: SongClickSetting
     ) {
         let ahead = clicks.drop { $0.seconds < start }
         guard let first = ahead.first, ahead.count >= 2 else { return nil }
@@ -56,6 +57,7 @@ public struct CountIn: Equatable, Sendable {
             firstClick: max(0, Double(songStarts) + (firstSecond - start) * outputFramesPerSecond),
             spacing: seconds * outputFramesPerSecond, beatsPerBar: bar.beats,
             songStarts: songStarts)
+        volume = click.level
     }
 
     /// Whether click `index` starts a bar.

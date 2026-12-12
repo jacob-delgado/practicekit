@@ -212,6 +212,9 @@ struct CountInPlanTests {
     private static let rate = 44_100.0
 
     /// The song's click on beats every half second from `first` seconds.
+    /// The song's click on at its loudest, so a count-in's clicks are too.
+    private static let fullClick = SongClickSetting(volume: 1)
+
     private static func clicks(from first: Double, count: Int = 9) -> [ClickGrid.Click] {
         ClickGrid.asFound.clicks(onBeatsAt: (0..<count).map { first + Double($0) * 0.5 })
     }
@@ -224,7 +227,7 @@ struct CountInPlanTests {
         let countIn = try #require(
             CountIn(
                 bars: 2, before: clicks, of: ClickBar(beats: 4), from: 0,
-                outputFramesPerSecond: Self.rate))
+                outputFramesPerSecond: Self.rate, loudAs: Self.fullClick))
 
         // Assert: eight clicks from three seconds before the song, the
         // last half a second before its first click at 1 s
@@ -235,6 +238,23 @@ struct CountInPlanTests {
                     songStarts: 132_300))
     }
 
+    /// The person turned the song's click down, then off: a run's
+    /// count-in is as quiet as they left it.
+    @Test func aCountInIsAsLoudAsThePersonSetTheClickOnOrOff() throws {
+        // Arrange
+        var click = SongClickSetting(volume: 0.3)
+        click.turnOff()
+
+        // Act
+        let countIn = try #require(
+            CountIn(
+                bars: 2, before: Self.clicks(from: 1), of: ClickBar(beats: 4), from: 0,
+                outputFramesPerSecond: Self.rate, loudAs: click))
+
+        // Assert
+        #expect(countIn.volume == 0.3)
+    }
+
     @Test func aPickupIsCountedAsPartOfTheLastBar() throws {
         // Arrange: the song's bars begin on its second click
         let clicks = Self.clicks(from: 1)
@@ -243,7 +263,7 @@ struct CountInPlanTests {
         let countIn = try #require(
             CountIn(
                 bars: 2, before: clicks, of: ClickBar(beats: 4, accentOffset: 1), from: 0,
-                outputFramesPerSecond: Self.rate))
+                outputFramesPerSecond: Self.rate, loudAs: Self.fullClick))
 
         // Assert: seven clicks, the song's first click the eighth
         #expect(
@@ -261,7 +281,7 @@ struct CountInPlanTests {
         let countIn = try #require(
             CountIn(
                 bars: 2, before: clicks, of: ClickBar(beats: 4), from: 0,
-                outputFramesPerSecond: Self.rate))
+                outputFramesPerSecond: Self.rate, loudAs: SongClickSetting()))
 
         // Assert: the song starts at once, the clicks from 6 s
         #expect(countIn.songStarts == 0)
@@ -276,7 +296,7 @@ struct CountInPlanTests {
         let countIn = try #require(
             CountIn(
                 bars: 2, before: clicks, of: ClickBar(beats: 4), from: 0,
-                outputFramesPerSecond: 2 * Self.rate))
+                outputFramesPerSecond: 2 * Self.rate, loudAs: SongClickSetting()))
 
         // Assert
         #expect(countIn.spacing == 44_100)
@@ -291,7 +311,7 @@ struct CountInPlanTests {
         let countIn = try #require(
             CountIn(
                 bars: 2, before: clicks, of: ClickBar(beats: 4), from: 2.25,
-                outputFramesPerSecond: Self.rate))
+                outputFramesPerSecond: Self.rate, loudAs: SongClickSetting()))
 
         // Assert: seven clicks from 1 s before the song's 0, so 3.25 s
         // before 2.25 s
@@ -308,7 +328,7 @@ struct CountInPlanTests {
         // Act
         let countIn = CountIn(
             bars: 2, before: clicks, of: ClickBar(beats: 4), from: 0,
-            outputFramesPerSecond: Self.rate)
+            outputFramesPerSecond: Self.rate, loudAs: SongClickSetting())
 
         // Assert
         #expect(countIn == nil)
