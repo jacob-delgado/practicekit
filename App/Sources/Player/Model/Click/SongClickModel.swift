@@ -30,8 +30,8 @@ final class SongClickModel {
     private(set) var pausedClick = PausedClick.notPlayedOn {
         didSet { player?.clickPlaysOn = pausedClick.playsOn }
     }
-    /// The beats it plays, continued to the song's end; nil until they
-    /// are found.
+    /// The beats it plays, which go on past the last found; nil until
+    /// they are found.
     @ObservationIgnored var beats: BeatList?
     /// Whether it is held silent, as set and unsaved, while the metronome
     /// is the click (``ClickHandOff/holdsTheSongsOwnClick``).
