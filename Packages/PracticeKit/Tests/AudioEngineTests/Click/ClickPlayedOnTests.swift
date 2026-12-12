@@ -69,7 +69,7 @@ struct ClickPlayedOnTests {
 
     /// Past the last beat found, as in a song's last notes ringing out,
     /// a click that is on is still heard.
-    @Test func pastTheLastBeatFoundTheClickKeepsTheTempoOfTheLastBeats() throws {
+    @Test func pastTheLastBeatFoundAPausedClickClicksOn() throws {
         // Arrange: beats to 110,250, then four 20,000 apart; paused past
         // them
         let renderer = try Self.renderer()
@@ -91,7 +91,7 @@ struct ClickPlayedOnTests {
 
     /// Paused at the song's end, its click asked for is heard, as the
     /// button says Stop.
-    @Test func pastTheLastBeatInTheListTheClickKeepsItsLastGap() throws {
+    @Test func pausedAtTheSongsEndItsClickIsStillHeard() throws {
         // Arrange: paused past the last beat, 429,975
         let renderer = try Self.renderer()
         var control = Self.paused(at: 440_000)
