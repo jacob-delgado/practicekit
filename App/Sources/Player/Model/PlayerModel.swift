@@ -638,7 +638,7 @@ extension PlayerModel {
         let position = Double(player.position) / player.sampleRate
         notePlayed(from: positionSeconds, to: position)
         positionSeconds = position
-        if player.isHeardMoving { songClick.songHeardMoving() }
+        if !player.isClickPlayedOnHeard { songClick.clickHandedOver() }
         loopPass = player.completedLoopPasses + 1
         followTake(on: player)
         // Stopped by itself, at the song's end or after the loop's times:

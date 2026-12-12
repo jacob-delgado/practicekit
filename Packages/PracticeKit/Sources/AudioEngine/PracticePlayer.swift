@@ -121,11 +121,12 @@ public final class PracticePlayer {
         return heard.rate == 0 && Int(heard.frame) == seek.frame
     }
 
-    /// Whether the song is heard moving, as the latest block left it:
-    /// not while it stands still, paused, counted in, waiting for a click
-    /// played on to land, or between a loop's passes.
-    public var isHeardMoving: Bool {
-        shared.playhead.withLock { $0.playhead.rate > 0 }
+    /// Whether the click played on is still heard, as the latest block
+    /// left it: while it clicks over the paused song, and after Play,
+    /// through the song's wait and over its opening, until the song's own
+    /// click takes over from it.
+    public var isClickPlayedOnHeard: Bool {
+        shared.clickPlayedOnHeard.load(ordering: .relaxed)
     }
 
     /// The seek asked for that the audio thread hasn't taken up yet, if any.
@@ -490,7 +491,8 @@ private struct TakenUp: AtomicRepresentable {
 
 /// What the main actor and the audio thread share. Everything here is either
 /// synchronized (`control`, `beats`, `takes`, `anchor`, `playhead`,
-/// `outputLatency`, `takenUp`, `takenGeneration`, `halt`) or touched
+/// `clickPlayedOnHeard`, `outputLatency`, `takenUp`, `takenGeneration`,
+/// `halt`) or touched
 /// only by the audio thread after initialization
 /// (`renderer`, `lastControl`, `usedTakes`), which is why the
 /// `@unchecked Sendable` is sound.
@@ -509,6 +511,8 @@ private final class RenderShared: @unchecked Sendable {
     private var usedTakes: TakeList?
     /// Where the song is heard, from the latest block.
     let playhead: Mutex<PlayheadStamp>
+    /// Whether the click played on is heard, from the latest block.
+    let clickPlayedOnHeard = Atomic<Bool>(false)
     /// Frames the output takes to reach the listener.
     let outputLatency = Atomic<Int>(0)
     /// The latest seek and loop generations the renderer has taken up.
@@ -531,26 +535,32 @@ private final class RenderShared: @unchecked Sendable {
         AVAudioTime.seconds(forHostTime: mach_absolute_time())
     }
 
-    /// Publishes what the listener hears as this block is rendered: the
-    /// renderer's output reaches them after the rest of the time until the
-    /// block plays and the output's latency, when the block's time is known.
-    /// Offline, what is rendered counts as heard. Returns whether it was
-    /// published: the main actor may hold the lock, and never waits long.
+    /// Publishes what the listener hears as this block is rendered, the
+    /// song and the click played on: the renderer's output reaches them
+    /// after the rest of the time until the block plays and the output's
+    /// latency, when the block's time is known. Offline, what is rendered
+    /// counts as heard. Returns whether the playhead was published: the
+    /// main actor may hold the lock, and never waits long.
     private func publishPlayhead(at time: AudioTimeStamp, frames: Int) -> Bool {
         let stamp: PlayheadStamp
+        let behind: Int
         if time.mFlags.contains(.hostTimeValid) {
             let now = Self.hostNow()
             let untilPlayed = AVAudioTime.seconds(forHostTime: time.mHostTime) - now
-            let behind =
+            behind = max(
+                0,
                 frames + Int((untilPlayed * renderer.sampleRate).rounded())
-                + outputLatency.load(ordering: .relaxed)
+                    + outputLatency.load(ordering: .relaxed))
             stamp = PlayheadStamp(
-                playhead: renderer.playhead(framesBehind: max(0, behind)), hostSeconds: now,
+                playhead: renderer.playhead(framesBehind: behind), hostSeconds: now,
                 sampleRate: renderer.sampleRate)
         } else {
+            behind = 0
             stamp = PlayheadStamp(
                 playhead: renderer.playhead(), hostSeconds: nil, sampleRate: renderer.sampleRate)
         }
+        clickPlayedOnHeard.store(
+            renderer.isClickPlayedOnHeard(framesBehind: behind), ordering: .relaxed)
         return playhead.withLockIfAvailable { $0 = stamp } != nil
     }
 

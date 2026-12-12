@@ -177,30 +177,34 @@ struct SongClickStateTests {
     }
 
     /// Play with a jump hands over to the song from where it jumps to:
-    /// the click played on goes on until the song comes in there, and the
-    /// lights count it, not the beat jumped to.
-    @Test func playWithAJumpTheLightsCountTheClickUntilTheSongComesIn() {
+    /// the click played on goes on through the wait and over the song's
+    /// opening until the song's own click takes over, and the lights count
+    /// it, not the beat jumped to.
+    @Test func playWithAJumpTheLightsCountTheClickUntilItHandsOver() {
         // Arrange: played on from 1,000 at time 10
         var click = Self.playingOn(from: 1_000)
 
         // Act: Play into the loop at 5,000, the song waiting there
         click.songPlays()
 
-        // Assert: half a second on, the click played on, from 1,000
+        // Assert: half a second on, the click played on, from 1,000,
+        // with the song waiting or come in and moving
         #expect(Self.lights(click, playing: 5_000, at: 10.5) == 1_050)
+        #expect(Self.lights(click, playing: 5_020, at: 10.5) == 1_050)
     }
 
-    /// Once the song is heard moving, the hand-over is done: through a
-    /// loop's rests after, where the song stands where it stood at Play,
-    /// the lights count the song, not the click played on before.
-    @Test func theSongHeardMovingTheLightsFollowItForGood() {
+    /// Once the song's own click is heard taking over, the hand-over is
+    /// done: through a loop's rests after, where the song stands where it
+    /// stood at Play, the lights count the song, not the click played on
+    /// before.
+    @Test func theClickHandedOverTheLightsFollowTheSongForGood() {
         // Arrange: paused at the loop's end, 9,000, in its rest; played
         // on, then Play
         var click = Self.playingOn(from: 9_000)
         click.songPlays()
 
-        // Act: the song comes in; later, a rest at the loop's end again
-        click.songHeardMoving()
+        // Act: the song's click takes over; later, a rest at the loop's end
+        click.clickHandedOver()
 
         // Assert
         #expect(Self.lights(click, playing: 9_000, at: 30) == 9_000)

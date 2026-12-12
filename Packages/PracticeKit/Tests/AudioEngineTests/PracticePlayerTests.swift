@@ -75,27 +75,41 @@ struct PracticePlayerTests {
         #expect(beats.lastClick(atOrBefore: 467_460, grid: .asFound) == 21)
     }
 
-    /// Play over the click played on while paused: the song waits for it
-    /// to land, standing still, and is then heard moving, which ends the
-    /// hand-over for the beat lights.
-    @Test func playOverTheClickPlayedOnIsHeardMovingOnlyOnceTheSongComesIn() throws {
-        // Arrange: paused at 1 second, the click played on
+    /// Play from the top over the click played on, on a song whose first
+    /// beat is 1.5 seconds in: the song comes in at the top, and the
+    /// click plays on over its opening until the song's first beat lands
+    /// on it, so the beat lights count it until then, not only until the
+    /// song comes in.
+    @Test func playFromTheTopTheClickPlayedOnIsHeardUntilTheSongsFirstBeat() throws {
+        // Arrange: paused near the end, the click played on for a second
         let player = try PracticePlayer(stems: Self.silence(seconds: 10), output: .offline)
-        _ = player.useBeats(atSeconds: Array(stride(from: 0.25, through: 9.75, by: 0.5)))
+        _ = player.useBeats(atSeconds: Array(stride(from: 1.5, through: 9.5, by: 0.5)))
         player.clickVolume = 1
-        player.seek(toSeconds: 1)
+        player.seek(toSeconds: 8)
         player.isClickPlayedOn = true
-        _ = try player.renderOffline(frames: 4_096)
+        _ = try player.renderOffline(frames: Int(Self.sampleRate))
 
-        // Act: Play, a block into the wait, then 2 seconds on
-        player.play()
-        _ = try player.renderOffline(frames: 512)
-        let waiting = player.isHeardMoving
-        _ = try player.renderOffline(frames: Int(2 * Self.sampleRate))
+        // Act: Play from the top, through the wait, until the song comes
+        // in, then half a second on
+        player.play(fromSeconds: 0)
+        var blocks = 0
+        while player.position == 0, blocks < 1_000 {
+            _ = try player.renderOffline(frames: 512)
+            blocks += 1
+        }
+        _ = try player.renderOffline(frames: Int(0.5 * Self.sampleRate))
+        let inTheOpening = player.position
 
-        // Assert
-        #expect(!waiting)
-        #expect(player.isHeardMoving)
+        // Assert: come in, before the first beat, the click still heard
+        #expect(inTheOpening > 0)
+        #expect(inTheOpening < Int(1.5 * Self.sampleRate))
+        #expect(player.isClickPlayedOnHeard)
+
+        // Act: on past the song's first beat
+        _ = try player.renderOffline(frames: Int(1.5 * Self.sampleRate))
+
+        // Assert: handed over
+        #expect(!player.isClickPlayedOnHeard)
     }
 
     @Test func playingThroughAVAudioEngineProducesSoundAndMovesThePosition() throws {

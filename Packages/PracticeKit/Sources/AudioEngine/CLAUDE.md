@@ -86,18 +86,18 @@ main actor, in one place:
 
 - `ClickHandOff` (Metronome) decides which click plays, from the song
   beside the click, the metronome and a step's tempo, and returns the
-  changes that carry an event out. Every path that turns a click on or
-  off goes through it, by the app's `Click`: the bar, ⌘K, the Metronome
-  window, the player's click switch, Song Tempo, steps, sounds and Play.
-  A song's own click (the app's `SongClickModel`) has no other way in.
-  It is turned on or off, played on or stopped, held or let go by a
-  hand-off step (`SongClickStep`, which only the Metronome module can
-  make), with three exceptions, each named: the level the person sets;
-  the setup saved beside the song, read as it opens or read again with
-  Try Again; and the song's own events (Play pressed and played, a
-  pause, the song heard moving, a move, a speed change, an input that
-  couldn't start), which carry the click played on along with the song
-  and at most undo what the song's own Play began.
+  changes that carry an event out. Every path that turns a click on or off
+  goes through it, by the app's `Click`: the bar, ⌘K, the Metronome
+  window, the player's click switch, Song Tempo, steps, sounds and Play. A
+  song's own click (the app's `SongClickModel`) has no other way in. It is
+  turned on or off, played on or stopped, held or let go by a hand-off
+  step (`SongClickStep`, which only the Metronome module can make), with
+  three exceptions, each named: the level the person sets; the setup saved
+  beside the song, read as it opens or read again with Try Again; and the
+  song's own events (Play pressed and played, a pause, the click played on
+  heard handing over, a move, a speed change, an input that couldn't
+  start), which carry the click played on along with the song and at most
+  undo what the song's own Play began.
 - Play asks it in Play's own call (`ClickHandOff.songStartedPlaying()`,
   through `PlayerModel.onPlaysOnItsBeats`, which `MetronomeModel.open(_:)`
   sets): a metronome running beside a song with found beats stops as the
@@ -133,15 +133,17 @@ main actor, in one place:
   `ClickPlayedOn`). The main actor keeps it as one value, `PlayedOnCount`,
   in the song's click's `SongClickState`, which the control's flag is set
   from and the beat lights count from: played on; handing over after Play,
-  where the song stood or with a jump, until the player reports the song
-  heard moving (`PracticePlayer.isHeardMoving`, read with the position),
-  not guessed from where it stands; stopped at Play, held or counted in;
-  or neither. The app's `SongClickModel` tells that state each step of the
-  hand-off and each event of the song (Play pressed and played, a pause, a
-  move, a speed change, an input that couldn't start), and decides nothing
-  itself, so `SongClickStateTests` runs the sequence in the app's order.
-  Play clears the control's `isClickPlayedOn` in the same assignment as it
-  starts the song, and the state moves to handing over:
+  where the song stood or with a jump, through the song's wait and over
+  its opening until the song's own click takes over, as the player reports
+  it (`PracticePlayer.isClickPlayedOnHeard`, read with the position, a
+  listener's latency behind), not guessed from where the song stands;
+  stopped at Play, held or counted in; or neither. The app's
+  `SongClickModel` tells that state each step of the hand-off and each
+  event of the song (Play pressed and played, a pause, a move, a speed
+  change, an input that couldn't start), and decides nothing itself, so
+  `SongClickStateTests` runs the sequence in the app's order. Play clears
+  the control's `isClickPlayedOn` in the same assignment as it starts the
+  song, and the state moves to handing over:
   `PracticePlayer.play(fromSeconds:countingIn:)` sets the seek,
   `isPlaying` and `isClickPlayedOn` at once, so no block sees one without
   the others. The song waits so its first click lands on the next one
