@@ -15,52 +15,44 @@ struct ReviewView: View {
     /// Who's practicing, as the person menu chose: the reply is from them,
     /// and follows a change made while the window is open.
     let people: PeopleModel
-    /// Reads the report at `url`; a preview hands over one made in memory.
-    var readReport: (URL) throws -> PracticeReport = PracticeReport.read(from:)
     /// Checks for a newer PracticeKit, which may read a report this one
     /// can't; nil in a build that can't update itself.
-    var checkForUpdates: (() -> Void)?
-    /// Where each report's reply is kept once sent, so opened again it
-    /// goes on from it; nil in a preview, which keeps none.
-    var drafts: ReplyDrafts?
-    @State private var report: PracticeReport?
-    /// The reply as written: comments, goals and marks, each keeping its
-    /// identity however often it is sent; a comment on a moment in a take
-    /// goes on its day.
-    @State private var draft = ReplyDraft()
+    let checkForUpdates: (() -> Void)?
+    /// The report as read, and the reply as written to it: a comment on a
+    /// moment in a take goes on its day.
+    @State private var model: ReviewModel
     @State private var player = SoundFilePlayer()
     /// The take playing, until it is stopped or plays to its end.
     @State private var playback = SoundPlayback<UUID>.stopped
     /// The take that didn't play when Play was pressed, and why.
     @State private var unplayable: (take: UUID, failure: SoundFilePlayer.Failure)?
-    /// Why the report couldn't be read, once reading it failed.
-    @State private var unread: UnreadableReport.Reason?
-    /// The reply kept from an earlier send that couldn't be read, or the
-    /// one just sent that couldn't be kept.
-    @State private var draftProblem: DraftProblem?
+
+    /// The report at `url`, read by `readReport` (a preview hands over one
+    /// made in memory), each one's reply kept in `drafts` once sent, so
+    /// opened again it goes on from it: none in a preview.
+    init(
+        url: URL, people: PeopleModel,
+        readReport: @escaping (URL) throws -> PracticeReport = PracticeReport.read(from:),
+        checkForUpdates: (() -> Void)? = nil, drafts: ReplyDrafts? = nil
+    ) {
+        self.url = url
+        self.people = people
+        self.checkForUpdates = checkForUpdates
+        _model = State(
+            initialValue: ReviewModel(url: url, readReport: readReport, drafts: drafts))
+    }
 
     var body: some View {
         Group {
-            if let report {
-                content(report)
-            } else if let unread {
-                UnreadableReport(reason: unread, url: url, checkForUpdates: checkForUpdates)
-            } else {
-                // Until the report is read: the window keeps its size.
-                Color.clear
+            switch model.state {
+            case .reviewing(let report, _): content(report)
+            case .unreadable(let reason):
+                UnreadableReport(reason: reason, url: url, checkForUpdates: checkForUpdates)
+            case .reading: Color.clear
             }
         }
         .frame(minWidth: 620, minHeight: 520)
-        .task {
-            do {
-                report = try readReport(url)
-            } catch {
-                // With no report, the window says why and what to do.
-                report = nil
-                unread = error is DecodingError ? .notUnderstood : .notOpened
-            }
-            if let report { readDraft(of: report) }
-        }
+        .task { model.read() }
         // A take playing as the window closes stops with it.
         .onDisappear { player.stop() }
     }
@@ -68,7 +60,7 @@ struct ReviewView: View {
     /// Dates as the person lived them, in their time zone: a reviewer
     /// elsewhere would otherwise name another day.
     private var dates: Date.FormatStyle {
-        Date.FormatStyle(timeZone: report?.calendar.timeZone ?? .current)
+        Date.FormatStyle(timeZone: model.report?.calendar.timeZone ?? .current)
     }
 
     /// The name the reply is signed with: the person practicing, else the
@@ -87,9 +79,9 @@ struct ReviewView: View {
             tempoTrends(report)
             sessions(report)
             recordings(report)
-            AllDaysCommentSection(text: $draft.onAllTheDays)
+            AllDaysCommentSection(text: $model.draft.onAllTheDays)
             SuggestedGoalsSection(
-                goals: $draft.suggestedGoals,
+                goals: $model.draft.suggestedGoals,
                 // The person's own rule: their Today counts the goal's
                 // clean runs by it, not the reviewer's.
                 songs: GoalSong.all(in: report), cleanInARow: report.cleanInARow)
@@ -162,7 +154,7 @@ struct ReviewView: View {
                         // where two asked the same thing twice.
                         if sessions.count > 1 {
                             TextField(
-                                "Comment", text: $draft[session: session.id],
+                                "Comment", text: $model.draft[session: session.id],
                                 prompt: Text("A comment on this session"),
                                 axis: .vertical
                             )
@@ -174,7 +166,7 @@ struct ReviewView: View {
                 }
                 TextField(
                     "Comment on \(day.formatted(dates.weekday(.wide).month().day()))",
-                    text: $draft[day: day], prompt: Text("A comment on the whole day"),
+                    text: $model.draft[day: day], prompt: Text("A comment on the whole day"),
                     axis: .vertical
                 )
                 .accessibilityLabel(
@@ -212,11 +204,11 @@ struct ReviewView: View {
                 Button("Send Reply…") { send(report) }
                     .keyboardShortcut(.defaultAction)
             }
-            if let draftProblem {
+            if let draftProblem = model.draftProblem {
                 HStack(alignment: .firstTextBaseline) {
                     TintedIconLabel.problem(draftProblem.sentence)
                     Spacer()
-                    Button("Try Again") { retry(draftProblem, of: report) }
+                    Button("Try Again") { model.retry() }
                 }
             }
         }
@@ -265,77 +257,28 @@ struct ReviewView: View {
 
     private func mark(_ song: PracticeReport.SongStatus) -> Binding<String> {
         Binding {
-            draft.status(of: song)
+            model.draft.status(of: song)
         } set: {
-            draft.mark(song.song, as: $0)
+            model.draft.mark(song.song, as: $0)
         }
     }
 }
 
-/// The reply: what was written and marked, gathered and saved.
+/// The reply: what was written and marked, saved where the reviewer
+/// chooses.
 extension ReviewView {
     private func send(_ report: PracticeReport) {
-        let reply = draft.reply(to: report, by: reviewer)
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "Reply to \(report.personName).\(PracticeReport.fileExtension)"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            try reply.write(to: url)
+            try model.send(by: reviewer, to: url)
         } catch {
             let alert = NSAlert()
             alert.messageText = "Couldn't Save the Reply"
             alert.informativeText =
                 "The reply couldn't be saved there. Choose another place and try again."
             alert.runModal()
-            return
-        }
-        keepDraft(of: report)
-    }
-
-    /// What went wrong keeping the reply as sent.
-    private enum DraftProblem {
-        /// The reply sent before couldn't be read: a comment sent again
-        /// would come in twice.
-        case notRead
-        /// The reply just sent couldn't be kept for the report opened again.
-        case notKept
-
-        var sentence: String {
-            switch self {
-            case .notRead:
-                "The reply you sent before couldn't be read, so what you send again may arrive twice."
-            case .notKept:
-                "Your reply was saved, but it couldn't be kept here to go on with when you open this report again."
-            }
-        }
-    }
-
-    /// Goes on from the reply to `report` sent before, if one was.
-    private func readDraft(of report: PracticeReport) {
-        guard let drafts else { return }
-        do {
-            draft = try drafts.draft(for: report)
-            draftProblem = nil
-        } catch {
-            draftProblem = .notRead
-        }
-    }
-
-    /// Keeps the reply as sent, to go on from when `report` opens again.
-    private func keepDraft(of report: PracticeReport) {
-        guard let drafts else { return }
-        do {
-            try drafts.keep(draft, for: report)
-            draftProblem = nil
-        } catch {
-            draftProblem = .notKept
-        }
-    }
-
-    private func retry(_ problem: DraftProblem, of report: PracticeReport) {
-        switch problem {
-        case .notRead: readDraft(of: report)
-        case .notKept: keepDraft(of: report)
         }
     }
 }
@@ -402,9 +345,9 @@ extension ReviewView {
         let seconds = Int(max(player.currentTime, 0))
         let at = Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
         let moment = "At \(at) in the \(recording.song) take: "
-        let day = (report?.calendar ?? .current).startOfDay(for: recording.recordedAt)
-        let earlier = draft[day: day]
-        draft[day: day] = earlier.isEmpty ? moment : earlier + "\n" + moment
+        let day = (model.report?.calendar ?? .current).startOfDay(for: recording.recordedAt)
+        let earlier = model.draft[day: day]
+        model.draft[day: day] = earlier.isEmpty ? moment : earlier + "\n" + moment
     }
 
     private func toggle(_ recording: PracticeReport.Recording) {
@@ -437,13 +380,7 @@ extension ReviewView {
 
 /// Why a report couldn't be read, and what to do about it.
 private struct UnreadableReport: View {
-    /// What it says can't be understood, which a newer PracticeKit may, or
-    /// its file can't be opened at all.
-    enum Reason {
-        case notUnderstood, notOpened
-    }
-
-    let reason: Reason
+    let reason: ReviewModel.Unreadable
     let url: URL
     let checkForUpdates: (() -> Void)?
 
