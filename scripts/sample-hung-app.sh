@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Samples the app under the UI tests when a test hangs it, so CI keeps where
-# its threads were stuck.
+# its threads were stuck, then ends it, so that test fails and the rest run.
 #
 # Usage:
 #   scripts/sample-hung-app.sh <app-executable> <folder> [after-seconds] [every-seconds]
@@ -12,9 +12,12 @@
 # sampled once, into <folder>/<executable>-<pid>.txt, before the test runner
 # gives up on it. Nothing else keeps that trace on CI: xcodebuild's spindump
 # goes into a result bundle that a step killed at its time limit never
-# finishes writing (2026-12-11, twice). Looks every `every-seconds` (default
-# 10). Only processes running the executable at that exact path count, not
-# another copy of the app.
+# finishes writing (2026-12-11, twice). The sampled app is then ended: while
+# it hangs, the test runner's calls into it wait too, so the time allowance
+# never fires and the whole step runs to its limit (55 minutes lost on
+# 2026-12-12); ended, its test fails at once and the next one starts. Looks
+# every `every-seconds` (default 10). Only processes running the executable
+# at that exact path count, not another copy of the app.
 #
 # Seams: SAMPLE_COMMAND replaces `sample` (called as <command> <pid>
 # <seconds> -file <path>); SAMPLE_ROUNDS stops after that many looks.
@@ -69,6 +72,9 @@ while ((rounds == 0 || round < rounds)); do
     # A process that quits as it is sampled leaves nothing to keep.
     "${sampler}" "${pid}" 3 -file "${file}" >/dev/null 2>&1 \
       || echo "sample-hung-app: couldn't sample pid ${pid}" >&2
+    echo "sample-hung-app: ending pid ${pid}, so its test fails and the next one runs" >&2
+    # Gone already is as good as ended.
+    kill -KILL "${pid}" 2>/dev/null || true
   done < <(running)
   if ((rounds == 0 || round < rounds)); then sleep "${every}"; fi
 done
