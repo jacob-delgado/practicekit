@@ -34,7 +34,7 @@ struct ClickHandOffSequenceTests {
         /// plays or played on while paused, unless held silent.
         var songsIsHeard: Bool {
             guard let song, song.beatsFound, !songIsHeld else { return false }
-            return song.isPlaying ? song.click != .off : song.click == .playsOnWhilePaused
+            return song.isPlaying ? song.click != .off : song.click == .playsOn
         }
 
         var description: String {
@@ -116,10 +116,10 @@ struct ClickHandOffSequenceTests {
             case .turnOff: song.click.click = .off
             case .playOn:
                 if !song.click.isPlaying, song.click.click != .off {
-                    song.click.click = .playsOnWhilePaused
+                    song.click.click = .playsOn
                 }
             case .stopPlayingOn:
-                if song.click.click == .playsOnWhilePaused { song.click.click = .on }
+                if song.click.click == .playsOn { song.click.click = .on }
             case .hold: song.isHeld = true
             case .letGo: song.isHeld = false
             }
@@ -178,7 +178,7 @@ struct ClickHandOffSequenceTests {
                 // and with found beats the click hands over to it, all in
                 // Play's own call.
                 song.click.isPlaying = true
-                if song.click.click == .playsOnWhilePaused { song.click.click = .on }
+                if song.click.click == .playsOn { song.click.click = .on }
                 if song.click.beatsFound { owners.songStartedPlaying(song) }
             case .pause:
                 // A step's click held silent as the song played comes back.
@@ -286,7 +286,7 @@ struct ClickHandOffSequenceTests {
         let playing = Self.after([.play], from: pressed)
 
         // Assert: its own click played on, then its own as it plays
-        #expect(pressed.song?.click == .playsOnWhilePaused)
+        #expect(pressed.song?.click == .playsOn)
         #expect(!pressed.metronomeIsRunning)
         #expect(playing.song?.click == .on)
         #expect(!playing.metronomeIsRunning)

@@ -43,17 +43,14 @@ struct ClickHandOffTests {
         #expect(read == .songPlaying(clickIsOn: click == .on))
     }
 
-    @Test(arguments: [
-        (Song.Click.off, ClickHandOff.PausedClick.off), (.on, .waitsForPlay),
-        (.playsOnWhilePaused, .playsOn),
-    ])
-    func aPausedSongShowsItsClick(click: Song.Click, paused: ClickHandOff.PausedClick) {
+    @Test(arguments: [Song.Click.off, .on, .playsOn])
+    func aPausedSongShowsItsClick(click: Song.Click) {
         // Act
         let read = ClickHandOff(
             song: Self.song(playing: false, click: click), metronomeIsRunning: false)
 
         // Assert
-        #expect(read == .songPaused(paused))
+        #expect(read == .songPaused(click))
     }
 
     @Test(arguments: [false, true])
@@ -113,7 +110,7 @@ struct ClickHandOffTests {
     /// A paused song whose click is on is heard only once it plays: the
     /// button says Start, and the bar says the click comes in then.
     @Test(arguments: [
-        (ClickHandOff.songPaused(.waitsForPlay), false), (.songPaused(.playsOn), true),
+        (ClickHandOff.songPaused(.on), false), (.songPaused(.playsOn), true),
         (.songPaused(.off), false), (.songPlaying(clickIsOn: true), true),
         (.songPlaying(clickIsOn: false), false), (.metronomeBesideASongWithBeats, true),
         (.stepsClick(bpm: 80, isRunning: false), false),
@@ -130,7 +127,7 @@ struct ClickHandOffTests {
             ClickHandOff.songPaused(.off),
             [ClickHandOff.Change.turnSongClickOn, .playSongClickWhilePaused]
         ),
-        (.songPaused(.waitsForPlay), [.playSongClickWhilePaused]),
+        (.songPaused(.on), [.playSongClickWhilePaused]),
         (.songPaused(.playsOn), [.stopSongClickWhilePaused, .turnSongClickOff]),
     ])
     func overAPausedSongAPressPlaysItsOwnClickOnOrStopsIt(

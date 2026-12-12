@@ -24,7 +24,7 @@ final class SongClickModel {
         }
     }
     /// Whether it plays on while the song is paused, from where it
-    /// stands (``ClickHandOff/PausedClick/playsOn``): Play hands it to
+    /// stands (``ClickHandOff/Song/Click/playsOn``): Play hands it to
     /// the song's own.
     private(set) var playsWhilePaused = false {
         didSet {
@@ -78,7 +78,7 @@ final class SongClickModel {
     /// As the click hand-off sees it.
     var handOffClick: ClickHandOff.Song.Click {
         guard setting.isOn else { return .off }
-        return playsWhilePaused && !isSongPlaying() ? .playsOnWhilePaused : .on
+        return playsWhilePaused && !isSongPlaying() ? .playsOn : .on
     }
 }
 
