@@ -134,6 +134,12 @@ public final class ReferenceTone {
         player.play()
     }
 
+    /// Stops whatever is playing: a pluck, a strum, or samples such as a
+    /// scale over a drone.
+    public func stop() {
+        player.stop()
+    }
+
     /// Starts the engine if it isn't running; false when it can't. With no
     /// sound device it can't start: the tone is simply not heard, and
     /// nothing else depends on it. A player started then would stop the app.
