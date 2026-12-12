@@ -125,8 +125,8 @@ jobs:
       # limit left nothing to read. A step cut off leaves a result bundle
       # that can't be read either, so the limits leave room: a part's tests
       # take some 37 minutes, up to a fifth more on a slow runner, its build
-      # and launch 4 more, and each test that hangs 3, stopped by just's
-      # ui_test_flags.
+      # and launch 4 more, and each test that hangs about 3, twice with its
+      # retry (just's ui_test_flags, and the hang sampler).
       # Spotlight indexing a fresh build slowed the app's launch past
       # XCTest's limit; the runner needs no search index.
       - name: Turn off Spotlight
@@ -143,16 +143,42 @@ jobs:
         run: |
           result="$(find tmp/DerivedData.noindex/Logs/Test -name '*.xcresult' -maxdepth 1 | head -1)"
           xcrun xcresulttool get test-results summary --path "${result}" | jq '.testFailures'
+      # A retry can pass a test that failed or hung on its first run, and
+      # the run is green: say so on the run, and keep its result bundle, so
+      # a race in the app is looked into rather than retried away unseen.
+      - name: Say which UI tests passed only on a retry
+        id: retried
+        if: ${{ !cancelled() }}
+        run: |
+          result="$(find tmp/DerivedData.noindex/Logs/Test -name '*.xcresult' -maxdepth 1 | head -1)"
+          tests="$(xcrun xcresulttool get test-results tests --path "${result}" \
+            | jq -r '.. | objects | select(.nodeType == "Test Case" and .result == "Passed")
+              | select(any(.children[]?; .nodeType == "Repetition" and .result == "Failed"))
+              | .nodeIdentifier')" || {
+            echo "::warning::The result bundle couldn't be read for retries."
+            tests=""
+          }
+          for test in ${tests}; do
+            echo "::warning::${test} failed its first run and passed its retry."
+          done
+          if [ -n "$(ls -A tmp/hang-samples 2>/dev/null)" ]; then
+            echo "::warning::A UI test hung: ui-hang-samples-${SHARD} has where."
+          fi
+          echo "any=$([ -n "${tests}" ] && echo true || echo false)" >> "${GITHUB_OUTPUT}"
+        env:
+          SHARD: ${{ matrix.shard }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: failure() || steps.retried.outputs.any == 'true'
         with:
           name: ui-test-results-${{ matrix.shard }}
           path: tmp/DerivedData.noindex/Logs/Test/*.xcresult
           retention-days: 7
       # Where a hung test left the app stuck: the bundle above loses
       # xcodebuild's own spindump when this step is cut off at its limit.
+      # Kept from a passing run too, where a retry passed the test the hang
+      # failed; the step above says so on the run.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: always()
         with:
           name: ui-hang-samples-${{ matrix.shard }}
           path: tmp/hang-samples
