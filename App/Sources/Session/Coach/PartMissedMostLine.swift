@@ -97,25 +97,13 @@ struct ChoosePartSheet: View {
 
 #if DEBUG
     /// A song's parts, in place of a player's.
-    @MainActor
-    private final class PreviewSongParts: RunsPlayed {
-        let songPath = PreviewLibrary.typicalSong.relativePath
-        let songParts = SongFocus.Part.numbered([
-            SongFocus.Part(id: "intro", name: "Intro", seconds: 0...10),
-            SongFocus.Part(id: "verse", name: "Verse", seconds: 10...40),
-            SongFocus.Part(id: "chorus-1", name: "Chorus", seconds: 40...65),
-            SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120),
-            SongFocus.Part(id: "chorus-2", name: "Chorus", seconds: 120...150),
-        ])
-        func takePlayed() -> PlayedSinceLastRun? { nil }
-        func forgetPlayed() {}
-        func loop(_ part: SongFocus.Part?) {}
-        func setUpForTheTest(looping part: SongFocus.Part?) {}
-        func runMarked() {}
-        func endTheRun() {}
-    }
-
-    @MainActor private let previewSongParts = PreviewSongParts()
+    @MainActor private let previewSongParts = PreviewStepPlayer(parts: [
+        SongFocus.Part(id: "intro", name: "Intro", seconds: 0...10),
+        SongFocus.Part(id: "verse", name: "Verse", seconds: 10...40),
+        SongFocus.Part(id: "chorus-1", name: "Chorus", seconds: 40...65),
+        SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120),
+        SongFocus.Part(id: "chorus-2", name: "Chorus", seconds: 120...150),
+    ])
 
     /// The coach on the middle step of 61 minutes, on the part missed
     /// most, the day's cold run played, its song's parts handed over,
@@ -129,7 +117,7 @@ struct ChoosePartSheet: View {
                 if case .partMissedMost = $0 { true } else { false }
             }
             session.go(to: middle ?? 0)
-            session.stepPlayer = previewSongParts
+            session.previewShows(HowPlayed(), by: previewSongParts)
             act(session)
         }
     }

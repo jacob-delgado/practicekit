@@ -39,7 +39,7 @@ extension SessionModel {
     /// step works on.
     func showClickInstead() {
         guard let played = playedWithClick(atBPM: nil) else { return }
-        songPlaying = played
+        clickShows(played)
     }
 
     /// How a run with the click is played: at the click's tempo, against

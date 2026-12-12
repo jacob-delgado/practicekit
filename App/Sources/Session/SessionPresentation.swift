@@ -71,14 +71,7 @@ struct SessionPresentation: ViewModifier {
                 flow.session?.capoOnYourGuitar = capo.fret
             }
             .onChange(of: flow.session?.isEnded == true) { _, isEnded in
-                guard isEnded else { return }
-                // The song stops under the summary, and goals this session
-                // met count before it shows.
-                if let player, player.isPlaying, player.song.relativePath == flow.session?.songPath
-                {
-                    player.togglePlay()
-                }
-                today.refresh(for: person)
+                if isEnded { sessionEnded() }
             }
             .sheet(
                 isPresented: Binding(
@@ -96,6 +89,7 @@ struct SessionPresentation: ViewModifier {
             .modifier(SessionQuestions(flow: flow))
             .modifier(KeepsWhatWasPracticed(flow: flow))
             .modifier(FollowsWhatCanPlay(flow: flow, songs: songs))
+            .modifier(ShowsTheStepsPlayer(flow: flow, player: player))
             .modifier(LoadsTheLeftOffTempo(flow: flow, player: player))
             // Focus belongs to the session's screen: turning it on goes
             // there, and leaving the screen turns it off. So do Choose
@@ -118,6 +112,15 @@ struct SessionPresentation: ViewModifier {
         guard let session = flow.session else { return false }
         return session.isFocused || session.stepScales?.isChoosing == true
             || session.isChoosingChanges || session.isChoosingPart
+    }
+
+    /// The song stops under the summary, and goals this session met count
+    /// before it shows.
+    private func sessionEnded() {
+        if let player, player.isPlaying, player.song.relativePath == flow.session?.songPath {
+            player.togglePlay()
+        }
+        today.refresh(for: person)
     }
 
     private func close() {
@@ -191,6 +194,48 @@ private struct FollowsWhatCanPlay: ViewModifier {
     func body(content: Content) -> some View {
         content.onChange(of: songs) { _, songs in
             flow.session?.playableSongPaths = Set(songs.filter(\.isPlayable).map(\.relativePath))
+        }
+    }
+}
+
+/// The session knows what shows its step's song on every screen: the
+/// window's player while it shows that song, as it plays it, or none. A
+/// run marked anywhere is credited from it, a new session's too.
+private struct ShowsTheStepsPlayer: ViewModifier {
+    let flow: SessionFlow
+    let player: PlayerModel?
+
+    /// The session, the player showing its step's song, and how it plays
+    /// it: a change of any is told to the session.
+    private struct Shown: Equatable {
+        let session: ObjectIdentifier?
+        let player: ObjectIdentifier?
+        let playing: HowPlayed?
+    }
+
+    /// The window's player, while it shows the song the session's step
+    /// plays.
+    private var stepsPlayer: PlayerModel? {
+        guard let player, player.song.relativePath == flow.session?.stepSong?.path else {
+            return nil
+        }
+        return player
+    }
+
+    private var shown: Shown {
+        Shown(
+            session: flow.session.map(ObjectIdentifier.init),
+            player: stepsPlayer.map(ObjectIdentifier.init),
+            playing: stepsPlayer.map(HowPlayed.init(showing:)))
+    }
+
+    func body(content: Content) -> some View {
+        content.onChange(of: shown, initial: true) {
+            if let stepsPlayer {
+                flow.session?.playerShows(stepsPlayer, playing: HowPlayed(showing: stepsPlayer))
+            } else {
+                flow.session?.noPlayerShows()
+            }
         }
     }
 }

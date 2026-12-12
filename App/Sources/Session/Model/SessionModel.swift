@@ -134,7 +134,10 @@ final class SessionModel {
         self.details = details
         self.songName = songName ?? songPath.map { URL(filePath: $0).lastPathComponent }
         self.rules = rules
-        run = SessionRun(plan: plan, rules: rules, at: date, minuteLength: Self.secondsPerMinute)
+        let started = SessionRun(
+            plan: plan, rules: rules, at: date, minuteLength: Self.secondsPerMinute)
+        run = started
+        stepPlaying = StepPlaying(step: started.index)
         now = date
         scales = plan.steps.lazy.compactMap(\.step.scaleChoice).first.map {
             ScaleModel(journal: journal, person: person, choice: $0, rules: rules, on: date)
@@ -267,6 +270,12 @@ final class SessionModel {
         if AppSettings.playsStepChime { NSSound(named: "Glass")?.play() }
     }
 
+    /// How the step's song plays, as the players and the click showing it
+    /// say, and as the last of them to close showed it
+    /// (``StepPlaying``): a run marked on any screen is credited from it.
+    /// Changed only by its transitions in SessionModel+Played.swift, which
+    /// Swift's private can't span.
+    var stepPlaying: StepPlaying<HowPlayed>
     /// How the session's song plays: its tempo at the player's speed, its
     /// own (full speed), and whether its guitar part is silent; no tempo,
     /// and the guitar heard, when it isn't the song showing. A rep of a
@@ -275,18 +284,8 @@ final class SessionModel {
     /// (``played(forRun:)``), or these with nothing played, for best clean
     /// tempo and the cold run with the guitar off; its full
     /// speed is what the coach says a run's tempo against, and sizes its
-    /// help's slowing down by. A plain loop
-    /// saved as a section takes the step's runs over it along.
-    var songPlaying = HowPlayed() {
-        didSet {
-            if stepSong?.path == songPath, let fullSpeed = songPlaying.fullSpeedBPM {
-                sessionSongFullSpeedBPM = fullSpeed
-            }
-            run.songPlays(atFullSpeed: songPlaying.fullSpeedBPM)
-            carryRuns(from: oldValue.covering)
-            if songPlaying.fullSpeedBPM != oldValue.fullSpeedBPM { fullSpeedShowingChanged() }
-        }
-    }
+    /// help's slowing down by.
+    var songPlaying: HowPlayed { stepPlaying.playing ?? HowPlayed() }
     /// The session's song's full speed, as last shown while a step played
     /// it: the cold run and Session Saved say tempos against it on any
     /// step, where ``songPlaying`` has the song showing now, another's in
@@ -307,17 +306,10 @@ final class SessionModel {
     /// once, until a correction of the song's tempo moves them.
     @ObservationIgnored var earlierBestDays: [TempoLine: [PracticeProgress.TempoLadder.Day]] = [:]
     /// The player showing the step's song, which says what a run played
-    /// on it covered; nil while it shows another song or none. A player
-    /// newly handed over forgets what it played before: looping the
-    /// chorus before the session, or in a step with no song, is none of
-    /// this step's runs.
-    @ObservationIgnored weak var stepPlayer: (any RunsPlayed)? {
-        didSet { handedOver(from: oldValue) }
-    }
-    /// What the step's player showed as it closed, as the person went to
-    /// another screen: a run marked there is taken as played so
-    /// (SessionModel+Played.swift).
-    @ObservationIgnored var stepShown: StepShown?
+    /// on it covered; nil while it shows another song or none. Set with
+    /// ``stepPlaying`` as a player shows the song, only in
+    /// SessionModel+Played.swift.
+    @ObservationIgnored weak var stepPlayer: (any RunsPlayed)?
     /// The capo on the person's guitar, from the player showing the
     /// session's song in standard tuning; nil otherwise. The song's chord
     /// changes with no way chosen yet are shown behind it.
@@ -400,6 +392,20 @@ final class SessionModel {
             at: date)
     }
 
+    /// Follows how the step's song plays now, where it played as `before`:
+    /// the session's song's full speed, and the coaches'; a plain loop
+    /// saved as a section takes the step's runs over it along; and the
+    /// step's ladder is worked out again against a full speed changed.
+    func followPlaying(from before: HowPlayed) {
+        guard songPlaying != before else { return }
+        if stepSong?.path == songPath, let fullSpeed = songPlaying.fullSpeedBPM {
+            sessionSongFullSpeedBPM = fullSpeed
+        }
+        run.songPlays(atFullSpeed: songPlaying.fullSpeedBPM)
+        carryRuns(from: before.covering)
+        if songPlaying.fullSpeedBPM != before.fullSpeedBPM { fullSpeedShowingChanged() }
+    }
+
     /// The song plays over what it does now, where it played over
     /// `earlier`: when that was a plain loop since saved as a section, the
     /// step's last runs over it carry over, counted on as the section's,
@@ -450,7 +456,7 @@ extension SessionModel {
         tempoHeard.stepChanged()
         stepPlayer?.endTheRun()
         stepPlayer?.forgetPlayed()
-        stepShown?.since = nil
+        stepPlaying.stepChanged(to: run.index)
         if ladders[run.index] == nil, run.coach.hasPassed { noteLadder() }
         recallTheScaleIfDue()
         findThePartMissedMostIfDue()

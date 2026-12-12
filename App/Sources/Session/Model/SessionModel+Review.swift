@@ -234,8 +234,8 @@ extension SessionModel {
     /// song's full speed showing. With the step's player closed (marked
     /// on another screen), as it showed when it closed.
     var runThroughPlaying: RunThrough.Played {
-        if stepPlayer == nil, let shown = shownOnThisStep { return shown.runThrough }
-        return runThrough(over: stepPlayer?.songParts, playing: songPlaying)
+        stepPlaying.closedRunThrough
+            ?? runThrough(over: stepPlayer?.songParts, playing: songPlaying)
     }
 
     /// What the review's run through plays, its song `playing` with

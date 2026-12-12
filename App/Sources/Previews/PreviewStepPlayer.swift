@@ -1,0 +1,33 @@
+import Practice
+
+/// A player in a session's previews, which loads no song: it shows the
+/// sample song with `songParts` marked, and has played nothing.
+@MainActor
+final class PreviewStepPlayer: RunsPlayed {
+    /// One with no parts marked.
+    static let plain = PreviewStepPlayer()
+
+    let songPath = PreviewLibrary.typicalSong.relativePath
+    let songParts: [SongFocus.Part]
+
+    /// The sample song with `parts` marked, numbered as a player numbers
+    /// them.
+    init(parts: [SongFocus.Part] = []) {
+        songParts = SongFocus.Part.numbered(parts)
+    }
+
+    func takePlayed() -> PlayedSinceLastRun? { nil }
+    func forgetPlayed() {}
+    func loop(_ part: SongFocus.Part?) {}
+    func setUpForTheTest(looping part: SongFocus.Part?) {}
+    func runMarked() {}
+    func endTheRun() {}
+}
+
+extension SessionModel {
+    /// The step's song shown by `player`, which loads none, as `playing`:
+    /// as the window tells the session of its own player.
+    func previewShows(_ playing: HowPlayed, by player: PreviewStepPlayer = .plain) {
+        playerShows(player, playing: playing)
+    }
+}
