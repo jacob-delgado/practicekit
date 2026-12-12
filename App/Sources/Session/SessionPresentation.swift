@@ -221,7 +221,7 @@ private struct FollowsWhatCanPlay: ViewModifier {
 
     func body(content: Content) -> some View {
         content.onChange(of: songs) { _, songs in
-            flow.session?.songsPlayable.libraryChanged(
+            flow.session?.libraryChanged(
                 playable: Set(songs.filter(\.isPlayable).map(\.relativePath)))
         }
     }

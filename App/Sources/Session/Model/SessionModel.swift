@@ -176,9 +176,9 @@ final class SessionModel {
     }
 
     /// Which songs can play, and how (``SongsPlayable``): the library's
-    /// with their tracks, kept current by the window on every screen, those
-    /// the player couldn't open, and those played with the click instead.
-    var songsPlayable: SongsPlayable
+    /// with their tracks (``libraryChanged(playable:)``), those the player
+    /// couldn't open, and those played with the click instead.
+    private(set) var songsPlayable: SongsPlayable
     /// How the step's song plays now.
     var stepSongPlays: SongsPlayable.StepSong {
         songsPlayable.stepSong(at: stepSong?.path, countsRuns: step.countsReps)
@@ -674,5 +674,26 @@ extension SessionModel {
                     of: path, for: person, in: journal, before: record.startedAt)
             }
         }
+    }
+}
+
+/// Which songs can play, and how: the session changes ``songsPlayable``
+/// here alone.
+extension SessionModel {
+    /// The library changed, on any screen: `playable` are the songs whose
+    /// tracks are there now. The step's song, played with the click while
+    /// its tracks were gone, is the click's no longer once they're back.
+    func libraryChanged(playable: Set<String>) {
+        songsPlayable.libraryChanged(playable: playable)
+        showClickInstead()
+    }
+
+    /// Plays the step's song with the click in place of its tracks, on
+    /// this step and every later one on it that counts runs: the click
+    /// starts at `bpm`, and runs are said against `fullSpeedBPM`.
+    func playWithClick(at bpm: Int, fullSpeedBPM: Int) {
+        guard let path = stepSong?.path else { return }
+        songsPlayable.playWithClick(path, .init(bpm: bpm, fullSpeedBPM: fullSpeedBPM))
+        showClickInstead()
     }
 }

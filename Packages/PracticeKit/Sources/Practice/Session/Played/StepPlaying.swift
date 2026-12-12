@@ -77,6 +77,12 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
         showing = .click(playing)
     }
 
+    /// The click no longer stands in for the song's tracks: they are
+    /// back.
+    public mutating func clickEnded() {
+        if case .click = showing { showing = .nothing }
+    }
+
     /// The session's screen's player closed, loaded, showing the step's
     /// song: as `playing`, set up for the step, having played `played`
     /// since the last run, after what an earlier player on this step
@@ -138,7 +144,7 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
     public mutating func stepChanged(to step: Int) {
         self.step = step
         closed?.played = nil
-        if case .click = showing { showing = .nothing }
+        clickEnded()
     }
 
     /// How the step's song plays, as the coach reads it: as the player or
