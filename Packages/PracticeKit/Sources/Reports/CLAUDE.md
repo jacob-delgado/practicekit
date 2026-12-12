@@ -20,8 +20,12 @@ here, so a change to it starts from its type and its tests.
   `ReplyTakeBackTests`, `ReplyTests`.
 - **The review window** (`ReviewModel`):
   `reading`, `unreadable(why)` or `reviewing(report, draft)`; the draft
-  exists only beside the report it answers. UI tests:
-  `ReportReviewUITests`, `ReportsUITests`.
+  exists only beside the report it answers. `read()` runs from
+  `reading` alone, so the window showing again keeps what is written.
+  A kept reply read late is gone on from (`ReplyDraft.goingOn(from:)`),
+  never put in place of what was written, and a reply sent but not kept
+  is kept as sent (`DraftProblem.notKept(sent)`). Tests:
+  `ReviewModelTests`; UI tests: `ReportReviewUITests`, `ReportsUITests`.
 - **A shared session's ending** (`PracticeReport.Session.ending`): the
   journal's `PracticeSession.Ending`, read leniently, so an ending a
   newer version names reads as not known rather than failing the
