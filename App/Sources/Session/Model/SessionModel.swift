@@ -273,15 +273,16 @@ final class SessionModel {
     /// (``StepPlaying``): a run marked on any screen is credited from it.
     /// Changed only by ``changePlaying(_:)``, so every change is followed.
     private(set) var stepPlaying: StepPlaying<HowPlayed>
-    /// How the session's song plays: its tempo at the player's speed, its
-    /// own (full speed), and whether its guitar part is silent; no tempo,
-    /// and the guitar heard, when it isn't the song showing. A rep of a
-    /// step that plays the song keeps the slowest tempo played since the
-    /// last, and the guitar off only if it was off all along
-    /// (``takePlayed(forRun:)``), or these with nothing played, for best clean
-    /// tempo and the cold run with the guitar off; its full
-    /// speed is what the coach says a run's tempo against, and sizes its
-    /// help's slowing down by.
+    /// How the step's song plays (``StepPlaying/playing``): its tempo at
+    /// the player's speed, its own (full speed), and whether its guitar
+    /// part is silent, as the player or the click showing it plays it,
+    /// else as the last player closed on this step showed it; no tempo,
+    /// and the guitar heard, with neither. A rep of a step that plays the
+    /// song keeps the slowest tempo played since the last, and the guitar
+    /// off only if it was off all along (``takePlayed(forRun:)``), or
+    /// these with nothing played, for best clean tempo and the cold run
+    /// with the guitar off; its full speed is what the coach says a run's
+    /// tempo against, and sizes its help's slowing down by.
     var songPlaying: HowPlayed { stepPlaying.playing ?? HowPlayed() }
     /// The session's song's full speed, as last shown while a step played
     /// it: the cold run and Session Saved say tempos against it on any

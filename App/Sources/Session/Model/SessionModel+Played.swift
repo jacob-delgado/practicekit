@@ -2,7 +2,9 @@ import Practice
 
 extension SessionModel {
     /// How the run being marked `rep` was played since the last run: over
-    /// the stretch played longest, at the slowest tempo of its last pass,
+    /// the stretch of the last pass played through, else the one played
+    /// longest (``PlayedSinceLastRun``), at the slowest tempo of its last
+    /// pass,
     /// with the guitar off only if it was off all that pass, and in the
     /// song's key only if Key didn't move it in that pass; with
     /// nothing played, as the song plays now. Nothing of the song in a

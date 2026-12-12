@@ -1,9 +1,11 @@
-/// What each of a session's steps has had set up as a player first showed
-/// its song: the tempo its first run asks for, where the song was left off
-/// (a cold run's, or a play-through's of another song), and the cold run
-/// set up to count. Each is done once a step, so what the person changes
-/// after it stays: on coming back to the song from another screen, and on
-/// coming back to the step from another.
+/// Which set-ups each of a session's steps has had, as a player first
+/// showed its song: the song set to where it was left off (a cold run's,
+/// or a play-through's of another song), and the cold run set up to
+/// count. It holds only that each was done, never the tempo: the app
+/// works that out (`SessionModel.leftOffBPM`) and its window sets it
+/// (`LoadsTheLeftOffTempo`). Each is done once a step, so what the person
+/// changes after it stays: on coming back to the song from another
+/// screen, and on coming back to the step from another.
 public struct StepSetUps: Equatable, Sendable {
     /// A set-up a step has once.
     private enum SetUp: Hashable, Sendable {
