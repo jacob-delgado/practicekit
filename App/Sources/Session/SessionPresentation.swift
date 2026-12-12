@@ -243,11 +243,9 @@ private struct ShowsTheStepsPlayer: ViewModifier {
     }
 
     /// The window's player, while it shows the song the session's step
-    /// plays.
+    /// plays, loaded.
     private var stepsPlayer: PlayerModel? {
-        guard let player, player.song.relativePath == flow.session?.stepSong?.path else {
-            return nil
-        }
+        guard let player, flow.session?.showsTheStepsSong(player) == true else { return nil }
         return player
     }
 
