@@ -162,11 +162,7 @@ final class CoachUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
 
         // Act: Song A's separated tracks deleted in Settings
-        app.typeKey(",", modifierFlags: .command)
-        app.toolbars.buttons["Library"].click()
-        app.buttons["Delete Tracks of Song A"].click()
-        app.buttons["Delete Tracks"].click()
-        app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
+        app.deleteTracksInSettings(of: "Song A")
 
         // Assert: a way forward, and no run of a song that can't play
         XCTAssertTrue(app.buttons["Import Again…"].waitForExistence(timeout: 10))
@@ -180,11 +176,7 @@ final class CoachUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession(song: "Song 120")
         XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
-        app.typeKey(",", modifierFlags: .command)
-        app.toolbars.buttons["Library"].click()
-        app.buttons["Delete Tracks of Song 120"].click()
-        app.buttons["Delete Tracks"].click()
-        app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
+        app.deleteTracksInSettings(of: "Song 120")
         XCTAssertTrue(app.buttons["Play It with the Click"].waitForExistence(timeout: 10))
 
         // Act
