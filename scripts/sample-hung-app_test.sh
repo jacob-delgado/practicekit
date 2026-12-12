@@ -51,6 +51,15 @@ watch_once() {
     "${watch}" "${app}" "${folder}" "$1" 1
 }
 
+# ended succeeds when <pid> has quit: gone, or a zombie not yet reaped
+# (the stand-in starts in a command substitution, so launchd adopts it).
+#   ended <pid>
+ended() {
+  local state
+  state="$(ps -o stat= -p "$1" 2>/dev/null || true)"
+  [[ -z "${state}" || "${state}" == Z* ]]
+}
+
 # times_asked succeeds when `sample` was asked exactly <count> times.
 #   times_asked <count>
 times_asked() {
@@ -68,8 +77,14 @@ expect_output pass "an app run past the time is sampled" "(pid ${hung}) has run"
 expect_output pass "  into a file named for it" "Call graph of ${hung}" \
   cat "${folder}/PracticeKit-${hung}.txt"
 expect_exit pass "  once, however many times it looks" times_asked 1
+expect_exit pass "  then ended, so its test fails and the next one runs" ended "${hung}"
 expect_exit fail "  and another copy of the app is left alone" \
   /usr/bin/grep -qx "${other}" "${asked}"
+expect_exit fail "  and keeps running" ended "${other}"
+
+# A hung app again, as the one before was ended.
+hung="$(start "${app}")"
+sleep 2
 
 # watch_from_build looks once from the build folder, naming the app by its
 # path from there.
