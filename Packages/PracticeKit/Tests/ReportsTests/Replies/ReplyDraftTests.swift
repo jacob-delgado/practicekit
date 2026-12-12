@@ -50,7 +50,7 @@ struct ReplyDraftTests {
             to: journal, songPaths: [Self.basketCase])
 
         // Assert: each comment, the goal and the mark once
-        #expect(added == 0)
+        #expect(added == .nothing)
         #expect(try journal.comments(for: reported.sam).count == 2)
         #expect(try journal.pendingSuggestions(for: reported.sam).count == 2)
     }
@@ -106,7 +106,7 @@ struct ReplyDraftTests {
         ).takeIn(to: journal, songPaths: [Self.basketCase])
 
         // Assert: the latest send wins, each once, said as a change
-        #expect(changed == 2)
+        #expect(changed == .init(brought: 2, takenBack: 0))
         #expect(
             try journal.comments(for: reported.sam).map(\.text) == ["Lovely tone. Mind the bridge."]
         )
@@ -148,7 +148,7 @@ struct ReplyDraftTests {
         let changed = try reply.takeIn(to: journal, songPaths: [Self.basketCase])
 
         // Assert
-        #expect(changed == 0)
+        #expect(changed == .nothing)
         #expect(try journal.pendingSuggestions(for: reported.sam).isEmpty)
     }
 
@@ -173,7 +173,7 @@ struct ReplyDraftTests {
         let changed = try older.takeIn(to: journal, songPaths: [Self.basketCase])
 
         // Assert: the newer comment, and the mark still answered
-        #expect(changed == 0)
+        #expect(changed == .nothing)
         #expect(
             try journal.comments(for: reported.sam).map(\.text) == ["Lovely tone. Mind the bridge."]
         )
@@ -201,7 +201,7 @@ struct ReplyDraftTests {
             .takeIn(to: journal, songPaths: ["Covers/Basket Case"])
 
         // Assert
-        #expect(changed == 0)
+        #expect(changed == .nothing)
         #expect(try journal.pendingSuggestions(for: reported.sam).isEmpty)
     }
 

@@ -43,7 +43,7 @@ struct ReplyTests {
         for suggestion in pending { try journal.accept(suggestion, for: sam, at: Self.monday) }
 
         // Assert
-        #expect(added == 3 && again == 0)
+        #expect(added == .init(brought: 3, takenBack: 0) && again == .nothing)
         #expect(try journal.comments(for: sam).map(\.text) == ["Nice and even"])
         #expect(pending.count == 2)
         #expect(try journal.statuses(for: sam)["Green Day/Basket Case"] == .ableToPlay)
@@ -220,7 +220,7 @@ struct ReplyTests {
         let added = try reply.takeIn(to: journal, songPaths: ["Green Day/Basket Case"])
 
         // Assert: the comment on its days, the goal tracked by its number
-        #expect(added == 2)
+        #expect(added == .init(brought: 2, takenBack: 0))
         #expect(try journal.comments(for: sam).count == 1)
         #expect(try journal.commentPeriods(for: sam) == [comment.id: Self.week])
         let pending = try #require(try journal.pendingSuggestions(for: sam).first)

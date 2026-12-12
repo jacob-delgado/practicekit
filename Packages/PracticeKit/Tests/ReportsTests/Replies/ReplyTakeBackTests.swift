@@ -46,7 +46,7 @@ struct ReplyTakeBackTests {
 
         /// Sends the draft `days` after Monday, and takes it in.
         @discardableResult
-        func send(on days: Double) throws -> Int {
+        func send(on days: Double) throws -> PracticeReport.TakenIn {
             try draft.reply(
                 to: report, by: "Ms. Lee", at: ReplyTakeBackTests.monday + days * 86_400
             )
@@ -79,7 +79,7 @@ struct ReplyTakeBackTests {
         let changed = try sent.send(on: 2)
 
         // Assert: it alone is gone
-        #expect(changed == 1)
+        #expect(changed == .init(brought: 0, takenBack: 1))
         #expect(
             try sent.received()
                 == TakenOut.allCases.map(\.rawValue).filter { $0 != takenOut.rawValue }.sorted())
@@ -103,7 +103,7 @@ struct ReplyTakeBackTests {
         let changed = try tuesday.takeIn(to: sent.journal, songPaths: [Self.basketCase])
 
         // Assert: the comment stays taken back
-        #expect(changed == 0)
+        #expect(changed == .nothing)
         #expect(try sent.received() == ["goal", "status"])
     }
 
@@ -119,7 +119,7 @@ struct ReplyTakeBackTests {
         let changed = try sent.send(on: 2)
 
         // Assert: nothing went, and what the person chose stands
-        #expect(changed == 0)
+        #expect(changed == .nothing)
         #expect(try sent.journal.statuses(for: sent.sam)[Self.basketCase] == .ableToPlay)
 
         // Act: the same mark put back, and sent
@@ -194,7 +194,7 @@ struct ReplyTakeBackTests {
         let changed = try reply.takeIn(to: sent.journal, songPaths: [Self.basketCase])
 
         // Assert
-        #expect(changed == 0)
+        #expect(changed == .nothing)
         #expect(try sent.journal.comments(for: ana).map(\.text) == ["Keep the wrist loose"])
         #expect(try sent.journal.pendingSuggestions(for: ana).map(\.text) == ["Slow verse"])
     }

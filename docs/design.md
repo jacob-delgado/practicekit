@@ -2720,10 +2720,13 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   wins, by when the reviewer sent it: a comment edited since is changed
   in place, and a mark changed since replaces the one waiting, or,
   already answered, waits for an answer again; the reply is said as
-  taken in, not "already taken in". An earlier send opened after a
-  later one changes nothing, so it never puts back an old comment or
-  undoes an answer; and a mark is the same mark while it names the same
-  song and status, even once the song's folder has moved. What a
+  taken in, not "already taken in". What the reviewer took out since
+  an earlier send goes, and is said as gone, apart from what came in.
+  A reply that changes nothing says it was taken in before or replaced
+  by a later reply. An earlier send opened after a later one changes
+  nothing, so it never puts back an old comment or undoes an answer;
+  and a mark is the same mark while it names the same song and status,
+  even once the song's folder has moved. What a
   journal took in before sends were timed counts as sent before any
   reply, so the first reply opened after the update stands, even an
   earlier one: when a comment came in says only that its reply was sent
