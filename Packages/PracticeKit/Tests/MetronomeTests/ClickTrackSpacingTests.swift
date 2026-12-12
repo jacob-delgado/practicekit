@@ -18,17 +18,37 @@ struct ClickTrackSpacingTests {
     private static func beats(
         of track: inout ClickTrack, seconds: Double
     ) -> [ClickTrack.Position] {
-        var heard: [ClickTrack.Position] = []
+        beatsAndFrames(of: &track, seconds: seconds).map(\.beat)
+    }
+
+    /// The beats `track` clicks over the next `seconds`, in order, each
+    /// with the frame it clicks on, counted from the first rendered now.
+    private static func beatsAndFrames(
+        of track: inout ClickTrack, seconds: Double
+    ) -> [(beat: ClickTrack.Position, frame: Int)] {
+        var heard: [(beat: ClickTrack.Position, frame: Int)] = []
         var sample: [Float] = [0]
         var last = track.lastBeat
-        for _ in 0..<Int(seconds * rate) {
+        for frame in 0..<Int(seconds * rate) {
             sample.withUnsafeMutableBufferPointer { track.render(into: $0) }
             if track.lastBeat != last {
                 last = track.lastBeat
-                heard.append(last)
+                heard.append((last, frame))
             }
         }
         return heard
+    }
+
+    /// A track in `meter` at `bpm`, no count-in, its clicks a beat
+    /// `clicks`.
+    private static func track(
+        _ meter: Meter, bpm: Double, clicksPerBeat clicks: Int = 1
+    ) -> ClickTrack {
+        var settings = settings(bpm: bpm)
+        settings.setMeter(meter)
+        settings.clicksPerBeat = clicks
+        return ClickTrack(
+            settings: settings, sounds: ClickSounds(sampleRate: rate), sampleRate: rate)
     }
 
     /// From a tempo to another across a limit, after some beats: the bar
@@ -54,5 +74,26 @@ struct ClickTrackSpacingTests {
         // Assert: on from where it was, every other beat landing on the
         // bar's first and third, a beat late after an odd one
         #expect(heard.prefix(next.count).map { [$0.bar, $0.beat] } == next)
+    }
+
+    /// Eighths at 236 BPM, halfway through a beat, crossing to 244: the
+    /// next click falls where the eighths reach the next beat, then every
+    /// other beat from it.
+    @Test func crossingALimitMidBeatGoesOnToTheNextBeat() {
+        // Arrange: beat 2's eighth just played, at 1¼ beats
+        var track = Self.track(Meter(beats: 4, noteValue: 4), bpm: 236, clicksPerBeat: 2)
+        _ = Self.beats(of: &track, seconds: 60 / 236 * 1.25)
+
+        // Act
+        track.apply(Self.settings(bpm: 244))
+        let heard = Self.beatsAndFrames(of: &track, seconds: 60 / 244 * 5)
+
+        // Assert: beat 3 three quarters of a beat at 236 on, then bar 2's
+        // one two beats at 244 after it
+        let firstFrame = Self.rate * 60 / 236 * 0.75
+        #expect(
+            heard.prefix(3).map { [$0.beat.bar, $0.beat.beat] } == [[0, 2], [1, 0], [1, 2]])
+        #expect(abs(Double(heard[0].frame) - firstFrame) <= 2)
+        #expect(abs(Double(heard[1].frame - heard[0].frame) - Self.rate * 60 / 244 * 2) <= 2)
     }
 }
