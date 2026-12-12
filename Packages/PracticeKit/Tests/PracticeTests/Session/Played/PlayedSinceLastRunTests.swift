@@ -317,6 +317,42 @@ struct PlayedSinceLastRunTests {
         #expect(both.covered(by: .clean) == .wholeSong)
     }
 
+    @Test func onePassOfTheChorusAfterTheSongListenedThroughIsAChorusRun() {
+        // Arrange: the whole song twice on its own page, the guitar heard,
+        // then one pass of the chorus on the session's screen
+        var page = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        for _ in 0..<2 {
+            page.played(from: 0, to: 200, over: .wholeSong, sounding: Self.heard(80))
+        }
+        var session = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        session.played(from: 60, to: 80, over: Self.chorus, sounding: Self.silent(70))
+
+        // Act
+        let both = page.followed(by: session)
+
+        // Assert: the pass just played, not the stretch played longest
+        #expect(both.covered(by: .clean) == Self.chorus)
+        #expect(both.sound == Self.silent(70))
+    }
+
+    @Test func theSongThroughAfterTheChorusLoopedLongerIsTheSongsRun() {
+        // Arrange: four minutes of the chorus looped on the song's page,
+        // then the whole song through on the session's screen
+        var page = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        for _ in 0..<12 {
+            page.played(from: 60, to: 80, over: Self.chorus, sounding: Self.silent(70))
+        }
+        var session = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        session.played(from: 0, to: 200, over: .wholeSong, sounding: Self.silent(80))
+
+        // Act
+        let both = page.followed(by: session)
+
+        // Assert
+        #expect(both.covered(by: .clean) == .wholeSong)
+        #expect(both.sound == Self.silent(80))
+    }
+
     private static func silent(_ bpm: Int?) -> PlayedSound {
         PlayedSound(tempoBPM: bpm, guitarHeard: false)
     }

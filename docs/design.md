@@ -2131,11 +2131,17 @@ suggestion the user takes is recorded.
   edge, as players loop from a beat early to catch a pickup or a bar
   late to land. A plain loop makes no line, as
   it works a passage out rather than measuring it. A run covers what was
-  played since the last was marked, not the loop on as Clean or Miss is
-  pressed: the stretch played longest, so the chorus looped and the loop
-  cleared before Clean is the chorus's run; with no loop, the whole song
-  only once the playing has covered three quarters of it (Clean comes on
-  the last chord, before a long outro fades), else the passage played,
+  played since the last was marked, on every player of the step, not the
+  loop on as Clean or Miss is pressed: the stretch of the last pass
+  played through (a loop from its start to its end, or three quarters of
+  the song with no loop), so the chorus looped and the loop cleared
+  before Clean is the chorus's run, and so is one chorus pass after the
+  song listened to through twice on its page, while the song played
+  through after four minutes of the chorus is the song's; with no pass
+  played through, the stretch played longest. With no loop, a run is the
+  whole song's only once the playing has covered three quarters of it
+  (Clean comes on the last chord, before a long outro fades), else the
+  passage played,
   as a plain loop's (thirty seconds of the intro is no whole-song run,
   and no cold run toward the guitar-off check). With nothing played, the
   loop on decides. Runs in a row are
