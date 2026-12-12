@@ -157,6 +157,29 @@ struct ClickPreviewTests {
         #expect(abs(renderer.playhead().frame - Double(30_000 + played)) <= 2)
     }
 
+    @Test func aCountInAskedForOverTheClickPlayedOnIsKept() throws {
+        // Arrange: clicking while paused, then a run's count-in asked for
+        // a block before Play, as two changes of the controls can come
+        let renderer = try Self.renderer()
+        var control = Self.paused(at: 30_000)
+        control.previewsClick = true
+        _ = Self.render(renderer, control, blocks: 10)
+        control.seek = SeekRequest(
+            frame: 50_000, generation: 2,
+            countIn: CountIn(
+                clicks: 4, firstClick: 0, spacing: 22_050, beatsPerBar: 4, songStarts: 88_200))
+        _ = Self.render(renderer, control, blocks: 1)
+
+        // Act: Play
+        control.isPlaying = true
+        control.previewsClick = false
+        let onsets = Self.onsets(in: Self.render(renderer, control, blocks: 160))
+
+        // Assert: the count-in's clicks, the song waiting for its end
+        #expect(onsets == [0, 22_050, 44_100, 66_150])
+        #expect(renderer.playhead().frame == 50_000)
+    }
+
     @Test func turnedOffItsClicksStop() throws {
         // Arrange
         let renderer = try Self.renderer()

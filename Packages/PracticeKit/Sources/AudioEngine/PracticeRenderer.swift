@@ -369,6 +369,11 @@ extension PracticeRenderer {
     /// clicks of its own, and its own click carries on from there.
     private func handOverIfPreviewing(_ control: PlaybackControl) {
         guard preview.isClicking else { return }
+        // A count-in asked for with Play counts the song in itself.
+        guard countIn.framesToSong == 0 else {
+            preview.stop()
+            return
+        }
         let frame = Int(timeline.heard(at: Double(emitted)).frame)
         let waiting = preview.handOver(toSongAt: frame, control: control)
         do {
