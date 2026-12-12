@@ -90,10 +90,10 @@ main actor, in one place:
   through `PlayerModel.onPlaysOnItsBeats`, which `MetronomeModel.open(_:)`
   sets): a metronome running beside a song with found beats stops as the
   song starts, and the song's own click comes in on its beats. It is told
-  on the effect side, just before Play starts the engine and once a run's
-  recording has started, so a Record or run that fails changes no click.
-  A view's `onChange` would hand over a turn later, the metronome heard
-  into the song first. A metronome started beside a song in another
+  on the effect side, just before Play sets the song playing and once a
+  run's recording has started, so a Record or run that fails changes no
+  click. A view's `onChange` would hand over a turn later, the metronome
+  heard into the song first. A metronome started beside a song in another
   window is left running (`SongsBeside.takesTheClick(_:)`).
 - The hand-off's changes are carried out, and the clicks held, by the
   Metronome module's `ClickOwners` extension, which the app's
@@ -224,8 +224,10 @@ other modules:
 | The looper on the render thread | `LoopTrack.Phase` | `LoopTrackTests` |
 | The looper in the rig, and the rig's stops it has seen | `LooperEngagement` | `LooperEngagementTests` |
 | The metronome clicking or counting in | `ClickState` (Metronome) | `ClickStateTests` |
-| Which click the bar starts and stops, and the hand-off between the song's and the metronome | `ClickHandOff` (Metronome) | `ClickHandOffTests`, `ClickHandOffSequenceTests` |
+| Which click the bar starts and stops, and the hand-off between the song's and the metronome | `ClickHandOff`, carried out by `ClickOwners` (Metronome) | `ClickHandOffTests`, `ClickHandOffSequenceTests`, `ClickOwnersTwoWindowsTests` |
 | The song's own click, on or off at a kept level | `SongClickSetting` | `SongClickSettingTests` |
+| The click played on over the paused song: silent, clicking, or handing over to the song's own at Play | `ClickPreview` | `ClickPreviewTests` |
+| What plays along on Play: stopped, playing or unable to start, set by its model | `PlayAlongState` | `PlayUITests`, `CantPlayUITests` |
 
 The rest of the app's machines, the launch tuner's and Song Tempo's
 among them, are in ARCHITECTURE.md's table.
