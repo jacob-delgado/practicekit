@@ -358,7 +358,7 @@ extension PracticeRenderer {
     /// Starts or stops the click played on over the paused song, as
     /// `control` asks: only with the song's click on and its beats in.
     private func followClickPlayedOn(_ control: PlaybackControl) {
-        guard control.clickPlaysOn, control.clickVolume > 0, hasBeats else {
+        guard control.isClickPlayedOn, control.clickVolume > 0, hasBeats else {
             playedOn.stop()
             return
         }

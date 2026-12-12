@@ -318,11 +318,11 @@ public final class PracticePlayer {
     }
 
     /// Whether the song's click plays on while it is paused, from where
-    /// it stands (``PlaybackControl/clickPlaysOn``); Play hands it to the
+    /// it stands (``PlaybackControl/isClickPlayedOn``); Play hands it to the
     /// song's own.
-    public var clickPlaysOn: Bool {
-        get { control.clickPlaysOn }
-        set { control.clickPlaysOn = newValue }
+    public var isClickPlayedOn: Bool {
+        get { control.isClickPlayedOn }
+        set { control.isClickPlayedOn = newValue }
     }
 
     /// Starts playing; a click played on while paused hands over to the
@@ -332,7 +332,7 @@ public final class PracticePlayer {
         noteOutputLatency()
         var playing = control
         playing.isPlaying = true
-        playing.clickPlaysOn = false
+        playing.isClickPlayedOn = false
         control = playing
     }
 
@@ -357,7 +357,7 @@ public final class PracticePlayer {
         var playing = control
         playing.seek = nextSeek(toFrame: Int(seconds * sampleRate), countingIn: countIn)
         playing.isPlaying = true
-        playing.clickPlaysOn = false
+        playing.isClickPlayedOn = false
         control = playing
     }
 
