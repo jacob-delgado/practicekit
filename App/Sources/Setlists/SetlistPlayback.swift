@@ -41,8 +41,7 @@ struct SetlistPlayback: ViewModifier {
                 guard let run, run.current?.id == model.song.id else { return }
                 if model.phase.isReady, run.takeStart() {
                     setUp(for: run)
-                    // The jump to the top and Play in one change.
-                    model.play(fromSeconds: 0)
+                    playFromTheTop()
                 }
             }
             .onChange(of: run?.isAwaitingNext, initial: true) {
@@ -63,6 +62,17 @@ struct SetlistPlayback: ViewModifier {
         model.yourTuning = run.guitar.tuning
         model.yourCapo = run.guitar.capo
         if run.pace == .full { model.playAtFullSpeedForThisVisit() }
+    }
+
+    /// Plays the song again from the top: paused, the jump and Play in
+    /// one change; playing, as Next Song leaves it, the jump alone, as
+    /// Play would refuse it.
+    private func playFromTheTop() {
+        if model.isPlaying {
+            model.seek(toSeconds: 0)
+        } else {
+            model.play(fromSeconds: 0)
+        }
     }
 }
 
