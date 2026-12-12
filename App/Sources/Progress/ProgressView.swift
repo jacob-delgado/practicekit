@@ -10,7 +10,7 @@ import SwiftUI
 /// instead of drawing zeros. With no practice at all, one empty state
 /// with the way to start, where nine empty charts gave none.
 struct PracticeProgressView: View {
-    @Bindable var model: ProgressModel
+    let model: ProgressModel
     let person: Person?
     /// The library's songs, for the tempo chart's names and full speeds.
     var songs: [Song] = []
@@ -26,7 +26,6 @@ struct PracticeProgressView: View {
             }
         }
         .task(id: person?.id) { model.refresh(for: person) }
-        .onChange(of: model.range) { model.refresh(for: person) }
     }
 
     private var nothingYet: some View {
@@ -182,7 +181,10 @@ struct PracticeProgressView: View {
             Text("Totals and charts").font(.title2.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            Picker("Range", selection: $model.range) {
+            Picker(
+                "Range",
+                selection: Binding(get: { model.range }, set: { model.choose($0, for: person) })
+            ) {
                 ForEach(ProgressModel.Range.allCases) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.segmented)

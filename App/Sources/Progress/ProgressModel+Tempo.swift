@@ -6,13 +6,14 @@ extension ProgressModel {
     /// How far the charted song is past `fullSpeedBPM`, its own tempo.
     func fullSpeedStage(atBPM fullSpeedBPM: Int) -> FullSpeedStage {
         FullSpeedStage(
-            held: tempo.heldEver, coldRuns: tempo.coldRunsEver, fullSpeedBPM: fullSpeedBPM,
+            held: figures.tempo.heldEver, coldRuns: figures.tempo.coldRunsEver,
+            fullSpeedBPM: fullSpeedBPM,
             coldRunDaysNeeded: AppSettings.rules.coldRunDaysToPass)
     }
 
     /// Whether `line`, a section's, held `fullSpeedBPM`, its song's own
     /// tempo, on its latest day: then it's time to play it in context.
     func holdsFullSpeed(_ line: TempoLine, fullSpeedBPM: Int) -> Bool {
-        tempo.held.holdsFullSpeed(line, fullSpeedBPM: fullSpeedBPM)
+        figures.tempo.held.holdsFullSpeed(line, fullSpeedBPM: fullSpeedBPM)
     }
 }

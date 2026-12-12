@@ -34,6 +34,13 @@ anything that can be tested without a window belongs in
   audio work or parsing.
 - **Main actor by default.** Views and view models are `@MainActor`; long
   work runs in the package's async APIs, never blocking the main thread.
+- **A screen's read is one value.** A model that shows many figures reads
+  them into one struct that names whose they are and what they cover
+  (`ProgressFigures`, `MonthRead`), and shows it in one assignment;
+  views reach its fields through `@dynamicMemberLookup`. A failed read
+  keeps the value shown only while it is the same person's; another
+  person's is put away before the read. A picker or header shows what
+  the value covers, never the choice still being read.
 - **Previews** for every view; *Previews* below says what they cover.
 
 ## Previews

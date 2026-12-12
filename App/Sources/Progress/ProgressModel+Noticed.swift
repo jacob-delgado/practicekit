@@ -24,15 +24,14 @@ extension ProgressModel {
         ].compactMap { $0 }
     }
 
-    /// Plain findings from `times`, their `stepPaces` and the
-    /// `bestSlots` of the week, each with its evidence; none where the
-    /// data is thin.
-    func noticed(
-        times: [StepTime], paces stepPaces: [StepPace: Int], bestTimes bestSlots: [BestSlot]
+    /// Plain findings from `times`, their `paces` and the `bestTimes` of
+    /// the week, each with its evidence; none where the data is thin.
+    static func noticed(
+        times: [StepTime], paces: [StepPace: Int], bestTimes: [BestSlot], calendar: Calendar
     ) -> [String] {
         var found: [String] = []
-        let total = stepPaces.values.reduce(0, +)
-        if total >= 10, let over = stepPaces[.over], over > 0 {
+        let total = paces.values.reduce(0, +)
+        if total >= 10, let over = paces[.over], over > 0 {
             let byKind = Dictionary(
                 grouping: times.filter {
                     StepPace.of(planned: $0.plannedSeconds, actual: $0.actualSeconds) == .over
@@ -44,7 +43,7 @@ extension ProgressModel {
                 "\(over) of \(total) steps ran over their time\(name.map { ", most often \($0)" } ?? "")."
             )
         }
-        if let best = bestSlots.filter({ _ in bestSlots.count >= BestTimes.slotsToChart }).max(by: {
+        if let best = bestTimes.filter({ _ in bestTimes.count >= BestTimes.slotsToChart }).max(by: {
             $0.share < $1.share
         }) {
             let weekday = calendar.weekdaySymbols[best.weekday - 1]

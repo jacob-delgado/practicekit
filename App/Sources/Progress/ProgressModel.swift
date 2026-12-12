@@ -12,6 +12,7 @@ import SwiftData
 /// a zero where there is simply no data.
 @MainActor
 @Observable
+@dynamicMemberLookup
 final class ProgressModel {
     enum Range: String, CaseIterable, Identifiable {
         case week = "Week"
@@ -93,26 +94,6 @@ final class ProgressModel {
         var id: String { "\(weekday)-\(part.rawValue)" }
     }
 
-    var range = Range.month
-    /// Whether the person has nothing at all to show yet, in any range:
-    /// no practice day, minute of chord changes, card, quiz, song placed
-    /// or scale begun.
-    private(set) var hasNothingYet = false
-    private(set) var measures: [Measure] = []
-    /// The day the first comparison comes, practicing each day, while no
-    /// measure has a verdict and it is still to come: one line, where five
-    /// rows each said "Not enough yet". Nil once the measures show.
-    private(set) var firstComparison: Date?
-    private(set) var minutesPracticed = 0
-    private(set) var sessionCount = 0
-    private(set) var streak = (current: 0, longest: 0)
-    private(set) var lessons = 0
-    private(set) var songsByStatus: [(SongProgress.Status, Int)] = []
-    private(set) var minutesByDay: [DayMinutes] = []
-    private(set) var cleanBySession: [SessionClean] = []
-    private(set) var paces: [StepPace: Int] = [:]
-    private(set) var bestTimes: [BestSlot] = []
-
     /// How many sessions each week felt bad, OK and good.
     struct WeekFeeling: Identifiable {
         let week: Date
@@ -120,33 +101,11 @@ final class ProgressModel {
         let sessions: Int
         var id: String { "\(week.timeIntervalSince1970)-\(feeling.rawValue)" }
     }
-    private(set) var feelingsByWeek: [WeekFeeling] = []
-    private(set) var findings: [String] = []
-    /// The tempo chart: its lines, and the one charted with all it shows,
-    /// from one read.
-    private(set) var tempo = TempoChart.empty
+    /// Everything shown, read whole for one person over one range.
+    private(set) var figures = ProgressFigures(person: nil, range: .month, readAt: .now)
     /// Where the sections that share a name with another of their song's
     /// start, in seconds, by line, to tell them apart.
     private(set) var sectionStarts: [TempoLine: Double] = [:]
-    /// The most-drilled changes' best minute each day, at most four
-    /// changes, so each line stays tellable apart.
-    private(set) var changeDays: [ChangeDay] = []
-    /// Where the person's flash cards are now.
-    private(set) var cards = CardTally(boxes: [], reviews: 0)
-    /// The average day's share of flash cards right the first time they
-    /// came up, in the range shown; nil with none answered.
-    private(set) var cardsRightFirstTime: Double?
-    /// Each topic's Daily Quiz rating at the end of each quiz day in range.
-    private(set) var quizRatings: [RatingPoint] = []
-    /// Each topic's Daily Quiz rating now.
-    private(set) var quizStandings: [QuizTopic: QuizStanding] = [:]
-    /// Days with a Daily Quiz ever, in the range or not.
-    private(set) var quizDays = 0
-    /// How many scales of the scale path are at each stage.
-    private(set) var scaleStages: [Stage] = []
-    /// The moment the numbers were read up to: the charts' days end with
-    /// its day.
-    private(set) var readAt = Date.now
     let journal: Journal?
     private let problems: LibraryProblems
     /// Whose progress shows: a read for someone else leaves it as it is.
@@ -158,28 +117,48 @@ final class ProgressModel {
         self.problems = problems
     }
 
-    /// Reads everything again for `person`, up to now.
+    /// A figure shown, by name: `streak` is `figures.streak`.
+    subscript<Value>(dynamicMember keyPath: KeyPath<ProgressFigures, Value>) -> Value {
+        figures[keyPath: keyPath]
+    }
+
+    /// The range the figures shown cover.
+    var range: Range { figures.range }
+
+    /// Reads everything again for `person`, over the range shown, up to now.
     func refresh(for person: Person?) {
+        load(for: person, over: range)
+    }
+
+    /// Shows `range` for `person`; if it can't be read, the range shown
+    /// stays, with its figures, and Try Again reads `range`.
+    func choose(_ range: Range, for person: Person?) {
+        load(for: person, over: range)
+    }
+
+    /// Reads everything for `person` over `range`, up to now, and shows it
+    /// once all of it is read. A read that fails keeps the figures shown
+    /// only while they are that person's: another person's are put away
+    /// before the read, so a failure shows nothing rather than their
+    /// figures under this person's name.
+    private func load(for person: Person?, over range: Range) {
         shown.person = person
+        if figures.person != person?.id {
+            figures = ProgressFigures(person: person?.id, range: range, readAt: .now)
+        }
         guard let journal, let person else { return }
         problems.attempt(.notRead("your progress")) { [self] in
             guard shown.shows(person) else { return }
-            try load(for: person, from: journal, now: .now)
+            figures = try readFigures(for: person, over: range, from: journal, now: .now)
         }
     }
 
-    /// Reads everything for `person` up to `now`, and shows it once all of
-    /// it is read: a read that fails halfway leaves the last whole picture
-    /// showing, never two ranges or two people mixed.
-    private func load(for person: Person, from journal: Journal, now: Date) throws {
-        show(try figures(for: person, from: journal, now: now))
-    }
-
-    /// Everything Progress shows for `person`, read up to `now`.
-    private func figures(
-        for person: Person, from journal: Journal, now: Date
+    /// Everything Progress shows for `person` over `range`, read up to
+    /// `now`.
+    private func readFigures(
+        for person: Person, over range: Range, from journal: Journal, now: Date
     ) throws -> ProgressFigures {
-        var figures = ProgressFigures(readAt: now)
+        var figures = ProgressFigures(person: person.id, range: range, readAt: now)
         let all = DateInterval(start: .distantPast, end: now)
         // The range's whole days, as its charts draw them; All, every day.
         let start =
@@ -216,42 +195,17 @@ final class ProgressModel {
         figures.paces = StepPace.counts(times.map { ($0.plannedSeconds, $0.actualSeconds) })
         figures.bestTimes = try bestTimes(in: sessions, from: journal)
         figures.measures = try measuresOfGettingBetter(for: person, now: now)
-        figures.firstComparison = firstComparison(
-            after: practiced, now: now, measures: figures.measures)
+        figures.firstComparison = Self.firstComparison(
+            after: practiced, now: now, measures: figures.measures, calendar: calendar)
         figures.hasNothingYet =
             figures.streak.longest == 0 && changesEver.isEmpty && figures.cards.boxes.isEmpty
             && figures.quizDays == 0 && figures.songsByStatus.isEmpty && figures.scaleStages.isEmpty
         figures.findings =
-            noticed(times: times, paces: figures.paces, bestTimes: figures.bestTimes)
+            Self.noticed(
+                times: times, paces: figures.paces, bestTimes: figures.bestTimes,
+                calendar: calendar)
             + (try noticed(sessions: sessions, lessonDays: Array(lessonDays), for: person, in: span))
         return figures
-    }
-
-    /// Shows `figures`, every one at once.
-    private func show(_ figures: ProgressFigures) {
-        readAt = figures.readAt
-        hasNothingYet = figures.hasNothingYet
-        measures = figures.measures
-        firstComparison = figures.firstComparison
-        minutesPracticed = figures.minutesPracticed
-        sessionCount = figures.sessionCount
-        streak = figures.streak
-        lessons = figures.lessons
-        songsByStatus = figures.songsByStatus
-        minutesByDay = figures.minutesByDay
-        cleanBySession = figures.cleanBySession
-        paces = figures.paces
-        bestTimes = figures.bestTimes
-        feelingsByWeek = figures.feelingsByWeek
-        findings = figures.findings
-        tempo = figures.tempo
-        changeDays = figures.changeDays
-        cards = figures.cards
-        cardsRightFirstTime = figures.cardsRightFirstTime
-        quizRatings = figures.quizRatings
-        quizStandings = figures.quizStandings
-        quizDays = figures.quizDays
-        scaleStages = figures.scaleStages
     }
 
     /// Each day's minutes practiced and planned.
@@ -325,13 +279,13 @@ final class ProgressModel {
                 for: person, in: DateInterval(start: firstDay, end: interval.end),
                 calendar: calendar),
             canPlay: try journal.canPlayDates(for: person), firstDay: firstDay)
-        return TempoChart(read, charting: tempo.line, calendar: calendar)
+        return TempoChart(read, charting: figures.tempo.line, calendar: calendar)
     }
 
     /// Charts `line` from what was read, or the most recent line if it
     /// has no day in the range.
     func chart(_ line: TempoLine) {
-        tempo = tempo.charting(line, calendar: calendar)
+        figures.tempo = figures.tempo.charting(line, calendar: calendar)
     }
 
 }
@@ -380,6 +334,7 @@ extension ProgressModel {
     /// files, for those that share a name with another of their song's:
     /// a found song's choruses are all "Chorus".
     func readSectionStarts(of songs: [Song]) {
+        let tempo = figures.tempo
         let sections = tempo.lines.filter { $0.sectionID != nil }
         let byName = Dictionary(grouping: sections) { [$0.songPath, tempo.sectionNames[$0] ?? ""] }
         let repeated = byName.values.filter { $0.count > 1 }.flatMap(\.self)
@@ -396,10 +351,12 @@ extension ProgressModel {
 }
 
 extension ProgressModel {
-    /// A chart's days: the range shown, ending today, or over All, every
-    /// day from the first of `days`.
+    /// A chart's days: the range shown, ending the day it was read, or
+    /// over All, every day from the first of `days`.
     func dayAxis(for days: [Date]) -> DayAxis {
-        DayAxis(lastDays: range.days, dataDays: days, today: readAt, calendar: calendar)
+        DayAxis(
+            lastDays: figures.range.days, dataDays: days, today: figures.readAt,
+            calendar: calendar)
     }
 }
 
@@ -412,12 +369,23 @@ extension ProgressModel {
     }
 }
 
-/// Everything Progress shows for one person, read whole before any of it
-/// shows; nothing read, as before a first read.
-private struct ProgressFigures {
+/// Everything Progress shows for one person over one range, read whole
+/// before any of it shows; nothing read, as before a first read.
+struct ProgressFigures {
+    /// Whose figures they are; nil with no one to show.
+    let person: UUID?
+    /// The range they cover.
+    let range: ProgressModel.Range
+    /// The moment they were read up to: the charts' days end with its day.
     let readAt: Date
+    /// Whether the person has nothing at all to show yet, in any range:
+    /// no practice day, minute of chord changes, card, quiz, song placed
+    /// or scale begun.
     var hasNothingYet = false
     var measures: [ProgressModel.Measure] = []
+    /// The day the first comparison comes, practicing each day, while no
+    /// measure has a verdict and it is still to come: one line, where five
+    /// rows each said "Not enough yet". Nil once the measures show.
     var firstComparison: Date?
     var minutesPracticed = 0
     var sessionCount = 0
@@ -430,12 +398,22 @@ private struct ProgressFigures {
     var bestTimes: [ProgressModel.BestSlot] = []
     var feelingsByWeek: [ProgressModel.WeekFeeling] = []
     var findings: [String] = []
+    /// The tempo chart: its lines, and the one charted with all it shows.
     var tempo = TempoChart.empty
+    /// The most-drilled changes' best minute each day, at most four
+    /// changes, so each line stays tellable apart.
     var changeDays: [ProgressModel.ChangeDay] = []
+    /// Where the person's flash cards are now.
     var cards = ProgressModel.CardTally(boxes: [], reviews: 0)
+    /// The average day's share of flash cards right the first time they
+    /// came up, in the range; nil with none answered.
     var cardsRightFirstTime: Double?
+    /// Each topic's Daily Quiz rating at the end of each quiz day in range.
     var quizRatings: [RatingPoint] = []
+    /// Each topic's Daily Quiz rating now.
     var quizStandings: [QuizTopic: QuizStanding] = [:]
+    /// Days with a Daily Quiz ever, in the range or not.
     var quizDays = 0
+    /// How many scales of the scale path are at each stage.
     var scaleStages: [ProgressModel.Stage] = []
 }
