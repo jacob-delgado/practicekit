@@ -325,6 +325,9 @@ extension MetronomeView {
         case .twiceABeat:
             "Below \(Int(MetronomeSettings.tempoRange.lowerBound)) BPM the click plays twice a "
                 + "beat, to keep time by."
+        case .threeTimesABeat:
+            "Below \(Int(MetronomeSettings.tempoRange.lowerBound)) BPM the click plays each "
+                + "beat's three eighths, to keep time by."
         case .everyOtherBeat:
             "Above \(Int(MetronomeSettings.tempoRange.upperBound)) BPM the click plays every "
                 + "other beat, so each can be heard."
