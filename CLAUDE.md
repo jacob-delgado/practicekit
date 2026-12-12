@@ -179,10 +179,12 @@ docs, formatter passes, dependency bumps, config-only changes, scaffolding.
 
 **Before declaring any task done**, run `just check`, and for anything a user
 can see, the UI suites of the screens it touches (`just test-ui-only
-LearnUITests PlanUITests`). The whole UI suite takes an hour on one Mac and
-holds its screen for that hour, so CI runs it on every pull request onto
-`main` that changes more than documents, and nightly on `main`; run `just
-test-ui` locally only to chase what CI found. Never present
+LearnUITests PlanUITests`). Those local runs are the pull request's UI
+gate: CI runs lint and unit tests on a pull request, never the UI suite,
+so name the suites that ran in its description. The whole UI suite takes
+an hour on one Mac and holds its screen for that hour, so CI runs it
+nightly on `main` (`.claude/rules/ci-cd.md`); run `just test-ui` locally
+only to chase what the nightly found. Never present
 work as complete while the build is red; say what's broken and why.
 
 ## Working through Xcode

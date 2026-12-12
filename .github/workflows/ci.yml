@@ -6,9 +6,10 @@ on:
   pull_request:
     # labeled: adding full-ci to a stack's top pull request runs it in full
     types: [opened, synchronize, reopened, labeled]
-  # The UI suite on main runs nightly, not after every merge: each pull
-  # request ran it before merging, and a run on main held all five macOS
-  # runners for twenty minutes while the next pull request's CI waited.
+  # The UI suite runs on main nightly, CI's one full run of it, not after
+  # every merge: a run on main held all five macOS runners for twenty
+  # minutes while the next pull request's CI waited. Pull requests run
+  # their touched screens' suites on a Mac before they're pushed (scope).
   schedule:
     - cron: "17 9 * * *"
   workflow_dispatch:
@@ -29,23 +30,21 @@ jobs:
   # bottom), and one labeled full-ci (its top, which holds every commit).
   # The pull requests between run only the Linux checks; every commit still
   # passed the local pre-commit checks, and every push the unit tests.
-  # ui (the UI suite): the full pull requests, unless they change only
-  # documents (scripts/needs-ui-tests.sh), and main nightly or when run by
-  # hand, never on a push.
+  # ui (the UI suite): main nightly, or a branch when run by hand (never a
+  # pull request's: .claude/rules/ci-cd.md); never a pull request or a push. A pull request's touched screens' suites run
+  # on a Mac before it's pushed: on CI's runners (macOS 27.0.1) the window
+  # server froze and Apple's test daemon crashed in an audit, failing
+  # parts for an hour at a time where the app was fine, and one run takes
+  # most of the macOS runners, so pull requests queued for hours.
   scope:
     name: Scope
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
+    permissions: {}
     outputs:
       full: ${{ steps.decide.outputs.full }}
       ui: ${{ steps.decide.outputs.ui }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - name: Decide which macOS jobs run
         id: decide
         env:
@@ -54,27 +53,11 @@ jobs:
             || github.event.pull_request.base.ref == 'main'
             || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
           EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.ref }}
-          PULL_REQUEST: ${{ github.event.pull_request.number }}
-          REPOSITORY: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
-        # A pull request lists its files against its base. Only one onto main
-        # may skip the UI suite for documents: a stack's top lists them
-        # against the pull request below, which never ran the suite. A
-        # renamed file counts by its old path too, so code moved into docs/
-        # still builds the app.
         run: |
           set -euo pipefail
-          ui="${FULL}"
-          if [ "${EVENT}" = push ]; then
-            ui=false
-          elif [ "${EVENT}" = pull_request ] && [ "${FULL}" = true ] && [ "${BASE}" = main ]; then
-            files="$(gh api --paginate "repos/${REPOSITORY}/pulls/${PULL_REQUEST}/files" \
-              --jq '.[] | .filename, (.previous_filename // empty)')" || {
-              echo "::warning::The pull request's files could not be listed, so the UI suite runs."
-              files=""
-            }
-            ui="$(printf '%s\n' "${files}" | scripts/needs-ui-tests.sh)"
+          ui=false
+          if [ "${EVENT}" = schedule ] || [ "${EVENT}" = workflow_dispatch ]; then
+            ui=true
           fi
           echo "full=${FULL}" >> "${GITHUB_OUTPUT}"
           echo "ui=${ui}" >> "${GITHUB_OUTPUT}"
@@ -307,9 +290,9 @@ jobs:
           # `skipped` passes for commit-lint, which is pull-request-only by
           # design; for the lint and unit tests only when Scope decided a light
           # run (a pull request in the middle of a stack); and for the UI
-          # suite and its coverage only when Scope decided it needn't run (a
-          # light run, a push to main, or a change to documents alone). A
-          # skip anywhere else is a mistyped `if:` and fails.
+          # suite and its coverage only when Scope decided it needn't run (any
+          # run but the nightly or one started by hand). A skip anywhere else
+          # is a mistyped `if:` and fails.
           if echo "${RESULTS}" | jq -e '
             (.scope.outputs.full == "false") as $light
             | (.scope.outputs.ui == "false") as $noui
