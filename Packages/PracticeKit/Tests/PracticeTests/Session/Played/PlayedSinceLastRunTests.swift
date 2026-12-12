@@ -269,6 +269,54 @@ struct PlayedSinceLastRunTests {
         #expect(played.sound?.keyShift == KeyShift.none)
     }
 
+    @Test func timeOverAStretchOnTwoPlayersAddsUp() {
+        // Arrange: on one player, the chorus for 30 seconds and the whole
+        // song for 50; on the next, the chorus for 30
+        var first = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        first.played(from: 60, to: 80, over: Self.chorus, sounding: Self.silent(80))
+        first.played(from: 60, to: 70, over: Self.chorus, sounding: Self.silent(80))
+        first.played(from: 0, to: 50, over: .wholeSong, sounding: Self.silent(80))
+        var next = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        next.played(from: 60, to: 80, over: Self.chorus, sounding: Self.silent(80))
+        next.played(from: 60, to: 70, over: Self.chorus, sounding: Self.silent(80))
+
+        // Act
+        let both = first.followed(by: next)
+
+        // Assert: a minute of the chorus outweighs 50 seconds of the song
+        #expect(both.covered(by: .miss) == Self.chorus)
+    }
+
+    @Test func aPassBegunAgainOnTheNextPlayerIsHowTheRunSounded() {
+        // Arrange: the chorus at 60 on one player, then from its start at
+        // 80, the guitar heard, on the next
+        var first = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        first.played(from: 60, to: 80, over: Self.chorus, sounding: Self.silent(60))
+        var next = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        next.played(from: 60, to: 80, over: Self.chorus, sounding: Self.heard(80))
+
+        // Act
+        let both = first.followed(by: next)
+
+        // Assert
+        #expect(both.sound == Self.heard(80))
+    }
+
+    @Test func theWholeSongPlayedAcrossTwoPlayersIsItsRun() {
+        // Arrange: its first half on one player, the second on the next
+        var first = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        first.played(from: 0, to: 100, over: .wholeSong, sounding: Self.silent(80))
+        var next = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+        next.played(from: 100, to: 200, over: .wholeSong, sounding: Self.silent(80))
+
+        // Act
+        let both = first.followed(by: next)
+
+        // Assert: each half alone is a passage of it
+        #expect(first.covered(by: .clean) != .wholeSong)
+        #expect(both.covered(by: .clean) == .wholeSong)
+    }
+
     private static func silent(_ bpm: Int?) -> PlayedSound {
         PlayedSound(tempoBPM: bpm, guitarHeard: false)
     }

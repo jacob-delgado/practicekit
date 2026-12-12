@@ -32,6 +32,17 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
         var pass: ClosedRange<Double>
         var sound: PlayedSound
 
+        /// Adds `later`, played over the same stretch after it on another
+        /// player: its time, and its last pass as played on from this one's.
+        mutating func follow(with later: Share, leeway: Double) {
+            let seconds = seconds + later.seconds
+            play(
+                from: later.pass.lowerBound, to: later.pass.upperBound, sounding: later.sound,
+                leeway: leeway)
+            self.seconds = seconds
+            stretch = later.stretch
+        }
+
         /// Adds the song played from `start` to `end`, sounding as `sound`;
         /// a pass begun again where the last one began, or before, forgets
         /// how the last one sounded.
@@ -98,6 +109,27 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
                 Share(stretch: stretch, seconds: end - start, pass: start...end, sound: sound))
         }
         if case .wholeSong = stretch { addWholeSong(start...end) }
+    }
+
+    /// What was played on one player, then `later` on another, of the same
+    /// song: as if played on one, `later` going on from it. Time over the
+    /// same stretch adds up, and a pass `later` begins where this one's
+    /// began starts it again, so a run marked after playing on the
+    /// session's screen and then on the song's own page is credited with
+    /// both.
+    public func followed(by later: PlayedSinceLastRun) -> PlayedSinceLastRun {
+        var both = self
+        for share in later.shares {
+            if let index = both.shares.firstIndex(where: {
+                share.stretch.continues($0.stretch) || share.stretch.isSaved(from: $0.stretch)
+            }) {
+                both.shares[index].follow(with: share, leeway: leeway)
+            } else {
+                both.shares.append(share)
+            }
+        }
+        for played in later.wholeSongPlayed { both.addWholeSong(played) }
+        return both
     }
 
     /// Forgets what was played: a run was marked.
