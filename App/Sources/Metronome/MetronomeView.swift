@@ -5,6 +5,9 @@ import SwiftUI
 /// The metronome (docs/design.md, *Metronome*). Space starts and stops it.
 struct MetronomeView: View {
     @Bindable var model: MetronomeModel
+    /// The beat of the bar the song's own click last played, for the
+    /// lights; nil while it isn't heard.
+    @State private var songBeat: Int?
 
     /// The metronome, or the song's own click beside it while it has found
     /// beats: the bar's and ⌘K's click, pressed alike.
@@ -14,7 +17,11 @@ struct MetronomeView: View {
         Form {
             Section {
                 tempo
-                BeatLightRow(model: model)
+                if click.handOff.showsTheSongsClick, let song = click.player {
+                    SongBeatLights(beats: song.bar.beats, beat: songBeat)
+                } else {
+                    BeatLightRow(model: model)
+                }
                 if let counting = Self.counting(model.settings.meter) {
                     Text(counting)
                 }
@@ -139,6 +146,7 @@ struct MetronomeView: View {
         .task {
             while !Task.isCancelled {
                 model.pollBeat()
+                songBeat = click.handOff.showsTheSongsClick ? click.player?.clickBeatHeard : nil
                 try? await Task.sleep(for: .milliseconds(30))
             }
         }
@@ -355,6 +363,23 @@ private struct SongClickRow: View {
                 .keyboardShortcut(.space, modifiers: [])
                 .buttonStyle(.borderedProminent)
         }
+    }
+}
+
+/// The lights for a song's own click: a light a click of its bar, the
+/// first accented, lit as each plays. Its bar is set in the player.
+private struct SongBeatLights: View {
+    let beats: Int
+    let beat: Int?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ForEach(0..<beats, id: \.self) { index in
+                BeatLight(emphasis: index == 0 ? .accent : .normal, isLit: beat == index)
+            }
+        }
+        .frame(minHeight: BeatLight.largest)
+        .accessibilityHidden(true)
     }
 }
 

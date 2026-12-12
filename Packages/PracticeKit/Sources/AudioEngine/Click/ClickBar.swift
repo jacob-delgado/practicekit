@@ -64,6 +64,12 @@ public struct ClickBar: Equatable, Sendable {
 }
 
 extension ClickBar {
+    /// Which beat of the bar click `number`, counted from 0 at the first
+    /// played, is: 0 the accented one, for the beat lights.
+    public func beat(ofClick number: Int) -> Int {
+        ((number - accentOffset % beats) % beats + beats) % beats
+    }
+
     /// Whether click `number`, counted from 0 at the first played, starts
     /// a bar of `beats`: every `beats`th, from `accentOffset` around the
     /// bar. Read on the render thread, so it takes plain numbers.

@@ -123,7 +123,10 @@ Two strips stay visible on every screen, and the bar holds the click:
    *Click Slower* and *Click Faster* by 5 BPM ("Click 5 BPM slower"),
    *Tap* (tap in time, a few taps or more), and a light for each beat of
    the bar, the Metronome window's lights drawn small, a gap between
-   groups. While the click is a song's own, the song's speed sets it:
+   groups; with a song's own click, a light a click of its bar, the
+   first accented, ticking with it in the bar and the Metronome window,
+   as the song plays or its click plays on while paused. While the
+   click is a song's own, the song's speed sets it:
    the bar's − and +, named *Slower* and *Faster* then, as the song's
    own speed commands are, step the song's speed so its click moves
    about 5 BPM, and *Tap* is disabled; in the menu, *Click Slower*,

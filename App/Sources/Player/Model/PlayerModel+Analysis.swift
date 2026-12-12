@@ -57,10 +57,11 @@ extension PlayerModel {
             return
         }
         // Clicked on to the song's end, so a click that's on is heard.
-        player.use(
-            BeatList(
-                frames: grid.beats.map { Int(($0 * rhythm.sampleRate).rounded()) },
-                continuingTo: rhythm.frameCount))
+        let beats = BeatList(
+            frames: grid.beats.map { Int(($0 * rhythm.sampleRate).rounded()) },
+            continuingTo: rhythm.frameCount)
+        player.use(beats)
+        clickBeats = beats
         beatSearch = .found
         beatStrengths = grid.strengths
         beatTimes = grid.beats

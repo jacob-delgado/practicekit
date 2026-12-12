@@ -106,4 +106,15 @@ struct ClickBarTests {
         #expect(bar.beats == 4)
         #expect(bar.accentPlace == 1)
     }
+
+    /// For the beat lights: which beat of the bar a click is, the
+    /// accented one the first.
+    @Test(arguments: [(1, 0), (2, 1), (4, 3), (5, 0), (0, 3)])
+    func aClicksBeatCountsFromTheAccent(click: Int, beat: Int) {
+        // Arrange: the accent on the second click played
+        let bar = ClickBar(beats: 4, accentOffset: 1)
+
+        // Act & Assert
+        #expect(bar.beat(ofClick: click) == beat)
+    }
 }
