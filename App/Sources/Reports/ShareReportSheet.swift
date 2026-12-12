@@ -63,6 +63,7 @@ struct ShareReportSheet: View {
     /// Whether the person's takes from these days go along; their own
     /// audio, so a choice they can see.
     @State private var includesRecordings = true
+    /// Why the last Share or Save didn't work, until the next starts.
     @State private var problem: String?
     /// The days chosen, read when they change.
     @State private var days = DaysRead.reading
@@ -236,6 +237,8 @@ struct ShareReportSheet: View {
     /// Writes the report to a temporary folder and offers it to AirDrop,
     /// Mail and the other share services.
     private func share() {
+        // Said of this try alone: a share that works says nothing.
+        problem = nil
         let folder = FileManager.default.temporaryDirectory.appending(
             path: "Shared Reports/\(UUID().uuidString)")
         let url = folder.appending(path: fileName)
@@ -255,6 +258,7 @@ struct ShareReportSheet: View {
     }
 
     private func save() {
+        problem = nil
         let panel = NSSavePanel()
         panel.nameFieldStringValue = fileName
         guard panel.runModal() == .OK, let url = panel.url else { return }
