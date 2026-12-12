@@ -633,7 +633,10 @@ shift every later layer; tempo and length lock once a loop exists.
   aren't the song's, and the coach and Session Saved say "to the click
   alone", never "with the song's guitar off". Only a step that counts
   runs offers it (not *Hear It*), and it lasts until the song is
-  imported again.
+  imported again. Each later step on the song starts the click again at
+  the tempo it was chosen at, as every step with a tempo starts its own,
+  even after the person changed it in the bar: a tempo changed for one
+  step's runs isn't carried into the next step's.
 - **Timer:** the whole session's elapsed time runs in the step panel and the
   bottom bar; each step has its own countdown. A chime marks the end of a
   step; nothing advances without the user.
