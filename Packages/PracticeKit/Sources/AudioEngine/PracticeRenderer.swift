@@ -368,7 +368,10 @@ extension PracticeRenderer {
     /// the click's in the same place in a bar, as a count-in with no
     /// clicks of its own, and its own click carries on from there.
     private func handOverIfPreviewing(_ control: PlaybackControl) {
-        guard preview.isClicking else { return }
+        guard preview.isClicking else {
+            waitForPreview(control)
+            return
+        }
         // A count-in asked for with Play counts the song in itself.
         guard countIn.framesToSong == 0 else {
             preview.stop()
@@ -387,10 +390,22 @@ extension PracticeRenderer {
         fade.silence()
         click.reset()
         voice.reset()
-        countIn.start(
-            waiting > 0
-                ? CountIn(clicks: 0, firstClick: 0, spacing: 1, beatsPerBar: 1, songStarts: waiting)
-                : nil)
+        countIn.start(Self.songWaiting(waiting))
+    }
+
+    /// While the song waits for the click played on to land, the wait at
+    /// the speed now, which a speed changed since Play moves.
+    private func waitForPreview(_ control: PlaybackControl) {
+        guard countIn.framesToSong > 0, let waiting = preview.framesToSong(speed: control.speed)
+        else { return }
+        countIn.start(Self.songWaiting(waiting))
+    }
+
+    /// A count-in of no clicks: the song held `frames` output frames.
+    private static func songWaiting(_ frames: Int) -> CountIn? {
+        frames > 0
+            ? CountIn(clicks: 0, firstClick: 0, spacing: 1, beatsPerBar: 1, songStarts: frames)
+            : nil
     }
 
     /// Where the song plays on from as heard, and the source frames of rest

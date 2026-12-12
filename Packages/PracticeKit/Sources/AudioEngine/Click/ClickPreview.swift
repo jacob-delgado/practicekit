@@ -19,6 +19,9 @@ struct ClickPreview {
     /// After Play, the song frame whose click is the song's own: it clicks
     /// up to there, then ends.
     private var handsOverAt: Int?
+    /// After Play, the song frames from where the song starts to its own
+    /// first click.
+    private var songLead = 0
 
     init(sampleRate: Double) {
         click = SongClick(sampleRate: sampleRate)
@@ -65,8 +68,18 @@ struct ClickPreview {
             return 0
         }
         handsOverAt = landing
-        let waiting = Double(landing - position - (songs.frame - songFrame)) - pendingInput
-        return max(0, Int((waiting / control.speed).rounded()))
+        songLead = songs.frame - songFrame
+        return framesToSong(speed: control.speed) ?? 0
+    }
+
+    /// While the song waits after Play, how many output frames it waits
+    /// on at `speed` for its first click to land on the click here: asked
+    /// each block, so a speed changed meanwhile moves both alike; nil once
+    /// handed over.
+    func framesToSong(speed: Double) -> Int? {
+        guard let position, let handsOverAt else { return nil }
+        let waiting = Double(handsOverAt - position - songLead) - pendingInput
+        return max(0, Int((waiting / speed).rounded()))
     }
 
     /// The source frame of the first click at or after `frame` in the same
