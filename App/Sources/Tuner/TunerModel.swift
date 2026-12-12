@@ -12,7 +12,7 @@ import Tuner
 final class TunerModel {
     /// What the screens showing the tuner hear through their one input,
     /// and how many there are.
-    private(set) var listening = TunerListening.closed(lastFailure: nil)
+    var listening: TunerListening { input.listening }
 
     /// The latest reading while listening.
     var reading: TunerReading? { listening.reading }
@@ -40,20 +40,21 @@ final class TunerModel {
     /// When the guitar was in tune at the tuner the app opened on: every
     /// window's plan made within the hour after leaves Tune out.
     private(set) var launchTunedAt: Date?
-    private let source: any SampleSource
-    /// Whether `source` may be heard: by default, whether the person allows
-    /// the microphone, asked the first time.
-    private let mayListen: @MainActor () async -> Bool
+    /// The input the screens share.
+    private let input: TunerInput
     private let tone: ReferenceTone
     private var quietBlocks = 0
 
+    /// A tuner hearing `source` once `mayListen` says so, by default once
+    /// the person allows the microphone, asked the first time; the screens
+    /// hearing it as `listening` says, closed but in a preview.
     init(
         source: any SampleSource, pitchOfA: PitchOfA, silentReference: Bool = false,
-        mayListen: @escaping @MainActor () async -> Bool = InputProblem.microphoneAllowed
+        mayListen: @escaping @MainActor () async -> Bool = InputProblem.microphoneAllowed,
+        listening: TunerListening = .closed(lastFailure: nil)
     ) {
-        self.source = source
+        input = TunerInput(source: source, mayListen: mayListen, listening: listening)
         self.pitchOfA = pitchOfA
-        self.mayListen = mayListen
         tone = ReferenceTone(silent: silentReference)
     }
 
@@ -61,31 +62,22 @@ final class TunerModel {
     /// asking for the microphone the first time, and so does one opening
     /// after listening couldn't start.
     func open() {
-        guard listening.open() == .startsTheInput else { return }
+        guard input.open() == .startsTheInput else { return }
         // Not the screen's own task: the microphone's prompt can outlast
         // the screen that asked, and the start asks after it whether a
         // screen is still open to hear.
         Task { await start() }
     }
 
-    /// Starts listening, once the microphone is allowed, unless every
-    /// screen closed while it was asked for, or another start heard the
-    /// input first: a second tap on the input would crash the app.
+    /// Starts listening, once the microphone is allowed, its pitch found
+    /// off the main actor.
     private func start() async {
-        let allowed = await mayListen()
-        guard listening.isStarting else { return }
+        let detector = Detector()
         do {
-            guard allowed else { return try listening.couldNotListen(.microphoneNotAllowed) }
-            let detector = Detector()
-            do {
-                try source.start { [weak self] samples, rate in
-                    let pitch = detector.add(samples, rate: rate)
-                    Task { @MainActor [weak self] in self?.show(pitch) }
-                }
-            } catch {
-                return try listening.couldNotListen(.noInput)
+            try await input.start { [weak self] samples, rate in
+                let pitch = detector.add(samples, rate: rate)
+                Task { @MainActor [weak self] in self?.show(pitch) }
             }
-            try listening.inputStarted()
         } catch {
             Mistake.report("The tuner's start, still going on, was refused its answer: \(error)")
         }
@@ -95,11 +87,10 @@ final class TunerModel {
     /// so the Tuner window keeps hearing as a Tune step ends.
     func close() {
         do {
-            guard try listening.close() == .stopsTheInput else { return }
+            try input.close()
         } catch {
-            return Mistake.report("A tuner screen closed with none open: \(error)")
+            Mistake.report("A tuner screen closed with none open: \(error)")
         }
-        source.stop()
     }
 
     /// The person clicked `string`: its note plays, and it alone is
@@ -135,7 +126,7 @@ final class TunerModel {
         // about a second of silence.
         guard reading != nil || quietBlocks > 20 else { return }
         do {
-            try listening.heard(reading)
+            try input.heard(reading)
         } catch {
             // Sent before the input stopped, and come after: no screen
             // hears it.
@@ -157,19 +148,21 @@ extension TunerModel {
         _ signal: SynthesizedInput.Signal, tuning: GuitarTuning = .standard,
         chosenString: Int? = nil, allowed: Bool = true, pitch: PitchOfA = .standard
     ) -> TunerModel {
-        let model = TunerModel(
-            source: SynthesizedInput(signal), pitchOfA: pitch, silentReference: true,
-            mayListen: { allowed })
-        model.tuning = tuning
-        if let string = tuning.strings.first(where: { $0.number == chosenString }) {
-            model.target.choose(.string(string))
-        }
+        var target = TuningTarget()
+        target.choose(tuning)
+        let string = tuning.strings.first { $0.number == chosenString }
+        if let string { target.choose(.string(string)) }
+        var listening = TunerListening.closed(lastFailure: nil)
         if allowed, case .string(let hertz) = signal {
             // Heard already, as by a screen open before: the preview's own
             // screen opening starts nothing.
-            model.listening = .listening(
-                screens: 1, reading: model.target.reading(hertz: hertz, pitchOfA: pitch))
+            listening = .listening(
+                screens: 1, reading: target.reading(hertz: hertz, pitchOfA: pitch))
         }
+        let model = TunerModel(
+            source: SynthesizedInput(signal), pitchOfA: pitch, silentReference: true,
+            mayListen: { allowed }, listening: listening)
+        model.target = target
         return model
     }
 }

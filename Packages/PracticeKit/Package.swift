@@ -61,10 +61,10 @@ let package = Package(
         .testTarget(name: "StretchTests", dependencies: ["Stretch", "Audio"]),
         .target(
             name: "AudioEngine",
-            dependencies: ["Audio", "Library", "Stretch", "Metronome", "Theory"]),
+            dependencies: ["Audio", "Library", "Stretch", "Metronome", "Theory", "Tuner"]),
         .testTarget(
             name: "AudioEngineTests",
-            dependencies: ["AudioEngine", "Audio", "Library", "Metronome", "Theory"]),
+            dependencies: ["AudioEngine", "Audio", "Library", "Metronome", "Theory", "Tuner"]),
         .target(
             name: "Separation",
             dependencies: [
