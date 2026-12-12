@@ -60,6 +60,62 @@ struct ReplyDraftsTests {
         )
     }
 
+    /// A reply kept as this version first wrote it, with Monday's
+    /// comment: every field, and no version.
+    nonisolated static let keptAtFirst = """
+        {
+          "marked" : {},
+          "removedGoals" : [],
+          "sessions" : [],
+          "suggestedGoals" : [],
+          "written" : [
+            { "day" : { "_0" : "2026-11-30T12:00:00.000Z" } },
+            { "id" : "6A1087AF-A329-42A5-A659-A3876B3A45E2", "text" : "Lovely tone" }
+          ]
+        }
+        """
+
+    /// What a reply kept by one version holds when another reads it: a
+    /// field it doesn't know, one it doesn't write yet. Either way its
+    /// comments read, or the next send would bring them twice.
+    @Test(arguments: [
+        keptAtFirst,
+        keptAtFirst.replacing(#""removedGoals" : [],"#, with: #""laterField" : 3,"#),
+    ])
+    func aReplyKeptByAnotherVersionStillReads(_ kept: String) throws {
+        // Arrange
+        let folder = Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let report = try Reported().report
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try kept.write(
+            to: folder.appending(path: "\(report.id.uuidString).json"), atomically: true,
+            encoding: .utf8)
+
+        // Act
+        let draft = try ReplyDrafts(folder: folder).draft(for: report)
+
+        // Assert
+        #expect(draft[day: Self.monday] == "Lovely tone")
+    }
+
+    /// A field a newer version gave another meaning would be misread, so
+    /// a reply it kept is refused, and the window says it couldn't be read.
+    @Test func aReplyKeptByANewerVersionIsRefused() throws {
+        // Arrange
+        let folder = Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let report = try Reported().report
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Self.keptAtFirst.replacing(#""marked" : {},"#, with: #""marked" : {}, "version" : 99,"#)
+            .write(
+                to: folder.appending(path: "\(report.id.uuidString).json"), atomically: true,
+                encoding: .utf8)
+
+        // Act & Assert
+        #expect(throws: DecodingError.self) { try ReplyDrafts(folder: folder).draft(for: report) }
+    }
+
     @Test func aReportWithNoReplyKeptOpensOnABlankDraft() throws {
         // Arrange: another report's reply kept
         let folder = Self.folder()
