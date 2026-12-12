@@ -52,15 +52,6 @@ struct ClickPreviewTests {
         return output
     }
 
-    /// The frames where a click starts.
-    private static func onsets(in output: [Float]) -> [Int] {
-        output.indices.filter { output[$0] != 0 && ($0 == 0 || output[$0 - 1] == 0) }
-            .reduce(into: [Int]()) { found, frame in
-                if let last = found.last, frame - last < 2_000 { return }
-                found.append(frame)
-            }
-    }
-
     @Test func aPausedSongClicksOnItsBeatsFromWhereItStands() throws {
         // Arrange: paused 30,000 frames in
         let renderer = try Self.renderer()
@@ -68,7 +59,7 @@ struct ClickPreviewTests {
 
         // Act
         control.previewsClick = true
-        let onsets = Self.onsets(in: Self.render(renderer, control, blocks: 200))
+        let onsets = clickStarts(in: Self.render(renderer, control, blocks: 200))
 
         // Assert: its next beats, as if it played on, and the song still
         let expected = [33_075, 55_125, 77_175, 99_225, 121_275].map { $0 - 30_000 }
@@ -91,7 +82,7 @@ struct ClickPreviewTests {
 
         // Act
         control.previewsClick = true
-        let onsets = Self.onsets(in: Self.render(renderer, control, blocks: 200))
+        let onsets = clickStarts(in: Self.render(renderer, control, blocks: 200))
 
         // Assert: on 20,000 apart from the last
         let expected = [210_250, 230_250, 250_250, 270_250, 290_250].map { $0 - 200_000 }
@@ -107,7 +98,7 @@ struct ClickPreviewTests {
 
         // Act
         control.previewsClick = true
-        let onsets = Self.onsets(in: Self.render(renderer, control, blocks: 200))
+        let onsets = clickStarts(in: Self.render(renderer, control, blocks: 200))
 
         // Assert: on 22,050 apart from the last
         let expected = [452_025, 474_075, 496_125, 518_175, 540_225].map { $0 - 440_000 }
@@ -121,7 +112,7 @@ struct ClickPreviewTests {
 
         // Act
         control.previewsClick = true
-        let onsets = Self.onsets(in: Self.render(renderer, control, blocks: 200))
+        let onsets = clickStarts(in: Self.render(renderer, control, blocks: 200))
 
         // Assert: half a second of song a second of output
         #expect(onsets == [6_150, 50_250, 94_350])
@@ -141,7 +132,7 @@ struct ClickPreviewTests {
 
         // Assert: one click every half second throughout, give or take
         // a frame or two
-        let onsets = Self.onsets(in: before + after)
+        let onsets = clickStarts(in: before + after)
         let gaps = zip(onsets.dropFirst(), onsets).map { $0 - $1 }
         #expect(onsets.count == 5)
         #expect(onsets.first == 3_075)
@@ -150,7 +141,7 @@ struct ClickPreviewTests {
 
     /// Whether each click in `output` is accented: louder than the rest.
     private static func accents(in output: [Float]) -> [Bool] {
-        let peaks = onsets(in: output).map { start in
+        let peaks = clickStarts(in: output).map { start in
             output[start..<min(start + 1_000, output.count)].map(abs).max() ?? 0
         }
         let loudest = peaks.max() ?? 0
@@ -195,7 +186,7 @@ struct ClickPreviewTests {
         // Assert: one click every half second throughout; the song held
         // until 40,000 output frames in, its first click 7,175 frames on
         // landing on the click played on, then played from 70,000
-        let onsets = Self.onsets(in: before + after)
+        let onsets = clickStarts(in: before + after)
         #expect(onsets.count == 5)
         #expect(onsets.adjacentGaps.allSatisfy { abs($0 - 22_050) <= 2 })
         let played = 180 * Self.block - 40_000
@@ -257,7 +248,7 @@ struct ClickPreviewTests {
         let after = Self.render(renderer, control, blocks: 200)
 
         // Assert: silent once the click sounding rings out, and where it was
-        #expect(Self.onsets(in: after).isEmpty)
+        #expect(clickStarts(in: after).isEmpty)
         #expect(renderer.playhead().frame == 30_000)
     }
 
@@ -277,7 +268,7 @@ struct ClickPreviewTests {
         // Act: Play
         control.isPlaying = true
         control.previewsClick = false
-        let onsets = Self.onsets(in: Self.render(renderer, control, blocks: 160))
+        let onsets = clickStarts(in: Self.render(renderer, control, blocks: 160))
 
         // Assert: the count-in's clicks, the song waiting for its end
         #expect(onsets == [0, 22_050, 44_100, 66_150])
@@ -297,7 +288,7 @@ struct ClickPreviewTests {
 
         // Act: half speed while it waits
         control.speed = 0.5
-        let onsets = Self.onsets(in: Self.render(renderer, control, blocks: 400))
+        let onsets = clickStarts(in: Self.render(renderer, control, blocks: 400))
 
         // Assert: after the first click at the new speed, one every half
         // second of song, a second at half speed, the song's own too
@@ -335,7 +326,7 @@ struct ClickPreviewTests {
         // Assert: the rest's end, about 39 blocks on; then the loop again,
         // never past its end, its clicks on the played-on ones' beat: a
         // beat apart, or a pass's end and rest
-        let gaps = Self.onsets(in: before + after).adjacentGaps
+        let gaps = clickStarts(in: before + after).adjacentGaps
         #expect(heard.prefix(38).allSatisfy { $0 == 30_000 })
         #expect(heard.allSatisfy { $0 <= 70_000 })
         #expect(heard.contains { (30_000..<70_000).contains($0) })
@@ -351,7 +342,7 @@ struct ClickPreviewTests {
 
         // Act
         control.previewsClick = false
-        let onsets = Self.onsets(in: Self.render(renderer, control, blocks: 200))
+        let onsets = clickStarts(in: Self.render(renderer, control, blocks: 200))
 
         // Assert
         #expect(onsets.isEmpty)
@@ -365,7 +356,7 @@ struct ClickPreviewTests {
 
         // Act
         control.previewsClick = true
-        let onsets = Self.onsets(in: Self.render(renderer, control, blocks: 200))
+        let onsets = clickStarts(in: Self.render(renderer, control, blocks: 200))
 
         // Assert
         #expect(onsets.isEmpty)

@@ -43,15 +43,7 @@ struct SongClickTests {
     private static func onsets(
         _ renderer: PracticeRenderer, _ control: PlaybackControl, blocks: Int
     ) -> [Int] {
-        onsets(in: render(renderer, control, blocks: blocks))
-    }
-
-    private static func onsets(in output: [Float]) -> [Int] {
-        output.indices.filter { output[$0] != 0 && ($0 == 0 || output[$0 - 1] == 0) }
-            .reduce(into: [Int]()) { found, frame in
-                if let last = found.last, frame - last < 2_000 { return }
-                found.append(frame)
-            }
+        clickStarts(in: render(renderer, control, blocks: blocks))
     }
 
     /// Whether each click over `blocks` blocks is accented: louder than
@@ -60,7 +52,7 @@ struct SongClickTests {
         _ renderer: PracticeRenderer, _ control: PlaybackControl, blocks: Int
     ) -> [Bool] {
         let output = render(renderer, control, blocks: blocks)
-        let peaks = onsets(in: output).map { start in
+        let peaks = clickStarts(in: output).map { start in
             output[start..<min(start + 1_000, output.count)].map(abs).max() ?? 0
         }
         let loudest = peaks.max() ?? 0
