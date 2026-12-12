@@ -88,11 +88,20 @@ final class PlayAlongModel {
                 style: grooveStyle, bpm: grooveBPM, sampleRate: backing.rate)
         }
         do {
-            try backing.loop(samples)
+            try loop(samples)
             state = .playing
         } catch {
             state = .couldNotStart
         }
+    }
+
+    /// Loops `samples` through the sound output, which a UI test can make
+    /// fail to start.
+    private func loop(_ samples: [Float]) throws {
+        #if DEBUG
+            if UITestLibrary.soundUnavailable { throw BackingPlayer.Failure.noOutput }
+        #endif
+        try backing.loop(samples)
     }
 
     private func restartIfPlaying() {

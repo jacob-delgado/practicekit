@@ -1,6 +1,7 @@
 import XCTest
 
-/// A song that can't load says why and offers a way on.
+/// A song that can't load or reach the speakers, or what plays along on
+/// Play that can't, says why and offers a way on.
 final class CantPlayUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -88,5 +89,31 @@ final class CantPlayUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Open Sound Settings…"].exists)
         XCTAssertTrue(app.buttons["Try Again"].exists)
         XCTAssertFalse(app.buttons["Import Again…"].exists)
+    }
+
+    @MainActor
+    func testAPlayAlongThatCouldNotStartIsNoLongerSaidOnceAnotherIsChosen() throws {
+        // Arrange: a groove that couldn't reach the speakers, saying so
+        var library = FixtureLibrary(songs: ["Song A"], screen: "800x600")
+        library.soundUnavailable = true
+        let app = library.launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Play"].click()
+        let groove = app.radioButtons["Groove"]
+        XCTAssertTrue(groove.waitForExistence(timeout: 5))
+        app.scrollPlay(toShow: groove)
+        groove.click()
+        app.buttons["Start Groove"].click()
+        let said = app.staticTexts[
+            "PracticeKit could not reach your speakers or headphones. "
+                + "Check Sound settings, then try again."]
+        XCTAssertTrue(said.waitForExistence(timeout: 5))
+
+        // Act
+        app.radioButtons["Drone"].click()
+
+        // Assert: the drone, with nothing said against it
+        XCTAssertTrue(app.buttons["Start Drone"].waitForExistence(timeout: 5))
+        XCTAssertFalse(said.exists)
     }
 }
