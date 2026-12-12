@@ -52,6 +52,9 @@ struct TodayView: View {
             }
         }
         .task(id: person?.id) { model.refresh(for: person) }
+        .onReceive(NotificationCenter.default.publisher(for: .replyTakenIn)) { note in
+            if note.object as? UUID == person?.id { model.refresh(for: person) }
+        }
         .task(id: model.launchTunedAt) { await model.replanWhenTuningIsDue() }
         .onChange(of: plansBreaks) { model.replan() }
         .onChange(of: songs.map(\.id), initial: true) { model.check(songs) }
