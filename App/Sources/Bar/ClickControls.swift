@@ -210,14 +210,15 @@ extension Click {
 }
 
 extension MetronomeSettings {
-    /// "23 BPM, in eighths": the tempo, kept true, and how the click
+    /// "23 BPM, twice a beat": the tempo, kept true, and how the click
     /// spaces it where a click a beat would be too far apart or too close
     /// (``spacing``).
     var saidTempo: String {
         let bpm = "\(Int(tempoBPM.rounded())) BPM"
         return switch spacing {
         case .asSet: bpm
-        case .twiceABeat: bpm + ", in eighths"
+        // Not "in eighths": in 6/8 a beat is a dotted quarter.
+        case .twiceABeat: bpm + ", twice a beat"
         case .everyOtherBeat: bpm + ", every other beat"
         }
     }
@@ -301,7 +302,7 @@ private func songWithBeats(clicking on: Bool) -> PlayerModel {
     return clickPreview(metronome: metronome)
 }
 
-#Preview("Clicking at a quarter of a 92 BPM song, in eighths") {
+#Preview("Clicking at a quarter of a 92 BPM song, twice a beat") {
     let metronome = MetronomeModel(offline: true)
     metronome.settings.tempoBPM = 23
     metronome.toggle()

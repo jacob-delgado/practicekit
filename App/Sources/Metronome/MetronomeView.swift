@@ -303,7 +303,7 @@ extension MetronomeView {
         case .asSet: nil
         case .twiceABeat:
             "Below \(Int(MetronomeSettings.tempoRange.lowerBound)) BPM the click plays twice a "
-                + "beat, in eighths, to keep time by."
+                + "beat, to keep time by."
         case .everyOtherBeat:
             "Above \(Int(MetronomeSettings.tempoRange.upperBound)) BPM the click plays every "
                 + "other beat, so each can be heard."
@@ -443,7 +443,7 @@ private func grouped(_ meter: Meter) -> MetronomeModel {
         .frame(width: 560, height: 1_100)
 }
 
-#Preview("A song's tempo at a quarter speed, in eighths") {
+#Preview("A song's tempo at a quarter speed, twice a beat") {
     let model = MetronomeModel(offline: true)
     model.settings.tempoBPM = 23
     return MetronomeView(model: model)
