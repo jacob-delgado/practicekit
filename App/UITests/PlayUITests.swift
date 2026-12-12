@@ -23,6 +23,32 @@ final class PlayUITests: XCTestCase {
         try app.auditAccessibility()
     }
 
+    @MainActor
+    func testPlayShowsTheRigsOfWhoeverIsPracticing() throws {
+        // Arrange: Drive on in the first person's rig
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Play"].click()
+        let drive = app.checkBoxes["Drive pedal"]
+        XCTAssertTrue(drive.waitForExistence(timeout: 5))
+        drive.click()
+        XCTAssertEqual(drive.value as? Int, 1)
+
+        // Act: Sam added, and so practicing, while Play shows
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing")).firstMatch
+            .click()
+        app.popovers.buttons["Add a Person…"].click()
+        XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 10))
+        app.sheets.textFields.firstMatch.click()
+        app.typeText("Sam")
+        app.sheets.buttons["Add"].click()
+
+        // Assert: Sam's own rig, with Drive off
+        expectation(for: NSPredicate(format: "value == 0"), evaluatedWith: drive)
+        waitForExpectations(timeout: 10)
+    }
+
     /// The rig comes before what to play along with, says what each pedal
     /// does, and its Sliders switch says what it changes.
     @MainActor

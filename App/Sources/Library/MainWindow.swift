@@ -187,7 +187,7 @@ struct MainWindow: View {
                 }
             }
             .focusedSceneValue(\.reportSharing, journal == nil ? nil : reportSharing)
-            .modifier(FollowsPerson(person: people.current?.id))
+            .modifier(FollowsPerson(person: people.current, play: play))
             .modifier(AsksAboutOnlineLookups(people: people))
             .modifier(FindsCoverArt(library: library, allowed: people.currentLookups.coverArt))
             .environment(\.onlineLookups, people.currentLookups)

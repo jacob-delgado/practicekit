@@ -80,6 +80,16 @@ final class PlayModel {
         player.rig = rigs[slot]
     }
 
+    /// Switches to `person`'s rigs as who's practicing changes, once the
+    /// rig isn't playing: a stretch being played stays with whoever started
+    /// it. The last stretch isn't the new person's to count.
+    func follow(_ person: Person?) {
+        guard !isPlaying, person?.id != self.person?.id else { return }
+        lastPlay = nil
+        countedLastPlay = false
+        load(for: person)
+    }
+
     var isPlaying: Bool { state == .playing }
 
     /// What Play's top button switches, in its words: the amp, or with
