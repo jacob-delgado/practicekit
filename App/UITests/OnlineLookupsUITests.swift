@@ -150,6 +150,34 @@ final class OnlineLookupsUITests: XCTestCase {
     }
 
     @MainActor
+    func testAQuestionAnsweredInOneWindowClosesInTheOther() throws {
+        // Arrange: Alex, added in a second window, is asked in both
+        let app = launchAsked()
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
+        app.typeKey("n", modifierFlags: .command)
+        let back = app.windows.element(boundBy: 1)
+        XCTAssertTrue(back.waitForExistence(timeout: 10))
+        let front = app.windows.element(boundBy: 0)
+        let menu = front.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing: ")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        menu.click()
+        app.popovers.buttons["Add a Person…"].click()
+        app.sheets.textFields.firstMatch.click()
+        app.typeText("Alex")
+        app.sheets.buttons["Add"].click()
+        XCTAssertTrue(front.staticTexts["Look Things Up Online?"].waitForExistence(timeout: 10))
+        XCTAssertTrue(back.staticTexts["Look Things Up Online?"].waitForExistence(timeout: 10))
+
+        // Act: answered in the new window
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Assert: the first window asks no more
+        XCTAssertTrue(back.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
     func testGeneralSettingsFollowThePersonPracticing() throws {
         // Arrange: the first person turns lyrics on; Alex, added, says Not
         // Now; Settings shows Alex's
