@@ -209,8 +209,14 @@ final class LooperModel {
         polling?.cancel()
         polling = Task { [weak self] in
             var last = Date.now
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(50))
+            while true {
+                do {
+                    try await Task.sleep(for: .milliseconds(50))
+                } catch {
+                    // Cancelled: whoever cancelled took the last reading,
+                    // which one more here would overwrite.
+                    return
+                }
                 guard let self else { return }
                 if let track = offlineTrack {
                     let frames = Int(Date.now.timeIntervalSince(last) * track.sampleRate)
