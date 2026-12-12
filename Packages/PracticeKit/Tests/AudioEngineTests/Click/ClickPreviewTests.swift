@@ -180,6 +180,28 @@ struct ClickPreviewTests {
         #expect(renderer.playhead().frame == 50_000)
     }
 
+    @Test func aSpeedChangedWhileTheSongWaitsKeepsTheClickSteady() throws {
+        // Arrange: clicking while paused, then Play, the song waiting for
+        // its click
+        let renderer = try Self.renderer()
+        var control = Self.paused(at: 30_000)
+        control.previewsClick = true
+        _ = Self.render(renderer, control, blocks: 60)
+        control.isPlaying = true
+        control.previewsClick = false
+        _ = Self.render(renderer, control, blocks: 10)
+
+        // Act: half speed while it waits
+        control.speed = 0.5
+        let onsets = Self.onsets(in: Self.render(renderer, control, blocks: 400))
+
+        // Assert: after the first click at the new speed, one every half
+        // second of song, a second at half speed, the song's own too
+        let gaps = onsets.adjacentGaps.dropFirst()
+        #expect(gaps.count >= 3)
+        #expect(gaps.allSatisfy { abs($0 - 44_100) <= 2 })
+    }
+
     @Test func playInTheLoopsRestPlaysTheLoopAgainOnTheClick() throws {
         // Arrange: a loop over two beats with a beat's rest after each
         // pass, paused in the rest, and the click played on, a click to a
