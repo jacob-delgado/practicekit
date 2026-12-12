@@ -36,7 +36,7 @@ struct ClickControls: View {
             .fixedSize()
             full
             // A song's click goes without − and + before its tempo.
-            if songsClick == nil {
+            if songWhoseClickShows == nil {
                 HStack(spacing: 6) {
                     toggle
                     nudgedTempo
@@ -64,7 +64,7 @@ struct ClickControls: View {
         }
         .task(id: songsClickIsHeard) {
             while songsClickIsHeard, !Task.isCancelled {
-                songBeat = songsClick?.clickBeatHeard
+                songBeat = songWhoseClickShows?.clickBeatHeard
                 try? await Task.sleep(for: .milliseconds(30))
             }
             songBeat = nil
@@ -73,14 +73,15 @@ struct ClickControls: View {
         .accessibilityLabel("Metronome")
     }
 
-    /// The song's own click, which its speed sets, when the bar shows it.
-    private var songsClick: PlayerModel? {
+    /// The song whose own click the bar shows, its speed setting the
+    /// click's tempo; nil while it shows the metronome.
+    private var songWhoseClickShows: PlayerModel? {
         click.handOff.showsTheSongsClick ? click.player : nil
     }
 
     /// Whether the bar shows the song's own click and it is heard, so its
     /// lights tick.
-    private var songsClickIsHeard: Bool { songsClick != nil && click.isRunning }
+    private var songsClickIsHeard: Bool { songWhoseClickShows != nil && click.isRunning }
 
     /// The line beside the click where there's room: the step's tempo
     /// while its click is off, or what the song's own click's title
@@ -89,7 +90,7 @@ struct ClickControls: View {
         if let stepTempo = click.handOff.stepTempoUnheard {
             return "This step plays at \(stepTempo) BPM"
         }
-        return songsClick.map(click.songsClickNote)
+        return songWhoseClickShows.map(click.songsClickNote)
     }
 
     /// Why Tap is disabled while the click is a song's.
@@ -103,11 +104,11 @@ struct ClickControls: View {
             Button("Tap") { metronome.tap() }
                 .accessibilityLabel("Tap Tempo")
                 .help(
-                    songsClick == nil
+                    songWhoseClickShows == nil
                         ? "Tap in time, a few taps or more, to set the click's tempo"
                         : Self.songSetsTheClick
                 )
-                .disabled(songsClick != nil)
+                .disabled(songWhoseClickShows != nil)
             lights
         }
         .fixedSize()
@@ -117,8 +118,8 @@ struct ClickControls: View {
     /// click's, lit as each clicks.
     @ViewBuilder
     private var lights: some View {
-        if let songsClick {
-            BeatLights(songBar: songsClick.bar.beats, beat: songBeat)
+        if let song = songWhoseClickShows {
+            BeatLights(songBar: song.bar.beats, beat: songBeat)
         } else {
             BeatLights(
                 settings: metronome.settings, beat: metronome.isRunning ? metronome.beat : nil)
@@ -157,19 +158,19 @@ struct ClickControls: View {
             .monospacedDigit()
             .fixedSize()
             .help(
-                songsClick.map {
+                songWhoseClickShows.map {
                     "\(click.songsClickNote($0)). Open the Metronome window. Clicking twice a "
                         + "beat, or on every other? Correct the tempo in Song Tempo… (⌥⌘B)"
                 } ?? "Open the Metronome window"
             )
-            .accessibilityValue(songsClick.map(click.songsClickNote) ?? "")
+            .accessibilityValue(songWhoseClickShows.map(click.songsClickNote) ?? "")
             .accessibilityHint("Opens the Metronome window")
     }
 
     /// "Click: 92 BPM", "Click off: 92 BPM", or the song's own click as
     /// ``Click/songsClickTitle(_:)`` says it.
     private var tempoSaid: String {
-        if let songsClick { return click.songsClickTitle(songsClick) }
+        if let song = songWhoseClickShows { return click.songsClickTitle(song) }
         let tempo = metronome.settings.saidTempo
         return metronome.isRunning ? "Click: \(tempo)" : "Click off: \(tempo)"
     }
@@ -196,16 +197,16 @@ struct ClickControls: View {
     /// Faster, the song's speed's, and named so.
     @ViewBuilder
     private var nudgedTempo: some View {
-        if let songsClick {
-            Button("Slower", systemImage: "minus") { songsClick.nudgeSpeed(.slower) }
+        if let song = songWhoseClickShows {
+            Button("Slower", systemImage: "minus") { song.nudgeSpeed(.slower) }
                 .labelStyle(.evenIcon)
                 .help("Play the song slower, and its click with it" + speedKey("-"))
-                .disabled(songsClick.isShowingTempo || !songsClick.canNudgeSpeed(.slower))
+                .disabled(song.isShowingTempo || !song.canNudgeSpeed(.slower))
             tempoButton
-            Button("Faster", systemImage: "plus") { songsClick.nudgeSpeed(.faster) }
+            Button("Faster", systemImage: "plus") { song.nudgeSpeed(.faster) }
                 .labelStyle(.evenIcon)
                 .help("Play the song faster, and its click with it" + speedKey("="))
-                .disabled(songsClick.isShowingTempo || !songsClick.canNudgeSpeed(.faster))
+                .disabled(song.isShowingTempo || !song.canNudgeSpeed(.faster))
         } else {
             Button("Click Slower", systemImage: "minus") { metronome.nudge(-5) }
                 .labelStyle(.evenIcon)
