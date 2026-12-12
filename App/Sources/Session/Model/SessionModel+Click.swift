@@ -7,7 +7,7 @@ extension SessionModel {
     /// while the song's tracks can't play; nil otherwise, as once the song
     /// is imported again.
     var stepClickInstead: SongsPlayable.ClickInstead? {
-        guard case .withClick(let click) = stepSongPlays else { return nil }
+        guard case .withClick(let click) = stepSongPlayability else { return nil }
         return click
     }
 

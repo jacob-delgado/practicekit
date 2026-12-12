@@ -182,13 +182,13 @@ final class SessionModel {
     /// couldn't open, and those played with the click instead.
     private(set) var songsPlayable: SongsPlayable
     /// How the step's song plays now.
-    var stepSongPlays: SongsPlayable.StepSong {
-        songsPlayable.stepSong(at: stepSong?.path, countsRuns: step.countsReps)
+    var stepSongPlayability: SongsPlayable.Playability {
+        songsPlayable.playability(ofSongAt: stepSong?.path, for: step)
     }
     /// Whether the step plays a song that can't play now: its separated
     /// tracks are gone, the player couldn't open it, or the song is gone;
     /// unless it is played with the click instead.
-    var stepSongCantPlay: Bool { stepSongPlays.cantPlay }
+    var stepSongBlocksRuns: Bool { stepSongPlayability.blocksRuns }
     /// The song the step plays: a song step's, or the song the review is
     /// of.
     var stepSong: SongFocus? { song(ofStep: run.index) }
@@ -329,7 +329,7 @@ final class SessionModel {
 
     /// Notes what the player made of the song at `path`: one it couldn't
     /// read takes no runs, until it loads.
-    func playerOpened(_ path: String, phase: PlayerModel.Phase) {
+    func playerLoaded(_ path: String, phase: PlayerModel.Phase) {
         switch phase {
         case .failed: songsPlayable.playerFailed(path)
         case .ready: songsPlayable.playerOpened(path)
@@ -340,7 +340,7 @@ final class SessionModel {
     /// Records a rep in the current step; nothing while paused or ended,
     /// on a step that counts none, or on a song that can't play.
     private func mark(_ rep: Rep) {
-        guard !stepSongCantPlay else { return }
+        guard !stepSongBlocksRuns else { return }
         if markFromMemory(rep) { return }
         // Refused (paused, and pressed by a pedal, say), a run leaves what
         // was played since the last for the next to cover.
@@ -613,7 +613,7 @@ extension SessionModel {
     var canGoForward: Bool { run.canGoForward }
     /// Whether a rep can be counted now: running, on a step that counts
     /// them, whose song can play.
-    var canRecordRep: Bool { run.canRecordRep && !stepSongCantPlay }
+    var canRecordRep: Bool { run.canRecordRep && !stepSongBlocksRuns }
 
 }
 
@@ -700,7 +700,8 @@ extension SessionModel {
     func playWithClick(at bpm: Int, fullSpeedBPM: Int) {
         guard let path = stepSong?.path else { return }
         followingTheClickTempo {
-            songsPlayable.playWithClick(path, .init(bpm: bpm, fullSpeedBPM: fullSpeedBPM))
+            songsPlayable.playWithClick(
+                .init(bpm: bpm, fullSpeedBPM: fullSpeedBPM), forSongAt: path)
             showClickInstead()
         }
     }
