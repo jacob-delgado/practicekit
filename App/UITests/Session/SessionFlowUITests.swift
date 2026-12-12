@@ -319,10 +319,10 @@ final class SessionFlowUITests: XCTestCase {
         ).firstMatch
     }
 
+    /// Song Parts 120's cold run, then two clean of the chorus, looped,
+    /// which the bar counts.
     @MainActor
-    func testTheBarCountsTheStepsLoopOnAnotherScreen() throws {
-        // Arrange: Song Parts 120's cold run, then two clean of the chorus,
-        // looped, which the bar counts
+    private func twoCleanOfTheChorus() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
         app.startSession(song: "Song Parts 120")
         XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
@@ -330,6 +330,13 @@ final class SessionFlowUITests: XCTestCase {
         app.loopSection("Chorus")
         for _ in 0..<2 { app.typeKey(.return, modifierFlags: []) }
         XCTAssertTrue(barCount(2, in: app).waitForExistence(timeout: 5))
+        return app
+    }
+
+    @MainActor
+    func testTheBarCountsTheStepsLoopOnAnotherScreen() throws {
+        // Arrange
+        let app = twoCleanOfTheChorus()
 
         // Act: over to Play, the step's player closed, as a pedal leaves it
         app.outlines["Songs"].staticTexts["Play"].click()
@@ -337,5 +344,21 @@ final class SessionFlowUITests: XCTestCase {
 
         // Assert: still the chorus's two, which the next Clean goes on from
         XCTAssertTrue(barCount(2, in: app).waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAPedalWithTheMetronomeWindowInFrontCountsTheStepsLoop() throws {
+        // Arrange
+        let app = twoCleanOfTheChorus()
+
+        // Act: the Metronome window in front, and Clean there, as a MIDI
+        // pedal sends it
+        app.typeKey("m", modifierFlags: [.command, .shift])
+        XCTAssertTrue(app.windows["Metronome"].waitForExistence(timeout: 5))
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Pedal: Clean"].click()
+
+        // Assert: a third clean of the chorus, as the step's player shows it
+        XCTAssertTrue(barCount(3, in: app).waitForExistence(timeout: 5))
     }
 }
