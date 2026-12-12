@@ -6,10 +6,10 @@ extension PlayerModel {
     /// while off or held.
     var heardClickVolume: Float { isClickHeld ? 0 : songClick.volume }
 
-    /// "about 92 BPM, ": the tempo the song's own click plays at now, at
+    /// "about 92 BPM": the tempo the song's own click plays at now, at
     /// its speed, about, as it follows the band where it drifts.
     var aboutClickTempo: String {
-        clickTempoBPM.map { "about \($0) BPM, " } ?? ""
+        clickTempoBPM.map { "about \($0) BPM" } ?? "the band's tempo"
     }
 
     /// What to know of the song's click's tempo, as the bar and the

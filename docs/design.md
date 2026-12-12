@@ -150,15 +150,16 @@ Two strips stay visible on every screen, and the bar holds the click:
      person, a step or a count-in, a song's own click is held silent.
    - On a song with found beats, the click is the song's own, following
      the band where it speeds up or slows down, and the bar shows the
-     tempo it clicks at alone, paused or playing, as about that: "Click:
-     about 92 BPM, following the band". Until the song's tempo is
-     confirmed (Song Tempo) it adds "; tempo estimated", the Tempo row's
-     word, and when the
-     click can't play the tempo confirmed, "; the song's tempo is 104";
-     turned off, it reads "Click off: about 92 BPM, …". Paused with its
-     click on, the button says *Start the Click*, as nothing is heard, and
-     the bar says the click comes in as it plays: "Click: about 92 BPM,
-     following the band when it plays". *Start the Click* on a paused
+     tempo it clicks at alone, paused or playing, as about that, short:
+     "Click: about 92 BPM", or "Click off: about 92 BPM". Where there's
+     room a line beside it says the rest, as its help and VoiceOver always
+     do: "Following the band", with "; tempo estimated", the Tempo row's
+     word, until the song's tempo is confirmed (Song Tempo), and "; the
+     song's tempo is 104" when the click can't play the tempo confirmed.
+     A narrow bar lets its − and + go before the tempo. Paused with its
+     click on, the button says *Start the Click*, as nothing is heard,
+     and to VoiceOver "Off until Play", and the bar says the click comes
+     in as it plays: "Click at Play: about 92 BPM". *Start the Click* on a paused
      song plays the song's own click on from where it stands, heard at
      once, in the song's own sound. Play comes in on the click's bar, as
      after a count-in: the song waits less than a bar, so its own click's

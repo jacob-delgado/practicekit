@@ -14,7 +14,7 @@ final class ClickUITests: XCTestCase {
     /// The bar's tempo while the click is a song's own, saying `words`.
     private func songsClick(_ app: XCUIApplication, saying words: String) -> XCUIElement {
         bar(app).buttons.matching(
-            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)
+            NSPredicate(format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", words, words)
         ).firstMatch
     }
 
@@ -154,8 +154,10 @@ final class ClickUITests: XCTestCase {
         XCTAssertTrue(following)
         XCTAssertEqual(songClick.value as? Int, 1)
         XCTAssertTrue(bar(app).buttons["Start the Click"].waitForExistence(timeout: 5))
-        let waiting = songsClick(app, saying: "following the band when it plays")
+        let waiting = songsClick(app, saying: "Click at Play: about")
         XCTAssertTrue(waiting.exists)
+        XCTAssertEqual(
+            bar(app).buttons["Start the Click"].value as? String, "Off until Play")
     }
 
     @MainActor
