@@ -35,7 +35,7 @@ public enum Leitner {
 
 extension Leitner {
     /// Where a card stands: its box, and when it was last reviewed.
-    public struct Standing: Sendable {
+    public struct Standing: Equatable, Sendable {
         /// Its box, 1 to 3.
         public let box: Int
         /// When it was last reviewed; nil if never.

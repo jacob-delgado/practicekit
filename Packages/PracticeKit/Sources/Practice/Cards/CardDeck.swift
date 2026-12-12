@@ -1,0 +1,65 @@
+import Foundation
+import Theory
+
+/// The flash card decks (docs/design.md, *Theory and cards*): what is due,
+/// the key or mode a fifth up from the page's, telling the modes apart,
+/// the fretboard, the notes in each chord, and intervals.
+public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
+    case due, shown, modes, fretboard, chordNotes, intervals
+
+    /// The deck itself.
+    public var id: Self { self }
+
+    /// Whether the deck asks about what the Theory page shows: A Fifth Up,
+    /// whose cards change as the page turns.
+    public var followsThePage: Bool { self == .shown }
+
+    /// Whether a card answered leaves the deck: Due, so the same position
+    /// is already the next card.
+    public var answeredLeave: Bool { self == .due }
+
+    /// The deck's cards in the order they are asked, beside `page`, dealt
+    /// on `day` with the person's cards standing as `dealt` then and as
+    /// `standings` at `now`.
+    public func cards(
+        beside page: TheoryPage, dealtOn day: Date, dealt: [String: Leitner.Standing],
+        standings: [String: Leitner.Standing], now: Date
+    ) -> [Card] {
+        switch self {
+        // In the day's order, so no answer follows from the one before,
+        // the missed first.
+        case .due:
+            Leitner.studyOrder(
+                Cards.inDailyOrder(Self.due(standings, now: now), on: day), standings: standings,
+                now: now)
+        // A fifth up, so the answer is never the one on the page, and
+        // none the page answers.
+        case .shown:
+            switch page {
+            case .keys(let key): Cards.about(key.neighbors.dominant, besides: key)
+            case .modes(let modal): Cards.about(modal.fifthUp)
+            }
+        // Mixed: each Which Mode card is on A, so in a fixed order the
+        // order would give the answer before the ear did.
+        case .modes:
+            Cards.inDailyOrder(Cards.modes, on: day)
+        // Due first, the missed first, then new from the low E string.
+        case .fretboard:
+            Leitner.studyOrder(Cards.fretboardInDailyOrder(on: day), standings: dealt, now: day)
+        // Due first, the missed first, then new from the open chords.
+        case .chordNotes:
+            Leitner.studyOrder(Cards.chordNotesInDailyOrder(on: day), standings: dealt, now: day)
+        case .intervals:
+            Cards.inDailyOrder(
+                Cards.all.filter { [.intervalsByEar, .intervalSizes].contains($0.deck) }, on: day)
+        }
+    }
+
+    /// The cards answered before that are due on `now`'s day.
+    private static func due(_ standings: [String: Leitner.Standing], now: Date) -> [Card] {
+        Cards.all.filter { card in
+            guard let standing = standings[card.id] else { return false }
+            return Leitner.isDue(box: standing.box, reviewed: standing.reviewed, now: now)
+        }
+    }
+}
