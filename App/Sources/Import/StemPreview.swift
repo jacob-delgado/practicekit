@@ -70,7 +70,9 @@ final class StemPreviewModel {
             playback = .stopped
             switch error {
             case .notRead: unreadable.insert(stem)
-            case .notStarted: soundNotStarted = true
+            case .notStarted:
+                soundNotStarted = true
+                SoundNotStartedNote.announce(pressAgain: "Listen")
             }
         }
     }
