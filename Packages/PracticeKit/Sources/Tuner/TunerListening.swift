@@ -23,14 +23,21 @@ public enum TunerListening: Equatable, Sendable {
     /// `screens` open and the input off: its start failed, for `failure`.
     case unavailable(screens: Int, Failure)
 
-    /// What opening or closing a screen does to the shared input.
-    public enum InputChange: Equatable, Sendable {
-        /// Start it: no screen heard it or was starting it.
-        case start
-        /// Stop it: the last screen closed while it was heard.
-        case stop
-        /// Leave it as it is.
-        case keep
+    /// What a screen opening does to the shared input.
+    public enum Opening: Equatable, Sendable {
+        /// Starts it: no screen heard it or was starting it.
+        case startsTheInput
+        /// Shares it: it is heard, or starting, for a screen open already.
+        case sharesTheInput
+    }
+
+    /// What a screen closing does to the shared input.
+    public enum Closing: Equatable, Sendable {
+        /// Stops it: the last screen closed while it was heard.
+        case stopsTheInput
+        /// Leaves it as it is: heard for a screen still open, or off,
+        /// never started or its start failed.
+        case leavesTheInput
     }
 
     /// Why the input couldn't start.
@@ -69,48 +76,48 @@ public enum TunerListening: Equatable, Sendable {
 
     /// A screen opens; it starts the input when none heard it or was
     /// starting it, as at first or after a start failed.
-    public mutating func open() -> InputChange {
+    public mutating func open() -> Opening {
         switch self {
         case .closed(let failure):
             self = .starting(screens: 1, lastFailure: failure)
-            return .start
+            return .startsTheInput
         case .unavailable(let screens, let failure):
             self = .starting(screens: screens + 1, lastFailure: failure)
-            return .start
+            return .startsTheInput
         case .starting(let screens, let failure):
             self = .starting(screens: screens + 1, lastFailure: failure)
-            return .keep
+            return .sharesTheInput
         case .listening(let screens, let reading):
             self = .listening(screens: screens + 1, reading: reading)
-            return .keep
+            return .sharesTheInput
         }
     }
 
     /// A screen closes; the input stops as the last closes while it is
     /// heard. The last closing while it starts leaves it off with nothing
     /// to stop, and a close with none open changes nothing.
-    public mutating func close() -> InputChange {
+    public mutating func close() -> Closing {
         switch self {
         case .closed:
-            return .keep
+            return .leavesTheInput
         case .starting(let screens, let failure):
             self =
                 screens > 1
                 ? .starting(screens: screens - 1, lastFailure: failure)
                 : .closed(lastFailure: failure)
-            return .keep
+            return .leavesTheInput
         case .unavailable(let screens, let failure):
             self =
                 screens > 1
                 ? .unavailable(screens: screens - 1, failure) : .closed(lastFailure: failure)
-            return .keep
+            return .leavesTheInput
         case .listening(let screens, let reading):
             guard screens > 1 else {
                 self = .closed(lastFailure: nil)
-                return .stop
+                return .stopsTheInput
             }
             self = .listening(screens: screens - 1, reading: reading)
-            return .keep
+            return .leavesTheInput
         }
     }
 
