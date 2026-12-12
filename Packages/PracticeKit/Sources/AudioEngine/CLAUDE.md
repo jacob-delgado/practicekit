@@ -95,15 +95,24 @@ main actor, in one place:
   A view's `onChange` would hand over a turn later, the metronome heard
   into the song first. A metronome started beside a song in another
   window is left running (`SongsBeside.takesTheClick(_:)`).
+- The hand-off's changes are carried out, and the clicks held, by the
+  Metronome module's `ClickOwners` extension, which the app's
+  `MetronomeModel` conforms to: it changes one thing at a time
+  (`ClickStep`), and the sequence tests run the same extension.
 - While the metronome clicks, for the person, a step or a count-in
   (`ClickState.isLeadingIn`), the song's own click is held silent
   (`ClickHandOff.holdsTheSongsOwnClick`, applied by
-  `MetronomeModel.holdTheClicks()` to every open song's
+  `ClickOwners.holdTheClicks()` to every open song's
   `PlayerModel.isClickHeld`), as set and unsaved, so two are never heard
-  whatever starts the metronome. Of two songs' own clicks on at once, in
-  two windows, the one that came on last is heard and the other held
-  the same way (`OwnClickHeard`), worked out again after every change
-  the hand-off makes. While a song plays on its beats in a
+  whatever starts the metronome. Every click to hold is held before any
+  is let go, and the metronome's model holds them again only once its
+  player has taken a change up, so no audio block hears two between one
+  step and the next. Of two songs' own clicks on at once, in two
+  windows, the one that came on last is heard and the other held the
+  same way (`OwnClickHeard`), worked out again after every change the
+  hand-off makes; Play hears the song that plays, stopping another's
+  played on while paused, and the held song's window shows and acts on
+  the click heard (`ClickOwners.songHeard(over:)`). While a song plays on its beats in a
   step with a tempo of its own, the metronome is held silent instead
   (`ClickHandOff.holdsTheMetronome`): stopped, and started again from a
   bar's first beat as the song pauses (`PlayerModel.onPaused`).
@@ -123,8 +132,10 @@ main actor, in one place:
   (`PlayerModel.startPlaying`): let go as the song starts, it would click
   from where the song paused, and the song wait for it.
 - `ClickHandOffSequenceTests` plays every sequence of events from several
-  starts and checks that no two clicks are heard, and that the button
-  says Stop exactly while one is.
+  starts through `ClickOwners`, as the app does, and checks that no two
+  clicks are heard after any step of any event, and that the button says
+  Stop exactly while one is; `ClickOwnersTwoWindowsTests` does the same
+  for two songs' own clicks, a window each.
 
 ## How state crosses
 
