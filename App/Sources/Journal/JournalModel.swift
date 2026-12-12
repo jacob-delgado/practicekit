@@ -90,7 +90,7 @@ final class JournalModel {
         shown.person = person
         guard let journal, let person, let interval = calendar.dateInterval(of: .month, for: month)
         else {
-            days = []
+            show(MonthRead())
             return
         }
         problems.attempt(.notRead("this month's practice")) { [self] in
@@ -106,53 +106,79 @@ final class JournalModel {
     }
 
     /// Reads `person`'s practice in the month `interval`, and their block
-    /// as of `now`.
+    /// as of `now`, and shows it once all of it is read: a read that fails
+    /// halfway leaves the last whole month showing, never two mixed.
     private func load(
         for person: Person, from journal: Journal, in interval: DateInterval, now: Date
     ) throws {
-        days = try journal.days(for: person, in: interval)
-        quizzes = try Dictionary(
+        show(try read(for: person, from: journal, in: interval, now: now))
+    }
+
+    /// `person`'s practice in the month `interval`, and their block as of
+    /// `now`.
+    private func read(
+        for person: Person, from journal: Journal, in interval: DateInterval, now: Date
+    ) throws -> MonthRead {
+        var read = MonthRead()
+        read.days = try journal.days(for: person, in: interval)
+        read.quizzes = try Dictionary(
             QuizScoring.days(from: QuizRecords.all(in: journal, for: person))
                 .filter { interval.contains($0.day) }
                 .map { (calendar.startOfDay(for: $0.day), $0) },
             uniquingKeysWith: { first, _ in first })
-        lessonDays = try journal.lessonDays(for: person, in: interval)
-        isLessonToday = try journal.lesson(on: now, for: person, calendar: calendar) != nil
-        lessonFeelings = [:]
-        for day in lessonDays {
-            lessonFeelings[day] = try journal.lesson(on: day, for: person, calendar: calendar)?
+        read.lessonDays = try journal.lessonDays(for: person, in: interval)
+        read.isLessonToday = try journal.lesson(on: now, for: person, calendar: calendar) != nil
+        for day in read.lessonDays {
+            read.lessonFeelings[day] = try journal.lesson(on: day, for: person, calendar: calendar)?
                 .feeling
         }
         let received = try journal.comments(for: person)
-        comments = Dictionary(
+        read.comments = Dictionary(
             grouping: received.filter { $0.sessionID != nil }, by: { $0.sessionID ?? UUID() })
-        dayComments = Dictionary(
+        read.dayComments = Dictionary(
             grouping: received.filter { $0.sessionID == nil && $0.day != nil },
             by: { calendar.startOfDay(for: $0.day ?? .now) })
-        periodComments = try journal.periodComments(for: person, in: interval)
-        let sessions = days.flatMap(\.sessions)
-        help = [:]
+        read.periodComments = try journal.periodComments(for: person, in: interval)
+        let sessions = read.days.flatMap(\.sessions)
         for session in sessions {
             let episodes = try journal.help(in: session)
-            if !episodes.isEmpty { help[session.id] = episodes }
+            if !episodes.isEmpty { read.help[session.id] = episodes }
         }
         let endings = try journal.endings(of: sessions)
-        details = [:]
         for session in sessions {
             let titles = try journal.details(of: session).mapValues(\.title)
             let tallies = zip(session.orderedSteps.map(\.order), try journal.tallies(of: session))
-            details[session.id] = SessionDetails(
+            read.details[session.id] = SessionDetails(
                 ending: endings[session.id] ?? .finished, titles: titles,
                 tallies: Dictionary(tallies, uniquingKeysWith: { first, _ in first }))
         }
-        block = try journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)
-        blockWeeks = try journal.blockWeeks(
+        read.block = try journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)
+        read.blockWeeks = try journal.blockWeeks(
             for: person, at: now, blockWeeks: rules.blockWeeks, goalDays: rules.weeklyDays,
             inARow: rules.cleanToPass)
-        blockDaysToCome = blockWeeks.reduce(into: [:]) {
+        read.blockDaysToCome = read.blockWeeks.reduce(into: [:]) {
             $0[$1.number] = $1.daysToCome(at: now, calendar: calendar)
         }
-        blockScales = try scalesWorkedOn(in: blockWeeks, by: person, from: journal)
+        read.blockScales = try scalesWorkedOn(in: read.blockWeeks, by: person, from: journal)
+        return read
+    }
+
+    /// Shows `read`, every part of it at once.
+    private func show(_ read: MonthRead) {
+        days = read.days
+        quizzes = read.quizzes
+        lessonDays = read.lessonDays
+        isLessonToday = read.isLessonToday
+        lessonFeelings = read.lessonFeelings
+        comments = read.comments
+        dayComments = read.dayComments
+        periodComments = read.periodComments
+        help = read.help
+        details = read.details
+        block = read.block
+        blockWeeks = read.blockWeeks
+        blockDaysToCome = read.blockDaysToCome
+        blockScales = read.blockScales
     }
 
     /// The scale worked on in each of `weeks` that practiced scales, as
@@ -217,6 +243,25 @@ final class JournalModel {
 }
 
 /// How a session ended and what its steps were, as the journal shows them.
+/// A month of the person's practice and their block, read whole before
+/// any of it shows; nothing read, as with no one practicing.
+private struct MonthRead {
+    var days: [JournalDay] = []
+    var quizzes: [Date: QuizScoring.Day] = [:]
+    var lessonDays: Set<Date> = []
+    var isLessonToday = false
+    var lessonFeelings: [Date: PracticeSession.Feeling] = [:]
+    var comments: [UUID: [ReportComment]] = [:]
+    var dayComments: [Date: [ReportComment]] = [:]
+    var periodComments: [PeriodComment] = []
+    var help: [UUID: [HelpEpisode]] = [:]
+    var details: [UUID: SessionDetails] = [:]
+    var block: BlockPosition?
+    var blockWeeks: [BlockWeek] = []
+    var blockDaysToCome: [Int: Int] = [:]
+    var blockScales: [Int: GateProgress] = [:]
+}
+
 struct SessionDetails: Equatable {
     /// Finished, stopped early, or interrupted.
     let ending: PracticeSession.Ending

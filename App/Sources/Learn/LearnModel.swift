@@ -111,21 +111,37 @@ final class LearnModel {
         if opensAnew { turn(to: page.showing(viewChoices.opening(for: person?.id, onPath: path))) }
     }
 
-    /// Reads `person`'s card reviews, the lessons done and the scales passed.
+    /// Reads `person`'s card reviews, the lessons done and the scales
+    /// passed, and shows them once all are read: a read that fails
+    /// halfway shows none of it, never cards beside lessons unread.
     private func load(for person: Person, from journal: Journal) throws {
-        try readCardStandings(for: person, from: journal)
-        lessonsDone = try journal.theoryLessonsDone(for: person)
-        scalesPassed = Set(
+        let standings = try Self.cardStandings(of: person, in: journal)
+        let lessons = try journal.theoryLessonsDone(for: person)
+        let scales = Set(
             try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
+        show(standings)
+        lessonsDone = lessons
+        scalesPassed = scales
     }
 
-    /// Reads where each of `person`'s answered cards stands, and asks the
-    /// card that couldn't be asked while they were unread.
+    /// Reads where each of `person`'s answered cards stands, and shows it.
     private func readCardStandings(for person: Person, from journal: Journal) throws {
-        cardStandings = .read(
-            try journal.cardReviews(for: person).mapValues {
-                Leitner.Standing(box: $0.box, reviewed: $0.reviewedAt)
-            })
+        show(try Self.cardStandings(of: person, in: journal))
+    }
+
+    /// Where each of `person`'s answered cards stands in `journal`.
+    private static func cardStandings(
+        of person: Person, in journal: Journal
+    ) throws -> [String: Leitner.Standing] {
+        try journal.cardReviews(for: person).mapValues {
+            Leitner.Standing(box: $0.box, reviewed: $0.reviewedAt)
+        }
+    }
+
+    /// The person's cards read as `standings`: the card that couldn't be
+    /// asked while they were unread is asked.
+    private func show(_ standings: [String: Leitner.Standing]) {
+        cardStandings = .read(standings)
         deal = deal.read(cardStandings, beside: page, now: .now)
     }
 
