@@ -93,6 +93,39 @@ struct ReplyVersion27Tests {
         #expect(changed == 1)
         #expect(try journal.comments(for: sam).map(\.text) == ["Lovely tone, and even"])
     }
+
+    /// A mark a version-27 journal took in has no send noted beside it
+    /// either, and keeps no time of its own: by the same rule as a
+    /// comment, the first reply opened after the update stands, so a
+    /// mark it says otherwise waits for an answer again.
+    @Test func aVersion27MarkTakesTheFirstReplyOpenedAfterTheUpdate() throws {
+        // Arrange: Fully Learned, accepted under version 27
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "VersionTwentySevenMark-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = Journal.url(inLibrary: folder)
+        let mark = PracticeReport.SongStatus(song: "Basket Case", status: "ableToPlay")
+        try Self.writeVersion27Store(at: url) { context, sam in
+            let accepted = ReportSuggestion(
+                id: mark.id, personID: sam.id, author: "Ms. Lee", kind: .status)
+            accepted.songPath = "Green Day/Basket Case"
+            accepted.status = "fullyLearned"
+            accepted.answerValue = ReportSuggestion.Answer.accepted.rawValue
+            context.insert(accepted)
+        }
+        let journal = try Journal(url: url)
+        let sam = try #require(try journal.people().first)
+        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
+            by: "Ms. Lee", at: Self.monday)
+        reply.marks = [mark]
+
+        // Act: a reply saying Able to Play, opened after the update
+        let changed = try reply.takeIn(to: journal, songPaths: ["Green Day/Basket Case"])
+
+        // Assert
+        #expect(changed == 1)
+        #expect(try journal.pendingSuggestions(for: sam).map(\.status) == ["ableToPlay"])
+    }
 }
 
 extension ReplyVersion27Tests {
