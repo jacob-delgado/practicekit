@@ -273,9 +273,8 @@ final class SessionModel {
     /// How the step's song plays, as the players and the click showing it
     /// say, and as the last of them to close showed it
     /// (``StepPlaying``): a run marked on any screen is credited from it.
-    /// Changed only by its transitions in SessionModel+Played.swift, which
-    /// Swift's private can't span.
-    var stepPlaying: StepPlaying<HowPlayed>
+    /// Changed only by ``changePlaying(_:)``, so every change is followed.
+    private(set) var stepPlaying: StepPlaying<HowPlayed>
     /// How the session's song plays: its tempo at the player's speed, its
     /// own (full speed), and whether its guitar part is silent; no tempo,
     /// and the guitar heard, when it isn't the song showing. A rep of a
@@ -391,12 +390,25 @@ final class SessionModel {
                 keyShift: played.keyShift, covering: played.covering, backing: played.backing),
             at: date)
     }
+}
+
+/// How the step's song plays, followed as it changes: what changes it
+/// is in SessionModel+Played.swift; this file holds what may set it.
+extension SessionModel {
+    /// Moves the step's playing by `transition` (SessionModel+Played.swift),
+    /// and follows how the song plays after it.
+    func changePlaying<Result>(_ transition: (inout StepPlaying<HowPlayed>) -> Result) -> Result {
+        let before = songPlaying
+        let result = transition(&stepPlaying)
+        followPlaying(from: before)
+        return result
+    }
 
     /// Follows how the step's song plays now, where it played as `before`:
     /// the session's song's full speed, and the coaches'; a plain loop
     /// saved as a section takes the step's runs over it along; and the
     /// step's ladder is worked out again against a full speed changed.
-    func followPlaying(from before: HowPlayed) {
+    private func followPlaying(from before: HowPlayed) {
         guard songPlaying != before else { return }
         if stepSong?.path == songPath, let fullSpeed = songPlaying.fullSpeedBPM {
             sessionSongFullSpeedBPM = fullSpeed
@@ -456,7 +468,7 @@ extension SessionModel {
         tempoHeard.stepChanged()
         stepPlayer?.endTheRun()
         stepPlayer?.forgetPlayed()
-        stepPlaying.stepChanged(to: run.index)
+        changePlaying { $0.stepChanged(to: run.index) }
         if ladders[run.index] == nil, run.coach.hasPassed { noteLadder() }
         recallTheScaleIfDue()
         findThePartMissedMostIfDue()
