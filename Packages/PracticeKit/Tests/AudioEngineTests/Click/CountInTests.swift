@@ -45,15 +45,6 @@ struct CountInTests {
         return output
     }
 
-    /// The output frames where a click starts out of silence.
-    private static func onsets(in output: [Float]) -> [Int] {
-        output.indices.filter { output[$0] != 0 && ($0 == 0 || output[$0 - 1] == 0) }
-            .reduce(into: [Int]()) { found, frame in
-                if let last = found.last, frame - last < 2_000 { return }
-                found.append(frame)
-            }
-    }
-
     /// How many frames into a click its sound begins.
     private static func soundStart(accented: Bool) -> Int {
         ClickSounds(sampleRate: rate).samples(of: .click, accented: accented)
@@ -82,7 +73,7 @@ struct CountInTests {
         let sounding = zip(planned, [true, false, false, false]).map { frame, accented in
             frame + Self.soundStart(accented: accented)
         }
-        #expect(Self.onsets(in: output) == sounding)
+        #expect(clickStarts(in: output) == sounding)
     }
 
     @Test func eachBarsFirstClickIsAccented() throws {
@@ -95,7 +86,7 @@ struct CountInTests {
         let output = Self.render(renderer, Self.playing(after: countIn), blocks: 90)
 
         // Assert
-        let peaks = Self.onsets(in: output).map { start in
+        let peaks = clickStarts(in: output).map { start in
             output[start..<min(start + 1_000, output.count)].map(abs).max() ?? 0
         }
         let loudest = peaks.max() ?? 0
@@ -184,7 +175,7 @@ struct CountInTests {
 
         // Assert
         let sounding = [Self.soundStart(accented: true), 5_000 + Self.soundStart(accented: false)]
-        #expect(Self.onsets(in: output) == sounding)
+        #expect(clickStarts(in: output) == sounding)
     }
 
     @Test func aPauseInTheCountInEndsIt() throws {
