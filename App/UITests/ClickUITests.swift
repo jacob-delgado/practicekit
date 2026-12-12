@@ -12,6 +12,7 @@ final class ClickUITests: XCTestCase {
     private func bar(_ app: XCUIApplication) -> XCUIElement { app.groups["PlayerBar"] }
 
     /// The bar's tempo while the click is a song's own, saying `words`.
+    @MainActor
     private func songsClick(_ app: XCUIApplication, saying words: String) -> XCUIElement {
         bar(app).buttons.matching(
             NSPredicate(format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", words, words)
