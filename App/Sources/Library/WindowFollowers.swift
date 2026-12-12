@@ -2,10 +2,9 @@ import Journal
 import Library
 import SwiftUI
 
-/// Keeps the pedals on the person practicing: each person has their own.
-/// Setlists follow the person, and are the File menu's to add to; a run
-/// through one ends when the window goes anywhere but the song it is
-/// playing.
+/// Keeps the setlists on the person practicing, and the File menu's to add
+/// to; ends a run through one when the window goes anywhere but the song it
+/// is playing.
 struct FollowsSetlists: ViewModifier {
     let selection: SidebarItem?
     let person: Person?
