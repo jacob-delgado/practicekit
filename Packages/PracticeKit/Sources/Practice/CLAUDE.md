@@ -2,8 +2,9 @@
 
 The practice method's rules: sessions and their steps, the rep coach,
 the drills, and the flash cards. The package's `CLAUDE.md` still
-applies; this names the flash cards' state machines, so a change to
-one starts from its type and its tests, not from the app's model.
+applies; this names the flash cards' state machines and the session's
+that the app's session model holds, so a change to one starts from its
+type and its tests, not from the app's model.
 ARCHITECTURE.md, *State machines*, maps the rest of this module's (the
 session run, the plan, the rep coach, the drills, the review step's
 run through) with every other machine in the app. The cards themselves
@@ -13,8 +14,9 @@ and boxed is here (`CardDeck`, `CardDeal`, `Leitner`).
 ## State machines
 
 Each is a value type whose transitions return the next state or refuse:
-`CardDeal` throws a typed refusal, and `Leitner.Standings` returns nil.
-The app's model holds it and does the side effects around a transition,
+`CardDeal` throws a typed refusal, and `Leitner.Standings` returns nil;
+one driven by events with an answer to each, as `StepPlaying`, never
+refuses. The app's model holds it and does the side effects around a transition,
 in the order it needs: an answer is saved and the cards read again
 before `answered(...)`, which deals the next card from them. Its views
 switch over it.
@@ -30,3 +32,13 @@ switch over it.
 - **Card standings** (`Leitner.Standings`): `unread` or `read`; no
   answer moves a card while unread, and a deal on unread standings
   asks nothing. Tests: `LeitnerTests`.
+- **The step's song as played** (`Session/Played/StepPlaying.swift`):
+  what shows the session step's song (`nothing`, `player`, `click`)
+  and what the last player to close on the step showed and played. A
+  run marked on any screen is credited from it (`runMarked`), with what
+  every player of the step played since the last run
+  (`PlayedSinceLastRun.followed(by:)`); the coach reads `playing`. Its
+  transitions are events and never refuse. Generic over how a song
+  plays, as the app's `HowPlayed` is Journal's. The app's
+  `SessionModel` holds one `stepPlaying`, moved only by
+  `changePlaying`. Tests: `StepPlayingTests`, `PlayedSinceLastRunTests`.
