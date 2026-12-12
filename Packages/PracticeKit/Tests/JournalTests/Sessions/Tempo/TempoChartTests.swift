@@ -1,0 +1,125 @@
+import Foundation
+import Journal
+import Testing
+
+/// Progress's tempo chart: which line it charts, and what it charts for
+/// it, from one read.
+struct TempoChartTests {
+    private static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        return calendar
+    }
+
+    private static func day(_ number: Int) -> Date {
+        Date(timeIntervalSince1970: 1_796_000_000 + Double(number) * 86_400)
+    }
+
+    private static let songA = TempoLine(songPath: "A", sectionID: nil)
+    private static let chorus = TempoLine(songPath: "A", sectionID: "chorus")
+    private static let songB = TempoLine(songPath: "B", sectionID: nil)
+
+    /// Song A held on days 0 and 5, its chorus on day 4, song B on day 3;
+    /// A's cold runs on days 1 and 5, one over a loop on day 6; A able
+    /// to play since day 5. The range starts on `firstDay`.
+    private static func read(from firstDay: Int = 2) -> TempoChart.Read {
+        let held = HeldTempoLines(
+            songs: [
+                "A": [DayTempo(day: day(0), bpm: 80), DayTempo(day: day(5), bpm: 90)],
+                "B": [DayTempo(day: day(3), bpm: 100)],
+            ],
+            sections: [
+                "A": [
+                    SectionTempos(
+                        id: "chorus", name: "Chorus", days: [DayTempo(day: day(4), bpm: 70)])
+                ]
+            ])
+        let coldRuns = [
+            ColdRunPoint(day: day(1), bpm: 70, isClean: false, guitar: .heard),
+            ColdRunPoint(day: day(5), bpm: 85, isClean: true, guitar: .heard),
+        ]
+        return TempoChart.Read(
+            held: held, coldRuns: ["A": coldRuns], coldRunsOverALoop: ["A": [day(6)]],
+            canPlay: ["A": day(5)], firstDay: day(firstDay))
+    }
+
+    @Test func theLineWantedIsChartedWhenItHasADayInTheRange() {
+        // Act
+        let chart = TempoChart(Self.read(), charting: Self.songB, calendar: Self.calendar)
+
+        // Assert
+        #expect(chart.lines == [Self.songA, Self.chorus, Self.songB])
+        #expect(chart.line == Self.songB)
+        #expect(chart.best == [DayTempo(day: Self.day(3), bpm: 100)])
+    }
+
+    @Test(arguments: [nil, TempoLine(songPath: "C", sectionID: nil)])
+    func otherwiseTheMostRecentLineIsCharted(_ wanted: TempoLine?) {
+        // Act
+        let chart = TempoChart(Self.read(), charting: wanted, calendar: Self.calendar)
+
+        // Assert
+        #expect(chart.line == Self.songA)
+        #expect(chart.best == [DayTempo(day: Self.day(5), bpm: 90)])
+    }
+
+    @Test func nothingHeldChartsNoLine() {
+        // Act
+        let chart = TempoChart.empty
+
+        // Assert
+        #expect(chart.lines.isEmpty)
+        #expect(chart.line == nil)
+        #expect(chart.best.isEmpty)
+    }
+
+    @Test func aWholeSongsChartCarriesItsColdRunsAndFullSpeedDays() {
+        // Act
+        let chart = TempoChart(Self.read(), charting: Self.songA, calendar: Self.calendar)
+
+        // Assert: ever, and in the range
+        #expect(chart.heldEver.map(\.bpm) == [80, 90])
+        #expect(chart.coldRunsEver.map(\.bpm) == [70, 85])
+        #expect(chart.coldRuns.map(\.bpm) == [85])
+        #expect(chart.coldRunsOverALoop == [Self.day(6)])
+        #expect(chart.ableToPlayDay == Self.calendar.startOfDay(for: Self.day(5)))
+        #expect(chart.songSections == [LatestTempo(line: Self.chorus, bpm: 70)])
+        #expect(chart.wholeSong.isEmpty)
+    }
+
+    @Test func aSectionsChartCarriesItsSongsLineBehindItAndNoColdRuns() {
+        // Act
+        let chart = TempoChart(Self.read(), charting: Self.chorus, calendar: Self.calendar)
+
+        // Assert
+        #expect(chart.best == [DayTempo(day: Self.day(4), bpm: 70)])
+        #expect(chart.wholeSong == [DayTempo(day: Self.day(5), bpm: 90)])
+        #expect(chart.sectionNames[Self.chorus] == "Chorus")
+        #expect(chart.heldEver.isEmpty)
+        #expect(chart.coldRunsEver.isEmpty)
+        #expect(chart.ableToPlayDay == nil)
+    }
+
+    @Test func aDayToPlayBeforeTheRangeIsNotMarked() {
+        // Act: the range from day 6
+        let chart = TempoChart(Self.read(from: 6), charting: nil, calendar: Self.calendar)
+
+        // Assert: no line has a day in it
+        #expect(chart.line == nil)
+        #expect(chart.ableToPlayDay == nil)
+    }
+
+    @Test func chartingAnotherLineChartsItFromTheSameRead() {
+        // Arrange
+        let chart = TempoChart(Self.read(), charting: Self.songA, calendar: Self.calendar)
+
+        // Act
+        let charted = chart.charting(Self.chorus, calendar: Self.calendar)
+
+        // Assert: the line named and its days agree
+        #expect(charted.line == Self.chorus)
+        #expect(charted.best == [DayTempo(day: Self.day(4), bpm: 70)])
+        #expect(charted.coldRunsEver.isEmpty)
+        #expect(charted.lines == chart.lines)
+    }
+}
