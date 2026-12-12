@@ -167,4 +167,35 @@ struct ReplyTakeBackTests {
         // Assert
         #expect(try sent.journal.comments(for: ana).map(\.text) == ["Keep the wrist loose"])
     }
+
+    /// A reply comes from outside, and is for one person: one for Sam
+    /// whose comment and goal carry the identities of Ana's leaves hers
+    /// as they are, and isn't taken in.
+    @Test func aReplyNeverChangesAnotherPersonsItems() throws {
+        // Arrange: Ana's comment and goal, and a reply for Sam naming them
+        let sent = try Sent()
+        let ana = try sent.journal.addPerson(named: "Ana", role: .student)
+        let comment = ReportComment(
+            id: UUID(), personID: ana.id, author: "Ms. Lee", text: "Keep the wrist loose",
+            receivedAt: Self.monday)
+        try sent.journal.receive(comment, sentAt: Self.monday)
+        let goal = ReportSuggestion(id: UUID(), personID: ana.id, author: "Ms. Lee", kind: .goal)
+        goal.text = "Slow verse"
+        goal.day = Self.monday
+        try sent.journal.receive(goal, sentAt: Self.monday)
+        var reply = sent.draft.reply(to: sent.report, by: "Ms. Lee", at: Self.monday + 2 * 86_400)
+        reply.comments = [
+            PracticeReport.Comment(
+                id: comment.id, sessionID: nil, day: Self.monday, text: "Mine now")
+        ]
+        reply.suggestedGoals = [.init(id: goal.id, day: Self.monday, text: "Mine now")]
+
+        // Act
+        let changed = try reply.takeIn(to: sent.journal, songPaths: [Self.basketCase])
+
+        // Assert
+        #expect(changed == 0)
+        #expect(try sent.journal.comments(for: ana).map(\.text) == ["Keep the wrist loose"])
+        #expect(try sent.journal.pendingSuggestions(for: ana).map(\.text) == ["Slow verse"])
+    }
 }

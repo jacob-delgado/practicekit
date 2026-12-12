@@ -250,10 +250,19 @@ extension Journal {
     ) throws -> Bool {
         try atomically {
             let id = comment.id
+            let personID = comment.personID
+            // A reply comes from outside: an identity another person's
+            // comment has is refused, and their comment left alone.
+            guard
+                try context.fetchCount(
+                    FetchDescriptor<ReportComment>(
+                        predicate: #Predicate { $0.id == id && $0.personID != personID })) == 0
+            else { return false }
             let kept = try context.fetch(
-                FetchDescriptor<ReportComment>(predicate: #Predicate { $0.id == id })
+                FetchDescriptor<ReportComment>(
+                    predicate: #Predicate { $0.id == id && $0.personID == personID })
             ).first
-            let isLatest = try noteSent(sentAt, of: id, for: comment.personID)
+            let isLatest = try noteSent(sentAt, of: id, for: personID)
             // A later reply took it back.
             guard kept != nil || isLatest else { return false }
             let isEdited = isLatest && (kept.map { $0.text != comment.text } ?? false)
@@ -262,12 +271,11 @@ extension Journal {
             let hasDays =
                 try context.fetchCount(
                     FetchDescriptor<ReportCommentPeriod>(
-                        predicate: #Predicate { $0.commentID == id }))
+                        predicate: #Predicate { $0.commentID == id && $0.personID == personID }))
                 > 0
             let addsDays = days != nil && !hasDays
             if let days, addsDays {
-                context.insert(
-                    ReportCommentPeriod(commentID: id, personID: comment.personID, days: days))
+                context.insert(ReportCommentPeriod(commentID: id, personID: personID, days: days))
             }
             let isChanged = kept == nil || isEdited || addsDays
             guard isChanged || isLatest else { return false }
@@ -322,10 +330,18 @@ extension Journal {
     ) throws -> Bool {
         try atomically {
             let id = suggestion.id
+            let personID = suggestion.personID
+            // As with a comment: another person's identity is refused.
+            guard
+                try context.fetchCount(
+                    FetchDescriptor<ReportSuggestion>(
+                        predicate: #Predicate { $0.id == id && $0.personID != personID })) == 0
+            else { return false }
             let kept = try context.fetch(
-                FetchDescriptor<ReportSuggestion>(predicate: #Predicate { $0.id == id })
+                FetchDescriptor<ReportSuggestion>(
+                    predicate: #Predicate { $0.id == id && $0.personID == personID })
             ).first
-            let isLatest = try noteSent(sentAt, of: id, for: suggestion.personID)
+            let isLatest = try noteSent(sentAt, of: id, for: personID)
             // A later reply took it back.
             guard kept != nil || isLatest else { return false }
             let isEdited = isLatest && (kept.map { !$0.says(the: suggestion) } ?? false)
@@ -334,7 +350,8 @@ extension Journal {
             let hasTarget =
                 try context.fetchCount(
                     FetchDescriptor<SuggestedGoalTarget>(
-                        predicate: #Predicate { $0.suggestionID == id })) > 0
+                        predicate: #Predicate { $0.suggestionID == id && $0.personID == personID }))
+                > 0
             let addsTarget = target != nil && !hasTarget
             if let target, addsTarget { context.insert(target) }
             let isChanged = kept == nil || isEdited || addsTarget
@@ -370,13 +387,15 @@ extension Journal {
         if let comment {
             context.delete(comment)
             try context.delete(
-                model: ReportCommentPeriod.self, where: #Predicate { $0.commentID == itemID })
+                model: ReportCommentPeriod.self,
+                where: #Predicate { $0.commentID == itemID && $0.personID == personID })
         }
         let waits = suggestion?.answer == .pending
         if let suggestion, waits {
             context.delete(suggestion)
             try context.delete(
-                model: SuggestedGoalTarget.self, where: #Predicate { $0.suggestionID == itemID })
+                model: SuggestedGoalTarget.self,
+                where: #Predicate { $0.suggestionID == itemID && $0.personID == personID })
         }
         try commit()
         return comment != nil || waits
