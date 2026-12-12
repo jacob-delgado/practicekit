@@ -92,8 +92,8 @@ struct SongClickTests {
         // Arrange
         let renderer = try Self.renderer(seconds: 4, beats: [22_050, 66_150])
 
-        // Act
-        let onsets = Self.onsets(renderer, Self.control(speed: 0.5), blocks: 500)
+        // Act: to before the next beat, at the gap kept past them
+        let onsets = Self.onsets(renderer, Self.control(speed: 0.5), blocks: 400)
 
         // Assert: a second of song is two seconds of output, give or take a frame
         #expect(onsets.count == 2)
@@ -129,10 +129,10 @@ struct SongClickTests {
         let second = Self.onsets(
             try Self.renderer(seconds: 4, beats: beats), fromSecond, blocks: 300)
 
-        // Assert: the second and fourth beats, each a beat after the
-        // first and third
+        // Assert: the second and fourth beats, and the one after the last
+        // at their gap, each a beat after the first, third and fifth
         #expect(first.count == 3)
-        #expect(second == first.dropLast().map { $0 + 22_050 })
+        #expect(second == first.map { $0 + 22_050 })
     }
 
     @Test func beatsFoundAtHalfTheTempoClickBetweenToo() throws {
@@ -141,10 +141,10 @@ struct SongClickTests {
         var control = Self.control(speed: 1)
         control.clickGrid = .split(into: 2)
 
-        // Act
-        let onsets = Self.onsets(renderer, control, blocks: 300)
+        // Act: to before halfway past the last
+        let onsets = Self.onsets(renderer, control, blocks: 250)
 
-        // Assert: each beat and halfway to the next, none past the last
+        // Assert: each beat and halfway to the next
         #expect(onsets.count == 5)
         #expect(zip(onsets.dropFirst(), onsets).allSatisfy { abs($0 - $1 - 22_050) <= 1 })
     }
@@ -163,13 +163,13 @@ struct SongClickTests {
         control.clickGrid = grid
         control.beatsPerBar = beatsPerBar
 
-        // Act
-        let heard = Self.accents(renderer, control, blocks: 300)
+        // Act: to a beat's gap past the last
+        let heard = Self.accents(renderer, control, blocks: 250)
 
         // Assert: a bar's first click accented, from the first played
         let bars = (heard.count + beatsPerBar - 1) / beatsPerBar
         #expect(heard == Array(Array(repeating: accents, count: bars).joined().prefix(heard.count)))
-        #expect(heard.count == (grid == .thinned(every: 2) ? 3 : 9))
+        #expect(heard.count == (grid == .thinned(every: 2) ? 3 : 10))
     }
 
     @Test(arguments: [
@@ -188,8 +188,8 @@ struct SongClickTests {
         control.beatsPerBar = beatsPerBar
         control.accentOffset = offset
 
-        // Act
-        let heard = Self.accents(renderer, control, blocks: 300)
+        // Act: to before the beat after the last, at their gap
+        let heard = Self.accents(renderer, control, blocks: 250)
 
         // Assert: counted around the bar, an offset past it wrapping
         #expect(heard == accents)

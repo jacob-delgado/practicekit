@@ -98,6 +98,22 @@ struct ClickPreviewTests {
         #expect(onsets == expected)
     }
 
+    /// Paused at the song's end, its click asked for is heard, as the
+    /// button says Stop.
+    @Test func pastTheLastBeatInTheListTheClickKeepsItsLastGap() throws {
+        // Arrange: paused past the last beat, 429,975
+        let renderer = try Self.renderer()
+        var control = Self.paused(at: 440_000)
+
+        // Act
+        control.previewsClick = true
+        let onsets = Self.onsets(in: Self.render(renderer, control, blocks: 200))
+
+        // Assert: on 22,050 apart from the last
+        let expected = [452_025, 474_075, 496_125, 518_175, 540_225].map { $0 - 440_000 }
+        #expect(onsets == expected)
+    }
+
     @Test func atHalfSpeedTheClicksSpreadAsTheSongWould() throws {
         // Arrange
         let renderer = try Self.renderer()

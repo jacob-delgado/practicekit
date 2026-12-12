@@ -31,6 +31,19 @@ struct BeatListTests {
         #expect(Self.beats.lastClick(atOrBefore: frame, grid: .split(into: 2)) == click)
     }
 
+    /// The click keeps the list's last gap past its end, as paused at a
+    /// song's end: the lights count on with it.
+    @Test(arguments: [(4_999, 4), (5_000, 5), (7_200, 7)] as [(Int, Int?)])
+    func pastTheListsLastBeatItCountsOnAtItsLastGap(frame: Int, click: Int?) {
+        // Act & Assert
+        #expect(Self.beats.lastClick(atOrBefore: frame, grid: .asFound) == click)
+    }
+
+    @Test func pastTheListsLastBeatASplitBeatCountsBothHalves() {
+        // Act & Assert: beat 4's second half, at 4,500
+        #expect(Self.beats.lastClick(atOrBefore: 4_600, grid: .split(into: 2)) == 9)
+    }
+
     @Test func pastTheLastBeatFoundItCountsOnAsTheClickPlays() {
         // Arrange
         let beats = BeatList(frames: [0, 1_000, 2_000], continuingTo: 10_000)

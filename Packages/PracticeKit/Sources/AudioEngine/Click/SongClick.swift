@@ -3,6 +3,8 @@ import Metronome
 
 /// A song's beats as source frames, handed to the render thread once and
 /// never replaced, so the audio thread only ever holds a reference to it.
+/// Past the last, they go on at the gap between the last two, worked out
+/// as asked: paused at a song's end, a click that's on is still heard.
 public final class BeatList: Sendable {
     /// Each beat's source frame, in order.
     let frames: [Int]
@@ -34,9 +36,8 @@ public final class BeatList: Sendable {
         var index = firstIndex(atOrAfter: frame + 1) - 1
         // Back to the last beat clicked: at most every third is.
         while index >= 0, !grid.clicks(beat: index) { index -= 1 }
-        guard index >= 0 else { return nil }
-        let start = frames[index]
-        let gap = index + 1 < frames.count ? frames[index + 1] - start : 0
+        guard index >= 0, let start = self.frame(ofBeat: index) else { return nil }
+        let gap = self.frame(ofBeat: index + 1).map { $0 - start } ?? 0
         let part =
             gap > 0 ? min((frame - start) * grid.clicksPerBeat / gap, grid.clicksPerBeat - 1) : 0
         return grid.clickNumber(beat: index, part: max(part, 0))
@@ -47,8 +48,22 @@ public final class BeatList: Sendable {
     /// drifted.
     private static let gapsKept = 4
 
-    /// The index of the first beat at or after `frame`.
+    /// Beat `index`'s source frame: one in the list, or past its last, on
+    /// at the gap between the last two. Nil before the first, and past
+    /// the last with no gap to go on at.
+    func frame(ofBeat index: Int) -> Int? {
+        guard index >= 0 else { return nil }
+        if index < frames.count { return frames[index] }
+        guard let last = frames.last, let gap = lastGap else { return nil }
+        return last + (index - frames.count + 1) * gap
+    }
+
+    /// The index of the first beat at or after `frame`, counting on past
+    /// the last at its gap; past the last with no gap, the list's count.
     func firstIndex(atOrAfter frame: Int) -> Int {
+        if let last = frames.last, frame > last, let gap = lastGap {
+            return frames.count - 1 + (frame - last + gap - 1) / gap
+        }
         var low = 0
         var high = frames.count
         while low < high {
@@ -56,6 +71,14 @@ public final class BeatList: Sendable {
             if frames[middle] < frame { low = middle + 1 } else { high = middle }
         }
         return low
+    }
+
+    /// The gap between the last two beats, which the beats past them keep;
+    /// nil with fewer than two, or two at one frame.
+    private var lastGap: Int? {
+        guard frames.count > 1 else { return nil }
+        let gap = frames[frames.count - 1] - frames[frames.count - 2]
+        return gap > 0 ? gap : nil
     }
 }
 
@@ -265,7 +288,7 @@ struct SongClick {
         // A beat before the block may have clicks between it and the next
         // that fall within it.
         var index = max(beats.firstIndex(atOrAfter: source.lowerBound) - 1, 0)
-        while index < beats.frames.count, beats.frames[index] < source.upperBound {
+        while let frame = beats.frame(ofBeat: index), frame < source.upperBound {
             if control.clickGrid.clicks(beat: index) {
                 scheduleClicks(
                     ofBeat: index, in: source,
@@ -289,10 +312,9 @@ struct SongClick {
     private mutating func scheduleClicks(
         ofBeat index: Int, in source: Range<Int>, at placing: Placing, control: PlaybackControl
     ) {
-        guard let beats else { return }
+        guard let beats, let frame = beats.frame(ofBeat: index) else { return }
         let grid = control.clickGrid
-        let frame = beats.frames[index]
-        let gap = index + 1 < beats.frames.count ? beats.frames[index + 1] - frame : 0
+        let gap = beats.frame(ofBeat: index + 1).map { $0 - frame } ?? 0
         let parts = gap > 0 ? grid.clicksPerBeat : 1
         for part in 0..<parts where pendingCount < pending.count {
             let click = frame + gap * part / parts
@@ -315,14 +337,14 @@ struct SongClick {
         let number: Int
     }
 
-    /// The first click `grid` plays at or after `frame`; nil past the last.
+    /// The first click `grid` plays at or after `frame`, counting on past
+    /// the list's last beat; nil with too few beats to.
     func click(atOrAfter frame: Int, grid: ClickGrid) -> Placed? {
         guard let beats else { return nil }
         var index = max(beats.firstIndex(atOrAfter: frame) - 1, 0)
-        while index < beats.frames.count {
+        while let start = beats.frame(ofBeat: index) {
             if grid.clicks(beat: index) {
-                let start = beats.frames[index]
-                let gap = index + 1 < beats.frames.count ? beats.frames[index + 1] - start : 0
+                let gap = beats.frame(ofBeat: index + 1).map { $0 - start } ?? 0
                 let parts = gap > 0 ? grid.clicksPerBeat : 1
                 for part in 0..<parts where start + gap * part / parts >= frame {
                     return Placed(
