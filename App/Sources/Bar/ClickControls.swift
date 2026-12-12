@@ -305,10 +305,11 @@ private func clickingMetronome() -> MetronomeModel {
 }
 
 /// The sample song with its beats found, its own click `on` or off; its
-/// click's level saves into a folder of its own.
+/// click's level saves into a folder of its own, `preview`'s, as a
+/// folder shared with a preview rendered alongside is emptied under it.
 @MainActor
-private func songWithBeats(clicking on: Bool) -> PlayerModel {
-    let player = PlayerModel.preview(withFilesIn: "Click Controls")
+private func songWithBeats(clicking on: Bool, for preview: String) -> PlayerModel {
+    let player = PlayerModel.preview(withFilesIn: "Click Controls, \(preview)")
     player.beatSearch = .found
     player.foundBeatsBPM = player.song.info.tempoBPM
     if on { player.songClick.turnOn() }
@@ -355,23 +356,27 @@ private func songWithBeats(clicking on: Bool) -> PlayerModel {
 }
 
 #Preview("On the song's beats, off") {
-    clickPreview(player: songWithBeats(clicking: false), metronome: MetronomeModel(offline: true))
+    clickPreview(
+        player: songWithBeats(clicking: false, for: "song's beats, off"),
+        metronome: MetronomeModel(offline: true))
 }
 
 #Preview("A paused song's click, on for when it plays") {
-    clickPreview(player: songWithBeats(clicking: true), metronome: MetronomeModel(offline: true))
+    clickPreview(
+        player: songWithBeats(clicking: true, for: "on for when it plays"),
+        metronome: MetronomeModel(offline: true))
 }
 
 #Preview("A paused song's click played on, as ⌘K starts it") {
     let metronome = MetronomeModel(offline: true)
-    let player = songWithBeats(clicking: false)
+    let player = songWithBeats(clicking: false, for: "played on")
     Click(metronome: metronome, focused: player).toggle()
     return clickPreview(player: player, metronome: metronome)
 }
 
 #Preview("A song without found beats, clicked at its tempo") {
     let metronome = MetronomeModel(offline: true)
-    let player = PlayerModel.preview(withFilesIn: "Click Controls")
+    let player = PlayerModel.preview(withFilesIn: "Click Controls, without found beats")
     player.beatSearch = .noneFound
     Click(metronome: metronome, focused: player).toggle()
     return clickPreview(player: player, metronome: metronome)
@@ -380,14 +385,16 @@ private func songWithBeats(clicking on: Bool) -> PlayerModel {
 #Preview("A step's own tempo beside a song with beats, clicking") {
     let metronome = MetronomeModel(offline: true)
     metronome.follow(stepTempo: 80)
-    return clickPreview(player: songWithBeats(clicking: true), metronome: metronome)
+    return clickPreview(
+        player: songWithBeats(clicking: true, for: "step's tempo, clicking"), metronome: metronome)
 }
 
 #Preview("A step's own tempo beside a song with beats, off") {
     let metronome = MetronomeModel(offline: true)
     metronome.follow(stepTempo: 80)
     metronome.toggle()
-    return clickPreview(player: songWithBeats(clicking: true), metronome: metronome)
+    return clickPreview(
+        player: songWithBeats(clicking: true, for: "step's tempo, off"), metronome: metronome)
 }
 
 /// A metronome in a step at 80 BPM, its click stopped.
