@@ -13,7 +13,8 @@ extension SessionModel {
     func played(forRun rep: Rep) -> HowPlayed {
         guard run.step.kind.playsSong else { return HowPlayed() }
         if let withClick = playedWithClick(atBPM: clickBPM) { return withClick }
-        let credit = stepPlaying.runMarked(livePlayed: stepPlayer?.takePlayed())
+        let live = stepPlayer?.takePlayed()
+        let credit = changePlaying { $0.runMarked(livePlayed: live) }
         return Self.played(rep, as: credit.playing ?? HowPlayed(), since: credit.played)
     }
 
@@ -37,30 +38,24 @@ extension SessionModel {
     /// chorus before the session, or in a step with no song, is none of
     /// this step's runs.
     func playerShows(_ player: any RunsPlayed, playing: HowPlayed) {
-        let before = songPlaying
         let earlier = stepPlayer
-        stepPlaying.playerShows(playing)
         stepPlayer = player
-        followPlaying(from: before)
+        changePlaying { $0.playerShows(playing) }
         if player !== earlier { handedOver(from: earlier) }
     }
 
     /// No player shows the step's song: the window shows another screen,
     /// or another song.
     func noPlayerShows() {
-        let before = songPlaying
         let earlier = stepPlayer
-        stepPlaying.noPlayerShows()
         stepPlayer = nil
-        followPlaying(from: before)
+        changePlaying { $0.noPlayerShows() }
         if earlier != nil { handedOver(from: earlier) }
     }
 
     /// The click shows in place of the step's song's tracks, as `playing`.
     func clickShows(_ playing: HowPlayed) {
-        let before = songPlaying
-        stepPlaying.clickShows(playing)
-        followPlaying(from: before)
+        changePlaying { $0.clickShows(playing) }
     }
 
     /// Keeps what the session screen's player shows as it closes, set up
@@ -69,9 +64,9 @@ extension SessionModel {
     func stepPlayerClosing(_ player: PlayerModel) {
         guard showsTheStepsSong(player) else { return }
         let playing = HowPlayed(showing: player)
-        stepPlaying.stepsPlayerClosed(
-            playing, played: player.takePlayed(),
-            runThrough: runThrough(over: player.songParts, playing: playing))
+        let played = player.takePlayed()
+        let runThrough = runThrough(over: player.songParts, playing: playing)
+        changePlaying { $0.stepsPlayerClosed(playing, played: played, runThrough: runThrough) }
     }
 
     /// Takes in what the song's own page shows as it closes, when it shows
@@ -81,8 +76,11 @@ extension SessionModel {
     /// loop, the guitar heard); with none earlier, it is all there is.
     func songPagePlayerClosing(_ player: PlayerModel) {
         guard showsTheStepsSong(player) else { return }
-        stepPlaying.songPageClosed(HowPlayed(showing: player), played: player.takePlayed()) {
-            runThrough(over: player.songParts, playing: $0)
+        let played = player.takePlayed()
+        changePlaying {
+            $0.songPageClosed(HowPlayed(showing: player), played: played) {
+                runThrough(over: player.songParts, playing: $0)
+            }
         }
     }
 
