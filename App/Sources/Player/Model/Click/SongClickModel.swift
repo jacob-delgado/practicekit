@@ -8,11 +8,15 @@ import Observation
 /// click is heard (``ClickHandOff/holdsTheSongsOwnClick``); and played on
 /// while the song is paused, counted for the beat lights. Its song's
 /// model (``PlayerModel``) tells it what the song does.
+///
+/// Only the click hand-off turns it on or off, plays it on or holds it,
+/// through ``carryOut(_:)`` (``ClickOwners``, by the app's ``Click``), so
+/// nothing changes it around the hand-off; the person sets its level.
 @MainActor
 @Observable
 final class SongClickModel {
     /// On or off, and how loud.
-    var setting = SongClickSetting() {
+    private(set) var setting = SongClickSetting() {
         didSet {
             if !setting.isOn { playsWhilePaused = false }
             player?.clickVolume = heardVolume
@@ -41,7 +45,7 @@ final class SongClickModel {
     @ObservationIgnored var beats: BeatList?
     /// Whether it is held silent, as set and unsaved, while the metronome
     /// is the click (``ClickHandOff/holdsTheSongsOwnClick``).
-    var isHeld = false {
+    private(set) var isHeld = false {
         didSet {
             player?.clickVolume = heardVolume
             // Let go, the renderer plays the click on again from where the
@@ -96,18 +100,41 @@ struct ClickPlayedOn {
     }
 }
 
-/// Playing the click on while the song is paused, and following the song.
+/// Changing it: by the click hand-off, and as the song's setup is read.
 extension SongClickModel {
+    /// Changes the one thing `step`, the hand-off's, says.
+    func carryOut(_ step: SongClickStep) {
+        switch step {
+        case .turnOn: setting.turnOn()
+        case .turnOff: setting.turnOff()
+        case .playOn: playWhilePaused()
+        case .stopPlayingOn: playsWhilePaused = false
+        case .hold: isHeld = true
+        case .letGo: isHeld = false
+        }
+    }
+
+    /// The setup saved beside the song, read as it opens: as the person
+    /// last left the click.
+    func useSaved(_ saved: SongClickSetting) {
+        setting = saved
+    }
+
     /// Plays it on while the song is paused, from where it stands, in the
     /// song's own callback; it must be on.
-    func playWhilePaused() {
+    private func playWhilePaused() {
         guard setting.isOn, !isSongPlaying() else { return }
         playsWhilePaused = true
     }
+}
 
-    /// Stops playing it on while paused; it stays on for Play.
-    func stopWhilePaused() {
-        playsWhilePaused = false
+/// Following the song as it plays, pauses and moves.
+extension SongClickModel {
+    /// Play, over a click played on but held silent, which was never
+    /// heard: it stops first, so it doesn't play on from where the song
+    /// paused, the song waiting for it.
+    func stopIfHeld() {
+        if isHeld { playsWhilePaused = false }
     }
 
     /// Play, in the same change of the player's controls as the song
@@ -121,6 +148,13 @@ extension SongClickModel {
     /// plays on, as Record that couldn't start leaves it.
     func songPaused() {
         if !playsWhilePaused { playedOn = nil }
+    }
+
+    /// A run that played the song couldn't start its input, and paused
+    /// it again: a click played on before, `wasPlayingOn`, plays on again
+    /// from where the song stands, as the hand-off last left it.
+    func runFailedToStart(wasPlayingOn: Bool) {
+        if wasPlayingOn { playWhilePaused() }
     }
 
     /// The song moved while paused: a click played on starts again there.

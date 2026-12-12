@@ -295,14 +295,7 @@ extension MetronomeModel: ClickOwners {
     }
 
     private func carryOut(_ step: SongClickStep, on song: PlayerModel) {
-        switch step {
-        case .turnOn: song.songClick.setting.turnOn()
-        case .turnOff: song.songClick.setting.turnOff()
-        case .playOn: song.songClick.playWhilePaused()
-        case .stopPlayingOn: song.songClick.stopWhilePaused()
-        case .hold: song.songClick.isHeld = true
-        case .letGo: song.songClick.isHeld = false
-        }
+        song.songClick.carryOut(step)
     }
 
     /// The tempo `start` asks the metronome to start at beside `song`;

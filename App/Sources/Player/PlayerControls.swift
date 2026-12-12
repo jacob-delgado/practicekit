@@ -361,7 +361,7 @@ private func clicking(foundBPM: Double, savingIn name: String) -> PlayerModel {
     let model = PlayerModel.preview(withFilesIn: name)
     model.beatSearch = .found
     model.foundBeatsBPM = foundBPM
-    model.songClick.setting.turnOn()
+    Click.setSongsClick(on: true, of: model, beside: nil)
     return model
 }
 
