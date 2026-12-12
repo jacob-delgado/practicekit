@@ -218,4 +218,50 @@ struct PracticePlayerHaltTests {
         // Assert
         #expect(player.halt == .endOfSong)
     }
+
+    /// A change of a loop that played its times, made while paused.
+    enum LoopChange: String, CaseIterable, Sendable {
+        case cleared, edgeNudged, newLoop, fewerTimes, moreTimes
+
+        @MainActor func make(on player: PracticePlayer) {
+            switch self {
+            case .cleared: player.loop = nil
+            case .edgeNudged: player.loop = 0..<20_000
+            case .newLoop: player.loop = 22_050..<44_100
+            case .fewerTimes: player.stopAfterPasses = 2
+            case .moreTimes: player.stopAfterPasses = 5
+            }
+        }
+    }
+
+    @Test(arguments: LoopChange.allCases)
+    func aTakeRecordedAfterChangingAFinishedLoopRecordsOn(_ change: LoopChange) throws {
+        // Arrange: a half-second loop played its three times, paused as
+        // the player's model pauses it, then changed, the change taken up
+        // by a block while paused
+        let player = try player()
+        player.loop = 0..<22_050
+        player.stopAfterPasses = 3
+        player.play()
+        _ = try player.renderOffline(frames: 80_000)
+        try #require(player.halt == .passesDone)
+        player.pause()
+        _ = try player.renderOffline(frames: 1_024)
+        change.make(on: player)
+        _ = try player.renderOffline(frames: 1_024)
+
+        // Act: Record, which plays the song on, followed as the model
+        // follows a take
+        var playback = SongPlayback.paused(.off)
+        let pass = RecordingAlong.Pass(begunAfter: player.completedLoopPasses, halt: player.halt)
+        let record = playback.record(answering: pass, after: player.halt)
+        player.play()
+        _ = try player.renderOffline(frames: 8_192)
+        let ending = playback.loopPlayed(times: player.completedLoopPasses)
+
+        // Assert: the take begun, and recording still
+        #expect(record == .takeBegins(playingFrom: .whereItIs, replacing: .off))
+        #expect(ending == .noTake)
+        #expect(playback.isRecording)
+    }
 }

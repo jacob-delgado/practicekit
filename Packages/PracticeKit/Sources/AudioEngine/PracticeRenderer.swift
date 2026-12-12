@@ -427,6 +427,18 @@ extension PracticeRenderer {
         }
     }
 
+    /// The loop's passes as heard, counted again as the transport counts
+    /// them, once a change of the loop or its times lets the loop that
+    /// played its last play on: a take begun before Play answers the pass
+    /// the song plays on in. Played out, nothing waits to sound, so the
+    /// heard playhead stands where the last pass ended.
+    private func countHeardPassesAgain() {
+        let standing = timeline.heard(at: Double(emitted))
+        guard standing.completedPasses != transport.completedLoopPasses else { return }
+        timeline.restart(
+            at: Int(standing.frame), passes: transport.completedLoopPasses, output: emitted)
+    }
+
     /// Applies what changed since the last block: a new seek, loop or pitch.
     private func apply(_ control: PlaybackControl) {
         if let seek = control.seek, seek.generation != appliedSeekGeneration {
@@ -452,6 +464,15 @@ extension PracticeRenderer {
                 Self.playOn(refusing: error)
             }
         }
+        applyPasses(control)
+        if control.transpose != stretcher.transpose { stretcher.transpose = control.transpose }
+    }
+
+    /// Applies a change of the loop, its times or the rest between them:
+    /// one that lets the loop that played its last play on counts its
+    /// passes again.
+    private func applyPasses(_ control: PlaybackControl) {
+        let passesWereDone = halt == .passesDone
         if control.stopAfterPasses != appliedStopAfter {
             appliedStopAfter = control.stopAfterPasses
             transport.stopAfterPasses = control.stopAfterPasses
@@ -471,8 +492,8 @@ extension PracticeRenderer {
                 transport.clearLoop()
             }
         }
+        if passesWereDone, halt == nil { countHeardPassesAgain() }
         appliedPassesGeneration = control.passesGeneration
-        if control.transpose != stretcher.transpose { stretcher.transpose = control.transpose }
     }
 }
 
