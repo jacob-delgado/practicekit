@@ -304,4 +304,37 @@ struct MetronomeSettingsTests {
         // Assert
         #expect(counted == beat)
     }
+
+    /// − and + keep the person's tempo within 30–240; a song's or a
+    /// step's outside it moves into it, never the other way.
+    @Test(arguments: [
+        (100.0, 5.0, 105.0), (238, 5, 240), (240, 5, 240), (32, -5, 30), (300, -5, 240),
+        (300, 5, 300), (23, -5, 23), (23, 5, 30), (480, -1, 240),
+    ])
+    func aNudgeKeepsThePersonsTempoWithinTheirs(from bpm: Double, by step: Double, to kept: Double)
+    {
+        // Arrange
+        var settings = MetronomeSettings()
+        settings.tempoBPM = bpm
+
+        // Act
+        settings.nudgeTempo(by: step)
+
+        // Assert
+        #expect(settings.tempoBPM == kept)
+    }
+
+    /// Two taps a tenth of a second apart are 600 BPM; a slider or a tap
+    /// never sets more than 240 or less than 30.
+    @Test(arguments: [(600.0, 240.0), (12, 30), (119.6, 120)])
+    func aTappedTempoIsKeptWithinThePersons(tapped: Double, kept: Double) {
+        // Arrange
+        var settings = MetronomeSettings()
+
+        // Act
+        settings.chooseTempo(tapped)
+
+        // Assert
+        #expect(settings.tempoBPM == kept)
+    }
 }

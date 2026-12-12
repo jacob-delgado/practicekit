@@ -306,7 +306,7 @@ extension MetronomeView {
                 // Written only when the whole BPM changes: each write
                 // reaches the audio engine.
                 let whole = value.rounded()
-                if whole != model.settings.tempoBPM { model.settings.tempoBPM = whole }
+                if whole != model.settings.tempoBPM { model.settings.chooseTempo(whole) }
             })
     }
 

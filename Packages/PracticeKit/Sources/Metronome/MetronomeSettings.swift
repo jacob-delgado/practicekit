@@ -117,8 +117,11 @@ public struct MetronomeSettings: Equatable, Sendable {
     public var trainerCleanRuns = 1 {
         didSet { trainerCleanRuns = max(trainerCleanRuns, 1) }
     }
-    /// Speed trainer: the tempo it stops at.
-    public var trainerCapBPM = 160.0
+    /// Speed trainer: the tempo it stops at, one of the person's own
+    /// (``tempoRange``).
+    public var trainerCapBPM = 160.0 {
+        didSet { trainerCapBPM = Self.persons(trainerCapBPM) }
+    }
     /// Bars counted in before the rhythm starts: 0, 1 or 2, one unless
     /// changed, so a player has a bar to come in on. Every beat of a
     /// count-in clicks; the gap click counts from after it.
@@ -273,5 +276,31 @@ extension MetronomeSettings {
         var settings = leadingIn
         settings.afterCountIn = .silence
         return settings
+    }
+}
+
+/// The person's own tempo: −, +, the slider, Tap and the field set it
+/// within ``MetronomeSettings/tempoRange``; only a song's or a step's
+/// tempo goes outside it.
+extension MetronomeSettings {
+    /// − or + by `bpm`, negative for slower: the tempo whole and within
+    /// ``tempoRange``. A song's or a step's tempo outside it moves into
+    /// it, and never the other way: Faster at 300 BPM keeps 300, rather
+    /// than drop to 240.
+    public mutating func nudgeTempo(by bpm: Double) {
+        let nudged = Self.persons((tempoBPM + bpm).rounded())
+        guard (nudged - tempoBPM) * bpm > 0 else { return }
+        tempoBPM = nudged
+    }
+
+    /// A tempo the person tapped or slid to, whole and within
+    /// ``tempoRange``.
+    public mutating func chooseTempo(_ bpm: Double) {
+        tempoBPM = Self.persons(bpm.rounded())
+    }
+
+    /// `bpm` within ``tempoRange``.
+    static func persons(_ bpm: Double) -> Double {
+        min(max(bpm, tempoRange.lowerBound), tempoRange.upperBound)
     }
 }

@@ -236,14 +236,16 @@ final class MetronomeModel {
         isHeld = holdsTheMetronome && !click.isLeadingIn
     }
 
+    /// Tap Tempo: the person's own tempo, within 30–240.
     func tap() {
         if let tempo = tapper.tap(at: ProcessInfo.processInfo.systemUptime) {
-            settings.tempoBPM = tempo.rounded()
+            settings.chooseTempo(tempo)
         }
     }
 
+    /// − or +: the person's own tempo, within 30–240.
     func nudge(_ bpm: Double) {
-        settings.tempoBPM = (settings.tempoBPM + bpm).rounded()
+        settings.nudgeTempo(by: bpm)
     }
 
     /// Steps beat `beat` on through strong accent, accent, normal and
