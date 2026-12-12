@@ -161,6 +161,31 @@ struct ClickPreviewTests {
         #expect(heard.indices.filter { heard[$0] } == [0, 4, 8])
     }
 
+    /// Play into a loop a bar early, or at the loop's start after its
+    /// passes: the jump and Play in one change of the controls.
+    @Test func playWithAJumpHandsOverFromTheClickPlayedOn() throws {
+        // Arrange: clicking while paused for 60 blocks, mid-beat
+        let renderer = try Self.renderer()
+        var control = Self.paused(at: 30_000)
+        control.previewsClick = true
+        let before = Self.render(renderer, control, blocks: 60)
+
+        // Act: Play from 70,000
+        control.seek = SeekRequest(frame: 70_000, generation: 2)
+        control.isPlaying = true
+        control.previewsClick = false
+        let after = Self.render(renderer, control, blocks: 120)
+
+        // Assert: one click every half second throughout; the song held
+        // until 40,000 output frames in, its first click 7,175 frames on
+        // landing on the click played on, then played from 70,000
+        let onsets = Self.onsets(in: before + after)
+        #expect(onsets.count == 5)
+        #expect(onsets.adjacentGaps.allSatisfy { abs($0 - 22_050) <= 2 })
+        let played = 180 * Self.block - 40_000
+        #expect(abs(renderer.playhead().frame - Double(70_000 + played)) <= 2)
+    }
+
     @Test func playStartsTheSongWhereItWasPausedWaitingForTheClick() throws {
         // Arrange
         let renderer = try Self.renderer()

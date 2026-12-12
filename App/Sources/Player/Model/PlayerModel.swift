@@ -464,9 +464,7 @@ extension PlayerModel {
     }
 
     /// Plays `player` from `start`, where Play's transition said, a bar
-    /// early into the loop with the lead-in on. A jump and Play are one
-    /// change of the player's controls, which also hands a click played on
-    /// while paused to the song's own.
+    /// early into the loop with the lead-in on.
     func startPlaying(_ player: PracticePlayer, from start: SongPlayback.Start) {
         let asked: Double? =
             switch start {
@@ -474,6 +472,19 @@ extension PlayerModel {
             case .songStart: 0
             case .loopStart: loop?.lowerBound
             }
+        startPlaying(player, fromSeconds: asked)
+    }
+
+    /// Plays `player` from `asked` seconds into the song, or from where
+    /// it is with none, a bar early into the loop with the lead-in on. A
+    /// jump and Play are one change of the player's controls, which also
+    /// hands a click played on while paused to the song's own.
+    private func startPlaying(_ player: PracticePlayer, fromSeconds asked: Double?) {
+        // A click played on while paused but held silent was never heard:
+        // let go as the song starts, it would click on from where the song
+        // paused, and the song wait for it. One heard is left to Play's
+        // own change, which hands it over.
+        if isClickHeld { playsClickWhilePaused = false }
         playsOnItsBeats()
         if let seconds = leadIntoLoop(from: asked ?? positionSeconds) ?? asked {
             let clamped = min(max(0, seconds), durationSeconds)
@@ -570,6 +581,17 @@ extension PlayerModel {
     /// instead: an armed take starts its run, a song played to its end
     /// starts again, and a loop played its times plays the loop again.
     func play() {
+        play(orFromSeconds: nil)
+    }
+
+    /// Plays the song from `seconds` into it, if paused, the jump and Play
+    /// one change of the player's controls, as a setlist starts a song
+    /// again; an armed take starts its run instead, as at Play.
+    func play(fromSeconds seconds: Double) {
+        play(orFromSeconds: seconds)
+    }
+
+    private func play(orFromSeconds seconds: Double?) {
         guard let player else { return }
         let outcome: SongPlayback.PlayOutcome
         do {
@@ -580,7 +602,12 @@ extension PlayerModel {
             return Self.nothingToDo(error)
         }
         switch outcome {
-        case .play(let start): startPlaying(player, from: start)
+        case .play(let start):
+            if let seconds {
+                startPlaying(player, fromSeconds: seconds)
+            } else {
+                startPlaying(player, from: start)
+            }
         // As Record does, which alone starts the run.
         case .startTheRun: toggleRecording()
         }

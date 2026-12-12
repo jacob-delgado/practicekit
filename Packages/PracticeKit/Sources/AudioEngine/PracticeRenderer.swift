@@ -438,7 +438,13 @@ extension PracticeRenderer {
                 needsJump = true
                 fade.silence()
                 click.reset()
-                preview.stop()
+                // Play with a jump hands over from the click played on, to
+                // the song from where it jumps to (handOverIfPreviewing), as
+                // Play where it stands does; a count-in counts the song in
+                // itself, and a jump while paused clicks on from there.
+                if seek.countIn != nil || !control.isPlaying || !preview.isClicking {
+                    preview.stop()
+                }
                 countIn.start(seek.countIn)
                 voice.reset()
                 halt = transport.isAtEnd ? .endOfSong : nil
