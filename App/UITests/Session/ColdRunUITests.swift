@@ -252,42 +252,6 @@ final class ColdRunUITests: XCTestCase {
             app.checkBoxes["Record this run for your teacher"].value as? Int, 1, "checked")
     }
 
-    /// The text `said`, as its label or value.
-    @MainActor
-    private static func text(_ said: String, in app: XCUIApplication) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", said, said))
-            .firstMatch
-    }
-
-    /// The playhead's time once the song is two seconds in, read as any
-    /// time from 0:02 to 0:59: waiting for "0:02" alone missed the one
-    /// second it showed on a slow runner. The only other time shown is
-    /// the 64-second song's length, 1:04.
-    @MainActor
-    private static func playheadIntoTheSong(in app: XCUIApplication) -> XCUIElement {
-        let time = "0:(0[2-9]|[1-5][0-9])"
-        return app.staticTexts.matching(
-            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", time, time)
-        ).firstMatch
-    }
-
-    /// What the coach says once a run for the teacher is armed.
-    private static let armedLine =
-        "Press Play: two bars count in, then the song plays from the top as you're recorded."
-
-    /// A session on a 64-second song held at full speed yesterday, set up
-    /// for a cold run that can count.
-    @MainActor
-    private static func setUpForAColdRunThatCanCount() -> XCUIApplication {
-        let app = FixtureLibrary(
-            songs: ["Long Song 120"], heldAtFullSpeed: ("Long Song 120", 120)
-        ).launch()
-        app.startSession(song: "Long Song 120")
-        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
-        return app
-    }
-
     @MainActor
     func testAColdRunWithKeyMovedSaysHowFar() throws {
         // Arrange: a session on Song 120, loaded, its key raised a half step
@@ -381,5 +345,45 @@ final class ColdRunUITests: XCTestCase {
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", said, said)
             ).firstMatch.waitForExistence(timeout: 5))
+    }
+}
+
+/// What the cold run tests share: finding what is said and shown, and
+/// a song set up for its cold run.
+private extension ColdRunUITests {
+    /// The text `said`, as its label or value.
+    @MainActor
+    static func text(_ said: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", said, said))
+            .firstMatch
+    }
+
+    /// The playhead's time once the song is two seconds in, read as any
+    /// time from 0:02 to 0:59: waiting for "0:02" alone missed the one
+    /// second it showed on a slow runner. The only other time shown is
+    /// the 64-second song's length, 1:04.
+    @MainActor
+    static func playheadIntoTheSong(in app: XCUIApplication) -> XCUIElement {
+        let time = "0:(0[2-9]|[1-5][0-9])"
+        return app.staticTexts.matching(
+            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", time, time)
+        ).firstMatch
+    }
+
+    /// What the coach says once a run for the teacher is armed.
+    static let armedLine =
+        "Press Play: two bars count in, then the song plays from the top as you're recorded."
+
+    /// A session on a 64-second song held at full speed yesterday, set up
+    /// for a cold run that can count.
+    @MainActor
+    static func setUpForAColdRunThatCanCount() -> XCUIApplication {
+        let app = FixtureLibrary(
+            songs: ["Long Song 120"], heldAtFullSpeed: ("Long Song 120", 120)
+        ).launch()
+        app.startSession(song: "Long Song 120")
+        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
+        return app
     }
 }
