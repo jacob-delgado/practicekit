@@ -29,9 +29,9 @@ struct PersonMenu: View {
             }
         }
         .buttonStyle(.borderless)
-        // A session on in any window: switching waits until it stops.
+        // A session open in any window: switching waits until it closes.
         .disabled(model.isLocked)
-        .help(model.isLocked ? "Stop the session to switch who's practicing" : "")
+        .help(model.isLocked ? "Switch who's practicing once the session is over" : "")
         .accessibilityLabel("Who's practicing: \(model.current?.name ?? "nobody")")
         .popover(isPresented: $isOpen, arrowEdge: .bottom) {
             chooser
@@ -194,7 +194,7 @@ private func menuPreview(_ model: PeopleModel) -> some View {
 
 #Preview("Locked: a session is on") {
     let people = PeopleModel.preview()
-    people.sessionStarted(in: SessionFlow())
+    people.sessionOpened(in: SessionFlow())
     return menuPreview(people)
 }
 

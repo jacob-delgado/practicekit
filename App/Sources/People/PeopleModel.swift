@@ -15,9 +15,10 @@ final class PeopleModel {
     /// What each person lets PracticeKit look up online, by their ID; a
     /// person not here hasn't been asked yet.
     private var choices: [UUID: OnlineChoice] = [:]
-    /// The windows with a session on, by their session flow: while any is,
-    /// who's practicing stays put in every window.
-    private var sessionsOn: Set<ObjectIdentifier> = []
+    /// The windows with a session open, from Start until its summary
+    /// closes, by their session flow: while any is, who's practicing stays
+    /// put in every window.
+    private var sessionsOpen: Set<ObjectIdentifier> = []
     private let journal: Journal?
     private let problems: LibraryProblems
     /// Where the person practicing is remembered across launches.
@@ -50,19 +51,20 @@ final class PeopleModel {
         defaults.set(person.id.uuidString, forKey: Self.currentKey)
     }
 
-    /// Whether a session is on in any window: switching waits until it stops.
-    var isLocked: Bool { !sessionsOn.isEmpty }
+    /// Whether a session is open in any window, its summary included:
+    /// switching waits until it closes.
+    var isLocked: Bool { !sessionsOpen.isEmpty }
 
-    /// `flow`'s window started a session: who's practicing stays until it
-    /// ends.
-    func sessionStarted(in flow: SessionFlow) {
-        sessionsOn.insert(ObjectIdentifier(flow))
+    /// `flow`'s window started a session: who's practicing stays until its
+    /// summary closes, which saves what it marks for them.
+    func sessionOpened(in flow: SessionFlow) {
+        sessionsOpen.insert(ObjectIdentifier(flow))
     }
 
-    /// `flow`'s window has no session on any more, or is closing. The last
-    /// to end takes up a choice made while sessions were on.
-    func sessionEnded(in flow: SessionFlow) {
-        guard sessionsOn.remove(ObjectIdentifier(flow)) != nil, !isLocked else { return }
+    /// `flow`'s window closed its session's summary, or is closing. The last
+    /// to close takes up a choice made while sessions were open.
+    func sessionClosed(in flow: SessionFlow) {
+        guard sessionsOpen.remove(ObjectIdentifier(flow)) != nil, !isLocked else { return }
         load()
     }
 

@@ -49,9 +49,9 @@ struct FollowsPerson: ViewModifier {
     }
 }
 
-/// While the window's session runs, who's practicing stays put in every
-/// window and the rig counts its playing as the session's; a person being
-/// removed takes their unsaved playing with them.
+/// While the window's session runs, the rig counts its playing as the
+/// session's; until its summary closes, who's practicing stays put in every
+/// window. A person being removed takes their unsaved playing with them.
 struct FollowsSession: ViewModifier {
     let sessions: SessionFlow
     let people: PeopleModel
@@ -61,15 +61,19 @@ struct FollowsSession: ViewModifier {
         content
             .onChange(of: sessions.isUnderway) { _, underway in
                 play.sessionChanged(running: underway)
-                if underway {
-                    people.sessionStarted(in: sessions)
+            }
+            // Held through the summary: what it marks, such as Able to
+            // Play, is the session's person's.
+            .onChange(of: sessions.session != nil) { _, isOpen in
+                if isOpen {
+                    people.sessionOpened(in: sessions)
                 } else {
-                    people.sessionEnded(in: sessions)
+                    people.sessionClosed(in: sessions)
                 }
             }
             // A window closed mid-session lets go too: its session ends as
             // it goes, with no change left to see here.
-            .onDisappear { people.sessionEnded(in: sessions) }
+            .onDisappear { people.sessionClosed(in: sessions) }
             .onReceive(NotificationCenter.default.publisher(for: .personWillBeRemoved)) { note in
                 (note.object as? UUID).map(play.personWillBeRemoved)
             }

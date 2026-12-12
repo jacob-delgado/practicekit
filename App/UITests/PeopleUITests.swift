@@ -159,6 +159,28 @@ final class PeopleUITests: XCTestCase {
     }
 
     @MainActor
+    func testThePersonMenuStaysDimmedUntilTheSessionsSummaryCloses() throws {
+        // Arrange: a session in the new window dims the first's menu
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        let (front, back) = openSessionWindow(in: app)
+        app.startSession()
+        waitUntil(personMenu(in: back), isEnabled: false)
+
+        // Act: the session stopped, its summary showing
+        app.stopSession()
+
+        // Assert: switching still waits while the summary shows
+        XCTAssertTrue(front.sheets.buttons["Done"].exists)
+        XCTAssertFalse(personMenu(in: back).isEnabled)
+
+        // Act: the summary closed
+        front.sheets.buttons["Done"].click()
+
+        // Assert: the other window can switch who's practicing again
+        waitUntil(personMenu(in: back), isEnabled: true)
+    }
+
+    @MainActor
     func testAPersonAddedInSettingsIsInAnOpenWindowsMenu() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
