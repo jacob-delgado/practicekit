@@ -221,6 +221,39 @@ final class PeopleUITests: XCTestCase {
     }
 
     @MainActor
+    func testASongsTimeGoesWithItsPersonRemovedMidPlay() throws {
+        // Arrange: Sam, added after the first person, plays a song a minute
+        // long for half of it, long enough to count as a minute
+        let app = FixtureLibrary(songs: ["Long Song"]).launch()
+        let menu = personMenu(in: app)
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        let first = menu.label
+        addPerson("Sam", in: app)
+        app.outlines["Songs"].staticTexts["Long Song"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.buttons["Play"].click()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10))
+        sleep(35)
+
+        // Act: Sam removed in Settings while it plays
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.toolbars.buttons["People"].waitForExistence(timeout: 10))
+        app.toolbars.buttons["People"].click()
+        app.buttons["Remove Sam"].click()
+        app.sheets.buttons["Remove Sam"].firstMatch.click()
+        app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
+
+        // Assert: the first person practices, the song paused, none of
+        // Sam's time theirs, and nothing said it couldn't be saved
+        waitUntil(menu, reads: first)
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.outlines["Songs"].staticTexts["Today"].click()
+        app.outlines["Songs"].staticTexts["Long Song"].click()
+        XCTAssertTrue(time(reading: "0 min just playing", in: app))
+        XCTAssertFalse(app.descendants(matching: .any)["Library problem"].exists)
+    }
+
+    @MainActor
     func testAPersonAddedInSettingsIsInAnOpenWindowsMenu() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
