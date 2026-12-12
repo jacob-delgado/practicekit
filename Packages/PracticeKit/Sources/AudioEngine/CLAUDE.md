@@ -18,7 +18,7 @@ applies.
   `MetronomeShared.renderBlock()` (`ClickTrack`) and
   `LooperShared.renderBlock()` (`LoopTrack`), and all they call:
   `Transport.advance(by:read:rest:)`, `StemMixer.accumulate`,
-  `TimeStretcher.process`, `SongClick`, `ClickPreview`, `CountInVoice`,
+  `TimeStretcher.process`, `SongClick`, `ClickPlayedOn`, `CountInVoice`,
   `TakeVoice`, `BandFocus`, `HeardTimeline`.
 - **The input thread**, real time too, runs each `AVAudioSinkNode`
   receiver: `TakeRecorder`'s (`Capture.take`) and the looper's dry capture
@@ -41,8 +41,8 @@ applies.
 - **Allocate.** Every buffer is made in an initializer: `PracticeRenderer`'s
   scratch, `reads` slots and `JumpTail`, `StemBank`, `LoopTrack`'s layers,
   `SampleRing`, `HeardTimeline(capacity:)`, `TakeVoice`'s changes,
-  `SongClick`'s pending clicks (the song's and `ClickPreview`'s). Call the
-  pointer and closure forms (`Transport.advance(by:read:rest:)`,
+  `SongClick`'s pending clicks (the song's own and the one played on).
+  Call the pointer and closure forms (`Transport.advance(by:read:rest:)`,
   `TimeStretcher.process(input:inputFrames:output:outputFrames:)`,
   `StemMixer.accumulate`), never the array conveniences beside them, whose
   doc comments say they allocate.
@@ -58,7 +58,9 @@ applies.
   - a value copied every block holds nothing on the heap, so the copy
     retains and releases nothing. `PlaybackControl` and
     `MetronomeSettings` are checked (`_isPOD`, in
-    `aControlHoldsNothingOnTheHeap` and `settingsHoldNothingOnTheHeap`);
+    `aControlHoldsNothingOnTheHeap` and `settingsHoldNothingOnTheHeap`),
+    as is the state the renderer keeps of the click played on
+    (`ClickPlayedOn`, `theClickPlayedOnHoldsNothingOnTheHeap`);
     `LooperControl` is numbers. A field added to one of them is a number,
     a `Bool` or a plain enum;
   - a reference the audio side copies or takes is retained, and
@@ -77,7 +79,7 @@ applies.
 
 Two clicks are never heard at once: the song's own, on its found beats,
 and the metronome would fight. They play in different engines
-(`PracticeRenderer`'s `SongClick` and `ClickPreview`; `MetronomePlayer`'s
+(`PracticeRenderer`'s `SongClick` and `ClickPlayedOn`; `MetronomePlayer`'s
 `ClickTrack`), so no audio thread sees both, and the rule is kept on the
 main actor, in one place:
 
@@ -120,10 +122,10 @@ main actor, in one place:
   (`ClickHandOff.holdsTheMetronome`): stopped, and started again from a
   bar's first beat as the song pauses (`PlayerModel.onPaused`).
 - A click over a paused song with found beats is the song's own, played
-  on in its render callback (`PlaybackControl.previewsClick`,
-  `ClickPreview`). Play clears it in the same control as it starts the
+  on in its render callback (`PlaybackControl.clickPlaysOn`,
+  `ClickPlayedOn`). Play clears it in the same control as it starts the
   song: `PracticePlayer.play(fromSeconds:countingIn:)` sets the seek,
-  `isPlaying` and `previewsClick` in one assignment, so no block sees one
+  `isPlaying` and `clickPlaysOn` in one assignment, so no block sees one
   without the others. The song waits so its first click lands on the
   next one heard in the same place in a bar (in a bar longer than about
   4 seconds, the next beat), the wait worked out again each block at the
@@ -229,7 +231,7 @@ other modules:
 | The metronome clicking or counting in | `ClickState` (Metronome) | `ClickStateTests` |
 | Which click the bar starts and stops, and the hand-off between the song's and the metronome | `ClickHandOff`, carried out by `ClickOwners` (Metronome) | `ClickHandOffTests`, `ClickHandOffSequenceTests`, `ClickOwnersTwoWindowsTests` |
 | The song's own click, on or off at a kept level | `SongClickSetting` | `SongClickSettingTests` |
-| The click played on over the paused song: silent, clicking, or handing over to the song's own at Play | `ClickPreview` | `ClickPreviewTests` |
+| The click played on over the paused song, on the render thread: silent, clicking, or the song waiting for it at Play | `ClickPlayedOn` | `ClickPlayedOnTests` |
 | What plays along on Play: stopped, playing or unable to start, set by its model | `PlayAlongState` | `PlayUITests`, `CantPlayUITests` |
 
 The rest of the app's machines, the launch tuner's and Song Tempo's

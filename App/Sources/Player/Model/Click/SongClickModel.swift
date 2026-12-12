@@ -28,7 +28,7 @@ final class SongClickModel {
     /// the song's own.
     private(set) var playsWhilePaused = false {
         didSet {
-            player?.previewsClick = playsWhilePaused
+            player?.clickPlaysOn = playsWhilePaused
             // Kept through Play, as it plays on until the song comes in.
             if playsWhilePaused {
                 playedOn = startPlayedOn()

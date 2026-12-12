@@ -40,13 +40,13 @@ struct PracticePlayerTests {
     @Test func playEndsTheClickPlayedOnWhilePaused() throws {
         // Arrange
         let player = try player()
-        player.previewsClick = true
+        player.clickPlaysOn = true
 
         // Act
         player.play()
 
         // Assert
-        #expect(!player.previewsClick)
+        #expect(!player.clickPlaysOn)
     }
 
     @Test func pausingFadesTheSoundOutAndStopsThePosition() throws {

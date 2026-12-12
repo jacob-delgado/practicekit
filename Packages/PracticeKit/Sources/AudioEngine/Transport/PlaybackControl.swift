@@ -54,7 +54,7 @@ public struct PlaybackControl: Equatable, Sendable {
     /// it played on unheard. At Play the song waits, less than a bar, so
     /// its own click's first lands on the next of these in the same place
     /// in a bar, and carries on.
-    public var previewsClick = false
+    public var clickPlaysOn = false
     /// How loud the takes play along: 0 is off.
     public var takeVolume: Float = 1
     /// Beats in a bar, for which click is accented; the first click played

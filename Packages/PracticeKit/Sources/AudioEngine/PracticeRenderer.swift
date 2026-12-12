@@ -46,8 +46,10 @@ public final class PracticeRenderer {
     public private(set) var appliedPassesGeneration = 0
     private var appliedLoop: Range<Int>?
     private var click: SongClick
-    /// The song's click played on while it is paused.
-    private var preview: ClickPreview
+    /// The song's click played on while it is paused, and the voice it
+    /// sounds through.
+    private var playedOn = ClickPlayedOn.silent
+    private var playedOnClick: SongClick
     private var countIn: CountInVoice
     private var voice = TakeVoice()
     private var focus: BandFocus
@@ -116,7 +118,7 @@ public final class PracticeRenderer {
         fade = Fade(frames: fadeFrames)
         tail = JumpTail(frames: fadeFrames)
         click = SongClick(sampleRate: rate)
-        preview = ClickPreview(sampleRate: rate)
+        playedOnClick = SongClick(sampleRate: rate)
         countIn = CountInVoice(sampleRate: rate)
         focus = BandFocus(sampleRate: rate)
     }
@@ -128,7 +130,7 @@ public final class PracticeRenderer {
     /// thread with a list that is never replaced.
     public func use(_ beats: BeatList) {
         click.use(beats)
-        preview.use(beats)
+        playedOnClick.use(beats)
     }
 
     /// Hands over the takes to play along; called on the render thread with
@@ -158,11 +160,11 @@ public final class PracticeRenderer {
         heard = nil
         let wantsSound = control.isPlaying && halt == nil
         // Whole, after the song and its fade, like the count-in.
-        defer { preview.render(into: destination, frames: blockFrames, control: control) }
+        defer { renderClickPlayedOn(into: destination, frames: blockFrames, control: control) }
         if wantsSound {
-            handOverIfPreviewing(control)
+            handOverIfPlayingOn(control)
         } else {
-            followPreview(control)
+            followClickPlayedOn(control)
             countIn.pause()
         }
         let counted = wantsSound ? min(countIn.framesToSong, blockFrames) : 0
@@ -355,30 +357,40 @@ public final class PracticeRenderer {
 extension PracticeRenderer {
     /// Starts or stops the click played on over the paused song, as
     /// `control` asks: only with the song's click on and its beats in.
-    private func followPreview(_ control: PlaybackControl) {
-        guard control.previewsClick, control.clickVolume > 0, hasBeats else {
-            preview.stop()
+    private func followClickPlayedOn(_ control: PlaybackControl) {
+        guard control.clickPlaysOn, control.clickVolume > 0, hasBeats else {
+            playedOn.stop()
             return
         }
-        preview.start(from: Int(timeline.heard(at: Double(emitted)).frame))
+        playedOn.start(from: Int(timeline.heard(at: Double(emitted)).frame))
+    }
+
+    /// Adds the click played on over the paused song, as it is now, to
+    /// the next `frames` of `destination`.
+    private func renderClickPlayedOn(
+        into destination: StereoDestination, frames: Int, control: PlaybackControl
+    ) {
+        playedOn.render(into: destination, frames: frames, control: control, click: &playedOnClick)
     }
 
     /// Play over the click played on while paused: the song starts where
     /// it was heard, waiting so its own click's first lands on the next of
     /// the click's in the same place in a bar, as a count-in with no
     /// clicks of its own, and its own click carries on from there.
-    private func handOverIfPreviewing(_ control: PlaybackControl) {
-        guard preview.isClicking else {
-            waitForPreview(control)
+    private func handOverIfPlayingOn(_ control: PlaybackControl) {
+        guard playedOn.isClicking else {
+            waitForClickPlayedOn(control)
             return
         }
         // A count-in asked for with Play counts the song in itself.
         guard countIn.framesToSong == 0 else {
-            preview.stop()
+            playedOn.stop()
             return
         }
         let (frame, rest) = whereTheSongPlaysOn(control)
-        let waiting = preview.handOver(toSongAt: frame, after: rest, control: control)
+        let waiting = playedOn.handOver(
+            toSongAt: frame, after: rest, control: control, click: playedOnClick,
+            sampleRate: sampleRate)
         do {
             try transport.seek(to: frame)
         } catch {
@@ -390,19 +402,21 @@ extension PracticeRenderer {
         fade.silence()
         click.reset()
         voice.reset()
-        countIn.start(Self.songWaiting(waiting))
+        countIn.start(Self.countIn(waiting: waiting))
     }
 
-    /// While the song waits for the click played on to land, the wait at
-    /// the speed now, which a speed changed since Play moves.
-    private func waitForPreview(_ control: PlaybackControl) {
-        guard countIn.framesToSong > 0, let waiting = preview.framesToSong(speed: control.speed)
+    /// While the song waits for the click played on to land
+    /// (``ClickPlayedOn/songWaiting(_:handsOverAt:songLead:)``), the wait
+    /// at the speed now, which a speed changed since Play moves.
+    private func waitForClickPlayedOn(_ control: PlaybackControl) {
+        guard countIn.framesToSong > 0, let waiting = playedOn.framesToSong(speed: control.speed)
         else { return }
-        countIn.start(Self.songWaiting(waiting))
+        countIn.start(Self.countIn(waiting: waiting))
     }
 
-    /// A count-in of no clicks: the song held `frames` output frames.
-    private static func songWaiting(_ frames: Int) -> CountIn? {
+    /// A count-in of no clicks, which holds the song `frames` output
+    /// frames while it waits for the click played on.
+    private static func countIn(waiting frames: Int) -> CountIn? {
         frames > 0
             ? CountIn(clicks: 0, firstClick: 0, spacing: 1, beatsPerBar: 1, songStarts: frames)
             : nil
@@ -451,11 +465,11 @@ extension PracticeRenderer {
                 fade.silence()
                 click.reset()
                 // Play with a jump hands over from the click played on, to
-                // the song from where it jumps to (handOverIfPreviewing), as
+                // the song from where it jumps to (handOverIfPlayingOn), as
                 // Play where it stands does; a count-in counts the song in
                 // itself, and a jump while paused clicks on from there.
-                if seek.countIn != nil || !control.isPlaying || !preview.isClicking {
-                    preview.stop()
+                if seek.countIn != nil || !control.isPlaying || !playedOn.isClicking {
+                    playedOn.stop()
                 }
                 countIn.start(seek.countIn)
                 voice.reset()
