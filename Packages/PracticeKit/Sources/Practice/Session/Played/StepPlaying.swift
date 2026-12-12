@@ -87,7 +87,7 @@ public struct StepPlaying<Playing: Equatable & Sendable>: Equatable, Sendable {
     /// song: as `playing`, set up for the step, having played `played`
     /// since the last run, after what an earlier player on this step
     /// played, and its run through as `runThrough`.
-    public mutating func stepsPlayerClosed(
+    public mutating func sessionScreenPlayerClosed(
         _ playing: Playing, played: PlayedSinceLastRun?, runThrough: RunThrough.Played
     ) {
         closed = Closed(

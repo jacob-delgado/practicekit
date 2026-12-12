@@ -39,7 +39,7 @@ extension SessionModel {
     /// newly handed over forgets what it played before: looping the
     /// chorus before the session, or in a step with no song, is none of
     /// this step's runs.
-    func playerShows(_ player: any RunsPlayed, playing: HowPlayed) {
+    func playerShows(_ player: any StepPlayer, playing: HowPlayed) {
         let earlier = stepPlayer
         stepPlayer = player
         changePlaying { $0.playerShows(playing) }
@@ -58,7 +58,7 @@ extension SessionModel {
     /// The song was set up on `player` for what comes next (a tempo, a
     /// loop, the test): what it and every player closed on the step
     /// played before is none of the next run.
-    func forgetPlayed(on player: some RunsPlayed) {
+    func forgetPlayed(on player: some StepPlayer) {
         player.forgetPlayed()
         changePlaying { $0.playedForgotten() }
     }
@@ -71,12 +71,14 @@ extension SessionModel {
     /// Keeps what the session screen's player shows as it closes, set up
     /// for the step: the person going to another screen can mark the run
     /// there.
-    func stepPlayerClosing(_ player: PlayerModel) {
+    func sessionScreenPlayerClosing(_ player: PlayerModel) {
         guard showsTheStepsSong(player) else { return }
         let playing = HowPlayed(showing: player)
         let played = player.takePlayed()
         let runThrough = runThrough(over: player.songParts, playing: playing)
-        changePlaying { $0.stepsPlayerClosed(playing, played: played, runThrough: runThrough) }
+        changePlaying {
+            $0.sessionScreenPlayerClosed(playing, played: played, runThrough: runThrough)
+        }
     }
 
     /// Takes in what the song's own page shows as it closes, when it shows
@@ -101,4 +103,36 @@ extension SessionModel {
         guard let focus = stepSong else { return false }
         return player.song.relativePath == focus.path && player.phase.isReady
     }
+}
+
+/// The player showing the step's song, as the session drives it: what
+/// it played since the last run, its loop, the test set-up, and the
+/// run's take.
+@MainActor
+protocol StepPlayer: AnyObject {
+    /// What was played since the last run was marked, forgotten as it is
+    /// read; nil when nothing was.
+    func takePlayed() -> PlayedSinceLastRun?
+    /// Forgets what was played since the last run: what comes next starts
+    /// the run afresh. A set-up forgets through
+    /// ``SessionModel/forgetPlayed(on:)``, which forgets what players
+    /// closed on the step played too.
+    func forgetPlayed()
+    /// The song it shows, by its path in the library.
+    var songPath: String { get }
+    /// The song's parts the person confirmed: where a review's run
+    /// through can have slipped.
+    var songParts: [SongFocus.Part] { get }
+    /// Loops `part` from a bar before it to a bar after, or with none
+    /// clears the loop.
+    func loop(_ part: SongFocus.Part?)
+    /// Sets the song up for a run that tests it: full speed, in the band's
+    /// key, its guitar off, and `part`, when given, looped.
+    func setUpForTheTest(looping part: SongFocus.Part?)
+    /// The run was marked: a take recorded of it stops and is kept.
+    func runMarked()
+    /// The run's take can no longer be the run's, as another step begins
+    /// or the song is set up otherwise: a take recorded of it stops and is
+    /// kept, and one arming or armed is not made.
+    func endTheRun()
 }

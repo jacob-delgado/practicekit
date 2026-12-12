@@ -211,7 +211,7 @@ private struct ShowsTheStepsPlayer: ViewModifier {
 
     /// The window's player, while it shows the song the session's step
     /// plays, loaded.
-    private var stepsPlayer: PlayerModel? {
+    private var playerShowingStepSong: PlayerModel? {
         guard let player, flow.session?.showsTheStepsSong(player) == true else { return nil }
         return player
     }
@@ -219,14 +219,15 @@ private struct ShowsTheStepsPlayer: ViewModifier {
     private var shown: Shown {
         Shown(
             session: flow.session.map(ObjectIdentifier.init),
-            player: stepsPlayer.map(ObjectIdentifier.init),
-            playing: stepsPlayer.map(HowPlayed.init(showing:)))
+            player: playerShowingStepSong.map(ObjectIdentifier.init),
+            playing: playerShowingStepSong.map(HowPlayed.init(showing:)))
     }
 
     func body(content: Content) -> some View {
         content.onChange(of: shown, initial: true) {
-            if let stepsPlayer {
-                flow.session?.playerShows(stepsPlayer, playing: HowPlayed(showing: stepsPlayer))
+            if let playerShowingStepSong {
+                flow.session?.playerShows(
+                    playerShowingStepSong, playing: HowPlayed(showing: playerShowingStepSong))
             } else {
                 flow.session?.noPlayerShows()
             }

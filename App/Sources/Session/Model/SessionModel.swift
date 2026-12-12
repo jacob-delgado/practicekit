@@ -306,7 +306,7 @@ final class SessionModel {
     /// on it covered; nil while it shows another song or none. Set with
     /// ``stepPlaying`` as a player shows the song, only in
     /// SessionModel+Played.swift.
-    @ObservationIgnored weak var stepPlayer: (any RunsPlayed)?
+    @ObservationIgnored weak var stepPlayer: (any StepPlayer)?
     /// The capo on the person's guitar, from the player showing the
     /// session's song in standard tuning; nil otherwise. The song's chord
     /// changes with no way chosen yet are shown behind it.

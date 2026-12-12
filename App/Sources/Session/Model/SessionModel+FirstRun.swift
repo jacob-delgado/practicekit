@@ -183,37 +183,6 @@ extension SessionModel {
     }
 }
 
-/// Where a session learns what a run on its song covered: the player
-/// showing that song.
-@MainActor
-protocol RunsPlayed: AnyObject {
-    /// What was played since the last run was marked, forgotten as it is
-    /// read; nil when nothing was.
-    func takePlayed() -> PlayedSinceLastRun?
-    /// Forgets what was played since the last run: what comes next starts
-    /// the run afresh. A set-up forgets through
-    /// ``SessionModel/forgetPlayed(on:)``, which forgets what players
-    /// closed on the step played too.
-    func forgetPlayed()
-    /// The song it shows, by its path in the library.
-    var songPath: String { get }
-    /// The song's parts the person confirmed: where a review's run
-    /// through can have slipped.
-    var songParts: [SongFocus.Part] { get }
-    /// Loops `part` from a bar before it to a bar after, or with none
-    /// clears the loop.
-    func loop(_ part: SongFocus.Part?)
-    /// Sets the song up for a run that tests it: full speed, in the band's
-    /// key, its guitar off, and `part`, when given, looped.
-    func setUpForTheTest(looping part: SongFocus.Part?)
-    /// The run was marked: a take recorded of it stops and is kept.
-    func runMarked()
-    /// The run's take can no longer be the run's, as another step begins
-    /// or the song is set up otherwise: a take recorded of it stops and is
-    /// kept, and one arming or armed is not made.
-    func endTheRun()
-}
-
 /// Whether the day's cold run can count toward playing the song alone.
 extension SessionModel {
     /// What a first run after the day's cold run asks for: a step on a
