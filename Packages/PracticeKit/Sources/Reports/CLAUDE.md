@@ -13,8 +13,10 @@ here, so a change to it starts from its type and its tests.
   (`PracticeReport.takenBack`). A reply sent again is taken in once,
   the latest send wins, and what it took out comes back out
   (`ReplyImport`, `ReportReplies`). `ReplyDrafts` keeps each report's
-  reply as sent in the library, so a report opened again goes on from
-  it. Tests: `ReplyDraftTests`, `ReplyDraftsTests`,
+  reply as sent in the library (`.practicekit/replies/`), so a report
+  opened again goes on from it; a backup carries them
+  (`LibraryBackup.replies`), or a restored library would send each item
+  again under a new identity. Tests: `ReplyDraftTests`, `ReplyDraftsTests`,
   `ReplyTakeBackTests`, `ReplyTests`.
 - **The review window** (`App/Sources/Reports/ReviewModel.swift`):
   `reading`, `unreadable(why)` or `reviewing(report, draft)`; the draft

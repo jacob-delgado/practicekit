@@ -96,8 +96,9 @@ let package = Package(
         .testTarget(name: "QuizTests", dependencies: ["Quiz", "Theory"]),
         .target(name: "Tabs", dependencies: ["Library"]),
         .testTarget(name: "TabsTests", dependencies: ["Tabs", "Library"]),
-        .target(name: "Backup", dependencies: ["Library", "Journal"]),
-        .testTarget(name: "BackupTests", dependencies: ["Backup", "Library", "Journal"]),
+        .target(name: "Backup", dependencies: ["Library", "Journal", "Reports"]),
+        .testTarget(
+            name: "BackupTests", dependencies: ["Backup", "Library", "Journal", "Reports"]),
         .target(name: "Controllers"),
         .testTarget(name: "ControllersTests", dependencies: ["Controllers"]),
         .target(name: "Reports", dependencies: ["Journal", "Practice", "Theory"]),

@@ -44,7 +44,14 @@ Python script wrote, so an existing library opens as-is:
   stems/    drums, bass, other, vocals (.flac, 24-bit) + headroom.json
   mixes/    exported practice tracks
   info.json cached tempo and tuning
+.practicekit/
+  journal.store         the journal (SwiftData)
+  replies/<report>.json each report's reply as last sent (`ReplyDrafts`)
 ```
+
+A backup (`LibraryBackup`) carries each song's own files, the journal,
+the people's rigs and the replies sent; never the stems or mixes, which
+are made again from the songs.
 
 ## State machines
 

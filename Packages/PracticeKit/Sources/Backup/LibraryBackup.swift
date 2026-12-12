@@ -1,10 +1,11 @@
 import Foundation
 import Journal
 import Library
+import Reports
 
 /// One file that holds what a person has made with their library: each
-/// song's info, practice setup, sections and chords, the whole journal, and
-/// each person's rigs.
+/// song's info, practice setup, sections and chords, the whole journal,
+/// each person's rigs, and the replies sent from it.
 /// The stems are not in it (they can be separated again from the songs); it
 /// is for moving to a new Mac or recovering after a bad update.
 public struct LibraryBackup: Codable, Sendable {
@@ -30,6 +31,8 @@ public struct LibraryBackup: Codable, Sendable {
         public let songFiles: Int
         /// Journal records added because they were missing.
         public let records: Int
+        /// Replies sent, kept again because they were missing.
+        public let replies: Int
     }
 
     /// This format's version; raised when a field changes meaning.
@@ -59,6 +62,12 @@ public struct LibraryBackup: Codable, Sendable {
         set { savedRigs = newValue }
     }
     private var savedRigs: [String: String]?
+    /// The replies sent from the library, each as last sent, by file name
+    /// as ``ReplyDrafts`` keeps them: a report opened again after a restore
+    /// goes on from its reply, so nothing in it is taken in twice. Empty
+    /// in a backup made before replies were carried.
+    public var replies: [String: String] { savedReplies ?? [:] }
+    private var savedReplies: [String: String]?
     /// The songs, by folder relative to the library, with a file that
     /// couldn't be read as the backup was made: their other files are in
     /// it. Said when the backup is made; never written into it.
@@ -71,6 +80,7 @@ public struct LibraryBackup: Codable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case version, createdAt, songs, journal
         case savedRigs = "rigs"
+        case savedReplies = "replies"
     }
 
     /// A backup of the songs in `library`, of `journal`, and of `rigs`.
@@ -97,6 +107,7 @@ public struct LibraryBackup: Codable, Sendable {
         songsWithUnreadFiles = unread
         unopenedFolders = scan.unopenedFolders
         self.journal = try journal.archive()
+        savedReplies = try ReplyDrafts(inLibrary: library.folder).allKept()
     }
 
     /// The text of the song file at `url`, or nil when there is none.
@@ -135,9 +146,10 @@ public struct LibraryBackup: Codable, Sendable {
         return try FileCoding.decoder.decode(LibraryBackup.self, from: Data(contentsOf: url))
     }
 
-    /// Puts the backup back: song files that are missing from `library` are
-    /// written (files already there are kept, being newer), and journal
-    /// records that are missing are added. Restoring twice changes nothing.
+    /// Puts the backup back: song files and replies sent that are missing
+    /// from `library` are written (files already there are kept, being
+    /// newer), and journal records that are missing are added. Restoring
+    /// twice changes nothing.
     @MainActor
     public func restore(into library: LibraryLocation, journal: Journal) throws -> Summary {
         guard version <= Self.currentVersion else {
@@ -157,6 +169,8 @@ public struct LibraryBackup: Codable, Sendable {
                 written += 1
             }
         }
-        return Summary(songFiles: written, records: try journal.restore(self.journal))
+        let records = try journal.restore(self.journal)
+        let replies = try ReplyDrafts(inLibrary: library.folder).restore(self.replies)
+        return Summary(songFiles: written, records: records, replies: replies)
     }
 }
