@@ -311,7 +311,7 @@ final class SessionModel {
     /// newly handed over forgets what it played before: looping the
     /// chorus before the session, or in a step with no song, is none of
     /// this step's runs.
-    @ObservationIgnored weak var runsPlayed: (any RunsPlayed)? {
+    @ObservationIgnored weak var stepPlayer: (any RunsPlayed)? {
         didSet { handedOver(from: oldValue) }
     }
     /// What the step's player showed as it closed, as the person went to
@@ -365,7 +365,7 @@ final class SessionModel {
         } catch {
             return Self.nothingToDo(error)
         }
-        runsPlayed?.runMarked()
+        stepPlayer?.runMarked()
         if played.covering != .wholeSong { hasPlayedALoop = true }
         let tempo = run.step.kind.repTempo(songBPM: played.tempoBPM, clickBPM: clickBPM)
         tempoHeard.repMarked()
@@ -448,8 +448,8 @@ extension SessionModel {
         now = date
         leftOffSetUp = .due
         tempoHeard.stepChanged()
-        runsPlayed?.endTheRun()
-        runsPlayed?.forgetPlayed()
+        stepPlayer?.endTheRun()
+        stepPlayer?.forgetPlayed()
         stepShown?.since = nil
         if ladders[run.index] == nil, run.coach.hasPassed { noteLadder() }
         recallTheScaleIfDue()

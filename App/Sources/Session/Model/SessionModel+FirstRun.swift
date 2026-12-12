@@ -278,7 +278,7 @@ extension SessionModel {
     /// on, coming back to the step.
     func setUpTheColdRunIfDue() {
         guard coldRunCanCount != nil, !coldRunsSetUp.contains(run.index),
-            let player = runsPlayed, player.songPath == stepSong?.path
+            let player = stepPlayer, player.songPath == stepSong?.path
         else { return }
         coldRunsSetUp.insert(run.index)
         player.setUpForTheTest(looping: nil)

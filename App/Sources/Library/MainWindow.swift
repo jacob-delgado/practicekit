@@ -157,7 +157,7 @@ struct MainWindow: View {
         // What a run covered is what played, which the player showing the
         // step's song keeps.
         .onChange(of: sessionPlayer.map(ObjectIdentifier.init), initial: true) {
-            session?.runsPlayed = sessionPlayer
+            session?.stepPlayer = sessionPlayer
         }
         // A tempo corrected mid-session moves the tempo the coach's next
         // time steps from.
@@ -772,7 +772,7 @@ extension MainWindow {
             journal: journal, corrector: tempoCorrector, person: people.current, today: today,
             songs: library.songs)
         sessions.session?.songPlaying = sessionPlaying
-        sessions.session?.runsPlayed = sessionPlayer
+        sessions.session?.stepPlayer = sessionPlayer
     }
 
     /// How the song the session's step plays is playing; no tempo, the
