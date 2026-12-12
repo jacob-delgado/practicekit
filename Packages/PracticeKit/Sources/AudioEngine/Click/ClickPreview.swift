@@ -57,8 +57,8 @@ struct ClickPreview {
     /// `songFrame` after `rest` source frames of a loop's rest, waits for
     /// its own click's first to land on the next click here in the same
     /// place in a bar, which clicks on until then. Less than a bar past
-    /// the rest, or a beat in a long bar; none, and stopped, when either
-    /// runs out of beats.
+    /// the rest, or a beat in a long bar; none, and stopped, with too few
+    /// beats to count on.
     mutating func handOver(
         toSongAt songFrame: Int, after rest: Int, control: PlaybackControl
     ) -> Int {

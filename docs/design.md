@@ -177,9 +177,10 @@ Two strips stay visible on every screen, and the bar holds the click:
      down), it comes in on the next beat instead, a bar's wait being too
      long; Space in the wait pauses, the song where it was.
      Past the last beat found, as the song's last notes ring out, the
-     click keeps the tempo of the last few beats to the song's end, so a
-     click that's on is heard there too, and the button never says *Stop
-     the Click* over silence. A metronome the person
+     click keeps the tempo of the last few beats to the song's end, and
+     on past it played on while paused there, so a click that's on is
+     heard there too, and the button never says *Stop the Click* over
+     silence. A metronome the person
      started before the song opened, or before its beats were found,
      hands over to the song's click when it plays. ⌘K and the Metronome
      window answer for the song open last, and once it closes the one
