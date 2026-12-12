@@ -2928,9 +2928,15 @@ song's confirmed sections, by identity and name) and
 (on a session, a day, or with neither, all the report's days), `Goal`
 (source teacher; in words, or a tempo or clean streak on a song by name
 or one of its sections, or minutes) and status suggestions that point at the original
-UUIDs. Importing is idempotent: a record already present is skipped,
-though what an older version kept without, a comment's days or a
-goal's number, is added to it. A
+UUIDs. Each comment, goal and mark keeps one UUID however often the
+reply is sent, as the reviewer's library keeps each report's reply once
+sent; a later send also lists by UUID what it took out since (a comment
+cleared, a goal removed, a mark put back). Importing is idempotent: a
+record already present is skipped, though what an older version kept
+without, a comment's days or a goal's number, is added to it. The
+latest send wins: its edits replace an earlier send's, what it took out
+goes unless the person already answered it, and an earlier reply opened
+again changes nothing. A
 field added since a report was made reads as absent, so people's
 earlier reports still open.
 

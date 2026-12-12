@@ -252,6 +252,8 @@ extension Journal {
         ).first
         let isLatest = try noteSent(
             sentAt, of: id, for: comment.personID, keptSince: kept?.receivedAt)
+        // A later reply took it back.
+        guard kept != nil || isLatest else { return false }
         let isEdited = isLatest && (kept.map { $0.text != comment.text } ?? false)
         if let kept, isEdited { kept.text = comment.text }
         if kept == nil { context.insert(comment) }
@@ -321,6 +323,8 @@ extension Journal {
             FetchDescriptor<ReportSuggestion>(predicate: #Predicate { $0.id == id })
         ).first
         let isLatest = try noteSent(sentAt, of: id, for: suggestion.personID)
+        // A later reply took it back.
+        guard kept != nil || isLatest else { return false }
         let isEdited = isLatest && (kept.map { !$0.says(the: suggestion) } ?? false)
         if let kept, isEdited { kept.offerAgain(as: suggestion) }
         if kept == nil { context.insert(suggestion) }
@@ -334,6 +338,36 @@ extension Journal {
         guard isChanged || isLatest else { return false }
         try commit()
         return isChanged
+    }
+
+    /// Takes back the comment or suggestion `itemID` of `personID`'s
+    /// journal, which a reply the reviewer sent at `sentAt` took out, when
+    /// that reply is the latest it has come in: a comment goes, and a
+    /// suggestion still waiting for an answer; one answered stays as the
+    /// person answered it. Returns whether anything went.
+    @discardableResult
+    public func takeBack(_ itemID: UUID, sentAt: Date, for personID: UUID) throws -> Bool {
+        let comment = try context.fetch(
+            FetchDescriptor<ReportComment>(predicate: #Predicate { $0.id == itemID })
+        ).first
+        let suggestion = try context.fetch(
+            FetchDescriptor<ReportSuggestion>(predicate: #Predicate { $0.id == itemID })
+        ).first
+        guard try noteSent(sentAt, of: itemID, for: personID, keptSince: comment?.receivedAt)
+        else { return false }
+        if let comment {
+            context.delete(comment)
+            try context.delete(
+                model: ReportCommentPeriod.self, where: #Predicate { $0.commentID == itemID })
+        }
+        let waits = suggestion?.answer == .pending
+        if let suggestion, waits {
+            context.delete(suggestion)
+            try context.delete(
+                model: SuggestedGoalTarget.self, where: #Predicate { $0.suggestionID == itemID })
+        }
+        try commit()
+        return comment != nil || waits
     }
 
     /// `person`'s comments on a report's days as a whole, with those days,

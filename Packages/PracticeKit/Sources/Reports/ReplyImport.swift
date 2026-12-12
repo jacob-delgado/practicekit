@@ -17,9 +17,10 @@ extension PracticeReport {
     /// goals and marks wait there for the person to accept or decline.
     /// Anything already taken in is skipped, so importing twice adds
     /// nothing, unless this reply was sent after the one it came in and
-    /// the reviewer has edited it since, when the edit replaces it: a
-    /// reply sent earlier, opened again, changes nothing. Returns how many
-    /// items were added or changed. A song
+    /// the reviewer has edited it since, when the edit replaces it, or
+    /// taken it out, when it goes: a reply sent earlier, opened again,
+    /// changes nothing. Returns how many items were added, changed or
+    /// taken back. A song
     /// named in a goal or a mark is the one of `songPaths` the report's
     /// sessions played by that name, as two songs can share one, else the
     /// first so named.
@@ -40,6 +41,14 @@ extension PracticeReport {
         return try takeInComments(to: journal, at: date)
             + takeInGoals(to: journal, songs: songs)
             + takeInMarks(to: journal, songs: songs)
+            + takeBack(from: journal)
+    }
+
+    /// Takes back what the reviewer took out of the reply since an
+    /// earlier send; returns how many were there to take back.
+    @MainActor
+    private func takeBack(from journal: Journal) throws -> Int {
+        try takenBack.filter { try journal.takeBack($0, sentAt: createdAt, for: personID) }.count
     }
 
     /// Takes in the comments, one on all the days with those days; returns
