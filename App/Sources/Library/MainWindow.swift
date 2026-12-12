@@ -18,7 +18,7 @@ struct MainWindow: View {
     /// Whether this window asks for a person to add.
     @State private var isAddingPerson = false
     @State private var today: TodayModel
-    @State private var sessions = SessionFlow()
+    @State private var sessions: SessionFlow
     @State private var journalScreen: JournalModel
     @State private var progress: ProgressModel
     @State private var learn: LearnModel
@@ -65,6 +65,8 @@ struct MainWindow: View {
         let journal = open.journal
         self.journal = journal
         tempoCorrector = open.tempoCorrector
+        _sessions = State(
+            initialValue: SessionFlow(journal: journal, corrector: open.tempoCorrector))
         people = open.people
         _reportSharing = State(initialValue: ReportSharing(people: open.people))
         _today = State(initialValue: TodayModel(journal: journal, problems: problems))
@@ -761,7 +763,6 @@ extension MainWindow {
 
     fileprivate func startSession() {
         sessions.start(
-            journal: journal, corrector: tempoCorrector, person: people.current, today: today,
-            songs: library.songs, timeKeeper: metronome)
+            person: people.current, today: today, songs: library.songs, stepClick: metronome)
     }
 }

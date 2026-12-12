@@ -12,6 +12,11 @@ import SongTempo
 @MainActor
 @Observable
 final class SessionFlow {
+    /// The window's journal, which a session is kept in; nil when the
+    /// library's couldn't open.
+    private let journal: Journal?
+    /// What corrects a song's tempo, as a session's runs find it.
+    private let corrector: TempoCorrector
     /// The session, from Start until its summary closes.
     private(set) var session: SessionModel?
     /// Why the last Start failed, as a sentence; nil once it's seen.
@@ -20,6 +25,13 @@ final class SessionFlow {
     /// return when it's over: Today, or Play or a song's player when they
     /// came from there.
     private(set) var origin = SidebarItem.today
+
+    /// No session yet, in the window whose library keeps `journal`, its
+    /// songs' tempos corrected by `corrector`.
+    init(journal: Journal?, corrector: TempoCorrector) {
+        self.journal = journal
+        self.corrector = corrector
+    }
 
     /// The person is going to plan a session, from `row`.
     func plan(from row: SidebarItem?) {
@@ -33,14 +45,11 @@ final class SessionFlow {
         if session == nil { origin = .today }
     }
 
-    /// Starts a session for `person` with the plan Today shows, its steps'
-    /// time kept by `timeKeeper` (none in a preview): starting is
-    /// approving it. A plan left showing past the hour after tuning, as
-    /// suggested, is suggested again first, so it opens by tuning.
-    func start(
-        journal: Journal?, corrector: TempoCorrector, person: Person?, today: TodayModel,
-        songs: [Song], timeKeeper: (any StepTimeKeeper)? = nil
-    ) {
+    /// Starts a session for `person` with the plan Today shows, of
+    /// `songs`, its steps telling `stepClick`: starting is approving it. A
+    /// plan left showing past the hour after tuning, as suggested, is
+    /// suggested again first, so it opens by tuning.
+    func start(person: Person?, today: TodayModel, songs: [Song], stepClick: any StepClick) {
         today.replan()
         guard let journal, let person, let draft = today.draft else {
             problem = "Choose who's practicing, what to work on and how long, then start."
@@ -57,8 +66,7 @@ final class SessionFlow {
                 targets: today.targets(songs: songs),
                 rules: today.rules,
                 playableSongPaths: Set(songs.filter(\.isPlayable).map(\.relativePath)),
-                timeKeeper: timeKeeper)
-            session?.firstStepBegan()
+                stepClick: stepClick)
             today.sittingStarted()
             problem = nil
         } catch SessionPlan.Failure.tooShort(let minimum) {
@@ -120,10 +128,11 @@ extension SessionFlow {
     ) -> SessionFlow {
         let today = TodayModel.preview(
             library, length: .preset(minutes), song: song, drills: drills)
-        let flow = SessionFlow()
+        let flow = SessionFlow(
+            journal: library.journal, corrector: TempoCorrector(journal: library.journal))
         flow.start(
-            journal: library.journal, corrector: TempoCorrector(journal: library.journal),
-            person: library.person, today: today, songs: PreviewLibrary.songs)
+            person: library.person, today: today, songs: PreviewLibrary.songs,
+            stepClick: MetronomeModel(offline: true))
         return flow
     }
 }
