@@ -1,5 +1,6 @@
 import AudioEngine
 import Foundation
+import Journal
 import Observation
 import Synchronization
 import Theory
@@ -37,9 +38,14 @@ final class TunerModel {
     /// next launch opens on the tuner again. Not observed: it hears every
     /// reading, many a second, and every window reads when it was tuned.
     @ObservationIgnored private var launch = LaunchTuning()
-    /// When the guitar was in tune at the tuner the app opened on: every
-    /// window's plan made within the hour after leaves Tune out.
+    /// When the guitar was in tune at the tuner the app opened on, for
+    /// the person who tuned it: every window's plan for them made within
+    /// the hour after leaves Tune out. Nil for anyone else, as people may
+    /// not share a guitar.
     private(set) var launchTunedAt: Date?
+    /// Who practiced as the guitar was tuned at launch, and who practices.
+    @ObservationIgnored private var tunedBy: UUID?
+    @ObservationIgnored private var practicing: UUID?
     /// The input the screens share.
     private let input: TunerInput
     private let tone: ReferenceTone
@@ -108,6 +114,7 @@ final class TunerModel {
     /// The person pressed "I'm in Tune" at the tuner the app opened on.
     func tunedAtLaunch() {
         launch.sayTuned(at: .now)
+        tunedBy = practicing
         launchTunedAt = launch.tunedAt
     }
 
@@ -115,6 +122,7 @@ final class TunerModel {
     /// the guitar is in tune if the last string heard was.
     func leftLaunchTuner() {
         launch.leave(at: .now)
+        tunedBy = practicing
         launchTunedAt = launch.tunedAt
     }
 
@@ -193,5 +201,17 @@ private final class Detector: Sendable {
         return PitchDetector.pitch(of: latest, sampleRate: rate).flatMap {
             $0.clarity > 0.85 ? $0.hertz : nil
         }
+    }
+}
+
+/// The guitar tuned at launch is the person's who tuned it.
+extension TunerModel: PersonSwitchParticipant {
+    /// As everything is built for `person`, the launch tuning counts only
+    /// if it was theirs. The tuner's sound and reference tone go on.
+    func take(_ stage: PersonSwitch.Stage, toward person: Person?) {
+        guard stage == .building else { return }
+        practicing = person?.id
+        let tunedAt = tunedBy == practicing ? launch.tunedAt : nil
+        if launchTunedAt != tunedAt { launchTunedAt = tunedAt }
     }
 }

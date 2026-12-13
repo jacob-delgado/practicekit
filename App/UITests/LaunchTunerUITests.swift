@@ -168,6 +168,26 @@ final class LaunchTunerUITests: XCTestCase {
     }
 
     @MainActor
+    func testAGuitarTunedAtLaunchIsStillPlannedToTuneForSomeoneElse() throws {
+        // Arrange: in tune at launch, then Alex added and chosen
+        let app = launchOnTheTuner(hearingInTune: false)
+        app.typeKey(.return, modifierFlags: [])
+        addPerson("Alex", in: app)
+
+        // Act
+        _ = planningFifteenMinutesFromToday(app)
+
+        // Assert: Alex may not play the same guitar. The heading is read
+        // by label or value, as macOS gives it either.
+        let heading = app.staticTexts.matching(
+            NSPredicate(
+                format: "label == %@ OR value == %@", "Your 15-minute plan", "Your 15-minute plan")
+        ).firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        XCTAssertTrue(tile("Tune", in: app).exists)
+    }
+
+    @MainActor
     func testAGuitarHeardInTuneAndLeftForTodayIsntPlannedToTuneAgain() throws {
         // Arrange: the string heard in tune, never said so
         let app = launchOnTheTuner(hearingInTune: true)

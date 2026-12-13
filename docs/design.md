@@ -2844,7 +2844,10 @@ run*. A song played in an
 earlier sitting today is in the ear already, so a later sitting's plan
 doesn't hear it first. A guitar tuned with the tuner the app opens on
 (finished with *I'm in tune*, not skipped) is in tune already, so a plan
-made within the hour after, in any window, doesn't tune it again; strings
+made within the hour after, in any window, doesn't tune it again, for the
+person who tuned it: someone else chosen may not play the same guitar, and
+a skipped *Tune* costs a session out of tune where an extra one costs a
+minute; strings
 drift as they warm and are played, so a plan made later does. A plan left
 showing as the hour passes is suggested again, opening by tuning, unless
 the person edited it: their edits stay, and *Tune* is theirs to add. That
