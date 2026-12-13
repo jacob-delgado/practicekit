@@ -102,19 +102,21 @@ final class ProgressModel {
         var id: String { "\(week.timeIntervalSince1970)-\(feeling.rawValue)" }
     }
     /// Everything shown, read whole for one person over one range.
-    private(set) var figures = ProgressFigures(person: nil, range: .month, readAt: .now)
+    private(set) var figures: ProgressFigures
     /// Where the sections that share a name with another of their song's
     /// start, in seconds, by line, to tell them apart.
     private(set) var sectionStarts: [TempoLine: Double] = [:]
     let journal: Journal?
     private let problems: PersonsProblems
-    /// Whose progress shows: a read for someone else leaves it as it is.
-    @ObservationIgnored private var shown = PersonShown()
+    /// Whose it is, for good: nil while nobody practices.
+    let person: Person?
     let calendar = Calendar.current
 
-    init(journal: Journal?, problems: PersonsProblems) {
+    init(for person: Person?, journal: Journal?, problems: PersonsProblems) {
+        self.person = person
         self.journal = journal
         self.problems = problems
+        figures = ProgressFigures(person: person?.id, range: .month, readAt: .now)
     }
 
     /// A figure shown, by name: `streak` is `figures.streak`.
@@ -125,30 +127,22 @@ final class ProgressModel {
     /// The range the figures shown cover.
     var range: Range { figures.range }
 
-    /// Reads everything again for `person`, over the range shown, up to now.
-    func refresh(for person: Person?) {
-        load(for: person, over: range)
+    /// Reads everything again, over the range shown, up to now.
+    func refresh() {
+        load(over: range)
     }
 
-    /// Shows `range` for `person`; if it can't be read, the range shown
-    /// stays, with its figures, and Try Again reads `range`.
-    func choose(_ range: Range, for person: Person?) {
-        load(for: person, over: range)
+    /// Shows `range`; if it can't be read, the range shown stays, with its
+    /// figures, and Try Again reads `range`.
+    func choose(_ range: Range) {
+        load(over: range)
     }
 
-    /// Reads everything for `person` over `range`, up to now, and shows it
-    /// once all of it is read. A read that fails keeps the figures shown
-    /// only while they are that person's: another person's are put away
-    /// before the read, so a failure shows nothing rather than their
-    /// figures under this person's name.
-    private func load(for person: Person?, over range: Range) {
-        shown.person = person
-        if figures.person != person?.id {
-            figures = ProgressFigures(person: person?.id, range: range, readAt: .now)
-        }
+    /// Reads everything over `range`, up to now, and shows it once all of
+    /// it is read. A read that fails keeps the figures shown.
+    private func load(over range: Range) {
         guard let journal, let person else { return }
         problems.attempt(.notRead("your progress")) { [self] in
-            guard shown.shows(person) else { return }
             figures = try readFigures(for: person, over: range, from: journal, now: .now)
         }
     }
@@ -364,8 +358,9 @@ extension ProgressModel {
     /// A model read for `library`'s person, for previews.
     static func preview(_ library: PreviewLibrary) -> ProgressModel {
         let model = ProgressModel(
-            journal: library.journal, problems: library.problems.owned(by: nil))
-        model.refresh(for: library.person)
+            for: library.person, journal: library.journal,
+            problems: library.problems.owned(by: nil))
+        model.refresh()
         return model
     }
 }

@@ -7,7 +7,6 @@ import SwiftUI
 /// Session (docs/design.md, *Today*).
 struct TodayView: View {
     @Bindable var model: TodayModel
-    let person: Person?
     let songs: [Song]
     let start: () -> Void
     /// Opens the import panel, for a library with no song to work on.
@@ -36,7 +35,7 @@ struct TodayView: View {
                 Button("Start Session", action: start)
                     .keyboardShortcut(.defaultAction)
                     .controlSize(.large)
-                    .disabled(model.draft == nil || person == nil)
+                    .disabled(model.draft == nil || model.person == nil)
             }
             .padding(24)
             .frame(maxWidth: 640, alignment: .leading)
@@ -45,15 +44,15 @@ struct TodayView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Start Session", systemImage: "play.circle", action: start)
-                    .disabled(model.draft == nil || person == nil)
+                    .disabled(model.draft == nil || model.person == nil)
                     .help(
                         model.draft == nil
                             ? "Choose what to work on and how long first" : "Start Session")
             }
         }
-        .task { model.refresh(for: person) }
+        .task { model.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: .replyTakenIn)) { note in
-            if note.object as? UUID == person?.id { model.refresh(for: person) }
+            if note.object as? UUID == model.person?.id { model.refresh() }
         }
         .task(id: model.launchTunedAt) { await model.replanWhenTuningIsDue() }
         .onChange(of: plansBreaks) { model.replan() }
@@ -149,9 +148,9 @@ struct TodayView: View {
                     HStack {
                         Text(describe(suggestion)).fixedSize(horizontal: false, vertical: true)
                         Spacer()
-                        Button("Decline") { model.answer(suggestion, accept: false, for: person) }
+                        Button("Decline") { model.answer(suggestion, accept: false) }
                             .accessibilityLabel("Decline: \(describe(suggestion))")
-                        Button("Accept") { model.answer(suggestion, accept: true, for: person) }
+                        Button("Accept") { model.answer(suggestion, accept: true) }
                             .accessibilityLabel("Accept: \(describe(suggestion))")
                     }
                 }
@@ -185,7 +184,7 @@ struct TodayView: View {
                 HStack {
                     Text("Suggested by PracticeKit: \(suggested.text).")
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Add It") { model.addSuggested(suggested, for: person) }
+                    Button("Add It") { model.addSuggested(suggested) }
                         .accessibilityLabel("Add the suggested goal: \(suggested.text)")
                 }
             }
@@ -194,7 +193,7 @@ struct TodayView: View {
                     Toggle(
                         goal.text,
                         isOn: Binding(
-                            get: { goal.isDone }, set: { _ in model.toggle(goal, for: person) }))
+                            get: { goal.isDone }, set: { _ in model.toggle(goal) }))
                     Text(Self.source(goal.source))
                     if let due = model.dueDay(of: goal) {
                         Text(due)
@@ -204,7 +203,7 @@ struct TodayView: View {
                     }
                     Spacer()
                     Button("Remove", systemImage: "minus.circle") {
-                        model.remove(goal, for: person)
+                        model.remove(goal)
                     }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
@@ -242,7 +241,7 @@ struct TodayView: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Goal: \(rebuildGoal.text).")
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Add as Today's Goal") { model.addSuggested(rebuildGoal, for: person) }
+                    Button("Add as Today's Goal") { model.addSuggested(rebuildGoal) }
                         .accessibilityLabel("Add as today's goal: \(rebuildGoal.text)")
                 }
             }
@@ -278,7 +277,7 @@ struct TodayView: View {
     }
 
     private func addGoal() {
-        model.addGoal(for: person)
+        model.addGoal()
         isAddingGoal = false
     }
 
@@ -339,7 +338,7 @@ private func todayPreview(
     _ model: TodayModel, _ library: PreviewLibrary, songs: [Song]
 ) -> some View {
     TodayView(
-        model: model, person: library.person, songs: songs, start: {}, importSongs: {}
+        model: model, songs: songs, start: {}, importSongs: {}
     )
     .frame(width: 760, height: 900)
 }

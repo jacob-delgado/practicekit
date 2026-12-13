@@ -50,9 +50,9 @@ final class LearnModel {
     private(set) var scalesPassed: Set<String> = []
     private let journal: Journal?
     private let problems: PersonsProblems
-    /// Whom the page shows: work for someone else leaves it as it is.
-    private var shown = PersonShown()
-    /// Whether the page has opened yet, for the person it shows.
+    /// Whose it is, for good: nil while nobody practices.
+    let person: Person?
+    /// Whether the page has opened yet.
     @ObservationIgnored private var hasOpened = false
     @ObservationIgnored private let tone: ReferenceTone
     /// The card's or the key's sound playing in turn: one at a time.
@@ -60,12 +60,13 @@ final class LearnModel {
     /// Keys or Modes, as each person last chose it.
     @ObservationIgnored private let viewChoices: TheoryViewChoices
 
-    /// The page for `journal`'s people, keeping each one's choice of Keys
-    /// or Modes in `defaults`: the app's settings, or a preview's own.
+    /// The page for `person`, on `journal`, keeping each person's choice of
+    /// Keys or Modes in `defaults`: the app's settings, or a preview's own.
     init(
-        journal: Journal?, problems: PersonsProblems, silent: Bool,
+        for person: Person?, journal: Journal?, problems: PersonsProblems, silent: Bool,
         defaults: UserDefaults = AppSettings.store
     ) {
+        self.person = person
         self.journal = journal
         self.problems = problems
         tone = ReferenceTone(silent: silent)
@@ -88,27 +89,19 @@ final class LearnModel {
         deal = .deal(deck, beside: page, standings: cardStandings, on: day, hearing: hearing)
     }
 
-    /// Reads `person`'s practice again, as the page appears. The page opens
-    /// for a person it hasn't shown yet on the view they last chose, after
-    /// a relaunch too, or with none chosen, on the path's chapter; coming
-    /// back to it keeps Keys or Modes as the person left it.
-    func refresh(for person: Person?) {
-        let opensAnew = !hasOpened || person?.id != shown.person?.id
+    /// Reads the person's practice again, as the page appears. The page
+    /// opens first on the view they last chose, after a relaunch too, or
+    /// with none chosen, on the path's chapter; coming back to it keeps
+    /// Keys or Modes as the person left it.
+    func refresh() {
+        let opensAnew = !hasOpened
         hasOpened = true
-        shown.person = person
         // None to read without a journal or a person: none answered.
         cardStandings = journal != nil && person != nil ? .unread : .read([:])
         dealAnew(deck, on: .now, hearing: deal.hearing)
-        // Another person's lessons are put away before the read, so a
-        // failure never shows theirs; the same person's stay as they were.
-        if opensAnew {
-            lessonsDone = []
-            scalesPassed = []
-        }
         openPath()
         if let journal, let person {
             problems.attempt(.notRead("your flash cards and lessons")) { [self] in
-                guard shown.shows(person) else { return }
                 try load(for: person, from: journal)
                 openPath()
             }
@@ -155,9 +148,8 @@ final class LearnModel {
     /// The card's Try Again: reads the person's cards again, after they
     /// couldn't be.
     func readCardsAgain() {
-        guard let journal, let person = shown.person else { return }
+        guard let journal, let person else { return }
         problems.attempt(.notRead("your flash cards")) { [self] in
-            guard shown.shows(person) else { return }
             try readCardStandings(for: person, from: journal)
         }
     }
@@ -187,7 +179,7 @@ final class LearnModel {
     func show(_ showing: Showing) {
         guard showing != self.showing else { return }
         turn(to: page.showing(showing))
-        if let person = shown.person { viewChoices.keep(showing, for: person.id) }
+        if let person { viewChoices.keep(showing, for: person.id) }
     }
 
     /// Turns the page to `next`. A Fifth Up asks about the page's key or
@@ -251,22 +243,22 @@ final class LearnModel {
 
     /// Marks `lesson` done for the person.
     func markDone(_ lesson: TheoryLesson) {
-        guard let journal, let person = shown.person else { return }
+        guard let journal, let person else { return }
         let date = Date.now
         let lessonID = lesson.id
         problems.attempt(.notSaved("whether you finished the lesson", of: lessonID)) { [self] in
             try journal.markTheoryLessonDone(lesson.id, for: person, at: date)
-            if shown.shows(person) { lessonsDone.insert(lesson.id) }
+            lessonsDone.insert(lesson.id)
         }
     }
 
     /// Marks `lesson` not done again.
     func markNotDone(_ lesson: TheoryLesson) {
-        guard let journal, let person = shown.person else { return }
+        guard let journal, let person else { return }
         let lessonID = lesson.id
         problems.attempt(.notSaved("whether you finished the lesson", of: lessonID)) { [self] in
             try journal.markTheoryLessonNotDone(lesson.id, for: person)
-            if shown.shows(person) { lessonsDone.remove(lesson.id) }
+            lessonsDone.remove(lesson.id)
         }
     }
 
@@ -413,7 +405,7 @@ extension LearnModel {
     func answer(knewIt: Bool) {
         guard case .answer(let card) = deal.face else { return }
         stopSounds()
-        if let journal, let person = shown.person {
+        if let journal, let person {
             let date = Date.now
             guard
                 let box = cardStandings.box(afterAnswering: card.id, wasRight: knewIt, now: date)
@@ -422,7 +414,6 @@ extension LearnModel {
                 try journal.review(card: card.id, wasRight: knewIt, box: box, for: person, at: date)
             }
             problems.attempt(.notRead("your flash cards")) { [self] in
-                guard shown.shows(person) else { return }
                 // Unread until read again: the card answered stands
                 // elsewhere now.
                 cardStandings = .unread
@@ -460,7 +451,7 @@ extension LearnModel {
     /// A model with no journal and no sound, for previews.
     static func preview() -> LearnModel {
         LearnModel(
-            journal: nil, problems: LibraryProblems().owned(by: nil), silent: true,
+            for: nil, journal: nil, problems: LibraryProblems().owned(by: nil), silent: true,
             defaults: .previews)
     }
 

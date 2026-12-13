@@ -235,8 +235,9 @@ struct RunThroughOutcome: View {
         } prepared: { library in
             stoppedReview(of: PreviewLibrary.typicalSong, in: library)
             status = SongStatusModel(
-                journal: library.journal, problems: library.problems.owned(by: nil))
-            status?.refresh(for: library.person)
+                for: library.person, journal: library.journal,
+                problems: library.problems.owned(by: nil))
+            status?.refresh()
         }
         .focusedSceneValue(\.player, PlayerModel.preview())
         .environment(status)

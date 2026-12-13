@@ -9,7 +9,6 @@ import SwiftUI
 /// *Journal*).
 struct JournalView: View {
     @Bindable var model: JournalModel
-    let person: Person?
     let songs: [Song]
     /// Goes to Today to start a session.
     let startSession: () -> Void
@@ -19,14 +18,14 @@ struct JournalView: View {
             journal(scroller)
         }
         .navigationTitle("Journal")
-        .task { model.refresh(for: person) }
+        .task { model.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: .replyTakenIn)) { note in
-            if note.object as? UUID == person?.id { model.refresh(for: person) }
+            if note.object as? UUID == model.person?.id { model.refresh() }
         }
         .focusedSceneValue(
             \.lessonToday,
             LessonToday(
-                isLesson: model.isLessonToday, toggle: { model.toggleLesson(.now, for: person) }
+                isLesson: model.isLessonToday, toggle: { model.toggleLesson(.now) }
             ))
     }
 
@@ -75,8 +74,8 @@ struct JournalView: View {
                 dayComments: model.dayComments[day.day] ?? [],
                 help: model.help, sessionDetails: model.details,
                 quiz: model.quiz(date),
-                toggleLesson: { model.toggleLesson(day.day, for: person) },
-                rateLesson: { model.rateLesson(day.day, $0, for: person) },
+                toggleLesson: { model.toggleLesson(day.day) },
+                rateLesson: { model.rateLesson(day.day, $0) },
                 isExpanded: Binding(
                     get: { model.expanded.contains(day.day) },
                     set: { open in
@@ -111,7 +110,7 @@ struct JournalView: View {
                     model.expanded.insert(date)
                     withAnimation { scroller.scrollTo(date, anchor: .top) }
                 },
-                toggleLesson: { model.toggleLesson(date, for: person) })
+                toggleLesson: { model.toggleLesson(date) })
         } else {
             Color.clear.frame(maxWidth: .infinity, minHeight: 36).accessibilityHidden(true)
         }
@@ -121,14 +120,14 @@ struct JournalView: View {
         VStack(spacing: 8) {
             HStack {
                 Button("Previous Month", systemImage: "chevron.left") {
-                    model.showMonth(-1, for: person)
+                    model.showMonth(-1)
                 }
                 .labelStyle(.iconOnly)
                 Spacer()
                 Text(model.month.formatted(.dateTime.month(.wide).year())).font(.headline)
                 Spacer()
                 Button("Next Month", systemImage: "chevron.right") {
-                    model.showMonth(1, for: person)
+                    model.showMonth(1)
                 }
                 .labelStyle(.iconOnly)
             }
@@ -461,7 +460,7 @@ private struct QuizDayRow: View {
 #Preview("A month of practice") {
     let library = PreviewLibrary.practiced()
     return JournalView(
-        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        model: .preview(library), songs: PreviewLibrary.songs,
         startSession: {}
     )
     .frame(width: 760, height: 900)
@@ -470,7 +469,7 @@ private struct QuizDayRow: View {
 #Preview("A month of practice, dark") {
     let library = PreviewLibrary.practiced()
     return JournalView(
-        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        model: .preview(library), songs: PreviewLibrary.songs,
         startSession: {}
     )
     .frame(width: 760, height: 900)
@@ -482,7 +481,7 @@ private struct QuizDayRow: View {
     let model = JournalModel.preview(library)
     model.expandAll()
     return JournalView(
-        model: model, person: library.person, songs: PreviewLibrary.songs, startSession: {}
+        model: model, songs: PreviewLibrary.songs, startSession: {}
     )
     .frame(width: 760, height: 900)
 }
@@ -491,11 +490,11 @@ private struct QuizDayRow: View {
     let library = PreviewLibrary.practiced()
     let model = JournalModel.preview(library)
     if let day = model.entryDates.first {
-        model.rateLesson(day, .aboutRight, for: library.person)
+        model.rateLesson(day, .aboutRight)
     }
     model.expandAll()
     return JournalView(
-        model: model, person: library.person, songs: PreviewLibrary.songs, startSession: {}
+        model: model, songs: PreviewLibrary.songs, startSession: {}
     )
     .frame(width: 760, height: 900)
 }
@@ -504,7 +503,7 @@ private struct QuizDayRow: View {
     let library = PreviewLibrary.practiced()
     addCommentOnTwoWeeks(to: library)
     return JournalView(
-        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        model: .preview(library), songs: PreviewLibrary.songs,
         startSession: {}
     )
     .frame(width: 760, height: 900)
@@ -530,7 +529,7 @@ private func addCommentOnTwoWeeks(to library: PreviewLibrary) {
 #Preview("No practice yet") {
     let library = PreviewLibrary.empty()
     return JournalView(
-        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        model: .preview(library), songs: PreviewLibrary.songs,
         startSession: {}
     )
     .frame(width: 760, height: 900)

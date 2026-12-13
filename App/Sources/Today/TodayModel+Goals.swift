@@ -230,7 +230,7 @@ extension TodayModel {
 
     /// Adds the goal being typed. The fields clear either way: a goal that
     /// couldn't be saved is kept for Try Again.
-    func addGoal(for person: Person?) {
+    func addGoal() {
         guard let journal, let person, let text = newGoalText else { return }
         let kind = newGoalKind
         let target = kind == .text ? nil : newGoalTarget
@@ -240,7 +240,7 @@ extension TodayModel {
             try journal.addGoal(
                 text, kind: kind, target: target, item: item, source: .person, for: person,
                 on: day)
-            refreshIfShowing(person)
+            refresh()
         }
         newGoal = ""
         newGoalTarget = nil
@@ -248,7 +248,7 @@ extension TodayModel {
 
     /// Adds a goal PracticeKit suggested, with one click: on an item, one
     /// its reps check off. Nothing when it is already today's.
-    func addSuggested(_ goal: SuggestedGoal, for person: Person?) {
+    func addSuggested(_ goal: SuggestedGoal) {
         guard let journal, let person, !goals.contains(where: { $0.text == goal.text }) else {
             return
         }
@@ -257,7 +257,7 @@ extension TodayModel {
             try journal.addGoal(
                 goal.text, kind: goal.kind, target: goal.target, item: goal.item?.key,
                 source: .suggested, for: person, on: day)
-            refreshIfShowing(person)
+            refresh()
         }
     }
 
@@ -288,20 +288,20 @@ extension TodayModel {
 
     /// Ticks `goal` off, or back on. The new state is fixed now, so trying
     /// again never undoes it.
-    func toggle(_ goal: Goal, for person: Person?) {
+    func toggle(_ goal: Goal) {
         guard let journal, let person else { return }
         let isDone = !goal.isDone
         problems.attempt(.notSaved("the change to your goal", of: goal.id)) { [self] in
             try journal.setDone(goal, isDone)
-            refreshIfShowing(person)
+            refresh()
         }
     }
 
-    func remove(_ goal: Goal, for person: Person?) {
+    func remove(_ goal: Goal) {
         guard let journal, let person else { return }
         problems.attempt(.couldNot("remove your goal")) { [self] in
             try journal.remove(goal)
-            refreshIfShowing(person)
+            refresh()
         }
     }
 }

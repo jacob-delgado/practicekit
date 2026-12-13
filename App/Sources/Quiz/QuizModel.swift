@@ -37,11 +37,12 @@ final class QuizModel {
     @ObservationIgnored private let journal: Journal?
     @ObservationIgnored private let problems: PersonsProblems
     @ObservationIgnored private let sounds: QuizSounds
-    /// Whose quizzes show: work for someone else leaves them as they are.
-    @ObservationIgnored private var shown = PersonShown()
+    /// Whose it is, for good: nil while nobody practices.
+    let person: Person?
     @ObservationIgnored let calendar = Calendar.current
 
-    init(journal: Journal?, problems: PersonsProblems, silent: Bool) {
+    init(for person: Person?, journal: Journal?, problems: PersonsProblems, silent: Bool) {
+        self.person = person
         self.journal = journal
         self.problems = problems
         sounds = QuizSounds(silent: silent)
@@ -66,17 +67,10 @@ final class QuizModel {
 
     // MARK: The day
 
-    /// Loads `person`'s quizzes: today's results if taken, else ready.
-    /// Another person's ratings and answers are put away before the read,
-    /// so a failure never shows theirs as this person's.
-    func refresh(for person: Person?) {
-        guard person?.id != shown.person?.id || !isAsking else { return }
-        if person?.id != shown.person?.id {
-            history = []
-            startingStandings = [:]
-            standingsOutsideAQuiz = [:]
-        }
-        shown.person = person
+    /// Loads the person's quizzes: today's results if taken, else ready.
+    /// A quiz under way stays as it is.
+    func refresh() {
+        guard !isAsking else { return }
         phase = .ready
         guard let journal, let person else { return }
         let personID = person.id
@@ -85,7 +79,7 @@ final class QuizModel {
         }
         problems.attempt(.notRead("your quizzes")) { [self] in
             // A quiz started since shows its own questions.
-            guard shown.shows(person), !isAsking else { return }
+            guard !isAsking else { return }
             try load(for: person, from: journal, now: .now)
         }
     }
@@ -109,9 +103,9 @@ final class QuizModel {
 
     /// Starts today's quiz, which uses up the day.
     func start() {
-        guard case .ready = phase, let journal, let person = shown.person else { return }
+        guard case .ready = phase, let journal, let person else { return }
         problems.attempt(.couldNot("start today's quiz")) { [self] in
-            guard case .ready = phase, shown.shows(person) else { return }
+            guard case .ready = phase else { return }
             try begin(for: person, in: journal, at: .now)
         }
     }
@@ -195,9 +189,8 @@ final class QuizModel {
                 try journal.endQuiz(quiz, early: early, at: now)
             }
         }
-        if let journal, let person = shown.person {
+        if let journal, let person {
             problems.attempt(.notRead("your quizzes")) { [self] in
-                guard shown.shows(person) else { return }
                 history = try QuizRecords.all(in: journal, for: person)
             }
         }
@@ -228,7 +221,7 @@ final class QuizModel {
     /// Keeps `question` of today's quiz, `quiz`, in the journal, once
     /// answered or left.
     private func keep(_ question: QuizRun.Asked, of quiz: QuizDay) {
-        guard let journal, let person = shown.person, let outcome = question.outcome?.rawValue
+        guard let journal, let person, let outcome = question.outcome?.rawValue
         else { return }
         let asked = question.item.question
         let (personID, day, order) = (person.id, quiz.day, question.order)
@@ -245,7 +238,7 @@ final class QuizModel {
 
     /// Moves the matching flash card's box, as answering it in Cards would.
     private func reviewCard(of question: QuizQuestion, right: Bool) {
-        guard let journal, let person = shown.person, let card = question.cardID else { return }
+        guard let journal, let person, let card = question.cardID else { return }
         let date = Date.now
         problems.attempt(.notSaved("the flash card's review")) {
             let review = try journal.cardReviews(for: person)[card]
@@ -295,8 +288,9 @@ extension QuizModel {
             }
         }
         let model = QuizModel(
-            journal: library.journal, problems: library.problems.owned(by: nil), silent: true)
-        model.refresh(for: library.person)
+            for: library.person, journal: library.journal,
+            problems: library.problems.owned(by: nil), silent: true)
+        model.refresh()
         return (model, library.person)
     }
 

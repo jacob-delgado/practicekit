@@ -10,7 +10,6 @@ import SwiftUI
 struct SessionPresentation: ViewModifier {
     let flow: SessionFlow
     let today: TodayModel
-    let person: Person?
     let player: PlayerModel?
     /// The library's songs, where the summary finds the session's song.
     let songs: [Song]
@@ -115,13 +114,13 @@ struct SessionPresentation: ViewModifier {
         if let player, player.isPlaying, player.song.relativePath == flow.session?.songPath {
             player.togglePlay()
         }
-        today.refresh(for: person)
+        today.refresh()
     }
 
     private func close() {
         let origin = flow.close(today: today)
         today.length = .unchosen
-        today.refresh(for: person)
+        today.refresh()
         selection = exists(origin) ? origin : .today
     }
 }

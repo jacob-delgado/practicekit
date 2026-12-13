@@ -129,9 +129,10 @@ private func dueCardPreview() -> some View {
         }
     }
     let model = LearnModel(
-        journal: library.journal, problems: library.problems.owned(by: nil), silent: true,
+        for: library.person, journal: library.journal, problems: library.problems.owned(by: nil),
+        silent: true,
         defaults: .previews)
-    model.refresh(for: library.person)
+    model.refresh()
     model.deck = .due
     return FlashCard(model: model)
         .frame(width: 280)

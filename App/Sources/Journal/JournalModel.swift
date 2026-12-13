@@ -17,15 +17,16 @@ final class JournalModel {
     private let journal: Journal?
     private let problems: PersonsProblems
     private let calendar = Calendar.current
-    /// Whose practice the screen shows, as last refreshed: work for
-    /// someone else leaves it as it is.
-    private var shown = PersonShown()
+    /// Whose it is, for good: nil while nobody practices.
+    let person: Person?
 
-    init(journal: Journal?, problems: PersonsProblems, now: Date = .now) {
+    init(for person: Person?, journal: Journal?, problems: PersonsProblems, now: Date = .now) {
+        self.person = person
         self.journal = journal
         self.problems = problems
         monthRead = MonthRead(
-            person: nil, month: Calendar.current.dateInterval(of: .month, for: now)?.start ?? now)
+            person: person?.id,
+            month: Calendar.current.dateInterval(of: .month, for: now)?.start ?? now)
     }
 
     /// A part of the month shown, by name: `days` is `monthRead.days`.
@@ -72,36 +73,22 @@ final class JournalModel {
         monthRead.days.first { calendar.isDate($0.day, inSameDayAs: date) }
     }
 
-    /// Reads `person`'s month shown again.
-    func refresh(for person: Person?) {
-        load(month, for: person)
+    /// Reads the month shown again.
+    func refresh() {
+        load(month)
     }
 
-    /// Reads `month`, the first of a month, for `person`, and shows it once
-    /// all of it is read. A read that fails keeps the month shown only
-    /// while it is that person's: another person's is put away before the
-    /// read, so a failure shows nothing rather than their practice under
-    /// this person's name.
-    private func load(_ month: Date, for person: Person?) {
-        shown.person = person
-        if monthRead.person != person?.id {
-            monthRead = MonthRead(person: person?.id, month: monthRead.month)
-        }
+    /// Reads `month`, the first of a month, and shows it once all of it is
+    /// read. A read that fails keeps the month shown.
+    private func load(_ month: Date) {
         guard let journal, let person, let interval = calendar.dateInterval(of: .month, for: month)
         else {
             monthRead = MonthRead(person: person?.id, month: month)
             return
         }
         problems.attempt(.notRead("this month's practice")) { [self] in
-            guard shown.shows(person) else { return }
             monthRead = try read(month, for: person, from: journal, in: interval, now: .now)
         }
-    }
-
-    /// Reads `person`'s month again after work for them, while the screen
-    /// shows them still.
-    private func refreshIfShowing(_ person: Person) {
-        if shown.shows(person) { refresh(for: person) }
     }
 
     /// `person`'s practice in `month`, the first of the month `interval`,
@@ -173,10 +160,10 @@ final class JournalModel {
         }
     }
 
-    /// Shows the month `offset` months from the one shown, for `person`;
+    /// Shows the month `offset` months from the one shown;
     /// if it can't be read, the month shown stays, and Try Again reads it.
-    func showMonth(_ offset: Int, for person: Person?) {
-        load(calendar.date(byAdding: .month, value: offset, to: month) ?? month, for: person)
+    func showMonth(_ offset: Int) {
+        load(calendar.date(byAdding: .month, value: offset, to: month) ?? month)
     }
 
     func isLessonDay(_ date: Date) -> Bool {
@@ -185,25 +172,25 @@ final class JournalModel {
 
     /// Marks `date` as a lesson day, or unmarks it, as the journal has it:
     /// today can be changed with another month showing.
-    func toggleLesson(_ date: Date, for person: Person?) {
+    func toggleLesson(_ date: Date) {
         guard let journal, let person else { return }
         let day = calendar.startOfDay(for: date)
         problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
             let isLesson = try journal.lesson(on: date, for: person, calendar: calendar) == nil
             try journal.setLessonDay(isLesson, on: date, for: person, calendar: calendar)
-            refreshIfShowing(person)
+            refresh()
         }
     }
 
     /// Saves how hard the lesson on `date` felt, keeping its note.
-    func rateLesson(_ date: Date, _ feeling: PracticeSession.Feeling, for person: Person?) {
+    func rateLesson(_ date: Date, _ feeling: PracticeSession.Feeling) {
         guard let journal, let person else { return }
         let day = calendar.startOfDay(for: date)
         problems.attempt(.notSaved("how the lesson felt", of: day)) { [self] in
             let note = try journal.lesson(on: date, for: person, calendar: calendar)?.note ?? ""
             try journal.rateLesson(
                 on: date, for: person, feeling: feeling, note: note, calendar: calendar)
-            refreshIfShowing(person)
+            refresh()
         }
     }
 
@@ -269,8 +256,9 @@ extension JournalModel {
     static func preview(_ library: PreviewLibrary) -> JournalModel {
         let tenDaysAgo = Calendar.current.date(byAdding: .day, value: -10, to: .now) ?? .now
         let model = JournalModel(
-            journal: library.journal, problems: library.problems.owned(by: nil), now: tenDaysAgo)
-        model.refresh(for: library.person)
+            for: library.person, journal: library.journal,
+            problems: library.problems.owned(by: nil), now: tenDaysAgo)
+        model.refresh()
         return model
     }
 }

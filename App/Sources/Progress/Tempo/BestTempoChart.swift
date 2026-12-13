@@ -280,7 +280,7 @@ struct BestTempoChart: View {
     let library = PreviewLibrary.practiced()
     let model = ProgressModel.preview(library)
     return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh(for: library.person)
+        model.refresh()
     }
     .frame(width: 812)
     .padding()
@@ -291,7 +291,7 @@ struct BestTempoChart: View {
     let model = ProgressModel.preview(library)
     model.chart(TempoLine(songPath: PreviewLibrary.longTitleSong.relativePath, sectionID: nil))
     return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh(for: library.person)
+        model.refresh()
     }
     .frame(width: 812)
     .padding()
@@ -313,7 +313,7 @@ struct BestTempoChart: View {
     let model = ProgressModel.preview(library)
     model.chart(TempoLine(songPath: song.relativePath, sectionID: "chorus"))
     return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh(for: library.person)
+        model.refresh()
     }
     .frame(width: 812)
     .padding()
@@ -340,7 +340,7 @@ struct BestTempoChart: View {
     let model = ProgressModel.preview(library)
     model.chart(TempoLine(songPath: song.relativePath, sectionID: nil))
     return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh(for: library.person)
+        model.refresh()
     }
     .frame(width: 812)
     .padding()
@@ -359,7 +359,7 @@ struct BestTempoChart: View {
     let model = ProgressModel.preview(library)
     model.chart(TempoLine(songPath: song.relativePath, sectionID: "chorus"))
     return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh(for: library.person)
+        model.refresh()
     }
     .frame(width: 812)
     .padding()
@@ -371,7 +371,7 @@ struct BestTempoChart: View {
     let model = ProgressModel.preview(library)
     model.chart(TempoLine(songPath: PreviewLibrary.typicalSong.relativePath, sectionID: nil))
     return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh(for: library.person)
+        model.refresh()
     }
     .frame(width: 812)
     .padding()
@@ -388,7 +388,7 @@ struct BestTempoChart: View {
     }
     let model = ProgressModel.preview(library)
     return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh(for: library.person)
+        model.refresh()
     }
     .frame(width: 812)
     .padding()
@@ -423,7 +423,7 @@ private func fullSpeedPreview(_ bpm: Double) -> some View {
     model.chart(
         TempoLine(songPath: PreviewLibrary.lessFamiliarSong.relativePath, sectionID: nil))
     return BestTempoChart(model: model, songs: reached) {
-        model.refresh(for: library.person)
+        model.refresh()
     }
     .frame(width: 812)
     .padding()
@@ -433,7 +433,7 @@ private func fullSpeedPreview(_ bpm: Double) -> some View {
     let library = PreviewLibrary.empty()
     let model = ProgressModel.preview(library)
     return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh(for: library.person)
+        model.refresh()
     }
     .frame(width: 812)
     .padding()

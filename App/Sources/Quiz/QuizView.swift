@@ -8,7 +8,6 @@ import SwiftUI
 /// for the day; what wasn't answered counts as wrong.
 struct QuizView: View {
     let model: QuizModel
-    let person: Person?
 
     var body: some View {
         ScrollView {
@@ -27,7 +26,7 @@ struct QuizView: View {
         }
         // Before the first frame, not after it as a task would: otherwise the
         // Start screen shows for a moment before today's results replace it.
-        .onAppear { model.refresh(for: person) }
+        .onAppear { model.refresh() }
         .onDisappear { model.leave() }
         .onReceive(
             NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)
@@ -118,20 +117,20 @@ struct RankBadge: View {
 
 #Preview("A person's first quiz") {
     let quiz = QuizModel.preview()
-    return QuizView(model: quiz.model, person: quiz.person)
+    return QuizView(model: quiz.model)
         .frame(width: 960, height: 760)
 }
 
 #Preview("Ready, two weeks in") {
     let quiz = QuizModel.preview(pastDays: 14)
-    return QuizView(model: quiz.model, person: quiz.person)
+    return QuizView(model: quiz.model)
         .frame(width: 960, height: 760)
 }
 
 #Preview("A question") {
     let quiz = QuizModel.preview(pastDays: 14)
     quiz.model.start()
-    return QuizView(model: quiz.model, person: quiz.person)
+    return QuizView(model: quiz.model)
         .frame(width: 960, height: 760)
 }
 
@@ -139,13 +138,13 @@ struct RankBadge: View {
     let quiz = QuizModel.preview(pastDays: 14)
     quiz.model.start()
     quiz.model.previewFinish()
-    return QuizView(model: quiz.model, person: quiz.person)
+    return QuizView(model: quiz.model)
         .frame(width: 960, height: 760)
 }
 
 #Preview("Ready, two weeks in, dark") {
     let quiz = QuizModel.preview(pastDays: 14)
-    return QuizView(model: quiz.model, person: quiz.person)
+    return QuizView(model: quiz.model)
         .frame(width: 960, height: 760)
         .preferredColorScheme(.dark)
 }

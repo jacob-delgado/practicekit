@@ -11,7 +11,6 @@ import SwiftUI
 /// with the way to start, where nine empty charts gave none.
 struct PracticeProgressView: View {
     let model: ProgressModel
-    let person: Person?
     /// The library's songs, for the tempo chart's names and full speeds.
     var songs: [Song] = []
     /// Goes to Today to start a session.
@@ -25,7 +24,7 @@ struct PracticeProgressView: View {
                 page
             }
         }
-        .task { model.refresh(for: person) }
+        .task { model.refresh() }
     }
 
     private var nothingYet: some View {
@@ -47,7 +46,7 @@ struct PracticeProgressView: View {
                 gettingBetter
                 rangeHeader
                 totals
-                BestTempoChart(model: model, songs: songs) { model.refresh(for: person) }
+                BestTempoChart(model: model, songs: songs) { model.refresh() }
                 MinutesChart(
                     days: model.minutesByDay,
                     axis: model.dayAxis(for: model.minutesByDay.map(\.day)))
@@ -183,7 +182,7 @@ struct PracticeProgressView: View {
             Spacer()
             Picker(
                 "Range",
-                selection: Binding(get: { model.range }, set: { model.choose($0, for: person) })
+                selection: Binding(get: { model.range }, set: { model.choose($0) })
             ) {
                 ForEach(ProgressModel.Range.allCases) { Text($0.rawValue).tag($0) }
             }
@@ -299,7 +298,7 @@ private struct Total: View {
 #Preview("Three weeks of practice") {
     let library = PreviewLibrary.practiced()
     return PracticeProgressView(
-        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        model: .preview(library), songs: PreviewLibrary.songs,
         startSession: {}
     )
     .frame(width: 900, height: 900)
@@ -308,7 +307,7 @@ private struct Total: View {
 #Preview("Three weeks of practice, dark") {
     let library = PreviewLibrary.practiced()
     return PracticeProgressView(
-        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        model: .preview(library), songs: PreviewLibrary.songs,
         startSession: {}
     )
     .frame(width: 900, height: 900)
@@ -320,7 +319,7 @@ private struct Total: View {
     let library = PreviewLibrary.empty()
     library.practice(.warmUp, minutes: 5, at: .now.addingTimeInterval(-3_600))
     return PracticeProgressView(
-        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        model: .preview(library), songs: PreviewLibrary.songs,
         startSession: {}
     )
     .frame(width: 900, height: 900)
@@ -329,7 +328,7 @@ private struct Total: View {
 #Preview("No practice yet") {
     let library = PreviewLibrary.empty()
     return PracticeProgressView(
-        model: .preview(library), person: library.person, songs: PreviewLibrary.songs,
+        model: .preview(library), songs: PreviewLibrary.songs,
         startSession: {}
     )
     .frame(width: 900, height: 900)
