@@ -30,19 +30,18 @@ class UITestCase: XCTestCase {
 
     /// Has the app quit itself (`UITestQuit`, in the app's Debug build),
     /// and waits until it has: XCTest otherwise ends it as the next test
-    /// launches, which took two seconds a test where quitting takes a tenth
-    /// of one. Up to ten seconds, as long as a take being saved holds the
-    /// quit up; then it ends the app and warns, without failing the test,
-    /// so a hook that stopped working costs a warning a test, not an hour
-    /// unseen.
+    /// launches, which took two seconds a test where quitting takes a
+    /// twentieth of one. XCTest's own wait on the app's state, which hears
+    /// of the quit sooner than looking would. Up to ten seconds, as long as
+    /// a take being saved holds the quit up; then it ends the app and
+    /// warns, without failing the test, so a hook that stopped working
+    /// costs a warning a test, not an hour unseen.
     @MainActor
     private func quitApp() {
         let app = XCUIApplication()
         guard app.state != .notRunning else { return }
         let status = notify_post(UITestQuitSignal.name(token: UITestQuitSignal.runToken))
-        let quit =
-            status == NOTIFY_STATUS_OK
-            && eventually(within: 10, for: "the app to quit itself") { app.state == .notRunning }
+        let quit = status == NOTIFY_STATUS_OK && app.wait(for: .notRunning, timeout: 10)
         guard !quit else { return }
         record(
             XCTIssue(
