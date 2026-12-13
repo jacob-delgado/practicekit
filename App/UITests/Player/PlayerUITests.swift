@@ -189,11 +189,7 @@ final class PlayerUITests: UITestCase {
         click.click()
         XCTAssertEqual(click.value as? Int, 1)
         app.radioButtons["3"].click()
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label BEGINSWITH 'Probably ' OR value BEGINSWITH 'Probably '")
-            ).firstMatch
-                .exists)
+        XCTAssertTrue(app.staticTexts.matching(.text(beginning: "Probably ")).firstMatch.exists)
         try app.auditAccessibility()
 
         // And the click and its 3/4 are kept for the song

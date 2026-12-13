@@ -137,7 +137,6 @@ final class ColdRunUITests: UITestCase {
             ).firstMatch.appears(within: 10))
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
         XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
-        app.waitForTheSongsKey()
         app.buttons["Raise Key"].click()
 
         // Act: set up again, as it says
@@ -170,7 +169,6 @@ final class ColdRunUITests: UITestCase {
         app.startSession(song: "Song 120")
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
         XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5))
-        app.waitForTheSongsKey()
         app.buttons["Raise Key"].click()
         XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].appears(within: 5))
 
@@ -277,7 +275,6 @@ final class ColdRunUITests: UITestCase {
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession(song: "Song 120")
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
-        app.waitForTheSongsKey()
         app.buttons["Raise Key"].click()
 
         // Act

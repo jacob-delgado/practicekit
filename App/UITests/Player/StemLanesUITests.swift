@@ -7,7 +7,6 @@ final class StemLanesUITests: UITestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
-        app.waitForTheSongsKey()
         return app
     }
 
