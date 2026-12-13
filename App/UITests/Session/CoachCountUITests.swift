@@ -265,7 +265,7 @@ final class CoachCountUITests: UITestCase {
         XCTAssertTrue(review.firstMatch.appears(within: 5))
         // Its run through missed, but kept going: reps of a loop follow
         app.typeKey(.delete, modifierFlags: [])
-        XCTAssertTrue(app.buttons["Kept Going"].appears(within: 5))
+        waitToAnswer(app.buttons["Kept Going"])
         app.typeKey(.return, modifierFlags: [])
 
         // Act
