@@ -133,11 +133,5 @@ final class ReportsUITests: UITestCase {
             menu.appears(within: 10),
             app.descendants(matching: .any).allElementsBoundByIndex.prefix(40)
                 .map { "\($0.elementType.rawValue):\($0.label)" }.joined(separator: "; "))
-        // Escape closes the menu, and on some Macs the sheet behind it too
-        app.typeKey(.escape, modifierFlags: [])
-        _ = menu.disappears(within: 5)
-        if app.sheets.buttons["Cancel"].exists {
-            app.sheets.buttons["Cancel"].click()
-        }
     }
 }
