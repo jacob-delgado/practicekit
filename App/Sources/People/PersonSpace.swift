@@ -29,13 +29,13 @@ final class PersonSpace: Identifiable {
         // What fails for them stays theirs once someone else practices.
         let problems = library.problems.owned(by: person.map(LibraryProblems.Owner.init))
         self.person = person
-        today = TodayModel(journal: journal, problems: problems)
-        self.journal = JournalModel(journal: journal, problems: problems)
-        progress = ProgressModel(journal: journal, problems: problems)
-        learn = LearnModel(journal: journal, problems: problems, silent: offline)
-        quiz = QuizModel(journal: journal, problems: problems, silent: offline)
-        setlists = SetlistsModel(journal: journal, problems: problems)
-        songStatus = SongStatusModel(journal: journal, problems: problems)
+        today = TodayModel(for: person, journal: journal, problems: problems)
+        self.journal = JournalModel(for: person, journal: journal, problems: problems)
+        progress = ProgressModel(for: person, journal: journal, problems: problems)
+        learn = LearnModel(for: person, journal: journal, problems: problems, silent: offline)
+        quiz = QuizModel(for: person, journal: journal, problems: problems, silent: offline)
+        setlists = SetlistsModel(for: person, journal: journal, problems: problems)
+        songStatus = SongStatusModel(for: person, journal: journal, problems: problems)
         reportSharing = ReportSharing(for: person)
     }
 
@@ -43,8 +43,8 @@ final class PersonSpace: Identifiable {
     /// read their own as they open: the songs' groups in the sidebar and
     /// the setlists the File menu adds to.
     func read() {
-        songStatus.refresh(for: person)
-        setlists.refresh(for: person)
+        songStatus.refresh()
+        setlists.refresh()
     }
 }
 

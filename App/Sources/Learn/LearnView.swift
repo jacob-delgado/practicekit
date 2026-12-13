@@ -9,7 +9,6 @@ import Theory
 struct LearnView: View {
     @Environment(ScaleListener.self) private var listener
     @Bindable var model: LearnModel
-    let person: Person?
     /// The library's songs, for a key's lists of them.
     var songs: [Song] = []
     /// Opens a song.
@@ -84,7 +83,7 @@ struct LearnView: View {
         }
         .focusedSceneValue(\.theory, model)
         .focusedSceneValue(\.scaleListener, listener)
-        .task { model.refresh(for: person) }
+        .task { model.refresh() }
         // A melody or a progression stops with the page.
         .onDisappear { model.stopSounds() }
         .task(id: songs.map(\.id)) {
@@ -233,7 +232,7 @@ struct LearnView: View {
 private func learnPreview(
     _ model: LearnModel, width: CGFloat = 1100, height: CGFloat = 900
 ) -> some View {
-    LearnView(model: model, person: nil)
+    LearnView(model: model)
         .environment(ScaleListener(offline: true))
         .environment(MetronomeModel(offline: true))
         .frame(width: width, height: height)
@@ -246,7 +245,7 @@ private func mixolydian(showing neckView: NeckChart.View = .fromPentatonic) -> L
     let model = LearnModel.preview()
     // Opened already, so the page's first refresh keeps Modes rather than
     // turning to the next lesson's chapter.
-    model.refresh(for: nil)
+    model.refresh()
     model.show(.modes)
     model.choose(ModalScale(home: PitchClass(7), mode: .mixolydian))
     model.neckView = neckView

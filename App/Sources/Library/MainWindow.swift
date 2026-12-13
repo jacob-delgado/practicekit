@@ -68,7 +68,7 @@ struct MainWindow: View {
         presenting
             .modifier(
                 SessionPresentation(
-                    flow: sessions, today: today, person: people.current, player: player,
+                    flow: sessions, today: today, player: player,
                     songs: library.songs, selection: $library.selection,
                     exists: { row in
                         guard case .song(let id) = row else { return true }
@@ -169,7 +169,7 @@ struct MainWindow: View {
             .environment(\.onlineLookups, people.currentLookups)
             .modifier(
                 ReviewsThisWeek(
-                    sharing: reportSharing, journal: journal, person: people.current,
+                    sharing: reportSharing, journal: journal, person: space.personal.person,
                     songs: library.songs)
             )
             .sheet(isPresented: $isAddingPerson) {
@@ -549,12 +549,12 @@ extension MainWindow {
                     importAgain: imports.chooseFile(of:))
             } else {
                 TodayView(
-                    model: today, person: people.current, songs: library.songs, start: startSession,
+                    model: today, songs: library.songs, start: startSession,
                     importSongs: imports.chooseFiles)
             }
         case .play:
             PlayView(
-                model: play, along: playAlong, looper: looper, person: people.current,
+                model: play, along: playAlong, looper: looper, person: space.personal.person,
                 songs: library.songs.filter(\.isPlayable),
                 playSong: { song in
                     playingAlong = song.id
@@ -564,7 +564,7 @@ extension MainWindow {
                 startSession: planSession)
         case .learn:
             LearnView(
-                model: learn, person: people.current, songs: library.songs.filter(\.isPlayable),
+                model: learn, songs: library.songs.filter(\.isPlayable),
                 openSong: { library.selection = .song($0.id) },
                 practice: { drill in
                     today.choose(drill)
@@ -572,17 +572,17 @@ extension MainWindow {
                 })
         case .setlists:
             SetlistsView(
-                model: setlists, person: people.current, songs: library.songs,
+                model: setlists, songs: library.songs,
                 play: { playThrough($0, at: $1) }, importAgain: imports.chooseFile(of:))
         case .quiz:
-            QuizView(model: quiz, person: people.current)
+            QuizView(model: quiz)
         case .progress:
             PracticeProgressView(
-                model: progress, person: people.current, songs: library.songs,
+                model: progress, songs: library.songs,
                 startSession: planSession)
         case .journal:
             JournalView(
-                model: journalScreen, person: people.current, songs: library.songs,
+                model: journalScreen, songs: library.songs,
                 startSession: planSession)
         case .importSongs:
             ImportView(model: imports)
@@ -762,6 +762,6 @@ extension MainWindow {
 
     fileprivate func startSession() {
         sessions.start(
-            person: people.current, today: today, songs: library.songs, stepClick: metronome)
+            person: space.personal.person, today: today, songs: library.songs, stepClick: metronome)
     }
 }

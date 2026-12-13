@@ -8,7 +8,6 @@ import Theory
 /// order, to play through one after another.
 struct SetlistsView: View {
     @Bindable var model: SetlistsModel
-    let person: Person?
     let songs: [Song]
     let play: (Setlist, SetlistRun.Pace) -> Void
     /// Opens the files to import, for a song in a setlist that can't play.
@@ -31,7 +30,7 @@ struct SetlistsView: View {
             Divider()
             detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .task { model.refresh(for: person) }
+        .task { model.refresh() }
         .onChange(of: model.isAskingForNewSetlist, initial: true) { _, isAsking in
             guard isAsking else { return }
             model.isAskingForNewSetlist = false
@@ -288,12 +287,12 @@ private func setlistsPreview(
     _ make: (SetlistsModel) -> Void = { _ in }
 ) -> some View {
     let model = SetlistsModel(
-        journal: library.journal, problems: library.problems.owned(by: nil),
+        for: library.person, journal: library.journal, problems: library.problems.owned(by: nil),
         readSetup: previewSetup(typical: PreviewLibrary.typicalSong, in: PreviewLibrary.songs))
-    model.refresh(for: library.person)
+    model.refresh()
     make(model)
     return SetlistsView(
-        model: model, person: library.person, songs: songs ?? PreviewLibrary.songs,
+        model: model, songs: songs ?? PreviewLibrary.songs,
         play: { _, _ in },
         importAgain: { _ in }
     )

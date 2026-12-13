@@ -84,31 +84,32 @@ struct GoalEntry: View {
 
 #Preview("A goal in words, empty") {
     GoalEntry(
-        model: TodayModel(journal: nil, problems: LibraryProblems().owned(by: nil)), choices: []
+        model: TodayModel(for: nil, journal: nil, problems: LibraryProblems().owned(by: nil)),
+        choices: []
     ) {}
 }
 
 #Preview("A goal in words, typed") {
-    let model = TodayModel(journal: nil, problems: LibraryProblems().owned(by: nil))
+    let model = TodayModel(for: nil, journal: nil, problems: LibraryProblems().owned(by: nil))
     model.newGoal = "Play the bridge without looking, then the outro at full speed"
     return GoalEntry(model: model, choices: []) {}
 }
 
 #Preview("A tempo goal") {
-    let model = TodayModel(journal: nil, problems: LibraryProblems().owned(by: nil))
+    let model = TodayModel(for: nil, journal: nil, problems: LibraryProblems().owned(by: nil))
     model.newGoalKind = .tempo
     model.newGoalTarget = 80
     return GoalEntry(model: model, choices: previewChoices) {}
 }
 
 #Preview("A tempo goal, nothing chosen for today") {
-    let model = TodayModel(journal: nil, problems: LibraryProblems().owned(by: nil))
+    let model = TodayModel(for: nil, journal: nil, problems: LibraryProblems().owned(by: nil))
     model.newGoalKind = .tempo
     return GoalEntry(model: model, choices: []) {}
 }
 
 #Preview("A clean streak") {
-    let model = TodayModel(journal: nil, problems: LibraryProblems().owned(by: nil))
+    let model = TodayModel(for: nil, journal: nil, problems: LibraryProblems().owned(by: nil))
     model.newGoalKind = .streak
     model.newGoalTarget = 10
     return GoalEntry(model: model, choices: previewChoices) {}
@@ -121,7 +122,7 @@ private let previewChoices = [
 ]
 
 #Preview("Minutes of practice") {
-    let model = TodayModel(journal: nil, problems: LibraryProblems().owned(by: nil))
+    let model = TodayModel(for: nil, journal: nil, problems: LibraryProblems().owned(by: nil))
     model.newGoalKind = .time
     model.newGoalTarget = 20
     return GoalEntry(model: model, choices: []) {}

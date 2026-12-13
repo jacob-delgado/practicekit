@@ -37,15 +37,16 @@ final class SetlistsModel {
     @ObservationIgnored private let journal: Journal?
     @ObservationIgnored private let problems: PersonsProblems
     @ObservationIgnored private let readSetup: @Sendable (Song) -> Setup?
-    /// Whose setlists show: work for someone else leaves them as they are.
-    @ObservationIgnored private var shown = PersonShown()
+    /// Whose it is, for good: nil while nobody practices.
+    let person: Person?
 
-    /// Setlists kept in `journal`; `readSetup` gives a song's saved setup,
+    /// `person`'s setlists kept in `journal`; `readSetup` gives a song's saved setup,
     /// from beside the song unless a preview hands over its own.
     init(
-        journal: Journal?, problems: PersonsProblems,
+        for person: Person?, journal: Journal?, problems: PersonsProblems,
         readSetup: @escaping @Sendable (Song) -> Setup? = SetlistsModel.savedSetup
     ) {
+        self.person = person
         self.journal = journal
         self.problems = problems
         self.readSetup = readSetup
@@ -123,14 +124,12 @@ final class SetlistsModel {
 
     var selected: Setlist? { setlists.first { $0.id == selectedID } ?? setlists.first }
 
-    func refresh(for person: Person?) {
-        shown.person = person
+    func refresh() {
         guard let journal, let person else {
             setlists = []
             return
         }
         problems.attempt(.notRead("your setlists")) { [self] in
-            guard shown.shows(person) else { return }
             setlists = try journal.setlists(for: person)
             if selectedID == nil || !setlists.contains(where: { $0.id == selectedID }) {
                 selectedID = setlists.first?.id
@@ -140,14 +139,14 @@ final class SetlistsModel {
 
     /// A new setlist, chosen; `songs` in it if given.
     func add(named name: String, songs: [Song] = []) {
-        guard let journal, let person = shown.person else { return }
+        guard let journal, let person else { return }
         let title = name.isEmpty ? "New Setlist" : name
         let paths = songs.map(\.relativePath)
         let date = Date.now
         problems.attempt(.notSaved("your new setlist")) { [self] in
             let setlist = try journal.addSetlist(named: title, for: person, at: date)
-            if shown.shows(person) { selectedID = setlist.id }
-            if paths.isEmpty { refresh(for: shown.person) } else { save(paths, of: setlist) }
+            selectedID = setlist.id
+            if paths.isEmpty { refresh() } else { save(paths, of: setlist) }
         }
     }
 
@@ -155,7 +154,7 @@ final class SetlistsModel {
         guard let journal, !name.isEmpty else { return }
         problems.attempt(.notSaved("the setlist's new name", of: setlist.id)) { [self] in
             try journal.rename(setlist, to: name)
-            refresh(for: shown.person)
+            refresh()
         }
     }
 
@@ -164,7 +163,7 @@ final class SetlistsModel {
         problems.attempt(.couldNot("remove the setlist")) { [self] in
             try journal.remove(setlist)
             if selectedID == setlist.id { selectedID = nil }
-            refresh(for: shown.person)
+            refresh()
         }
     }
 
@@ -203,7 +202,7 @@ final class SetlistsModel {
         guard let journal else { return }
         problems.attempt(.notSaved("the songs in your setlist", of: setlist.id)) { [self] in
             try journal.setSongs(paths, of: setlist)
-            refresh(for: shown.person)
+            refresh()
         }
     }
 }
