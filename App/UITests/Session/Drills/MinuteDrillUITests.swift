@@ -73,8 +73,9 @@ final class MinuteDrillUITests: UITestCase {
         // Assert: ready again, and no count asked once the minute would
         // have ended
         XCTAssertTrue(app.buttons["Start the Minute"].appears(within: 5))
-        // Its 8-second count-in and 2-second minute, and a second to spare
-        XCTAssertTrue(app.staticTexts[Self.howMany].staysAway(for: 8 + 2 + 1, since: started))
+        // Its 8-second count-in and 2-second minute, and three seconds a
+        // loaded runner can end them late by
+        XCTAssertTrue(app.staticTexts[Self.howMany].staysAway(for: 8 + 2 + 3, since: started))
     }
 
     @MainActor
@@ -97,8 +98,8 @@ final class MinuteDrillUITests: UITestCase {
         // minute
         XCTAssertTrue(app.staticTexts[Self.countingIn].appears(within: 5))
         // The first 6-second minute, begun as Restart could restart it, and
-        // a second to spare
-        XCTAssertTrue(app.staticTexts[Self.howMany].staysAway(for: 6 + 1, since: firstBegan))
+        // three seconds a loaded runner can end it late by
+        XCTAssertTrue(app.staticTexts[Self.howMany].staysAway(for: 6 + 3, since: firstBegan))
         XCTAssertTrue(app.staticTexts[Self.howMany].appears(within: 20))
     }
 
