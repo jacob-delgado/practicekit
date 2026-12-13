@@ -15,16 +15,16 @@ final class LyricsUITests: XCTestCase {
         library.asksAboutOnlineLookups = true
         library.lookedUpLyrics = "[00:00.00]First line\n[00:30.00]Second line\n"
         let app = library.launch()
-        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].appears(within: 10))
         if allowingLookup { app.switches["Look up lyrics"].click() }
         app.typeKey(allowingLookup ? .return : .escape, modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         app.outlines["Songs"].staticTexts["Song Tagged"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.typeKey("l", modifierFlags: [.command, .option])
         let shown =
             allowingLookup ? app.staticTexts["First line"] : app.buttons["Import Lyrics File…"]
-        XCTAssertTrue(shown.waitForExistence(timeout: 5))
+        XCTAssertTrue(shown.appears(within: 5))
         return app
     }
 
@@ -36,9 +36,9 @@ final class LyricsUITests: XCTestCase {
         library.lookedUpLyrics = "[00:00.00]First line\n"
         let app = library.launch()
         app.outlines["Songs"].staticTexts["Song Sung Tagged"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.typeKey("l", modifierFlags: [.command, .option])
-        XCTAssertTrue(app.buttons["Look Up Lyrics"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Look Up Lyrics"].appears(within: 5))
 
         // Act
         app.buttons["Look Up Lyrics"].click()
@@ -49,7 +49,7 @@ final class LyricsUITests: XCTestCase {
         XCTAssertTrue(
             banner.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", refused, refused)
-            ).firstMatch.waitForExistence(timeout: 5))
+            ).firstMatch.appears(within: 5))
         XCTAssertFalse(app.staticTexts["First line"].exists)
     }
 
@@ -83,9 +83,9 @@ final class LyricsUITests: XCTestCase {
 
         // Assert: the lyrics, and looking up still off, so the sentence
         // returns with the lyrics removed
-        XCTAssertTrue(app.staticTexts["First line"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["First line"].appears(within: 5))
         removeLyrics(in: app)
-        XCTAssertTrue(app.buttons["Look Up Lyrics"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Look Up Lyrics"].appears(within: 5))
         XCTAssertTrue(sendsSentence(in: app).exists)
     }
 
@@ -97,7 +97,7 @@ final class LyricsUITests: XCTestCase {
         // Assert: looked up without a click; at the start, the first line
         // is the one being sung
         let first = app.staticTexts["First line"]
-        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(first.appears(within: 5))
         XCTAssertTrue(first.isSelected)
         XCTAssertFalse(app.staticTexts["Second line"].isSelected)
         try app.auditAccessibility()
@@ -109,12 +109,14 @@ final class LyricsUITests: XCTestCase {
         // Arrange: the lyrics, and the chord lane
         let app = openLyrics(allowingLookup: true)
         app.typeKey("c", modifierFlags: [.command, .control])
-        XCTAssertTrue(app.buttons["Find Chords"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Find Chords"].appears(within: 5))
 
         // Act: Am7 from the start, where the first line is sung
         app.typeKey("k", modifierFlags: [.command, .control])
         app.typeText("Am7")
-        XCTAssertTrue(app.sheets.buttons["Save"].wait(for: \.isEnabled, toEqual: true, timeout: 10))
+        XCTAssertTrue(
+            app.sheets.buttons["Save"].satisfies(
+                NSPredicate(format: "isEnabled == true"), within: 10))
         app.typeKey(.return, modifierFlags: [])
 
         // Assert
@@ -122,7 +124,7 @@ final class LyricsUITests: XCTestCase {
             NSPredicate(
                 format: "label == %@ OR value == %@", "Chords: A minor seven",
                 "Chords: A minor seven"))
-        XCTAssertTrue(chords.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(chords.firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -134,7 +136,7 @@ final class LyricsUITests: XCTestCase {
         removeLyrics(in: app)
 
         // Assert
-        XCTAssertTrue(app.buttons["Look Up Lyrics"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Look Up Lyrics"].appears(within: 5))
         XCTAssertFalse(app.staticTexts["First line"].exists)
     }
 
@@ -143,17 +145,17 @@ final class LyricsUITests: XCTestCase {
         // Arrange: looked up on their own, then removed
         let app = openLyrics(allowingLookup: true)
         removeLyrics(in: app)
-        XCTAssertTrue(app.buttons["Look Up Lyrics"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Look Up Lyrics"].appears(within: 5))
 
         // Act: leave the song, come back and show its lyrics
         app.outlines["Songs"].staticTexts["Today"].click()
         app.outlines["Songs"].staticTexts["Song Tagged"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.typeKey("l", modifierFlags: [.command, .option])
 
         // Assert: still removed
-        XCTAssertTrue(app.buttons["Look Up Lyrics"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["First line"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Look Up Lyrics"].appears(within: 5))
+        XCTAssertFalse(app.staticTexts["First line"].appears(within: 3))
     }
 
     /// Remove Lyrics, from the lines' menu: the window's, not the File

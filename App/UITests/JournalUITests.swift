@@ -11,22 +11,22 @@ final class JournalUITests: XCTestCase {
     private func practiceThenOpenJournal() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         app.chooseSong("Song A")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
         app.typeKey(.return, modifierFlags: [])
         app.typeKey(.delete, modifierFlags: [])
         app.finishSession()
         app.sheets.radioButtons["About Right"].click()
         app.sheets.buttons["Add a Note…"].click()
-        XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.sheets.textFields.firstMatch.appears(within: 5))
         app.typeText("Chorus change still slow")
         app.sheets.buttons["Done"].click()
         app.outlines["Songs"].staticTexts["Journal"].click()
-        XCTAssertTrue(app.staticTexts["Days"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Days"].appears(within: 10))
         return app
     }
 
@@ -46,7 +46,7 @@ final class JournalUITests: XCTestCase {
                     "(label BEGINSWITH %@ AND label ENDSWITH %@) OR (value BEGINSWITH %@ AND value ENDSWITH %@)",
                 "Song, Song A: cold run clean; 1 clean", ", 1 miss",
                 "Song, Song A: cold run clean; 1 clean", ", 1 miss"))
-        XCTAssertTrue(step.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(step.firstMatch.appears(within: 5))
         XCTAssertTrue(app.staticTexts["“Chorus change still slow”"].exists)
         XCTAssertTrue(app.staticTexts["Week 1 of 12, block 1"].exists)
         // The day's row says practiced against planned, and how it felt
@@ -70,13 +70,13 @@ final class JournalUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         for _ in 0..<2 {
             app.startSession()
-            XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
             app.buttons["Clean"].click()
             app.stopSession()
             app.sheets.buttons["Done"].click()
         }
         app.outlines["Songs"].staticTexts["Journal"].click()
-        XCTAssertTrue(app.staticTexts["Days"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Days"].appears(within: 10))
 
         // Act
         app.buttons["Expand All"].click()
@@ -86,7 +86,7 @@ final class JournalUITests: XCTestCase {
             let line = "Song, Song A: \(run)"
             let step = app.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", line, line))
-            XCTAssertTrue(step.firstMatch.waitForExistence(timeout: 5), run)
+            XCTAssertTrue(step.firstMatch.appears(within: 5), run)
         }
     }
 
@@ -101,7 +101,7 @@ final class JournalUITests: XCTestCase {
 
         // Assert: said in the window, with the way to another folder
         let problem = app.groups["Library problem"]
-        XCTAssertTrue(problem.waitForExistence(timeout: 10))
+        XCTAssertTrue(problem.appears(within: 10))
         let said = problem.staticTexts.matching(
             NSPredicate(
                 format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
@@ -116,7 +116,7 @@ final class JournalUITests: XCTestCase {
         problem.buttons["Choose Library Folder…"].click()
 
         // Assert: Settings, on the library's pane
-        XCTAssertTrue(app.windows["Library"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.windows["Library"].appears(within: 10))
     }
 
     /// Today is marked, as a calendar marks it, and the days still to come
@@ -125,7 +125,7 @@ final class JournalUITests: XCTestCase {
     func testTheCalendarMarksTodayAndLeavesTheDaysToComeBlank() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
 
         // Act
         app.outlines["Songs"].staticTexts["Journal"].click()
@@ -134,7 +134,7 @@ final class JournalUITests: XCTestCase {
         let today = Date.now.formatted(.dateTime.month(.wide).day())
         XCTAssertTrue(
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Today, \(today):"))
-                .firstMatch.waitForExistence(timeout: 10))
+                .firstMatch.appears(within: 10))
         let calendar = Calendar.current
         let isTheMonthsLastDay =
             calendar.component(.day, from: .now)
@@ -161,7 +161,7 @@ final class JournalUITests: XCTestCase {
         // Arrange: one finished session today, its day collapsed
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         app.chooseSong("Song A")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
@@ -172,7 +172,7 @@ final class JournalUITests: XCTestCase {
         let cell = app.buttons.matching(
             NSPredicate(format: "label BEGINSWITH %@", "Today, \(today):")
         ).firstMatch
-        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        XCTAssertTrue(cell.appears(within: 10))
         if app.buttons["Collapse All"].exists { app.buttons["Collapse All"].click() }
 
         // Act
@@ -180,7 +180,7 @@ final class JournalUITests: XCTestCase {
 
         // Assert: the day opens, and clicking did not mark a lesson
         let opened = app.disclosureTriangles.matching(NSPredicate(format: "value == 1")).firstMatch
-        XCTAssertTrue(opened.waitForExistence(timeout: 5))
+        XCTAssertTrue(opened.appears(within: 5))
         XCTAssertFalse(cell.label.hasSuffix("lesson day"))
     }
 
@@ -189,14 +189,14 @@ final class JournalUITests: XCTestCase {
         // Arrange: three misses bring help; one suggestion is tried
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         app.chooseSong("Song A")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Miss"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Miss"].appears(within: 10))
         app.buttons["Miss"].click()  // the cold run
         for _ in 0..<3 { app.typeKey(.delete, modifierFlags: []) }
-        XCTAssertTrue(app.staticTexts["Three misses in a row"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Three misses in a row"].appears(within: 5))
         let tryThis = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Try: '"))
             .firstMatch
         let suggestion = String(tryThis.label.dropFirst("Try: ".count))
@@ -208,7 +208,7 @@ final class JournalUITests: XCTestCase {
 
         // Act
         app.outlines["Songs"].staticTexts["Journal"].click()
-        XCTAssertTrue(app.staticTexts["Days"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Days"].appears(within: 10))
         app.buttons["Expand All"].click()
 
         // Assert
@@ -216,7 +216,7 @@ final class JournalUITests: XCTestCase {
         XCTAssertTrue(
             app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label == %@ OR value == %@", line, line))
-                .firstMatch.waitForExistence(timeout: 5), line)
+                .firstMatch.appears(within: 5), line)
     }
 
     @MainActor
@@ -230,7 +230,7 @@ final class JournalUITests: XCTestCase {
         // Assert: week 1 of 12 is this week, with one short day and six to
         // come, its song new; week 12 all to come
         let block = app.descendants(matching: .any)["Block"]
-        XCTAssertTrue(block.waitForExistence(timeout: 5))
+        XCTAssertTrue(block.appears(within: 5))
         let week = { (text: String) in
             block.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", text, text)

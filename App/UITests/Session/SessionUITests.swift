@@ -9,7 +9,7 @@ final class SessionUITests: XCTestCase {
     private func launchToday() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         return app
     }
 
@@ -49,14 +49,14 @@ final class SessionUITests: XCTestCase {
         app.toolbars.buttons["Start Session"].click()
 
         // Assert: said with the cold run
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         XCTAssertTrue(app.staticTexts["\(clean) Unsure? Call it a miss."].exists)
 
         // Act: the cold run
         app.buttons["Clean"].click()
 
         // Assert: said with the reps after it
-        XCTAssertTrue(app.staticTexts["Next: 5 clean in a row"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Next: 5 clean in a row"].appears(within: 5))
         XCTAssertTrue(app.staticTexts["\(clean) Unsure? Call it a miss."].exists)
     }
 
@@ -76,18 +76,18 @@ final class SessionUITests: XCTestCase {
         // review; its tile read as text
         let review = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'Play-through, ' AND value ENDSWITH ', Song B'"))
-        XCTAssertTrue(review.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(review.firstMatch.appears(within: 5))
 
         // Act: start, and on to the play-through
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
         for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
 
         // Assert: the step shows Song B's player, to play it through
         let step = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'Step 4 of 5: Play-through'"))
-        XCTAssertTrue(step.firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 10))
+        XCTAssertTrue(step.firstMatch.appears(within: 5))
+        XCTAssertTrue(app.buttons["Record"].appears(within: 10))
     }
 
     @MainActor
@@ -97,12 +97,12 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
 
         // Act: cold run, five clean, finish and rate it
         app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
-        let passed = app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5)
+        let passed = app.staticTexts["Passed: 5 clean in a row."].appears(within: 5)
         app.finishSession()
         let ratings = ["Too Hard", "About Right", "Too Easy"].filter {
             app.sheets.radioButtons[$0].exists
@@ -115,7 +115,7 @@ final class SessionUITests: XCTestCase {
         XCTAssertTrue(passed)
         XCTAssertEqual(ratings, ["Too Hard", "About Right", "Too Easy"])
         XCTAssertTrue(
-            app.staticTexts["1 of the 5 practice days to aim for"].waitForExistence(timeout: 10))
+            app.staticTexts["1 of the 5 practice days to aim for"].appears(within: 10))
     }
 
     @MainActor
@@ -123,7 +123,7 @@ final class SessionUITests: XCTestCase {
         // Arrange: a first sitting on Song A, its cold run played
         let app = launchToday()
         app.startSession()
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
         app.stopSession()
         let firstNamesTheColdRun = app.sheets.staticTexts["Cold run"].exists
@@ -134,7 +134,7 @@ final class SessionUITests: XCTestCase {
         let asked = app.staticTexts[
             "First run: play it once, straight through. It counts toward 5 clean in a row."
         ]
-        .waitForExistence(timeout: 10)
+        .appears(within: 10)
         app.buttons["Clean"].click()
         app.stopSession()
 
@@ -162,10 +162,10 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Miss"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Miss"].appears(within: 10))
         app.buttons["Miss"].click()
         for _ in 0..<3 { app.typeKey(.delete, modifierFlags: []) }
-        XCTAssertTrue(app.staticTexts["Three misses in a row"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Three misses in a row"].appears(within: 5))
 
         // Act & Assert
         try app.auditAccessibility()
@@ -180,13 +180,13 @@ final class SessionUITests: XCTestCase {
         app.sheets.buttons["Done"].click()
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
 
         // Act
         app.typeKey(" ", modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Pause"].appears(within: 5))
     }
 
     @MainActor
@@ -208,7 +208,7 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("10 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.focusToggle.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.focusToggle.appears(within: 10))
 
         // Act: focus
         app.typeKey("f", modifierFlags: [.command, .shift])
@@ -221,7 +221,7 @@ final class SessionUITests: XCTestCase {
         app.focusToggle.click()
 
         // Assert: Focus reads off, and the sidebar is back
-        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 5))
         XCTAssertTrue(app.focusReads(on: false))
     }
 
@@ -232,7 +232,7 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.focusToggle.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.focusToggle.appears(within: 10))
         app.focusToggle.click()
         XCTAssertTrue(app.focusReads(on: true))
 
@@ -247,16 +247,16 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("10 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Pause Session"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Pause Session"].appears(within: 10))
 
         // Act: pause, then go to the next step
         app.buttons["Pause Session"].click()
-        let paused = app.buttons["Resume Session"].waitForExistence(timeout: 5)
+        let paused = app.buttons["Resume Session"].appears(within: 5)
         app.typeKey(.rightArrow, modifierFlags: .command)
 
         // Assert
         XCTAssertTrue(paused)
-        XCTAssertTrue(app.staticTexts["Hear it first"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Hear it first"].appears(within: 5))
     }
 
     @MainActor
@@ -267,20 +267,18 @@ final class SessionUITests: XCTestCase {
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
         let clean = app.buttons["Clean"]
-        XCTAssertTrue(clean.waitForExistence(timeout: 10))
+        XCTAssertTrue(clean.appears(within: 10))
 
         // Act: pause from the keyboard, then press Return
         app.typeKey("p", modifierFlags: [.command, .option])
-        let banner = app.descendants(matching: .any)["Paused"].waitForExistence(timeout: 5)
+        let banner = app.descendants(matching: .any)["Paused"].appears(within: 5)
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: said so, and the rep wasn't counted until Resume
         XCTAssertTrue(banner)
         XCTAssertFalse(clean.isEnabled)
         app.buttons["Resume"].click()
-        let enabled = expectation(
-            for: NSPredicate(format: "isEnabled == true"), evaluatedWith: clean)
-        wait(for: [enabled], timeout: 5)
+        XCTAssertTrue(clean.satisfies(NSPredicate(format: "isEnabled == true"), within: 5))
         try app.auditAccessibility()
     }
 
@@ -291,17 +289,17 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
 
         // Act
         app.buttons["I'm Stuck"].click()
-        let helped = app.staticTexts["Stuck"].waitForExistence(timeout: 5)
+        let helped = app.staticTexts["Stuck"].appears(within: 5)
         app.buttons["Got It"].click()
 
         // Assert
         XCTAssertTrue(helped)
-        XCTAssertTrue(app.buttons["I'm Stuck"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["I'm Stuck"].appears(within: 5))
     }
 
     @MainActor
@@ -311,17 +309,17 @@ final class SessionUITests: XCTestCase {
         app.chooseSong("Song A")
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
         app.buttons["I'm Stuck"].click()
 
         // Act
         let tryIt = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Try: '")).firstMatch
-        XCTAssertTrue(tryIt.waitForExistence(timeout: 5))
+        XCTAssertTrue(tryIt.appears(within: 5))
         tryIt.click()
 
         // Assert
-        XCTAssertTrue(app.staticTexts["Trying It"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Trying It"].appears(within: 5))
     }
 
     @MainActor
@@ -331,7 +329,7 @@ final class SessionUITests: XCTestCase {
         app.launchEnvironment["PRACTICEKIT_UI_TEST_MINUTE"] = "1"
         let launched = FixtureLibrary(songs: ["Song A"]).launch(app)
         XCTAssertTrue(
-            launched.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            launched.staticTexts["How long do you plan to practice?"].appears(within: 10))
         launched.chooseSong("Song A")
         choose("5 min", in: launched)
 
@@ -341,7 +339,7 @@ final class SessionUITests: XCTestCase {
         // Assert
         let over = launched.descendants(matching: .any)
             .matching(NSPredicate(format: "value ENDSWITH ' over'"))
-        XCTAssertTrue(over.firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(over.firstMatch.appears(within: 15))
     }
 
     @MainActor
@@ -352,13 +350,13 @@ final class SessionUITests: XCTestCase {
         choose("5 min", in: app)
         app.toolbars.buttons["Start Session"].click()
         let bar = app.groups["PlayerBar"]
-        XCTAssertTrue(bar.buttons["Focus"].waitForExistence(timeout: 10))
+        XCTAssertTrue(bar.buttons["Focus"].appears(within: 10))
 
         // Act
         bar.buttons["Focus"].click()
 
         // Assert: Focus is on, and the bar can leave it
-        XCTAssertTrue(bar.buttons["Leave Focus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar.buttons["Leave Focus"].appears(within: 5))
         XCTAssertTrue(app.focusReads(on: true))
     }
 }

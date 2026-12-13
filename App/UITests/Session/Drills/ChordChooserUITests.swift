@@ -15,18 +15,18 @@ final class ChordChooserUITests: XCTestCase {
         // Tune, hear it first and the cold run, then the changes, before
         // the song
         for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
-        XCTAssertTrue(app.buttons["Add Chords…"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Add Chords…"].appears(within: 5))
         app.buttons["Add Chords…"].click()
         app.popovers.textFields.firstMatch.click()
         app.typeText("G C\r")
-        XCTAssertTrue(app.staticTexts["Chords: G C"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Chords: G C"].appears(within: 5))
 
         // Act
         app.radioButtons["Fret 3"].click()
 
         // Assert: the shapes held, and the chords they sound as
         let line = "With a capo at fret 3, you play E and A shapes; they sound as G and C."
-        XCTAssertTrue(app.staticTexts[line].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[line].appears(within: 5))
     }
 
     @MainActor
@@ -36,7 +36,7 @@ final class ChordChooserUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession("15 min", drills: ["Chord changes"])
         for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
-        XCTAssertTrue(app.buttons["Add Chords…"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Add Chords…"].appears(within: 5))
         app.buttons["Add Chords…"].click()
         app.popovers.textFields.firstMatch.click()
 
@@ -48,6 +48,6 @@ final class ChordChooserUITests: XCTestCase {
             NSPredicate(
                 format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "PracticeKit doesn't know H",
                 "PracticeKit doesn't know H"))
-        XCTAssertTrue(problem.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(problem.firstMatch.appears(within: 5))
     }
 }

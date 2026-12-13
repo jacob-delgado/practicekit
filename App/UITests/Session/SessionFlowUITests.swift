@@ -16,19 +16,19 @@ final class SessionFlowUITests: XCTestCase {
         if let minute { app.launchEnvironment["PRACTICEKIT_UI_TEST_MINUTE"] = minute }
         _ = FixtureLibrary(songs: ["Song A"]).launch(app)
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         if song { app.chooseSong("Song A") } else { app.chooseDrill("Scale") }
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(
-            app.groups["PlayerBar"].buttons["Pause Session"].waitForExistence(timeout: 10))
+            app.groups["PlayerBar"].buttons["Pause Session"].appears(within: 10))
         return app
     }
 
     @MainActor
     private func goToPlay(_ app: XCUIApplication) {
         app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
     }
 
     @MainActor
@@ -41,10 +41,10 @@ final class SessionFlowUITests: XCTestCase {
         app.finishSession()
 
         // Assert: the summary shows, and once closed the session is over
-        XCTAssertTrue(app.sheets.buttons["Done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.sheets.buttons["Done"].appears(within: 5))
         app.sheets.buttons["Done"].click()
         XCTAssertTrue(
-            app.groups["PlayerBar"].buttons["Start a Session…"].waitForExistence(timeout: 5))
+            app.groups["PlayerBar"].buttons["Start a Session…"].appears(within: 5))
     }
 
     @MainActor
@@ -58,7 +58,7 @@ final class SessionFlowUITests: XCTestCase {
 
         // Assert
         XCTAssertTrue(
-            app.groups["PlayerBar"].buttons["Resume Session"].waitForExistence(timeout: 5))
+            app.groups["PlayerBar"].buttons["Resume Session"].appears(within: 5))
     }
 
     @MainActor
@@ -72,7 +72,7 @@ final class SessionFlowUITests: XCTestCase {
         // Assert: the bar's countdown runs over while on Play
         let over = app.groups["PlayerBar"].descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS ' over' OR value CONTAINS ' over'"))
-        XCTAssertTrue(over.firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(over.firstMatch.appears(within: 15))
     }
 
     @MainActor
@@ -88,15 +88,15 @@ final class SessionFlowUITests: XCTestCase {
 
         // Assert: Focus took the window to the session; Back left both
         XCTAssertTrue(focused)
-        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Focus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 5))
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Focus"].appears(within: 5))
     }
 
     @MainActor
     func testChooseScaleOnAnotherScreenOpensOverTheStep() throws {
         // Arrange: the scale step, then over to Play
         let app = startSession()
-        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].appears(within: 5))
         goToPlay(app)
 
         // Act
@@ -105,24 +105,24 @@ final class SessionFlowUITests: XCTestCase {
 
         // Assert: the chooser opens now, over the step it changes
         let homes = app.sheets.radioGroups.matching(identifier: "Key")
-        XCTAssertTrue(homes.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(homes.firstMatch.appears(within: 5))
         app.sheets.buttons["Cancel"].click()
-        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].appears(within: 5))
     }
 
     @MainActor
     func testTheSongStopsWhenTheSessionEnds() throws {
         // Arrange: the session's song playing
         let app = startSession(song: true)
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.typeKey(" ", modifierFlags: [])
-        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Pause"].appears(within: 5))
 
         // Act
         app.finishSession()
 
         // Assert: it isn't playing under the summary
-        XCTAssertTrue(app.sheets.buttons["Done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.sheets.buttons["Done"].appears(within: 5))
         XCTAssertFalse(app.buttons["Pause"].exists)
     }
 
@@ -132,29 +132,29 @@ final class SessionFlowUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession("10 min", song: nil, drills: ["Warm-up"])
         app.typeKey(.rightArrow, modifierFlags: .command)
-        XCTAssertTrue(app.staticTexts["Warm-up"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Warm-up"].appears(within: 5))
 
         // Act: stop, confirm, close without a rating
         app.stopSession()
         let said = app.descendants(matching: .any).matching(
             NSPredicate(format: "value CONTAINS 'Stopped after' OR label CONTAINS 'Stopped after'")
         )
-        .firstMatch.waitForExistence(timeout: 5)
+        .firstMatch.appears(within: 5)
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: back on Today, and today counts as practiced
         XCTAssertTrue(said)
         XCTAssertTrue(
-            app.groups["PlayerBar"].buttons["Start a Session…"].waitForExistence(timeout: 5))
+            app.groups["PlayerBar"].buttons["Start a Session…"].appears(within: 5))
         XCTAssertTrue(
-            app.staticTexts["1 of the 5 practice days to aim for"].waitForExistence(timeout: 10))
+            app.staticTexts["1 of the 5 practice days to aim for"].appears(within: 10))
     }
 
     @MainActor
     func testASessionStartedFromPlayGoesBackToPlay() throws {
         // Arrange: from Play, to Today through the bar
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
         goToPlay(app)
         app.groups["PlayerBar"].buttons["Start a Session…"].click()
         app.startSession(song: nil, drills: ["Scale"])
@@ -164,7 +164,7 @@ final class SessionFlowUITests: XCTestCase {
         app.typeKey(.return, modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
     }
 
     @MainActor
@@ -174,13 +174,13 @@ final class SessionFlowUITests: XCTestCase {
 
         // Act
         app.typeKey(".", modifierFlags: .command)
-        let asked = app.staticTexts["Stop the session?"].waitForExistence(timeout: 5)
+        let asked = app.staticTexts["Stop the session?"].appears(within: 5)
         try app.auditAccessibility()
         app.typeKey(".", modifierFlags: .command)
 
         // Assert: asked, then still practicing
         XCTAssertTrue(asked)
-        XCTAssertTrue(app.staticTexts["Stop the session?"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Stop the session?"].disappears(within: 5))
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Pause Session"].exists)
     }
 
@@ -189,15 +189,15 @@ final class SessionFlowUITests: XCTestCase {
         // Arrange: practicing, with Export open over Song A
         let app = startSession()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.typeKey("e", modifierFlags: .command)
-        XCTAssertTrue(app.staticTexts["Export Practice Mixes"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Export Practice Mixes"].appears(within: 10))
 
         // Act
         app.typeKey(".", modifierFlags: .command)
 
         // Assert: Export closed, and the session didn't ask to stop
-        XCTAssertTrue(app.staticTexts["Export Practice Mixes"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Export Practice Mixes"].disappears(within: 5))
         XCTAssertFalse(app.staticTexts["Stop the session?"].exists)
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Pause Session"].isEnabled)
     }
@@ -209,7 +209,7 @@ final class SessionFlowUITests: XCTestCase {
 
         // Assert: the person menu says the session holds who's practicing
         let menu = personMenu(in: app)
-        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertTrue(menu.appears(within: 5))
         waitUntil(menu, saysHeld: "session is on")
     }
 
@@ -225,9 +225,9 @@ final class SessionFlowUITests: XCTestCase {
             .launch()
         app.startSession(length, song: "Song 120", drills: drills)
         for _ in 0..<after { app.typeKey(.rightArrow, modifierFlags: .command) }
-        XCTAssertTrue(app.staticTexts["92%"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["92%"].appears(within: 10))
         app.typeKey("=", modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["95%"].appears(within: 5))
         return app
     }
 
@@ -241,8 +241,8 @@ final class SessionFlowUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Today"].click()
 
         // Assert: the tempo chosen, not set back to where it was left off
-        XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["92%"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["95%"].appears(within: 10))
+        XCTAssertFalse(app.staticTexts["92%"].appears(within: 2))
     }
 
     @MainActor
@@ -253,12 +253,12 @@ final class SessionFlowUITests: XCTestCase {
 
         // Act: on to the changes, and back
         app.typeKey(.rightArrow, modifierFlags: .command)
-        XCTAssertTrue(app.buttons["Add Chords…"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Add Chords…"].appears(within: 5))
         app.typeKey(.leftArrow, modifierFlags: .command)
 
         // Assert: the tempo chosen, not set back to where it was left off
-        XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["92%"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["95%"].appears(within: 10))
+        XCTAssertFalse(app.staticTexts["92%"].appears(within: 2))
     }
 
     @MainActor
@@ -267,7 +267,7 @@ final class SessionFlowUITests: XCTestCase {
         // separated tracks are deleted in Settings
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession(song: "Song A")
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         goToPlay(app)
         app.deleteTracksInSettings(of: "Song A")
 
@@ -277,7 +277,7 @@ final class SessionFlowUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Today"].click()
 
         // Assert: the cold run is still to come, so nothing was recorded
-        XCTAssertTrue(app.buttons["Import Again…"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Import Again…"].appears(within: 10))
         XCTAssertTrue(
             app.staticTexts[
                 "Cold run first: play Song A once, before practicing it. A miss is normal: it shows what to work on today."
@@ -290,9 +290,9 @@ final class SessionFlowUITests: XCTestCase {
         // over to its own page, which can't open it
         let app = FixtureLibrary(songs: ["Song Unreadable"]).launch()
         app.startSession("10 min", song: "Song Unreadable")
-        XCTAssertTrue(app.buttons["I'll Use My Own Tuner"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["I'll Use My Own Tuner"].appears(within: 10))
         app.outlines["Songs"].staticTexts["Song Unreadable"].click()
-        XCTAssertTrue(app.staticTexts["Can't Play This Song"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Can't Play This Song"].appears(within: 10))
 
         // Act: on to the cold run there, Clean as a MIDI pedal sends it,
         // then back to the session
@@ -306,7 +306,7 @@ final class SessionFlowUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts[
                 "Cold run first: play Song Unreadable once, before practicing it. A miss is normal: it shows what to work on today."
-            ].waitForExistence(timeout: 10))
+            ].appears(within: 10))
     }
 
     /// The bar's figure of `count` clean in a row.
@@ -324,11 +324,11 @@ final class SessionFlowUITests: XCTestCase {
     private func twoCleanOfTheChorus() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
         app.startSession(song: "Song Parts 120")
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
         app.loopSection("Chorus")
         for _ in 0..<2 { app.typeKey(.return, modifierFlags: []) }
-        XCTAssertTrue(barCount(2, in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(barCount(2, in: app).appears(within: 5))
         return app
     }
 
@@ -339,10 +339,10 @@ final class SessionFlowUITests: XCTestCase {
 
         // Act: over to Play, the step's player closed, as a pedal leaves it
         app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
 
         // Assert: still the chorus's two, which the next Clean goes on from
-        XCTAssertTrue(barCount(2, in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(barCount(2, in: app).appears(within: 5))
     }
 
     @MainActor
@@ -353,11 +353,11 @@ final class SessionFlowUITests: XCTestCase {
         // Act: the Metronome window in front, and Clean there, as a MIDI
         // pedal sends it
         app.typeKey("m", modifierFlags: [.command, .shift])
-        XCTAssertTrue(app.windows["Metronome"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.windows["Metronome"].appears(within: 5))
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Pedal: Clean"].click()
 
         // Assert: a third clean of the chorus, as the step's player shows it
-        XCTAssertTrue(barCount(3, in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(barCount(3, in: app).appears(within: 5))
     }
 }

@@ -37,12 +37,12 @@ final class TwoWindowClickUITests: XCTestCase {
     ) -> (long: XCUIElement, other: XCUIElement) {
         app.outlines["Songs"].staticTexts["Song Long"].click()
         let long = window(app, showing: "Song Long")
-        XCTAssertTrue(songClick(in: long).waitForExistence(timeout: 30))
+        XCTAssertTrue(songClick(in: long).appears(within: 30))
         app.typeKey("n", modifierFlags: .command)
-        XCTAssertTrue(app.windows.element(boundBy: 1).waitForExistence(timeout: 10))
+        XCTAssertTrue(app.windows.element(boundBy: 1).appears(within: 10))
         app.windows.element(boundBy: 0).outlines["Songs"].staticTexts["Song 120"].click()
         let other = window(app, showing: "Song 120")
-        XCTAssertTrue(songClick(in: other).waitForExistence(timeout: 30))
+        XCTAssertTrue(songClick(in: other).appears(within: 30))
         return (long, other)
     }
 
@@ -58,8 +58,7 @@ final class TwoWindowClickUITests: XCTestCase {
         for _ in 0..<app.windows.count where !front.title.hasPrefix(song) {
             app.typeKey("`", modifierFlags: .command)
             // Not failing here: with more windows, the next may be another.
-            _ = XCTWaiter().wait(
-                for: [XCTNSPredicateExpectation(predicate: showing, object: front)], timeout: 2)
+            _ = front.satisfies(showing, within: 2)
         }
         XCTAssertTrue(front.title.hasPrefix(song), "\(song) in front")
     }
@@ -75,10 +74,10 @@ final class TwoWindowClickUITests: XCTestCase {
         let (long, other) = openTwoSongs(app)
         bringToFront(long, showing: "Song Long")
         app.typeKey("k", modifierFlags: .command)
-        XCTAssertTrue(bar(in: long).buttons["Stop the Click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar(in: long).buttons["Stop the Click"].appears(within: 5))
         bringToFront(other, showing: "Song 120")
         app.typeKey("k", modifierFlags: .command)
-        XCTAssertTrue(bar(in: other).buttons["Stop the Click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar(in: other).buttons["Stop the Click"].appears(within: 5))
 
         // Act: Play in Song Long's window
         bringToFront(long, showing: "Song Long")
@@ -86,7 +85,7 @@ final class TwoWindowClickUITests: XCTestCase {
 
         // Assert: Song 120's waits for its Play; Song Long's is heard
         let start = bar(in: other).buttons["Start the Click"]
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(start.appears(within: 5))
         XCTAssertEqual(start.value as? String, "Off until Play")
         XCTAssertTrue(bar(in: long).buttons["Stop the Click"].exists)
     }
@@ -104,16 +103,16 @@ final class TwoWindowClickUITests: XCTestCase {
         app.typeKey(" ", modifierFlags: [])
         bringToFront(other, showing: "Song 120")
         app.typeKey("k", modifierFlags: .command)
-        XCTAssertTrue(bar(in: other).buttons["Stop the Click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar(in: other).buttons["Stop the Click"].appears(within: 5))
         bringToFront(long, showing: "Song Long")
 
         // Act
         bar(in: long).buttons["Stop the Click"].click()
 
         // Assert: Song 120's stopped; Song Long's own on, heard again
-        XCTAssertTrue(bar(in: other).buttons["Start the Click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar(in: other).buttons["Start the Click"].appears(within: 5))
         XCTAssertEqual(songClick(in: long).value as? Int, 1)
-        XCTAssertTrue(bar(in: long).buttons["Stop the Click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar(in: long).buttons["Stop the Click"].appears(within: 5))
     }
 
     /// The Metronome window starts the click of the song in the window
@@ -127,13 +126,13 @@ final class TwoWindowClickUITests: XCTestCase {
         bringToFront(long, showing: "Song Long")
         app.typeKey("m", modifierFlags: [.command, .shift])
         let window = app.windows["Metronome"]
-        XCTAssertTrue(window.buttons["Start the Click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Start the Click"].appears(within: 5))
 
         // Act
         window.buttons["Start the Click"].click()
 
         // Assert: Song Long's own click played on, Song 120's still off
-        XCTAssertTrue(bar(in: long).buttons["Stop the Click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar(in: long).buttons["Stop the Click"].appears(within: 5))
         XCTAssertEqual(songClick(in: long).value as? Int, 1)
         XCTAssertEqual(songClick(in: other).value as? Int, 0)
     }

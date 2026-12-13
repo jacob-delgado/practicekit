@@ -160,7 +160,7 @@ extension XCUIApplication {
     @MainActor
     private func toggleSessionPause(awaiting label: String) {
         typeKey("p", modifierFlags: [.command, .option])
-        _ = buttons[label].waitForExistence(timeout: 5)
+        _ = buttons[label].appears(within: 5)
     }
 
     /// What tells an element of a sheet from one behind it: its type, frame

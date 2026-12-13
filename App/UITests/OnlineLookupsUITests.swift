@@ -11,7 +11,7 @@ final class OnlineLookupsUITests: XCTestCase {
         var library = FixtureLibrary(songs: ["Song A"])
         library.asksAboutOnlineLookups = true
         let app = library.launch()
-        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].appears(within: 10))
         return app
     }
 
@@ -20,17 +20,17 @@ final class OnlineLookupsUITests: XCTestCase {
     @MainActor
     private func toggle(_ name: String, in app: XCUIApplication) -> XCUIElement {
         let control = app.switches[name]
-        return control.waitForExistence(timeout: 2) ? control : app.checkBoxes[name]
+        return control.appears(within: 2) ? control : app.checkBoxes[name]
     }
 
     /// Settings › General's lyrics switch, for the person practicing.
     @MainActor
     private func openGeneralSettings(in app: XCUIApplication) -> XCUIElement {
         app.typeKey(",", modifierFlags: .command)
-        XCTAssertTrue(app.toolbars.buttons["General"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.toolbars.buttons["General"].appears(within: 10))
         app.toolbars.buttons["General"].click()
         let lyrics = toggle("Look up lyrics", in: app)
-        XCTAssertTrue(lyrics.waitForExistence(timeout: 5))
+        XCTAssertTrue(lyrics.appears(within: 5))
         return lyrics
     }
 
@@ -64,7 +64,7 @@ final class OnlineLookupsUITests: XCTestCase {
         app.buttons["Leave Both Off"].click()
 
         // Assert
-        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         XCTAssertEqual(openGeneralSettings(in: app).value as? Int, 0)
         XCTAssertEqual(toggle("Look up missing cover art", in: app).value as? Int, 0)
     }
@@ -80,7 +80,7 @@ final class OnlineLookupsUITests: XCTestCase {
 
         // Assert
         XCTAssertTrue(offered)
-        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         XCTAssertEqual(openGeneralSettings(in: app).value as? Int, 1)
         XCTAssertEqual(toggle("Look up missing cover art", in: app).value as? Int, 1)
     }
@@ -96,7 +96,7 @@ final class OnlineLookupsUITests: XCTestCase {
         app.typeKey(.return, modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         XCTAssertEqual(openGeneralSettings(in: app).value as? Int, 0)
         XCTAssertEqual(toggle("Look up missing cover art", in: app).value as? Int, 0)
     }
@@ -111,7 +111,7 @@ final class OnlineLookupsUITests: XCTestCase {
         app.typeKey(.return, modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         let lyrics = openGeneralSettings(in: app)
         XCTAssertEqual(lyrics.value as? Int, 1)
         XCTAssertEqual(toggle("Look up missing cover art", in: app).value as? Int, 0)
@@ -127,7 +127,7 @@ final class OnlineLookupsUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
 
         // Assert: closed, and nothing looked up
-        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         XCTAssertEqual(openGeneralSettings(in: app).value as? Int, 0)
     }
 
@@ -136,7 +136,7 @@ final class OnlineLookupsUITests: XCTestCase {
         // Arrange
         let app = launchAsked()
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
 
         // Act: someone else practicing, then back
         app.typeKey(",", modifierFlags: .command)
@@ -146,7 +146,7 @@ final class OnlineLookupsUITests: XCTestCase {
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: Alex, new here, is asked
-        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].appears(within: 10))
     }
 
     @MainActor
@@ -154,27 +154,27 @@ final class OnlineLookupsUITests: XCTestCase {
         // Arrange: Alex, added in a second window, is asked in both
         let app = launchAsked()
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         app.typeKey("n", modifierFlags: .command)
         let back = app.windows.element(boundBy: 1)
-        XCTAssertTrue(back.waitForExistence(timeout: 10))
+        XCTAssertTrue(back.appears(within: 10))
         let front = app.windows.element(boundBy: 0)
         let menu = front.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing: ")).firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        XCTAssertTrue(menu.appears(within: 10))
         menu.click()
         app.popovers.buttons["Add a Person…"].click()
         app.sheets.textFields.firstMatch.click()
         app.typeText("Alex")
         app.sheets.buttons["Add"].click()
-        XCTAssertTrue(front.staticTexts["Look Things Up Online?"].waitForExistence(timeout: 10))
-        XCTAssertTrue(back.staticTexts["Look Things Up Online?"].waitForExistence(timeout: 10))
+        XCTAssertTrue(front.staticTexts["Look Things Up Online?"].appears(within: 10))
+        XCTAssertTrue(back.staticTexts["Look Things Up Online?"].appears(within: 10))
 
         // Act: answered in the new window
         app.typeKey(.escape, modifierFlags: [])
 
         // Assert: the first window asks no more
-        XCTAssertTrue(back.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(back.staticTexts["Look Things Up Online?"].disappears(within: 10))
     }
 
     @MainActor
@@ -183,32 +183,32 @@ final class OnlineLookupsUITests: XCTestCase {
         // closes the question in the first
         let app = launchAsked()
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         app.typeKey("n", modifierFlags: .command)
         let back = app.windows.element(boundBy: 1)
-        XCTAssertTrue(back.waitForExistence(timeout: 10))
+        XCTAssertTrue(back.appears(within: 10))
         let menu = app.windows.element(boundBy: 0).descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing: ")).firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        XCTAssertTrue(menu.appears(within: 10))
         menu.click()
         app.popovers.buttons["Add a Person…"].click()
         app.sheets.textFields.firstMatch.click()
         app.typeText("Alex")
         app.sheets.buttons["Add"].click()
-        XCTAssertTrue(back.staticTexts["Look Things Up Online?"].waitForExistence(timeout: 10))
+        XCTAssertTrue(back.staticTexts["Look Things Up Online?"].appears(within: 10))
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 10))
 
         // Act: Alex removed in Settings
         app.typeKey(",", modifierFlags: .command)
-        XCTAssertTrue(app.toolbars.buttons["People"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.toolbars.buttons["People"].appears(within: 10))
         app.toolbars.buttons["People"].click()
         app.buttons["Remove Alex"].click()
         app.sheets.buttons["Remove Alex"].firstMatch.click()
-        XCTAssertTrue(app.buttons["Edit Alex"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Edit Alex"].disappears(within: 10))
 
         // Assert: no window asks about Alex again
-        XCTAssertFalse(app.staticTexts["Look Things Up Online?"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Look Things Up Online?"].appears(within: 5))
     }
 
     @MainActor
@@ -220,14 +220,14 @@ final class OnlineLookupsUITests: XCTestCase {
         app.typeKey(.return, modifierFlags: [])
         let menu = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing: ")).firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        XCTAssertTrue(menu.appears(within: 10))
         let first = menu.label.replacingOccurrences(of: "Who's practicing: ", with: "")
         menu.click()
         app.popovers.buttons["Add a Person…"].click()
         app.sheets.textFields.firstMatch.click()
         app.typeText("Alex")
         app.buttons["Add"].click()
-        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].appears(within: 10))
         app.typeKey(.escape, modifierFlags: [])
         let lyrics = openGeneralSettings(in: app)
         XCTAssertEqual(lyrics.value as? Int, 0)
@@ -239,8 +239,7 @@ final class OnlineLookupsUITests: XCTestCase {
 
         // Assert: Settings shows theirs, and names whose it is
         XCTAssertTrue(forAlex)
-        expectation(for: NSPredicate(format: "value == 1"), evaluatedWith: lyrics)
-        waitForExpectations(timeout: 10)
+        XCTAssertTrue(lyrics.satisfies(NSPredicate(format: "value == 1"), within: 10))
         XCTAssertTrue(shows(header: "Online, for \(first)", in: app))
     }
 
@@ -251,8 +250,8 @@ final class OnlineLookupsUITests: XCTestCase {
     private func shows(header text: String, in app: XCUIApplication) -> Bool {
         let headers = app.staticTexts.matching(
             NSPredicate(format: "label == %@ OR value == %@", text, text))
-        let shown = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "count > 0"), object: headers)
-        return XCTWaiter.wait(for: [shown], timeout: 5) == .completed
+        // A query has no isEmpty.
+        // swiftlint:disable:next empty_count
+        return eventually(within: 5) { headers.count > 0 }
     }
 }

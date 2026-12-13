@@ -28,7 +28,7 @@ final class ModesUITests: XCTestCase {
         let app = openLearn()
         app.radioButtons["Modes"].click()
         let mixolydian = ladderRung("G Mixolydian", in: app)
-        XCTAssertTrue(mixolydian.waitForExistence(timeout: 5))
+        XCTAssertTrue(mixolydian.appears(within: 5))
         mixolydian.click()
         return app
     }
@@ -41,12 +41,12 @@ final class ModesUITests: XCTestCase {
 
         // Act: modes of G major, then one step darker on the ladder
         app.radioButtons["Modes"].click()
-        let family = app.buttons[Self.aDorian].waitForExistence(timeout: 5)
+        let family = app.buttons[Self.aDorian].appears(within: 5)
         ladderRung("G Mixolydian", in: app).click()
 
         // Assert: Mixolydian on G, the note that fell and the chord that tells
         XCTAssertTrue(family)
-        XCTAssertTrue(app.staticTexts["G Mixolydian on the neck"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["G Mixolydian on the neck"].appears(within: 5))
         XCTAssertTrue(app.staticTexts["One step darker than G Ionian: F♯ becomes F."].exists)
         XCTAssertTrue(
             app.staticTexts[
@@ -64,14 +64,14 @@ final class ModesUITests: XCTestCase {
         // Arrange: G Mixolydian chosen on the row, which takes the keys
         let app = openMixolydian()
         XCTAssertTrue(
-            app.staticTexts["G Mixolydian on the neck"].waitForExistence(timeout: 5))
+            app.staticTexts["G Mixolydian on the neck"].appears(within: 5))
 
         // Act: one step darker, back, then ↓ and ⌘→, which are the page's
         // and the app's
         app.typeKey(.rightArrow, modifierFlags: [])
-        let darker = app.staticTexts["G Dorian on the neck"].waitForExistence(timeout: 5)
+        let darker = app.staticTexts["G Dorian on the neck"].appears(within: 5)
         app.typeKey(.leftArrow, modifierFlags: [])
-        let back = app.staticTexts["G Mixolydian on the neck"].waitForExistence(timeout: 5)
+        let back = app.staticTexts["G Mixolydian on the neck"].appears(within: 5)
         app.typeKey(.downArrow, modifierFlags: [])
         app.typeKey(.rightArrow, modifierFlags: .command)
 
@@ -88,13 +88,13 @@ final class ModesUITests: XCTestCase {
         let app = openLearn()
         app.radioButtons["Modes"].click()
         let dorian = app.buttons[Self.aDorian]
-        XCTAssertTrue(dorian.waitForExistence(timeout: 5))
+        XCTAssertTrue(dorian.appears(within: 5))
 
         // Act
         dorian.click()
 
         // Assert: A is home, the notes still G major's
-        XCTAssertTrue(app.staticTexts["A Dorian on the neck"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["A Dorian on the neck"].appears(within: 5))
         let said = "A Dorian shares its notes with G major"
         let center = app.descendants(matching: .any).matching(
             NSPredicate(format: "label == %@ OR value == %@", said, said))
@@ -108,7 +108,7 @@ final class ModesUITests: XCTestCase {
         app.buttons["C major"].click()
         app.radioButtons["Modes"].click()
         let phrygian = app.buttons["E Phrygian, which shares its notes with C major"]
-        XCTAssertTrue(phrygian.waitForExistence(timeout: 5))
+        XCTAssertTrue(phrygian.appears(within: 5))
         phrygian.click()
 
         // Act: the D beside "Dorian"
@@ -116,7 +116,7 @@ final class ModesUITests: XCTestCase {
         circle.buttons["D"].click()
 
         // Assert: D major's family from its Ionian, not D Phrygian
-        XCTAssertTrue(app.staticTexts["D Ionian on the neck"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["D Ionian on the neck"].appears(within: 5))
     }
 
     @MainActor
@@ -126,14 +126,14 @@ final class ModesUITests: XCTestCase {
         app.buttons["C major"].click()
         app.radioButtons["Modes"].click()
         let phrygian = app.buttons["E Phrygian, which shares its notes with C major"]
-        XCTAssertTrue(phrygian.waitForExistence(timeout: 5))
+        XCTAssertTrue(phrygian.appears(within: 5))
         phrygian.click()
 
         // Act
         app.radioButtons["Keys"].click()
 
         // Assert
-        XCTAssertTrue(app.staticTexts["C major on the neck"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["C major on the neck"].appears(within: 5))
     }
 
     @MainActor
@@ -142,7 +142,7 @@ final class ModesUITests: XCTestCase {
         let app = openLearn()
         app.radioButtons["Modes"].click()
         let mixolydian = ladderRung("G Mixolydian", in: app)
-        XCTAssertTrue(mixolydian.waitForExistence(timeout: 5))
+        XCTAssertTrue(mixolydian.appears(within: 5))
         mixolydian.click()
 
         // Act
@@ -150,10 +150,10 @@ final class ModesUITests: XCTestCase {
 
         // Assert: Today, with that scale chosen: a session of it is that mode
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.staticTexts["G Mixolydian"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["G Mixolydian"].appears(within: 10))
     }
 
     @MainActor
@@ -168,7 +168,7 @@ final class ModesUITests: XCTestCase {
         let key = app.descendants(matching: .any).matching(
             NSPredicate(format: "label BEGINSWITH 'Marks:' OR value BEGINSWITH 'Marks:'")
         ).firstMatch
-        XCTAssertTrue(key.waitForExistence(timeout: 5))
+        XCTAssertTrue(key.appears(within: 5))
         let marks = [key.label, key.value as? String ?? ""].joined(separator: " ")
         XCTAssertTrue(marks.contains("Bright: the chord's notes, to land on"), marks)
         XCTAssertTrue(marks.contains("Click any note to hear it"), marks)
@@ -183,7 +183,7 @@ final class ModesUITests: XCTestCase {
             beginning:
                 "Start the backing chords and the targets follow each chord. Now the home chord, G:",
             in: app)
-        XCTAssertTrue(homeChord.waitForExistence(timeout: 5))
+        XCTAssertTrue(homeChord.appears(within: 5))
 
         // Act: two bars of G, then two of F over G, over and over
         app.descendants(matching: .any)["Backing chords: G major, F major over G"].firstMatch
@@ -192,7 +192,7 @@ final class ModesUITests: XCTestCase {
         // Assert
         let overF = text(
             beginning: "Now F/G: bright, its notes to land on; the diamond, F", in: app)
-        XCTAssertTrue(overF.waitForExistence(timeout: 25))
+        XCTAssertTrue(overF.appears(within: 25))
         try app.auditAccessibility()
     }
 
@@ -212,7 +212,7 @@ final class ModesUITests: XCTestCase {
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", legend, legend)
             )
-            .firstMatch.waitForExistence(timeout: 5))
+            .firstMatch.appears(within: 5))
         let key = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Marks:'"))
             .firstMatch
         let marks = key.value as? String ?? ""
@@ -236,7 +236,7 @@ final class ModesUITests: XCTestCase {
                 format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
                 "Fretboard: the notes of C major", "Fretboard: the notes of C major")
         ).firstMatch
-        XCTAssertTrue(board.waitForExistence(timeout: 5))
+        XCTAssertTrue(board.appears(within: 5))
         XCTAssertTrue("\(board.label) \(board.value ?? "")".contains("showing notes"))
         XCTAssertFalse(app.radioButtons["Targets"].exists)
     }
@@ -252,7 +252,7 @@ final class ModesUITests: XCTestCase {
         // Assert: D Mixolydian, a fifth up, so the answer isn't on the page
         XCTAssertTrue(
             app.staticTexts["Which note makes D Mixolydian different from D major?"]
-                .waitForExistence(timeout: 5))
+                .appears(within: 5))
     }
 
     @MainActor
@@ -261,11 +261,11 @@ final class ModesUITests: XCTestCase {
         let app = openLearn()
         app.radioButtons["Modes"].click()
         let lesson = app.buttons["2. Mixolydian: major with a flat 7th"]
-        XCTAssertTrue(lesson.waitForExistence(timeout: 5))
+        XCTAssertTrue(lesson.appears(within: 5))
         lesson.click()
         XCTAssertTrue(
             text(beginning: "G Mixolydian is G major with F♯ lowered to F:", in: app)
-                .waitForExistence(timeout: 5))
+                .appears(within: 5))
 
         // Act
         app.buttons["Hear G Mixolydian over Its Chords"].click()
@@ -273,7 +273,7 @@ final class ModesUITests: XCTestCase {
         // Assert: G Mixolydian shown, its chords playing
         let chords = app.descendants(matching: .any)["Backing chords: G major, F major over G"]
             .firstMatch
-        XCTAssertTrue(chords.waitForExistence(timeout: 5))
+        XCTAssertTrue(chords.appears(within: 5))
         XCTAssertEqual(
             chords.value as? Int, 1, "the chords play: \(String(describing: chords.value))")
         try app.auditAccessibility()
@@ -284,16 +284,16 @@ final class ModesUITests: XCTestCase {
         // Arrange: the page switched to Modes, then Today
         let app = openLearn()
         app.radioButtons["Modes"].click()
-        XCTAssertTrue(app.buttons[Self.aDorian].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[Self.aDorian].appears(within: 5))
         app.outlines["Songs"].staticTexts["Today"].click()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
 
         // Act
         app.outlines["Songs"].staticTexts["Theory and Cards"].click()
 
         // Assert: Modes, as left
-        XCTAssertTrue(app.buttons[Self.aDorian].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[Self.aDorian].appears(within: 5))
         XCTAssertEqual(app.radioButtons["Modes"].value as? Int, 1)
     }
 
@@ -302,14 +302,14 @@ final class ModesUITests: XCTestCase {
         // Arrange: the page on Keys
         let app = openLearn()
         let lesson = app.buttons["2. Mixolydian: major with a flat 7th"]
-        XCTAssertTrue(lesson.waitForExistence(timeout: 5))
+        XCTAssertTrue(lesson.appears(within: 5))
         let text = text(beginning: "G Mixolydian is G major with F♯ lowered to F:", in: app)
 
         // Act: the Modes chapter's lesson
         lesson.click()
 
         // Assert: the page shows the modes
-        XCTAssertTrue(text.waitForExistence(timeout: 5))
+        XCTAssertTrue(text.appears(within: 5))
         XCTAssertEqual(app.radioButtons["Modes"].value as? Int, 1)
 
         // Act: View › Keys
@@ -337,13 +337,13 @@ final class ModesUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", advice, advice)
-            ).firstMatch.waitForExistence(timeout: 5))
+            ).firstMatch.appears(within: 5))
         XCTAssertTrue(
             text(
                 beginning:
                     "Find home first: the chord the song keeps coming back to, and whether it’s major or minor.",
                 in: app
             )
-            .waitForExistence(timeout: 5))
+            .appears(within: 5))
     }
 }

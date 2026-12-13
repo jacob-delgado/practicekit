@@ -11,13 +11,13 @@ final class LessonDayUITests: XCTestCase {
     func testALessonIsRatedOnItsDayNotAfterPractice() throws {
         // Arrange: mark today a lesson day in the journal
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
         app.outlines["Songs"].staticTexts["Journal"].click()
         let today = Date.now.formatted(.dateTime.month(.wide).day())
         let cell = app.buttons.matching(
             NSPredicate(format: "label BEGINSWITH %@", "Today, \(today):")
         ).firstMatch
-        XCTAssertTrue(cell.waitForExistence(timeout: 10))
+        XCTAssertTrue(cell.appears(within: 10))
         cell.rightClick()
         app.menuItems["Mark as Lesson Day"].click()
         let marked = cell.label.hasSuffix("lesson day")
@@ -35,10 +35,10 @@ final class LessonDayUITests: XCTestCase {
         app.sheets.radioButtons["About Right"].click()
         app.sheets.buttons["Done"].click()
         app.outlines["Songs"].staticTexts["Journal"].click()
-        XCTAssertTrue(app.buttons["Expand All"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Expand All"].appears(within: 10))
         app.buttons["Expand All"].click()
         let tooEasy = app.radioButtons["Too Easy"]
-        XCTAssertTrue(tooEasy.waitForExistence(timeout: 5))
+        XCTAssertTrue(tooEasy.appears(within: 5))
         tooEasy.click()
 
         // Assert: one question after practice, the song's; the lesson is
@@ -51,7 +51,7 @@ final class LessonDayUITests: XCTestCase {
                 format: "label == %@ OR value == %@", "Lesson felt too easy.",
                 "Lesson felt too easy.")
         ).firstMatch
-        XCTAssertTrue(rated.waitForExistence(timeout: 5))
+        XCTAssertTrue(rated.appears(within: 5))
         try app.auditAccessibility()
     }
 
@@ -63,10 +63,10 @@ final class LessonDayUITests: XCTestCase {
         app.finishSession()
         app.sheets.buttons["Done"].click()
         app.outlines["Songs"].staticTexts["Journal"].click()
-        XCTAssertTrue(app.buttons["Expand All"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Expand All"].appears(within: 10))
         app.buttons["Expand All"].click()
         let mark = app.buttons["Mark as Lesson Day"]
-        XCTAssertTrue(mark.waitForExistence(timeout: 5))
+        XCTAssertTrue(mark.appears(within: 5))
 
         // Act
         mark.click()
@@ -76,7 +76,7 @@ final class LessonDayUITests: XCTestCase {
         let cell = app.buttons.matching(
             NSPredicate(format: "label BEGINSWITH %@", "Today, \(today):")
         ).firstMatch
-        XCTAssertTrue(app.buttons["Unmark Lesson Day"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Unmark Lesson Day"].appears(within: 5))
         XCTAssertTrue(cell.label.hasSuffix("lesson day"), cell.label)
     }
 
@@ -85,7 +85,7 @@ final class LessonDayUITests: XCTestCase {
         // Arrange: Today
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
 
         // Act
         app.menuBars.menuBarItems["Session"].click()
@@ -97,7 +97,7 @@ final class LessonDayUITests: XCTestCase {
             NSPredicate(
                 format: "value BEGINSWITH %@ AND value ENDSWITH %@", "\(weekday), today:",
                 "lesson day"))
-        XCTAssertTrue(day.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(day.firstMatch.appears(within: 5))
         app.menuBars.menuBarItems["Session"].click()
         XCTAssertTrue(app.menuItems["Unmark Today as a Lesson Day"].exists)
         app.typeKey(.escape, modifierFlags: [])

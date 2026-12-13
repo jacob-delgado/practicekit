@@ -12,7 +12,7 @@ final class ReviewElsewhereUITests: XCTestCase {
         // Arrange: on the review, then over to Play, as a pedal leaves it
         let app = launchToTheReview()
         app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
 
         // Act: Miss, and once the question takes answers, Return
         app.typeKey(.delete, modifierFlags: [])
@@ -22,7 +22,7 @@ final class ReviewElsewhereUITests: XCTestCase {
 
         // Assert: it kept going
         XCTAssertTrue(
-            app.staticTexts["You kept going: that's the skill."].waitForExistence(timeout: 5))
+            app.staticTexts["You kept going: that's the skill."].appears(within: 5))
     }
 
     @MainActor
@@ -31,7 +31,7 @@ final class ReviewElsewhereUITests: XCTestCase {
         // to Play
         let app = launchToAOnePartPlayThrough()
         app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
 
         // Act: a miss that kept going, and back
         app.typeKey(.delete, modifierFlags: [])
@@ -43,7 +43,7 @@ final class ReviewElsewhereUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate.text(beginning: "Only that first run counts. Loop the Verse")
-            ).firstMatch.waitForExistence(timeout: 5))
+            ).firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -56,9 +56,9 @@ final class ReviewElsewhereUITests: XCTestCase {
             app.staticTexts.matching(
                 NSPredicate.text(
                     beginning: "This step has time for one part of Song Long Parts: the Intro")
-            ).firstMatch.waitForExistence(timeout: 5))
+            ).firstMatch.appears(within: 5))
         app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
 
         // Act: a miss that kept going, and back
         app.typeKey(.delete, modifierFlags: [])
@@ -70,7 +70,7 @@ final class ReviewElsewhereUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate.text(beginning: "Only that first run counts. Loop the Intro")
-            ).firstMatch.waitForExistence(timeout: 5))
+            ).firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -82,10 +82,9 @@ final class ReviewElsewhereUITests: XCTestCase {
         renameTheVerse(to: "Intro", in: app)
         XCTAssertTrue(
             app.buttons.matching(NSPredicate.text(beginning: "Intro, ")).firstMatch
-                .waitForExistence(
-                    timeout: 5))
+                .appears(within: 5))
         app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
 
         // Act: a miss that kept going, and back
         app.typeKey(.delete, modifierFlags: [])
@@ -97,7 +96,7 @@ final class ReviewElsewhereUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate.text(beginning: "Only that first run counts. Loop the Intro")
-            ).firstMatch.waitForExistence(timeout: 5))
+            ).firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -111,11 +110,11 @@ final class ReviewElsewhereUITests: XCTestCase {
             app.staticTexts[
                 "The song's guitar is off, and everything but drums, bass and vocals with it."
             ]
-            .waitForExistence(timeout: 5))
+            .appears(within: 5))
         app.outlines["Songs"].staticTexts["Song 120"].click()
-        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
         app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
 
         // Act: Clean, and back
         app.typeKey(.return, modifierFlags: [])
@@ -124,6 +123,6 @@ final class ReviewElsewhereUITests: XCTestCase {
         // Assert: clean as the step set it up, its guitar off
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate.text(beginning: "You still know Song 120"))
-                .firstMatch.waitForExistence(timeout: 5))
+                .firstMatch.appears(within: 5))
     }
 }

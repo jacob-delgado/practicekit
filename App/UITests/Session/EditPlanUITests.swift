@@ -12,11 +12,11 @@ final class EditPlanUITests: XCTestCase {
     private func planningDrills() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         app.chooseDrill("Warm-up")
         app.chooseDrill("Scale")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
-        XCTAssertTrue(app.staticTexts["Your 5-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 5-minute plan"].appears(within: 5))
         return app
     }
 
@@ -32,7 +32,7 @@ final class EditPlanUITests: XCTestCase {
         // line says why; no row has a remove button of its own
         let sheet = app.sheets.firstMatch
         let hint = sheet.staticTexts["Select a step to move or remove it."]
-        XCTAssertTrue(hint.waitForExistence(timeout: 5))
+        XCTAssertTrue(hint.appears(within: 5))
         XCTAssertFalse(sheet.buttons["Remove Step"].isEnabled)
         XCTAssertFalse(sheet.buttons["Move Down"].isEnabled)
         XCTAssertFalse(sheet.buttons["Remove Warm-up"].exists)
@@ -44,7 +44,7 @@ final class EditPlanUITests: XCTestCase {
 
         // Assert: the warm-up gone and the scale selected in its place;
         // the plan's last step stays
-        XCTAssertTrue(sheet.staticTexts["Warm-up"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(sheet.staticTexts["Warm-up"].disappears(within: 5))
         XCTAssertFalse(hint.exists)
         XCTAssertFalse(sheet.buttons["Remove Step"].isEnabled)
     }
@@ -55,14 +55,14 @@ final class EditPlanUITests: XCTestCase {
         let app = planningDrills()
         app.buttons["Edit Plan…"].click()
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.staticTexts["Scale"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.staticTexts["Scale"].appears(within: 5))
 
         // Act
         sheet.staticTexts["Scale"].rightClick()
         app.menuItems["Remove Step"].click()
 
         // Assert
-        XCTAssertTrue(sheet.staticTexts["Scale"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(sheet.staticTexts["Scale"].disappears(within: 5))
         XCTAssertTrue(sheet.staticTexts["Warm-up"].exists)
     }
 
@@ -75,16 +75,16 @@ final class EditPlanUITests: XCTestCase {
         // leaving less than five minutes
         app.buttons["Edit Plan…"].click()
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.staticTexts["Warm-up"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.staticTexts["Warm-up"].appears(within: 5))
         sheet.staticTexts["Warm-up"].click()
         app.typeKey(.delete, modifierFlags: [])
 
         // Assert: Done waits for five minutes; Cancel keeps the plan
         XCTAssertTrue(
-            sheet.staticTexts["A session is at least 5 minutes."].waitForExistence(timeout: 5))
+            sheet.staticTexts["A session is at least 5 minutes."].appears(within: 5))
         XCTAssertFalse(sheet.buttons["Done"].isEnabled)
         sheet.buttons["Cancel"].click()
-        XCTAssertTrue(app.staticTexts["Your 5-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 5-minute plan"].appears(within: 5))
     }
 
     @MainActor
@@ -92,13 +92,13 @@ final class EditPlanUITests: XCTestCase {
         // Arrange: Song A and its changes, then every song step taken out
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         app.chooseSong("Song A")
         app.chooseDrill("Chord changes")
         app.descendants(matching: .any)["30 min"].firstMatch.click()
         app.buttons["Edit Plan…"].click()
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.staticTexts["Edit Plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.staticTexts["Edit Plan"].appears(within: 5))
         for step in ["Tune", "Hear it first", "Cold run", "Song", "Eyes closed"] {
             let row = sheet.staticTexts[step]
             guard row.exists else { continue }
@@ -111,7 +111,7 @@ final class EditPlanUITests: XCTestCase {
         app.toolbars.buttons["Start Session"].click()
 
         // Assert: the changes step (first, now) drills the song's chords
-        XCTAssertTrue(app.radioButtons["2. Practice Changes"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.radioButtons["2. Practice Changes"].appears(within: 10))
         let missing = app.staticTexts.matching(
             NSPredicate(
                 format: "value CONTAINS 'chord changes isn' OR label CONTAINS 'chord changes isn'"))
@@ -126,10 +126,10 @@ final class EditPlanUITests: XCTestCase {
         app.descendants(matching: .any)["60 min"].firstMatch.click()
         app.descendants(matching: .any)["Other"].firstMatch.click()
         let more = app.buttons["More Minutes"]
-        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        XCTAssertTrue(more.appears(within: 5))
         for _ in 0..<31 { more.click() }
         XCTAssertTrue(
-            app.staticTexts["First sitting: 46 of your 91 minutes"].waitForExistence(timeout: 5))
+            app.staticTexts["First sitting: 46 of your 91 minutes"].appears(within: 5))
 
         // Act
         app.buttons["Edit Plan…"].click()
@@ -138,7 +138,7 @@ final class EditPlanUITests: XCTestCase {
         // sitting's
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(
-            sheet.staticTexts["First sitting: 46 of your 91 minutes"].waitForExistence(timeout: 5))
+            sheet.staticTexts["First sitting: 46 of your 91 minutes"].appears(within: 5))
         XCTAssertFalse(sheet.staticTexts["Your 46-minute plan"].exists)
     }
 }

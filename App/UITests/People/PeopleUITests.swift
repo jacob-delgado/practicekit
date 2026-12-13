@@ -18,8 +18,7 @@ final class PeopleUITests: XCTestCase {
 
         // Assert
         let switched = NSPredicate(format: "label == %@", "Who's practicing: Sam")
-        expectation(for: switched, evaluatedWith: personMenu(in: app))
-        waitForExpectations(timeout: 10)
+        XCTAssertTrue(personMenu(in: app).satisfies(switched, within: 10))
     }
 
     @MainActor
@@ -35,19 +34,19 @@ final class PeopleUITests: XCTestCase {
     func testAPersonAddedInSettingsIsInAnOpenWindowsMenu() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(personMenu(in: app).waitForExistence(timeout: 10))
+        XCTAssertTrue(personMenu(in: app).appears(within: 10))
         app.typeKey(",", modifierFlags: .command)
-        XCTAssertTrue(app.toolbars.buttons["People"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.toolbars.buttons["People"].appears(within: 10))
         app.toolbars.buttons["People"].click()
 
         // Act: Alex, then Sam, added in Settings
         for name in ["Alex", "Sam"] {
             app.buttons["Add Person…"].click()
-            XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.sheets.textFields.firstMatch.appears(within: 5))
             app.sheets.textFields.firstMatch.click()
             app.typeText(name)
             app.sheets.buttons["Add"].click()
-            XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
         }
         app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
 
@@ -55,6 +54,6 @@ final class PeopleUITests: XCTestCase {
         let menu = personMenu(in: app)
         waitUntil(menu, reads: "Who's practicing: Sam")
         menu.click()
-        XCTAssertTrue(app.popovers.buttons["Alex"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.popovers.buttons["Alex"].appears(within: 5))
     }
 }

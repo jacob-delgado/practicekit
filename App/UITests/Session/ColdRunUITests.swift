@@ -12,7 +12,7 @@ final class ColdRunUITests: XCTestCase {
     private func launchToday() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         return app
     }
 
@@ -23,7 +23,7 @@ final class ColdRunUITests: XCTestCase {
         app.chooseSong("Song A")
         app.chooseDrill("Chord changes")
         app.descendants(matching: .any)["15 min"].firstMatch.click()
-        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].appears(within: 5))
 
         // Act
         app.buttons["Edit Plan…"].click()
@@ -31,7 +31,7 @@ final class ColdRunUITests: XCTestCase {
         // Assert: the cold run, before the drill warms the song up, then the
         // changes, then the song; each a step of its own
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.staticTexts["Edit Plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.staticTexts["Edit Plan"].appears(within: 5))
         let tops = ["Cold run", "Chord changes", "Song"].map { sheet.staticTexts[$0].frame.minY }
         XCTAssertEqual(tops, tops.sorted())
         XCTAssertEqual(Set(tops).count, tops.count, "each in a row of its own")
@@ -46,7 +46,7 @@ final class ColdRunUITests: XCTestCase {
         for _ in 0..<2 { app.typeKey(.rightArrow, modifierFlags: .command) }
         let coldRunStep = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'Step 3 of 7: Cold run'"))
-        XCTAssertTrue(coldRunStep.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(coldRunStep.firstMatch.appears(within: 5))
 
         // Act: the cold run
         app.buttons["Clean"].click()
@@ -54,14 +54,14 @@ final class ColdRunUITests: XCTestCase {
         // Assert: that one run, and nothing more to play in the step
         XCTAssertTrue(
             app.staticTexts["That's today's cold run. Go on with Next Step (⌘→)."]
-                .waitForExistence(timeout: 5))
+                .appears(within: 5))
         XCTAssertFalse(app.buttons["Clean"].exists)
         XCTAssertFalse(app.buttons["I'm Stuck"].exists)
         try app.auditAccessibility()
 
         // Act: on to the changes, then to the song
         app.typeKey(.rightArrow, modifierFlags: .command)
-        let changes = app.buttons["Add Chords…"].waitForExistence(timeout: 5)
+        let changes = app.buttons["Add Chords…"].appears(within: 5)
         app.typeKey(.rightArrow, modifierFlags: .command)
 
         // Assert: the song's reps open warm, the cold run played
@@ -70,7 +70,7 @@ final class ColdRunUITests: XCTestCase {
             app.staticTexts[
                 "First run: play it once, straight through. It counts toward 5 clean in a row."
             ]
-            .waitForExistence(timeout: 5))
+            .appears(within: 5))
     }
 
     @MainActor
@@ -78,7 +78,7 @@ final class ColdRunUITests: XCTestCase {
         // Arrange: a session on Song A, its cold run asked for
         let app = launchToday()
         app.startSession()
-        XCTAssertTrue(app.buttons["Miss"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Miss"].appears(within: 10))
 
         // Act
         app.buttons["Miss"].click()
@@ -88,7 +88,7 @@ final class ColdRunUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", normal, normal)
-            ).firstMatch.waitForExistence(timeout: 5))
+            ).firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -100,8 +100,8 @@ final class ColdRunUITests: XCTestCase {
         app.startSession(song: "Song 120")
 
         // Assert: set up as it counts before the first note, and said
-        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        XCTAssertTrue(Self.text(Self.setUpLine, in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        XCTAssertTrue(Self.text(Self.setUpLine, in: app).appears(within: 5))
         XCTAssertFalse(app.buttons["Set Full Speed, Guitar Off"].exists)
         try app.auditAccessibility()
 
@@ -109,7 +109,7 @@ final class ColdRunUITests: XCTestCase {
         app.buttons["Bring the Guitar Back"].click()
 
         // Assert: heard, the run practice, and the guitar can go off again
-        XCTAssertTrue(app.buttons["Turn the Guitar Off"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Turn the Guitar Off"].appears(within: 5))
         XCTAssertTrue(Self.text(Self.keptOnLine, in: app).exists)
         XCTAssertFalse(Self.text(Self.setUpLine, in: app).exists)
         XCTAssertFalse(app.checkBoxes["Record this run for your teacher"].isEnabled)
@@ -138,9 +138,9 @@ final class ColdRunUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", canCount, canCount)
-            ).firstMatch.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
+            ).firstMatch.appears(within: 10))
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
         app.buttons["Raise Key"].click()
 
         // Act: set up again, as it says
@@ -148,7 +148,7 @@ final class ColdRunUITests: XCTestCase {
 
         // Assert: set up, so the button goes, saying what is off and where
         // Key was
-        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].disappears(within: 5))
         let movedBack =
             Self.setUpLine + " Key was a half step up: retune first if your guitar was tuned "
             + "to match it."
@@ -162,7 +162,7 @@ final class ColdRunUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", said, said)
-            ).firstMatch.waitForExistence(timeout: 5))
+            ).firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -171,10 +171,10 @@ final class ColdRunUITests: XCTestCase {
         // run that can count, then its key raised
         let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
         app.startSession(song: "Song 120")
-        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5))
         app.buttons["Raise Key"].click()
-        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].appears(within: 5))
 
         // Act: the cold run, clean, and the session saved
         app.buttons["Clean"].click()
@@ -196,7 +196,7 @@ final class ColdRunUITests: XCTestCase {
         app.checkBoxes["Record this run for your teacher"].click()
 
         // Assert: nothing recorded until Play, which it says
-        XCTAssertTrue(Self.text(Self.armedLine, in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(Self.text(Self.armedLine, in: app).appears(within: 5))
         XCTAssertFalse(app.buttons["Stop Recording"].exists)
         XCTAssertFalse(Self.playheadIntoTheSong(in: app).exists)
 
@@ -204,18 +204,18 @@ final class ColdRunUITests: XCTestCase {
         app.typeKey(" ", modifierFlags: [])
 
         // Assert: recording from the count-in on
-        XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
-        XCTAssertTrue(Self.playheadIntoTheSong(in: app).waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
+        XCTAssertTrue(Self.playheadIntoTheSong(in: app).appears(within: 20))
 
         // Act: the run is marked
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: the take stopped with it, the song playing on, and was
         // kept for the report
-        XCTAssertTrue(app.buttons["Stop Recording"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Stop Recording"].disappears(within: 5))
         XCTAssertTrue(app.buttons["Pause"].exists, "the song plays on")
         let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
-        XCTAssertTrue(take.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(take.firstMatch.appears(within: 10))
     }
 
     @MainActor
@@ -223,18 +223,18 @@ final class ColdRunUITests: XCTestCase {
         // Arrange: the run for the teacher under way
         let app = Self.setUpForAColdRunThatCanCount()
         app.checkBoxes["Record this run for your teacher"].click()
-        XCTAssertTrue(Self.text(Self.armedLine, in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(Self.text(Self.armedLine, in: app).appears(within: 5))
         app.typeKey(" ", modifierFlags: [])
-        XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
-        XCTAssertTrue(Self.playheadIntoTheSong(in: app).waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
+        XCTAssertTrue(Self.playheadIntoTheSong(in: app).appears(within: 20))
 
         // Act: the song in another key, which isn't the run the take is for
         app.buttons["Raise Key"].click()
 
         // Assert: the take stopped there, and was kept
-        XCTAssertTrue(app.buttons["Stop Recording"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Stop Recording"].disappears(within: 5))
         let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
-        XCTAssertTrue(take.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(take.firstMatch.appears(within: 10))
     }
 
     @MainActor
@@ -242,16 +242,16 @@ final class ColdRunUITests: XCTestCase {
         // Arrange: the run for the teacher armed, Play counting it in
         let app = Self.setUpForAColdRunThatCanCount()
         app.checkBoxes["Record this run for your teacher"].click()
-        XCTAssertTrue(Self.text(Self.armedLine, in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(Self.text(Self.armedLine, in: app).appears(within: 5))
         app.typeKey(" ", modifierFlags: [])
-        XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
 
         // Act: paused in the two bars counted in, before the song comes in
         app.typeKey(" ", modifierFlags: [])
 
         // Assert: no take, and armed again, so the next Play counts in
-        XCTAssertTrue(app.buttons["Stop Recording"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(Self.text(Self.armedLine, in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Stop Recording"].disappears(within: 5))
+        XCTAssertTrue(Self.text(Self.armedLine, in: app).appears(within: 5))
         XCTAssertEqual(
             app.checkBoxes["Record this run for your teacher"].value as? Int, 1, "checked")
         let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
@@ -268,7 +268,7 @@ final class ColdRunUITests: XCTestCase {
         app.menuItems["Record This Run for Your Teacher"].click()
 
         // Assert
-        XCTAssertTrue(Self.text(Self.armedLine, in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(Self.text(Self.armedLine, in: app).appears(within: 5))
         XCTAssertEqual(
             app.checkBoxes["Record this run for your teacher"].value as? Int, 1, "checked")
     }
@@ -278,7 +278,7 @@ final class ColdRunUITests: XCTestCase {
         // Arrange: a session on Song 120, loaded, its key raised a half step
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession(song: "Song 120")
-        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
         app.buttons["Raise Key"].click()
 
         // Act
@@ -289,7 +289,7 @@ final class ColdRunUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", said, said)
-            ).firstMatch.waitForExistence(timeout: 5))
+            ).firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -303,8 +303,8 @@ final class ColdRunUITests: XCTestCase {
         app.startSession(song: "Song 120")
 
         // Assert: one tempo asked for, full speed, not the slower day's
-        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5))
         XCTAssertFalse(app.buttons["Set 110 BPM"].exists)
     }
 
@@ -313,10 +313,10 @@ final class ColdRunUITests: XCTestCase {
         // Arrange: Song 120 held at full speed yesterday, slowed today
         let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
         app.startSession(song: "Song 120")
-        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "its tempo known")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "its tempo known")
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
         app.typeKey("-", modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["95%"].appears(within: 5))
 
         // Act
         app.buttons["Clean"].click()
@@ -329,7 +329,7 @@ final class ColdRunUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", said, said)
-            ).firstMatch.waitForExistence(timeout: 5))
+            ).firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -342,7 +342,7 @@ final class ColdRunUITests: XCTestCase {
         app.startSession(song: "Song 120")
 
         // Assert: set to 110 of 120 BPM, with nothing left to set
-        XCTAssertTrue(app.staticTexts["92%"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["92%"].appears(within: 10))
         XCTAssertFalse(app.buttons["Set 110 BPM"].exists)
     }
 
@@ -352,8 +352,8 @@ final class ColdRunUITests: XCTestCase {
         // run that can count
         let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
         app.startSession(song: "Song 120")
-        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
 
         // Act
         app.buttons["Miss"].click()
@@ -365,7 +365,7 @@ final class ColdRunUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", said, said)
-            ).firstMatch.waitForExistence(timeout: 5))
+            ).firstMatch.appears(within: 5))
     }
 }
 
@@ -403,8 +403,8 @@ private extension ColdRunUITests {
             songs: ["Long Song 120"], heldAtFullSpeed: ("Long Song 120", 120)
         ).launch()
         app.startSession(song: "Long Song 120")
-        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
         return app
     }
 }

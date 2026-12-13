@@ -19,11 +19,11 @@ final class TempoClickLineUITests: XCTestCase {
 
         // Assert: 120 is to be typed, as no row lists it
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        XCTAssertTrue(sheet.appears(within: 10))
         let line =
             "The click plays the beats found, 120 BPM: it can't play 116. Clicking once each "
             + "time your foot lands? Type 120. If not, keep 116."
-        XCTAssertTrue(text(sheet, line).waitForExistence(timeout: 30), line)
+        XCTAssertTrue(text(sheet, line).appears(within: 30), line)
     }
 
     @MainActor
@@ -32,17 +32,16 @@ final class TempoClickLineUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song 111"]).launch()
         app.openSong(estimatedAt: 111).click()
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
-        let clickOn = expectation(
-            for: NSPredicate(format: "value == 1"), evaluatedWith: sheet.checkBoxes["Click"])
-        wait(for: [clickOn], timeout: 30)
+        XCTAssertTrue(sheet.appears(within: 10))
+        XCTAssertTrue(
+            sheet.checkBoxes["Click"].satisfies(NSPredicate(format: "value == 1"), within: 30))
 
         // Act: 119 typed, as a tab prints it
         app.typeText("119")
 
         // Assert: the click plays 119, and no note says to keep 111
         XCTAssertTrue(
-            sheet.staticTexts["The click plays 119 BPM."].waitForExistence(timeout: 15))
+            sheet.staticTexts["The click plays 119 BPM."].appears(within: 15))
         let keep =
             "Estimated at 111 BPM by listening. A tab's tempo is often rounded, a guess, or "
             + "from another recording: keep 111 unless you're sure of 119."

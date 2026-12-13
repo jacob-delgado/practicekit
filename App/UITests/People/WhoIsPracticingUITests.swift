@@ -14,11 +14,11 @@ final class WhoIsPracticingUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         addPerson("Alex", in: app)
         app.buttons["Add a Goal…"].click()
-        XCTAssertTrue(app.popovers.textFields.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.popovers.textFields.firstMatch.appears(within: 5))
         app.popovers.textFields.firstMatch.click()
         app.typeText("Memorize the verse")
         app.popovers.buttons["Add"].click()
-        XCTAssertTrue(app.checkBoxes["Memorize the verse"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.checkBoxes["Memorize the verse"].appears(within: 5))
         addPerson("Sam", in: app)
         let (front, back) = openSecondWindow(in: app)
 
@@ -29,7 +29,7 @@ final class WhoIsPracticingUITests: XCTestCase {
         // Assert: the first window practices as Alex too, Today with Alex's
         // goal
         waitUntil(personMenu(in: back), reads: "Who's practicing: Alex")
-        XCTAssertTrue(back.checkBoxes["Memorize the verse"].waitForExistence(timeout: 10))
+        XCTAssertTrue(back.checkBoxes["Memorize the verse"].appears(within: 10))
     }
 
     @MainActor
@@ -37,7 +37,7 @@ final class WhoIsPracticingUITests: XCTestCase {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         let (_, back) = openSessionWindow(in: app)
-        XCTAssertTrue(personMenu(in: back).waitForExistence(timeout: 10))
+        XCTAssertTrue(personMenu(in: back).appears(within: 10))
         waitUntil(personMenu(in: back), saysHeld: nil)
 
         // Act: a session in the new window
@@ -59,7 +59,7 @@ final class WhoIsPracticingUITests: XCTestCase {
         front.buttons[XCUIIdentifierCloseWindow].click()
 
         // Assert: the window left can switch who's practicing again
-        XCTAssertTrue(app.windows.element(boundBy: 1).waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.windows.element(boundBy: 1).disappears(within: 10))
         waitUntil(personMenu(in: app), saysHeld: nil)
     }
 
@@ -106,7 +106,7 @@ final class WhoIsPracticingUITests: XCTestCase {
                 format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Sam's session is on",
                 "Sam's session is on")
         ).firstMatch
-        XCTAssertTrue(why.waitForExistence(timeout: 5))
+        XCTAssertTrue(why.appears(within: 5))
         XCTAssertFalse(app.popovers.buttons["Alex"].isEnabled)
         XCTAssertTrue(app.popovers.buttons["Add a Person…"].isEnabled)
         try app.auditAccessibility()
@@ -117,7 +117,7 @@ final class WhoIsPracticingUITests: XCTestCase {
         // Assert: the session's window comes to the front
         let front = app.windows.element(boundBy: 0)
         XCTAssertTrue(
-            front.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 5))
+            front.groups["PlayerBar"].buttons["Stop Session"].appears(within: 5))
     }
 
     @MainActor
@@ -130,7 +130,7 @@ final class WhoIsPracticingUITests: XCTestCase {
         // Act: File › Who's Practicing › Alex
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Who's Practicing"].hover()
-        XCTAssertTrue(app.menuItems["Alex"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.menuItems["Alex"].appears(within: 5))
         app.menuItems["Alex"].click()
 
         // Assert
@@ -150,7 +150,7 @@ final class WhoIsPracticingUITests: XCTestCase {
         app.menuItems["Who's Practicing"].hover()
 
         // Assert: the people dimmed, under what's left to do
-        XCTAssertTrue(app.menuItems["Alex"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.menuItems["Alex"].appears(within: 5))
         XCTAssertFalse(app.menuItems["Alex"].isEnabled)
         XCTAssertTrue(
             app.menuItems.matching(
@@ -168,25 +168,25 @@ final class WhoIsPracticingUITests: XCTestCase {
         addPerson("Sam", in: app)
         app.outlines["Songs"].staticTexts["Today"].click()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         app.chooseSong("Song A")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         app.finishSession()
         app.sheets.buttons["Done"].click()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Record"].appears(within: 10))
         app.typeKey("r", modifierFlags: [])
-        XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
         sleep(2)
         app.typeKey("r", modifierFlags: [])
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Review This Week’s Report"].click()
         let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
             .firstMatch
-        XCTAssertTrue(review.buttons["Play Song A take"].waitForExistence(timeout: 10))
+        XCTAssertTrue(review.buttons["Play Song A take"].appears(within: 10))
         review.buttons["Play Song A take"].click()
-        XCTAssertTrue(review.buttons["Stop Song A take"].waitForExistence(timeout: 5))
+        XCTAssertTrue(review.buttons["Stop Song A take"].appears(within: 5))
         bringForward(in: app) { self.personMenu(in: app).isHittable }
 
         // Act: Alex chosen in the main window
@@ -194,11 +194,11 @@ final class WhoIsPracticingUITests: XCTestCase {
         app.popovers.buttons["Alex"].click()
 
         // Assert: the take stopped, the window open, the reply Alex's
-        XCTAssertTrue(review.buttons["Play Song A take"].waitForExistence(timeout: 10))
+        XCTAssertTrue(review.buttons["Play Song A take"].appears(within: 10))
         let signed = review.staticTexts.matching(
             NSPredicate(
                 format: "label BEGINSWITH 'Signed as Alex.' OR value BEGINSWITH 'Signed as Alex.'")
         ).firstMatch
-        XCTAssertTrue(signed.waitForExistence(timeout: 5))
+        XCTAssertTrue(signed.appears(within: 5))
     }
 }

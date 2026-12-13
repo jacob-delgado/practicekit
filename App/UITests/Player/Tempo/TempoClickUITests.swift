@@ -27,18 +27,18 @@ final class TempoClickUITests: XCTestCase {
         let songs = app.outlines["Songs"]
         songs.staticTexts["Song Long"].click()
         let songClick = app.checkBoxes["Click along with the band"]
-        XCTAssertTrue(songClick.waitForExistence(timeout: 30))
+        XCTAssertTrue(songClick.appears(within: 30))
         songClick.click()
         songs.staticTexts["Today"].click()
-        XCTAssertTrue(bar(app).buttons["Start the Click"].waitForExistence(timeout: 10))
+        XCTAssertTrue(bar(app).buttons["Start the Click"].appears(within: 10))
         bar(app).buttons["Start the Click"].click()
         songs.staticTexts["Song Long"].click()
-        XCTAssertTrue(songClick.waitForExistence(timeout: 30))
+        XCTAssertTrue(songClick.appears(within: 30))
         XCTAssertTrue(bar(app).buttons["Click: 100 BPM"].exists)
         app.typeKey("b", modifierFlags: [.command, .option])
         let sheet = app.sheets.firstMatch
         let click = sheet.checkBoxes["Click"]
-        XCTAssertTrue(click.waitForExistence(timeout: 10))
+        XCTAssertTrue(click.appears(within: 10))
 
         // Act: off and on again, then close
         click.click()
@@ -46,8 +46,8 @@ final class TempoClickUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
 
         // Assert: the song's own click on for Play, and no metronome
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(bar(app).buttons["Start the Click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.disappears(within: 5))
+        XCTAssertTrue(bar(app).buttons["Start the Click"].appears(within: 5))
         XCTAssertFalse(bar(app).buttons["Click: 100 BPM"].exists)
         XCTAssertEqual(songClick.value as? Int, 1)
     }
@@ -60,21 +60,21 @@ final class TempoClickUITests: XCTestCase {
         // Arrange: the metronome clicking beside Song Long, its own click
         // off, and Song Tempo open over it
         let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
-        XCTAssertTrue(bar(app).buttons["Start the Click"].waitForExistence(timeout: 10))
+        XCTAssertTrue(bar(app).buttons["Start the Click"].appears(within: 10))
         bar(app).buttons["Start the Click"].click()
         app.outlines["Songs"].staticTexts["Song Long"].click()
         let songClick = app.checkBoxes["Click along with the band"]
-        XCTAssertTrue(songClick.waitForExistence(timeout: 30))
+        XCTAssertTrue(songClick.appears(within: 30))
         app.typeKey("b", modifierFlags: [.command, .option])
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.checkBoxes["Click"].waitForExistence(timeout: 10))
+        XCTAssertTrue(sheet.checkBoxes["Click"].appears(within: 10))
 
         // Act
         app.typeKey(.escape, modifierFlags: [])
 
         // Assert: the metronome clicking again, the song's own click off
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(bar(app).buttons["Click: 100 BPM"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.disappears(within: 5))
+        XCTAssertTrue(bar(app).buttons["Click: 100 BPM"].appears(within: 5))
         XCTAssertTrue(bar(app).buttons["Stop the Click"].exists)
         XCTAssertEqual(songClick.value as? Int, 0)
     }

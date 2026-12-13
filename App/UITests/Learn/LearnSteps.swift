@@ -5,8 +5,8 @@ import XCTest
 @MainActor
 func openLearn() -> XCUIApplication {
     let app = FixtureLibrary(songs: ["Song A"]).launch()
-    XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
     app.outlines["Songs"].staticTexts["Theory and Cards"].click()
-    XCTAssertTrue(app.staticTexts["Theory and Cards"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Theory and Cards"].appears(within: 5))
     return app
 }

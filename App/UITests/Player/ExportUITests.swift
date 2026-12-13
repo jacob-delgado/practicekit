@@ -9,9 +9,9 @@ final class ExportUITests: XCTestCase {
     private func openExportSheet(songs: [String] = ["Song A"]) -> XCUIApplication {
         let app = FixtureLibrary(songs: songs).launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.typeKey("e", modifierFlags: .command)
-        XCTAssertTrue(app.staticTexts["Export Practice Mixes"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Export Practice Mixes"].appears(within: 10))
         return app
     }
 
@@ -25,7 +25,7 @@ final class ExportUITests: XCTestCase {
         app.buttons["Export"].click()
 
         // Assert
-        XCTAssertTrue(app.staticTexts["Made 8 mixes."].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.staticTexts["Made 8 mixes."].appears(within: 60))
         XCTAssertTrue(app.buttons["Show in Finder"].exists)
     }
 
@@ -39,14 +39,14 @@ final class ExportUITests: XCTestCase {
             ).firstMatch
         }
         XCTAssertTrue(
-            said("Makes 12 mixes of Song A: no guitar,").waitForExistence(timeout: 10))
+            said("Makes 12 mixes of Song A: no guitar,").appears(within: 10))
 
         // Act
         app.checkBoxes["Also make copies at 75% speed"].click()
 
         // Assert: counted again, with where they go
         let counted = said("Makes 8 mixes of Song A: no guitar,")
-        XCTAssertTrue(counted.waitForExistence(timeout: 10))
+        XCTAssertTrue(counted.appears(within: 10))
         let text = (counted.value as? String) ?? counted.label
         XCTAssertTrue(text.hasSuffix("They go in “mixes” in the song's folder in your library."))
     }
@@ -55,13 +55,13 @@ final class ExportUITests: XCTestCase {
     func testWithNoSongChosenThisSongIsDimmed() throws {
         // Arrange: on Today, no song chosen
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Today"].appears(within: 10))
 
         // Act
         app.typeKey("e", modifierFlags: .command)
 
         // Assert
-        XCTAssertTrue(app.staticTexts["Export Practice Mixes"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Export Practice Mixes"].appears(within: 10))
         XCTAssertFalse(app.radioButtons["This song"].isEnabled)
         XCTAssertEqual(app.radioButtons["All songs"].value as? Int, 1)
     }
@@ -74,7 +74,7 @@ final class ExportUITests: XCTestCase {
         app.radioButtons["All songs"].click()
         app.buttons["Export"].click()
         let stop = app.buttons["Stop"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 10))
+        XCTAssertTrue(stop.appears(within: 10))
 
         // Act
         stop.click()
@@ -82,7 +82,7 @@ final class ExportUITests: XCTestCase {
         // Assert: stopped, not "every mix was already there"
         let stopped = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Stopped ' OR value BEGINSWITH 'Stopped '"))
-        XCTAssertTrue(stopped.firstMatch.waitForExistence(timeout: 60))
+        XCTAssertTrue(stopped.firstMatch.appears(within: 60))
         XCTAssertFalse(app.staticTexts["Every mix was already there."].exists)
     }
 
@@ -104,7 +104,7 @@ final class ExportUITests: XCTestCase {
                     + "OR (value BEGINSWITH %@ AND NOT value CONTAINS %@)",
                 "Makes ", "%", "Makes ", "%")
         ).firstMatch
-        XCTAssertTrue(counted.waitForExistence(timeout: 10))
+        XCTAssertTrue(counted.appears(within: 10))
 
         // Act & Assert
         try app.auditAccessibility()
@@ -115,7 +115,7 @@ final class ExportUITests: XCTestCase {
         // Arrange: MP3 is offered only when the app's own LAME is found
         let app = openExportSheet()
         let mp3 = app.radioButtons["MP3"]
-        XCTAssertTrue(mp3.waitForExistence(timeout: 5), "the embedded LAME was found")
+        XCTAssertTrue(mp3.appears(within: 5), "the embedded LAME was found")
         mp3.click()
 
         // Act
@@ -124,6 +124,6 @@ final class ExportUITests: XCTestCase {
         // Assert
         let made = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Made ' OR value BEGINSWITH 'Made '"))
-        XCTAssertTrue(made.firstMatch.waitForExistence(timeout: 60))
+        XCTAssertTrue(made.firstMatch.appears(within: 60))
     }
 }

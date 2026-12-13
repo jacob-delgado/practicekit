@@ -11,13 +11,12 @@ final class ChordPairUITests: XCTestCase {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
 
         // Act: chord changes with no song asks for two chords; A to D
         app.chooseDrill("Chord changes")
         XCTAssertTrue(
-            app.sheets.radioGroups.matching(identifier: "From").firstMatch.waitForExistence(
-                timeout: 5))
+            app.sheets.radioGroups.matching(identifier: "From").firstMatch.appears(within: 5))
         app.pick("A", in: "From")
         app.pick("D", in: "To")
         try app.auditAccessibility()
@@ -26,7 +25,7 @@ final class ChordPairUITests: XCTestCase {
         app.toolbars.buttons["Start Session"].click()
 
         // Assert: the step is that change
-        XCTAssertTrue(app.staticTexts["A to D"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["A to D"].appears(within: 10))
 
         // Act: a minute on it (two seconds under test), one clean change
         app.radioButtons["2. Practice Changes"].click()
@@ -36,14 +35,14 @@ final class ChordPairUITests: XCTestCase {
         app.typeKey("p", modifierFlags: [.command, .option])
         app.buttons["Start the Minute"].click()
         XCTAssertTrue(
-            app.staticTexts["Time's up. How many clean changes?"].waitForExistence(timeout: 10))
+            app.staticTexts["Time's up. How many clean changes?"].appears(within: 10))
         app.buttons["More Clean Changes"].click()
         app.buttons["Save"].click()
 
         // Assert
         let saved = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'Saved: 1 clean change.'"))
-        XCTAssertTrue(saved.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(saved.firstMatch.appears(within: 5))
         try app.auditAccessibility()
     }
 
@@ -52,12 +51,12 @@ final class ChordPairUITests: XCTestCase {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
 
         // Act: open the chooser
         app.chooseDrill("Chord changes")
         let from = app.sheets.radioGroups.matching(identifier: "From").firstMatch
-        XCTAssertTrue(from.waitForExistence(timeout: 5))
+        XCTAssertTrue(from.appears(within: 5))
 
         // Assert: offered
         for chord in ["B7", "Bm", "F♯m"] {
@@ -72,7 +71,7 @@ final class ChordPairUITests: XCTestCase {
         app.toolbars.buttons["Start Session"].click()
 
         // Assert: each in the shape beginners learn, the barre offered too
-        XCTAssertTrue(app.staticTexts["Bm to F♯m"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Bm to F♯m"].appears(within: 10))
         for (chord, charts) in [
             ("Bm", ["x-x-4-4-3-2", "x-2-4-4-3-2"]), ("F♯m", ["x-x-4-2-2-2", "2-4-4-2-2-2"]),
         ] {
@@ -88,26 +87,26 @@ final class ChordPairUITests: XCTestCase {
         // Arrange: a session on A to D
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         app.chooseDrill("Chord changes")
         let from = app.sheets.radioGroups.matching(identifier: "From").firstMatch
-        XCTAssertTrue(from.waitForExistence(timeout: 5))
+        XCTAssertTrue(from.appears(within: 5))
         app.pick("A", in: "From")
         app.pick("D", in: "To")
         app.sheets.buttons["Choose"].click()
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.staticTexts["A to D"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["A to D"].appears(within: 10))
 
         // Act: E to A, from the step
         app.buttons["Choose Changes…"].click()
-        XCTAssertTrue(from.waitForExistence(timeout: 5))
+        XCTAssertTrue(from.appears(within: 5))
         app.pick("E", in: "From")
         app.pick("A", in: "To")
         app.sheets.buttons["Choose"].click()
 
         // Assert: the step drills it
-        XCTAssertTrue(app.staticTexts["E to A"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["E to A"].appears(within: 5))
         XCTAssertFalse(app.staticTexts["A to D"].exists)
 
         // Act: the Session menu opens it too
@@ -115,7 +114,7 @@ final class ChordPairUITests: XCTestCase {
         app.menuItems["Choose Changes…"].click()
 
         // Assert: on the change chosen
-        XCTAssertTrue(from.waitForExistence(timeout: 5))
+        XCTAssertTrue(from.appears(within: 5))
         XCTAssertEqual(from.radioButtons["E"].value as? Int, 1)
         app.typeKey(.escape, modifierFlags: [])
     }

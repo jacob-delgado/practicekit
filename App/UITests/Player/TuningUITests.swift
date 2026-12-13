@@ -11,11 +11,11 @@ final class TuningUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
         let tuning = app.buttons["Tuning and capo: Standard"]
-        XCTAssertTrue(tuning.waitForExistence(timeout: 10))
+        XCTAssertTrue(tuning.appears(within: 10))
         tuning.click()
         // A slow runner can take more than five seconds to show the sheet
         // (the window already disabled under it).
-        XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.sheets.firstMatch.appears(within: 10))
         return app
     }
 
@@ -24,10 +24,10 @@ final class TuningUITests: XCTestCase {
     @MainActor
     private func choose(_ app: XCUIApplication, tuning name: String) {
         let change = app.sheets.buttons["Change how the song was recorded"]
-        XCTAssertTrue(change.waitForExistence(timeout: 5))
+        XCTAssertTrue(change.appears(within: 5))
         change.click()
         let tuning = app.sheets.radioButtons[name]
-        XCTAssertTrue(tuning.waitForExistence(timeout: 5))
+        XCTAssertTrue(tuning.appears(within: 5))
         tuning.click()
     }
 
@@ -44,7 +44,7 @@ final class TuningUITests: XCTestCase {
         // Assert
         let key = app.staticTexts.matching(
             NSPredicate(format: "label == 'Key' AND value ENDSWITH[c] 'up 1 fret'"))
-        XCTAssertTrue(key.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(key.firstMatch.appears(within: 5))
         XCTAssertTrue(app.buttons["Tuning and capo: E♭ standard (half step down)"].exists)
     }
 
@@ -62,7 +62,7 @@ final class TuningUITests: XCTestCase {
         let staysInKey = NSPredicate(
             format: "label CONTAINS 'the song stays in' OR value CONTAINS 'the song stays in'")
         let advice = app.sheets.staticTexts.matching(staysInKey).firstMatch
-        XCTAssertTrue(advice.waitForExistence(timeout: 5))
+        XCTAssertTrue(advice.appears(within: 5))
         XCTAssertFalse(app.sheets.buttons["Play As Recorded"].exists)
         let shift = app.sheets.buttons.matching(
             NSPredicate(format: "label BEGINSWITH 'Shift the Song'"))
@@ -80,8 +80,8 @@ final class TuningUITests: XCTestCase {
 
         // Assert
         let tuner = app.windows["Tuner"]
-        XCTAssertTrue(tuner.waitForExistence(timeout: 5))
-        XCTAssertTrue(tuner.buttons["Tuning: Drop D"].waitForExistence(timeout: 5))
+        XCTAssertTrue(tuner.appears(within: 5))
+        XCTAssertTrue(tuner.buttons["Tuning: Drop D"].appears(within: 5))
     }
 
     @MainActor
@@ -102,7 +102,7 @@ final class TuningUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
     }
 
     @MainActor
@@ -111,21 +111,21 @@ final class TuningUITests: XCTestCase {
         // the coach's help
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession(song: "Song A")
-        XCTAssertTrue(app.buttons["Miss"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Miss"].appears(within: 10))
         app.buttons["Miss"].click()
         app.typeKey(.delete, modifierFlags: [])
         app.typeKey(.delete, modifierFlags: [])
         app.typeKey("t", modifierFlags: [.command, .option])
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        XCTAssertTrue(sheet.appears(within: 10))
 
         // Act: Delete in the sheet, then close it
         app.typeKey(.delete, modifierFlags: [])
         sheet.buttons["Done"].click()
 
         // Assert: still two, so the next miss is the third
-        XCTAssertFalse(app.staticTexts["Three misses in a row"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.staticTexts["Three misses in a row"].appears(within: 2))
         app.typeKey(.delete, modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["Three misses in a row"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Three misses in a row"].appears(within: 5))
     }
 }

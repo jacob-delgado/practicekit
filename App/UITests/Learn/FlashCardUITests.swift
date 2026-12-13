@@ -11,16 +11,16 @@ final class FlashCardUITests: XCTestCase {
         // Arrange
         let app = openLearn()
         app.radioButtons["Fretboard"].click()
-        XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
 
         // Act: Return shows the answer, then Return means I knew it
         app.typeKey(.return, modifierFlags: [])
-        let answered = app.buttons["I Knew It"].waitForExistence(timeout: 5)
+        let answered = app.buttons["I Knew It"].appears(within: 5)
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: the answer shown, then on to the next card
         XCTAssertTrue(answered)
-        XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
     }
 
     @MainActor
@@ -28,13 +28,13 @@ final class FlashCardUITests: XCTestCase {
         // Arrange: a new library, where no card has been answered
         let app = openLearn()
         let start = app.buttons["Start Fretboard Cards"]
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(start.appears(within: 5))
 
         // Act
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: the Fretboard deck, its first card from the low E string
-        XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
         XCTAssertTrue(app.radioButtons["Fretboard"].isSelected)
     }
 
@@ -52,15 +52,15 @@ final class FlashCardUITests: XCTestCase {
         app.radioButtons["Fretboard"].click()
 
         // Assert: its place alone, its note hidden
-        XCTAssertTrue(neck("Fretboard: the place the card asks about").waitForExistence(timeout: 5))
+        XCTAssertTrue(neck("Fretboard: the place the card asks about").appears(within: 5))
 
         // Act: show the answer
         app.buttons["Show Answer"].click()
 
         // Assert: its note named at its place
-        XCTAssertTrue(neck("Fretboard: ").waitForExistence(timeout: 5))
+        XCTAssertTrue(neck("Fretboard: ").appears(within: 5))
         XCTAssertTrue(
-            neck("Fretboard: the place the card asks about").waitForNonExistence(timeout: 5))
+            neck("Fretboard: the place the card asks about").disappears(within: 5))
     }
 
     @MainActor
@@ -68,19 +68,19 @@ final class FlashCardUITests: XCTestCase {
         // Arrange
         let app = openLearn()
         app.radioButtons["Fretboard"].click()
-        XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
         let cards = app.menuBars.menuBarItems["Cards"]
 
         // Act: Cards › Show Answer, then Cards › Not Yet
         cards.click()
         app.menuItems["Show Answer"].click()
-        let answered = app.buttons["Not Yet"].waitForExistence(timeout: 5)
+        let answered = app.buttons["Not Yet"].appears(within: 5)
         cards.click()
         app.menuItems["Not Yet"].click()
 
         // Assert: the answer shown, then on to the next card
         XCTAssertTrue(answered)
-        XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
     }
 
     @MainActor
@@ -97,7 +97,7 @@ final class FlashCardUITests: XCTestCase {
                 format:
                     "label BEGINSWITH 'Which notes are in' OR value BEGINSWITH 'Which notes are in'"
             ))
-        XCTAssertTrue(question.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(question.firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -114,7 +114,7 @@ final class FlashCardUITests: XCTestCase {
                 format:
                     "value == 'Which interval do you hear?' OR value BEGINSWITH 'How many semitones'"
             ))
-        XCTAssertTrue(question.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(question.firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -129,7 +129,7 @@ final class FlashCardUITests: XCTestCase {
                 format: "value BEGINSWITH %@ OR value BEGINSWITH %@ OR label BEGINSWITH %@"
                     + " OR label BEGINSWITH %@",
                 "Listen: a drone on ", "Which mode is ", "Listen: a drone on ", "Which mode is "))
-        XCTAssertTrue(prompt.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(prompt.firstMatch.appears(within: 5))
 
         // Act
         app.buttons["Play the Sound"].click()
@@ -141,7 +141,7 @@ final class FlashCardUITests: XCTestCase {
         let named = "([A-G][♯♭]? \(modes): .*)|Lydian|Mixolydian|Dorian|Phrygian|Locrian"
         let answer = app.groups["Flash card"].staticTexts.matching(
             NSPredicate(format: "value MATCHES %@ OR label MATCHES %@", named, named))
-        XCTAssertTrue(answer.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(answer.firstMatch.appears(within: 5))
         try app.auditAccessibility()
     }
 }

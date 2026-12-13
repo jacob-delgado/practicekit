@@ -31,9 +31,9 @@ final class LongPlanUITests: XCTestCase {
         app.descendants(matching: .any)["60 min"].firstMatch.click()
         app.descendants(matching: .any)["Other"].firstMatch.click()
         let more = app.buttons["More Minutes"]
-        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        XCTAssertTrue(more.appears(within: 5))
         more.click()
-        XCTAssertTrue(app.staticTexts["Your 61-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 61-minute plan"].appears(within: 5))
     }
 
     /// Moves `steps` steps on, as the Session menu's Next Step does.
@@ -54,7 +54,7 @@ final class LongPlanUITests: XCTestCase {
         // Assert
         let tile = app.staticTexts.matching(
             NSPredicate(format: "value ENDSWITH %@", "Song Parts 120, the part missed most today"))
-        XCTAssertTrue(tile.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(tile.firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -63,9 +63,9 @@ final class LongPlanUITests: XCTestCase {
         // misses over the verse
         let app = launchToALongPlanWithAMiddleStretch()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
         goOn(2, in: app)
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
         app.loopSection("Verse")
         for _ in 0..<2 { app.typeKey(.delete, modifierFlags: []) }
@@ -76,7 +76,7 @@ final class LongPlanUITests: XCTestCase {
         // Assert: the verse, looped from a bar before it already
         let line = app.staticTexts[
             "Work on the Verse: 2 misses there today, more than any other part."]
-        XCTAssertTrue(line.waitForExistence(timeout: 10))
+        XCTAssertTrue(line.appears(within: 10))
         XCTAssertTrue(
             app.staticTexts[
                 "First run: play the Verse once, from the bar before. It counts toward 5 clean in a row."
@@ -90,19 +90,19 @@ final class LongPlanUITests: XCTestCase {
         // Arrange: on the middle stretch's song step, nothing missed today
         let app = launchToALongPlanWithAMiddleStretch()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
         goOn(4, in: app)
         let noneMissed = app.staticTexts[
             "No part has misses to work on today: play the whole song, or choose a part to work on."
         ]
-        XCTAssertTrue(noneMissed.waitForExistence(timeout: 10))
+        XCTAssertTrue(noneMissed.appears(within: 10))
 
         // Act: open
         app.buttons["Choose Part…"].click()
 
         // Assert: the song's parts and the whole song, as radio buttons
         let chorus = app.sheets.radioButtons["Chorus"]
-        XCTAssertTrue(chorus.waitForExistence(timeout: 5))
+        XCTAssertTrue(chorus.appears(within: 5))
         XCTAssertTrue(app.sheets.radioButtons["The whole song"].exists)
         try app.auditAccessibility()
 
@@ -112,7 +112,7 @@ final class LongPlanUITests: XCTestCase {
 
         // Assert: worked on, and looped
         XCTAssertTrue(
-            app.staticTexts["Work on the Chorus, as you chose."].waitForExistence(timeout: 5))
+            app.staticTexts["Work on the Chorus, as you chose."].appears(within: 5))
         XCTAssertTrue(app.buttons["Clear Loop"].exists)
     }
 
@@ -126,9 +126,9 @@ final class LongPlanUITests: XCTestCase {
         app.descendants(matching: .any)["60 min"].firstMatch.click()
 
         // Assert: the second stretch plays the whole song through
-        XCTAssertTrue(app.staticTexts["Your 1-hour plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 1-hour plan"].appears(within: 5))
         let together = tile("Put it back together", in: app)
-        XCTAssertTrue(together.waitForExistence(timeout: 5))
+        XCTAssertTrue(together.appears(within: 5))
         XCTAssertTrue((together.value as? String)?.hasSuffix("Song A, start to finish") == true)
     }
 
@@ -146,7 +146,7 @@ final class LongPlanUITests: XCTestCase {
         let recall = app.staticTexts.matching(
             NSPredicate(format: "value ENDSWITH %@", "box 1: from memory, then phrases")
         ).firstMatch
-        XCTAssertTrue(recall.waitForExistence(timeout: 5))
+        XCTAssertTrue(recall.appears(within: 5))
     }
 
     @MainActor
@@ -158,9 +158,9 @@ final class LongPlanUITests: XCTestCase {
         let recall = app.staticTexts["From memory, then phrases"]
         for _ in 0..<12 where !recall.exists {
             app.typeKey(.rightArrow, modifierFlags: .command)
-            _ = recall.waitForExistence(timeout: 2)
+            _ = recall.appears(within: 2)
         }
-        XCTAssertTrue(recall.waitForExistence(timeout: 5))
+        XCTAssertTrue(recall.appears(within: 5))
         XCTAssertTrue(app.staticTexts["From memory: A minor pentatonic, box 1"].exists)
 
         // Act
@@ -168,7 +168,7 @@ final class LongPlanUITests: XCTestCase {
 
         // Assert: judged, then the shape shown for the phrases, the same
         // scale's, with no other to choose
-        XCTAssertTrue(app.staticTexts["Clean from memory."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Clean from memory."].appears(within: 5))
         XCTAssertTrue(app.staticTexts["A minor pentatonic"].exists)
         XCTAssertFalse(app.buttons["Choose Scale…"].exists)
         try app.auditAccessibility()

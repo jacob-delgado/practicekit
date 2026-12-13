@@ -7,7 +7,7 @@ extension XCUIApplication {
     func chooseSong(_ name: String) {
         let card = buttons.matching(NSPredicate(format: "label BEGINSWITH 'Song to work on today'"))
             .firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        XCTAssertTrue(card.appears(within: 10))
         card.click()
         sheets.staticTexts[name].click()
         sheets.buttons["Done"].click()
@@ -35,7 +35,7 @@ extension XCUIApplication {
     @MainActor
     func chooseDrill(_ title: String) {
         let drill = checkBoxes[title].exists ? checkBoxes[title] : switches[title]
-        XCTAssertTrue(drill.waitForExistence(timeout: 5))
+        XCTAssertTrue(drill.appears(within: 5))
         drill.click()
     }
 
@@ -44,12 +44,12 @@ extension XCUIApplication {
     @MainActor
     func startSession(_ length: String = "5 min", song: String? = "Song A", drills: [String] = []) {
         XCTAssertTrue(
-            staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            staticTexts["How long do you plan to practice?"].appears(within: 10))
         if let song { chooseSong(song) }
         for drill in drills { chooseDrill(drill) }
         descendants(matching: .any)[length].firstMatch.click()
         toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+        XCTAssertTrue(groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
     }
 
     /// Stops the session from the bar and confirms: what was practiced is
@@ -57,12 +57,12 @@ extension XCUIApplication {
     @MainActor
     func stopSession() {
         let stop = groups["PlayerBar"].buttons["Stop Session"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 10))
+        XCTAssertTrue(stop.appears(within: 10))
         stop.click()
         let confirm = dialogs.buttons["Stop"].exists ? dialogs.buttons["Stop"] : buttons["Stop"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(confirm.appears(within: 5))
         confirm.click()
-        XCTAssertTrue(sheets.buttons["Done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheets.buttons["Done"].appears(within: 5))
     }
 
     /// Steps to the last step and finishes, saving the session; the summary
@@ -71,13 +71,13 @@ extension XCUIApplication {
     func finishSession() {
         let bar = groups["PlayerBar"]
         let finish = bar.buttons["Finish and Save"]
-        XCTAssertTrue(bar.buttons["Stop Session"].waitForExistence(timeout: 10))
+        XCTAssertTrue(bar.buttons["Stop Session"].appears(within: 10))
         for _ in 0..<20 where !finish.exists {
             typeKey(.rightArrow, modifierFlags: .command)
         }
-        XCTAssertTrue(finish.waitForExistence(timeout: 5))
+        XCTAssertTrue(finish.appears(within: 5))
         finish.click()
-        XCTAssertTrue(sheets.buttons["Done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheets.buttons["Done"].appears(within: 5))
     }
 
     /// Loops the song's section `name` from its menu in the section strip,
@@ -86,11 +86,11 @@ extension XCUIApplication {
     func loopSection(_ name: String) {
         let section = buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(name), "))
             .firstMatch
-        XCTAssertTrue(section.waitForExistence(timeout: 10))
+        XCTAssertTrue(section.appears(within: 10))
         section.rightClick()
         // The section's own menu, not the menu bar's.
         windows.firstMatch.menus.firstMatch.menuItems["Loop \(name)"].click()
-        XCTAssertTrue(buttons["Clear Loop"].waitForExistence(timeout: 5))
+        XCTAssertTrue(buttons["Clear Loop"].appears(within: 5))
     }
 
     /// The session's Focus toggle in the toolbar, whichever kind of element
@@ -110,9 +110,7 @@ extension XCUIApplication {
     /// says it, within five seconds.
     @MainActor
     func focusReads(on isOn: Bool) -> Bool {
-        let reads = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "value == %d", isOn ? 1 : 0), object: focusToggle)
-        return XCTWaiter.wait(for: [reads], timeout: 5) == .completed
+        focusToggle.satisfies(NSPredicate(format: "value == %d", isOn ? 1 : 0), within: 5)
     }
 
     /// Deletes the separated tracks of the song `name` in Settings, then
