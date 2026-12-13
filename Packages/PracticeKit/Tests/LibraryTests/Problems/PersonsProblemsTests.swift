@@ -137,4 +137,31 @@ struct PersonsProblemsTests {
         #expect(!problems.canTryAgain)
     }
 
+    @Test func theirNextSaveOfTheSameReplacesItThoughTheyWereRenamed() {
+        // Arrange: Alex's goal not saved, then Alex renamed Alexa
+        problems.personSwitched(to: alex)
+        problems.owned(by: alex).attempt(.notSaved("your goal", of: day)) { throw Failure() }
+        let alexa = LibraryProblems.Owner(id: alex.id, name: "Alexa")
+        problems.personRenamed(alexa)
+
+        // Act
+        problems.owned(by: alexa).attempt(.notSaved("your goal", of: day)) {}
+
+        // Assert
+        #expect(!problems.canTryAgain)
+    }
+
+    @Test func itIsSaidWithTheNameTheyHaveNow() {
+        // Arrange: Alex's goal not saved, Sam chosen
+        problems.personSwitched(to: alex)
+        problems.owned(by: alex).attempt(.notSaved("your goal")) { throw Failure() }
+        problems.personSwitched(to: sam)
+
+        // Act
+        problems.personRenamed(LibraryProblems.Owner(id: alex.id, name: "Alexa"))
+
+        // Assert
+        #expect(problems.message?.hasPrefix("Couldn't save Alexa's goal.") == true)
+    }
+
 }

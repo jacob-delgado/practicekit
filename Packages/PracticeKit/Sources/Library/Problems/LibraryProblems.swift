@@ -208,7 +208,7 @@ public final class LibraryProblems {
     }
 
     private struct Failed {
-        let problem: Problem
+        var problem: Problem
         let work: Work
         /// What the work saved before it failed, when it says so.
         var partly: PartlySaved?
@@ -473,6 +473,19 @@ extension LibraryProblems {
             failed.problem.kind == .notRead && failed.problem.owner.map { $0 != owner } == true
         }
         if failed.contains(where: isGone) { failed.removeAll(where: isGone) }
+    }
+
+    /// `owner`, renamed: what failed for them is said with the name they
+    /// have now.
+    public func personRenamed(_ owner: Owner) {
+        let isTheirs = { (failed: Failed) in failed.problem.owner == owner }
+        guard failed.contains(where: isTheirs) else { return }
+        failed = failed.map { failed in
+            guard isTheirs(failed) else { return failed }
+            var renamed = failed
+            renamed.problem = failed.problem.owned(by: owner)
+            return renamed
+        }
     }
 
     /// The person `id` was removed: what failed for them goes with them,
