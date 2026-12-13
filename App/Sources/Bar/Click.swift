@@ -78,7 +78,8 @@ extension Click {
         of player: PlayerModel, beside metronome: MetronomeModel
     ) -> SongClickTryout {
         let tryout = SongClickTryout(
-            metronome.handOff(beside: player), clickIsOn: player.songClick.isOn)
+            metronome.handOff(beside: player), clickIsOn: player.songClick.isOn,
+            personSwitches: metronome.personSwitches)
         metronome.make(tryout.changes, beside: player)
         return tryout
     }
@@ -89,7 +90,8 @@ extension Click {
         _ tryout: SongClickTryout, of player: PlayerModel, beside metronome: MetronomeModel
     ) {
         let changes = tryout.ended(
-            metronome.handOff(beside: player), clickIsOn: player.songClick.isOn)
+            metronome.handOff(beside: player), clickIsOn: player.songClick.isOn,
+            personSwitches: metronome.personSwitches)
         metronome.make(changes, beside: player)
     }
 }
