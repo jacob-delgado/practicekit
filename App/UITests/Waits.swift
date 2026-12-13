@@ -9,13 +9,26 @@ import XCTest
 /// runs between looks, as it does in XCTest's waits.
 @MainActor
 func eventually(within timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
-    let deadline = Date.now.addingTimeInterval(timeout)
+    eventually(until: .now + .seconds(timeout), condition)
+}
+
+/// Whether `condition` holds now, or comes to by `deadline`, on a clock a
+/// change of the Mac's time can't move.
+@MainActor
+private func eventually(until deadline: ContinuousClock.Instant, _ condition: () -> Bool) -> Bool {
     while !condition() {
-        let now = Date.now
-        if now >= deadline { return false }
-        RunLoop.current.run(until: min(now.addingTimeInterval(0.1), deadline))
+        let left = deadline - .now
+        if left <= .zero { return false }
+        RunLoop.current.run(until: .now + min(0.1, left.seconds))
     }
     return true
+}
+
+extension Duration {
+    /// The duration in seconds.
+    fileprivate var seconds: TimeInterval {
+        TimeInterval(components.seconds) + TimeInterval(components.attoseconds) / 1e18
+    }
 }
 
 extension XCUIElement {
@@ -31,11 +44,19 @@ extension XCUIElement {
         eventually(within: timeout) { !exists }
     }
 
-    /// Whether the element stays away until `moment`, the time it would
-    /// have come by: looked for at once, then about ten times a second.
+    /// Whether the element stays away for `seconds` from `start`, the time
+    /// it would have come by: looked for at once, then about ten times a
+    /// second, until then. The one wait meant to run to its end, for a
+    /// check that something doesn't come that only time settles (a minute
+    /// stopped, watched until it would have ended). `start` is the moment
+    /// the time counts from, an action's, where other waits came between.
     @MainActor
-    func staysAway(until moment: Date) -> Bool {
-        !eventually(within: moment.timeIntervalSinceNow) { exists }
+    func staysAway(
+        for seconds: TimeInterval, since start: ContinuousClock.Instant = .now
+    )
+        -> Bool
+    {
+        !eventually(until: start + .seconds(seconds)) { exists }
     }
 
     /// Whether the element exists and `predicate` holds of it, or both come
