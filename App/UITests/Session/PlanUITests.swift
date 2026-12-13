@@ -60,8 +60,13 @@ final class PlanUITests: UITestCase {
 
         // Act: the first sitting, past the shortest session, then back
         app.toolbars.buttons["Start Session"].click()
-        _ = XCTWaiter.wait(
-            for: [XCTestExpectation(description: "the shortest session, 5 s here")], timeout: 6)
+        // The shortest session is 5 s here; the clock rounds, so 6 is past it
+        let pastShortest = "Session time ([6-9]|[1-5][0-9]) seconds"
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(
+                    format: "label MATCHES %@ OR value MATCHES %@", pastShortest, pastShortest)
+            ).firstMatch.appears(within: 15))
         app.stopSession()
         app.sheets.buttons["Done"].click()
 

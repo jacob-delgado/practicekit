@@ -86,7 +86,8 @@ extension XCTestCase {
         // isn't one of `app.windows`.
         for _ in 0...app.windows.count where !ready() {
             app.typeKey("`", modifierFlags: .command)
-            sleep(1)
+            // Not failing here: with more windows, the next may be another.
+            _ = eventually(within: 1) { ready() }
         }
         XCTAssertTrue(ready(), "the window wanted is in front")
     }
