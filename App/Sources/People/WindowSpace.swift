@@ -1,0 +1,95 @@
+import Foundation
+import Journal
+import Observation
+
+/// A window's part in a switch of who's practicing (``PersonSwitcher``):
+/// all it sounds stops, the song open saves what was played, the person's
+/// sheets close, and its ``PersonSpace`` is built anew for the one chosen.
+/// Its session, summary and all, holds who's practicing until it closes.
+@MainActor
+@Observable
+final class WindowSpace: PersonSwitchParticipant {
+    /// All the window keeps for the person practicing.
+    private(set) var personal: PersonSpace
+    let sessions: SessionFlow
+    /// Play's rig, on the person practicing's rigs.
+    let play: PlayModel
+    let looper: LooperModel
+    let playAlong: PlayAlongModel
+    let scaleListener: ScaleListener
+    /// When the guitar was tuned at launch, in any window, which Today
+    /// plans from.
+    @ObservationIgnored var launchTunedAt: Date? {
+        didSet { personal.today.launchTunedAt = launchTunedAt }
+    }
+    /// The song open in the window, while it is.
+    @ObservationIgnored private weak var player: PlayerModel?
+    @ObservationIgnored private let library: OpenLibrary
+    @ObservationIgnored private let offline: Bool
+
+    /// The window's part on `library`, silent and away from devices when
+    /// `offline`: nothing is read until the window joins the switch.
+    init(on library: OpenLibrary, offline: Bool) {
+        self.library = library
+        self.offline = offline
+        personal = PersonSpace(for: library.people.current, on: library, offline: offline)
+        sessions = SessionFlow(journal: library.journal, corrector: library.tempoCorrector)
+        let play = PlayModel(journal: library.journal, problems: library.problems, offline: offline)
+        self.play = play
+        looper = LooperModel(play: play, offline: offline)
+        playAlong = PlayAlongModel(offline: offline)
+        scaleListener = ScaleListener(offline: offline)
+    }
+
+    /// `player`'s song opened in the window.
+    func opened(_ player: PlayerModel) {
+        self.player = player
+    }
+
+    /// `player`'s song closed; a song opened since stays.
+    func closed(_ player: PlayerModel) {
+        if self.player === player { self.player = nil }
+    }
+
+    var holdsWhoIsPracticing: Bool { sessions.session != nil }
+
+    func endSessionForRemoval() {
+        sessions.endForRemoval()
+    }
+
+    func stopForSwitch() {
+        player?.pause()
+        personal.setlistRun?.stop()
+        personal.setlistRun = nil
+        looper.stop()
+        play.stop()
+        playAlong.stop()
+        scaleListener.stop()
+    }
+
+    /// The song open keeps what was played for whoever played it, and the
+    /// quiz left part-way is kept as theirs.
+    func saveForSwitch() {
+        if let player {
+            player.finishRecordingOnLeaving()
+            player.reportPlaying()
+            player.saveNow()
+        }
+        personal.quiz.leave()
+    }
+
+    func closeForSwitch() {
+        personal.reportSharing.person = nil
+    }
+
+    /// Builds all the window keeps for `person`: as the window joins, the
+    /// models it was made with are for them already, and only read.
+    func build(for person: Person?) {
+        if personal.person?.id != person?.id {
+            personal = PersonSpace(for: person, on: library, offline: offline)
+            personal.today.launchTunedAt = launchTunedAt
+        }
+        personal.read()
+        play.follow(person)
+    }
+}

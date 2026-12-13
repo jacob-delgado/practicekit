@@ -264,10 +264,15 @@ Two strips stay visible on every screen, and the bar holds the click:
   marks the song for the session's person: the person menu is dimmed in
   every window. Someone added meanwhile is added without being chosen,
   which the Add sheet says; nothing waits to switch once it's over.
-  Choosing someone else stops the amp, what plays along with it and a
-  setlist, and pauses a song playing, in every window: what was played so
-  far is kept for the person who played it,
-  and the new person starts on their own rigs and time.
+  Choosing someone else is one step in every window, as logging out and
+  in would be: the amp, what plays along with it, a setlist, the click,
+  the looper and a song playing all stop; what was played so far, and a
+  quiz left part-way, is saved for the person who played it; their
+  report being made closes, as does any sheet of theirs; then every
+  screen opens afresh for the new person, on their own rigs, pedals and
+  time. A song open in a window opens again for them from its start.
+  Removing the person practicing ends their session, if one is open,
+  then switches to the first left the same way before they go.
 - No profile lock for now. Open question: with no lock, anyone can open the
   Teacher profile (see *Open questions*).
 - **Online lookups** (#39, #10): each person chooses whether PracticeKit may

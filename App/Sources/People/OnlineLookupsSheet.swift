@@ -132,10 +132,13 @@ struct OnlineLookupsSheet: View {
 }
 
 /// Asks the person using the window about online lookups, the first time
-/// each person is chosen. Every open window asks, as each switches to them;
-/// answered in one, the question closes in the rest.
+/// each person is chosen. Every open window asks, as each builds what it
+/// keeps for them; answered in one, the question closes in the rest.
 struct AsksAboutOnlineLookups: ViewModifier {
     let people: PeopleModel
+    /// What the window keeps for the person practicing, built anew for
+    /// each one chosen.
+    let personal: PersonSpace
     /// Who this window is asking, by ID, until they answer: asked only
     /// while they are the one practicing, so never once removed.
     @State private var asking: UUID?
@@ -144,8 +147,8 @@ struct AsksAboutOnlineLookups: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .task(id: people.current?.id) {
-                guard asks, let person = people.current, people.lookups(for: person) == nil
+            .task(id: personal.id) {
+                guard asks, let person = personal.person, people.lookups(for: person) == nil
                 else { return }
                 asking = person.id
             }

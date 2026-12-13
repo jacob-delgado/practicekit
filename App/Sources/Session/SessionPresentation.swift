@@ -172,9 +172,6 @@ private struct KeepsWhatWasPracticed: ViewModifier {
                 NSWorkspace.shared.notificationCenter.publisher(
                     for: NSWorkspace.willSleepNotification)
             ) { _ in flow.session?.macWillSleep() }
-            .onReceive(NotificationCenter.default.publisher(for: .personWillBeRemoved)) { note in
-                (note.object as? UUID).map(flow.personWillBeRemoved)
-            }
             .onDisappear { flow.interrupt() }
     }
 }

@@ -53,8 +53,9 @@ public final class PersonSwitcher {
     /// everything is built for the one chosen, as it's built.
     public private(set) var person: Person?
     /// The parts that take part, in the order they joined; a part that has
-    /// gone takes no more part.
-    @ObservationIgnored private var participants: [Participant] = []
+    /// gone takes no more part. Watched, so whether a session holds who's
+    /// practicing is read again as a window joins.
+    private var participants: [Participant] = []
 
     private struct Participant {
         weak var part: (any PersonSwitchParticipant)?

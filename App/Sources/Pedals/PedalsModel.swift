@@ -1,6 +1,7 @@
 import AppKit
 import Controllers
 import Foundation
+import Journal
 import Observation
 
 /// Pedals and controllers for the whole app: which press does what, for
@@ -200,4 +201,16 @@ struct LearnProblem {
     /// The action it was for, whose row says so.
     let action: ControlAction
     let words: String
+}
+
+/// Each person has their own pedals: a switch to someone else stops
+/// teaching one and moves to theirs.
+extension PedalsModel: PersonSwitchParticipant {
+    func closeForSwitch() {
+        cancelLearning()
+    }
+
+    func build(for person: Person?) {
+        use(person: person?.id)
+    }
 }

@@ -51,7 +51,7 @@ struct TodayView: View {
                             ? "Choose what to work on and how long first" : "Start Session")
             }
         }
-        .task(id: person?.id) { model.refresh(for: person) }
+        .task { model.refresh(for: person) }
         .onReceive(NotificationCenter.default.publisher(for: .replyTakenIn)) { note in
             if note.object as? UUID == person?.id { model.refresh(for: person) }
         }

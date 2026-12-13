@@ -28,10 +28,6 @@ struct QuizView: View {
         // Before the first frame, not after it as a task would: otherwise the
         // Start screen shows for a moment before today's results replace it.
         .onAppear { model.refresh(for: person) }
-        .onChange(of: person?.id) {
-            model.leave()
-            model.refresh(for: person)
-        }
         .onDisappear { model.leave() }
         .onReceive(
             NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)
