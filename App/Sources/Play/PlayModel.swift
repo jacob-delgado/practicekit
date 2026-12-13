@@ -176,7 +176,7 @@ final class PlayModel {
     func countLastPlayAsPractice() {
         guard let journal, let lastPlay else { return }
         self.lastPlay = nil
-        countedLastPlay = problems.attempt(.notSaved("that your playing counts as practice")) {
+        countedLastPlay = theirs.attempt(.notSaved("that your playing counts as practice")) {
             try journal.countAsPractice(lastPlay)
         }
     }
@@ -197,7 +197,7 @@ final class PlayModel {
     private func recordPlaying(_ stretch: DateInterval) {
         guard let journal, let person else { return }
         var recorded: PlayTime?
-        problems.attempt(.notSaved("your time just playing")) {
+        theirs.attempt(.notSaved("your time just playing")) {
             recorded = try journal.recordPlay(
                 of: "", for: person, from: stretch.start, seconds: stretch.duration)
         }
@@ -229,6 +229,12 @@ final class PlayModel {
 
     private func save() {
         let (store, rigs, person) = (store, rigs, person?.id)
-        problems.attempt(.notSaved("your rigs", of: person)) { try store.save(rigs, for: person) }
+        theirs.attempt(.notSaved("your rigs", of: person)) { try store.save(rigs, for: person) }
+    }
+
+    /// What fails for the person whose rigs and time these are stays
+    /// theirs once someone else practices.
+    private var theirs: PersonsProblems {
+        problems.owned(by: person.map(LibraryProblems.Owner.init))
     }
 }

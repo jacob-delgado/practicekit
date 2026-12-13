@@ -408,8 +408,8 @@ private func chordStepPreview(
     let model: ChordStepModel? =
         if let journal = library.journal, let person = library.person {
             ChordStepModel(
-                journal: journal, problems: library.problems, person: person, source: source,
-                silent: true)
+                journal: journal, problems: library.problems.owned(by: nil), person: person,
+                source: source, silent: true)
         } else {
             nil
         }
