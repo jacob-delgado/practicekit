@@ -12,10 +12,10 @@ final class ScaleStepUITests: XCTestCase {
         // Arrange: the scale step, its first part at 80 BPM
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession(song: nil, drills: ["Scale"])
-        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].appears(within: 5))
         let first = app.descendants(matching: .any)[
             "Now: Up and down, one note per click at 80 BPM. 5 clean in a row to go."]
-        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(first.appears(within: 5))
         let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         screenshot.name = "scale"
         screenshot.lifetime = .keepAlways
@@ -38,7 +38,7 @@ final class ScaleStepUITests: XCTestCase {
         // Assert: the first part passed today; the next, and the click, at 60
         let second = app.descendants(matching: .any)[
             "Now: Up and down, two notes per click at 60 BPM. 5 clean in a row to go."]
-        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        XCTAssertTrue(second.appears(within: 5))
         XCTAssertTrue(
             app.descendants(matching: .any)[
                 "Passed today: Up and down, one note per click at 80 BPM."
@@ -51,7 +51,7 @@ final class ScaleStepUITests: XCTestCase {
         // Assert
         let passed = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'You passed A minor pentatonic'"))
-        XCTAssertTrue(passed.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(passed.firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -59,7 +59,7 @@ final class ScaleStepUITests: XCTestCase {
         // Arrange: the path's first scale
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession(song: nil, drills: ["Scale"])
-        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].appears(within: 5))
 
         // Act: open from the Session menu, then cancel
         app.menuBars.menuBarItems["Session"].click()
@@ -67,13 +67,13 @@ final class ScaleStepUITests: XCTestCase {
 
         // Assert: the sheet opens
         let homes = app.sheets.radioGroups.matching(identifier: "Key")
-        XCTAssertTrue(homes.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(homes.firstMatch.appears(within: 5))
         app.sheets.buttons["Cancel"].click()
-        XCTAssertTrue(homes.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(homes.firstMatch.disappears(within: 5))
 
         // Act: G major instead, from the step's button
         app.buttons["Choose Scale…"].click()
-        XCTAssertTrue(homes.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(homes.firstMatch.appears(within: 5))
         homes.radioButtons["G"].firstMatch.click()
         app.sheets.radioButtons.matching(NSPredicate(format: "label BEGINSWITH %@", "Major"))
             .firstMatch
@@ -81,7 +81,7 @@ final class ScaleStepUITests: XCTestCase {
         app.sheets.buttons["Choose"].click()
 
         // Assert: the step works on it, and says so under its name
-        XCTAssertTrue(app.staticTexts["G major"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["G major"].appears(within: 5))
         XCTAssertFalse(app.staticTexts["A minor pentatonic"].exists)
         let detail = app.staticTexts.matching(
             NSPredicate(
@@ -95,13 +95,13 @@ final class ScaleStepUITests: XCTestCase {
         // slowed to 70
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession(song: nil, drills: ["Scale"])
-        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].appears(within: 5))
         for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
         let bar = app.groups["PlayerBar"]
-        XCTAssertTrue(bar.buttons["Click: 80 BPM"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar.buttons["Click: 80 BPM"].appears(within: 5))
         bar.buttons["Click Slower"].click()
         bar.buttons["Click Slower"].click()
-        XCTAssertTrue(bar.buttons["Click: 70 BPM"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar.buttons["Click: 70 BPM"].appears(within: 5))
 
         // Act
         app.typeKey(.return, modifierFlags: [])
@@ -110,7 +110,7 @@ final class ScaleStepUITests: XCTestCase {
         let held = "Clean at 70 BPM: under 80, so it doesn't count. Your 3 in a row stand."
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", held, held))
-                .firstMatch.waitForExistence(timeout: 5))
+                .firstMatch.appears(within: 5))
         XCTAssertTrue(
             app.descendants(matching: .any)[
                 "Now: Up and down, one note per click at 80 BPM. 3 clean in a row, 2 to go."
@@ -123,7 +123,7 @@ final class ScaleStepUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession(song: nil, drills: ["Scale"])
         let know = app.buttons["I Know This One"]
-        XCTAssertTrue(know.waitForExistence(timeout: 5))
+        XCTAssertTrue(know.appears(within: 5))
         let passed = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'You passed A minor pentatonic'")
         ).firstMatch
@@ -132,22 +132,22 @@ final class ScaleStepUITests: XCTestCase {
         know.click()
 
         // Assert: passed, with Undo at hand
-        XCTAssertTrue(passed.waitForExistence(timeout: 5))
+        XCTAssertTrue(passed.appears(within: 5))
         try app.auditAccessibility()
 
         // Act: Undo
         app.buttons["Undo"].click()
 
         // Assert: the gate as it was
-        XCTAssertTrue(know.waitForExistence(timeout: 5))
+        XCTAssertTrue(know.appears(within: 5))
 
         // Act: again, then Edit › Undo
         know.click()
-        XCTAssertTrue(passed.waitForExistence(timeout: 5))
+        XCTAssertTrue(passed.appears(within: 5))
         app.typeKey("z", modifierFlags: .command)
 
         // Assert
-        XCTAssertTrue(know.waitForExistence(timeout: 5))
+        XCTAssertTrue(know.appears(within: 5))
     }
 
     @MainActor
@@ -156,7 +156,7 @@ final class ScaleStepUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession(song: nil, drills: ["Scale"])
         let know = app.buttons["I Know This One"]
-        XCTAssertTrue(know.waitForExistence(timeout: 5))
+        XCTAssertTrue(know.appears(within: 5))
 
         // Act
         know.click()
@@ -168,7 +168,7 @@ final class ScaleStepUITests: XCTestCase {
                 format: "value BEGINSWITH %@ AND value CONTAINS 'Next time: '",
                 "You'll play A minor pentatonic (box 1) from memory in 1, 3, 7 and 21 days, then in the "
             ))
-        XCTAssertTrue(after.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(after.firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -184,7 +184,7 @@ final class ScaleStepUITests: XCTestCase {
         // Assert: named, with no neck to read it from, and Clean as a run
         // from memory means it, not as a song's run does
         let check = app.staticTexts["From memory: A minor pentatonic, box 1"]
-        XCTAssertTrue(check.waitForExistence(timeout: 5))
+        XCTAssertTrue(check.appears(within: 5))
         XCTAssertFalse(Self.fretboard(in: app).exists)
         XCTAssertTrue(Self.text(containing: "one slipped note still counts", in: app).exists)
         XCTAssertFalse(Self.text(containing: "no stray strings", in: app).exists)
@@ -198,7 +198,7 @@ final class ScaleStepUITests: XCTestCase {
             NSPredicate(
                 format: "value == %@",
                 "Clean from memory: A minor pentatonic (box 1) stays passed."))
-        XCTAssertTrue(clean.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(clean.firstMatch.appears(within: 5))
         XCTAssertTrue(app.staticTexts["E minor pentatonic"].exists)
         XCTAssertTrue(
             app.descendants(matching: .any)[
@@ -244,8 +244,7 @@ final class ScaleStepUITests: XCTestCase {
 
         // Assert: from memory, told first what one more miss does
         XCTAssertTrue(
-            app.staticTexts["From memory: A minor pentatonic, box 1"].waitForExistence(
-                timeout: 5))
+            app.staticTexts["From memory: A minor pentatonic, box 1"].appears(within: 5))
         XCTAssertTrue(Self.text(containing: "miss it again and it goes back", in: app).exists)
 
         // Act: missed again
@@ -255,7 +254,7 @@ final class ScaleStepUITests: XCTestCase {
         let title = app.staticTexts.matching(
             NSPredicate(
                 format: "label == %@ OR value == %@", "A minor pentatonic", "A minor pentatonic"))
-        XCTAssertTrue(title.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.firstMatch.appears(within: 5))
         XCTAssertTrue(app.buttons["I Know This One"].exists)
     }
 
@@ -267,16 +266,15 @@ final class ScaleStepUITests: XCTestCase {
         let app = library.launch()
         app.startSession(song: nil, drills: ["Scale"])
         let start = app.buttons["Start the Minute"]
-        if app.buttons["Review Now"].waitForExistence(timeout: 5) {
+        if app.buttons["Review Now"].appears(within: 5) {
             app.buttons["Review Now"].click()
         }
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(start.appears(within: 5))
 
         // Act: started, then paused while the click counts in
         start.click()
         XCTAssertTrue(
-            app.staticTexts["Counting in: start on the beat after the count."].waitForExistence(
-                timeout: 5))
+            app.staticTexts["Counting in: start on the beat after the count."].appears(within: 5))
         app.groups["PlayerBar"].buttons["Pause Session"].click()
 
         // Assert: held, not run out while paused (2 seconds under test,
@@ -284,7 +282,7 @@ final class ScaleStepUITests: XCTestCase {
         // goes on
         let over = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Time.' OR value BEGINSWITH 'Time.'"))
-        XCTAssertFalse(over.firstMatch.waitForExistence(timeout: 7))
+        XCTAssertFalse(over.firstMatch.appears(within: 7))
         XCTAssertTrue(start.exists)
         XCTAssertFalse(start.isEnabled)
     }
@@ -306,7 +304,7 @@ final class ScaleStepUITests: XCTestCase {
 
         // Assert: said, with what to do next
         let done = app.staticTexts["Every scale on the path is passed."]
-        if !done.waitForExistence(timeout: 5), review.exists {
+        if !done.appears(within: 5), review.exists {
             throw XCTSkip("Today is the review day, which brings a passed scale back by itself.")
         }
         XCTAssertTrue(done.exists)
@@ -321,7 +319,7 @@ final class ScaleStepUITests: XCTestCase {
 
         // Assert: the scale played longest ago, from memory: no neck, or
         // the lines about it that would give it away, yet
-        XCTAssertTrue(review.waitForExistence(timeout: 5))
+        XCTAssertTrue(review.appears(within: 5))
         XCTAssertTrue(app.staticTexts["From memory: A minor pentatonic, box 1"].exists)
         XCTAssertTrue(app.buttons["Start the Minute"].exists)
         XCTAssertFalse(Self.fretboard(in: app).exists)
@@ -338,23 +336,23 @@ final class ScaleStepUITests: XCTestCase {
             NSPredicate(
                 format: "value == %@",
                 "Clean from memory: A minor pentatonic (box 1) stays passed."))
-        XCTAssertTrue(clean.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(clean.firstMatch.appears(within: 5))
         XCTAssertTrue(Self.fretboard(in: app).exists)
 
         // Act: the minute, counted in, then stopped
         app.buttons["Start the Minute"].click()
         let stop = app.buttons["Stop the Minute"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        XCTAssertTrue(stop.appears(within: 5))
         stop.click()
 
         // Assert: stopped with nothing counted, to start again
-        XCTAssertTrue(app.buttons["Start the Minute"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Start the Minute"].appears(within: 5))
 
         // Act: the minute again
         app.buttons["Start the Minute"].click()
 
         // Assert: reviewed once it is up, with nothing to count
         let reviewed = app.staticTexts.matching(NSPredicate(format: "value == 'Reviewed.'"))
-        XCTAssertTrue(reviewed.firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(reviewed.firstMatch.appears(within: 30))
     }
 }

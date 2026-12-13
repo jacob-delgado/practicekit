@@ -50,14 +50,12 @@ final class LayoutUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch(
             Self.withScrollBars)
         let play = app.outlines["Songs"].staticTexts["Play"]
-        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        XCTAssertTrue(play.appears(within: 10))
         // The window settles at its minimum size before the click lands.
-        wait(
-            for: [expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: play)],
-            timeout: 5)
+        XCTAssertTrue(play.satisfies(NSPredicate(format: "isHittable == true"), within: 5))
         play.click()
         app.buttons["Turn Amp On"].click()
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Turn Amp Off"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Turn Amp Off"].appears(within: 5))
 
         // Act & Assert
         try checkEveryScreen(in: app)
@@ -66,29 +64,25 @@ final class LayoutUITests: XCTestCase {
     @MainActor
     private func checkEveryScreen(in app: XCUIApplication) throws {
         let sidebar = app.outlines["Songs"]
-        XCTAssertTrue(sidebar.waitForExistence(timeout: 10))
+        XCTAssertTrue(sidebar.appears(within: 10))
         let bar = app.groups["PlayerBar"]
         XCTAssertTrue(bar.exists, "the player bar is on every screen")
         let settings = app.buttons["Settings…"]
         // The pointer to the title bar first: a tooltip left where an earlier
         // test's pointer stopped can sit over the sidebar's foot.
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.02)).hover()
-        let uncovered = expectation(
-            for: NSPredicate(format: "isHittable == true"), evaluatedWith: settings)
-        wait(for: [uncovered], timeout: 5)
+        XCTAssertTrue(settings.satisfies(NSPredicate(format: "isHittable == true"), within: 5))
         XCTAssertLessThanOrEqual(settings.frame.maxY, bar.frame.minY + 1)
         checkBar(bar, in: app.windows.firstMatch.frame)
         var previous: XCUIElement?
         for screen in Self.screens where sidebar.staticTexts[screen].exists {
             sidebar.staticTexts[screen].click()
             let detail = app.descendants(matching: .any)["Detail"]
-            XCTAssertTrue(detail.waitForExistence(timeout: 5), screen)
+            XCTAssertTrue(detail.appears(within: 5), screen)
             // Wait until the last screen's first element has gone, so the
             // checks read this screen and not the one it replaced.
             if let previous {
-                let gone = expectation(
-                    for: NSPredicate(format: "exists == false"), evaluatedWith: previous)
-                wait(for: [gone], timeout: 5)
+                XCTAssertTrue(previous.disappears(within: 5))
             }
             sleep(1)
             previous = Self.marker(in: detail)

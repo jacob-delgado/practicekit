@@ -21,7 +21,7 @@ extension XCUIApplication {
         let window = window ?? windows.firstMatch
         window.outlines["Songs"].staticTexts["Song \(bpm)"].click()
         XCTAssertTrue(
-            window.songTempo(reading: "\(bpm) BPM, estimated").waitForExistence(timeout: 10))
+            window.songTempo(reading: "\(bpm) BPM, estimated").appears(within: 10))
         return window.buttons["Check Tempo…"]
     }
 
@@ -76,7 +76,7 @@ extension XCUIElement {
     func openTempoField() -> XCUIElement {
         buttons["Tempo chosen"].click()
         let field = textFields["Tempo chosen in beats a minute"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.appears(within: 5))
         field.typeKey("a", modifierFlags: .command)
         return field
     }

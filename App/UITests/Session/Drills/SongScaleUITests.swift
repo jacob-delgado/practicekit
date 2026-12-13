@@ -12,10 +12,10 @@ final class SongScaleUITests: XCTestCase {
         // Arrange: a song confirmed in G Mixolydian, played up 2 frets
         let app = FixtureLibrary(songs: ["Song A", "Song Keyed Shifted"]).launch()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         app.chooseSong("Song Keyed Shifted")
         let offer = app.buttons["The Song's Scale (A Mixolydian)"]
-        XCTAssertTrue(offer.waitForExistence(timeout: 5))
+        XCTAssertTrue(offer.appears(within: 5))
         // A mode, so the advice and what fits meanwhile come with it
         let meanwhile = "Until then, A major pentatonic fits Song Keyed Shifted."
         XCTAssertTrue(
@@ -34,7 +34,7 @@ final class SongScaleUITests: XCTestCase {
         }
 
         // Assert: the step is the song's scale, and says so
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.appears(within: 5))
         let line = app.staticTexts.matching(
             NSPredicate(
                 format: "value CONTAINS %@ OR label CONTAINS %@",
@@ -48,10 +48,10 @@ final class SongScaleUITests: XCTestCase {
         // Arrange: a song confirmed in G Mixolydian, played up 2 frets
         let app = FixtureLibrary(songs: ["Song A", "Song Keyed Shifted"]).launch()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         app.chooseSong("Song Keyed Shifted")
         let offer = app.buttons["The Song's Pentatonic (A major pentatonic)"]
-        XCTAssertTrue(offer.waitForExistence(timeout: 5))
+        XCTAssertTrue(offer.appears(within: 5))
 
         // Act: take it, and play the session to its scale
         offer.click()
@@ -63,7 +63,7 @@ final class SongScaleUITests: XCTestCase {
         }
 
         // Assert: the step is the pentatonic, and says why
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.appears(within: 5))
         let fits = "A major pentatonic fits Song Keyed Shifted, which is in A Mixolydian."
         let line = app.staticTexts.matching(
             NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", fits, fits))

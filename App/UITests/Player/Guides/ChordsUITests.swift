@@ -10,9 +10,9 @@ final class ChordsUITests: XCTestCase {
     private func openChords() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.typeKey("c", modifierFlags: [.command, .control])
-        XCTAssertTrue(app.buttons["Find Chords"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Find Chords"].appears(within: 5))
         return app
     }
 
@@ -23,7 +23,9 @@ final class ChordsUITests: XCTestCase {
     @MainActor
     private func name(_ symbol: String, in app: XCUIApplication) {
         app.typeText(symbol)
-        XCTAssertTrue(app.sheets.buttons["Save"].wait(for: \.isEnabled, toEqual: true, timeout: 10))
+        XCTAssertTrue(
+            app.sheets.buttons["Save"].satisfies(
+                NSPredicate(format: "isEnabled == true"), within: 10))
         app.typeKey(.return, modifierFlags: [])
     }
 
@@ -42,7 +44,7 @@ final class ChordsUITests: XCTestCase {
         app.buttons["Find Chords"].click()
 
         // Assert: a draft, which finding again replaces without asking
-        XCTAssertTrue(app.buttons["Find Chords Again"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Find Chords Again"].appears(within: 20))
         XCTAssertGreaterThan(blocks(app).count, 0)
         try app.auditAccessibility()
     }
@@ -53,13 +55,13 @@ final class ChordsUITests: XCTestCase {
         // its drums on every half second
         let app = FixtureLibrary(songs: ["Song Chorded"]).launch()
         app.outlines["Songs"].staticTexts["Song Chorded"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.typeKey("c", modifierFlags: [.command, .control])
 
         // Assert: D, counted down in the drums' beats
         let next = NSPredicate(
             format: "label == 'Next chord' AND value MATCHES 'D in [0-9]+ beats'")
-        XCTAssertTrue(app.staticTexts.matching(next).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.matching(next).firstMatch.appears(within: 10))
         XCTAssertEqual(app.staticTexts["Chord now"].value as? String, "G")
     }
 
@@ -70,12 +72,12 @@ final class ChordsUITests: XCTestCase {
 
         // Act
         app.typeKey("k", modifierFlags: [.command, .control])
-        XCTAssertTrue(app.staticTexts["Add a Chord at 0:00"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Add a Chord at 0:00"].appears(within: 5))
         name("Am7", in: app)
 
         // Assert
         let chord = blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'Am7,'")).firstMatch
-        XCTAssertTrue(chord.waitForExistence(timeout: 5))
+        XCTAssertTrue(chord.appears(within: 5))
         XCTAssertEqual(app.staticTexts["Chord now"].value as? String, "Am7")
     }
 
@@ -86,11 +88,11 @@ final class ChordsUITests: XCTestCase {
         app.buttons["Raise Key"].click()
         app.buttons["Raise Key"].click()
         app.typeKey("k", modifierFlags: [.command, .control])
-        XCTAssertTrue(app.staticTexts["Add a Chord at 0:00"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Add a Chord at 0:00"].appears(within: 5))
         name("Bm7", in: app)
         XCTAssertTrue(
             blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'Bm7,'")).firstMatch
-                .waitForExistence(timeout: 5))
+                .appears(within: 5))
 
         // Act
         app.buttons["Lower Key"].click()
@@ -99,7 +101,7 @@ final class ChordsUITests: XCTestCase {
         // Assert: back in the recording's key, it's the chord recorded
         let recorded = blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'Am7,'"))
             .firstMatch
-        XCTAssertTrue(recorded.waitForExistence(timeout: 5))
+        XCTAssertTrue(recorded.appears(within: 5))
         XCTAssertEqual(app.staticTexts["Chord now"].value as? String, "Am7")
     }
 
@@ -108,13 +110,13 @@ final class ChordsUITests: XCTestCase {
         // Arrange: a chord heard as A, and the Tuning and Capo sheet open
         let app = openChords()
         app.typeKey("k", modifierFlags: [.command, .control])
-        XCTAssertTrue(app.staticTexts["Add a Chord at 0:00"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Add a Chord at 0:00"].appears(within: 5))
         name("A", in: app)
         XCTAssertTrue(
             blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'A,'")).firstMatch
-                .waitForExistence(timeout: 5))
+                .appears(within: 5))
         app.buttons["Tuning and capo: Standard"].click()
-        XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.sheets.firstMatch.appears(within: 10))
 
         // Act: a capo on the guitar's fret 2
         app.sheets.buttons["Raise Your capo"].click()
@@ -126,7 +128,7 @@ final class ChordsUITests: XCTestCase {
         let shape = blocks(app).matching(
             NSPredicate(format: "label BEGINSWITH 'G (sounds A),'")
         ).firstMatch
-        XCTAssertTrue(shape.waitForExistence(timeout: 5))
+        XCTAssertTrue(shape.appears(within: 5))
         XCTAssertTrue(app.staticTexts["Shapes for capo 2"].exists)
         XCTAssertEqual(app.staticTexts["Chord now"].value as? String, "G (sounds A)")
     }
@@ -138,7 +140,7 @@ final class ChordsUITests: XCTestCase {
         app.typeKey("k", modifierFlags: [.command, .control])
         name("Am7", in: app)
         let chord = blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'Am7,'")).firstMatch
-        XCTAssertTrue(chord.waitForExistence(timeout: 5))
+        XCTAssertTrue(chord.appears(within: 5))
 
         // Act
         chord.rightClick()
@@ -149,7 +151,7 @@ final class ChordsUITests: XCTestCase {
         // Assert
         XCTAssertTrue(
             blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'G,'")).firstMatch
-                .waitForExistence(timeout: 5))
+                .appears(within: 5))
     }
 
     /// Without its context menu, which a novice doesn't think to open.
@@ -159,25 +161,25 @@ final class ChordsUITests: XCTestCase {
         let app = openChords()
         app.typeKey("k", modifierFlags: [.command, .control])
         name("Am7", in: app)
-        XCTAssertTrue(app.buttons["Rename Am7…"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Rename Am7…"].appears(within: 5))
 
         // Act: rename it, then remove it
         app.buttons["Rename Am7…"].click()
         app.typeKey("a", modifierFlags: .command)
         name("G", in: app)
-        let renamed = app.buttons["Remove G"].waitForExistence(timeout: 5)
+        let renamed = app.buttons["Remove G"].appears(within: 5)
         app.buttons["Remove G"].click()
 
         // Assert
         XCTAssertTrue(renamed)
         let chord = blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'G,'")).firstMatch
-        XCTAssertTrue(chord.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(chord.disappears(within: 5))
 
         // Act: Edit › Undo
         app.typeKey("z", modifierFlags: .command)
 
         // Assert: back
-        XCTAssertTrue(chord.waitForExistence(timeout: 5))
+        XCTAssertTrue(chord.appears(within: 5))
     }
 
     /// A new draft replaces the chords: Undo can't put a chord removed
@@ -188,22 +190,22 @@ final class ChordsUITests: XCTestCase {
         let app = openChords()
         app.typeKey("k", modifierFlags: [.command, .control])
         name("D", in: app)
-        XCTAssertTrue(app.buttons["Remove D"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Remove D"].appears(within: 5))
         app.buttons["Remove D"].click()
 
         // Act: find the chords again, then Edit › Undo
         app.buttons["Find Chords Again…"].click()
         let replace = app.staticTexts["Replace your corrected chords?"]
-        XCTAssertTrue(replace.waitForExistence(timeout: 5))
+        XCTAssertTrue(replace.appears(within: 5))
         app.buttons["Find Chords Again"].firstMatch.click()
-        XCTAssertTrue(replace.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(replace.disappears(within: 5))
         let draft = app.buttons["Find Chords Again"]
-        XCTAssertTrue(draft.waitForExistence(timeout: 20), "a new draft, uncorrected")
+        XCTAssertTrue(draft.appears(within: 20), "a new draft, uncorrected")
         app.typeKey("z", modifierFlags: .command)
 
         // Assert: the draft stands as found
         XCTAssertFalse(
-            app.buttons["Find Chords Again…"].waitForExistence(timeout: 2), "nothing put back")
+            app.buttons["Find Chords Again…"].appears(within: 2), "nothing put back")
         XCTAssertTrue(draft.exists)
     }
 
@@ -213,13 +215,13 @@ final class ChordsUITests: XCTestCase {
         let app = openChords()
         app.typeKey("k", modifierFlags: [.command, .control])
         name("D", in: app)
-        XCTAssertTrue(app.buttons["Find Chords Again…"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Find Chords Again…"].appears(within: 5))
 
         // Act
         app.buttons["Find Chords Again…"].click()
 
         // Assert
         XCTAssertTrue(
-            app.staticTexts["Replace your corrected chords?"].waitForExistence(timeout: 5))
+            app.staticTexts["Replace your corrected chords?"].appears(within: 5))
     }
 }

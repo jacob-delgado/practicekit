@@ -13,10 +13,10 @@ extension XCTestCase {
     func openAddPerson() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         let menu = personMenu(in: app)
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        XCTAssertTrue(menu.appears(within: 10))
         menu.click()
         app.popovers.buttons["Add a Person…"].click()
-        XCTAssertTrue(app.sheets.staticTexts["Add a Person"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.sheets.staticTexts["Add a Person"].appears(within: 10))
         return app
     }
 
@@ -25,10 +25,10 @@ extension XCTestCase {
     @MainActor
     func addPerson(_ name: String, in app: XCUIApplication) {
         let menu = personMenu(in: app)
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        XCTAssertTrue(menu.appears(within: 10))
         menu.click()
         app.popovers.buttons["Add a Person…"].click()
-        XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.sheets.textFields.firstMatch.appears(within: 10))
         app.sheets.textFields.firstMatch.click()
         app.typeText(name)
         app.sheets.buttons["Add"].click()
@@ -46,8 +46,7 @@ extension XCTestCase {
     /// Waits until `menu` names who's practicing as `label`.
     @MainActor
     func waitUntil(_ menu: XCUIElement, reads label: String) {
-        expectation(for: NSPredicate(format: "label == %@", label), evaluatedWith: menu)
-        waitForExpectations(timeout: 10)
+        XCTAssertTrue(menu.satisfies(NSPredicate(format: "label == %@", label), within: 10))
     }
 
     /// Waits until `menu` says a session holds who's practicing, in words
@@ -57,8 +56,7 @@ extension XCTestCase {
         let says =
             held.map { NSPredicate(format: "value CONTAINS %@", $0) }
             ?? NSPredicate(format: "NOT (value CONTAINS 'session')")
-        expectation(for: says, evaluatedWith: menu)
-        waitForExpectations(timeout: 10)
+        XCTAssertTrue(menu.satisfies(says, within: 10))
     }
 
     /// Opens a second main window, in front of the first. Only the front
@@ -70,12 +68,12 @@ extension XCTestCase {
     ) -> (front: XCUIElement, back: XCUIElement) {
         app.typeKey("n", modifierFlags: .command)
         let back = app.windows.element(boundBy: 1)
-        XCTAssertTrue(back.waitForExistence(timeout: 10))
+        XCTAssertTrue(back.appears(within: 10))
         let front = app.windows.element(boundBy: 0)
         // Settled on Today, shown once the window has read the songs: a
         // popover opened while it redraws to show them can close at once.
         XCTAssertTrue(
-            front.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            front.staticTexts["How long do you plan to practice?"].appears(within: 10))
         return (front, back)
     }
 
@@ -99,7 +97,7 @@ extension XCTestCase {
     func openSessionWindow(
         in app: XCUIApplication
     ) -> (front: XCUIElement, back: XCUIElement) {
-        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
         app.outlines["Songs"].staticTexts["Journal"].click()
         return openSecondWindow(in: app)
     }
@@ -110,8 +108,6 @@ extension XCTestCase {
     func time(reading text: String, in app: XCUIApplication) -> Bool {
         let line = app.staticTexts.matching(
             NSPredicate(format: "label ENDSWITH %@ OR value ENDSWITH %@", text, text))
-        let shown = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "count > 0"), object: line)
-        return XCTWaiter.wait(for: [shown], timeout: 10) == .completed
+        return line.firstMatch.appears(within: 10)
     }
 }

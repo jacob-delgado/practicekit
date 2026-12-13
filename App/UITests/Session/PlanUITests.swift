@@ -11,11 +11,11 @@ final class PlanUITests: XCTestCase {
     @MainActor
     private func planDrills(_ app: XCUIApplication) {
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         app.chooseDrill("Warm-up")
         app.chooseDrill("Scale")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
-        XCTAssertTrue(app.staticTexts["Your 5-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 5-minute plan"].appears(within: 5))
     }
 
     /// The plan's tile for the step titled `title`: "Song, 9 minutes, Song A".
@@ -46,10 +46,10 @@ final class PlanUITests: XCTestCase {
         app.descendants(matching: .any)["60 min"].firstMatch.click()
         app.descendants(matching: .any)["Other"].firstMatch.click()
         let more = app.buttons["More Minutes"]
-        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        XCTAssertTrue(more.appears(within: 5))
         for _ in 0..<31 { more.click() }
         XCTAssertTrue(
-            app.staticTexts["First sitting: 46 of your 91 minutes"].waitForExistence(timeout: 5))
+            app.staticTexts["First sitting: 46 of your 91 minutes"].appears(within: 5))
         return app
     }
 
@@ -67,7 +67,7 @@ final class PlanUITests: XCTestCase {
 
         // Assert: the other 45 planned, said as the second sitting
         XCTAssertTrue(
-            app.staticTexts["Second sitting: 45 of your 91 minutes"].waitForExistence(timeout: 10))
+            app.staticTexts["Second sitting: 45 of your 91 minutes"].appears(within: 10))
 
         // Act: the second sitting, then back to Today
         app.toolbars.buttons["Start Session"].click()
@@ -77,7 +77,7 @@ final class PlanUITests: XCTestCase {
         // Assert: the day's plan done, a length to choose again
         XCTAssertTrue(
             app.staticTexts["Choose what to work on and how long, and your plan appears here."]
-                .waitForExistence(timeout: 10))
+                .appears(within: 10))
     }
 
     @MainActor
@@ -93,7 +93,7 @@ final class PlanUITests: XCTestCase {
         // Assert: no second sitting waiting
         XCTAssertTrue(
             app.staticTexts["Choose what to work on and how long, and your plan appears here."]
-                .waitForExistence(timeout: 10))
+                .appears(within: 10))
         XCTAssertFalse(app.staticTexts["Second sitting: 45 of your 91 minutes"].exists)
     }
 
@@ -103,18 +103,18 @@ final class PlanUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.chooseSong("Song A")
         app.descendants(matching: .any)["60 min"].firstMatch.click()
-        XCTAssertTrue(app.staticTexts["Your 1-hour plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 1-hour plan"].appears(within: 5))
 
         // Act: Other, up to 91 minutes
         app.descendants(matching: .any)["Other"].firstMatch.click()
         let more = app.buttons["More Minutes"]
-        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        XCTAssertTrue(more.appears(within: 5))
         for _ in 0..<31 { more.click() }
 
         // Assert: the plan is the first sitting, of all the day's minutes,
         // with the break before the second said
         XCTAssertTrue(
-            app.staticTexts["First sitting: 46 of your 91 minutes"].waitForExistence(timeout: 5))
+            app.staticTexts["First sitting: 46 of your 91 minutes"].appears(within: 5))
         XCTAssertEqual(app.staticTexts["Minutes"].value as? String, "91 minutes")
         let note =
             "Over 90 minutes is better as two sittings. This plan is the first 46 minutes; then take at least 90 minutes off the guitar, and come back to Today for the other 45."
@@ -128,7 +128,7 @@ final class PlanUITests: XCTestCase {
         // Arrange: a first sitting on Song A, its cold run played
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession()
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
         app.stopSession()
         app.sheets.buttons["Done"].click()
@@ -138,7 +138,7 @@ final class PlanUITests: XCTestCase {
         app.descendants(matching: .any)["15 min"].firstMatch.click()
 
         // Assert: the plan plays it without hearing it first
-        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].appears(within: 5))
         XCTAssertTrue(tile("Song", in: app).exists)
         XCTAssertFalse(tile("Hear it first", in: app).exists)
     }
@@ -152,7 +152,7 @@ final class PlanUITests: XCTestCase {
         app.radioButtons["One Sitting"].click()
 
         // Assert: planned so, with no word for two sittings
-        XCTAssertTrue(app.staticTexts["Your 91-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 91-minute plan"].appears(within: 5))
         let twoSittings = "Over 90 minutes is better as two sittings"
         XCTAssertFalse(
             app.staticTexts.matching(
@@ -172,7 +172,7 @@ final class PlanUITests: XCTestCase {
 
         // Assert: all 91 minutes, with a real break near the hour, and the
         // way chosen showing
-        XCTAssertTrue(app.staticTexts["Your 91-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 91-minute plan"].appears(within: 5))
         XCTAssertTrue(tile("Break", in: app, minutes: 20).exists)
         XCTAssertEqual(app.radioButtons["One Sitting"].value as? Int, 1)
         try app.auditAccessibility()
@@ -183,7 +183,7 @@ final class PlanUITests: XCTestCase {
 
         // Assert: the first of two again
         XCTAssertTrue(
-            app.staticTexts["First sitting: 46 of your 91 minutes"].waitForExistence(timeout: 5))
+            app.staticTexts["First sitting: 46 of your 91 minutes"].appears(within: 5))
         XCTAssertEqual(app.radioButtons["Two Sittings"].value as? Int, 1)
     }
 
@@ -197,18 +197,18 @@ final class PlanUITests: XCTestCase {
         app.menuBarItems["Session"].click()
         app.menuItems["Edit Plan…"].click()
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.staticTexts["Edit Plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.staticTexts["Edit Plan"].appears(within: 5))
         try app.auditAccessibility()
         sheet.buttons["More Scale Minutes"].click()
-        XCTAssertTrue(sheet.staticTexts["Your 6-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.staticTexts["Your 6-minute plan"].appears(within: 5))
         sheet.buttons["Done"].click()
 
         // Assert: the plan is six minutes, and can go back
-        XCTAssertTrue(app.staticTexts["Your 6-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 6-minute plan"].appears(within: 5))
         let reset = app.buttons["Reset to Suggested"]
         XCTAssertTrue(reset.exists)
         reset.click()
-        XCTAssertTrue(app.staticTexts["Your 5-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 5-minute plan"].appears(within: 5))
         XCTAssertFalse(app.buttons["Reset to Suggested"].exists)
     }
 
@@ -221,7 +221,7 @@ final class PlanUITests: XCTestCase {
         // Act: the scale selected and moved up by its keys, then start
         app.buttons["Edit Plan…"].click()
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.staticTexts["Scale"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.staticTexts["Scale"].appears(within: 5))
         XCTAssertFalse(sheet.buttons["Move Up"].isEnabled)
         sheet.staticTexts["Scale"].click()
         app.typeKey(.upArrow, modifierFlags: [.option, .command])
@@ -229,7 +229,7 @@ final class PlanUITests: XCTestCase {
         app.toolbars.buttons["Start Session"].click()
 
         // Assert: the session opens on the scale
-        XCTAssertTrue(app.staticTexts["A minor pentatonic"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["A minor pentatonic"].appears(within: 10))
     }
 
     @MainActor
@@ -246,7 +246,7 @@ final class PlanUITests: XCTestCase {
 
         // Assert: all nine in sight, none scrolled
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.staticTexts["Edit Plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.staticTexts["Edit Plan"].appears(within: 5))
         let steps = [
             "Tune", "Hear it first", "Warm-up", "Scale", "Cold run", "Chord changes", "Song",
             "Play-through", "Eyes closed",
@@ -268,7 +268,7 @@ final class PlanUITests: XCTestCase {
         // Assert: the sheet ends within the window, so Done is on screen
         // however the window sits; the list scrolls instead
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.staticTexts["Edit Plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.staticTexts["Edit Plan"].appears(within: 5))
         XCTAssertLessThanOrEqual(sheet.frame.maxY, app.windows.firstMatch.frame.maxY)
         XCTAssertTrue(sheet.buttons["Done"].isHittable)
     }
@@ -283,7 +283,7 @@ final class PlanUITests: XCTestCase {
         app.chooseSong("Song A")
         for drill in ["Warm-up", "Scale", "Chord changes"] { app.chooseDrill(drill) }
         app.descendants(matching: .any)["30 min"].firstMatch.click()
-        XCTAssertTrue(app.staticTexts["Your 30-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 30-minute plan"].appears(within: 5))
         return app
     }
 
@@ -294,18 +294,18 @@ final class PlanUITests: XCTestCase {
         planDrills(app)
         app.buttons["Edit Plan…"].click()
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.buttons["More Scale Minutes"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.buttons["More Scale Minutes"].appears(within: 5))
         sheet.buttons["More Scale Minutes"].click()
         sheet.buttons["Done"].click()
-        XCTAssertTrue(app.staticTexts["Your 6-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 6-minute plan"].appears(within: 5))
 
         // Act: to the journal and back
         app.outlines["Songs"].staticTexts["Journal"].click()
-        XCTAssertTrue(app.staticTexts["Days"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Days"].appears(within: 10))
         app.outlines["Songs"].staticTexts["Today"].click()
 
         // Assert: still as edited
-        XCTAssertTrue(app.staticTexts["Your 6-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 6-minute plan"].appears(within: 5))
         XCTAssertTrue(app.buttons["Reset to Suggested"].exists)
     }
 }

@@ -8,7 +8,7 @@ final class WeekUITests: XCTestCase {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         let weekday = Date.now.formatted(.dateTime.weekday(.wide))
         let notYet = app.staticTexts["\(weekday), today: not yet"]
         XCTAssertTrue(notYet.exists, "today starts as not yet practiced")
@@ -22,8 +22,7 @@ final class WeekUITests: XCTestCase {
 
         // Assert: under ten minutes, so a short day
         XCTAssertTrue(
-            app.staticTexts["\(weekday), today: a short practice day"].waitForExistence(
-                timeout: 10))
+            app.staticTexts["\(weekday), today: a short practice day"].appears(within: 10))
     }
 
     @MainActor
@@ -31,7 +30,7 @@ final class WeekUITests: XCTestCase {
         // Arrange: nothing practiced yet, so only today and the days to come
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         let key = app.groups["Key to the week"]
-        XCTAssertTrue(key.waitForExistence(timeout: 10))
+        XCTAssertTrue(key.appears(within: 10))
         XCTAssertTrue(app.staticTexts["0 of the 5 practice days to aim for"].exists)
         XCTAssertTrue(key.staticTexts["Today"].exists)
         for unseen in ["Full day", "Short day", "Rest day", "Lesson day"] {
@@ -44,7 +43,7 @@ final class WeekUITests: XCTestCase {
 
         // Assert: the marks it shows are in the key, with what makes a day full
         XCTAssertTrue(
-            app.staticTexts["1 of the 5 practice days to aim for"].waitForExistence(timeout: 5))
+            app.staticTexts["1 of the 5 practice days to aim for"].appears(within: 5))
         for meaning in [
             "Full day", "Lesson day", "Today", "A full day is 10 minutes or more, or a lesson.",
         ] {
@@ -68,7 +67,7 @@ final class WeekUITests: XCTestCase {
 
         // Assert: yesterday, before any practice, isn't a missed day
         XCTAssertTrue(
-            app.staticTexts["\(weekday): before you started"].waitForExistence(timeout: 10))
+            app.staticTexts["\(weekday): before you started"].appears(within: 10))
         XCTAssertFalse(app.staticTexts["\(weekday): a rest day"].exists)
     }
 }

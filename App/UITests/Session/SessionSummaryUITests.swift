@@ -9,7 +9,7 @@ final class SessionSummaryUITests: XCTestCase {
         // three clean
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession("5 min", song: "Song 120")
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
         for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
 
@@ -22,7 +22,7 @@ final class SessionSummaryUITests: XCTestCase {
         XCTAssertTrue(
             app.sheets.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", held, held)
-            ).firstMatch.waitForExistence(timeout: 10))
+            ).firstMatch.appears(within: 10))
     }
 
     @MainActor
@@ -36,7 +36,7 @@ final class SessionSummaryUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(app.sheets.buttons["Done"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.sheets.buttons["Done"].disappears(within: 5))
     }
 
     @MainActor
@@ -47,8 +47,8 @@ final class SessionSummaryUITests: XCTestCase {
             songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120), playedAloneYesterday: true
         ).launch()
         app.startSession("5 min", song: "Song 120")
-        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
         app.buttons["Clean"].click()
         app.finishSession()
         let learned =
@@ -56,13 +56,13 @@ final class SessionSummaryUITests: XCTestCase {
         XCTAssertTrue(
             app.sheets.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", learned, learned)
-            ).firstMatch.waitForExistence(timeout: 5))
+            ).firstMatch.appears(within: 5))
 
         // Act
         app.sheets.buttons["Mark as Able to Play"].click()
 
         // Assert: marked, and said so in place of the button
-        XCTAssertTrue(app.sheets.buttons["Mark as Able to Play"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.sheets.buttons["Mark as Able to Play"].disappears(within: 5))
         let marked = app.sheets.staticTexts.matching(
             NSPredicate(
                 format: "label == %@ OR value == %@", "Marked as Able to Play",
@@ -78,8 +78,8 @@ final class SessionSummaryUITests: XCTestCase {
             songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120), playedAloneYesterday: true
         ).launch()
         app.startSession("5 min", song: "Song 120")
-        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
         app.buttons["Clean"].click()
         app.finishSession()
 
@@ -91,7 +91,7 @@ final class SessionSummaryUITests: XCTestCase {
         XCTAssertTrue(
             app.sheets.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", next, next)
-            ).firstMatch.waitForExistence(timeout: 5))
+            ).firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -102,19 +102,19 @@ final class SessionSummaryUITests: XCTestCase {
             songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120), playedAloneYesterday: true
         ).launch()
         app.startSession("5 min", song: "Song 120")
-        XCTAssertTrue(app.staticTexts["100%"].waitForExistence(timeout: 10), "the song loaded")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].waitForExistence(timeout: 5), "set up")
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
         app.buttons["Clean"].click()
         app.outlines["Songs"].staticTexts["Today"].click()
 
         // Act: stopped there
         app.groups["PlayerBar"].buttons["Stop Session"].click()
         let stop = app.sheets.buttons["Stop"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        XCTAssertTrue(stop.appears(within: 5))
         stop.click()
 
         // Assert: the song is still the summary's to mark
-        XCTAssertTrue(app.sheets.buttons["Mark as Able to Play"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.sheets.buttons["Mark as Able to Play"].appears(within: 5))
     }
 
     @MainActor
@@ -123,7 +123,7 @@ final class SessionSummaryUITests: XCTestCase {
         // passed
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession("5 min", song: "Song 120")
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
         for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
@@ -133,6 +133,6 @@ final class SessionSummaryUITests: XCTestCase {
 
         // Assert: a tenth slower, as a share of the song's full speed
         XCTAssertTrue(
-            app.sheets.staticTexts["Next time, start at 108 BPM."].waitForExistence(timeout: 5))
+            app.sheets.staticTexts["Next time, start at 108 BPM."].appears(within: 5))
     }
 }

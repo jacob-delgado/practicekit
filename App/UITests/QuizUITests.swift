@@ -11,9 +11,9 @@ final class QuizUITests: XCTestCase {
         _ library: FixtureLibrary = FixtureLibrary(songs: ["Song A"])
     ) -> XCUIApplication {
         let app = library.launch()
-        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
         app.outlines["Songs"].staticTexts["Daily Quiz"].click()
-        XCTAssertTrue(app.buttons["Start Today's Quiz"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Start Today's Quiz"].appears(within: 5))
         return app
     }
 
@@ -37,7 +37,7 @@ final class QuizUITests: XCTestCase {
         // Arrange
         let app = openQuiz()
         app.typeKey(.return, modifierFlags: [])
-        XCTAssertTrue(wrongChoice(app).waitForExistence(timeout: 5))
+        XCTAssertTrue(wrongChoice(app).appears(within: 5))
 
         // Act
         wrongChoice(app).click()
@@ -45,13 +45,13 @@ final class QuizUITests: XCTestCase {
         // Assert: the answer, why, and on to the next by Return
         let missed = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Not quite' OR value BEGINSWITH 'Not quite'"))
-        XCTAssertTrue(missed.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(missed.firstMatch.appears(within: 5))
         app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "value == 'Question 2 of 10' OR label == 'Question 2 of 10'")
             )
-            .firstMatch.waitForExistence(timeout: 5))
+            .firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -61,7 +61,7 @@ final class QuizUITests: XCTestCase {
         app.buttons["Start Today's Quiz"].click()
         for _ in 0..<3 {
             let right = app.buttons["quiz-right-choice"]
-            XCTAssertTrue(right.waitForExistence(timeout: 5))
+            XCTAssertTrue(right.appears(within: 5))
             let question = app.staticTexts.matching(
                 NSPredicate(format: "value BEGINSWITH 'Question ' OR label BEGINSWITH 'Question '")
             ).firstMatch.label
@@ -90,17 +90,17 @@ final class QuizUITests: XCTestCase {
         // Act: answer each right, then Return for the next
         for _ in 0..<10 {
             let right = app.buttons["quiz-right-choice"]
-            XCTAssertTrue(right.waitForExistence(timeout: 5))
+            XCTAssertTrue(right.appears(within: 5))
             right.click()
             app.typeKey(.return, modifierFlags: [])
         }
 
         // Assert: the results, and no second go today
-        XCTAssertTrue(app.staticTexts["10 of 10 right"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["10 of 10 right"].appears(within: 5))
         app.outlines["Songs"].staticTexts["Theory and Cards"].click()
         app.outlines["Songs"].staticTexts["Daily Quiz"].click()
         try skipIfTheDayEnded(since: began)
-        XCTAssertTrue(app.staticTexts["10 of 10 right"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["10 of 10 right"].appears(within: 5))
         XCTAssertFalse(app.buttons["Start Today's Quiz"].exists)
     }
 
@@ -111,7 +111,7 @@ final class QuizUITests: XCTestCase {
         let app = openQuiz()
         app.buttons["Start Today's Quiz"].click()
         let right = app.buttons["quiz-right-choice"]
-        XCTAssertTrue(right.waitForExistence(timeout: 5))
+        XCTAssertTrue(right.appears(within: 5))
         right.click()
 
         // Act
@@ -122,7 +122,7 @@ final class QuizUITests: XCTestCase {
         // said to count as missed, no Start
         try skipIfTheDayEnded(since: began)
         XCTAssertTrue(
-            app.staticTexts["Stopped after 1 question: 1 right"].waitForExistence(timeout: 5))
+            app.staticTexts["Stopped after 1 question: 1 right"].appears(within: 5))
         let notReached = app.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS 'Not reached' OR value CONTAINS 'Not reached'"))
         XCTAssertTrue(notReached.firstMatch.exists)
@@ -157,7 +157,7 @@ final class QuizUITests: XCTestCase {
         let rank = "(Beginner|Developing|Intermediate|Advanced|Expert) question"
         let badge = app.staticTexts.matching(
             NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", rank, rank))
-        XCTAssertTrue(badge.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(badge.firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -167,7 +167,7 @@ final class QuizUITests: XCTestCase {
         let app = openQuiz()
         app.buttons["Start Today's Quiz"].click()
         let right = app.buttons["quiz-right-choice"]
-        XCTAssertTrue(right.waitForExistence(timeout: 5))
+        XCTAssertTrue(right.appears(within: 5))
         right.click()
 
         // Act: leave, then back to today's results
@@ -178,7 +178,7 @@ final class QuizUITests: XCTestCase {
         try skipIfTheDayEnded(since: began)
         let questions = app.staticTexts["Today's questions"]
         let ratings = app.staticTexts["Your rating in each topic"]
-        XCTAssertTrue(questions.waitForExistence(timeout: 5))
+        XCTAssertTrue(questions.appears(within: 5))
         XCTAssertLessThan(questions.frame.minY, ratings.frame.minY)
     }
 
@@ -189,7 +189,7 @@ final class QuizUITests: XCTestCase {
         let app = openQuiz()
         app.buttons["Start Today's Quiz"].click()
         let right = app.buttons["quiz-right-choice"]
-        XCTAssertTrue(right.waitForExistence(timeout: 5))
+        XCTAssertTrue(right.appears(within: 5))
         right.click()
 
         // Act: leave, then back to today's results
@@ -201,7 +201,7 @@ final class QuizUITests: XCTestCase {
         // under every topic
         try skipIfTheDayEnded(since: began)
         XCTAssertTrue(
-            app.staticTexts["Stopped after 1 question: 1 right"].waitForExistence(timeout: 5))
+            app.staticTexts["Stopped after 1 question: 1 right"].appears(within: 5))
         let notEnough = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'Not enough yet'"))
         XCTAssertEqual(notEnough.count, 2)
@@ -223,7 +223,7 @@ final class QuizUITests: XCTestCase {
         // Assert: an image VoiceOver reads by its frets, which the audit passes
         let box = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Chord box: '"))
             .firstMatch
-        XCTAssertTrue(box.waitForExistence(timeout: 5))
+        XCTAssertTrue(box.appears(within: 5))
         try app.auditAccessibility()
     }
 
@@ -242,7 +242,7 @@ final class QuizUITests: XCTestCase {
         // named, which the audit passes
         let neck = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Neck with dots: '"))
             .firstMatch
-        XCTAssertTrue(neck.waitForExistence(timeout: 5))
+        XCTAssertTrue(neck.appears(within: 5))
         XCTAssertTrue(neck.label.contains("string muted"), neck.label)
         try app.auditAccessibility()
     }
@@ -255,15 +255,15 @@ final class QuizUITests: XCTestCase {
         // Act & Assert: the start, a question, it answered, then the results
         try app.auditAccessibility()
         app.buttons["Start Today's Quiz"].click()
-        XCTAssertTrue(app.buttons["quiz-right-choice"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["quiz-right-choice"].appears(within: 5))
         try app.auditAccessibility()
         app.buttons["quiz-right-choice"].click()
-        XCTAssertTrue(app.buttons["Next Question"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Next Question"].appears(within: 5))
         try app.auditAccessibility()
         app.outlines["Songs"].staticTexts["Theory and Cards"].click()
         app.outlines["Songs"].staticTexts["Daily Quiz"].click()
         XCTAssertTrue(
-            app.staticTexts["Stopped after 1 question: 1 right"].waitForExistence(timeout: 5))
+            app.staticTexts["Stopped after 1 question: 1 right"].appears(within: 5))
         try app.auditAccessibility()
     }
 }

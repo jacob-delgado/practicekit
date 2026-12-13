@@ -7,17 +7,17 @@ final class CoachUITests: XCTestCase {
     private func stuckInASession() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         // Song A as today's song, so the session's step plays it.
         app.buttons["Song to work on today: none chosen"].click()
         app.sheets.staticTexts["Song A"].click()
         app.sheets.buttons["Done"].click()
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
         XCTAssertTrue(
-            app.staticTexts["100%"].waitForExistence(timeout: 10), "the song at full speed")
+            app.staticTexts["100%"].appears(within: 10), "the song at full speed")
         app.buttons["I'm Stuck"].click()
         return app
     }
@@ -27,13 +27,13 @@ final class CoachUITests: XCTestCase {
         // Arrange
         let app = stuckInASession()
         let slowDown = app.buttons["Try: Slow down 10 BPM."]
-        XCTAssertTrue(slowDown.waitForExistence(timeout: 5))
+        XCTAssertTrue(slowDown.appears(within: 5))
 
         // Act
         slowDown.click()
 
         // Assert: slower than it was, and the suggestion is being tried
-        XCTAssertTrue(app.staticTexts["Trying It"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Trying It"].appears(within: 5))
         XCTAssertFalse(app.staticTexts["100%"].exists)
     }
 
@@ -42,13 +42,13 @@ final class CoachUITests: XCTestCase {
         // Arrange
         let app = stuckInASession()
         let smaller = app.buttons["Try: Make the loop smaller: two bars around the change."]
-        XCTAssertTrue(smaller.waitForExistence(timeout: 5))
+        XCTAssertTrue(smaller.appears(within: 5))
 
         // Act
         smaller.click()
 
         // Assert: a loop now, which can be cleared
-        XCTAssertTrue(app.buttons["Clear Loop"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Clear Loop"].appears(within: 5))
     }
 
     @MainActor
@@ -61,7 +61,7 @@ final class CoachUITests: XCTestCase {
 
         // Assert: the cold run's buttons, their keys said in the buttons'
         // hints rather than read out as text beside them
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         XCTAssertFalse(app.staticTexts["↩ Return"].exists)
         XCTAssertFalse(app.staticTexts["⌫ Delete"].exists)
 
@@ -69,7 +69,7 @@ final class CoachUITests: XCTestCase {
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: the count's Clean and Miss, the same
-        XCTAssertTrue(app.staticTexts["Next: 5 clean in a row"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Next: 5 clean in a row"].appears(within: 5))
         XCTAssertFalse(app.staticTexts["↩ Return"].exists)
         XCTAssertFalse(app.staticTexts["⌫ Delete"].exists)
     }
@@ -79,14 +79,14 @@ final class CoachUITests: XCTestCase {
         // Arrange: a session on Song A's step, its cold run played
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession(song: "Song A")
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
 
         // Act
         app.buttons["Feeling Tense"].click()
 
         // Assert: the help, headed as it was asked for
-        XCTAssertTrue(app.staticTexts["Feeling tense"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Feeling tense"].appears(within: 5))
         XCTAssertTrue(app.buttons["Got It"].exists)
     }
 
@@ -96,9 +96,9 @@ final class CoachUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession(song: "Song 120")
         XCTAssertTrue(
-            app.staticTexts["100%"].waitForExistence(timeout: 10), "the song at full speed")
+            app.staticTexts["100%"].appears(within: 10), "the song at full speed")
         app.typeKey("-", modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["95%"].appears(within: 5))
         app.buttons["Clean"].click()
 
         // Act: five clean in a row, on the first day it's played
@@ -106,7 +106,7 @@ final class CoachUITests: XCTestCase {
 
         // Assert: what passing means, the ladder, the tempo to play next, and
         // what to do with the rest of the step
-        XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].appears(within: 5))
         XCTAssertTrue(
             app.staticTexts[
                 "That wasn't luck: 5 in a row at 114\u{A0}BPM. Pass 114 on another day and it goes up."
@@ -124,16 +124,16 @@ final class CoachUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession(song: "Song 120")
         XCTAssertTrue(
-            app.staticTexts["100%"].waitForExistence(timeout: 10), "the song at full speed")
+            app.staticTexts["100%"].appears(within: 10), "the song at full speed")
         app.typeKey("-", modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["95%"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["95%"].appears(within: 5))
         app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         XCTAssertTrue(
-            app.staticTexts["Next time: 114\u{A0}BPM again."].waitForExistence(timeout: 5))
+            app.staticTexts["Next time: 114\u{A0}BPM again."].appears(within: 5))
         app.typeKey("b", modifierFlags: [.command, .option])
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        XCTAssertTrue(sheet.appears(within: 10))
 
         // Act: the song's tempo halved, to 60
         sheet.chooseTempo(Song120Tempo.half)
@@ -142,7 +142,7 @@ final class CoachUITests: XCTestCase {
         // Assert: the pass and next time at the tempo kept, stepping up to
         // the song's new full speed
         XCTAssertTrue(
-            app.staticTexts["Next time: 57\u{A0}BPM again."].waitForExistence(timeout: 5))
+            app.staticTexts["Next time: 57\u{A0}BPM again."].appears(within: 5))
         XCTAssertTrue(
             app.staticTexts[
                 "That wasn't luck: 5 in a row at 57\u{A0}BPM. Pass 57 on another day and it goes up."
@@ -159,13 +159,13 @@ final class CoachUITests: XCTestCase {
         // Arrange: a session on Song A's step
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession(song: "Song A")
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
 
         // Act: Song A's separated tracks deleted in Settings
         app.deleteTracksInSettings(of: "Song A")
 
         // Assert: a way forward, and no run of a song that can't play
-        XCTAssertTrue(app.buttons["Import Again…"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Import Again…"].appears(within: 10))
         XCTAssertFalse(app.buttons["Clean"].isEnabled)
         XCTAssertFalse(app.buttons["I'm Stuck"].isEnabled)
     }
@@ -175,9 +175,9 @@ final class CoachUITests: XCTestCase {
         // Arrange: Song 120's tracks deleted during its step
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession(song: "Song 120")
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.deleteTracksInSettings(of: "Song 120")
-        XCTAssertTrue(app.buttons["Play It with the Click"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play It with the Click"].appears(within: 10))
 
         // Act
         app.buttons["Play It with the Click"].click()
@@ -190,7 +190,7 @@ final class CoachUITests: XCTestCase {
             + "alone count for today, not toward playing the song with its tracks."
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", said, said))
-                .firstMatch.waitForExistence(timeout: 5))
+                .firstMatch.appears(within: 5))
         XCTAssertTrue(app.buttons["Clean"].isEnabled)
         XCTAssertTrue(app.buttons["Import Again…"].exists)
 
@@ -204,7 +204,7 @@ final class CoachUITests: XCTestCase {
                     "(label BEGINSWITH 'Cold run: clean' AND label ENDSWITH ', to the click alone')"
                     + " OR (value BEGINSWITH 'Cold run: clean' AND value ENDSWITH ', to the click alone')"
             ))
-        XCTAssertTrue(coldRun.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(coldRun.firstMatch.appears(within: 5))
         XCTAssertFalse(
             app.staticTexts.matching(
                 NSPredicate(
@@ -221,7 +221,7 @@ final class CoachUITests: XCTestCase {
         app.startSession(song: "Song Unreadable")
 
         // Assert: it says so, and takes no cold run by button
-        XCTAssertTrue(app.staticTexts["Can't Play This Song"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Can't Play This Song"].appears(within: 10))
         XCTAssertFalse(app.buttons["Clean"].isEnabled)
 
         // Act: Clean by key, as a page-turner pedal sends it, and as a
@@ -231,7 +231,7 @@ final class CoachUITests: XCTestCase {
         app.menuItems["Pedal: Clean"].click()
 
         // Assert: the cold run is still to come, so nothing was recorded
-        XCTAssertFalse(app.staticTexts["Next: 5 clean in a row"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.staticTexts["Next: 5 clean in a row"].appears(within: 2))
         XCTAssertTrue(
             app.staticTexts[
                 "Cold run first: play Song Unreadable once, before practicing it. A miss is normal: it shows what to work on today."
@@ -244,12 +244,12 @@ final class CoachUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession(song: "Song 120")
         XCTAssertTrue(
-            app.staticTexts["100%"].waitForExistence(timeout: 10), "the song at full speed")
+            app.staticTexts["100%"].appears(within: 10), "the song at full speed")
 
         // Act
         app.buttons["Clean"].click()
         let said = "Cold run: clean at full speed (120 BPM)"
-        let coachSaysIt = app.staticTexts[said].waitForExistence(timeout: 5)
+        let coachSaysIt = app.staticTexts[said].appears(within: 5)
         app.stopSession()
 
         // Assert: the coach says it, then Session Saved
@@ -263,16 +263,16 @@ final class CoachUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession(song: "Song 120")
         XCTAssertTrue(
-            app.staticTexts["100%"].waitForExistence(timeout: 10), "the song at full speed")
+            app.staticTexts["100%"].appears(within: 10), "the song at full speed")
         app.buttons["Show Mixer"].click()
         let mute = app.switches["Mute Guitar & Other"]
-        XCTAssertTrue(mute.waitForExistence(timeout: 5))
+        XCTAssertTrue(mute.appears(within: 5))
         mute.click()
 
         // Act
         app.buttons["Clean"].click()
         let said = "Cold run: clean at full speed (120 BPM), with the song's guitar off"
-        let coachSaysIt = app.staticTexts[said].waitForExistence(timeout: 5)
+        let coachSaysIt = app.staticTexts[said].appears(within: 5)
         app.stopSession()
 
         // Assert: the coach says it, then Session Saved

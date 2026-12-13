@@ -13,7 +13,7 @@ final class BlockUITests: XCTestCase {
         // five clean in a row
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession("5 min", song: "Song 120")
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
@@ -26,7 +26,7 @@ final class BlockUITests: XCTestCase {
         let week = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'Week 1, this week:'")
         ).firstMatch
-        XCTAssertTrue(week.waitForExistence(timeout: 10))
+        XCTAssertTrue(week.appears(within: 10))
         let said = week.value as? String ?? ""
         XCTAssertTrue(
             said.hasSuffix("song Song 120, new this week: 5 clean in a row at 120 BPM, full speed"),
@@ -40,7 +40,7 @@ final class BlockUITests: XCTestCase {
         // looped, in a step on the whole song
         let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
         app.startSession("5 min", song: "Song Parts 120")
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.loopSection("Chorus")
         app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
@@ -55,7 +55,7 @@ final class BlockUITests: XCTestCase {
         let week = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'Week 1, this week:'")
         ).firstMatch
-        XCTAssertTrue(week.waitForExistence(timeout: 10))
+        XCTAssertTrue(week.appears(within: 10))
         let said = week.value as? String ?? ""
         XCTAssertTrue(said.contains("1 short day"), said)
         XCTAssertTrue(
@@ -69,7 +69,7 @@ final class BlockUITests: XCTestCase {
         // Arrange: five clean in a row on Song 120 at full speed
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession("5 min", song: "Song 120")
-        XCTAssertTrue(app.buttons["Clean"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
@@ -85,7 +85,7 @@ final class BlockUITests: XCTestCase {
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", named, named)
             )
-            .firstMatch.waitForExistence(timeout: 10))
+            .firstMatch.appears(within: 10))
     }
 
     @MainActor
@@ -103,7 +103,7 @@ final class BlockUITests: XCTestCase {
         let week = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'Week 1, this week:'")
         ).firstMatch
-        XCTAssertTrue(week.waitForExistence(timeout: 10))
+        XCTAssertTrue(week.appears(within: 10))
         let said = week.value as? String ?? ""
         XCTAssertTrue(
             said.hasSuffix("scale A minor pentatonic in box 1: 0 of 3 parts of its test passed"),

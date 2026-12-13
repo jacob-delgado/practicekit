@@ -13,10 +13,10 @@ final class MixerUITests: XCTestCase {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Show Mixer"].click()
         let noGuitar = app.switches["No guitar"]
-        XCTAssertTrue(noGuitar.waitForExistence(timeout: 5))
+        XCTAssertTrue(noGuitar.appears(within: 5))
 
         // Act: off
         noGuitar.click()
@@ -28,13 +28,13 @@ final class MixerUITests: XCTestCase {
                     "label CONTAINS 'The guitar part is off' OR value CONTAINS 'The guitar part is off'"
             )
         ).firstMatch
-        XCTAssertTrue(off.waitForExistence(timeout: 5))
+        XCTAssertTrue(off.appears(within: 5))
 
         // Act: back
         noGuitar.click()
 
         // Assert: gone, and the switch with it
-        XCTAssertTrue(off.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(off.disappears(within: 5))
         XCTAssertEqual(noGuitar.value as? Int, 0)
     }
 }

@@ -10,7 +10,7 @@ final class StemLanesUITests: XCTestCase {
     private func openSong() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         return app
     }
 
@@ -28,15 +28,15 @@ final class StemLanesUITests: XCTestCase {
 
         // Act: show the stems, then mute the guitar
         app.typeKey("l", modifierFlags: [.command, .shift])
-        XCTAssertTrue(text(app, "Drums waveform").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, "Drums waveform").appears(within: 5))
         app.buttons["Show Mixer"].click()
         let mute = app.switches["Mute Guitar & Other"]
-        XCTAssertTrue(mute.waitForExistence(timeout: 5))
+        XCTAssertTrue(mute.appears(within: 5))
         mute.click()
 
         // Assert
         XCTAssertTrue(text(app, "What you hear waveform").exists)
-        XCTAssertTrue(text(app, "Guitar & Other (not heard)").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, "Guitar & Other (not heard)").appears(within: 5))
     }
 
     /// What the player can show is on it, not only in the View menu.
@@ -45,13 +45,13 @@ final class StemLanesUITests: XCTestCase {
         // Arrange
         let app = openSong()
         let instruments = app.checkBoxes["Each instrument"]
-        XCTAssertTrue(instruments.waitForExistence(timeout: 5))
+        XCTAssertTrue(instruments.appears(within: 5))
 
         // Act
         instruments.click()
 
         // Assert
-        XCTAssertTrue(text(app, "Drums waveform").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, "Drums waveform").appears(within: 5))
         XCTAssertTrue(app.checkBoxes["Chords"].exists)
         XCTAssertTrue(app.checkBoxes["Tab"].exists)
         XCTAssertTrue(app.checkBoxes["Notes"].exists)
@@ -64,7 +64,7 @@ final class StemLanesUITests: XCTestCase {
         let app = openSong()
         let zoom = app.staticTexts.matching(
             NSPredicate(format: "label == 'Zoom' AND value == 'Whole song'"))
-        XCTAssertTrue(zoom.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(zoom.firstMatch.appears(within: 5))
 
         // Act
         app.typeKey("=", modifierFlags: .command)
@@ -73,7 +73,7 @@ final class StemLanesUITests: XCTestCase {
         // Assert
         let zoomed = app.staticTexts.matching(
             NSPredicate(format: "label == 'Zoom' AND value == '4×'"))
-        XCTAssertTrue(zoomed.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(zoomed.firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -81,7 +81,7 @@ final class StemLanesUITests: XCTestCase {
         // Arrange
         let app = openSong()
         app.typeKey("l", modifierFlags: [.command, .shift])
-        XCTAssertTrue(text(app, "Drums waveform").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, "Drums waveform").appears(within: 5))
 
         // Act & Assert
         try app.auditAccessibility()

@@ -22,11 +22,11 @@ final class ReviewUITests: XCTestCase {
         app.descendants(matching: .any)["15 min"].firstMatch.click()
 
         // Assert: its length rounded up and a minute to set up, three
-        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].appears(within: 5))
         let tile = NSPredicate(
             format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Play-through, 3 minutes",
             "Play-through, 3 minutes")
-        XCTAssertTrue(app.staticTexts.matching(tile).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(tile).firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -41,19 +41,19 @@ final class ReviewUITests: XCTestCase {
             format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
             "This step has time for one part of Song Long Parts: the Verse",
             "This step has time for one part of Song Long Parts: the Verse")
-        XCTAssertTrue(app.staticTexts.matching(prompt).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(prompt).firstMatch.appears(within: 5))
         XCTAssertTrue(app.buttons["Loop the Verse"].exists)
 
         // Act: a miss that kept going
         app.typeKey(.delete, modifierFlags: [])
         XCTAssertTrue(
-            app.staticTexts["Did you keep going to the end?"].waitForExistence(timeout: 5))
+            app.staticTexts["Did you keep going to the end?"].appears(within: 5))
         waitToAnswer(app.buttons["Kept Going"])
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: not asked where, as it slipped in the one part played
         XCTAssertTrue(
-            app.staticTexts["You kept going: that's the skill."].waitForExistence(timeout: 5))
+            app.staticTexts["You kept going: that's the skill."].appears(within: 5))
         XCTAssertFalse(app.staticTexts["Where did it slip?"].exists)
     }
 
@@ -67,7 +67,7 @@ final class ReviewUITests: XCTestCase {
 
         // Assert: asked, Return and Delete answering it
         XCTAssertTrue(
-            app.staticTexts["Did you keep going to the end?"].waitForExistence(timeout: 5))
+            app.staticTexts["Did you keep going to the end?"].appears(within: 5))
         XCTAssertTrue(app.buttons["Kept Going"].exists && app.buttons["Stopped"].exists)
         app.menuBars.menuBarItems["Session"].click()
         XCTAssertTrue(app.menuItems["Kept Going"].exists && app.menuItems["Stopped"].exists)
@@ -80,7 +80,7 @@ final class ReviewUITests: XCTestCase {
 
         // Assert: what it means, and what comes next, counted again
         XCTAssertTrue(
-            app.staticTexts["You kept going: that's the skill."].waitForExistence(timeout: 5))
+            app.staticTexts["You kept going: that's the skill."].appears(within: 5))
         XCTAssertTrue(app.buttons["Clean"].exists && app.buttons["Miss"].exists)
     }
 
@@ -95,10 +95,10 @@ final class ReviewUITests: XCTestCase {
         app.chooseDrill("Chord changes")
         app.descendants(matching: .any)["15 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
         let prompt = app.staticTexts.matching(
             NSPredicate.text(beginning: "Play Song Long Parts once"))
-        for _ in 0..<12 where !prompt.firstMatch.waitForExistence(timeout: 1) {
+        for _ in 0..<12 where !prompt.firstMatch.appears(within: 1) {
             app.typeKey(.rightArrow, modifierFlags: .command)
         }
         XCTAssertTrue(prompt.firstMatch.exists)
@@ -109,7 +109,7 @@ final class ReviewUITests: XCTestCase {
         app.typeKey(.delete, modifierFlags: [])
 
         // Assert: asked where, each part a button and a key
-        XCTAssertTrue(app.staticTexts["Where did it slip?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Where did it slip?"].appears(within: 5))
         XCTAssertTrue(app.buttons["Verse"].exists && app.buttons["Chorus"].exists)
         app.menuBars.menuBarItems["Session"].click()
         XCTAssertTrue(app.menuItems["Verse"].exists && app.menuItems["Chorus"].exists)
@@ -124,7 +124,7 @@ final class ReviewUITests: XCTestCase {
         let line = NSPredicate(
             format: "label CONTAINS %@ OR value CONTAINS %@", "slipped in the Chorus",
             "slipped in the Chorus")
-        XCTAssertTrue(app.staticTexts.matching(line).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(line).firstMatch.appears(within: 5))
         let loop = app.buttons.matching(NSPredicate.text(beginning: "Loop the Chorus")).firstMatch
         XCTAssertTrue(loop.exists)
 
@@ -135,7 +135,7 @@ final class ReviewUITests: XCTestCase {
         // Assert: the song once more, set up as the run was
         let onceMore = app.staticTexts.matching(
             NSPredicate.text(beginning: "3 clean in a row on the Chorus: it holds."))
-        XCTAssertTrue(onceMore.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(onceMore.firstMatch.appears(within: 5))
         XCTAssertTrue(
             app.buttons.matching(NSPredicate.text(beginning: "Play the Whole Song")).firstMatch
                 .exists)
@@ -147,7 +147,7 @@ final class ReviewUITests: XCTestCase {
         // Assert: the step is done
         XCTAssertTrue(
             app.staticTexts["Once more: clean. Go on with Next Step (⌘→)."]
-                .waitForExistence(timeout: 5))
+                .appears(within: 5))
     }
 
     @MainActor
@@ -163,14 +163,14 @@ final class ReviewUITests: XCTestCase {
         // Assert: offered back to Working On
         let fading =
             "Song B is fading: it stopped in its last 2 reviews. Move it back to Working On?"
-        XCTAssertTrue(app.staticTexts[fading].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[fading].appears(within: 5))
         try app.auditAccessibility()
 
         // Act
         app.buttons["Move to Working On"].click()
 
         // Assert
-        XCTAssertTrue(app.staticTexts["Song B is back in Working On."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Song B is back in Working On."].appears(within: 5))
     }
 
     @MainActor
@@ -186,7 +186,7 @@ final class ReviewUITests: XCTestCase {
             format:
                 "(label BEGINSWITH 'Once through' AND label ENDSWITH ': clean') "
                 + "OR (value BEGINSWITH 'Once through' AND value ENDSWITH ': clean')")
-        XCTAssertTrue(app.staticTexts.matching(clean).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(clean).firstMatch.appears(within: 5))
         XCTAssertTrue(app.staticTexts["Go on with Next Step (⌘→)."].exists)
         XCTAssertFalse(app.buttons["Clean"].exists)
     }

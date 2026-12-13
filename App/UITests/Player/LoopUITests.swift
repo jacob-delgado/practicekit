@@ -19,12 +19,12 @@ final class LoopUITests: XCTestCase {
         // Arrange
         let app = launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         let words = "To loop a part, drag across it, or press [ and ] as it plays."
         let hint = app.staticTexts.matching(
             NSPredicate(format: "label == %@ OR value == %@", words, words)
         ).firstMatch
-        let shown = hint.waitForExistence(timeout: 5)
+        let shown = hint.appears(within: 5)
 
         // Act: end a loop a moment in
         app.buttons["Play"].click()
@@ -33,7 +33,7 @@ final class LoopUITests: XCTestCase {
 
         // Assert
         XCTAssertTrue(shown)
-        XCTAssertTrue(hint.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(hint.disappears(within: 5))
     }
 
     /// [ marks where the loop starts, which the line under the waveform
@@ -43,7 +43,7 @@ final class LoopUITests: XCTestCase {
         // Arrange
         let app = launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
 
@@ -55,7 +55,7 @@ final class LoopUITests: XCTestCase {
             NSPredicate(
                 format: "label BEGINSWITH 'Loop starts at ' OR value BEGINSWITH 'Loop starts at '")
         ).firstMatch
-        XCTAssertTrue(marked.waitForExistence(timeout: 5))
+        XCTAssertTrue(marked.appears(within: 5))
     }
 
     /// ] where [ marked the start makes no loop, and says why and what to
@@ -65,7 +65,7 @@ final class LoopUITests: XCTestCase {
         // Arrange: paused a moment in, the start marked there
         let app = launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
         app.buttons["Pause"].click()
@@ -79,7 +79,7 @@ final class LoopUITests: XCTestCase {
         let refused = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said)
         ).firstMatch
-        XCTAssertTrue(refused.waitForExistence(timeout: 5))
+        XCTAssertTrue(refused.appears(within: 5))
         XCTAssertFalse(app.buttons["Clear Loop"].exists, "no loop was made")
     }
 
@@ -89,12 +89,12 @@ final class LoopUITests: XCTestCase {
         // Arrange: a start marked a moment in
         let app = launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
         app.typeKey("[", modifierFlags: [])
         let cancel = app.buttons["Cancel"]
-        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        XCTAssertTrue(cancel.appears(within: 5))
 
         // Act
         cancel.click()
@@ -104,7 +104,7 @@ final class LoopUITests: XCTestCase {
         let hint = app.staticTexts.matching(
             NSPredicate(format: "label == %@ OR value == %@", words, words)
         ).firstMatch
-        XCTAssertTrue(hint.waitForExistence(timeout: 5))
+        XCTAssertTrue(hint.appears(within: 5))
     }
 
     /// A section's actions are on the player for the section playing, not
@@ -116,16 +116,16 @@ final class LoopUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Song Parts 120"].click()
         let chorus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chorus, '"))
             .firstMatch
-        XCTAssertTrue(chorus.waitForExistence(timeout: 10))
+        XCTAssertTrue(chorus.appears(within: 10))
 
         // Act: to the chorus, then its own Loop
         chorus.click()
         let loop = app.buttons["Loop"]
-        XCTAssertTrue(loop.waitForExistence(timeout: 5))
+        XCTAssertTrue(loop.appears(within: 5))
         loop.click()
 
         // Assert
-        XCTAssertTrue(app.buttons["Clear Loop"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Clear Loop"].appears(within: 5))
         XCTAssertTrue(app.buttons["Rename…"].exists)
         try app.auditAccessibility()
     }
@@ -135,7 +135,7 @@ final class LoopUITests: XCTestCase {
         // Arrange
         let app = launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
 
         // Act: play a moment from the start, then end a loop there
         app.buttons["Play"].click()
@@ -143,7 +143,7 @@ final class LoopUITests: XCTestCase {
             Self.clockMoved(in: app), "the clock moves while playing")
         app.typeKey("]", modifierFlags: [])
         XCTAssertTrue(
-            app.radioButtons["3 Times"].waitForExistence(timeout: 5),
+            app.radioButtons["3 Times"].appears(within: 5),
             "the stop-after choices appear")
         app.radioButtons["3 Times"].click()
 
@@ -154,7 +154,7 @@ final class LoopUITests: XCTestCase {
         XCTAssertTrue(timeThrough.firstMatch.exists, "the time through it is shown")
         // The loop is about a second long: three passes end it by itself.
         XCTAssertTrue(
-            app.buttons["Play"].waitForExistence(timeout: 10), "playback stops after three passes")
+            app.buttons["Play"].appears(within: 10), "playback stops after three passes")
         try app.auditAccessibility()
     }
 
@@ -165,13 +165,13 @@ final class LoopUITests: XCTestCase {
         // Arrange: a loop of about a second, stopped after three times
         let app = launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
         app.typeKey("]", modifierFlags: [])
-        XCTAssertTrue(app.radioButtons["3 Times"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.radioButtons["3 Times"].appears(within: 5))
         app.radioButtons["3 Times"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         let firstTime = app.staticTexts.matching(
             NSPredicate(format: "label == '1st time' OR value == '1st time'")
         ).firstMatch
@@ -181,7 +181,7 @@ final class LoopUITests: XCTestCase {
         app.buttons["Play"].click()
 
         // Assert: through the loop from its first time again
-        XCTAssertTrue(firstTime.waitForExistence(timeout: 5))
+        XCTAssertTrue(firstTime.appears(within: 5))
     }
 
     @MainActor
@@ -192,14 +192,14 @@ final class LoopUITests: XCTestCase {
             .launch()
         app.outlines["Songs"].staticTexts["Song Parts"].click()
         let banner = app.descendants(matching: .any)["Library problem"]
-        XCTAssertTrue(banner.waitForExistence(timeout: 10))
+        XCTAssertTrue(banner.appears(within: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(Self.songMoved(in: app))
         app.typeKey("]", modifierFlags: [])
 
         // Act: save it as a section
         app.typeKey("s", modifierFlags: [.command, .option])
-        XCTAssertTrue(app.sheets.staticTexts["Save Loop as Section"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.sheets.staticTexts["Save Loop as Section"].appears(within: 5))
         app.sheets.textFields.firstMatch.click()
         app.typeText("Intro")
         app.sheets.buttons["Save"].click()
@@ -210,7 +210,7 @@ final class LoopUITests: XCTestCase {
         XCTAssertTrue(
             banner.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", refused, refused)
-            ).firstMatch.waitForExistence(timeout: 5))
+            ).firstMatch.appears(within: 5))
         XCTAssertFalse(
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Intro, '")).firstMatch
                 .exists)
@@ -221,14 +221,14 @@ final class LoopUITests: XCTestCase {
         // Arrange: loop the opening second
         let app = launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(Self.clockMoved(in: app))
         app.typeKey("]", modifierFlags: [])
 
         // Act: save it as a section
         app.typeKey("s", modifierFlags: [.command, .option])
-        XCTAssertTrue(app.sheets.staticTexts["Save Loop as Section"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.sheets.staticTexts["Save Loop as Section"].appears(within: 5))
         app.sheets.textFields.firstMatch.click()
         app.typeText("Chorus")
         app.sheets.buttons["Save"].click()
@@ -236,15 +236,15 @@ final class LoopUITests: XCTestCase {
         // Assert
         let chorus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chorus, '"))
             .firstMatch
-        XCTAssertTrue(chorus.waitForExistence(timeout: 5))
+        XCTAssertTrue(chorus.appears(within: 5))
         // Pause first: while the loop plays the clock and playhead change
         // every frame, and the audit can time out waiting for them to settle.
         // A click, not Space: a key pressed as the sheet closes can reach
         // the window before it takes keys again and be lost (seen on CI,
         // even after the sheet had gone). PlayerUITests proves Space.
-        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
         app.buttons["Pause"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 5))
         try app.auditAccessibility()
     }
 
@@ -256,10 +256,7 @@ final class LoopUITests: XCTestCase {
     /// slider has no orientation, and CI read it as 0 at the song's end.
     @MainActor
     private static func songMoved(in app: XCUIApplication) -> Bool {
-        let moved = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "value > 0"),
-            object: app.sliders["Song position"])
-        return XCTWaiter().wait(for: [moved], timeout: 10) == .completed
+        app.sliders["Song position"].satisfies(NSPredicate(format: "value > 0"), within: 10)
     }
 
     /// Whether the play clock shows a time past the start: waiting for one
@@ -269,7 +266,7 @@ final class LoopUITests: XCTestCase {
         app.staticTexts.matching(
             NSPredicate(format: "label MATCHES '0:0[1-3]' OR value MATCHES '0:0[1-3]'")
         )
-        .firstMatch.waitForExistence(timeout: 5)
+        .firstMatch.appears(within: 5)
     }
 
     @MainActor
@@ -279,7 +276,7 @@ final class LoopUITests: XCTestCase {
         // the end of a short song, past which the end can't move.
         let app = FixtureLibrary(songs: ["Song Long 120"]).launch()
         app.outlines["Songs"].staticTexts["Song Long 120"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
         app.typeKey("]", modifierFlags: [])
@@ -287,17 +284,14 @@ final class LoopUITests: XCTestCase {
         let label = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Loop ' OR value BEGINSWITH 'Loop '")
         ).firstMatch
-        XCTAssertTrue(label.waitForExistence(timeout: 5))
+        XCTAssertTrue(label.appears(within: 5))
         let before = Self.loopEnd(of: label)
 
         // Act: Option-Shift-Right, the end a beat later
         app.typeKey(.rightArrow, modifierFlags: [.option, .shift])
 
         // Assert
-        let moved = expectation(
-            for: NSPredicate { _, _ in abs(Self.loopEnd(of: label) - before - 0.5) < 0.05 },
-            evaluatedWith: label)
-        wait(for: [moved], timeout: 5)
+        XCTAssertTrue(eventually(within: 5) { abs(Self.loopEnd(of: label) - before - 0.5) < 0.05 })
     }
 
     /// The end of the loop a "Loop 0:00.0–0:01.2" label shows, in seconds.
@@ -324,16 +318,16 @@ final class LoopUITests: XCTestCase {
         // slow runner's queries can't step over.
         let app = FixtureLibrary(songs: ["Song Long 40"]).launch()
         app.outlines["Songs"].staticTexts["Song Long 40"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
         let clock = { (times: [String]) in
             app.staticTexts.matching(
                 NSPredicate(format: "label IN %@ OR value IN %@", times, times)
             ).firstMatch
         }
-        XCTAssertTrue(clock(["0:08", "0:09"]).waitForExistence(timeout: 20))
+        XCTAssertTrue(clock(["0:08", "0:09"]).appears(within: 20))
         app.typeKey("[", modifierFlags: [])
-        XCTAssertTrue(clock(["0:12", "0:13"]).waitForExistence(timeout: 10))
+        XCTAssertTrue(clock(["0:12", "0:13"]).appears(within: 10))
         app.typeKey("]", modifierFlags: [])
         app.typeKey(" ", modifierFlags: [])
         app.menuBars.menuBarItems["Playback"].click()
@@ -344,7 +338,7 @@ final class LoopUITests: XCTestCase {
         let label = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Loop ' OR value BEGINSWITH 'Loop '")
         ).firstMatch
-        XCTAssertTrue(label.waitForExistence(timeout: 5))
+        XCTAssertTrue(label.appears(within: 5))
         let start = try XCTUnwrap(Self.loopTimes(of: label).first)
         let beforeTheLoop = clock((0..<Int(start)).map { String(format: "0:%02d", $0) })
         XCTAssertFalse(beforeTheLoop.exists)
@@ -355,6 +349,6 @@ final class LoopUITests: XCTestCase {
         app.typeKey(" ", modifierFlags: [])
 
         // Assert: playback began a bar before the loop
-        XCTAssertTrue(beforeTheLoop.waitForExistence(timeout: 3))
+        XCTAssertTrue(beforeTheLoop.appears(within: 3))
     }
 }

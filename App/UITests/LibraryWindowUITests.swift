@@ -15,7 +15,7 @@ final class LibraryWindowUITests: XCTestCase {
 
         // Assert: a way forward, not a song row that can't be chosen
         let song = app.groups["Song to work on today"]
-        XCTAssertTrue(song.waitForExistence(timeout: 10))
+        XCTAssertTrue(song.appears(within: 10))
         XCTAssertTrue(
             song.staticTexts["Import a song to practice with it. The drills below don't need one."]
                 .exists)
@@ -29,7 +29,7 @@ final class LibraryWindowUITests: XCTestCase {
 
         // Assert: the song listed, the folder named with where to look
         let banner = app.descendants(matching: .any)["Library problem"]
-        XCTAssertTrue(banner.waitForExistence(timeout: 10))
+        XCTAssertTrue(banner.appears(within: 10))
         let named = NSPredicate(
             format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
             "Couldn't open the folder “Old Songs” in your library",
@@ -51,7 +51,7 @@ final class LibraryWindowUITests: XCTestCase {
 
         // Assert: the file kept beside the song can be found
         let banner = app.descendants(matching: .any)["Library problem"]
-        XCTAssertTrue(banner.waitForExistence(timeout: 10))
+        XCTAssertTrue(banner.appears(within: 10))
         XCTAssertTrue(banner.buttons["Show in Finder"].exists)
     }
 
@@ -59,7 +59,7 @@ final class LibraryWindowUITests: XCTestCase {
     func testMainWindowPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = try XCTUnwrap(library).launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Today"].appears(within: 10))
 
         // Act & Assert
         try app.auditAccessibility()

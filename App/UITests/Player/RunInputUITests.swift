@@ -25,14 +25,14 @@ final class RunInputUITests: XCTestCase {
         let app = library.launch()
         app.startSession(song: "Long Song 120")
         XCTAssertTrue(
-            app.checkBoxes["Click along with the band"].waitForExistence(timeout: 30))
+            app.checkBoxes["Click along with the band"].appears(within: 30))
         let bar = app.groups["PlayerBar"]
         app.typeKey("k", modifierFlags: .command)
-        XCTAssertTrue(bar.buttons["Stop the Click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar.buttons["Stop the Click"].appears(within: 5))
         app.checkBoxes["Record this run for your teacher"].click()
         let armed =
             "Press Play: two bars count in, then the song plays from the top as you're recorded."
-        XCTAssertTrue(text(armed, in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(text(armed, in: app).appears(within: 5))
 
         // Act
         app.typeKey(" ", modifierFlags: [])
@@ -41,7 +41,7 @@ final class RunInputUITests: XCTestCase {
         let why =
             "No sound input is connected. Plug in your audio interface, or choose an input in "
             + "Sound settings."
-        XCTAssertTrue(text(why, in: app).waitForExistence(timeout: 5), why)
+        XCTAssertTrue(text(why, in: app).appears(within: 5), why)
         XCTAssertTrue(app.buttons["Play"].exists)
         XCTAssertTrue(bar.buttons["Stop the Click"].exists)
     }

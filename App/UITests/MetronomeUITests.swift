@@ -8,9 +8,9 @@ final class MetronomeUITests: XCTestCase {
     @MainActor
     private func openMetronome() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.windows.firstMatch.appears(within: 10))
         app.typeKey("m", modifierFlags: [.command, .shift])
-        XCTAssertTrue(app.windows["Metronome"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.windows["Metronome"].appears(within: 10))
         return app
     }
 
@@ -20,19 +20,19 @@ final class MetronomeUITests: XCTestCase {
         let app = openMetronome()
         let window = app.windows["Metronome"]
         let tempo = window.buttons["Tempo"]
-        XCTAssertTrue(tempo.waitForExistence(timeout: 5))
+        XCTAssertTrue(tempo.appears(within: 5))
 
         // Act: click the tempo, type 132, Return
         tempo.click()
         let field = window.textFields["Tempo in beats a minute"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.appears(within: 5))
         field.typeKey("a", modifierFlags: .command)
         field.typeText("132\r")
 
         // Assert
         let set = window.buttons.matching(
             NSPredicate(format: "label == 'Tempo' AND value == '132 BPM'"))
-        XCTAssertTrue(set.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(set.firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -45,13 +45,13 @@ final class MetronomeUITests: XCTestCase {
         app.typeKey(" ", modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(window.buttons["Stop the Click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Stop the Click"].appears(within: 5))
 
         // Act: stop
         app.typeKey(" ", modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(window.buttons["Start the Click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Start the Click"].appears(within: 5))
     }
 
     @MainActor
@@ -79,7 +79,7 @@ final class MetronomeUITests: XCTestCase {
         window.radioButtons["12/8"].click()
 
         // Assert: four beat lights, each three eighths
-        XCTAssertTrue(window.buttons["Beat 4: normal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Beat 4: normal"].appears(within: 5))
         XCTAssertFalse(window.buttons["Beat 5: normal"].exists)
         XCTAssertEqual(window.radioButtons["3 per beat"].value as? Int, 1)
     }
@@ -95,7 +95,7 @@ final class MetronomeUITests: XCTestCase {
         window.radioButtons["2+2+3"].click()
 
         // Assert: beats 3 and 5 accented, 1 above them, the rest normal
-        XCTAssertTrue(window.buttons["Beat 1: strong accent"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Beat 1: strong accent"].appears(within: 5))
         XCTAssertTrue(window.buttons["Beat 3: accent"].exists)
         XCTAssertTrue(window.buttons["Beat 5: accent"].exists)
         XCTAssertTrue(window.buttons["Beat 4: normal"].exists)
@@ -115,7 +115,7 @@ final class MetronomeUITests: XCTestCase {
 
         // Assert: its groupings in a row apart from the emphasis presets
         let grouping = window.radioButtons["3+2+2"]
-        XCTAssertTrue(grouping.waitForExistence(timeout: 5))
+        XCTAssertTrue(grouping.appears(within: 5))
         let preset = window.radioButtons["Accent on 1"]
         XCTAssertGreaterThan(abs(grouping.frame.midY - preset.frame.midY), preset.frame.height)
 
@@ -123,7 +123,7 @@ final class MetronomeUITests: XCTestCase {
         window.radioButtons["4/4"].click()
 
         // Assert: no groupings
-        XCTAssertTrue(window.radioButtons["2 and 4 Only"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.radioButtons["2 and 4 Only"].appears(within: 5))
         XCTAssertFalse(window.radioButtons["3+2+2"].exists)
     }
 
@@ -137,7 +137,7 @@ final class MetronomeUITests: XCTestCase {
         window.buttons["Beat 3: normal"].click()
 
         // Assert: no segment chosen, and none that does nothing
-        XCTAssertTrue(window.buttons["Beat 3: silent"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Beat 3: silent"].appears(within: 5))
         for preset in ["Accent on 1", "All Even", "2 and 4 Only"] {
             XCTAssertEqual(window.radioButtons[preset].value as? Int, 0, preset)
         }
@@ -151,7 +151,7 @@ final class MetronomeUITests: XCTestCase {
 
         // Assert
         let caption = "Click a light to change its beat: strong accent, accent, normal or silent."
-        XCTAssertTrue(app.windows["Metronome"].staticTexts[caption].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.windows["Metronome"].staticTexts[caption].appears(within: 5))
     }
 
     @MainActor
@@ -162,7 +162,7 @@ final class MetronomeUITests: XCTestCase {
         // Assert
         let window = app.windows["Metronome"]
         let accent = window.buttons["Beat 1: accent"]
-        XCTAssertTrue(accent.waitForExistence(timeout: 5))
+        XCTAssertTrue(accent.appears(within: 5))
         XCTAssertGreaterThan(accent.frame.width, window.buttons["Beat 2: normal"].frame.width)
     }
 
@@ -178,7 +178,7 @@ final class MetronomeUITests: XCTestCase {
 
         // Assert
         let strong = window.buttons["Beat 1: strong accent"]
-        XCTAssertTrue(strong.waitForExistence(timeout: 5))
+        XCTAssertTrue(strong.appears(within: 5))
         XCTAssertGreaterThan(strong.frame.width, window.buttons["Beat 3: accent"].frame.width)
     }
 
@@ -194,7 +194,7 @@ final class MetronomeUITests: XCTestCase {
 
         // Assert: wider from beat 2 to 3, across groups, than from 3 to 4
         let third = window.buttons["Beat 3: accent"]
-        XCTAssertTrue(third.waitForExistence(timeout: 5))
+        XCTAssertTrue(third.appears(within: 5))
         let across = third.frame.minX - window.buttons["Beat 2: normal"].frame.maxX
         let within = window.buttons["Beat 4: normal"].frame.minX - third.frame.maxX
         XCTAssertGreaterThan(across, within)
@@ -205,31 +205,31 @@ final class MetronomeUITests: XCTestCase {
         // Arrange
         let app = openMetronome()
         let window = app.windows["Metronome"]
-        XCTAssertTrue(window.buttons["Beat 2: normal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Beat 2: normal"].appears(within: 5))
 
         // Act: click a normal beat
         window.buttons["Beat 2: normal"].click()
 
         // Assert: silent
-        XCTAssertTrue(window.buttons["Beat 2: silent"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Beat 2: silent"].appears(within: 5))
 
         // Act: click it again
         window.buttons["Beat 2: silent"].click()
 
         // Assert: back to the loudest
-        XCTAssertTrue(window.buttons["Beat 2: strong accent"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Beat 2: strong accent"].appears(within: 5))
 
         // Act: a third time
         window.buttons["Beat 2: strong accent"].click()
 
         // Assert: an accent
-        XCTAssertTrue(window.buttons["Beat 2: accent"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Beat 2: accent"].appears(within: 5))
 
         // Act: a fourth time
         window.buttons["Beat 2: accent"].click()
 
         // Assert: round to where it began
-        XCTAssertTrue(window.buttons["Beat 2: normal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Beat 2: normal"].appears(within: 5))
     }
 
     @MainActor
@@ -239,7 +239,7 @@ final class MetronomeUITests: XCTestCase {
 
         // Assert
         let oneBar = app.windows["Metronome"].radioButtons["1 bar"]
-        XCTAssertTrue(oneBar.waitForExistence(timeout: 5))
+        XCTAssertTrue(oneBar.appears(within: 5))
         XCTAssertEqual(oneBar.value as? Int, 1)
     }
 
@@ -282,7 +282,7 @@ final class MetronomeUITests: XCTestCase {
         let window = app.windows["Metronome"]
         let name = "Speed trainer: faster after clean runs"
         let toggle = window.switches[name]
-        (toggle.waitForExistence(timeout: 2) ? toggle : window.checkBoxes[name]).click()
+        (toggle.appears(within: 2) ? toggle : window.checkBoxes[name]).click()
         window.buttons["Start the Click"].click()
         let tempo = { window.buttons["Tempo"].value as? String }
 
@@ -298,7 +298,7 @@ final class MetronomeUITests: XCTestCase {
         // Assert: one step up
         let stepped = window.buttons.matching(
             NSPredicate(format: "label == 'Tempo' AND value == '105 BPM'"))
-        XCTAssertTrue(stepped.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(stepped.firstMatch.appears(within: 5))
         window.buttons["Stop the Click"].click()
     }
 
@@ -313,7 +313,7 @@ final class MetronomeUITests: XCTestCase {
         app.typeKey(" ", modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(window.buttons["Stop the Click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["Stop the Click"].appears(within: 5))
         XCTAssertEqual(window.radioButtons["Spoken"].value as? Int, 1)
     }
 
@@ -326,11 +326,11 @@ final class MetronomeUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song Long"], screen: "1600x1000").launch()
         app.outlines["Songs"].staticTexts["Song Long"].click()
         XCTAssertTrue(
-            app.checkBoxes["Click along with the band"].waitForExistence(timeout: 30))
+            app.checkBoxes["Click along with the band"].appears(within: 30))
         app.typeKey("m", modifierFlags: [.command, .shift])
         let window = app.windows["Metronome"]
         let slower = window.buttons["Slower"]
-        XCTAssertTrue(slower.waitForExistence(timeout: 5))
+        XCTAssertTrue(slower.appears(within: 5))
         XCTAssertTrue(slower.isEnabled)
         app.windows["Song Long"].outlines["Songs"].staticTexts["Song Long"].click()
 
@@ -338,7 +338,7 @@ final class MetronomeUITests: XCTestCase {
         app.typeKey("b", modifierFlags: [.command, .option])
 
         // Assert
-        XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.sheets.firstMatch.appears(within: 10))
         XCTAssertFalse(slower.isEnabled)
         XCTAssertFalse(window.buttons["Faster"].isEnabled)
     }

@@ -11,7 +11,7 @@ final class RemoveSongUITests: XCTestCase {
     @MainActor
     private func launch() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
-        XCTAssertTrue(app.outlines["Songs"].staticTexts["Song B"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.outlines["Songs"].staticTexts["Song B"].appears(within: 10))
         return app
     }
 
@@ -19,7 +19,7 @@ final class RemoveSongUITests: XCTestCase {
     private func openLibrarySettings() -> XCUIApplication {
         let app = launch()
         app.typeKey(",", modifierFlags: .command)
-        XCTAssertTrue(app.toolbars.buttons["Library"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.toolbars.buttons["Library"].appears(within: 10))
         app.toolbars.buttons["Library"].click()
         return app
     }
@@ -33,7 +33,7 @@ final class RemoveSongUITests: XCTestCase {
                 NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)
             ).firstMatch
         }
-        return app.staticTexts["Move “Song B” to the Trash?"].waitForExistence(timeout: 5)
+        return app.staticTexts["Move “Song B” to the Trash?"].appears(within: 5)
             && said("Your practice with it stays in your journal").exists
             && said("drag its folder from the Trash back into").exists
             && app.buttons["Move to Trash"].exists
@@ -44,7 +44,7 @@ final class RemoveSongUITests: XCTestCase {
         // Arrange
         let app = openLibrarySettings()
         let remove = app.buttons["Move Song B to the Trash"]
-        XCTAssertTrue(remove.waitForExistence(timeout: 10))
+        XCTAssertTrue(remove.appears(within: 10))
 
         // Act
         remove.click()
@@ -58,18 +58,18 @@ final class RemoveSongUITests: XCTestCase {
         // Arrange
         let app = openLibrarySettings()
         let remove = app.buttons["Move Song B to the Trash"]
-        XCTAssertTrue(remove.waitForExistence(timeout: 10))
+        XCTAssertTrue(remove.appears(within: 10))
         remove.click()
         let confirm = app.buttons["Move to Trash"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(confirm.appears(within: 5))
 
         // Act
         confirm.click()
 
         // Assert: gone from Settings and the sidebar, the other song kept
-        XCTAssertTrue(remove.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(remove.disappears(within: 10))
         let songs = app.outlines["Songs"]
-        XCTAssertTrue(songs.staticTexts["Song B"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(songs.staticTexts["Song B"].disappears(within: 10))
         XCTAssertTrue(songs.staticTexts["Song A"].exists)
     }
 
@@ -81,7 +81,7 @@ final class RemoveSongUITests: XCTestCase {
         // Act
         app.outlines["Songs"].staticTexts["Song B"].rightClick()
         let item = app.outlines["Songs"].menuItems["Move to Trash…"]
-        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        XCTAssertTrue(item.appears(within: 5))
         item.click()
 
         // Assert
@@ -94,7 +94,7 @@ final class RemoveSongUITests: XCTestCase {
         let app = launch()
         let songs = app.outlines["Songs"]
         songs.staticTexts["Song B"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
 
         // Act: asked
         app.typeKey(.delete, modifierFlags: .command)
@@ -106,8 +106,8 @@ final class RemoveSongUITests: XCTestCase {
         app.buttons["Move to Trash"].click()
 
         // Assert: closed, and gone from the list
-        XCTAssertTrue(app.staticTexts["Choose a Song"].waitForExistence(timeout: 10))
-        XCTAssertTrue(songs.staticTexts["Song B"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Choose a Song"].appears(within: 10))
+        XCTAssertTrue(songs.staticTexts["Song B"].disappears(within: 10))
         XCTAssertTrue(songs.staticTexts["Song A"].exists)
     }
 
@@ -118,36 +118,36 @@ final class RemoveSongUITests: XCTestCase {
         library.heldAtFullSpeed = (song: "Song A", bpm: 120)
         let app = library.launch()
         let songs = app.outlines["Songs"]
-        XCTAssertTrue(songs.staticTexts["Song B"].waitForExistence(timeout: 10))
+        XCTAssertTrue(songs.staticTexts["Song B"].appears(within: 10))
         songs.staticTexts["Song B"].click()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.typeKey(.delete, modifierFlags: .command)
         XCTAssertTrue(isAskingAboutSongB(app))
         app.buttons["Move to Trash"].click()
         let continuing = app.buttons["Continue Song A"]
-        XCTAssertTrue(continuing.waitForExistence(timeout: 10))
+        XCTAssertTrue(continuing.appears(within: 10))
         XCTAssertTrue(app.buttons["Go to Today"].exists)
 
         // Act: Return, the default
         app.typeKey(.return, modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
-        XCTAssertTrue(continuing.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+        XCTAssertTrue(continuing.disappears(within: 5))
     }
 
     @MainActor
     func testMoveToTrashIsDimmedWithNoSongChosen() throws {
         // Arrange: on Today
         let app = launch()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Today"].appears(within: 10))
 
         // Act
         app.menuBars.menuBarItems["File"].click()
 
         // Assert
         let item = app.menuBars.menuItems["Move to Trash…"]
-        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        XCTAssertTrue(item.appears(within: 5))
         XCTAssertFalse(item.isEnabled)
     }
 }

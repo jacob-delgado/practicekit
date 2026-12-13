@@ -12,7 +12,7 @@ final class TodayUITests: XCTestCase {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         let song = app.buttons["Song to work on today: none chosen"]
-        XCTAssertTrue(song.waitForExistence(timeout: 10))
+        XCTAssertTrue(song.appears(within: 10))
 
         // Act: open the picker
         song.click()
@@ -20,7 +20,7 @@ final class TodayUITests: XCTestCase {
         // Assert: a song or a verse, chorus and the like, nothing chosen
         // yet, so Done waits
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.staticTexts["Choose a Song or a Section"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.staticTexts["Choose a Song or a Section"].appears(within: 5))
         XCTAssertFalse(sheet.buttons["Done"].isEnabled)
 
         // Act: choose Song A
@@ -36,16 +36,16 @@ final class TodayUITests: XCTestCase {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         let song = app.buttons["Song to work on today: none chosen"]
-        XCTAssertTrue(song.waitForExistence(timeout: 10))
+        XCTAssertTrue(song.appears(within: 10))
         song.click()
         let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.staticTexts["Song A"].waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.staticTexts["Song A"].appears(within: 5))
 
         // Act
         sheet.staticTexts["Song A"].doubleClick()
 
         // Assert: chosen, and the picker closed
-        XCTAssertTrue(app.buttons["Song to work on today: Song A"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Song to work on today: Song A"].appears(within: 5))
         XCTAssertFalse(app.sheets.firstMatch.exists)
     }
 }
