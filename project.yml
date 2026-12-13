@@ -97,6 +97,9 @@ targets:
     platform: macOS
     sources:
       - path: App/UITests
+      # The notification a test has the app quit by, named in one place
+      # for both (App/UITests/UITestCase.swift).
+      - path: App/Sources/Testing/UITestQuitSignal.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.jacob-delgado.practicekit.uitests
