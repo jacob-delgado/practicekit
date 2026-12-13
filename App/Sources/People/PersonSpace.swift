@@ -21,6 +21,9 @@ final class PersonSpace: Identifiable {
     let reportSharing: ReportSharing
     /// The setlist being played through, if any.
     var setlistRun: SetlistRun?
+    /// The song Play opened to play along with, guitar part off, for that
+    /// visit only.
+    var playingAlong: Song.ID?
 
     /// The models for `person`, on `library`'s journal, silent when
     /// `offline`; nothing is read until ``read()``.

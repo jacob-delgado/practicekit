@@ -21,7 +21,6 @@ struct MainWindow: View {
     /// keeps for the person practicing.
     @State private var space: WindowSpace
     /// The song opened from Play to play along with, guitar part off.
-    @State private var playingAlong: Song.ID?
     @State private var removal: SongRemoval
     private let tempoCorrector: TempoCorrector
     @State private var columns = NavigationSplitViewVisibility.all
@@ -125,7 +124,9 @@ struct MainWindow: View {
         // Playing along with a song is for that visit only. Another
         // screen opened, by a drop or a menu, leaves the launch tuner.
         .onChange(of: library.selection) { _, selection in
-            if let song = playingAlong, selection != .song(song) { playingAlong = nil }
+            if let song = space.personal.playingAlong, selection != .song(song) {
+                space.personal.playingAlong = nil
+            }
             leaveLaunchTuner()
         }
         .modifier(
@@ -558,7 +559,7 @@ extension MainWindow {
                 model: play, along: playAlong, looper: looper, person: space.personal.person,
                 songs: library.songs.filter(\.isPlayable),
                 playSong: { song in
-                    playingAlong = song.id
+                    space.personal.playingAlong = song.id
                     library.selection = .song(song.id)
                 },
                 importSongs: imports.chooseFiles,
@@ -610,7 +611,7 @@ extension MainWindow {
             if let stems = song.stems {
                 PlayerView(
                     song: song, stems: stems, problems: problems,
-                    guitarOff: playingAlong == song.id,
+                    guitarOff: space.personal.playingAlong == song.id,
                     importAgain: imports.chooseFile(of:),
                     // A song it couldn't open takes no runs, on any screen.
                     loaded: { session?.playerLoaded(song.relativePath, phase: $0) },
