@@ -41,6 +41,9 @@ final class WindowSpace: PersonSwitchParticipant {
         scaleListener = ScaleListener(offline: offline)
     }
 
+    /// The song open in the window, for a pedal to play, while it is.
+    var openSong: PlayerModel? { player }
+
     /// `player`'s song opened in the window.
     func opened(_ player: PlayerModel) {
         self.player = player
@@ -91,9 +94,12 @@ final class WindowSpace: PersonSwitchParticipant {
         personal.quiz.leave()
     }
 
-    /// Closes the sheet the window presents for the person: their report.
+    /// Closes the sheet the window presents for the person, their report,
+    /// and lets go of the song open, whose screen closes as everything is
+    /// built anew: a pedal pressed meanwhile reaches no song.
     private func close() {
         personal.reportSharing.person = nil
+        player = nil
     }
 
     /// Builds all the window keeps for `person`: as the window joins, the

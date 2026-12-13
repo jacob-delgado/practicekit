@@ -72,6 +72,8 @@ final class PedalsModel {
         guard id != personID else { return }
         personID = id
         cancelLearning()
+        // The pedal that sent nothing was the last person's.
+        learnProblem = nil
         map =
             id.flatMap { Self.stored(key: Self.key(for: $0), from: defaults) }
             ?? Self.load(key: Self.settingsKey, from: defaults)
