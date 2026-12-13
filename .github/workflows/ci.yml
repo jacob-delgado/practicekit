@@ -120,7 +120,8 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
       # xcodebuild -quiet hides why a UI test failed; print each failure and
-      # keep the result bundle (screenshots, the audit's element) for a week.
+      # keep the result bundle (each failed test's windows, or the screen
+      # when the app had none) for a week.
       - name: Show UI test failures
         if: failure()
         run: |
