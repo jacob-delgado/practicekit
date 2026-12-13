@@ -80,6 +80,7 @@ struct MainWindow: View {
             // chosen after, in any window, until it closes.
             .onAppear { people.join(space) }
             .onDisappear { people.leave(space) }
+            .onChange(of: problems.retriesThatWorked) { space.personal.readAgain() }
             .environment(songStatus)
             .environment(space)
             .environment(tempoCorrector)
