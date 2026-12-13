@@ -40,9 +40,10 @@ final class TabUITests: UITestCase {
         // from the first beat the song's drums are heard on
         let staff = app.descendants(matching: .any)["Chart: Tab"]
         XCTAssertTrue(staff.appears(within: 5))
-        let written = NSPredicate(
-            format: "label BEGINSWITH 'Tab: Bar 1, G' AND label CONTAINS '; Bar 2, D'")
-        XCTAssertTrue(staff.satisfies(written, within: 10), staff.label)
+        XCTAssertTrue(
+            staff.satisfies(within: 10) {
+                $0.label.hasPrefix("Tab: Bar 1, G") && $0.label.contains("; Bar 2, D")
+            }, staff.label)
         try app.auditAccessibility()
     }
 

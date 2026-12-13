@@ -30,7 +30,7 @@ final class TempoClickLineUITests: UITestCase {
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.appears(within: 10))
         XCTAssertTrue(
-            sheet.checkBoxes["Click"].satisfies(NSPredicate(format: "value == 1"), within: 30))
+            sheet.checkBoxes["Click"].satisfies(within: 30) { $0.value as? Int == 1 })
 
         // Act: 119 typed, as a tab prints it
         app.typeText("119")

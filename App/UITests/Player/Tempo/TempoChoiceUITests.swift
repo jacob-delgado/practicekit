@@ -13,7 +13,7 @@ final class TempoChoiceUITests: UITestCase {
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.appears(within: 10))
         // A key typed as the sheet slides in reaches the window behind it.
-        XCTAssertTrue(sheet.satisfies(NSPredicate(format: "hasKeyboardFocus == true"), within: 5))
+        XCTAssertTrue(sheet.satisfies(within: 5) { $0.hasKeyboardFocus })
 
         // Act: play, to tap along: Space
         app.typeKey(" ", modifierFlags: [])
@@ -188,7 +188,7 @@ final class TempoChoiceUITests: UITestCase {
         app.typeKey("3", modifierFlags: [])
         let field = sheet.textFields["Tempo chosen in beats a minute"]
         XCTAssertTrue(field.appears(within: 5))
-        XCTAssertTrue(field.satisfies(NSPredicate(format: "hasKeyboardFocus == true"), within: 5))
+        XCTAssertTrue(field.satisfies(within: 5) { $0.hasKeyboardFocus })
 
         // Act: the 3 selected and typed over with 96
         app.typeKey("a", modifierFlags: .command)

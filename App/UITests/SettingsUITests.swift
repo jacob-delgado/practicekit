@@ -267,7 +267,7 @@ final class SettingsUITests: UITestCase {
         XCTAssertFalse(app.descendants(matching: .any)["Library problem"].exists)
         let menu = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing: ")).firstMatch
-        XCTAssertTrue(menu.satisfies(NSPredicate(format: "isEnabled == true"), within: 10))
+        XCTAssertTrue(menu.satisfies(within: 10) { $0.isEnabled })
     }
 
     @MainActor

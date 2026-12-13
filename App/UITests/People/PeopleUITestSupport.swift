@@ -46,17 +46,18 @@ extension XCTestCase {
     /// Waits until `menu` names who's practicing as `label`.
     @MainActor
     func waitUntil(_ menu: XCUIElement, reads label: String) {
-        XCTAssertTrue(menu.satisfies(NSPredicate(format: "label == %@", label), within: 10))
+        XCTAssertTrue(menu.satisfies(within: 10) { $0.label == label })
     }
 
     /// Waits until `menu` says a session holds who's practicing, in words
     /// containing `held`, or, with nil, that none does.
     @MainActor
     func waitUntil(_ menu: XCUIElement, saysHeld held: String?) {
-        let says =
-            held.map { NSPredicate(format: "value CONTAINS %@", $0) }
-            ?? NSPredicate(format: "NOT (value CONTAINS 'session')")
-        XCTAssertTrue(menu.satisfies(says, within: 10))
+        XCTAssertTrue(
+            menu.satisfies(within: 10) { shown in
+                let says = shown.value as? String ?? ""
+                return held.map { says.contains($0) } ?? !says.contains("session")
+            })
     }
 
     /// Opens a second main window, in front of the first. Only the front

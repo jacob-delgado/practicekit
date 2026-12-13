@@ -111,8 +111,7 @@ final class LyricsUITests: UITestCase {
         app.typeKey("k", modifierFlags: [.command, .control])
         app.typeText("Am7")
         XCTAssertTrue(
-            app.sheets.buttons["Save"].satisfies(
-                NSPredicate(format: "isEnabled == true"), within: 10))
+            app.sheets.buttons["Save"].satisfies(within: 10) { $0.isEnabled })
         app.typeKey(.return, modifierFlags: [])
 
         // Assert

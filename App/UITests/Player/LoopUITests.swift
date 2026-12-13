@@ -252,7 +252,7 @@ final class LoopUITests: UITestCase {
     /// slider has no orientation, and CI read it as 0 at the song's end.
     @MainActor
     private static func songMoved(in app: XCUIApplication) -> Bool {
-        app.sliders["Song position"].satisfies(NSPredicate(format: "value > 0"), within: 10)
+        app.sliders["Song position"].satisfies(within: 10) { ($0.value as? Double ?? 0) > 0 }
     }
 
     /// Whether the play clock shows a time past the start: waiting for one

@@ -70,7 +70,7 @@ extension XCTestCase {
     /// answer it.
     @MainActor
     func waitToAnswer(_ button: XCUIElement) {
-        XCTAssertTrue(button.satisfies(NSPredicate(format: "isEnabled == true"), within: 5))
+        XCTAssertTrue(button.satisfies(within: 5) { $0.isEnabled })
     }
 
     /// Renames the Verse on the player showing, `name`.

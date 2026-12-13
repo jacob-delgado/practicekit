@@ -248,7 +248,7 @@ final class PlayerUITests: UITestCase {
         XCTAssertTrue(take.appears(within: 5))
         XCTAssertEqual(take.value as? Int, 1)
         take.click()
-        XCTAssertTrue(take.satisfies(NSPredicate(format: "value == 0"), within: 5))
+        XCTAssertTrue(take.satisfies(within: 5) { $0.value as? Int == 0 })
         try app.auditAccessibility()
         app.buttons["Delete Take 1"].click()
         XCTAssertTrue(take.disappears(within: 5))

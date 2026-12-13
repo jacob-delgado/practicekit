@@ -110,7 +110,7 @@ extension XCUIApplication {
     /// says it, within five seconds.
     @MainActor
     func focusReads(on isOn: Bool) -> Bool {
-        focusToggle.satisfies(NSPredicate(format: "value == %d", isOn ? 1 : 0), within: 5)
+        focusToggle.satisfies(within: 5) { $0.value as? Int == (isOn ? 1 : 0) }
     }
 
     /// Deletes the separated tracks of the song `name` in Settings, then

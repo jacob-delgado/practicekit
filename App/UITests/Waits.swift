@@ -65,12 +65,20 @@ extension XCUIElement {
         !eventually(until: start + .seconds(seconds)) { exists }
     }
 
-    /// Whether the element exists and `predicate` holds of it, or both come
-    /// to within `timeout` seconds. Existence is checked first: reading a
-    /// property of an element that isn't there fails the test.
+    /// Whether the element exists and `condition` holds of it, or both come
+    /// to within `timeout` seconds: `{ $0.isEnabled }`. Existence is checked
+    /// first: reading a property of an element that isn't there fails the
+    /// test.
     @MainActor
-    func satisfies(_ predicate: NSPredicate, within timeout: TimeInterval) -> Bool {
-        eventually(within: timeout) { exists && predicate.evaluate(with: self) }
+    func satisfies(within timeout: TimeInterval, _ condition: (XCUIElement) -> Bool) -> Bool {
+        eventually(within: timeout) { exists && condition(self) }
+    }
+
+    /// Whether the element holds the keyboard's focus, which XCTest reads
+    /// on the Mac but names only in a predicate's key.
+    @MainActor
+    var hasKeyboardFocus: Bool {
+        value(forKey: "hasKeyboardFocus") as? Bool == true
     }
 }
 

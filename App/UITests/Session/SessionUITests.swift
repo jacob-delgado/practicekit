@@ -274,7 +274,7 @@ final class SessionUITests: UITestCase {
         XCTAssertTrue(banner)
         XCTAssertFalse(clean.isEnabled)
         app.buttons["Resume"].click()
-        XCTAssertTrue(clean.satisfies(NSPredicate(format: "isEnabled == true"), within: 5))
+        XCTAssertTrue(clean.satisfies(within: 5) { $0.isEnabled })
         try app.auditAccessibility()
     }
 
