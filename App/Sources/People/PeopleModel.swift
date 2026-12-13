@@ -30,6 +30,8 @@ final class PeopleModel {
         self.journal = journal
         self.problems = problems
         self.defaults = defaults
+        // First, so whose failures are said changes before any part builds.
+        switcher.join(self)
         load()
     }
 
@@ -59,7 +61,6 @@ final class PeopleModel {
     func choose(_ person: Person) {
         do {
             try switcher.choose(person)
-            problems.personSwitched(to: LibraryProblems.Owner(person))
             remember(person)
         } catch .alreadyPracticing {
             // Choosing whoever practices changes nothing, as it should.
@@ -199,6 +200,16 @@ final class PeopleModel {
     /// The Mac user's first name, for the first profile.
     static func firstName() -> String {
         NSFullUserName().split(separator: " ").first.map(String.init) ?? "Me"
+    }
+}
+
+/// The library's problems take part in a switch through the people.
+extension PeopleModel: PersonSwitchParticipant {
+    /// As everything is built for `person`, what failed for anyone else is
+    /// said with their name, and a read that failed for them goes.
+    func take(_ stage: PersonSwitch.Stage, toward person: Person?) {
+        guard stage == .building else { return }
+        problems.personSwitched(to: person.map(LibraryProblems.Owner.init))
     }
 }
 

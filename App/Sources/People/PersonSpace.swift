@@ -46,6 +46,18 @@ final class PersonSpace: Identifiable {
         songStatus.refresh()
         setlists.refresh()
     }
+
+    /// Reads everything again once Try Again got work done: what it saved
+    /// may have been for the person's models made before this, which are
+    /// gone, so these show it.
+    func readAgain() {
+        read()
+        today.refresh()
+        journal.refresh()
+        progress.refresh()
+        learn.refresh()
+        quiz.refresh()
+    }
 }
 
 extension LibraryProblems.Owner {

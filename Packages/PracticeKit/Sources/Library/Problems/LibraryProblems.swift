@@ -241,6 +241,9 @@ public final class LibraryProblems {
     /// Who practices, nil while nobody does: what failed for someone else
     /// is said with their name.
     private var practicing: Owner?
+    /// How many times Try Again got work done, counted: what it saved may
+    /// be for screens made before, so a window reads its own again on each.
+    public private(set) var retriesThatWorked = 0
     /// Work Try Again began anew through its caller and not yet attempted:
     /// if it fails, it is said beginning "Still".
     private var begunAgain: Set<Problem> = []
@@ -337,6 +340,8 @@ public final class LibraryProblems {
         retry: @escaping @MainActor () throws -> Void, isAgain: Bool = false
     ) {
         clear(problem)
+        // A read for someone not practicing read into screens nobody sees.
+        if problem.kind == .notRead, let owner = problem.owner, owner != practicing { return }
         failed.append(
             Failed(
                 problem: problem, work: .atOnce(retry), partly: error as? PartlySaved,
@@ -362,9 +367,12 @@ public final class LibraryProblems {
     public func tryAgain() {
         let redo = said
         failed.removeAll { !$0.waits }
+        var worked = false
+        defer { if worked { retriesThatWorked += 1 } }
         for item in redo {
             switch item.work {
-            case .atOnce(let work): attempt(item.problem.retried, work, isAgain: true)
+            case .atOnce(let work):
+                if attempt(item.problem.retried, work, isAgain: true) { worked = true }
             case .begunAgain(let begin):
                 begunAgain.insert(item.problem)
                 begin()

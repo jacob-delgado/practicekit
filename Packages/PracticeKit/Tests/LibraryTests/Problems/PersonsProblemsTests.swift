@@ -217,4 +217,42 @@ struct PersonsProblemsTests {
         #expect(alexTries == 1)
     }
 
+    @Test func aReadThatFailedForSomeoneNotPracticingIsNotSaid() {
+        // Arrange
+        problems.personSwitched(to: sam)
+
+        // Act: a read for Alex, whose screens have gone
+        problems.owned(by: alex).attempt(.notRead("your goals")) { throw Failure() }
+
+        // Assert
+        #expect(problems.message == nil)
+    }
+
+    @Test func workThatWorkedOnTryingAgainIsCounted() {
+        // Arrange: Alex's goal not saved, then the disk freed
+        problems.personSwitched(to: alex)
+        var isFull = true
+        problems.owned(by: alex).attempt(.notSaved("your goal")) {
+            if isFull { throw Failure() }
+        }
+        isFull = false
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(problems.retriesThatWorked == 1)
+    }
+
+    @Test func workThatFailsAgainIsNotCounted() {
+        // Arrange
+        problems.personSwitched(to: alex)
+        problems.owned(by: alex).attempt(.notSaved("your goal")) { throw Failure() }
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(problems.retriesThatWorked == 0)
+    }
 }
