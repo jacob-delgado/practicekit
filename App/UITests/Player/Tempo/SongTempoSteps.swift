@@ -22,7 +22,6 @@ extension XCUIApplication {
         window.outlines["Songs"].staticTexts["Song \(bpm)"].click()
         XCTAssertTrue(
             window.songTempo(reading: "\(bpm) BPM, estimated").appears(within: 10))
-        window.waitForTheSongsKey()
         return window.buttons["Check Tempo…"]
     }
 

@@ -137,17 +137,3 @@ extension XCUIElement {
             .matching(NSPredicate(format: "elementType IN %@", types))[name]
     }
 }
-
-extension XCUIElement {
-    /// Waits for the key the player finds in the song it shows, a moment
-    /// after the song loads. The line that says it pushes the controls
-    /// below it down a line, so a control clicked before it shows is
-    /// missed: XCTest clicks where the control was.
-    @MainActor
-    func waitForTheSongsKey(file: StaticString = #filePath, line: UInt = #line) {
-        let found = staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH 'Probably ' OR value BEGINSWITH 'Probably '"))
-        XCTAssertTrue(
-            found.firstMatch.appears(within: 10), "the song's key found", file: file, line: line)
-    }
-}
