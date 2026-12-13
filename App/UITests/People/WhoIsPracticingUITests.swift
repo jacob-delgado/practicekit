@@ -84,4 +84,46 @@ final class WhoIsPracticingUITests: XCTestCase {
         // Assert: the other window can switch who's practicing again
         waitUntil(personMenu(in: back), isEnabled: true)
     }
+
+    @MainActor
+    func testChoosingSomeoneElseStopsTheTakeAndSignsAsThem() throws {
+        // Arrange: Sam's take of Song A playing in the Review window
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        addPerson("Alex", in: app)
+        addPerson("Sam", in: app)
+        app.outlines["Songs"].staticTexts["Today"].click()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
+        app.chooseSong("Song A")
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 10))
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Stop Recording"].waitForExistence(timeout: 5))
+        sleep(2)
+        app.typeKey("r", modifierFlags: [])
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Review This Week’s Report"].click()
+        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
+            .firstMatch
+        XCTAssertTrue(review.buttons["Play Song A take"].waitForExistence(timeout: 10))
+        review.buttons["Play Song A take"].click()
+        XCTAssertTrue(review.buttons["Stop Song A take"].waitForExistence(timeout: 5))
+        bringForward(in: app) { self.personMenu(in: app).isHittable }
+
+        // Act: Alex chosen in the main window
+        personMenu(in: app).click()
+        app.popovers.buttons["Alex"].click()
+
+        // Assert: the take stopped, the window open, the reply Alex's
+        XCTAssertTrue(review.buttons["Play Song A take"].waitForExistence(timeout: 10))
+        let signed = review.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH 'Signed as Alex.' OR value BEGINSWITH 'Signed as Alex.'")
+        ).firstMatch
+        XCTAssertTrue(signed.waitForExistence(timeout: 5))
+    }
 }

@@ -21,11 +21,7 @@ struct ReviewView: View {
     /// The report as read, and the reply as written to it: a comment on a
     /// moment in a take goes on its day.
     @State private var model: ReviewModel
-    @State private var player = SoundFilePlayer()
-    /// The take playing, until it is stopped or plays to its end.
-    @State private var playback = SoundPlayback<UUID>.stopped
-    /// The take that didn't play when Play was pressed, and why.
-    @State private var unplayable: (take: UUID, failure: SoundFilePlayer.Failure)?
+    @State private var takes = ReviewTakes()
 
     /// The report at `url`, read by `readReport` (a preview hands over one
     /// made in memory), each one's reply kept in `drafts` once sent, so
@@ -53,8 +49,12 @@ struct ReviewView: View {
         }
         .frame(minWidth: 620, minHeight: 520)
         .task { model.read() }
+        .onAppear { people.join(takes) }
         // A take playing as the window closes stops with it.
-        .onDisappear { player.stop() }
+        .onDisappear {
+            people.leave(takes)
+            takes.stop()
+        }
     }
 
     /// Dates as the person lived them, in their time zone: a reviewer
@@ -316,11 +316,11 @@ extension ReviewView {
                             + recording.speed.formatted(
                                 .percent.precision(.fractionLength(0)))))
             Spacer()
-            let isPlaying = playback.sound == recording.id
+            let isPlaying = takes.playback.sound == recording.id
             Button(
                 isPlaying ? "Stop" : "Play", systemImage: isPlaying ? "stop.fill" : "play.fill"
             ) {
-                toggle(recording)
+                takes.toggle(recording, of: url)
             }
             .accessibilityLabel("\(isPlaying ? "Stop" : "Play") \(recording.song) take")
             if isPlaying {
@@ -329,7 +329,7 @@ extension ReviewView {
                 }
             }
         }
-        if let unplayable, unplayable.take == recording.id {
+        if let unplayable = takes.unplayable, unplayable.take == recording.id {
             switch unplayable.failure {
             case .notRead:
                 TintedIconLabel.problem("This take's sound couldn't be read from the report.")
@@ -342,39 +342,12 @@ extension ReviewView {
     /// Starts a comment on where the take is playing, on the take's day:
     /// "At 0:42 in the Song A take: ".
     private func commentOnMoment(of recording: PracticeReport.Recording) {
-        let seconds = Int(max(player.currentTime, 0))
+        let seconds = Int(max(takes.currentTime, 0))
         let at = Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
         let moment = "At \(at) in the \(recording.song) take: "
         let day = (model.report?.calendar ?? .current).startOfDay(for: recording.recordedAt)
         let earlier = model.draft[day: day]
         model.draft[day: day] = earlier.isEmpty ? moment : earlier + "\n" + moment
-    }
-
-    private func toggle(_ recording: PracticeReport.Recording) {
-        if playback.sound == recording.id {
-            player.stop()
-            playback = .stopped
-            return
-        }
-        unplayable = nil
-        #if DEBUG
-            // UI tests have no sound device to play to, and a take that
-            // plays on until stopped holds still for its test to read.
-            if UITestLibrary.isActive {
-                playback = .playing(recording.id)
-                return
-            }
-        #endif
-        do {
-            try player.play(PracticeReport.file(of: recording, in: url)) {
-                playback = playback.ended(recording.id)
-            }
-            playback = .playing(recording.id)
-        } catch {
-            playback = .stopped
-            unplayable = (recording.id, error)
-            if case .notStarted = error { SoundNotStartedNote.announce(pressAgain: "Play") }
-        }
     }
 }
 
