@@ -12,6 +12,7 @@ final class TuningUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Song A"].click()
         let tuning = app.buttons["Tuning and capo: Standard"]
         XCTAssertTrue(tuning.appears(within: 10))
+        app.waitForTheSongsKey()
         tuning.click()
         // A slow runner can take more than five seconds to show the sheet
         // (the window already disabled under it).

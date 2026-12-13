@@ -58,3 +58,16 @@ func firstToAppear(
     _ = eventually(within: timeout) { one.exists || other.exists }
     return one.exists ? one : other
 }
+
+extension XCUIElement {
+    /// Waits for the key the player finds in the song it shows, a moment
+    /// after the song loads. The line that says it pushes the controls
+    /// below it down a line, so a control clicked before it shows is
+    /// missed: XCTest clicks where the control was.
+    @MainActor
+    func waitForTheSongsKey() {
+        let found = staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Probably ' OR value BEGINSWITH 'Probably '"))
+        XCTAssertTrue(found.firstMatch.appears(within: 10), "the song's key found")
+    }
+}

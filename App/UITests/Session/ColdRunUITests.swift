@@ -141,7 +141,7 @@ final class ColdRunUITests: UITestCase {
             ).firstMatch.appears(within: 10))
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
         XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
-        Self.waitForTheSongsKey(in: app)
+        app.waitForTheSongsKey()
         app.buttons["Raise Key"].click()
 
         // Act: set up again, as it says
@@ -174,7 +174,7 @@ final class ColdRunUITests: UITestCase {
         app.startSession(song: "Song 120")
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
         XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5))
-        Self.waitForTheSongsKey(in: app)
+        app.waitForTheSongsKey()
         app.buttons["Raise Key"].click()
         XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].appears(within: 5))
 
@@ -281,7 +281,7 @@ final class ColdRunUITests: UITestCase {
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession(song: "Song 120")
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
-        Self.waitForTheSongsKey(in: app)
+        app.waitForTheSongsKey()
         app.buttons["Raise Key"].click()
 
         // Act
@@ -397,16 +397,6 @@ private extension ColdRunUITests {
     /// What the coach says once a run for the teacher is armed.
     static let armedLine =
         "Press Play: two bars count in, then the song plays from the top as you're recorded."
-
-    /// Waits for the key the player finds in the song once it loads: the
-    /// line saying it pushes the controls below it down a line, so a click
-    /// on one before it shows lands where the control was.
-    @MainActor
-    private static func waitForTheSongsKey(in app: XCUIApplication) {
-        let found = app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH 'Probably ' OR value BEGINSWITH 'Probably '"))
-        XCTAssertTrue(found.firstMatch.appears(within: 10), "the song's key found")
-    }
 
     /// A session on a 64-second song held at full speed yesterday, set up
     /// for a cold run that can count.
