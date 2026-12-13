@@ -31,6 +31,13 @@ extension XCUIElement {
         eventually(within: timeout) { !exists }
     }
 
+    /// Whether the element stays away until `moment`, the time it would
+    /// have come by: looked for at once, then about ten times a second.
+    @MainActor
+    func staysAway(until moment: Date) -> Bool {
+        !eventually(within: moment.timeIntervalSinceNow) { exists }
+    }
+
     /// Whether the element exists and `predicate` holds of it, or both come
     /// to within `timeout` seconds. Existence is checked first: reading a
     /// property of an element that isn't there fails the test.
@@ -38,4 +45,16 @@ extension XCUIElement {
     func satisfies(_ predicate: NSPredicate, within timeout: TimeInterval) -> Bool {
         eventually(within: timeout) { exists && predicate.evaluate(with: self) }
     }
+}
+
+/// Whichever of `one` and `other` exists first, waiting up to `timeout`
+/// seconds for either; `other` if neither comes. For a control the system
+/// makes one kind of element on one Mac and another on the next, or a
+/// screen that may show either.
+@MainActor
+func firstToAppear(
+    _ one: XCUIElement, or other: XCUIElement, within timeout: TimeInterval
+) -> XCUIElement {
+    _ = eventually(within: timeout) { one.exists || other.exists }
+    return one.exists ? one : other
 }

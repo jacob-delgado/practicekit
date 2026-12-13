@@ -132,8 +132,10 @@ final class TempoUITests: XCTestCase {
         app.typeKey(.delete, modifierFlags: [])
         sheet.buttons["Cancel"].click()
 
-        // Assert: still two, so the next miss is the third
-        XCTAssertFalse(app.staticTexts["Three misses in a row"].appears(within: 2))
+        // Assert: still two, so no help yet and the next miss is the third
+        XCTAssertTrue(sheet.disappears(within: 5))
+        XCTAssertTrue(app.buttons["I'm Stuck"].exists, "no help offered")
+        XCTAssertFalse(app.staticTexts["Three misses in a row"].exists)
         app.typeKey(.delete, modifierFlags: [])
         XCTAssertTrue(app.staticTexts["Three misses in a row"].appears(within: 5))
     }

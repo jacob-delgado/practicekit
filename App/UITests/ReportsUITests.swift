@@ -139,7 +139,8 @@ final class ReportsUITests: XCTestCase {
                 .map { "\($0.elementType.rawValue):\($0.label)" }.joined(separator: "; "))
         // Escape closes the menu, and on some Macs the sheet behind it too
         app.typeKey(.escape, modifierFlags: [])
-        if app.sheets.buttons["Cancel"].appears(within: 2) {
+        _ = menu.disappears(within: 5)
+        if app.sheets.buttons["Cancel"].exists {
             app.sheets.buttons["Cancel"].click()
         }
     }

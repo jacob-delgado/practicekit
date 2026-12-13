@@ -281,8 +281,7 @@ final class MetronomeUITests: XCTestCase {
         let app = openMetronome()
         let window = app.windows["Metronome"]
         let name = "Speed trainer: faster after clean runs"
-        let toggle = window.switches[name]
-        (toggle.appears(within: 2) ? toggle : window.checkBoxes[name]).click()
+        firstToAppear(window.switches[name], or: window.checkBoxes[name], within: 2).click()
         window.buttons["Start the Click"].click()
         let tempo = { window.buttons["Tempo"].value as? String }
 

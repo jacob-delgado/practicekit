@@ -308,8 +308,8 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(said, why)
         let menu = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing: ")).firstMatch
-        XCTAssertFalse(
-            app.descendants(matching: .any)["Who's practicing: Alex"].appears(within: 3))
+        waitUntil(menu, saysHeld: nil)
+        XCTAssertFalse(app.descendants(matching: .any)["Who's practicing: Alex"].exists)
         XCTAssertEqual(menu.label, "Who's practicing: Sam")
         menu.click()
         XCTAssertTrue(app.popovers.buttons["Alex"].appears(within: 5))

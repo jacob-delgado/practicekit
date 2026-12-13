@@ -266,13 +266,14 @@ final class ScaleStepUITests: XCTestCase {
         let app = library.launch()
         app.startSession(song: nil, drills: ["Scale"])
         let start = app.buttons["Start the Minute"]
-        if app.buttons["Review Now"].appears(within: 5) {
-            app.buttons["Review Now"].click()
-        }
+        let reviewNow = app.buttons["Review Now"]
+        if firstToAppear(reviewNow, or: start, within: 5) === reviewNow { reviewNow.click() }
         XCTAssertTrue(start.appears(within: 5))
 
         // Act: started, then paused while the click counts in
         start.click()
+        // Its 3-second count-in and 2-second minute, and a second to spare
+        let wouldEnd = Date.now.addingTimeInterval(3 + 2 + 1)
         XCTAssertTrue(
             app.staticTexts["Counting in: start on the beat after the count."].appears(within: 5))
         app.groups["PlayerBar"].buttons["Pause Session"].click()
@@ -282,7 +283,7 @@ final class ScaleStepUITests: XCTestCase {
         // goes on
         let over = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Time.' OR value BEGINSWITH 'Time.'"))
-        XCTAssertFalse(over.firstMatch.appears(within: 7))
+        XCTAssertTrue(over.firstMatch.staysAway(until: wouldEnd))
         XCTAssertTrue(start.exists)
         XCTAssertFalse(start.isEnabled)
     }
@@ -304,7 +305,7 @@ final class ScaleStepUITests: XCTestCase {
 
         // Assert: said, with what to do next
         let done = app.staticTexts["Every scale on the path is passed."]
-        if !done.appears(within: 5), review.exists {
+        if firstToAppear(done, or: review, within: 5) === review, review.exists {
             throw XCTSkip("Today is the review day, which brings a passed scale back by itself.")
         }
         XCTAssertTrue(done.exists)

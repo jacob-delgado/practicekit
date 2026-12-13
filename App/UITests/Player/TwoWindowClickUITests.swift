@@ -54,11 +54,11 @@ final class TwoWindowClickUITests: XCTestCase {
     private func bringToFront(_ window: XCUIElement, showing song: String) {
         let app = XCUIApplication()
         let front = app.windows.element(boundBy: 0)
-        let showing = NSPredicate(format: "title BEGINSWITH %@", song)
         for _ in 0..<app.windows.count where !front.title.hasPrefix(song) {
+            let before = front.title
             app.typeKey("`", modifierFlags: .command)
             // Not failing here: with more windows, the next may be another.
-            _ = front.satisfies(showing, within: 2)
+            _ = eventually(within: 2) { front.title != before }
         }
         XCTAssertTrue(front.title.hasPrefix(song), "\(song) in front")
     }

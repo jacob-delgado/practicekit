@@ -42,7 +42,7 @@ final class LaunchTunerUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
 
         // Assert: Play, with the rig off
-        XCTAssertFalse(app.staticTexts["Tune Up"].appears(within: 2))
+        XCTAssertTrue(app.staticTexts["Tune Up"].disappears(within: 5))
         XCTAssertTrue(app.buttons["Turn Amp On"].exists)
     }
 
@@ -100,7 +100,7 @@ final class LaunchTunerUITests: XCTestCase {
 
         // Assert: told where to turn it back on, then Play with the rig off
         XCTAssertTrue(told, "says where to turn the tuner back on")
-        XCTAssertFalse(app.staticTexts["Tune Up"].appears(within: 2))
+        XCTAssertTrue(app.staticTexts["Tune Up"].disappears(within: 5))
         XCTAssertTrue(app.buttons["Turn Amp On"].exists)
     }
 
@@ -117,12 +117,12 @@ final class LaunchTunerUITests: XCTestCase {
         // Act
         window.buttons[XCUIIdentifierCloseWindow].click()
 
-        // Assert: the tuner the app opened on still hears the string
+        // Assert: the tuner the app opened on still hears the string, read
+        // once the window is gone: the input it shared stops as the last
+        // screen hearing it closes, and the string with it
         XCTAssertTrue(window.disappears(within: 5))
         XCTAssertTrue(app.staticTexts["Tune Up"].exists)
-        XCTAssertFalse(
-            app.staticTexts["5th string, A"].disappears(within: 3),
-            "the string is still heard")
+        XCTAssertTrue(app.staticTexts["5th string, A"].exists, "the string is still heard")
     }
 
     /// The app opened on the tuner, left by `key`: Return for in tune,
