@@ -18,6 +18,9 @@ struct PracticeKitApp: App {
 
     init() {
         if Self.isUITest { Self.forgetSavedLayouts() }
+        #if DEBUG
+            if UITestLibrary.isActive { UITestQuit.listen() }
+        #endif
     }
 
     /// Under UI test, every launch starts from the same layout and settings:
