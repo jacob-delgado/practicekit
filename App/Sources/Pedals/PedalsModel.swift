@@ -174,6 +174,11 @@ final class PedalsModel {
         }
     }
 
+    /// Forgets `person`'s pedals, kept in `defaults`: they were removed.
+    static func forget(_ person: UUID, in defaults: UserDefaults) {
+        defaults.removeObject(forKey: key(for: person))
+    }
+
     private static func key(for person: UUID) -> String { "\(settingsKey).\(person.uuidString)" }
 
     private static func stored(key: String, from defaults: UserDefaults) -> ControllerMap? {

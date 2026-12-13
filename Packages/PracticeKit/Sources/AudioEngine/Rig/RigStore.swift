@@ -25,6 +25,11 @@ public struct RigStore: @unchecked Sendable {
         defaults.set(try JSONEncoder().encode(rigs), forKey: Self.key(person))
     }
 
+    /// Forgets `person`'s rigs: they were removed.
+    public func forget(_ person: UUID) {
+        defaults.removeObject(forKey: Self.key(person))
+    }
+
     /// Every person's saved rigs, by key, as JSON text: for a backup.
     public func saved() -> [String: String] {
         defaults.dictionaryRepresentation().reduce(into: [:]) { rigs, entry in

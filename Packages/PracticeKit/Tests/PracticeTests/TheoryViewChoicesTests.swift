@@ -36,6 +36,21 @@ struct TheoryViewChoicesTests {
         #expect(opening == .modes)
     }
 
+    @Test func aPersonForgottenOpensOnTheirPathAgainAndOthersKeepTheirView() throws {
+        // Arrange: Sam and Alex each chose Modes
+        let choices = TheoryViewChoices(defaults: try Self.defaults())
+        let (sam, alex) = (UUID(), UUID())
+        choices.keep(.modes, for: sam)
+        choices.keep(.modes, for: alex)
+
+        // Act
+        choices.forget(sam)
+
+        // Assert
+        #expect(choices.opening(for: sam, onPath: .keys) == .keys)
+        #expect(choices.opening(for: alex, onPath: .keys) == .modes)
+    }
+
     @Test func eachPersonKeepsTheirOwnView() throws {
         // Arrange
         let choices = TheoryViewChoices(defaults: try Self.defaults())
