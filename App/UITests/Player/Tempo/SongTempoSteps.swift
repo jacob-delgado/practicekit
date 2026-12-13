@@ -82,7 +82,7 @@ extension XCUIElement {
     }
 }
 
-/// What Song Tempo lists for Song 120, found at 120 BPM.
+/// What Song Tempo lists for Song 120 or Song Long 120, found at 120 BPM.
 enum Song120Tempo {
     static let found = "120 BPM, estimated"
     static let half =

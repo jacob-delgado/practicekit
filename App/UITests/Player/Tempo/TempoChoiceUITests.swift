@@ -6,9 +6,12 @@ import XCTest
 final class TempoChoiceUITests: UITestCase {
     @MainActor
     func testSpacePlaysInSongTempoAndEscapeLeavesTheTempoAsItWas() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: ["Song 120"]).launch()
-        app.openSong120()
+        // Arrange: a song still playing when Pause is looked for; the
+        // four-second Song 120 played to its end while a slow runner
+        // waited for the app to idle after Space
+        let app = FixtureLibrary(songs: ["Song Long 120"]).launch()
+        app.outlines["Songs"].staticTexts["Song Long 120"].click()
+        XCTAssertTrue(app.songTempo(reading: Song120Tempo.found).appears(within: 10))
         app.typeKey("b", modifierFlags: [.command, .option])
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.appears(within: 10))
