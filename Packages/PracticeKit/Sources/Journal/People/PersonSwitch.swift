@@ -3,13 +3,14 @@ import Foundation
 /// Who's practicing, and a switch to someone else made as one step, as
 /// logging out and in would be: everything that sounds stops, the
 /// person's pending changes are saved, their sheets and reads close, and
-/// all that is kept for a person is built afresh for the one chosen. The
-/// app carries out each stage and says when it's done.
-public enum PersonSwitch: Equatable, Sendable {
+/// all that is kept for a person is built afresh for the one chosen. A
+/// switch moves through its stages in order and can't be refused once
+/// begun; only a choice can be.
+public enum PersonSwitch: Equatable {
     /// No switch under way: `practicing` practices, nil while nobody does.
-    case idle(practicing: UUID?)
+    case idle(practicing: Person?)
     /// A switch from `from` to `to`, at `stage`.
-    case switching(from: UUID?, to: UUID, at: Stage)
+    case switching(from: Person?, to: Person, at: Stage)
 
     /// What a switch does, in order.
     public enum Stage: Equatable, Sendable {
@@ -24,7 +25,7 @@ public enum PersonSwitch: Equatable, Sendable {
         case building
     }
 
-    /// Why a choice or a stage changed nothing.
+    /// Why a choice changed nothing.
     public enum Refusal: Error, Equatable {
         /// A session is open in some window, its summary included: what it
         /// saves is its person's, so who's practicing stays until it closes.
@@ -33,20 +34,17 @@ public enum PersonSwitch: Equatable, Sendable {
         case alreadyPracticing
         /// A switch is under way.
         case switchUnderWay
-        /// A stage was said done that the switch isn't at, or with no
-        /// switch under way.
-        case outOfTurn
     }
 
     /// `practicing` practices, nil while nobody does.
-    public init(practicing: UUID?) {
+    public init(practicing: Person?) {
         self = .idle(practicing: practicing)
     }
 
     /// Who's practicing: during a switch, the person switched from while
     /// their things stop, save and close, then the one chosen, as
     /// everything is built for them.
-    public var practicing: UUID? {
+    public var practicing: Person? {
         switch self {
         case .idle(let practicing): practicing
         case .switching(_, let to, .building): to
@@ -54,44 +52,34 @@ public enum PersonSwitch: Equatable, Sendable {
         }
     }
 
-    /// Whether a switch is under way.
-    public var isSwitching: Bool {
-        if case .switching = self { true } else { false }
+    /// Who practices once any switch under way is done.
+    public var chosen: Person? {
+        switch self {
+        case .idle(let practicing): practicing
+        case .switching(_, let to, _): to
+        }
     }
 
     /// Chooses `person`, which begins the switch by stopping everything;
     /// refused while a session is open, as it is for whoever practices
     /// already and during another switch.
-    public mutating func choose(_ person: UUID, sessionOpen: Bool) throws(Refusal) {
+    public mutating func choose(_ person: Person, sessionOpen: Bool) throws(Refusal) {
         guard case .idle(let practicing) = self else { throw .switchUnderWay }
         guard person != practicing else { throw .alreadyPracticing }
         guard !sessionOpen else { throw .sessionOpen }
         self = .switching(from: practicing, to: person, at: .stopping)
     }
 
-    /// Everything stopped: on to saving.
-    public mutating func stopped() throws(Refusal) {
-        try advance(from: .stopping, to: .saving)
-    }
-
-    /// The pending changes saved: on to closing.
-    public mutating func saved() throws(Refusal) {
-        try advance(from: .saving, to: .closing)
-    }
-
-    /// The sheets and reads closed: on to building.
-    public mutating func closed() throws(Refusal) {
-        try advance(from: .closing, to: .building)
-    }
-
-    /// Everything built for the person chosen, who practices on.
-    public mutating func built() throws(Refusal) {
-        guard case .switching(_, let chosen, .building) = self else { throw .outOfTurn }
-        self = .idle(practicing: chosen)
-    }
-
-    private mutating func advance(from done: Stage, to next: Stage) throws(Refusal) {
-        guard case .switching(let from, let to, done) = self else { throw .outOfTurn }
-        self = .switching(from: from, to: to, at: next)
+    /// The stage done: on to the next, or done once all is built for the
+    /// person chosen. With no switch under way, nothing changes.
+    public mutating func advance() {
+        guard case .switching(let from, let to, let stage) = self else { return }
+        self =
+            switch stage {
+            case .stopping: .switching(from: from, to: to, at: .saving)
+            case .saving: .switching(from: from, to: to, at: .closing)
+            case .closing: .switching(from: from, to: to, at: .building)
+            case .building: .idle(practicing: to)
+            }
     }
 }

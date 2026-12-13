@@ -74,7 +74,7 @@ final class PeopleModel {
 
     /// Whether a session is open in any window, its summary included:
     /// switching waits until it closes.
-    var isLocked: Bool { switcher.isHeld }
+    var isLocked: Bool { switcher.isHeldBySession }
 
     /// Whether anyone can be added: not without the journal they're kept in.
     var canAdd: Bool { journal != nil }
@@ -231,5 +231,7 @@ private final class PreviewSession: PersonSwitchParticipant {
     /// takes part only while something else keeps it.
     static let open = PreviewSession()
 
-    var holdsWhoIsPracticing: Bool { true }
+    var hasSessionOpen: Bool { true }
+
+    func take(_ stage: PersonSwitch.Stage, toward person: Person?) {}
 }

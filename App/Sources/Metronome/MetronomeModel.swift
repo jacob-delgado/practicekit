@@ -337,9 +337,11 @@ extension MetronomeModel: StepClick {
 
 /// Someone else chosen stops the click: theirs starts silent.
 extension MetronomeModel: PersonSwitchParticipant {
-    /// Stops the click, and keeps it stopped: one lent to a sound isn't
-    /// given back as the sound stops after.
-    func stopForSwitch() {
+    /// Stops the click as the switch stops everything, and keeps it
+    /// stopped: one lent to a sound isn't given back as the sound stops
+    /// after. Nothing else is the person's.
+    func take(_ stage: PersonSwitch.Stage, toward person: Person?) {
+        guard stage == .stopping else { return }
         if isRunning { toggle() }
         isLent = false
     }

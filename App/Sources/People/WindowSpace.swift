@@ -51,13 +51,23 @@ final class WindowSpace: PersonSwitchParticipant {
         if self.player === player { self.player = nil }
     }
 
-    var holdsWhoIsPracticing: Bool { sessions.session != nil }
+    var hasSessionOpen: Bool { sessions.session != nil }
 
     func endSessionForRemoval() {
         sessions.endForRemoval()
     }
 
-    func stopForSwitch() {
+    func take(_ stage: PersonSwitch.Stage, toward person: Person?) {
+        switch stage {
+        case .stopping: stop()
+        case .saving: save()
+        case .closing: close()
+        case .building: build(for: person)
+        }
+    }
+
+    /// Stops all the window sounds.
+    private func stop() {
         player?.pause()
         personal.setlistRun?.stop()
         personal.setlistRun = nil
@@ -69,7 +79,7 @@ final class WindowSpace: PersonSwitchParticipant {
 
     /// The song open keeps what was played for whoever played it, and the
     /// quiz left part-way is kept as theirs.
-    func saveForSwitch() {
+    private func save() {
         if let player {
             player.finishRecordingOnLeaving()
             player.reportPlaying()
@@ -78,13 +88,14 @@ final class WindowSpace: PersonSwitchParticipant {
         personal.quiz.leave()
     }
 
-    func closeForSwitch() {
+    /// Closes the sheet the window presents for the person: their report.
+    private func close() {
         personal.reportSharing.person = nil
     }
 
     /// Builds all the window keeps for `person`: as the window joins, the
     /// models it was made with are for them already, and only read.
-    func build(for person: Person?) {
+    private func build(for person: Person?) {
         if personal.person?.id != person?.id {
             personal = PersonSpace(for: person, on: library, offline: offline)
             personal.today.launchTunedAt = launchTunedAt

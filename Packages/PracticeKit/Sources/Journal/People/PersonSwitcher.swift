@@ -2,56 +2,47 @@ import Foundation
 import Observation
 
 /// What takes part in a switch of who's practicing: each window, and what
-/// the app keeps for the person practicing. Each does a stage only once
-/// every one has done the stage before; a part with nothing to do in a
-/// stage leaves it to the others.
+/// the app keeps for the person practicing (the metronome, the pedals).
+///
+/// Every part decides every stage (``take(_:toward:)`` has no default), so
+/// a stage added later reaches each one. A stage is done synchronously, on
+/// the main actor, before the call returns: it never posts a notification,
+/// runs a modal or begins work that ends later, so nothing can start or
+/// choose someone mid-switch. A part is held weakly: whoever joins it
+/// keeps it.
 @MainActor
 public protocol PersonSwitchParticipant: AnyObject {
     /// Whether a session is open in it, its summary included, which holds
     /// who's practicing until it closes.
-    var holdsWhoIsPracticing: Bool { get }
+    var hasSessionOpen: Bool { get }
     /// Ends and saves its session, if one is open, and closes it, summary
     /// and all: the person practicing is being removed, and nobody is left
     /// to rate it.
     func endSessionForRemoval()
-    /// Stops everything it sounds.
-    func stopForSwitch()
-    /// Finishes and saves the person's pending changes, before returning.
-    func saveForSwitch()
-    /// Closes the person's sheets and their reads still under way.
-    func closeForSwitch()
-    /// Builds all it keeps for a person afresh for `person`, from nothing
-    /// but `person`.
-    func build(for person: Person?)
+    /// Does `stage` of a switch toward `person`: stops all it sounds,
+    /// saves the person's pending changes, closes their sheets and reads,
+    /// or builds all it keeps for a person afresh for `person`, from
+    /// nothing but `person`. Joining, it builds for whoever practices.
+    func take(_ stage: PersonSwitch.Stage, toward person: Person?)
 }
 
 extension PersonSwitchParticipant {
     /// No session is ever open in it.
-    public var holdsWhoIsPracticing: Bool { false }
+    public var hasSessionOpen: Bool { false }
     /// No session is ever open in it.
     public func endSessionForRemoval() {}
-    /// Nothing sounds.
-    public func stopForSwitch() {}
-    /// Nothing waits to be saved.
-    public func saveForSwitch() {}
-    /// Nothing is open.
-    public func closeForSwitch() {}
-    /// Nothing is kept for a person.
-    public func build(for person: Person?) {}
 }
 
 /// Who's practicing in the app, and switching to someone else as one
-/// step (``PersonSwitch``): everything stops, then saves, then closes, in
-/// every part that takes part, before all is built for the person chosen.
-/// The one writer of who's practicing.
+/// step (``PersonSwitch``): every part that joined takes each stage in
+/// turn, all stopping before any saves, all saving before any closes, and
+/// all closing before any builds for the person chosen. The one writer of
+/// who's practicing.
 @MainActor
 @Observable
 public final class PersonSwitcher {
-    /// Where the switch is.
-    public private(set) var state: PersonSwitch
-    /// Who's practicing: during a switch, the person switched from until
-    /// everything is built for the one chosen, as it's built.
-    public private(set) var person: Person?
+    /// Where the switch is, and who practices.
+    private var state: PersonSwitch
     /// The parts that take part, in the order they joined; a part that has
     /// gone takes no more part. Watched, so whether a session holds who's
     /// practicing is read again as a window joins.
@@ -64,24 +55,27 @@ public final class PersonSwitcher {
 
     /// `person` practicing, nil while nobody does.
     public init(practicing person: Person?) {
-        self.person = person
-        state = PersonSwitch(practicing: person?.id)
+        state = PersonSwitch(practicing: person)
     }
 
+    /// Who's practicing: during a switch, the person switched from until
+    /// everything is built for the one chosen, as it's built.
+    public var person: Person? { state.practicing }
+
     /// Whether a session open in any part holds who's practicing.
-    public var isHeld: Bool {
-        parts.contains { $0.holdsWhoIsPracticing }
+    public var isHeldBySession: Bool {
+        parts.contains { $0.hasSessionOpen }
     }
 
     /// `participant` takes part in every switch from now on, until it
-    /// leaves or goes, built for whoever practices now as it joins;
-    /// joining again changes nothing.
+    /// leaves or goes, built as it joins for whoever practices once any
+    /// switch under way is done; joining again changes nothing.
     public func join(_ participant: some PersonSwitchParticipant) {
         let id = ObjectIdentifier(participant)
         participants.removeAll { $0.part == nil }
         guard !participants.contains(where: { $0.id == id }) else { return }
         participants.append(Participant(part: participant, id: id))
-        participant.build(for: person)
+        participant.take(.building, toward: state.chosen)
     }
 
     /// `participant` takes no more part.
@@ -90,23 +84,18 @@ public final class PersonSwitcher {
         participants.removeAll { $0.id == id || $0.part == nil }
     }
 
-    /// Switches to `person` as one step, over every part taking part now:
-    /// all stop, all save, all close, then all build for `person`, who
-    /// practices from then on. Refused, touching nothing, while a session
-    /// is open in any part, for whoever practices already, and during
-    /// another switch, as when a part chooses someone mid-switch.
+    /// Switches to `person` as one step over every part taking part now,
+    /// each taking every stage the machine moves through, until `person`
+    /// practices. Refused, touching nothing, while a session is open in any
+    /// part, for whoever practices already, and during another switch, as
+    /// when a part chooses someone mid-switch.
     public func choose(_ person: Person) throws(PersonSwitch.Refusal) {
-        try state.choose(person.id, sessionOpen: isHeld)
+        try state.choose(person, sessionOpen: isHeldBySession)
         let parts = parts
-        for part in parts { part.stopForSwitch() }
-        try state.stopped()
-        for part in parts { part.saveForSwitch() }
-        try state.saved()
-        for part in parts { part.closeForSwitch() }
-        try state.closed()
-        self.person = person
-        for part in parts { part.build(for: person) }
-        try state.built()
+        while case .switching(_, let chosen, let stage) = state {
+            for part in parts { part.take(stage, toward: chosen) }
+            state.advance()
+        }
     }
 
     /// Ends the session open in every part, as the person practicing is

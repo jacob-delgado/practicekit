@@ -206,11 +206,11 @@ struct LearnProblem {
 /// Each person has their own pedals: a switch to someone else stops
 /// teaching one and moves to theirs.
 extension PedalsModel: PersonSwitchParticipant {
-    func closeForSwitch() {
-        cancelLearning()
-    }
-
-    func build(for person: Person?) {
-        use(person: person?.id)
+    func take(_ stage: PersonSwitch.Stage, toward person: Person?) {
+        switch stage {
+        case .stopping, .saving: break
+        case .closing: cancelLearning()
+        case .building: use(person: person?.id)
+        }
     }
 }
