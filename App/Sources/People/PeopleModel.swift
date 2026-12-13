@@ -106,10 +106,11 @@ final class PeopleModel {
     func update(_ person: Person, name: String, role: Person.Role) {
         guard let journal else { return }
         let name = name.trimmingCharacters(in: .whitespaces)
-        problems.attempt(.notSaved("the change to \(person.name)", of: person.id)) {
+        problems.attempt(.notSaved("the change to \(person.name)", of: person.id)) { [self] in
             person.name = name
             person.role = role
             try journal.save()
+            problems.personRenamed(LibraryProblems.Owner(person))
         }
     }
 

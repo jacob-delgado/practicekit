@@ -2,7 +2,8 @@ import Foundation
 
 /// Who a failure is for.
 extension LibraryProblems {
-    /// A person whose work it was, by ID and name.
+    /// A person whose work it was, by ID and name: the same person,
+    /// whatever their name, as they may be renamed.
     public struct Owner: Hashable, Sendable {
         /// Their ID.
         public let id: UUID
@@ -13,6 +14,16 @@ extension LibraryProblems {
         public init(id: UUID, name: String) {
             self.id = id
             self.name = name
+        }
+
+        /// Whether `one` and `other` are the same person.
+        public static func == (one: Owner, other: Owner) -> Bool {
+            one.id == other.id
+        }
+
+        /// Hashes the person, not their name.
+        public func hash(into hasher: inout Hasher) {
+            hasher.combine(id)
         }
     }
 
