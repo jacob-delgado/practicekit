@@ -131,27 +131,19 @@ extension XCUIApplication {
         }
 
         /// The elements of the read an element XCTest describes as
-        /// `description` could be. It names one by its type and its first
-        /// text, the identifier before the label, as `"Song A" StaticText`,
-        /// or by its type alone when it has none, as `Group`; only the two
-        /// types ignored for having no description are told apart then.
+        /// `description` could be: of its type, and holding its text, or
+        /// with no identifier or label when it names none. None, so the
+        /// element is looked up, for a type ``AuditedElement`` doesn't know,
+        /// a menu item's among them: a menu is outside the windows read.
         @MainActor
         private func elements(describedAs description: String) -> [Read] {
-            switch description {
-            case "Group":
-                return elements.filter {
-                    $0.element.elementType == .group && $0.element.label.isEmpty
-                        && $0.element.identifier.isEmpty
+            guard let described = AuditedElement(describedAs: description) else { return [] }
+            return elements.filter { read in
+                guard read.element.elementType == described.type else { return false }
+                guard let text = described.text else {
+                    return read.element.label.isEmpty && read.element.identifier.isEmpty
                 }
-            case "ValueIndicator":
-                return elements.filter { $0.element.elementType == .valueIndicator }
-            default:
-                guard description.hasPrefix("\""),
-                    let end = description.range(of: "\" ", options: .backwards)
-                else { return [] }
-                let text = String(
-                    description[description.index(after: description.startIndex)..<end.lowerBound])
-                return elements.filter { $0.texts.contains(text) }
+                return read.texts.contains(text)
             }
         }
 
@@ -280,5 +272,43 @@ extension XCUIApplication {
             if current == previous { return }
             previous = current
         }
+    }
+}
+
+/// An element as XCTest describes it, by its type and its first text (the
+/// identifier before the label), as `"Song A" StaticText`, or by its type
+/// alone when it has no text, as `Group`. The description is known without
+/// looking the element up, as a property of it is not.
+struct AuditedElement: Equatable {
+    let type: XCUIElement.ElementType
+    let text: String?
+
+    /// The types the app's windows show, by the name a description gives
+    /// them. Not a menu's items, which are outside the windows: an issue
+    /// on one is always looked up.
+    private static let types: [String: XCUIElement.ElementType] = [
+        "Button": .button, "Cell": .cell, "CheckBox": .checkBox, "Group": .group,
+        "Image": .image, "Link": .link, "MenuButton": .menuButton, "Other": .other,
+        "Outline": .outline, "OutlineRow": .outlineRow, "PopUpButton": .popUpButton,
+        "RadioButton": .radioButton, "RadioGroup": .radioGroup, "ScrollView": .scrollView,
+        "Sheet": .sheet, "Slider": .slider, "StaticText": .staticText, "Switch": .switch,
+        "Table": .table, "TextField": .textField, "TextView": .textView, "Toolbar": .toolbar,
+        "ValueIndicator": .valueIndicator, "Window": .window,
+    ]
+
+    /// The element `description` describes, or nil when it names a type
+    /// not among ``types``, or isn't in the form above.
+    init?(describedAs description: String) {
+        var typeName = description
+        var text: String?
+        if description.hasPrefix("\"") {
+            guard let end = description.range(of: "\" ", options: .backwards) else { return nil }
+            text = String(
+                description[description.index(after: description.startIndex)..<end.lowerBound])
+            typeName = String(description[end.upperBound...])
+        }
+        guard let type = Self.types[typeName] else { return nil }
+        self.type = type
+        self.text = text
     }
 }
