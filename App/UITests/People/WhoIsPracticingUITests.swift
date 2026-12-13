@@ -174,6 +174,7 @@ final class WhoIsPracticingUITests: UITestCase {
         XCTAssertTrue(app.buttons["Record"].appears(within: 10))
         app.typeKey("r", modifierFlags: [])
         XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
+        // Recording a moment, so the take holds sound to keep.
         sleep(2)
         app.typeKey("r", modifierFlags: [])
         app.menuBars.menuBarItems["File"].click()

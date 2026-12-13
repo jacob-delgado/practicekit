@@ -85,6 +85,9 @@ final class LayoutUITests: UITestCase {
             if let previous {
                 XCTAssertTrue(previous.disappears(within: 5))
             }
+            // A second for what a screen reads as it shows (the journal's
+            // days, the progress figures) to arrive: the checks measure what
+            // it lays out, and no screen says its reads are done.
             sleep(1)
             previous = Self.marker(in: detail)
             XCTAssertLessThanOrEqual(
