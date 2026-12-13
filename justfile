@@ -122,9 +122,10 @@ test-ui-only +tests: check-launch
     {{ xcodebuild }} test -quiet {{ ui_test_flags }} $(printf -- '-only-testing:PracticeKitUITests/%s ' {{ tests }})
 
 # One of several parts of the UI tests, as CI runs them side by side, keeping its coverage,
-# and samples of an app a hung test left stuck (tmp/hang-samples)
+# and samples of an app a hung test left stuck (tmp/hang-samples). CI, passed on to the
+# tests, lets a failed test picture the screen when the app has no window left.
 test-ui-shard shard shards: check-launch
-    scripts/sample-hung-app.sh "{{ app_executable }}" tmp/hang-samples & watcher=$!; trap 'kill "${watcher}" 2>/dev/null || true' EXIT; only="$(scripts/ui-test-shard.sh {{ shard }} {{ shards }} | sed 's|^|-only-testing:PracticeKitUITests/|')"; {{ xcodebuild }} test -quiet {{ ui_test_flags }} {{ ui_test_retry }} ${only}
+    scripts/sample-hung-app.sh "{{ app_executable }}" tmp/hang-samples & watcher=$!; trap 'kill "${watcher}" 2>/dev/null || true' EXIT; only="$(scripts/ui-test-shard.sh {{ shard }} {{ shards }} | sed 's|^|-only-testing:PracticeKitUITests/|')"; TEST_RUNNER_CI="${CI:-}" {{ xcodebuild }} test -quiet {{ ui_test_flags }} {{ ui_test_retry }} ${only}
     xcrun xccov view --archive --json "$(ls -td {{ derived_data }}/Logs/Test/*.xcresult | head -1)" > tmp/ui-coverage-{{ shard }}.json
     scripts/check-ui-test-leftovers.sh
 
