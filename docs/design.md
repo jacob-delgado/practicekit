@@ -258,8 +258,9 @@ Two strips stay visible on every screen, and the bar holds the click:
 - A **Teacher** profile sees every student's journal and can comment.
   Students see only their own.
 - **One person practices at a time, in the whole app** (decided
-  2026-12-11): choosing someone in any window's person menu switches every
-  window and Settings at once. While a session is on in any window,
+  2026-12-11): choosing someone in any window's person menu, or in File ›
+  Who's Practicing (the people, the one practicing checked), switches
+  every window and Settings at once. While a session is on in any window,
   switching waits until it is over, its summary closed, since the summary
   marks the song for the session's person. The person menu still opens in
   every window, its people dimmed under what's left to do ("Sam's session

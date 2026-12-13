@@ -1,0 +1,36 @@
+import Journal
+import SwiftUI
+
+/// File › Who's Practicing: the people, the one practicing checked, to
+/// choose someone else from the menu bar as from any window's person menu,
+/// and with VoiceOver or the keyboard alone; dimmed under what's left to
+/// do while a session holds who's practicing. In File, beside New Window
+/// and the library's commands, rather than a menu of its own: the HIG asks
+/// for the menus an app needs and no more, and who practices, like the
+/// library, is what every window opens on.
+struct PeopleCommands: Commands {
+    let people: PeopleModel
+
+    var body: some Commands {
+        CommandGroup(after: .newItem) {
+            Menu("Who's Practicing") {
+                if let whyHeld = people.whyHeld {
+                    Text(whyHeld)
+                    Divider()
+                }
+                ForEach(people.people) { person in
+                    Toggle(
+                        person.role == .teacher ? "\(person.name) (teacher)" : person.name,
+                        isOn: Binding {
+                            people.current?.id == person.id
+                        } set: { chosen in
+                            if chosen { people.choose(person) }
+                        }
+                    )
+                    .disabled(people.hold != nil)
+                }
+            }
+            Divider()
+        }
+    }
+}
