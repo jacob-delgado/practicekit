@@ -11,7 +11,11 @@ anything that can be tested without a window belongs in
   feature in subfolders (`Player/`, `Library/`, `Import/`) once a feature has
   more than a couple of files.
 - `App/UITests/` holds the XCUITest suite and its shared helpers
-  (`AccessibilityAudit.swift`, `UITestCase.swift`, `Waits.swift`).
+  (`FixtureLibrary.swift`, `UITestCase.swift`, `Waits.swift`,
+  `AccessibilityAudit.swift`), with the steps several suites of a
+  feature share beside them (`SessionSteps.swift`,
+  `Session/ReviewSteps.swift`, `People/PeopleUITestSupport.swift`,
+  `Learn/LearnSteps.swift`, `Player/Tempo/SongTempoSteps.swift`).
 - The Xcode project is generated from `project.yml` (`just gen`). A new file
   needs a regenerate before Xcode or `xcodebuild` sees it.
 
@@ -244,19 +248,49 @@ The root's binding references apply; these are the decisions already made:
 
 - XCTest with `XCUIApplication`; one behavior per test, marked
   `// Arrange`, `// Act`, `// Assert` like every other test.
-- A suite is a `UITestCase`: as each test ends it attaches the window
-  if the test failed (XCTest's own screenshots are off, as they cost
-  most of a second a test) and has the app quit itself, as XCTest takes
-  two seconds to end it.
-- Wait with `appears(within:)`, `disappears(within:)` and
-  `satisfies(_:within:)` (`Waits.swift`), which look at once and then
-  ten times a second; `waitForExistence` first looks a second in. A
-  check that something doesn't come waits for the state that settles
-  it, then looks once: never a wait run to its timeout, and never a
-  sleep where something the app shows says the moment has come.
+- Launch with `FixtureLibrary(songs: […]).launch()`, never
+  `XCUIApplication().launch()`: it gives the app a library it
+  synthesizes in its own temporary folder instead of the person's
+  `~/Music/PracticeKit`, and the token it quits itself by as the test
+  ends; an app launched any other way is ended by force, with a
+  warning, after ten seconds. Its fields set the state a test starts
+  from; a new one needs a `PRACTICEKIT_UI_TEST_*` hook in
+  `App/Sources/Testing/`. `relaunch()` restarts the app within a test;
+  never end it yourself.
+- A suite is a `UITestCase`: a test stops at its first failure, a test
+  that failed attaches a picture of each of the app's windows (XCTest's
+  own screenshots are off, as they cost most of a second a test), and
+  the app quits itself, as XCTest takes two seconds to end it.
+- Wait with `Waits.swift`, never `waitForExistence`, a predicate
+  expectation or a sleep (SwiftLint's `no_xctest_wait` refuses XCTest's
+  waits): XCTest's first look comes a second in; these look at once,
+  then ten times a second for a second, then twice a second. Each
+  returns whether it held, for the test to assert
+  (`XCTAssertTrue(play.appears(within: 5))`), and one that timed out
+  says in the report what it waited for.
+  - For an element to come: `appears(within:)`; to go:
+    `disappears(within:)`; to reach a state:
+    `satisfies(within:) { $0.isEnabled }`; for anything else:
+    `eventually(within:for:_:)`. For either of two screens:
+    `firstToAppear(_:or:within:)`; a toggle, which is a switch or a
+    checkbox by where it sits: `toggle(named:)`.
+  - A wait for something already on screen returns at once. After an
+    action, wait for what the action changes, the state the next step
+    needs, never for something that showed before it.
+  - That something doesn't come: wait for what settles it (what shows
+    instead, or the screen it would have come on), then look once,
+    `XCTAssertFalse(x.exists)`. When nothing the app shows settles it,
+    watch it for the time it would take to come,
+    `staysAway(for:since:)`: a stopped minute until it would have ended,
+    plus the few seconds a loaded runner runs late. That something isn't
+    dropped: `stays(for:)`, past the time it would go. These two are the
+    only waits meant to run to their end.
+  - Sleep only for time a test needs to pass (a take long enough to keep,
+    taps half a second apart), and say so on the line above.
 - Click a control only once the screen has settled around it: a line
-  that arrives late (the song's key, found after it loads) moves what
-  is below it, and the click lands where the control was.
+  that arrives late moves what is below it, and the click lands where
+  the control was. A screen keeps the place of a line that comes late
+  from the start, as the player's key line does (`KeyLine`).
 - Query by what a user perceives: accessibility labels, text, roles. Never by
   view hierarchy position.
 - A new screen arrives with a UI test that reaches it and audits it.
@@ -266,3 +300,25 @@ The root's binding references apply; these are the decisions already made:
 - `just test-ui` runs them all, and `just test-ui-only <Suite>` the named
   suites; they drive the real app, so they stay few and focused on flows a
   unit test cannot see.
+
+### When a UI test fails
+
+- The run's *Show UI test failures* step prints each failure's reason,
+  and the `ui-test-results-<shard>` artifact keeps the result bundle for
+  a week: `gh run download <run> -n ui-test-results-<shard> -D
+  tmp/ci-<run>`, then `xcrun xcresulttool export attachments --path
+  <bundle> --output-path tmp/ci-<run>/attachments`. Its `manifest.json`
+  names each file by test.
+- "The window as the test failed: ", then the window's title, pictures
+  each of the app's windows as the test failed. On CI only, when the
+  app had no window left, "The screen as the test failed, with no
+  window" pictures the runner's screen. An audit that failed names its element in an activity
+  ("Audit issue … on element type …") and keeps XCTest's pictures of it.
+- A crashed app, or test runner, leaves a crash report (`.ips`) in the
+  bundle: read it first. A hung test leaves no picture of its window:
+  the hang sampler ends the app, and `ui-hang-samples-<shard>` keeps
+  where its threads were stuck and, on CI, a picture of the screen.
+- Locally the bundle is the newest under
+  `tmp/DerivedData.noindex/Logs/Test/`. Open only the pictures named
+  above: XCTest's own (App Screenshot, Element Screenshot, UI Snapshot,
+  Synthesized Event) show the whole screen, the person's.

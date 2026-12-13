@@ -44,8 +44,9 @@ paths:
   one by hand on `main` or a branch with no open pull request: on a pull
   request's branch its `ci-gate`, which skips commit-lint, reports on the
   same commit as the pull request's own. A nightly failure is fixed before
-  anything else merges. Never on a push, since a run there held all five macOS
-  runners while the next pull request waited.
+  anything else merges; `App/CLAUDE.md` (*When a UI test fails*) says
+  where its reason and pictures are. Never on a push, since a run there
+  held all five macOS runners while the next pull request waited.
 - **CodeQL's Swift scan runs where the macOS jobs do:** on `main`, weekly,
   and on a pull request onto `main` or labeled `full-ci` (a stack's ends), so
   every change is scanned before it merges. The PRs between scan Actions

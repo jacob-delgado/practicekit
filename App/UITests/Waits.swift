@@ -65,11 +65,11 @@ extension XCUIElement {
     }
 
     /// Whether the element stays away for `seconds` from `start`, the time
-    /// it would have come by, looked for as `eventually` looks. The one
-    /// wait meant to run to its end, for a check that something doesn't
-    /// come that only time settles (a minute stopped, watched until it
-    /// would have ended). `start` is the moment the time counts from, an
-    /// action's, where other waits came between.
+    /// it would have come by, looked for as `eventually` looks. One of the
+    /// two waits meant to run to their end, with `stays(for:)`: for a check
+    /// that something doesn't come that only time settles (a minute
+    /// stopped, watched until it would have ended). `start` is the moment
+    /// the time counts from, an action's, where other waits came between.
     @MainActor
     func staysAway(
         for seconds: TimeInterval, since start: ContinuousClock.Instant = .now

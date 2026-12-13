@@ -135,11 +135,14 @@ struct FixtureLibrary {
         return asked.compactMapValues { $0 }
     }
 
-    /// Launches the app with this library instead of ~/Music/PracticeKit.
+    /// Launches the app with this library instead of ~/Music/PracticeKit,
+    /// and the token it quits itself by as the test ends: every UI test
+    /// launches through here (App/CLAUDE.md, *UI tests*).
     @MainActor
     func launch(_ app: XCUIApplication = XCUIApplication()) -> XCUIApplication {
-        // Never restore windows saved by an earlier test's launch: the harness
-        // kills the app, and macOS may then restore it with no window at all.
+        // Never restore windows saved by an earlier test's launch: the app
+        // ends without AppKit saving them (it exits itself as a test ends,
+        // or XCTest ends it), and macOS may then restore it with no window.
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
         app.launchArguments += ["-opensOnTuner", opensOnTuner ? "YES" : "NO"]
         app.launchArguments += [
