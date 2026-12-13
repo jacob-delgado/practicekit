@@ -35,6 +35,14 @@ extension XCTestCase {
         waitUntil(menu, reads: "Who's practicing: \(name)")
     }
 
+    /// The speed trainer's count of clean runs in a row, read as `start`.
+    @MainActor
+    func count(beginning start: String, in window: XCUIElement) -> XCUIElement {
+        window.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
+        ).firstMatch
+    }
+
     /// Waits until `menu` names who's practicing as `label`.
     @MainActor
     func waitUntil(_ menu: XCUIElement, reads label: String) {
