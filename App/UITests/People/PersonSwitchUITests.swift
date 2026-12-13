@@ -7,6 +7,22 @@ final class PersonSwitchUITests: UITestCase {
         continueAfterFailure = false
     }
 
+    /// Waits for the song playing to pass half a minute, and a second
+    /// more: time shows in whole minutes, so that much counts as one.
+    @MainActor
+    private func playPastHalfAMinute(in app: XCUIApplication) {
+        XCTAssertTrue(clock(reading: "0:(3[1-9]|[45][0-9])", in: app).appears(within: 45))
+    }
+
+    /// The player's clock, reading a time `pattern` matches: the song
+    /// position slider's value didn't follow the song as it played.
+    @MainActor
+    private func clock(reading pattern: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(
+            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", pattern, pattern)
+        ).firstMatch
+    }
+
     @MainActor
     func testChoosingSomeoneElseStopsTheSongAndStartsTheirOwnTime() throws {
         // Arrange: Alex plays a song a minute long for half of it, long
@@ -18,7 +34,7 @@ final class PersonSwitchUITests: UITestCase {
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(app.buttons["Pause"].appears(within: 10))
-        sleep(35)
+        playPastHalfAMinute(in: app)
         let menu = personMenu(in: app)
 
         // Act: Sam chosen while it plays
@@ -32,7 +48,7 @@ final class PersonSwitchUITests: UITestCase {
         // Act: Sam plays as long, then Alex is chosen again and the song
         // opened afresh
         app.buttons["Play"].click()
-        sleep(35)
+        playPastHalfAMinute(in: app)
         app.buttons["Pause"].click()
         let samsTime = time(reading: "1 min just playing", in: app)
         menu.click()
@@ -48,14 +64,14 @@ final class PersonSwitchUITests: UITestCase {
 
     @MainActor
     func testASongOpenAsSomeoneElseIsChosenOpensAgainFromItsStart() throws {
-        // Arrange: Alex's song paused a few seconds in
+        // Arrange: Alex's song paused a second or more in
         let app = FixtureLibrary(songs: ["Long Song"]).launch()
         addPerson("Sam", in: app)
         addPerson("Alex", in: app)
         app.outlines["Songs"].staticTexts["Long Song"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
-        sleep(3)
+        XCTAssertTrue(clock(reading: "0:0[1-9]", in: app).appears(within: 10))
         app.buttons["Pause"].click()
         let position = app.sliders["Song position"]
         XCTAssertTrue(position.satisfies(NSPredicate(format: "value >= 1"), within: 10))
@@ -290,7 +306,7 @@ final class PersonSwitchUITests: UITestCase {
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(app.buttons["Pause"].appears(within: 10))
-        sleep(35)
+        playPastHalfAMinute(in: app)
 
         // Act: Sam removed in Settings while it plays
         app.typeKey(",", modifierFlags: .command)
