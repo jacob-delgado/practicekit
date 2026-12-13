@@ -12,9 +12,11 @@ import Observation
 /// keeps it.
 @MainActor
 public protocol PersonSwitchParticipant: AnyObject {
-    /// Whether a session is open in it, its summary included, which holds
-    /// who's practicing until it closes.
-    var hasSessionOpen: Bool { get }
+    /// How a session open in it, its summary included, holds who's
+    /// practicing until it closes; nil with none open.
+    var hold: SessionHold? { get }
+    /// Brings its session forward, as it holds who's practicing.
+    func showSession()
     /// Ends and saves its session, if one is open, and closes it, summary
     /// and all: the person practicing is being removed, and nobody is left
     /// to rate it.
@@ -28,7 +30,9 @@ public protocol PersonSwitchParticipant: AnyObject {
 
 extension PersonSwitchParticipant {
     /// No session is ever open in it.
-    public var hasSessionOpen: Bool { false }
+    public var hold: SessionHold? { nil }
+    /// No session is ever open in it.
+    public func showSession() {}
     /// No session is ever open in it.
     public func endSessionForRemoval() {}
 }
@@ -62,9 +66,18 @@ public final class PersonSwitcher {
     /// everything is built for the one chosen, as it's built.
     public var person: Person? { state.practicing }
 
-    /// Whether a session open in any part holds who's practicing.
-    public var isHeldBySession: Bool {
-        parts.contains { $0.hasSessionOpen }
+    /// How a session open in any part holds who's practicing: running
+    /// while one runs anywhere, else by a summary showing; nil with none.
+    public var hold: SessionHold? {
+        let holds = parts.compactMap(\.hold)
+        return holds.contains(.running) ? .running : holds.first
+    }
+
+    /// Brings forward the session that holds who's practicing: one that
+    /// runs before one whose summary shows.
+    public func showSession() {
+        let holding = parts.filter { $0.hold != nil }
+        (holding.first { $0.hold == .running } ?? holding.first)?.showSession()
     }
 
     /// `participant` takes part in every switch from now on, until it
@@ -93,7 +106,7 @@ public final class PersonSwitcher {
     /// part, for whoever practices already, and during another switch, as
     /// when a part chooses someone mid-switch.
     public func choose(_ person: Person) throws(PersonSwitch.Refusal) {
-        try state.choose(person, sessionOpen: isHeldBySession)
+        try state.choose(person, heldBySession: hold != nil)
         let parts = parts
         while case .switching(_, let chosen, let stage) = state {
             for part in parts { part.take(stage, toward: chosen) }

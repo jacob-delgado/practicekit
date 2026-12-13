@@ -22,19 +22,25 @@ struct PersonMenu: View {
                 // One line, however long the name: the toolbar has no room
                 // for two, and the full name is in the label and the chooser.
                 // Primary, as a borderless button's gray is faint at body
-                // size; dimmed while switching waits for the session.
+                // size.
                 Text(model.current?.name ?? "Nobody").lineLimit(1)
-                    .foregroundStyle(model.isLocked ? HierarchicalShapeStyle.secondary : .primary)
+                    .foregroundStyle(.primary)
                 Image(systemName: "chevron.down").font(.caption).accessibilityHidden(true)
             }
         }
         .buttonStyle(.borderless)
-        // A session open in any window: switching waits until it closes.
-        .disabled(model.isLocked)
-        .help(model.isLocked ? "Switch who's practicing once the session is over" : "")
+        // Open while a session holds who's practicing, to say what's left
+        // to do and show the session: dimmed, it said neither.
+        .help(model.whyHeld ?? "")
         .accessibilityLabel("Who's practicing: \(model.current?.name ?? "nobody")")
+        .accessibilityValue(model.whyHeld ?? "")
         .popover(isPresented: $isOpen, arrowEdge: .bottom) {
-            chooser
+            PersonChooser(model: model) {
+                isOpen = false
+            } add: {
+                addsWhenClosed = true
+                isOpen = false
+            }
         }
         // The sheet opens once the popover has gone: opening both at once
         // leaves the accessibility tree inconsistent.
@@ -45,14 +51,28 @@ struct PersonMenu: View {
             }
         }
     }
+}
 
-    private var chooser: some View {
+/// The person menu's popover: who's practicing, to choose another or add
+/// one, and while a session holds who's practicing, what's left to do and
+/// the way to the session.
+private struct PersonChooser: View {
+    let model: PeopleModel
+    /// Closes the popover.
+    let close: () -> Void
+    /// Closes the popover to ask for a person to add.
+    let add: () -> Void
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Who's practicing?").font(.headline).padding(.bottom, 4)
+            if let whyHeld = model.whyHeld {
+                held(whyHeld)
+            }
             ForEach(model.people) { person in
                 Button {
                     model.choose(person)
-                    isOpen = false
+                    close()
                 } label: {
                     HStack {
                         Avatar(person: person)
@@ -65,14 +85,12 @@ struct PersonMenu: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .disabled(model.hold != nil)
             }
             Divider().padding(.vertical, 4)
-            Button("Add a Person…") {
-                addsWhenClosed = true
-                isOpen = false
-            }
-            .buttonStyle(.plain)
-            .disabled(!model.canAdd)
+            Button("Add a Person…", action: add)
+                .buttonStyle(.plain)
+                .disabled(!model.canAdd)
             if !model.canAdd {
                 Text(
                     "The practice journal didn't open, so no one can be added. Quit and open PracticeKit again."
@@ -83,6 +101,24 @@ struct PersonMenu: View {
         }
         .padding(12)
         .frame(minWidth: 220)
+        // Named for VoiceOver to say what opened: SwiftUI leaves a
+        // popover's own window without a name.
+        .background(WindowReader { $0.setAccessibilityLabel("Who's practicing") })
+    }
+
+    /// What's left to do while a session holds who's practicing, and the
+    /// way to the session.
+    private func held(_ why: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(why)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 260, alignment: .leading)
+            Button("Show Session") {
+                close()
+                model.showSession()
+            }
+        }
+        .padding(.bottom, 4)
     }
 }
 
@@ -199,8 +235,22 @@ private func menuPreview(_ model: PeopleModel) -> some View {
     menuPreview(.preview())
 }
 
-#Preview("Locked: a session is on") {
-    menuPreview(.preview(sessionOpen: true))
+#Preview("Chooser: Sam practicing, Alex too") {
+    PersonChooser(model: .preview(["Sam", "Alex"]), close: {}, add: {})
+}
+
+#Preview("Chooser held: a session is on") {
+    PersonChooser(model: .preview(["Sam", "Alex"], held: .running), close: {}, add: {})
+}
+
+#Preview("Chooser held: the session's summary shows") {
+    PersonChooser(model: .preview(["Sam", "Alex"], held: .summaryShowing), close: {}, add: {})
+}
+
+#Preview("Chooser held, dark") {
+    PersonChooser(model: .preview(["Sam", "Alex"], held: .running), close: {}, add: {})
+        .background(.background)
+        .preferredColorScheme(.dark)
 }
 
 #Preview("A long name") {
@@ -238,7 +288,7 @@ private var everyAvatar: some View {
 }
 
 #Preview("Add a Person while a session is on") {
-    let people = PeopleModel.preview(sessionOpen: true)
+    let people = PeopleModel.preview(held: .running)
     return PersonSheet(
         title: "Add a Person", action: "Add", name: "Alex", note: people.addingNote(for:)
     ) { _, _ in }

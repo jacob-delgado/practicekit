@@ -50,11 +50,14 @@ extension XCTestCase {
         waitForExpectations(timeout: 10)
     }
 
-    /// Waits until `menu` is dimmed, or until it isn't.
+    /// Waits until `menu` says a session holds who's practicing, in words
+    /// containing `held`, or, with nil, that none does.
     @MainActor
-    func waitUntil(_ menu: XCUIElement, isEnabled: Bool) {
-        let enabled = NSPredicate(format: isEnabled ? "isEnabled == true" : "isEnabled == false")
-        expectation(for: enabled, evaluatedWith: menu)
+    func waitUntil(_ menu: XCUIElement, saysHeld held: String?) {
+        let says =
+            held.map { NSPredicate(format: "value CONTAINS %@", $0) }
+            ?? NSPredicate(format: "NOT (value CONTAINS 'session')")
+        expectation(for: says, evaluatedWith: menu)
         waitForExpectations(timeout: 10)
     }
 

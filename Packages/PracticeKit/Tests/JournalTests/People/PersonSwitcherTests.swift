@@ -14,7 +14,7 @@ struct PersonSwitcherTests {
         let name: String
         let log: Log
         var whileTaking: (PersonSwitch.Stage) -> Void = { _ in }
-        var hasSessionOpen = false
+        var hold: SessionHold?
 
         init(_ name: String, log: Log) {
             self.name = name
@@ -22,8 +22,12 @@ struct PersonSwitcherTests {
         }
 
         func endSessionForRemoval() {
-            hasSessionOpen = false
+            hold = nil
             log.entries.append("\(name) ends its session")
+        }
+
+        func showSession() {
+            log.entries.append("\(name) shows its session")
         }
 
         func take(_ stage: PersonSwitch.Stage, toward person: Person?) {
@@ -92,20 +96,20 @@ struct PersonSwitcherTests {
         #expect(practicingAsBuilt === sam)
     }
 
-    @Test func aChoiceRefusedWhileASessionIsOpenTouchesNoPart() throws {
+    @Test func aChoiceRefusedWhileASessionHoldsWhoIsPracticingTouchesNoPart() throws {
         // Arrange: a session open in one part of two
         let switcher = PersonSwitcher(practicing: alex)
         let holding = Part("holding", log: log)
-        holding.hasSessionOpen = true
+        holding.hold = .running
         switcher.join(Part("other", log: log))
         switcher.join(holding)
         log.entries.removeAll()
 
         // Act & Assert
-        #expect(throws: PersonSwitch.Refusal.sessionOpen) { try switcher.choose(sam) }
+        #expect(throws: PersonSwitch.Refusal.heldBySession) { try switcher.choose(sam) }
         #expect(log.entries.isEmpty)
         #expect(switcher.person === alex)
-        #expect(switcher.isHeldBySession)
+        #expect(switcher.hold == .running)
     }
 
     @Test(arguments: [
@@ -134,6 +138,53 @@ struct PersonSwitcherTests {
         #expect(refusal == .switchUnderWay)
         #expect(switcher.person === sam)
         #expect(log.entries.filter { $0.hasSuffix("stops") }.count == 1)
+    }
+
+    @Test func aSessionRunningAnywhereHoldsWhoIsPracticingAsRunning() {
+        // Arrange: one summary showing, one session running
+        let switcher = PersonSwitcher(practicing: alex)
+        let summary = Part("summary", log: log)
+        summary.hold = .summaryShowing
+        let running = Part("running", log: log)
+        running.hold = .running
+        switcher.join(summary)
+
+        // Act
+        switcher.join(running)
+
+        // Assert: what's left to do is to stop it first
+        #expect(switcher.hold == .running)
+    }
+
+    @Test func aSummaryAloneHoldsWhoIsPracticingUntilItCloses() {
+        // Arrange
+        let switcher = PersonSwitcher(practicing: alex)
+        let summary = Part("summary", log: log)
+        summary.hold = .summaryShowing
+
+        // Act
+        switcher.join(summary)
+
+        // Assert
+        #expect(switcher.hold == .summaryShowing)
+    }
+
+    @Test func showingTheSessionShowsTheOneThatRuns() {
+        // Arrange: no session, a summary, a running session
+        let switcher = PersonSwitcher(practicing: alex)
+        let idle = Part("idle", log: log)
+        let summary = Part("summary", log: log)
+        summary.hold = .summaryShowing
+        let running = Part("running", log: log)
+        running.hold = .running
+        for part in [idle, summary, running] { switcher.join(part) }
+        log.entries.removeAll()
+
+        // Act
+        switcher.showSession()
+
+        // Assert
+        #expect(log.entries == ["running shows its session"])
     }
 
     @Test func aPartThatLeftTakesNoPart() throws {
@@ -191,7 +242,7 @@ struct PersonSwitcherTests {
         switcher.join(part)
         let told = Mutex(false)
         withObservationTracking {
-            _ = switcher.isHeldBySession
+            _ = switcher.hold
         } onChange: {
             told.withLock { $0 = true }
         }
@@ -211,7 +262,7 @@ struct PersonSwitcherTests {
         let stranger = Part("stranger", log: log)
         let told = Mutex(false)
         withObservationTracking {
-            _ = switcher.isHeldBySession
+            _ = switcher.hold
         } onChange: {
             told.withLock { $0 = true }
         }
@@ -239,8 +290,8 @@ struct PersonSwitcherTests {
         let switcher = PersonSwitcher(practicing: alex)
         let first = Part("first", log: log)
         let second = Part("second", log: log)
-        first.hasSessionOpen = true
-        second.hasSessionOpen = true
+        first.hold = .running
+        second.hold = .summaryShowing
         switcher.join(first)
         switcher.join(second)
         log.entries.removeAll()
@@ -250,7 +301,7 @@ struct PersonSwitcherTests {
 
         // Assert: held no more
         #expect(log.entries == ["first ends its session", "second ends its session"])
-        #expect(!switcher.isHeldBySession)
+        #expect(switcher.hold == nil)
 
         // Act: someone else chosen
         try switcher.choose(sam)

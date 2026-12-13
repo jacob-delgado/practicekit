@@ -20,7 +20,7 @@ struct PersonSwitchTests {
         var people = PersonSwitch(practicing: alex)
 
         // Act
-        try people.choose(sam, sessionOpen: false)
+        try people.choose(sam, heldBySession: false)
 
         // Assert
         #expect(people == .switching(from: alex, to: sam, at: .stopping))
@@ -29,7 +29,7 @@ struct PersonSwitchTests {
     @Test func aSwitchSavesClosesAndBuildsInTurnThenTheChosenPractices() throws {
         // Arrange
         var people = PersonSwitch(practicing: alex)
-        try people.choose(sam, sessionOpen: false)
+        try people.choose(sam, heldBySession: false)
 
         // Act: stopped
         people.advance()
@@ -61,7 +61,7 @@ struct PersonSwitchTests {
         var people = PersonSwitch(practicing: alex)
 
         // Act
-        try people.choose(sam, sessionOpen: false)
+        try people.choose(sam, heldBySession: false)
         people.advance()
         people.advance()
 
@@ -73,7 +73,7 @@ struct PersonSwitchTests {
     @Test func theChosenPracticesAsEverythingIsBuiltForThem() throws {
         // Arrange
         var people = PersonSwitch(practicing: alex)
-        try people.choose(sam, sessionOpen: false)
+        try people.choose(sam, heldBySession: false)
         people.advance()
         people.advance()
 
@@ -89,19 +89,19 @@ struct PersonSwitchTests {
         var people = PersonSwitch(practicing: nil)
 
         // Act
-        try people.choose(sam, sessionOpen: false)
+        try people.choose(sam, heldBySession: false)
 
         // Assert
         #expect(people == .switching(from: nil, to: sam, at: .stopping))
     }
 
-    @Test func aChoiceWhileASessionIsOpenIsRefused() {
+    @Test func aChoiceWhileASessionHoldsWhoIsPracticingIsRefused() {
         // Arrange
         var people = PersonSwitch(practicing: alex)
 
         // Act & Assert
-        #expect(throws: PersonSwitch.Refusal.sessionOpen) {
-            try people.choose(sam, sessionOpen: true)
+        #expect(throws: PersonSwitch.Refusal.heldBySession) {
+            try people.choose(sam, heldBySession: true)
         }
         #expect(people == .idle(practicing: alex))
     }
@@ -112,7 +112,7 @@ struct PersonSwitchTests {
 
         // Act & Assert
         #expect(throws: PersonSwitch.Refusal.alreadyPracticing) {
-            try people.choose(alex, sessionOpen: false)
+            try people.choose(alex, heldBySession: false)
         }
         #expect(people == .idle(practicing: alex))
     }
@@ -120,11 +120,11 @@ struct PersonSwitchTests {
     @Test func aChoiceWhileSwitchingIsRefused() throws {
         // Arrange
         var people = PersonSwitch(practicing: alex)
-        try people.choose(sam, sessionOpen: false)
+        try people.choose(sam, heldBySession: false)
 
         // Act & Assert
         #expect(throws: PersonSwitch.Refusal.switchUnderWay) {
-            try people.choose(alex, sessionOpen: false)
+            try people.choose(alex, heldBySession: false)
         }
         #expect(people == .switching(from: alex, to: sam, at: .stopping))
     }
