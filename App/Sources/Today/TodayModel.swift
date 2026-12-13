@@ -159,11 +159,11 @@ final class TodayModel {
     /// The journal, or nil when it couldn't be opened.
     let journal: Journal?
     /// Where journal work that fails is said.
-    let problems: LibraryProblems
+    let problems: PersonsProblems
     private let calendar = Calendar.current
     private let secondSittings: SecondSittings
 
-    init(journal: Journal?, problems: LibraryProblems, defaults: UserDefaults = .standard) {
+    init(journal: Journal?, problems: PersonsProblems, defaults: UserDefaults = .standard) {
         self.journal = journal
         self.problems = problems
         secondSittings = SecondSittings(defaults: defaults)

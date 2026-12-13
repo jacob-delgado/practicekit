@@ -256,7 +256,8 @@ private struct ColdRunMilestoneLine: View {
         let library = PreviewLibrary.practiced()
         let song = PreviewLibrary.typicalSong
         // Still Working On, so it can be marked.
-        let status = SongStatusModel(journal: library.journal, problems: library.problems)
+        let status = SongStatusModel(
+            journal: library.journal, problems: library.problems.owned(by: nil))
         if let journal = library.journal, let person = library.person,
             let fullSpeed = song.info.fullSpeedBPM
         {

@@ -35,13 +35,13 @@ final class QuizModel {
     var summary = QuizSummary()
 
     @ObservationIgnored private let journal: Journal?
-    @ObservationIgnored private let problems: LibraryProblems
+    @ObservationIgnored private let problems: PersonsProblems
     @ObservationIgnored private let sounds: QuizSounds
     /// Whose quizzes show: work for someone else leaves them as they are.
     @ObservationIgnored private var shown = PersonShown()
     @ObservationIgnored let calendar = Calendar.current
 
-    init(journal: Journal?, problems: LibraryProblems, silent: Bool) {
+    init(journal: Journal?, problems: PersonsProblems, silent: Bool) {
         self.journal = journal
         self.problems = problems
         sounds = QuizSounds(silent: silent)
@@ -294,7 +294,8 @@ extension QuizModel {
                 try QuizModel.recordPastQuizzes(pastDays, in: journal, for: person)
             }
         }
-        let model = QuizModel(journal: library.journal, problems: library.problems, silent: true)
+        let model = QuizModel(
+            journal: library.journal, problems: library.problems.owned(by: nil), silent: true)
         model.refresh(for: library.person)
         return (model, library.person)
     }

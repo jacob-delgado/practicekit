@@ -25,7 +25,9 @@ final class PersonSpace: Identifiable {
     /// The models for `person`, on `library`'s journal, silent when
     /// `offline`; nothing is read until ``read()``.
     init(for person: Person?, on library: OpenLibrary, offline: Bool) {
-        let (journal, problems) = (library.journal, library.problems)
+        let journal = library.journal
+        // What fails for them stays theirs once someone else practices.
+        let problems = library.problems.owned(by: person.map(LibraryProblems.Owner.init))
         self.person = person
         today = TodayModel(journal: journal, problems: problems)
         self.journal = JournalModel(journal: journal, problems: problems)
@@ -43,5 +45,12 @@ final class PersonSpace: Identifiable {
     func read() {
         songStatus.refresh(for: person)
         setlists.refresh(for: person)
+    }
+}
+
+extension LibraryProblems.Owner {
+    /// `person`, whose work it is.
+    init(_ person: Person) {
+        self.init(id: person.id, name: person.name)
     }
 }

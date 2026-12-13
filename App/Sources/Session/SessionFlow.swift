@@ -58,7 +58,8 @@ final class SessionFlow {
         do {
             let plan = try draft.approve()
             session = try SessionModel(
-                journal: journal, problems: today.problems, corrector: corrector, person: person,
+                journal: journal, problems: today.problems.library, corrector: corrector,
+                person: person,
                 plan: plan,
                 songPath: today.songPath,
                 songName: songs.first { $0.relativePath == today.songPath }?.name,

@@ -1,0 +1,47 @@
+import Foundation
+
+/// Who a failure is for.
+extension LibraryProblems {
+    /// A person whose work it was, by ID and name.
+    public struct Owner: Hashable, Sendable {
+        /// Their ID.
+        public let id: UUID
+        /// Their name, said in a failure once someone else practices.
+        public let name: String
+
+        /// `name`, whose ID is `id`.
+        public init(id: UUID, name: String) {
+            self.id = id
+            self.name = name
+        }
+    }
+
+    /// What couldn't be done for `owner`, nil for nobody in particular.
+    public func owned(by owner: Owner?) -> PersonsProblems {
+        PersonsProblems(problems: self, owner: owner)
+    }
+}
+
+/// What couldn't be done for one person, said with the library's problems
+/// (``LibraryProblems/owned(by:)``): it stays theirs, so another person's
+/// work of the same never replaces it, and once someone else practices it
+/// is said with their name, and tried again for them.
+@MainActor
+public struct PersonsProblems {
+    /// The library's problems, which theirs are said with.
+    public let library: LibraryProblems
+    private let owner: LibraryProblems.Owner?
+
+    fileprivate init(problems: LibraryProblems, owner: LibraryProblems.Owner?) {
+        library = problems
+        self.owner = owner
+    }
+
+    /// Runs `work` as ``LibraryProblems/attempt(_:_:)`` does, for them.
+    @discardableResult
+    public func attempt(
+        _ problem: LibraryProblems.Problem, _ work: @escaping @MainActor () throws -> Void
+    ) -> Bool {
+        library.attempt(problem.owned(by: owner), work)
+    }
+}

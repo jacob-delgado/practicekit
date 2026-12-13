@@ -59,6 +59,7 @@ final class PeopleModel {
     func choose(_ person: Person) {
         do {
             try switcher.choose(person)
+            problems.personSwitched(to: LibraryProblems.Owner(person))
             remember(person)
         } catch .alreadyPracticing {
             // Choosing whoever practices changes nothing, as it should.
@@ -151,6 +152,7 @@ final class PeopleModel {
         }
         problems.attempt(.couldNot("remove \(person.name)")) { [self] in
             try journal.remove(person)
+            problems.personRemoved(id)
             // Gone from the list as soon as the removal is saved, so a read
             // of the people that fails next can't list or choose them.
             people.removeAll { $0.id == id }

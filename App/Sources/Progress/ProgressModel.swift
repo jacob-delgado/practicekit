@@ -107,12 +107,12 @@ final class ProgressModel {
     /// start, in seconds, by line, to tell them apart.
     private(set) var sectionStarts: [TempoLine: Double] = [:]
     let journal: Journal?
-    private let problems: LibraryProblems
+    private let problems: PersonsProblems
     /// Whose progress shows: a read for someone else leaves it as it is.
     @ObservationIgnored private var shown = PersonShown()
     let calendar = Calendar.current
 
-    init(journal: Journal?, problems: LibraryProblems) {
+    init(journal: Journal?, problems: PersonsProblems) {
         self.journal = journal
         self.problems = problems
     }
@@ -363,7 +363,8 @@ extension ProgressModel {
 extension ProgressModel {
     /// A model read for `library`'s person, for previews.
     static func preview(_ library: PreviewLibrary) -> ProgressModel {
-        let model = ProgressModel(journal: library.journal, problems: library.problems)
+        let model = ProgressModel(
+            journal: library.journal, problems: library.problems.owned(by: nil))
         model.refresh(for: library.person)
         return model
     }
