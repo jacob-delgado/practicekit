@@ -2,11 +2,14 @@ import XCTest
 
 /// Whether `condition` holds now, or comes to within `timeout` seconds.
 ///
-/// It looks at once, then about ten times a second. XCTest's own waits
-/// (`waitForExistence`, a predicate expectation) look first a whole second
-/// after they start, and nearly every wait finds what it waits for at its
-/// first look: that second was a third of the suite's time. The run loop
-/// runs between looks, as it does in XCTest's waits.
+/// It looks at once, then ten times a second for a second, then twice a
+/// second. XCTest's own waits (`waitForExistence`, a predicate
+/// expectation) look first a whole second after they start, and nearly
+/// every wait finds what it waits for at its first look: that second was a
+/// third of the suite's time. Each look is a read the app answers on its
+/// main thread, so a wait still going after a second, for beats found or a
+/// clock to pass half a minute, looks less often and leaves the app the
+/// time. The run loop runs between looks, as it does in XCTest's waits.
 @MainActor
 func eventually(within timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
     eventually(until: .now + .seconds(timeout), condition)
@@ -16,10 +19,13 @@ func eventually(within timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
 /// change of the Mac's time can't move.
 @MainActor
 private func eventually(until deadline: ContinuousClock.Instant, _ condition: () -> Bool) -> Bool {
+    let start = ContinuousClock.now
     while !condition() {
-        let left = deadline - .now
+        let now = ContinuousClock.now
+        let left = deadline - now
         if left <= .zero { return false }
-        RunLoop.current.run(until: .now + min(0.1, left.seconds))
+        let pause: Duration = now - start < .seconds(1) ? .milliseconds(100) : .milliseconds(500)
+        RunLoop.current.run(until: .now + min(pause, left).seconds)
     }
     return true
 }
@@ -45,11 +51,11 @@ extension XCUIElement {
     }
 
     /// Whether the element stays away for `seconds` from `start`, the time
-    /// it would have come by: looked for at once, then about ten times a
-    /// second, until then. The one wait meant to run to its end, for a
-    /// check that something doesn't come that only time settles (a minute
-    /// stopped, watched until it would have ended). `start` is the moment
-    /// the time counts from, an action's, where other waits came between.
+    /// it would have come by, looked for as `eventually` looks. The one
+    /// wait meant to run to its end, for a check that something doesn't
+    /// come that only time settles (a minute stopped, watched until it
+    /// would have ended). `start` is the moment the time counts from, an
+    /// action's, where other waits came between.
     @MainActor
     func staysAway(
         for seconds: TimeInterval, since start: ContinuousClock.Instant = .now
