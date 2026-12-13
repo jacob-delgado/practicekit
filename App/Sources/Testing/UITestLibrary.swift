@@ -108,7 +108,8 @@
             return folder
         }
 
-        /// A playable song for `song`, with what its name asks for.
+        /// A playable song for `song`, four seconds long, with what its name
+        /// asks for.
         private static func write(_ song: String, in folder: URL) {
             // A name with "Long" in it gets a 64-second song whose drums
             // are quiet, then loud, every 16 seconds: parts to suggest.
