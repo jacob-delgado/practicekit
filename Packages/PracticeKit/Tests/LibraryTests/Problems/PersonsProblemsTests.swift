@@ -124,11 +124,17 @@ struct PersonsProblemsTests {
         problems.personSwitched(to: alex)
         problems.attempt(.notSaved("the song's key", of: "Harbor Road")) { throw Failure() }
 
-        // Act
+        // Act: Sam chosen
         problems.personSwitched(to: sam)
+
+        // Assert: still said, as no one's
+        #expect(problems.message?.hasPrefix("Couldn't save the song's key.") == true)
+
+        // Act: Sam saves the key
         problems.attempt(.notSaved("the song's key", of: "Harbor Road")) {}
 
-        // Assert: Sam's newer save replaced it
+        // Assert: the newer save replaced it
         #expect(!problems.canTryAgain)
     }
+
 }
