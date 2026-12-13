@@ -10,9 +10,23 @@ import XCTest
 /// main thread, so a wait still going after a second, for beats found or a
 /// clock to pass half a minute, looks less often and leaves the app the
 /// time. The run loop runs between looks, as it does in XCTest's waits.
+///
+/// A wait that times out says, in the test's report, `what` it waited for:
+/// the assertion that fails on it says only where.
 @MainActor
-func eventually(within timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
-    eventually(until: .now + .seconds(timeout), condition)
+func eventually(
+    within timeout: TimeInterval, for what: @autoclosure () -> String,
+    _ condition: () -> Bool
+) -> Bool {
+    let held = eventually(until: .now + .seconds(timeout), condition)
+    if !held { report("Waited \(timeout) s for \(what()); it didn't come") }
+    return held
+}
+
+/// Puts `missed` in the test's report, where the failure it led to is.
+@MainActor
+private func report(_ missed: String) {
+    XCTContext.runActivity(named: missed) { _ in }
 }
 
 /// Whether `condition` holds now, or comes to by `deadline`, on a clock a
@@ -41,13 +55,13 @@ extension XCUIElement {
     /// Whether the element exists, or comes to within `timeout` seconds.
     @MainActor
     func appears(within timeout: TimeInterval) -> Bool {
-        eventually(within: timeout) { exists }
+        eventually(within: timeout, for: "\(self) to appear") { exists }
     }
 
     /// Whether the element is gone, or goes within `timeout` seconds.
     @MainActor
     func disappears(within timeout: TimeInterval) -> Bool {
-        eventually(within: timeout) { !exists }
+        eventually(within: timeout, for: "\(self) to go") { !exists }
     }
 
     /// Whether the element stays away for `seconds` from `start`, the time
@@ -62,7 +76,9 @@ extension XCUIElement {
     )
         -> Bool
     {
-        !eventually(until: start + .seconds(seconds)) { exists }
+        let came = eventually(until: start + .seconds(seconds)) { exists }
+        if came { report("\(self) came within the \(seconds) s it was to stay away") }
+        return !came
     }
 
     /// Whether the element exists and `condition` holds of it, or both come
@@ -71,7 +87,9 @@ extension XCUIElement {
     /// test.
     @MainActor
     func satisfies(within timeout: TimeInterval, _ condition: (XCUIElement) -> Bool) -> Bool {
-        eventually(within: timeout) { exists && condition(self) }
+        eventually(within: timeout, for: "\(self) to hold the condition asked of it") {
+            exists && condition(self)
+        }
     }
 
     /// Whether the element holds the keyboard's focus, which XCTest reads
@@ -89,7 +107,10 @@ extension XCUIElement {
 func firstToAppear(
     _ one: XCUIElement, or other: XCUIElement, within timeout: TimeInterval
 ) -> XCUIElement? {
-    guard eventually(within: timeout, { one.exists || other.exists }) else { return nil }
+    let either = eventually(within: timeout, for: "\(one) or \(other) to appear") {
+        one.exists || other.exists
+    }
+    guard either else { return nil }
     return one.exists ? one : other
 }
 
@@ -112,9 +133,10 @@ extension XCUIElement {
     /// below it down a line, so a control clicked before it shows is
     /// missed: XCTest clicks where the control was.
     @MainActor
-    func waitForTheSongsKey() {
+    func waitForTheSongsKey(file: StaticString = #filePath, line: UInt = #line) {
         let found = staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Probably ' OR value BEGINSWITH 'Probably '"))
-        XCTAssertTrue(found.firstMatch.appears(within: 10), "the song's key found")
+        XCTAssertTrue(
+            found.firstMatch.appears(within: 10), "the song's key found", file: file, line: line)
     }
 }

@@ -54,7 +54,7 @@ final class TwoWindowClickUITests: UITestCase {
             let before = front.title
             app.typeKey("`", modifierFlags: .command)
             // Not failing here: with more windows, the next may be another.
-            _ = eventually(within: 2) { front.title != before }
+            _ = eventually(within: 2, for: "another window in front") { front.title != before }
         }
         XCTAssertTrue(front.title.hasPrefix(song), "\(song) in front")
     }

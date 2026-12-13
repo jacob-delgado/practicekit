@@ -32,7 +32,7 @@ class UITestCase: XCTestCase {
         let app = XCUIApplication()
         guard app.state != .notRunning else { return }
         notify_post("io.github.jacob-delgado.practicekit.ui-test.quit")
-        _ = eventually(within: 5) { app.state == .notRunning }
+        _ = eventually(within: 5, for: "the app to quit") { app.state == .notRunning }
     }
 
     @MainActor
