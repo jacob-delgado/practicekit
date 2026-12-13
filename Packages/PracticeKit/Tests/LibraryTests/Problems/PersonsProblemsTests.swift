@@ -164,4 +164,57 @@ struct PersonsProblemsTests {
         #expect(problems.message?.hasPrefix("Couldn't save Alexa's goal.") == true)
     }
 
+    @Test func dismissingLeavesSomeoneElsesToWaitForThem() {
+        // Arrange: Alex's lesson not saved; Sam chosen, Sam's answer not saved
+        problems.personSwitched(to: alex)
+        problems.owned(by: alex).attempt(.notSaved("whether you finished the lesson")) {
+            throw Failure()
+        }
+        problems.personSwitched(to: sam)
+        problems.owned(by: sam).attempt(.notSaved("your answer")) { throw Failure() }
+
+        // Act
+        problems.dismiss()
+
+        // Assert: nothing said to Sam
+        #expect(problems.message == nil)
+        #expect(!problems.canTryAgain)
+    }
+
+    @Test func whatWaitsIsSaidWhenTheyAreChosen() {
+        // Arrange: Alex's lesson not saved, Sam chosen and dismissed it
+        problems.personSwitched(to: alex)
+        problems.owned(by: alex).attempt(.notSaved("whether you finished the lesson")) {
+            throw Failure()
+        }
+        problems.personSwitched(to: sam)
+        problems.dismiss()
+
+        // Act
+        problems.personSwitched(to: alex)
+
+        // Assert
+        #expect(
+            problems.message?.hasPrefix("Couldn't save whether you finished the lesson.") == true)
+    }
+
+    @Test func tryingAgainLeavesWhatWaitsForThem() {
+        // Arrange: Alex's lesson waits; Sam's answer not saved
+        problems.personSwitched(to: alex)
+        var alexTries = 0
+        problems.owned(by: alex).attempt(.notSaved("whether you finished the lesson")) {
+            alexTries += 1
+            throw Failure()
+        }
+        problems.personSwitched(to: sam)
+        problems.dismiss()
+        problems.owned(by: sam).attempt(.notSaved("your answer")) { throw Failure() }
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(alexTries == 1)
+    }
+
 }
