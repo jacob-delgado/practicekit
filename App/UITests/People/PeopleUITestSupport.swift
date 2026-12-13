@@ -78,17 +78,23 @@ extension XCTestCase {
         return (front, back)
     }
 
-    /// Brings windows forward by ⌘`, which cycles them without a menu,
-    /// until `ready`: a click on a window behind only brings it forward,
-    /// and one on a control another window covers lands on that window.
+    /// Brings windows forward by ⌘`, which cycles them without a menu
+    /// (the Window menu's items move as a song plays), until `ready`: a
+    /// click on a window behind only brings it forward, and one on a
+    /// control another window covers lands on that window. Each ⌘` is
+    /// waited out until the window in front changes, or `ready`.
     @MainActor
     func bringForward(in app: XCUIApplication, until ready: () -> Bool) {
+        let front = app.windows.element(boundBy: 0)
         // Once round every window, the Review window among them, which
         // isn't one of `app.windows`.
         for _ in 0...app.windows.count where !ready() {
+            let before = front.identifier
             app.typeKey("`", modifierFlags: .command)
             // Not failing here: with more windows, the next may be another.
-            _ = eventually(within: 1, for: "the window wanted in front") { ready() }
+            _ = eventually(within: 1, for: "another window in front") {
+                ready() || front.identifier != before
+            }
         }
         XCTAssertTrue(ready(), "the window wanted is in front")
     }
