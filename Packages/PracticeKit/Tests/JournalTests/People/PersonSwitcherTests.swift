@@ -11,8 +11,8 @@ struct PersonSwitcherTests {
     private final class Part: PersonSwitchParticipant {
         let name: String
         let log: Log
-        var whileBuilding: () -> Void = {}
-        var holdsWhoIsPracticing = false
+        var whileTaking: (PersonSwitch.Stage) -> Void = { _ in }
+        var hasSessionOpen = false
 
         init(_ name: String, log: Log) {
             self.name = name
@@ -20,15 +20,20 @@ struct PersonSwitcherTests {
         }
 
         func endSessionForRemoval() {
-            holdsWhoIsPracticing = false
+            hasSessionOpen = false
             log.entries.append("\(name) ends its session")
         }
-        func stopForSwitch() { log.entries.append("\(name) stops") }
-        func saveForSwitch() { log.entries.append("\(name) saves") }
-        func closeForSwitch() { log.entries.append("\(name) closes") }
-        func build(for person: Person?) {
-            log.entries.append("\(name) builds for \(person?.name ?? "nobody")")
-            whileBuilding()
+
+        func take(_ stage: PersonSwitch.Stage, toward person: Person?) {
+            let what =
+                switch stage {
+                case .stopping: "stops"
+                case .saving: "saves"
+                case .closing: "closes"
+                case .building: "builds for \(person?.name ?? "nobody")"
+                }
+            log.entries.append("\(name) \(what)")
+            whileTaking(stage)
         }
     }
 
@@ -66,7 +71,6 @@ struct PersonSwitcherTests {
                 "second closes", "first builds for Sam", "second builds for Sam",
             ])
         #expect(switcher.person === sam)
-        #expect(switcher.state == .idle(practicing: sam.id))
     }
 
     @Test func aPartBuildingReadsTheChosenAsPracticing() throws {
@@ -74,7 +78,9 @@ struct PersonSwitcherTests {
         let switcher = PersonSwitcher(practicing: alex)
         let part = Part("part", log: log)
         var practicingAsBuilt: Person?
-        part.whileBuilding = { practicingAsBuilt = switcher.person }
+        part.whileTaking = { stage in
+            if stage == .building { practicingAsBuilt = switcher.person }
+        }
         switcher.join(part)
 
         // Act
@@ -88,7 +94,7 @@ struct PersonSwitcherTests {
         // Arrange: a session open in one part of two
         let switcher = PersonSwitcher(practicing: alex)
         let holding = Part("holding", log: log)
-        holding.holdsWhoIsPracticing = true
+        holding.hasSessionOpen = true
         switcher.join(Part("other", log: log))
         switcher.join(holding)
         log.entries.removeAll()
@@ -97,15 +103,19 @@ struct PersonSwitcherTests {
         #expect(throws: PersonSwitch.Refusal.sessionOpen) { try switcher.choose(sam) }
         #expect(log.entries.isEmpty)
         #expect(switcher.person === alex)
-        #expect(switcher.isHeld)
+        #expect(switcher.isHeldBySession)
     }
 
-    @Test func oneSwitchAtATimeAPartChoosingMidSwitchIsRefused() throws {
-        // Arrange: a part that chooses Alex again as it builds for Sam
+    @Test(arguments: [
+        PersonSwitch.Stage.stopping, .saving, .closing, .building,
+    ])
+    func oneSwitchAtATimeAPartChoosingMidSwitchIsRefused(at stage: PersonSwitch.Stage) throws {
+        // Arrange: a part that chooses Alex again at `stage` of a switch to Sam
         let switcher = PersonSwitcher(practicing: alex)
         let part = Part("part", log: log)
         var refusal: PersonSwitch.Refusal?
-        part.whileBuilding = {
+        part.whileTaking = { taken in
+            guard taken == stage else { return }
             do throws(PersonSwitch.Refusal) {
                 try switcher.choose(self.alex)
             } catch {
@@ -188,19 +198,23 @@ struct PersonSwitcherTests {
         let switcher = PersonSwitcher(practicing: alex)
         let first = Part("first", log: log)
         let second = Part("second", log: log)
-        first.holdsWhoIsPracticing = true
-        second.holdsWhoIsPracticing = true
+        first.hasSessionOpen = true
+        second.hasSessionOpen = true
         switcher.join(first)
         switcher.join(second)
         log.entries.removeAll()
 
-        // Act
+        // Act: the sessions end for the removal
         switcher.endSessionsForRemoval()
 
-        // Assert
+        // Assert: held no more
         #expect(log.entries == ["first ends its session", "second ends its session"])
-        #expect(!switcher.isHeld)
+        #expect(!switcher.isHeldBySession)
+
+        // Act: someone else chosen
         try switcher.choose(sam)
+
+        // Assert: they practice
         #expect(switcher.person === sam)
     }
 }

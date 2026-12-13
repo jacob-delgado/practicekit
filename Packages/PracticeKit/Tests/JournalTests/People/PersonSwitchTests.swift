@@ -4,9 +4,16 @@ import Testing
 
 /// A switch of who's practicing, made as one step: stopping, saving,
 /// closing, then building for the person chosen.
+@MainActor
 struct PersonSwitchTests {
-    private let alex = UUID()
-    private let sam = UUID()
+    private let alex: Person
+    private let sam: Person
+
+    init() throws {
+        let journal = try Journal(url: nil)
+        alex = try journal.addPerson(named: "Alex", role: .student)
+        sam = try journal.addPerson(named: "Sam", role: .student)
+    }
 
     @Test func aChoiceStopsEverythingFirst() throws {
         // Arrange
@@ -25,25 +32,25 @@ struct PersonSwitchTests {
         try people.choose(sam, sessionOpen: false)
 
         // Act: stopped
-        try people.stopped()
+        people.advance()
 
         // Assert: saving
         #expect(people == .switching(from: alex, to: sam, at: .saving))
 
         // Act: saved
-        try people.saved()
+        people.advance()
 
         // Assert: closing
         #expect(people == .switching(from: alex, to: sam, at: .closing))
 
         // Act: closed
-        try people.closed()
+        people.advance()
 
         // Assert: building
         #expect(people == .switching(from: alex, to: sam, at: .building))
 
         // Act: built
-        try people.built()
+        people.advance()
 
         // Assert: Sam practices
         #expect(people == .idle(practicing: sam))
@@ -55,27 +62,26 @@ struct PersonSwitchTests {
 
         // Act
         try people.choose(sam, sessionOpen: false)
-        try people.stopped()
-        try people.saved()
+        people.advance()
+        people.advance()
 
         // Assert
         #expect(people.practicing == alex)
-        #expect(people.isSwitching)
+        #expect(people.chosen == sam)
     }
 
     @Test func theChosenPracticesAsEverythingIsBuiltForThem() throws {
         // Arrange
         var people = PersonSwitch(practicing: alex)
         try people.choose(sam, sessionOpen: false)
-        try people.stopped()
-        try people.saved()
+        people.advance()
+        people.advance()
 
         // Act
-        try people.closed()
+        people.advance()
 
         // Assert
         #expect(people.practicing == sam)
-        #expect(people.isSwitching)
     }
 
     @Test func someoneCanBeChosenWhenNobodyPractices() throws {
@@ -123,39 +129,14 @@ struct PersonSwitchTests {
         #expect(people == .switching(from: alex, to: sam, at: .stopping))
     }
 
-    @Test(arguments: [
-        PersonSwitch.Stage.saving, .closing, .building,
-    ])
-    func aStageSaidDoneOutOfTurnIsRefused(at stage: PersonSwitch.Stage) throws {
-        // Arrange: at `stage`, then told the stopping is done again
-        var people = PersonSwitch(practicing: alex)
-        try people.choose(sam, sessionOpen: false)
-        let order: [PersonSwitch.Stage] = [.stopping, .saving, .closing, .building]
-        for done in order.prefix(while: { $0 != stage }) { try people.finish(done) }
-
-        // Act & Assert
-        #expect(throws: PersonSwitch.Refusal.outOfTurn) { try people.stopped() }
-        #expect(people == .switching(from: alex, to: sam, at: stage))
-    }
-
-    @Test func aStageSaidDoneWithNoSwitchIsRefused() {
+    @Test func advancingWithNoSwitchChangesNothing() {
         // Arrange
         var people = PersonSwitch(practicing: alex)
 
-        // Act & Assert
-        #expect(throws: PersonSwitch.Refusal.outOfTurn) { try people.built() }
-        #expect(people == .idle(practicing: alex))
-    }
-}
+        // Act
+        people.advance()
 
-extension PersonSwitch {
-    /// Says `stage` done, by its own transition.
-    fileprivate mutating func finish(_ stage: Stage) throws(Refusal) {
-        switch stage {
-        case .stopping: try stopped()
-        case .saving: try saved()
-        case .closing: try closed()
-        case .building: try built()
-        }
+        // Assert
+        #expect(people == .idle(practicing: alex))
     }
 }

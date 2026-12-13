@@ -17,12 +17,15 @@ maps the rest.
   `ProgressModel.tempo` holds it. Tests: `TempoChartTests`.
 - **Who's practicing** (`People/PersonSwitch.swift`,
   `People/PersonSwitcher.swift`): a switch to someone else is one step,
-  as logging out and in would be. `PersonSwitch` holds the order
-  (stopping, saving, closing, building) and refuses a choice while a
-  session is open, during a switch, or of whoever practices;
-  `PersonSwitcher`, the one writer of who's practicing, runs each stage
-  over every part that joined (each window, the metronome, the pedals)
-  before any part does the next. A stage never posts a notification or
-  runs a modal: the switch is synchronous, so nothing can start or
-  choose mid-switch. The app's `PeopleModel` holds it. Tests:
-  `PersonSwitchTests`, `PersonSwitcherTests`.
+  as logging out and in would be. `PersonSwitch` holds who practices and
+  where a switch is: only a choice can be refused (while a session is
+  open, during a switch, or of whoever practices); once begun, it moves
+  through stopping, saving, closing and building with `advance()`.
+  `PersonSwitcher`, the one writer of who's practicing, runs that loop:
+  each part that joined (each window, the metronome, the pedals) takes
+  each stage before any part takes the next. A part decides every stage
+  (`take(_:toward:)` has no default), takes it synchronously, never
+  posting a notification or running a modal, and is held weakly. The
+  app's `PeopleModel` holds the switcher. It lives here, beside the
+  SwiftData models, because what it switches between is the journal's
+  `Person`. Tests: `PersonSwitchTests`, `PersonSwitcherTests`.
