@@ -197,9 +197,12 @@ final class OnlineLookupsUITests: UITestCase {
         XCTAssertTrue(app.buttons["Edit Alex"].disappears(within: 10))
 
         // Assert: the windows back on the first person, the one practicing
-        // once Alex is gone, and none asks about Alex again
+        // once Alex is gone, and none asks about Alex again: the question
+        // would come from each window's task on who's practicing, a hop
+        // after the menu names them, then slide in, and nothing shows that
+        // the task ran, so it is watched for two seconds
         XCTAssertTrue(app.descendants(matching: .any)[first].appears(within: 10))
-        XCTAssertFalse(app.staticTexts["Look Things Up Online?"].exists)
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].staysAway(for: 2))
     }
 
     @MainActor
