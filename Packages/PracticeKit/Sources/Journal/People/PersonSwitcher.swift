@@ -72,16 +72,19 @@ public final class PersonSwitcher {
     /// switch under way is done; joining again changes nothing.
     public func join(_ participant: some PersonSwitchParticipant) {
         let id = ObjectIdentifier(participant)
-        participants.removeAll { $0.part == nil }
-        guard !participants.contains(where: { $0.id == id }) else { return }
-        participants.append(Participant(part: participant, id: id))
+        guard !participants.contains(where: { $0.id == id && $0.part != nil }) else { return }
+        participants =
+            participants.filter { $0.part != nil } + [Participant(part: participant, id: id)]
         participant.take(.building, toward: state.chosen)
     }
 
     /// `participant` takes no more part.
     public func leave(_ participant: some PersonSwitchParticipant) {
         let id = ObjectIdentifier(participant)
-        participants.removeAll { $0.id == id || $0.part == nil }
+        let goes = { (joined: Participant) in joined.id == id || joined.part == nil }
+        // Only a change is written: every write is read again by whoever
+        // watches the hold, as each window's person menu does.
+        if participants.contains(where: goes) { participants.removeAll(where: goes) }
     }
 
     /// Switches to `person` as one step over every part taking part now,
