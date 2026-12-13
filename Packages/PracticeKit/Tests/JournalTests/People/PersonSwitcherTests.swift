@@ -1,5 +1,7 @@
 import Foundation
 import Journal
+import Observation
+import Synchronization
 import Testing
 
 /// A switch of who's practicing carried out over every part taking part,
@@ -180,6 +182,45 @@ struct PersonSwitcherTests {
             log.entries.filter { $0.contains("builds") } == [
                 "part builds for Alex", "part builds for Sam",
             ])
+    }
+
+    @Test func joiningAgainTellsNoOneWatchingTheHold() {
+        // Arrange: a part joined, and the hold watched
+        let switcher = PersonSwitcher(practicing: alex)
+        let part = Part("part", log: log)
+        switcher.join(part)
+        let told = Mutex(false)
+        withObservationTracking {
+            _ = switcher.isHeldBySession
+        } onChange: {
+            told.withLock { $0 = true }
+        }
+
+        // Act
+        switcher.join(part)
+
+        // Assert
+        #expect(!told.withLock { $0 })
+    }
+
+    @Test func leavingWhenNotJoinedTellsNoOneWatchingTheHold() {
+        // Arrange
+        let switcher = PersonSwitcher(practicing: alex)
+        let joined = Part("joined", log: log)
+        switcher.join(joined)
+        let stranger = Part("stranger", log: log)
+        let told = Mutex(false)
+        withObservationTracking {
+            _ = switcher.isHeldBySession
+        } onChange: {
+            told.withLock { $0 = true }
+        }
+
+        // Act
+        switcher.leave(stranger)
+
+        // Assert
+        #expect(!told.withLock { $0 })
     }
 
     @Test func aPartJoiningIsBuiltForWhoeverPractices() {
