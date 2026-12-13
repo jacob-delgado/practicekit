@@ -58,7 +58,7 @@ final class SessionFlow {
         do {
             let plan = try draft.approve()
             session = try SessionModel(
-                journal: journal, problems: today.problems.library, corrector: corrector,
+                journal: journal, problems: today.problems, corrector: corrector,
                 person: person,
                 plan: plan,
                 songPath: today.songPath,

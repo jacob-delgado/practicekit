@@ -107,7 +107,8 @@ final class PeopleModel {
     func update(_ person: Person, name: String, role: Person.Role) {
         guard let journal else { return }
         let name = name.trimmingCharacters(in: .whitespaces)
-        problems.attempt(.notSaved("the change to \(person.name)", of: person.id)) { [self] in
+        let theirs = problems.owned(by: LibraryProblems.Owner(person))
+        theirs.attempt(.notSaved("the change to your name and role", of: person.id)) { [self] in
             person.name = name
             person.role = role
             try journal.save()
@@ -130,8 +131,9 @@ final class PeopleModel {
     func setLookups(_ choice: OnlineChoice, for person: Person) {
         guard let journal, people.contains(where: { $0.id == person.id }) else { return }
         let date = Date.now
-        let what = "what \(person.name) lets PracticeKit look up online"
-        problems.attempt(.notSaved(what, of: person.id)) { [self] in
+        let what = "your choice of what to look up online"
+        let theirs = problems.owned(by: LibraryProblems.Owner(person))
+        theirs.attempt(.notSaved(what, of: person.id)) { [self] in
             try journal.setOnlineLookups(
                 coverArt: choice.coverArt, lyrics: choice.lyrics, for: person, at: date)
             choices[person.id] = choice
