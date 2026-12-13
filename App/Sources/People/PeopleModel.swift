@@ -143,18 +143,19 @@ final class PeopleModel {
     /// Removes `person` and everything that is theirs. The last person stays;
     /// removing the one practicing switches to the first left first: their
     /// sessions end, so there is no one to wait for, and everything of
-    /// theirs stops, saves and closes before they go.
+    /// theirs stops, saves and closes before they go. Try Again does the
+    /// same, so it never removes someone chosen again since.
     func remove(_ person: Person) {
         guard let journal, people.count > 1 else { return }
         let id = person.id
-        if current?.id == id {
-            switcher.endSessionsForRemoval()
-            guard let next = people.first(where: { $0.id != id }) else { return }
-            choose(next)
-            // Still theirs if the switch was refused: they stay.
-            guard current?.id == next.id else { return }
-        }
         problems.attempt(.couldNot("remove \(person.name)")) { [self] in
+            if current?.id == id {
+                switcher.endSessionsForRemoval()
+                guard let next = people.first(where: { $0.id != id }) else { return }
+                choose(next)
+                // Still theirs if the switch was refused: they stay.
+                guard current?.id == next.id else { return }
+            }
             try journal.remove(person)
             problems.personRemoved(id)
             // Gone from the list as soon as the removal is saved, so a read
