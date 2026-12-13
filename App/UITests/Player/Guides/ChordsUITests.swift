@@ -203,10 +203,11 @@ final class ChordsUITests: XCTestCase {
         XCTAssertTrue(draft.appears(within: 20), "a new draft, uncorrected")
         app.typeKey("z", modifierFlags: .command)
 
-        // Assert: the draft stands as found
-        XCTAssertFalse(
-            app.buttons["Find Chords Again…"].appears(within: 2), "nothing put back")
+        // Assert: the draft stands as found, read once the key is handled:
+        // Undo puts a chord back at once, and the button then has an
+        // ellipsis
         XCTAssertTrue(draft.exists)
+        XCTAssertFalse(app.buttons["Find Chords Again…"].exists, "nothing put back")
     }
 
     @MainActor

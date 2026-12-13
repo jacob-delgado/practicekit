@@ -240,9 +240,11 @@ final class SessionFlowUITests: XCTestCase {
         goToPlay(app)
         app.outlines["Songs"].staticTexts["Today"].click()
 
-        // Assert: the tempo chosen, not set back to where it was left off
+        // Assert: the tempo chosen, not set back to where it was left off,
+        // which the step offers instead
         XCTAssertTrue(app.staticTexts["95%"].appears(within: 10))
-        XCTAssertFalse(app.staticTexts["92%"].appears(within: 2))
+        XCTAssertTrue(app.buttons["Set 110 BPM"].appears(within: 5))
+        XCTAssertFalse(app.staticTexts["92%"].exists)
     }
 
     @MainActor
@@ -256,9 +258,11 @@ final class SessionFlowUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Add Chords…"].appears(within: 5))
         app.typeKey(.leftArrow, modifierFlags: .command)
 
-        // Assert: the tempo chosen, not set back to where it was left off
+        // Assert: the tempo chosen, not set back to where it was left off,
+        // which the step offers instead
         XCTAssertTrue(app.staticTexts["95%"].appears(within: 10))
-        XCTAssertFalse(app.staticTexts["92%"].appears(within: 2))
+        XCTAssertTrue(app.buttons["Set 110 BPM"].appears(within: 5))
+        XCTAssertFalse(app.staticTexts["92%"].exists)
     }
 
     @MainActor

@@ -68,6 +68,8 @@ final class MinuteDrillUITests: XCTestCase {
         // Arrange: counting in, which an audit could outlast
         let app = drillAToD(clickBPM: 30)
         app.buttons["Start the Minute"].click()
+        // Its 8-second count-in and 2-second minute, and a second to spare
+        let wouldEnd = Date.now.addingTimeInterval(8 + 2 + 1)
         XCTAssertTrue(app.staticTexts[Self.countingIn].appears(within: 5))
 
         // Act
@@ -76,7 +78,7 @@ final class MinuteDrillUITests: XCTestCase {
         // Assert: ready again, and no count asked once the minute would
         // have ended
         XCTAssertTrue(app.buttons["Start the Minute"].appears(within: 5))
-        XCTAssertFalse(app.staticTexts[Self.howMany].appears(within: 12))
+        XCTAssertTrue(app.staticTexts[Self.howMany].staysAway(until: wouldEnd))
     }
 
     @MainActor
@@ -88,6 +90,9 @@ final class MinuteDrillUITests: XCTestCase {
         let restart = app.buttons["Restart the Minute"]
         XCTAssertTrue(restart.appears(within: 5))
         XCTAssertTrue(restart.satisfies(NSPredicate(format: "isEnabled == true"), within: 15))
+        // The 6-second minute, begun as Restart could restart it, and a
+        // second to spare
+        let firstWouldEnd = Date.now.addingTimeInterval(6 + 1)
         sleep(1)
 
         // Act
@@ -97,7 +102,7 @@ final class MinuteDrillUITests: XCTestCase {
         // first would have been, 4 or 5 seconds on; over after the new
         // minute
         XCTAssertTrue(app.staticTexts[Self.countingIn].appears(within: 5))
-        XCTAssertFalse(app.staticTexts[Self.howMany].appears(within: 5))
+        XCTAssertTrue(app.staticTexts[Self.howMany].staysAway(until: firstWouldEnd))
         XCTAssertTrue(app.staticTexts[Self.howMany].appears(within: 20))
     }
 

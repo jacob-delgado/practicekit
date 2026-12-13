@@ -35,7 +35,7 @@ final class GoalsUITests: XCTestCase {
 
         // Assert
         XCTAssertTrue(checked)
-        XCTAssertFalse(app.checkBoxes["Memorize the verse"].appears(within: 2))
+        XCTAssertTrue(app.checkBoxes["Memorize the verse"].disappears(within: 5))
     }
 
     @MainActor

@@ -19,8 +19,7 @@ final class OnlineLookupsUITests: XCTestCase {
     /// not the text beside it.
     @MainActor
     private func toggle(_ name: String, in app: XCUIApplication) -> XCUIElement {
-        let control = app.switches[name]
-        return control.appears(within: 2) ? control : app.checkBoxes[name]
+        firstToAppear(app.switches[name], or: app.checkBoxes[name], within: 2)
     }
 
     /// Settings › General's lyrics switch, for the person practicing.
@@ -190,6 +189,7 @@ final class OnlineLookupsUITests: XCTestCase {
         let menu = app.windows.element(boundBy: 0).descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing: ")).firstMatch
         XCTAssertTrue(menu.appears(within: 10))
+        let first = menu.label
         menu.click()
         app.popovers.buttons["Add a Person…"].click()
         app.sheets.textFields.firstMatch.click()
@@ -207,8 +207,10 @@ final class OnlineLookupsUITests: XCTestCase {
         app.sheets.buttons["Remove Alex"].firstMatch.click()
         XCTAssertTrue(app.buttons["Edit Alex"].disappears(within: 10))
 
-        // Assert: no window asks about Alex again
-        XCTAssertFalse(app.staticTexts["Look Things Up Online?"].appears(within: 5))
+        // Assert: the windows back on the first person, the one practicing
+        // once Alex is gone, and none asks about Alex again
+        XCTAssertTrue(app.descendants(matching: .any)[first].appears(within: 10))
+        XCTAssertFalse(app.staticTexts["Look Things Up Online?"].exists)
     }
 
     @MainActor

@@ -144,7 +144,8 @@ final class DrillChoiceUITests: XCTestCase {
         // Assert: back on Today, the step's click is not given back
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].appears(within: 10))
-        XCTAssertFalse(bar.buttons["Stop the Click"].appears(within: 3))
+        XCTAssertTrue(bar.buttons["Start the Click"].appears(within: 5), "the click is off")
+        XCTAssertFalse(bar.buttons["Stop the Click"].exists)
     }
 
     @MainActor

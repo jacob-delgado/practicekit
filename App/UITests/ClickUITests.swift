@@ -303,8 +303,7 @@ final class ClickUITests: XCTestCase {
         XCTAssertFalse(window.radioButtons["4/4"].isEnabled, "Rhythm")
         XCTAssertFalse(window.radioButtons["Woodblock"].isEnabled, "Sound")
         let name = "Speed trainer: faster after clean runs"
-        let toggle = window.switches[name]
-        let trainer = toggle.appears(within: 2) ? toggle : window.checkBoxes[name]
+        let trainer = firstToAppear(window.switches[name], or: window.checkBoxes[name], within: 2)
         XCTAssertFalse(trainer.isEnabled, "Practice")
     }
 

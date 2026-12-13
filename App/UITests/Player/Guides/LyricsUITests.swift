@@ -153,9 +153,12 @@ final class LyricsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.typeKey("l", modifierFlags: [.command, .option])
 
-        // Assert: still removed
-        XCTAssertTrue(app.buttons["Look Up Lyrics"].appears(within: 5))
-        XCTAssertFalse(app.staticTexts["First line"].appears(within: 3))
+        // Assert: still removed, and not being looked up, which would
+        // turn Look Up Lyrics off until the lines came
+        let lookUp = app.buttons["Look Up Lyrics"]
+        XCTAssertTrue(lookUp.appears(within: 5))
+        XCTAssertTrue(lookUp.isEnabled, "not looking them up")
+        XCTAssertFalse(app.staticTexts["First line"].exists)
     }
 
     /// Remove Lyrics, from the lines' menu: the window's, not the File

@@ -146,7 +146,7 @@ final class PersonSwitchUITests: XCTestCase {
         // Assert: the song opened again for Alex, stopped, guitar part on
         waitUntil(menu, reads: "Who's practicing: Alex")
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
-        XCTAssertFalse(off.appears(within: 5), "the guitar part is on")
+        XCTAssertTrue(off.disappears(within: 5), "the guitar part is on")
         XCTAssertFalse(app.buttons["Pause"].exists, "it isn't playing")
     }
 
@@ -160,8 +160,7 @@ final class PersonSwitchUITests: XCTestCase {
         let metronome = app.windows["Metronome"]
         XCTAssertTrue(metronome.appears(within: 10))
         let name = "Speed trainer: faster after clean runs"
-        let toggle = metronome.switches[name]
-        (toggle.appears(within: 2) ? toggle : metronome.checkBoxes[name]).click()
+        firstToAppear(metronome.switches[name], or: metronome.checkBoxes[name], within: 2).click()
         metronome.buttons["More Clean Runs"].click()
         metronome.buttons["Start the Click"].click()
         app.typeKey(.return, modifierFlags: [])
