@@ -20,17 +20,25 @@ struct FollowsSetlists: ViewModifier {
                 }
             }
             .onChange(of: person?.id, initial: true) { setlists.refresh(for: person) }
+            // Someone else chosen, in any window: the setlist stops, as
+            // the song it plays pauses.
+            .onChange(of: person?.id) {
+                run?.stop()
+                run = nil
+            }
             .focusedSceneValue(\.setlists, setlists)
     }
 }
 
 /// Keeps the pedals and the rig on the person practicing, as each person
 /// has their own. A switch, made in this window or another, stops the rig
-/// and pauses a song playing here (``EnvironmentValues/personPracticing``):
-/// what was played so far is kept for whoever played it.
+/// and what plays along, and pauses a song playing here
+/// (``EnvironmentValues/personPracticing``): what was played so far is
+/// kept for whoever played it.
 struct FollowsPerson: ViewModifier {
     let person: Person?
     let play: PlayModel
+    let along: PlayAlongModel
     @Environment(PedalsModel.self) private var pedals: PedalsModel?
 
     func body(content: Content) -> some View {
@@ -38,7 +46,10 @@ struct FollowsPerson: ViewModifier {
             .onChange(of: person?.id, initial: true) { _, id in pedals?.use(person: id) }
             // Play loads the rigs as it opens; a switch made after changes
             // them where they show.
-            .onChange(of: person?.id) { play.follow(person) }
+            .onChange(of: person?.id) {
+                play.follow(person)
+                along.stop()
+            }
             .environment(\.personPracticing, person?.id)
     }
 }

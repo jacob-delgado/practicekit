@@ -173,6 +173,66 @@ final class PeopleUITests: XCTestCase {
     }
 
     @MainActor
+    func testChoosingSomeoneElseInAnotherWindowStopsThePlayAlong() throws {
+        // Arrange: Sam's drum groove playing on Play, in the first window
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        addPerson("Alex", in: app)
+        addPerson("Sam", in: app)
+        app.outlines["Songs"].staticTexts["Play"].click()
+        let groove = app.radioButtons["Groove"]
+        app.scrollPlay(toShow: groove)
+        groove.click()
+        app.buttons["Start Groove"].click()
+        XCTAssertTrue(app.buttons["Stop Groove"].waitForExistence(timeout: 5))
+        let (front, back) = openSecondWindow(in: app)
+
+        // Act: Alex chosen in the new window
+        personMenu(in: front).click()
+        app.popovers.buttons["Alex"].click()
+
+        // Assert: the groove has stopped in the first window
+        waitUntil(personMenu(in: back), reads: "Who's practicing: Alex")
+        XCTAssertTrue(back.buttons["Start Groove"].waitForExistence(timeout: 10))
+        XCTAssertFalse(back.buttons["Stop Groove"].exists)
+    }
+
+    @MainActor
+    func testChoosingSomeoneElseInAnotherWindowStopsTheSetlist() throws {
+        // Arrange: Sam's setlist playing its first song, a minute long, in
+        // the first window
+        let app = FixtureLibrary(songs: ["Song Long", "Song B"]).launch()
+        addPerson("Alex", in: app)
+        addPerson("Sam", in: app)
+        app.outlines["Songs"].staticTexts["Setlists"].click()
+        app.buttons["New Setlist…"].click()
+        let name = app.sheets.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.click()
+        name.typeText("Friday")
+        app.typeKey(.return, modifierFlags: [])
+        app.buttons["Add Songs…"].click()
+        for song in ["Song Long", "Song B"] {
+            let tick = app.sheets.checkBoxes[song]
+            XCTAssertTrue(tick.waitForExistence(timeout: 5))
+            tick.click()
+        }
+        app.sheets.buttons["Add"].click()
+        app.buttons["Play Setlist"].click()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Stop Setlist"].exists)
+        let (front, back) = openSecondWindow(in: app)
+
+        // Act: Alex chosen in the new window
+        personMenu(in: front).click()
+        app.popovers.buttons["Alex"].click()
+
+        // Assert: the first window's setlist has stopped, its song paused
+        waitUntil(personMenu(in: back), reads: "Who's practicing: Alex")
+        XCTAssertTrue(back.buttons["Stop Setlist"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(back.buttons["Play"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testAReportBeingMadeStaysWithWhoeverItWasOpenedFor() throws {
         // Arrange: Sam's session today has a note, offered to keep private
         // in his report, opened in a second window
