@@ -94,7 +94,7 @@ final class WindowModels: PersonSwitchParticipant {
         looper.stop()
         play.stop()
         playAlong.stop()
-        scaleListener.stop()
+        scaleListener.stopForSwitch()
         personal.stopSounds()
     }
 

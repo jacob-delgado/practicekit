@@ -70,13 +70,18 @@ final class ScaleListener {
     /// Stops as its screen closes, then gives `click` back if a sound
     /// that clicks borrowed it: the click the person had running runs on.
     func stop(givingClickBackTo click: MetronomeModel) {
-        stop()
+        silence()
         click.giveBack()
     }
 
-    /// Stops as someone else is chosen, giving no click back: the click
-    /// stops too.
-    func stop() {
+    /// Stops as someone else is chosen, giving no click back: the switch
+    /// stops the click too, so a click given back would start again for
+    /// the one chosen.
+    func stopForSwitch() {
+        silence()
+    }
+
+    private func silence() {
         backing.stop()
         sound = .silent
     }
