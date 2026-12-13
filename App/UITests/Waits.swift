@@ -83,15 +83,27 @@ extension XCUIElement {
 }
 
 /// Whichever of `one` and `other` exists first, waiting up to `timeout`
-/// seconds for either; `other` if neither comes. For a control the system
-/// makes one kind of element on one Mac and another on the next, or a
-/// screen that may show either.
+/// seconds for either; nil if neither comes. For a screen that may show
+/// either.
 @MainActor
 func firstToAppear(
     _ one: XCUIElement, or other: XCUIElement, within timeout: TimeInterval
-) -> XCUIElement {
-    _ = eventually(within: timeout) { one.exists || other.exists }
+) -> XCUIElement? {
+    guard eventually(within: timeout, { one.exists || other.exists }) else { return nil }
     return one.exists ? one : other
+}
+
+extension XCUIElement {
+    /// The switch or checkbox named `name` below the element, not the text
+    /// beside it: SwiftUI draws a toggle as one or the other by where it
+    /// sits (the lookups question's switches, Settings' checkboxes), so a
+    /// test asks for either.
+    @MainActor
+    func toggle(named name: String) -> XCUIElement {
+        let types = [ElementType.switch, .checkBox].map(\.rawValue)
+        return descendants(matching: .any)
+            .matching(NSPredicate(format: "elementType IN %@", types))[name]
+    }
 }
 
 extension XCUIElement {

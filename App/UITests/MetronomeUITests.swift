@@ -276,8 +276,7 @@ final class MetronomeUITests: UITestCase {
         // Arrange: the trainer on, adding 5 BPM after each clean run, clicking
         let app = openMetronome()
         let window = app.windows["Metronome"]
-        let name = "Speed trainer: faster after clean runs"
-        firstToAppear(window.switches[name], or: window.checkBoxes[name], within: 2).click()
+        window.toggle(named: "Speed trainer: faster after clean runs").click()
         window.buttons["Start the Click"].click()
         let tempo = { window.buttons["Tempo"].value as? String }
 

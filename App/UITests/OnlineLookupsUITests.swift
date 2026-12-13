@@ -11,20 +11,13 @@ final class OnlineLookupsUITests: UITestCase {
         return app
     }
 
-    /// The switch (in the question) or checkbox (in Settings) named `name`,
-    /// not the text beside it.
-    @MainActor
-    private func toggle(_ name: String, in app: XCUIApplication) -> XCUIElement {
-        firstToAppear(app.switches[name], or: app.checkBoxes[name], within: 2)
-    }
-
     /// Settings › General's lyrics switch, for the person practicing.
     @MainActor
     private func openGeneralSettings(in app: XCUIApplication) -> XCUIElement {
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(app.toolbars.buttons["General"].appears(within: 10))
         app.toolbars.buttons["General"].click()
-        let lyrics = toggle("Look up lyrics", in: app)
+        let lyrics = app.toggle(named: "Look up lyrics")
         XCTAssertTrue(lyrics.appears(within: 5))
         return lyrics
     }
@@ -41,8 +34,8 @@ final class OnlineLookupsUITests: UITestCase {
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "value CONTAINS 'lrclib.net'"))
                 .firstMatch.exists)
-        let art = toggle("Look up missing cover art", in: app)
-        let lyrics = toggle("Look up lyrics", in: app)
+        let art = app.toggle(named: "Look up missing cover art")
+        let lyrics = app.toggle(named: "Look up lyrics")
         XCTAssertEqual(art.value as? Int, 0)
         XCTAssertEqual(lyrics.value as? Int, 0)
         try app.auditAccessibility()
@@ -61,7 +54,7 @@ final class OnlineLookupsUITests: UITestCase {
         // Assert
         XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         XCTAssertEqual(openGeneralSettings(in: app).value as? Int, 0)
-        XCTAssertEqual(toggle("Look up missing cover art", in: app).value as? Int, 0)
+        XCTAssertEqual(app.toggle(named: "Look up missing cover art").value as? Int, 0)
     }
 
     @MainActor
@@ -77,15 +70,15 @@ final class OnlineLookupsUITests: UITestCase {
         XCTAssertTrue(offered)
         XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         XCTAssertEqual(openGeneralSettings(in: app).value as? Int, 1)
-        XCTAssertEqual(toggle("Look up missing cover art", in: app).value as? Int, 1)
+        XCTAssertEqual(app.toggle(named: "Look up missing cover art").value as? Int, 1)
     }
 
     @MainActor
     func testReturnKeepsBothOffOnceASwitchWasTurnedOff() throws {
         // Arrange: cover art turned on, then off again
         let app = launchAsked()
-        toggle("Look up missing cover art", in: app).click()
-        toggle("Look up missing cover art", in: app).click()
+        app.toggle(named: "Look up missing cover art").click()
+        app.toggle(named: "Look up missing cover art").click()
 
         // Act
         app.typeKey(.return, modifierFlags: [])
@@ -93,7 +86,7 @@ final class OnlineLookupsUITests: UITestCase {
         // Assert
         XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         XCTAssertEqual(openGeneralSettings(in: app).value as? Int, 0)
-        XCTAssertEqual(toggle("Look up missing cover art", in: app).value as? Int, 0)
+        XCTAssertEqual(app.toggle(named: "Look up missing cover art").value as? Int, 0)
     }
 
     @MainActor
@@ -102,21 +95,21 @@ final class OnlineLookupsUITests: UITestCase {
         let app = launchAsked()
 
         // Act: lyrics only, then Return for Turn On
-        toggle("Look up lyrics", in: app).click()
+        app.toggle(named: "Look up lyrics").click()
         app.typeKey(.return, modifierFlags: [])
 
         // Assert
         XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         let lyrics = openGeneralSettings(in: app)
         XCTAssertEqual(lyrics.value as? Int, 1)
-        XCTAssertEqual(toggle("Look up missing cover art", in: app).value as? Int, 0)
+        XCTAssertEqual(app.toggle(named: "Look up missing cover art").value as? Int, 0)
     }
 
     @MainActor
     func testEscapeMeansNo() throws {
         // Arrange
         let app = launchAsked()
-        toggle("Look up lyrics", in: app).click()
+        app.toggle(named: "Look up lyrics").click()
 
         // Act
         app.typeKey(.escape, modifierFlags: [])
@@ -214,7 +207,7 @@ final class OnlineLookupsUITests: UITestCase {
         // Arrange: the first person turns lyrics on; Alex, added, says Not
         // Now; Settings shows Alex's
         let app = launchAsked()
-        toggle("Look up lyrics", in: app).click()
+        app.toggle(named: "Look up lyrics").click()
         app.typeKey(.return, modifierFlags: [])
         let menu = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing: ")).firstMatch
