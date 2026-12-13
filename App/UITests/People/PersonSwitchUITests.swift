@@ -174,6 +174,40 @@ final class PersonSwitchUITests: XCTestCase {
     }
 
     @MainActor
+    func testChoosingSomeoneElseLeavesTheSongPlayedAlongWithStopped() throws {
+        // Arrange: Sam playing along with a song from Play, guitar part off
+        let app = FixtureLibrary(songs: ["Long Song"]).launch()
+        addPerson("Alex", in: app)
+        addPerson("Sam", in: app)
+        app.outlines["Songs"].staticTexts["Play"].click()
+        app.scrollPlay(toShow: app.radioButtons["Song"])
+        app.radioButtons["Song"].click()
+        let songs = app.descendants(matching: .any)["Songs to play along with"]
+        XCTAssertTrue(songs.waitForExistence(timeout: 5))
+        app.scrollPlay(toShow: songs.staticTexts["Long Song"])
+        songs.staticTexts["Long Song"].click()
+        app.buttons["Play with the Guitar Part Off"].click()
+        let off = app.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "label BEGINSWITH 'The guitar part is off' OR value BEGINSWITH 'The guitar part is off'"
+            )
+        ).firstMatch
+        XCTAssertTrue(off.waitForExistence(timeout: 10))
+        let menu = personMenu(in: app)
+
+        // Act
+        menu.click()
+        app.popovers.buttons["Alex"].click()
+
+        // Assert: the song opened again for Alex, stopped, guitar part on
+        waitUntil(menu, reads: "Who's practicing: Alex")
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        XCTAssertFalse(off.waitForExistence(timeout: 5), "the guitar part is on")
+        XCTAssertFalse(app.buttons["Pause"].exists, "it isn't playing")
+    }
+
+    @MainActor
     func testChoosingSomeoneElseInAnotherWindowStopsTheSetlist() throws {
         // Arrange: Sam's setlist playing its first song, a minute long, in
         // the first window
