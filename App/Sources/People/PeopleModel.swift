@@ -1,3 +1,4 @@
+import Accessibility
 import Foundation
 import Journal
 import Library
@@ -60,13 +61,23 @@ final class PeopleModel {
         current.flatMap { choices[$0.id] } ?? OnlineChoice()
     }
 
-    /// Switches to `person`, remembered across launches; not while a
+    /// Switches to `person`, remembered across launches, and says so to
+    /// VoiceOver, as every window's screens change at once; not while a
     /// session holds who's practicing, when nothing waits to switch later,
     /// as the person menu says.
     func choose(_ person: Person) {
+        guard switchTo(person) else { return }
+        // Said as the switch ends, before the problems banner says again
+        // what failed for anyone else, once it redraws.
+        AccessibilityNotification.Announcement("\(person.name) is practicing now.").post()
+    }
+
+    /// Switches to `person`, remembered across launches; whether it did.
+    private func switchTo(_ person: Person) -> Bool {
         do {
             try switcher.choose(person)
             remember(person)
+            return true
         } catch .alreadyPracticing {
             // Choosing whoever practices changes nothing, as it should.
         } catch .heldBySession {
@@ -75,6 +86,7 @@ final class PeopleModel {
         } catch {
             Mistake.report("Choosing \(person.name) was refused: \(error)")
         }
+        return false
     }
 
     private func remember(_ person: Person) {
@@ -222,8 +234,9 @@ final class PeopleModel {
         // from the last launch only when nobody is yet.
         guard !everyone.contains(where: { $0.id == current?.id }) else { return }
         let saved = defaults.string(forKey: Self.currentKey)
+        // Not said to VoiceOver: nobody chose them.
         if let next = everyone.first(where: { $0.id.uuidString == saved }) ?? everyone.first {
-            choose(next)
+            _ = switchTo(next)
         }
     }
 
