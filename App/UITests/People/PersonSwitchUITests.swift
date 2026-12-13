@@ -8,7 +8,7 @@ final class PersonSwitchUITests: XCTestCase {
     }
 
     @MainActor
-    func testChoosingSomeoneElsePausesTheSongAndStartsTheirOwnTime() throws {
+    func testChoosingSomeoneElseStopsTheSongAndStartsTheirOwnTime() throws {
         // Arrange: Alex plays a song a minute long for half of it, long
         // enough to count as a minute: time shows in whole minutes
         let app = FixtureLibrary(songs: ["Long Song"]).launch()
@@ -25,14 +25,12 @@ final class PersonSwitchUITests: XCTestCase {
         menu.click()
         app.popovers.buttons["Sam"].click()
 
-        // Assert: paused, and none of Alex's time is Sam's
+        // Assert: stopped, and none of Alex's time is Sam's
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
         XCTAssertTrue(time(reading: "0 min just playing", in: app))
 
-        // Act: Sam plays as long from the start, as the song is too short
-        // for both from where it is, then Alex is chosen again and the song
+        // Act: Sam plays as long, then Alex is chosen again and the song
         // opened afresh
-        app.buttons["Stop the Song"].click()
         app.buttons["Play"].click()
         sleep(35)
         app.buttons["Pause"].click()
