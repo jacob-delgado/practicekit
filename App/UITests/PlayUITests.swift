@@ -102,6 +102,8 @@ final class PlayUITests: UITestCase {
         XCTAssertTrue(play.satisfies(within: 5) { $0.isHittable })
         play.click()
         app.buttons["Turn Amp On"].click()
+        // Playing a stretch long enough to keep: the journal keeps none
+        // shorter than a second, and nothing shows the time going by.
         sleep(2)
         app.buttons["Turn Amp Off"].firstMatch.click()
         let count = app.buttons["Count This as Practice"]
@@ -142,6 +144,8 @@ final class PlayUITests: UITestCase {
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
         app.outlines["Songs"].staticTexts["Play"].click()
         app.buttons["Turn Amp On"].click()
+        // Playing a stretch long enough to keep: the journal keeps none
+        // shorter than a second, and nothing shows the time going by.
         sleep(2)
         app.buttons["Turn Amp Off"].firstMatch.click()
         let start = app.buttons["Start Today's Session"]

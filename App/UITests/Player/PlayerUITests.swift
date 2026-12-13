@@ -238,6 +238,7 @@ final class PlayerUITests: UITestCase {
         // Act: R records (and plays) for a couple of seconds, R again stops
         app.typeKey("r", modifierFlags: [])
         XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
+        // Recording a moment, so the take holds sound to keep.
         sleep(2)
         app.typeKey("r", modifierFlags: [])
 
@@ -280,6 +281,7 @@ final class PlayerUITests: UITestCase {
         XCTAssertTrue(app.buttons["Record"].appears(within: 30))
         app.typeKey("r", modifierFlags: [])
         XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
+        // Recording a moment, so the take holds sound to keep.
         sleep(2)
         XCTAssertTrue(app.buttons["Stop Recording"].exists, "still recording as the song is left")
 
@@ -305,6 +307,7 @@ final class PlayerUITests: UITestCase {
         // Act
         app.typeKey("r", modifierFlags: [])
         XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
+        // Recording a moment, so the take holds sound to keep.
         sleep(1)
         app.typeKey("r", modifierFlags: [])
 

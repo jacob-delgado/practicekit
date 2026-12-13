@@ -58,19 +58,22 @@ final class QuizUITests: UITestCase {
         for _ in 0..<3 {
             let right = app.buttons["quiz-right-choice"]
             XCTAssertTrue(right.appears(within: 5))
-            let question = app.staticTexts.matching(
+            let shown = app.staticTexts.matching(
                 NSPredicate(format: "value BEGINSWITH 'Question ' OR label BEGINSWITH 'Question '")
-            ).firstMatch.label
+            ).firstMatch
+            // "Question 1 of 10", its label or its value as macOS reports it
+            let question = shown.label.isEmpty ? shown.value as? String ?? "" : shown.label
+            XCTAssertTrue(question.hasPrefix("Question "))
 
-            // Act: answer with a click, then wait
+            // Act
             right.click()
-            sleep(2)
 
-            // Assert: the same question, its answer shown, until Next
-            let still = app.staticTexts.matching(
-                NSPredicate(format: "value BEGINSWITH 'Question ' OR label BEGINSWITH 'Question '")
-            ).firstMatch.label
-            XCTAssertEqual(still, question)
+            // Assert: the same question, its answer shown, for two seconds
+            // and on until Next
+            let same = app.staticTexts.matching(
+                NSPredicate(format: "value == %@ OR label == %@", question, question)
+            ).firstMatch
+            XCTAssertTrue(same.stays(for: 2))
             XCTAssertTrue(app.buttons["Next Question"].exists)
             app.buttons["Next Question"].click()
         }
