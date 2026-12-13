@@ -174,7 +174,7 @@ final class LearnUITests: UITestCase {
         app.typeKey(" ", modifierFlags: [])
 
         // Assert: the chords play, their checkbox on
-        XCTAssertTrue(chords.satisfies(NSPredicate(format: "value == 1"), within: 5))
+        XCTAssertTrue(chords.satisfies(within: 5) { $0.value as? Int == 1 })
 
         // Act: a darker mode on the row, which takes the keys and plays
         // on; then Space
@@ -183,6 +183,6 @@ final class LearnUITests: UITestCase {
         app.typeKey(" ", modifierFlags: [])
 
         // Assert: they stop
-        XCTAssertTrue(chords.satisfies(NSPredicate(format: "value == 0"), within: 5))
+        XCTAssertTrue(chords.satisfies(within: 5) { $0.value as? Int == 0 })
     }
 }

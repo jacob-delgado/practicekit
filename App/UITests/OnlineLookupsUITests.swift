@@ -237,7 +237,7 @@ final class OnlineLookupsUITests: UITestCase {
 
         // Assert: Settings shows theirs, and names whose it is
         XCTAssertTrue(forAlex)
-        XCTAssertTrue(lyrics.satisfies(NSPredicate(format: "value == 1"), within: 10))
+        XCTAssertTrue(lyrics.satisfies(within: 10) { $0.value as? Int == 1 })
         XCTAssertTrue(shows(header: "Online, for \(first)", in: app))
     }
 

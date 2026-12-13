@@ -20,8 +20,7 @@ final class ChordsUITests: UITestCase {
     private func name(_ symbol: String, in app: XCUIApplication) {
         app.typeText(symbol)
         XCTAssertTrue(
-            app.sheets.buttons["Save"].satisfies(
-                NSPredicate(format: "isEnabled == true"), within: 10))
+            app.sheets.buttons["Save"].satisfies(within: 10) { $0.isEnabled })
         app.typeKey(.return, modifierFlags: [])
     }
 

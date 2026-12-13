@@ -53,7 +53,7 @@ final class LayoutUITests: UITestCase {
         let play = app.outlines["Songs"].staticTexts["Play"]
         XCTAssertTrue(play.appears(within: 10))
         // The window settles at its minimum size before the click lands.
-        XCTAssertTrue(play.satisfies(NSPredicate(format: "isHittable == true"), within: 5))
+        XCTAssertTrue(play.satisfies(within: 5) { $0.isHittable })
         play.click()
         app.buttons["Turn Amp On"].click()
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Turn Amp Off"].appears(within: 5))
@@ -72,7 +72,7 @@ final class LayoutUITests: UITestCase {
         // The pointer to the title bar first: a tooltip left where an earlier
         // test's pointer stopped can sit over the sidebar's foot.
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.02)).hover()
-        XCTAssertTrue(settings.satisfies(NSPredicate(format: "isHittable == true"), within: 5))
+        XCTAssertTrue(settings.satisfies(within: 5) { $0.isHittable })
         XCTAssertLessThanOrEqual(settings.frame.maxY, bar.frame.minY + 1)
         checkBar(bar, in: app.windows.firstMatch.frame)
         var previous: XCUIElement?

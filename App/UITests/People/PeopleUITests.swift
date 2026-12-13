@@ -13,8 +13,8 @@ final class PeopleUITests: UITestCase {
         app.buttons["Add"].click()
 
         // Assert
-        let switched = NSPredicate(format: "label == %@", "Who's practicing: Sam")
-        XCTAssertTrue(personMenu(in: app).satisfies(switched, within: 10))
+        XCTAssertTrue(
+            personMenu(in: app).satisfies(within: 10) { $0.label == "Who's practicing: Sam" })
     }
 
     @MainActor

@@ -86,7 +86,7 @@ final class MinuteDrillUITests: UITestCase {
         app.buttons["Start the Minute"].click()
         let restart = app.buttons["Restart the Minute"]
         XCTAssertTrue(restart.appears(within: 5))
-        XCTAssertTrue(restart.satisfies(NSPredicate(format: "isEnabled == true"), within: 15))
+        XCTAssertTrue(restart.satisfies(within: 15) { $0.isEnabled })
         let firstBegan = ContinuousClock.now
         sleep(1)
 
@@ -146,7 +146,7 @@ final class MinuteDrillUITests: UITestCase {
         app.typeKey("3", modifierFlags: [])
         let field = app.textFields["Clean changes"]
         let opened = field.appears(within: 5)
-        XCTAssertTrue(field.satisfies(NSPredicate(format: "value == '23'"), within: 5))
+        XCTAssertTrue(field.satisfies(within: 5) { $0.value as? String == "23" })
 
         // Act: 4 types after them, and Return sets the count
         app.typeKey("4", modifierFlags: [])
@@ -167,7 +167,7 @@ final class MinuteDrillUITests: UITestCase {
         app.typeKey("3", modifierFlags: [])
         let field = app.textFields["Clean changes"]
         XCTAssertTrue(field.appears(within: 5))
-        XCTAssertTrue(field.satisfies(NSPredicate(format: "hasKeyboardFocus == true"), within: 5))
+        XCTAssertTrue(field.satisfies(within: 5) { $0.hasKeyboardFocus })
 
         // Act: the 3 selected and typed over with 4, then Return
         app.typeKey("a", modifierFlags: .command)
@@ -270,7 +270,7 @@ final class MinuteDrillUITests: UITestCase {
         app.buttons["Start the Minute"].click()
         let restart = app.buttons["Restart the Minute"]
         XCTAssertTrue(restart.appears(within: 5))
-        XCTAssertTrue(restart.satisfies(NSPredicate(format: "isEnabled == true"), within: 5))
+        XCTAssertTrue(restart.satisfies(within: 5) { $0.isEnabled })
 
         // Act: hold it, so it reads still
         app.typeKey("p", modifierFlags: [.command, .option])

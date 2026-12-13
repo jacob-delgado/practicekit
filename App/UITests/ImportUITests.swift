@@ -18,7 +18,7 @@ final class ImportUITests: UITestCase {
         // Arrange
         let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
         let song = app.outlines["Songs"].staticTexts["New Song"]
-        XCTAssertTrue(song.satisfies(NSPredicate(format: "isHittable == true"), within: 30))
+        XCTAssertTrue(song.satisfies(within: 30) { $0.isHittable })
 
         // Act
         song.click()

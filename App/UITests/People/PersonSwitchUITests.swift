@@ -70,7 +70,7 @@ final class PersonSwitchUITests: UITestCase {
         XCTAssertTrue(clock(reading: "0:0[1-9]", in: app).appears(within: 10))
         app.buttons["Pause"].click()
         let position = app.sliders["Song position"]
-        XCTAssertTrue(position.satisfies(NSPredicate(format: "value >= 1"), within: 10))
+        XCTAssertTrue(position.satisfies(within: 10) { ($0.value as? Double ?? 0) >= 1 })
 
         // Act
         personMenu(in: app).click()
@@ -78,7 +78,7 @@ final class PersonSwitchUITests: UITestCase {
 
         // Assert: Sam's song is at its start
         waitUntil(personMenu(in: app), reads: "Who's practicing: Sam")
-        XCTAssertTrue(position.satisfies(NSPredicate(format: "value < 1"), within: 10))
+        XCTAssertTrue(position.satisfies(within: 10) { ($0.value as? Double ?? 1) < 1 })
     }
 
     @MainActor

@@ -41,7 +41,7 @@ final class PlayUITests: UITestCase {
         app.sheets.buttons["Add"].click()
 
         // Assert: Sam's own rig, with Drive off
-        XCTAssertTrue(drive.satisfies(NSPredicate(format: "value == 0"), within: 10))
+        XCTAssertTrue(drive.satisfies(within: 10) { $0.value as? Int == 0 })
     }
 
     /// The rig comes before what to play along with, says what each pedal
@@ -99,7 +99,7 @@ final class PlayUITests: UITestCase {
         let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch()
         let play = app.outlines["Songs"].staticTexts["Play"]
         XCTAssertTrue(play.appears(within: 10))
-        XCTAssertTrue(play.satisfies(NSPredicate(format: "isHittable == true"), within: 5))
+        XCTAssertTrue(play.satisfies(within: 5) { $0.isHittable })
         play.click()
         app.buttons["Turn Amp On"].click()
         sleep(2)
