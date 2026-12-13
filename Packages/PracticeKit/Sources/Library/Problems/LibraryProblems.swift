@@ -485,10 +485,11 @@ extension LibraryProblems {
 
 /// Who practices, as a failure is said.
 extension LibraryProblems {
-    /// `owner` practices now, nil while nobody does. What failed for
-    /// someone else is said with their name from now on; a read that
-    /// failed for someone else goes, as what it read into has gone with
-    /// the switch; and what waited for `owner` is said again.
+    /// `owner` practices now, nil while nobody does: the app's people
+    /// model says so as each switch of who's practicing builds for them.
+    /// What failed for someone else is said with their name from now on;
+    /// a read that failed for someone else goes, as what it read into has
+    /// gone with the switch; and what waited for `owner` is said again.
     public func personSwitched(to owner: Owner?) {
         practicing = owner
         let isGone = { (failed: Failed) in

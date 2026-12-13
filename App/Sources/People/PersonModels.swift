@@ -3,10 +3,13 @@ import Journal
 import Library
 import Observation
 
-/// All a window keeps for the person practicing: every screen's model and
-/// the setlist being played through. Built for one person and thrown away
-/// as someone else is chosen, so nothing read or begun for the person
-/// before can show or save for the one chosen (``WindowModels``).
+/// What a window keeps for the person practicing alone: the models of
+/// Today, the Journal, Progress, Learn, the quiz and Setlists, the songs'
+/// status, the report being made, the setlist being played through and
+/// the song played along with. Built for one person and thrown away as
+/// someone else is chosen, so nothing read or begun for the person before
+/// can show or save for the one chosen. Play, the looper, the play-along
+/// and the session follow the person in ``WindowModels`` instead.
 @MainActor
 @Observable
 final class PersonModels: Identifiable {

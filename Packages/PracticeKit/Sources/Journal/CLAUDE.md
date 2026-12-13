@@ -18,14 +18,18 @@ maps the rest.
 - **Who's practicing** (`People/PersonSwitch.swift`,
   `People/PersonSwitcher.swift`): a switch to someone else is one step,
   as logging out and in would be. `PersonSwitch` holds who practices and
-  where a switch is: only a choice can be refused (while a session is
-  open, during a switch, or of whoever practices); once begun, it moves
+  where a switch is: only a choice can be refused (while a session
+  holds who's practicing, during a switch, or of whoever practices),
+  and the switcher reads how a session holds it from its parts
+  (`SessionHold`: running, or its summary showing); once begun, it moves
   through stopping, saving, closing and building with `advance()`.
   `PersonSwitcher`, the one writer of who's practicing, runs that loop:
-  each part that joined (each window, the metronome, the pedals) takes
-  each stage before any part takes the next. A part decides every stage
+  each part that joined (each window, the metronome, the pedals, the
+  tuner, a Review window's takes) takes each stage before any part
+  takes the next. A part decides every stage
   (`take(_:toward:)` has no default), takes it synchronously, never
   posting a notification or running a modal, and is held weakly. The
-  app's `PeopleModel` holds the switcher. It lives here, beside the
+  app's `PeopleModel` holds the switcher; the app's `CLAUDE.md`, *Who's
+  practicing*, says how a model takes part. It lives here, beside the
   SwiftData models, because what it switches between is the journal's
   `Person`. Tests: `PersonSwitchTests`, `PersonSwitcherTests`.

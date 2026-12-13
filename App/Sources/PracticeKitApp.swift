@@ -41,9 +41,12 @@ struct PracticeKitApp: App {
     }
 
     /// Joins what follows who's practicing for the whole app, the
-    /// metronome and the pedals, to the open library's switch, as a window
-    /// or Settings opens on it: from a window or Settings alike, someone
-    /// else chosen stops the click and moves the pedals to theirs.
+    /// metronome, the pedals and the tuner, to the open library's switch,
+    /// as a window or Settings opens on it: from a window or Settings
+    /// alike, someone else chosen stops the click, moves the pedals to
+    /// theirs and tells the tuner, as the guitar tuned at launch counts
+    /// only for whoever tuned it. Joining again changes nothing; the app
+    /// keeps each, as the switch holds its parts weakly.
     private func joinAppWideParts() {
         let people = OpenLibrary.current().people
         people.join(metronome)
