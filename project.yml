@@ -114,9 +114,13 @@ schemes:
       gatherCoverageData: true
       coverageTargets:
         - PracticeKit
-      # A screenshot when a test fails, not a screen recording of every
-      # test: on CI's virtual display the recorder stopped answering, and
-      # every test after it hung waiting to start one.
+      # No screen captures of XCTest's own: a screenshot before and after
+      # every click and key cost three quarters of a second a test. A test
+      # that fails attaches its window instead (App/UITests/UITestCase.swift).
+      captureScreenshotsAutomatically: false
+      # Screenshots, not a screen recording of every test, if captures are
+      # ever turned on again: on CI's virtual display the recorder stopped
+      # answering, and every test after it hung waiting to start one.
       preferredScreenCaptureFormat: screenshots
       targets:
         - PracticeKitUITests
