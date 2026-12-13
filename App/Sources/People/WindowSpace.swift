@@ -78,6 +78,7 @@ final class WindowSpace: PersonSwitchParticipant {
         play.stop()
         playAlong.stop()
         scaleListener.stop()
+        personal.stopSounds()
     }
 
     /// The song open keeps what was played for whoever played it, and the

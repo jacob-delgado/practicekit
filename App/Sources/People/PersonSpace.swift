@@ -50,6 +50,13 @@ final class PersonSpace: Identifiable {
         setlists.refresh()
     }
 
+    /// Stops what the person's screens sound: Learn's scales, cards and
+    /// keys, and the quiz's questions.
+    func stopSounds() {
+        learn.stopSounds()
+        quiz.stopSounds()
+    }
+
     /// Reads everything again once Try Again got work done: what it saved
     /// may have been for the person's models made before this, which are
     /// gone, so these show it.
