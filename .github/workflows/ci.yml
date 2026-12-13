@@ -127,9 +127,10 @@ jobs:
         run: |
           result="$(find tmp/DerivedData.noindex/Logs/Test -name '*.xcresult' -maxdepth 1 | head -1)"
           xcrun xcresulttool get test-results summary --path "${result}" | jq '.testFailures'
-      # A retry can pass a test that failed or hung on its first run, and
-      # the run is green: say so on the run, and keep its result bundle, so
-      # a race in the app is looked into rather than retried away unseen.
+      # A retry can pass a test that failed on its first run, or whose app
+      # hung (just's ui_test_retry says what isn't retried), and the run is
+      # green: say so on the run, and keep its result bundle, so a race in
+      # the app is looked into rather than retried away unseen.
       - name: Say which UI tests passed only on a retry
         id: retried
         if: ${{ !cancelled() }}
