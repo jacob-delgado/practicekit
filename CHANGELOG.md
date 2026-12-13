@@ -1,5 +1,102 @@
 # Changelog
 
+## [0.3.3](https://github.com/jacob-delgado/practicekit/compare/v0.3.2...v0.3.3) (2026-12-13)
+
+
+### Features
+
+* **people:** choose who's practicing from the File menu ([81370c2](https://github.com/jacob-delgado/practicekit/commit/81370c2c01e9d0453a1a4c90e3cf90478c73da44))
+* **people:** say why who's practicing waits, and show the session ([6176843](https://github.com/jacob-delgado/practicekit/commit/6176843572b16ff9d558d35b67f4a198773c887c))
+* **people:** switch who's practicing as one step in every window ([136f7ae](https://github.com/jacob-delgado/practicekit/commit/136f7ae96da6ef5d041bb1460b71b6ed270ba3e8))
+* **people:** tell VoiceOver who's practicing after a switch ([09357aa](https://github.com/jacob-delgado/practicekit/commit/09357aa2234889c73e3e5ed6f7e7e4da3a354b3a))
+
+
+### Bug Fixes
+
+* **journal:** tell no one of a join or leave that changes nothing ([da27b4a](https://github.com/jacob-delgado/practicekit/commit/da27b4afff62f760e1726b3254a248f71c0353bd))
+* **metronome:** a step with no tempo leaves your lent click yours ([ea75f0c](https://github.com/jacob-delgado/practicekit/commit/ea75f0ce72d74c8d2a2c659f0d82c8318fc8c54e))
+* **metronome:** keep the click stopped as a switch closes Song Tempo ([1f1ff9c](https://github.com/jacob-delgado/practicekit/commit/1f1ff9c231dce45570e2f362e6acc04b21fb1dc5))
+* **metronome:** start the speed trainer's count again for the one chosen ([6dffb16](https://github.com/jacob-delgado/practicekit/commit/6dffb16d2384108073a0967e4eb690b681bfea11))
+* **pedals:** leave the last person's pedal trouble and song behind ([9568f16](https://github.com/jacob-delgado/practicekit/commit/9568f16d08f6f4a6f9c771fceb9c6027e1a41928))
+* **people:** don't play a song along again for the person chosen ([261eabd](https://github.com/jacob-delgado/practicekit/commit/261eabd1f3f12f97247019bb19ec4de39d65a00e))
+* **people:** end a take as on leaving its song when someone is chosen ([c01366f](https://github.com/jacob-delgado/practicekit/commit/c01366fa21bb8a51e19cfd73b8aca46cb98f8568))
+* **people:** forget a removed person's settings with them ([3114808](https://github.com/jacob-delgado/practicekit/commit/311480886066915a3d9c216a621e61274a44f91f))
+* **people:** keep the person's name out of the public mistake log ([3bd611b](https://github.com/jacob-delgado/practicekit/commit/3bd611b0166331827c8fbfb5b17acd2a21a6158f))
+* **people:** keep the rig's, a session's and a profile's failures theirs ([16538c1](https://github.com/jacob-delgado/practicekit/commit/16538c106e4e013358bcd89f70d8d8708f335c68))
+* **people:** show what Try Again saved after switching away and back ([032ad79](https://github.com/jacob-delgado/practicekit/commit/032ad794313dc4c65a072e3d14ce6d6590c68dce))
+* **people:** stop Learn's and the quiz's sounds as a switch stops ([36556b3](https://github.com/jacob-delgado/practicekit/commit/36556b37cec1724fd692524edda9ef2e860dbbb7))
+* **people:** stop the play-along and setlist as someone else is chosen ([0c6f303](https://github.com/jacob-delgado/practicekit/commit/0c6f303c45ceb3028cadf67952483fe0bf9fefb4))
+* **people:** switch away inside a removal's retried work ([b126e09](https://github.com/jacob-delgado/practicekit/commit/b126e099b2a9a020777513c4ebe15070d3734f37))
+* **problems:** keep a failed save its person's across a switch ([ae5eef5](https://github.com/jacob-delgado/practicekit/commit/ae5eef52884e59fddd277f50929e766f0191d5cc))
+* **problems:** know a failure's owner by who they are, not their name ([41e13a8](https://github.com/jacob-delgado/practicekit/commit/41e13a87d1da025393e9c92996f4ba8caf61775d))
+* **problems:** leave another person's failed save for them on Dismiss ([ddcea98](https://github.com/jacob-delgado/practicekit/commit/ddcea980ffb41dd993afa3908d777931fd0059ec))
+* **reports:** stop a take playing for review as someone else is chosen ([c069fdd](https://github.com/jacob-delgado/practicekit/commit/c069fdd769dc5f5a82d9101f1d1fa7dca57acec2))
+* **session:** a player still loading the step's song shows none of it ([7d3e8cf](https://github.com/jacob-delgado/practicekit/commit/7d3e8cfe574daf10e82821b7a8445f9ab0d9563d))
+* **session:** a run takes in what every player of its step played ([3b93603](https://github.com/jacob-delgado/practicekit/commit/3b93603950a0d73cec967a3d971352973478eb84))
+* **session:** a run to the click is the click's, whatever played before ([8d197da](https://github.com/jacob-delgado/practicekit/commit/8d197da249bb4e20bd2457d364d06adfbef0a63b))
+* **session:** a set-up forgets what every player of the step played ([1e23c7f](https://github.com/jacob-delgado/practicekit/commit/1e23c7f448aa269b51d3a44cf22796c3ff01840e))
+* **session:** a song its own page couldn't open takes no runs there ([2fe6994](https://github.com/jacob-delgado/practicekit/commit/2fe6994abdae77c3ce098dbc126f4b0d8f7df964))
+* **session:** a step at the last one's tempo starts its click too ([fca99d0](https://github.com/jacob-delgado/practicekit/commit/fca99d037150cacf2763242580912de9d4d1006d))
+* **session:** a tempo chosen stays on coming back to its step ([15e7d0c](https://github.com/jacob-delgado/practicekit/commit/15e7d0c5b2c6daea9374313f4ac9d29a3a316788))
+* **session:** no player showing the song leaves the click showing it ([3226eb9](https://github.com/jacob-delgado/practicekit/commit/3226eb98d6d195ab5fa2a5acd39c0bd83bf7d617))
+* **session:** the click stands in for its own step's song only ([78c14c5](https://github.com/jacob-delgado/practicekit/commit/78c14c5645a3593633822bf86a0c292bb473a5d0))
+* **session:** the coach reads the step's song as its closed player did ([91d537b](https://github.com/jacob-delgado/practicekit/commit/91d537b3e80c66ad6f6bddf58837756fd48903db))
+* **session:** the last pass played through decides what a run covers ([bd73c4c](https://github.com/jacob-delgado/practicekit/commit/bd73c4c2e60a6d6b100d0a80f1a9ae2960064155))
+* **session:** the song's tracks back end the click standing in for them ([5ed0724](https://github.com/jacob-delgado/practicekit/commit/5ed07240127f0f67c103c5f03509d6b214e2c774))
+* **tuner:** keep the guitar tuned at launch the tuning person's ([a6ce10a](https://github.com/jacob-delgado/practicekit/commit/a6ce10ad1021bcde98820ea18be3fa7f2c4cbdfe))
+
+
+### Refactors
+
+* **app:** build each screen's model for one person ([bc146a0](https://github.com/jacob-delgado/practicekit/commit/bc146a05235e9fc63ce68ee4fbc784881723449e))
+* **fretboard:** name the scale listener's stop for a switch ([d5ac486](https://github.com/jacob-delgado/practicekit/commit/d5ac4868332bfdf9b42c88c9b203742164dc0639))
+* **journal:** carry a switch out over every part that takes part ([8edc005](https://github.com/jacob-delgado/practicekit/commit/8edc0058557f99f6c1d2c241a7f89b59280dcd5e))
+* **journal:** declare a switch of who's practicing as one step ([386e009](https://github.com/jacob-delgado/practicekit/commit/386e009cf6284f52671f71d7e70dc6c888f8a26f))
+* **journal:** let the switch's machine drive its stages ([29653ba](https://github.com/jacob-delgado/practicekit/commit/29653bafa8f1382ae933f1d58bcfc11a1f5fee63))
+* **library:** keep what failed and how it's said in Problems/ ([e0ba258](https://github.com/jacob-delgado/practicekit/commit/e0ba2585d4bf0e1cab4956b23cc4d6fc7b0be0a8))
+* **library:** name one person's failure handle PersonProblems ([cb4f97e](https://github.com/jacob-delgado/practicekit/commit/cb4f97eaba2209f7fffab971c3ae6c7a4d42accc))
+* **people:** key each person's screens by an ID of their own ([abccc1a](https://github.com/jacob-delgado/practicekit/commit/abccc1a2dbaed79563f3c2ac19df5bf599fc229f))
+* **people:** name the switch's containers for what they hold ([d0aba00](https://github.com/jacob-delgado/practicekit/commit/d0aba0086cc2b10b9df900890c92f127a5d9d590))
+* **practice:** name how a step's song plays apart from which song ([ab15b3c](https://github.com/jacob-delgado/practicekit/commit/ab15b3ceaca8fd69c6cecdd492d343a011304e6b))
+* **practice:** StepPlaying shows the app only what it reads ([9e8fcba](https://github.com/jacob-delgado/practicekit/commit/9e8fcba2c95261f6beea66eaf440cfa867b31bb4))
+* **practice:** the step's song as its players show it, a machine ([a92fa92](https://github.com/jacob-delgado/practicekit/commit/a92fa9280d3ea728f7fe8e4f0c1febe3a248e30d))
+* **practice:** what was played since a run in a folder of its own ([192dce0](https://github.com/jacob-delgado/practicekit/commit/192dce0f792fb15742bc10ac3edd8a6538b0551f))
+* **practice:** whether a step's song can play, as one value ([af89b9b](https://github.com/jacob-delgado/practicekit/commit/af89b9ba273ae8acfa5cca7e7499703f771f9730))
+* **session:** a step's tempo changing is told where it changes ([609a529](https://github.com/jacob-delgado/practicekit/commit/609a5293bb973b5e108e850b1009a58441d41ecb))
+* **session:** every change of the step's playing is followed ([925bb77](https://github.com/jacob-delgado/practicekit/commit/925bb77e598da244d6833841b5ed7e649dd42c1f))
+* **session:** name the player showing the step's song stepPlayer ([e13ebd5](https://github.com/jacob-delgado/practicekit/commit/e13ebd58c19fc2969eea065f1cc715bf0bfdb96c))
+* **session:** name the step's player apart from the session's ([db6843c](https://github.com/jacob-delgado/practicekit/commit/db6843c9c52b904aeec0f0a0d4408efd571a6f5e))
+* **session:** one check says a player shows the step's song ([1466cf1](https://github.com/jacob-delgado/practicekit/commit/1466cf1652762248edce8972b83ab6d776d2d430))
+* **session:** taking what a run played says it takes it ([81915da](https://github.com/jacob-delgado/practicekit/commit/81915dad4d99392c1dc373f2a74933cb2e8af9e7))
+* **session:** the click instead starts where the song was left off ([c6c433a](https://github.com/jacob-delgado/practicekit/commit/c6c433adab3525545cf43e937d5bd360d73c163e))
+* **session:** the session holds the step's playing as one value ([1b64f27](https://github.com/jacob-delgado/practicekit/commit/1b64f2763eb04780edfabff682597cdf3bcb04bf))
+* **session:** the session holds which songs can play as one value ([89bdf00](https://github.com/jacob-delgado/practicekit/commit/89bdf00f96610de5b2c594a04b0e28f5a2eacd1d))
+* **session:** the step's player and how it plays it set together ([95f19a1](https://github.com/jacob-delgado/practicekit/commit/95f19a141f1a44ecbdf16100b1343d5fcebad5b4))
+* **session:** the steps tell a click every session is given ([8efdd38](https://github.com/jacob-delgado/practicekit/commit/8efdd38e7ea8f8537e9e48b471ebe4deddc6733e))
+
+
+### Documentation
+
+* **architecture:** the session tells the click of its steps ([a15f50a](https://github.com/jacob-delgado/practicekit/commit/a15f50a9410dc201e3229ddbac785f6cbb003f4e))
+* **design:** a later step on a song played with the click starts over ([25ac6bf](https://github.com/jacob-delgado/practicekit/commit/25ac6bf0b24a2cfc84526abb57d500321d6dabfb))
+* **journal:** say what a switch's closing stage closes ([7fbc0a6](https://github.com/jacob-delgado/practicekit/commit/7fbc0a689b40cd7d08b897ec5854c985398d4784))
+* **people:** say how a model takes part in a switch of who's practicing ([6aaca41](https://github.com/jacob-delgado/practicekit/commit/6aaca418acb131d6da29214d91ad000ae2cb9ad7))
+* **practice:** name the step's song as played among the machines ([b94e4ec](https://github.com/jacob-delgado/practicekit/commit/b94e4ecd2ab4e4e10720b75f2bb64ad53b209eb0))
+* **practice:** name the step's song playable and the step set-ups ([0ac1d88](https://github.com/jacob-delgado/practicekit/commit/0ac1d8859c729f4fc30e44dcc8bff357ba9a5c2b))
+* **session:** say what the step's machines hold and who keeps them ([004fd81](https://github.com/jacob-delgado/practicekit/commit/004fd8178c3b1a589854d547aba1a0c593073bc0))
+
+
+### Tests
+
+* **people:** keep the switch's UI tests in a suite of their own ([da6d7b4](https://github.com/jacob-delgado/practicekit/commit/da6d7b47fd7a5fd28bec491e39087aa4d0574673))
+* **people:** keep who's practicing apart from what a switch stops ([a921901](https://github.com/jacob-delgado/practicekit/commit/a921901030269e035478d7f29254373919682e57))
+* **people:** name the switch's song test for what it checks ([1b24846](https://github.com/jacob-delgado/practicekit/commit/1b24846e2cc1e349e7326f7d6ed98cba4f19cb60))
+* **people:** pin a song opening again from its start at a switch ([66ad8f6](https://github.com/jacob-delgado/practicekit/commit/66ad8f6ba8e889fcce8ad6ab5d4587e88c4279c3))
+* **people:** say what the setlist switch test can tell apart ([39a9115](https://github.com/jacob-delgado/practicekit/commit/39a9115a8562abfcd28cf7f3124c9da96926041e))
+* **problems:** check the library's failure is still said after a switch ([9d3b324](https://github.com/jacob-delgado/practicekit/commit/9d3b3244782ed393caaa90a8d0d98fae6382cbf3))
+* **ui:** a pedal with the Metronome window in front counts the loop ([5524d89](https://github.com/jacob-delgado/practicekit/commit/5524d8920d069ebf1c3aaf5ff723400e073b3bd8))
+* **ui:** delete a song's tracks in Settings in one step ([3055fb4](https://github.com/jacob-delgado/practicekit/commit/3055fb40c8ced4f6d411f1c2600082a839458f92))
+
 ## [0.3.2](https://github.com/jacob-delgado/practicekit/compare/v0.3.1...v0.3.2) (2026-12-12)
 
 
