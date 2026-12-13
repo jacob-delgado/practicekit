@@ -121,6 +121,46 @@ final class WhoIsPracticingUITests: XCTestCase {
     }
 
     @MainActor
+    func testSomeoneCanBeChosenFromTheMenuBar() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        addPerson("Alex", in: app)
+        addPerson("Sam", in: app)
+
+        // Act: File › Who's Practicing › Alex
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Who's Practicing"].hover()
+        XCTAssertTrue(app.menuItems["Alex"].waitForExistence(timeout: 5))
+        app.menuItems["Alex"].click()
+
+        // Assert
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Alex")
+    }
+
+    @MainActor
+    func testTheMenuBarsPeopleWaitForTheSession() throws {
+        // Arrange: Sam's session running
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        addPerson("Alex", in: app)
+        addPerson("Sam", in: app)
+        app.startSession()
+
+        // Act
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Who's Practicing"].hover()
+
+        // Assert: the people dimmed, under what's left to do
+        XCTAssertTrue(app.menuItems["Alex"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.menuItems["Alex"].isEnabled)
+        XCTAssertTrue(
+            app.menuItems.matching(
+                NSPredicate(format: "title BEGINSWITH %@", "Sam's session is on")
+            )
+            .firstMatch.exists)
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
+    @MainActor
     func testChoosingSomeoneElseStopsTheTakeAndSignsAsThem() throws {
         // Arrange: Sam's take of Song A playing in the Review window
         let app = FixtureLibrary(songs: ["Song A"]).launch()

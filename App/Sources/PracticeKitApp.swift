@@ -78,6 +78,8 @@ struct PracticeKitApp: App {
         .onChange(of: tuningPitch) { tuner.pitchOfA = AppSettings.tuningPitchOfA }
         .commands {
             UpdateCommands(updates: updates)
+            // First after New Window, before the library's commands.
+            PeopleCommands(people: OpenLibrary.current().people)
             LibraryCommands()
             PlaybackCommands(metronome: metronome)
             GuideCommands()
