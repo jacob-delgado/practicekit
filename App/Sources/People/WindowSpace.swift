@@ -66,8 +66,11 @@ final class WindowSpace: PersonSwitchParticipant {
         }
     }
 
-    /// Stops all the window sounds.
+    /// Stops all the window sounds. A take being recorded is ended as on
+    /// leaving its song, whose screen is about to go: if it can't be
+    /// saved, an alert says so, not the screen thrown away.
     private func stop() {
+        player?.finishRecordingOnLeaving()
         player?.pause()
         personal.setlistRun?.stop()
         personal.setlistRun = nil
@@ -81,7 +84,6 @@ final class WindowSpace: PersonSwitchParticipant {
     /// quiz left part-way is kept as theirs.
     private func save() {
         if let player {
-            player.finishRecordingOnLeaving()
             player.reportPlaying()
             player.saveNow()
         }
