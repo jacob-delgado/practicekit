@@ -278,8 +278,9 @@ final class ScaleStepUITests: UITestCase {
         // goes on
         let over = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Time.' OR value BEGINSWITH 'Time.'"))
-        // Its 3-second count-in and 2-second minute, and a second to spare
-        XCTAssertTrue(over.firstMatch.staysAway(for: 3 + 2 + 1, since: started))
+        // Its 3-second count-in and 2-second minute, and three seconds a
+        // loaded runner can end them late by
+        XCTAssertTrue(over.firstMatch.staysAway(for: 3 + 2 + 3, since: started))
         XCTAssertTrue(start.exists)
         XCTAssertFalse(start.isEnabled)
     }
