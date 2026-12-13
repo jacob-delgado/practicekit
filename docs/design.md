@@ -264,8 +264,9 @@ Two strips stay visible on every screen, and the bar holds the click:
   marks the song for the session's person: the person menu is dimmed in
   every window. Someone added meanwhile is added without being chosen,
   which the Add sheet says; nothing waits to switch once it's over.
-  Choosing someone else stops the amp and pauses a song playing, in every
-  window: what was played so far is kept for the person who played it,
+  Choosing someone else stops the amp, what plays along with it and a
+  setlist, and pauses a song playing, in every window: what was played so
+  far is kept for the person who played it,
   and the new person starts on their own rigs and time.
 - No profile lock for now. Open question: with no lock, anyone can open the
   Teacher profile (see *Open questions*).
