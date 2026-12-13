@@ -314,6 +314,12 @@ The root's binding references apply; these are the decisions already made:
   app had no window left, "The screen as the test failed, with no
   window" pictures the runner's screen. An audit that failed names its element in an activity
   ("Audit issue … on element type …") and keeps XCTest's pictures of it.
+- CI runs a failed test once more, straight after, in the same test
+  runner, and a test whose app hung, as the hang sampler ends the app:
+  one of those that failed there failed twice. A test that crashed the
+  test runner, or ran past its time allowance, isn't retried, and failed
+  once. One that passed only on its retry is named in a warning on the
+  run, which keeps its bundle. Local runs never retry.
 - A crashed app, or test runner, leaves a crash report (`.ips`) in the
   bundle: read it first. A hung test leaves no picture of its window:
   the hang sampler ends the app, and `ui-hang-samples-<shard>` keeps

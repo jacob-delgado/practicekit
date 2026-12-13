@@ -25,12 +25,16 @@ xcodebuild := "xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -de
 # A UI test fails after three minutes, with a spindump, unless its runner
 # hangs along with the app; on CI the hang sampler ends that app instead.
 ui_test_flags := "-test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 180"
-# CI's parts run a failed UI test once more, in a fresh test runner, as
-# the one before may have been left waiting on an app the hang sampler
-# (scripts/sample-hung-app.sh) ended: a runner's stall gets a second chance,
-# and a real failure fails twice. Local runs don't retry, so a test watched
-# failing red-first fails at once.
-ui_test_retry := "-retry-tests-on-failure -test-iterations 2 -test-repetition-relaunch-enabled YES"
+# CI's parts run a failed UI test once more, straight after it, in the same
+# test runner: a stall gets a second chance, and a real failure fails twice.
+# A test whose app hung is retried too, as the hang sampler ends the app and
+# the test fails. A test that crashes the test runner, or runs past its time
+# allowance, isn't: the runner ends, and a new one goes on from the next
+# test. Only a fresh runner would retry those, and xcodebuild retries in one
+# by running every test of the part again, which on 2026-12-13 ran all four
+# parts past their limits. Local runs don't retry, so a test watched failing
+# red-first fails at once.
+ui_test_retry := "-retry-tests-on-failure -test-iterations 2"
 testshape := "swift run --quiet --package-path Tools/TestShape testshape"
 # Swift files the format, lint and test-shape gates read: tracked, and not
 # spike code or vendored sources.

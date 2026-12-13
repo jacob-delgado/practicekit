@@ -88,7 +88,7 @@ expect_output pass "an app run past the time is sampled" "(pid ${hung}) has run"
 expect_output pass "  into a file named for it" "Call graph of ${hung}" \
   cat "${folder}/PracticeKit-${hung}.txt"
 expect_exit pass "  once, however many times it looks" times_asked 1
-expect_exit pass "  then ended, so its test fails and the next one runs" ended "${hung}"
+expect_exit pass "  then ended, so its test fails and its retry, or the next test, runs" ended "${hung}"
 expect_exit fail "  and, off CI, the screen isn't pictured" \
   test -e "${folder}/PracticeKit-${hung}.png"
 expect_exit fail "  and another copy of the app is left alone" \

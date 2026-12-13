@@ -15,9 +15,10 @@
 # finishes writing (2026-12-11, twice). The sampled app is then ended: while
 # it hangs, the test runner's calls into it wait too, so the time allowance
 # never fires and the whole step runs to its limit (55 minutes lost on
-# 2026-12-12); ended, its test fails at once and the next one starts. Looks
-# every `every-seconds` (default 10). Only processes running the executable
-# at that exact path count, not another copy of the app.
+# 2026-12-12); ended, its test fails at once, and its retry on CI or the
+# next test starts. Looks every `every-seconds` (default 10). Only processes
+# running the executable at that exact path count, not another copy of the
+# app.
 #
 # On CI (`CI` set), the screen is pictured too, before the app is ended,
 # into <folder>/<executable>-<pid>.png: the hung test's tearDown finds no
@@ -86,7 +87,7 @@ while ((rounds == 0 || round < rounds)); do
       "${capturer}" -x "${picture}" >/dev/null 2>&1 \
         || echo "sample-hung-app: couldn't picture the screen as pid ${pid} hung" >&2
     fi
-    echo "sample-hung-app: ending pid ${pid}, so its test fails and the next one runs" >&2
+    echo "sample-hung-app: ending pid ${pid}, so its test fails and its retry, or the next test, runs" >&2
     # Gone already is as good as ended.
     kill -KILL "${pid}" 2>/dev/null || true
   done < <(running)
