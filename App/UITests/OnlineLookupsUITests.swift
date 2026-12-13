@@ -243,6 +243,6 @@ final class OnlineLookupsUITests: UITestCase {
             NSPredicate(format: "label == %@ OR value == %@", text, text))
         // A query has no isEmpty.
         // swiftlint:disable:next empty_count
-        return eventually(within: 5) { headers.count > 0 }
+        return eventually(within: 5, for: "the header \"\(text)\"") { headers.count > 0 }
     }
 }

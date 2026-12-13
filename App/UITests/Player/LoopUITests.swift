@@ -287,7 +287,10 @@ final class LoopUITests: UITestCase {
         app.typeKey(.rightArrow, modifierFlags: [.option, .shift])
 
         // Assert
-        XCTAssertTrue(eventually(within: 5) { abs(Self.loopEnd(of: label) - before - 0.5) < 0.05 })
+        XCTAssertTrue(
+            eventually(within: 5, for: "the loop's end half a second later") {
+                abs(Self.loopEnd(of: label) - before - 0.5) < 0.05
+            })
     }
 
     /// The end of the loop a "Loop 0:00.0–0:01.2" label shows, in seconds.
