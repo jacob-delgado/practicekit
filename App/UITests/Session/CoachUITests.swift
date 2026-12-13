@@ -230,12 +230,15 @@ final class CoachUITests: UITestCase {
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Pedal: Clean"].click()
 
-        // Assert: the cold run is still to come, so nothing was recorded
+        // Assert: nothing was recorded, which would show the next goal as
+        // the key or the pedal is handled, or a hop after: the cold run's
+        // line showed before them, so it is watched for a second; and the
+        // cold run is still to come
+        XCTAssertTrue(app.staticTexts["Next: 5 clean in a row"].staysAway(for: 1))
         XCTAssertTrue(
             app.staticTexts[
                 "Cold run first: play Song Unreadable once, before practicing it. A miss is normal: it shows what to work on today."
-            ].appears(within: 5))
-        XCTAssertFalse(app.staticTexts["Next: 5 clean in a row"].exists)
+            ].exists)
     }
 
     @MainActor

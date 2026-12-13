@@ -137,11 +137,14 @@ final class DrillChoiceUITests: UITestCase {
         app.stopSession()
         app.sheets.buttons["Done"].click()
 
-        // Assert: back on Today, the step's click is not given back
+        // Assert: back on Today, the step's click is not given back: it
+        // would start as the step's view goes, or a hop after, and Start
+        // the Click showed before the session stopped, so it is watched
+        // for a second
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].appears(within: 10))
-        XCTAssertTrue(bar.buttons["Start the Click"].appears(within: 5), "the click is off")
-        XCTAssertFalse(bar.buttons["Stop the Click"].exists)
+        XCTAssertTrue(bar.buttons["Stop the Click"].staysAway(for: 1))
+        XCTAssertTrue(bar.buttons["Start the Click"].exists, "the click is off")
     }
 
     @MainActor
