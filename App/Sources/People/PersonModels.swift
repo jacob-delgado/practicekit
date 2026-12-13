@@ -6,17 +6,17 @@ import Observation
 /// All a window keeps for the person practicing: every screen's model and
 /// the setlist being played through. Built for one person and thrown away
 /// as someone else is chosen, so nothing read or begun for the person
-/// before can show or save for the one chosen (``WindowSpace``).
+/// before can show or save for the one chosen (``WindowModels``).
 @MainActor
 @Observable
-final class PersonSpace: Identifiable {
+final class PersonModels: Identifiable {
     /// Its own, never another's: the detail column is keyed by it, and an
     /// object's identifier can come again once the object is freed.
     let id = UUID()
     /// Who it's for, nil while nobody practices.
     let person: Person?
     let today: TodayModel
-    let journal: JournalModel
+    let journalScreen: JournalModel
     let progress: ProgressModel
     let learn: LearnModel
     let quiz: QuizModel
@@ -37,7 +37,7 @@ final class PersonSpace: Identifiable {
         let problems = library.problems.owned(by: person.map(LibraryProblems.Owner.init))
         self.person = person
         today = TodayModel(for: person, journal: journal, problems: problems)
-        self.journal = JournalModel(for: person, journal: journal, problems: problems)
+        journalScreen = JournalModel(for: person, journal: journal, problems: problems)
         progress = ProgressModel(for: person, journal: journal, problems: problems)
         learn = LearnModel(for: person, journal: journal, problems: problems, silent: offline)
         quiz = QuizModel(for: person, journal: journal, problems: problems, silent: offline)
@@ -67,7 +67,7 @@ final class PersonSpace: Identifiable {
     func readAgain() {
         read()
         today.refresh()
-        journal.refresh()
+        journalScreen.refresh()
         progress.refresh()
         learn.refresh()
         quiz.refresh()

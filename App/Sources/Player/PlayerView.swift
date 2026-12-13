@@ -18,7 +18,7 @@ struct PlayerView: View {
     @Environment(TempoCorrector.self) private var corrector: TempoCorrector?
     /// The window's part in a switch of who's practicing, which pauses
     /// the song and saves what was played as someone else is chosen.
-    @Environment(WindowSpace.self) private var window: WindowSpace?
+    @Environment(WindowModels.self) private var windowModels: WindowModels?
     /// The click every window's bar shows, whose song this is while it is
     /// open.
     @Environment(MetronomeModel.self) private var metronome: MetronomeModel?
@@ -151,9 +151,9 @@ struct PlayerView: View {
                 await model.load()
             }
             .task(id: model.isPlaying) { songStatus?.readTime(on: model.song) }
-            .onAppear { window?.opened(model) }
+            .onAppear { windowModels?.songOpened(model) }
             .onDisappear {
-                window?.closed(model)
+                windowModels?.songClosed(model)
                 metronome?.close(model)
                 closing?(model)
                 model.finishRecordingOnLeaving()
