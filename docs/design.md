@@ -267,23 +267,28 @@ Two strips stay visible on every screen, and the bar holds the click:
   is on. Stop it and close its summary, then choose someone else.", and
   "Click Done on its summary" once it has stopped) and Show Session, which
   brings the session's window forward. Someone added meanwhile is added
-  without being chosen,
-  which the Add sheet says; nothing waits to switch once it's over.
-  Choosing someone else is one step in every window, as logging out and
-  in would be: the amp, what plays along with it, a setlist, the click,
-  the looper and a song playing all stop; what was played so far, and a
-  quiz left part-way, is saved for the person who played it; their
-  report being made closes, as does any sheet of theirs; then every
-  screen opens afresh for the new person, on their own rigs, pedals and
-  time. A song open in a window opens again for them from its start.
-  Removing the person practicing ends their session, if one is open,
-  then switches to the first left the same way before they go.
-  Something that couldn't be saved for the person before, and wasn't
-  tried again, stays theirs: the window says it with their name
+  without being chosen, which the Add sheet says; nothing waits to
+  switch once it's over. Choosing someone else is one step in every
+  window, as logging out and in would be: the amp, what plays along with
+  it, a setlist, the click, the looper, Learn's and the quiz's sounds, a
+  take playing for review and a song playing all stop (the tuner's
+  two-second reference note rings out); what was played so far, a take
+  being recorded and a quiz left part-way are saved for the person who
+  played them; their report being made and a pedal being learned close,
+  as does any sheet of theirs; then every screen opens afresh for the
+  new person, on their own rigs, pedals and time, and VoiceOver says
+  "Alex is practicing now." A song open in a window opens again for them
+  from its start. A Review window stays open, its reply signed by
+  whoever practices. Removing the person practicing ends their session,
+  if one is open, then switches to the first left the same way before
+  they go. Something that couldn't be saved for the person before, and
+  wasn't tried again, stays theirs: the window says it with their name
   ("Couldn't save whether Alex finished the lesson."), Try Again saves
   it for them, and nobody else's save of the same lesson or day
   replaces it. A read that failed for them goes with the switch, and
-  all that failed for someone goes when they're removed.
+  all that failed for someone goes when they're removed, with what the
+  app's settings keep for them: rigs, pedals, a second sitting waiting
+  and the choice of Keys or Modes.
 - No profile lock for now. Open question: with no lock, anyone can open the
   Teacher profile (see *Open questions*).
 - **Online lookups** (#39, #10): each person chooses whether PracticeKit may

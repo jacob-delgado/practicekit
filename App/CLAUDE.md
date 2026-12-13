@@ -40,15 +40,78 @@ anything that can be tested without a window belongs in
   views reach its fields through `@dynamicMemberLookup`. A failed read
   keeps the value shown. A picker or header shows what the value
   covers, never the choice still being read.
-- **A model with a person's state is built for one person.** It lives
-  in the window's `PersonModels`, which a switch of who's practicing
-  throws away and builds anew for the one chosen (`WindowModels`,
-  `PersonSwitcher`); the detail column is keyed by it, so its sheets
-  close and its tasks stop. A screen reads its person once, in a plain
-  `.task`, never on a change of who's practicing; something that sounds,
-  saves or holds a sheet for the person takes part in the switch's
-  stages instead. Its failures are the person's (`PersonProblems`).
+- **A model with a person's state is built for one person**, and its
+  failures are theirs (`PersonProblems`). *Who's practicing* below
+  says where it lives and how it takes part in a switch.
 - **Previews** for every view; *Previews* below says what they cover.
+
+## Who's practicing
+
+One person practices at a time, in the whole app. Choosing someone
+else is one step over every part that joined the switch
+(`PersonSwitcher`, in the package's Journal module, whose `CLAUDE.md`
+holds its rules): each part stops all it sounds, then saves the
+person's pending changes, then closes what is open for them, then
+builds anew for the one chosen (`PersonSwitchParticipant.take`).
+
+- **A screen's model lives in the window's `PersonModels`,** which the
+  building stage throws away and makes anew for the one chosen. The
+  detail column is keyed by its `id`, so the screens' sheets close and
+  their `.task`s stop. A screen reads its person once, in a plain
+  `.task`, from its model (`models.personal.person`), never on a change
+  of who's practicing.
+- **A window-level model follows the person instead of being rebuilt:**
+  Play, the looper, the play-along and the scale listener live in
+  `WindowModels`, whose stages stop, save and close them
+  (`WindowModels.take`) and point Play at the one chosen; so does the
+  session flow, which no switch meets open. A sheet the window presents
+  outside the detail column (the report being made) is closed there
+  too, and a read outside it keys on `models.personal.id`, as
+  `AsksAboutOnlineLookups` does.
+- **An app-wide part joins on its own:** the metronome, the pedals and
+  the tuner are kept by `PracticeKitApp` and joined in
+  `joinAppWideParts()`; another scene's part joins as its view appears
+  and leaves as it goes (`ReviewTakes`). A part is held weakly, so keep
+  it; a stage runs synchronously and never posts a notification or runs
+  a modal.
+- **A session holds who's practicing** until its summary closes
+  (`SessionHold`): a choice meanwhile is refused, and the person menu
+  and File › Who's Practicing say what's left to do.
+
+To add a model with a person's state:
+
+1. Add it to `PersonModels`, built in its `init` for `person` with the
+   `PersonProblems` made there, never `library.problems`.
+2. Read it in its screen's plain `.task`, or, if the window shows it
+   outside the detail column (the sidebar, a menu), in
+   `PersonModels.read()`; and in `readAgain()`, which reads anew after
+   Try Again's work.
+3. If it sounds, stop it in `PersonModels.stopSounds()`, which the
+   stopping stage calls; if it holds unsaved work, save it in
+   `WindowModels`' saving stage.
+4. Reach it from MainWindow's accessors, and hand its screen nothing of
+   the person but the model.
+
+Where a failure is said:
+
+- **The banner** (`LibraryProblems`, with Try Again): a read or save
+  that failed, through `PersonProblems` for a person's work, said with
+  their name once someone else practices (`personSwitched(to:)`).
+- **The model's own sentence**, shown where it happened, for what can
+  be put right there: `PlayerModel.takeProblem`, `SessionFlow.problem`,
+  Play's `.unavailable`.
+- **An alert**, for what failed after its screen went:
+  `PlayerModel.sayTakeNotSaved`.
+- **`Mistake.report`**, for a refusal the caller ruled out: never the
+  person's, so it names no one.
+
+When something still shows the last person's state after a switch,
+ask: is its model in `PersonModels`, or window-level or app-wide (and
+then does a stage reset it)? Is it drawn outside the detail column,
+which isn't rebuilt? Does its view read who's practicing from its model?
+Is its read a `.task` in the detail column, which a switch cancels, or
+an unstructured `Task`, which it doesn't? And is its failure saved
+through `PersonProblems` or `LibraryProblems`?
 
 ## Previews
 
