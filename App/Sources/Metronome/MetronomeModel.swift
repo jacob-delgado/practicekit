@@ -62,6 +62,10 @@ final class MetronomeModel {
     let problem: String?
     /// The speed trainer's count of clean runs in a row.
     private(set) var trainer = MetronomeTrainer()
+    /// How many times someone else has been chosen, counted: a switch
+    /// stops the click for good, so a sound that took over from it before
+    /// doesn't give it back after.
+    @ObservationIgnored private(set) var personSwitches = 0
     /// Whether Clean and Miss count now: the speed trainer is on and the
     /// metronome is clicking.
     var canRecordRun: Bool { isRunning && settings.trainerStepBPM > 0 }
@@ -344,6 +348,7 @@ extension MetronomeModel: PersonSwitchParticipant {
     /// the person's, so the count starts again. Nothing else is theirs.
     func take(_ stage: PersonSwitch.Stage, toward person: Person?) {
         guard stage == .stopping else { return }
+        personSwitches += 1
         if isRunning { toggle() }
         isLent = false
         trainer = MetronomeTrainer()
