@@ -14,25 +14,24 @@ import SwiftUI
 @MainActor
 @Observable
 final class ReportSharing {
-    /// Whose report the open sheet makes, nil while it's closed: whoever
-    /// was practicing as it opened. Kept, so a switch made meanwhile in
-    /// another window never saves it under someone else's name with this
-    /// person's notes, or sends someone else's notes without asking which
-    /// to keep private.
+    /// Whose report the open sheet makes, nil while it's closed. A switch
+    /// to someone else closes it, so it never saves under someone else's
+    /// name with this person's notes, or sends someone else's notes
+    /// without asking which to keep private.
     var person: Person?
     /// UI tests only: write this week's report and open it for review,
     /// since a test can't drive the file panel that opens one.
     var reviewsThisWeek = false
-    @ObservationIgnored private let people: PeopleModel
+    @ObservationIgnored private let practicing: Person?
 
-    /// The sheet for the people of `people`.
-    init(people: PeopleModel) {
-        self.people = people
+    /// The sheet for `practicing`'s report, nil while nobody practices.
+    init(for practicing: Person?) {
+        self.practicing = practicing
     }
 
-    /// Opens the sheet on the report of whoever is practicing now.
+    /// Opens the sheet on the report of the person it's for.
     func open() {
-        person = people.current
+        person = practicing
     }
 }
 
@@ -161,10 +160,6 @@ struct ShareReportSheet: View {
         .padding(20)
         .frame(width: 440)
         .task(id: DaysChosen(range: range, from: from, to: to)) { readDays() }
-        // Their report goes with them, as their journal does.
-        .onReceive(NotificationCenter.default.publisher(for: .personWillBeRemoved)) { note in
-            if note.object as? UUID == person.id { dismiss() }
-        }
     }
 
     /// The days chosen as read.

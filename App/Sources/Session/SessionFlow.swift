@@ -85,10 +85,10 @@ final class SessionFlow {
         session?.interrupt()
     }
 
-    /// Ends `person`'s session before they are removed, and closes it:
-    /// there is no one left to rate it.
-    func personWillBeRemoved(_ id: UUID) {
-        guard let session, session.record.person?.id == id else { return }
+    /// Ends the session, if one is open, before the person practicing is
+    /// removed, and closes it: there is no one left to rate it.
+    func endForRemoval() {
+        guard let session else { return }
         session.interrupt()
         self.session = nil
         origin = .today

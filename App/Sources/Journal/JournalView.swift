@@ -19,7 +19,7 @@ struct JournalView: View {
             journal(scroller)
         }
         .navigationTitle("Journal")
-        .task(id: person?.id) { model.refresh(for: person) }
+        .task { model.refresh(for: person) }
         .onReceive(NotificationCenter.default.publisher(for: .replyTakenIn)) { note in
             if note.object as? UUID == person?.id { model.refresh(for: person) }
         }

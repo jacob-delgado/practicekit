@@ -1,5 +1,6 @@
 import AudioEngine
 import Foundation
+import Journal
 import Metronome
 import Observation
 
@@ -331,5 +332,15 @@ extension MetronomeModel: StepClick {
 
     func sessionEnded() {
         follow(stepTempo: nil)
+    }
+}
+
+/// Someone else chosen stops the click: theirs starts silent.
+extension MetronomeModel: PersonSwitchParticipant {
+    /// Stops the click, and keeps it stopped: one lent to a sound isn't
+    /// given back as the sound stops after.
+    func stopForSwitch() {
+        if isRunning { toggle() }
+        isLent = false
     }
 }

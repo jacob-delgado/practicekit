@@ -41,6 +41,14 @@ anything that can be tested without a window belongs in
   keeps the value shown only while it is the same person's; another
   person's is put away before the read. A picker or header shows what
   the value covers, never the choice still being read.
+- **A model with a person's state is built for one person.** It lives
+  in the window's `PersonSpace`, which a switch of who's practicing
+  throws away and builds anew for the one chosen (`WindowSpace`,
+  `PersonSwitcher`); the detail column is keyed by it, so its sheets
+  close and its tasks stop. A screen reads its person once, in a plain
+  `.task`, never on a change of who's practicing; something that sounds,
+  saves or holds a sheet for the person takes part in the switch's
+  stages instead. Its failures are the person's (`PersonsProblems`).
 - **Previews** for every view; *Previews* below says what they cover.
 
 ## Previews

@@ -31,7 +31,7 @@ struct SetlistsView: View {
             Divider()
             detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .task(id: person?.id) { model.refresh(for: person) }
+        .task { model.refresh(for: person) }
         .onChange(of: model.isAskingForNewSetlist, initial: true) { _, isAsking in
             guard isAsking else { return }
             model.isAskingForNewSetlist = false

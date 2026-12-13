@@ -40,6 +40,16 @@ struct PracticeKitApp: App {
         }
     }
 
+    /// Joins what follows who's practicing for the whole app, the
+    /// metronome and the pedals, to the open library's switch, as a window
+    /// or Settings opens on it: from a window or Settings alike, someone
+    /// else chosen stops the click and moves the pedals to theirs.
+    private func joinAppWideParts() {
+        let people = OpenLibrary.current().people
+        people.join(metronome)
+        people.join(pedals)
+    }
+
     var body: some Scene {
         WindowGroup {
             // A new library folder chosen in Settings gives the window new
@@ -52,6 +62,7 @@ struct PracticeKitApp: App {
                 .environment(pedals)
                 .environment(metronome)
                 .onAppear {
+                    joinAppWideParts()
                     Appearance.saved.apply()
                     // Mapped pedals work from launch; with none, MIDI waits
                     // until Settings asks for it.
@@ -90,6 +101,7 @@ struct PracticeKitApp: App {
                 storage: StorageModel(location: open.location), people: open.people,
                 problems: open.problems, pedals: pedals, updates: updates
             )
+            .onAppear { joinAppWideParts() }
             .id(libraryFolder)
         }
         // In the Window menu, with Shift-Command-M; Space starts and stops it.

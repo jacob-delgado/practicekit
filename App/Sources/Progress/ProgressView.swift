@@ -25,7 +25,7 @@ struct PracticeProgressView: View {
                 page
             }
         }
-        .task(id: person?.id) { model.refresh(for: person) }
+        .task { model.refresh(for: person) }
     }
 
     private var nothingYet: some View {

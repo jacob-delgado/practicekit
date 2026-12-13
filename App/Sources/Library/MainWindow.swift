@@ -17,26 +17,14 @@ struct MainWindow: View {
     private let people: PeopleModel
     /// Whether this window asks for a person to add.
     @State private var isAddingPerson = false
-    @State private var today: TodayModel
-    @State private var sessions: SessionFlow
-    @State private var journalScreen: JournalModel
-    @State private var progress: ProgressModel
-    @State private var learn: LearnModel
-    @State private var quiz: QuizModel
-    @State private var setlists: SetlistsModel
-    /// The setlist being played through, if any.
-    @State private var setlistRun: SetlistRun?
-    @State private var play: PlayModel
-    @State private var looper: LooperModel
-    @State private var playAlong = PlayAlongModel(offline: Self.isOffline)
-    @State private var scaleListener = ScaleListener(offline: Self.isOffline)
+    /// The window's part in a switch of who's practicing, and all it
+    /// keeps for the person practicing.
+    @State private var space: WindowSpace
     /// The song opened from Play to play along with, guitar part off.
     @State private var playingAlong: Song.ID?
-    @State private var songStatus: SongStatusModel
     @State private var removal: SongRemoval
     private let tempoCorrector: TempoCorrector
     @State private var columns = NavigationSplitViewVisibility.all
-    @State private var reportSharing: ReportSharing
     /// The tuner this window opens on, if it is the first of a launch and
     /// Settings didn't turn it off, until it is left.
     @State private var launchTuner: LaunchTunerScreen
@@ -65,22 +53,8 @@ struct MainWindow: View {
         let journal = open.journal
         self.journal = journal
         tempoCorrector = open.tempoCorrector
-        _sessions = State(
-            initialValue: SessionFlow(journal: journal, corrector: open.tempoCorrector))
         people = open.people
-        _reportSharing = State(initialValue: ReportSharing(people: open.people))
-        _today = State(initialValue: TodayModel(journal: journal, problems: problems))
-        _journalScreen = State(initialValue: JournalModel(journal: journal, problems: problems))
-        _progress = State(initialValue: ProgressModel(journal: journal, problems: problems))
-        _learn = State(
-            initialValue: LearnModel(journal: journal, problems: problems, silent: Self.isOffline))
-        _quiz = State(
-            initialValue: QuizModel(journal: journal, problems: problems, silent: Self.isOffline))
-        _setlists = State(initialValue: SetlistsModel(journal: journal, problems: problems))
-        let play = PlayModel(journal: journal, problems: problems, offline: Self.isOffline)
-        _play = State(initialValue: play)
-        _looper = State(initialValue: LooperModel(play: play, offline: Self.isOffline))
-        _songStatus = State(initialValue: SongStatusModel(journal: journal, problems: problems))
+        _space = State(initialValue: WindowSpace(on: open, offline: Self.isOffline))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: Self.separationModel())
         )
@@ -102,8 +76,12 @@ struct MainWindow: View {
                     })
             )
             .task { await prepare() }
-            .task(id: people.current?.id) { songStatus.refresh(for: people.current) }
+            // Built for whoever practices as it joins, and for each one
+            // chosen after, in any window, until it closes.
+            .onAppear { people.join(space) }
+            .onDisappear { people.leave(space) }
             .environment(songStatus)
+            .environment(space)
             .environment(tempoCorrector)
             .environment(scaleListener)
             // Focus puts the sidebar away; leaving Focus brings it back.
@@ -124,6 +102,9 @@ struct MainWindow: View {
                 sidebar
             } detail: {
                 detail
+                    // Everything shown of the person before goes with
+                    // their models: sheets close, reads stop.
+                    .id(space.personal.id)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("Detail")
             }
@@ -139,7 +120,7 @@ struct MainWindow: View {
         // would redraw the menu bar and the window without end.
         .focusedSceneValue(\.rigs, play)
         .focusedSceneValue(\.setlistRun, setlistRun)
-        .modifier(FollowsSession(sessions: sessions, people: people, play: play))
+        .modifier(FollowsSession(sessions: sessions, play: play))
         // Playing along with a song is for that visit only. Another
         // screen opened, by a drop or a menu, leaves the launch tuner.
         .onChange(of: library.selection) { _, selection in
@@ -148,8 +129,8 @@ struct MainWindow: View {
         }
         .modifier(
             FollowsSetlists(
-                selection: library.selection, person: people.current, setlists: setlists,
-                run: $setlistRun)
+                selection: library.selection, setlists: setlists,
+                run: Bindable(space.personal).setlistRun)
         )
         // A tempo corrected mid-session moves the tempo the coach's next
         // time steps from.
@@ -159,7 +140,7 @@ struct MainWindow: View {
             if let slot, play.isPlaying { play.slot = slot }
         }
         // Tuned at launch in any window, this window's plan replans.
-        .onChange(of: tuner?.launchTunedAt, initial: true) { today.launchTunedAt = $1 }
+        .onChange(of: tuner?.launchTunedAt, initial: true) { space.launchTunedAt = $1 }
         .focusedSceneValue(\.library, library)
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {
@@ -177,14 +158,13 @@ struct MainWindow: View {
     private var presenting: some View {
         columnsAndBar
             .focusedSceneValue(\.exporter, exports)
-            .sheet(item: $reportSharing.person) { person in
+            .sheet(item: Bindable(reportSharing).person) { person in
                 if let journal {
                     ShareReportSheet(journal: journal, person: person, songs: library.songs)
                 }
             }
             .focusedSceneValue(\.reportSharing, journal == nil ? nil : reportSharing)
-            .modifier(FollowsPerson(person: people.current, play: play, along: playAlong))
-            .modifier(AsksAboutOnlineLookups(people: people))
+            .modifier(AsksAboutOnlineLookups(people: people, personal: space.personal))
             .modifier(FindsCoverArt(library: library, allowed: people.currentLookups.coverArt))
             .environment(\.onlineLookups, people.currentLookups)
             .modifier(
@@ -410,9 +390,9 @@ extension MainWindow {
         let run = SetlistRun(
             name: setlist.name, songs: songs, pace: pace,
             guitars: setlists.guitars(along: songs.map(\.relativePath)),
-            end: { setlistRun = nil },
+            end: { [weak personal = space.personal] in personal?.setlistRun = nil },
             open: { song in library.selection = .song(song.id) })
-        setlistRun = run
+        space.personal.setlistRun = run
         run.start()
     }
 
@@ -661,7 +641,7 @@ extension MainWindow {
                     "Pick a song from the sidebar to practice with it, or plan a session in Today.",
                 actions: noSongChosenActions
             )
-            .task(id: people.current?.id) { songStatus.readLastTimes() }
+            .task { songStatus.readLastTimes() }
         }
     }
 
@@ -748,6 +728,25 @@ extension MainWindow {
             tuner?.leftLaunchTuner()
         }
     }
+}
+
+/// The window's models, kept by its part in a switch of who's practicing
+/// (``WindowSpace``): the person's are built anew for each one chosen.
+extension MainWindow {
+    fileprivate var sessions: SessionFlow { space.sessions }
+    fileprivate var play: PlayModel { space.play }
+    fileprivate var looper: LooperModel { space.looper }
+    fileprivate var playAlong: PlayAlongModel { space.playAlong }
+    fileprivate var scaleListener: ScaleListener { space.scaleListener }
+    fileprivate var today: TodayModel { space.personal.today }
+    fileprivate var journalScreen: JournalModel { space.personal.journal }
+    fileprivate var progress: ProgressModel { space.personal.progress }
+    fileprivate var learn: LearnModel { space.personal.learn }
+    fileprivate var quiz: QuizModel { space.personal.quiz }
+    fileprivate var setlists: SetlistsModel { space.personal.setlists }
+    fileprivate var setlistRun: SetlistRun? { space.personal.setlistRun }
+    fileprivate var songStatus: SongStatusModel { space.personal.songStatus }
+    fileprivate var reportSharing: ReportSharing { space.personal.reportSharing }
 }
 
 /// Starting a guided session.

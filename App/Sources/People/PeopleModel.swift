@@ -4,21 +4,20 @@ import Library
 import Observation
 
 /// Who is practicing on this Mac, and who is practicing now: one for the
-/// app, so every window and Settings practice as the same person.
+/// app, so every window and Settings practice as the same person. A switch
+/// to someone else is one step over every window and app-wide part that
+/// joined (``PersonSwitcher``), as logging out and in would be.
 @MainActor
 @Observable
 final class PeopleModel {
     static let currentKey = "currentPersonID"
 
     private(set) var people: [Person] = []
-    private(set) var current: Person?
     /// What each person lets PracticeKit look up online, by their ID; a
     /// person not here hasn't been asked yet.
     private var choices: [UUID: OnlineChoice] = [:]
-    /// The windows with a session open, from Start until its summary
-    /// closes, by their session flow: while any is, who's practicing stays
-    /// put in every window.
-    private var sessionsOpen: Set<ObjectIdentifier> = []
+    /// The one writer of who's practicing.
+    private let switcher = PersonSwitcher(practicing: nil)
     private let journal: Journal?
     private let problems: LibraryProblems
     /// Where the person practicing is remembered across launches.
@@ -34,6 +33,20 @@ final class PeopleModel {
         load()
     }
 
+    /// Who's practicing, nil while nobody is: the people couldn't be read.
+    var current: Person? { switcher.person }
+
+    /// `part` takes part in every switch from now on, until it leaves or
+    /// goes, built for whoever practices now as it joins.
+    func join(_ part: some PersonSwitchParticipant) {
+        switcher.join(part)
+    }
+
+    /// `part` takes no more part in a switch.
+    func leave(_ part: some PersonSwitchParticipant) {
+        switcher.leave(part)
+    }
+
     /// What the person practicing lets PracticeKit look up online: nothing
     /// until they're asked.
     var currentLookups: OnlineChoice {
@@ -41,11 +54,17 @@ final class PeopleModel {
     }
 
     /// Switches to `person`, remembered across launches; not while a
-    /// session is open, when nothing waits to switch later.
+    /// session is open, when nothing waits to switch later, which the
+    /// person menu, disabled then, rules out.
     func choose(_ person: Person) {
-        guard !isLocked else { return }
-        remember(person)
-        current = person
+        do {
+            try switcher.choose(person)
+            remember(person)
+        } catch .alreadyPracticing {
+            // Choosing whoever practices changes nothing, as it should.
+        } catch {
+            Mistake.report("Choosing \(person.name) was refused: \(error)")
+        }
     }
 
     private func remember(_ person: Person) {
@@ -54,18 +73,7 @@ final class PeopleModel {
 
     /// Whether a session is open in any window, its summary included:
     /// switching waits until it closes.
-    var isLocked: Bool { !sessionsOpen.isEmpty }
-
-    /// `flow`'s window started a session: who's practicing stays until its
-    /// summary closes, which saves what it marks for them.
-    func sessionOpened(in flow: SessionFlow) {
-        sessionsOpen.insert(ObjectIdentifier(flow))
-    }
-
-    /// `flow`'s window closed its session's summary, or is closing.
-    func sessionClosed(in flow: SessionFlow) {
-        sessionsOpen.remove(ObjectIdentifier(flow))
-    }
+    var isLocked: Bool { switcher.isHeld }
 
     /// Whether anyone can be added: not without the journal they're kept in.
     var canAdd: Bool { journal != nil }
@@ -79,7 +87,7 @@ final class PeopleModel {
         problems.attempt(.couldNot("add \(name)")) { [self] in
             let person = try journal.addPerson(named: name, role: role)
             load()
-            choose(person)
+            if !isLocked { choose(person) }
         }
     }
 
@@ -128,24 +136,25 @@ final class PeopleModel {
     }
 
     /// Removes `person` and everything that is theirs. The last person stays;
-    /// removing the one practicing switches to the first left at once: their
-    /// sessions end first, so there is no one to wait for.
+    /// removing the one practicing switches to the first left first: their
+    /// sessions end, so there is no one to wait for, and everything of
+    /// theirs stops, saves and closes before they go.
     func remove(_ person: Person) {
         guard let journal, people.count > 1 else { return }
         let id = person.id
-        let wasCurrent = current?.id == id
-        // Their session, if one is on, ends (and is saved) first.
-        NotificationCenter.default.post(name: .personWillBeRemoved, object: id)
+        if current?.id == id {
+            switcher.endSessionsForRemoval()
+            guard let next = people.first(where: { $0.id != id }) else { return }
+            choose(next)
+            // Still theirs if the switch was refused: they stay.
+            guard current?.id == next.id else { return }
+        }
         problems.attempt(.couldNot("remove \(person.name)")) { [self] in
             try journal.remove(person)
             // Gone from the list as soon as the removal is saved, so a read
             // of the people that fails next can't list or choose them.
             people.removeAll { $0.id == id }
             choices[id] = nil
-            if wasCurrent, let first = people.first {
-                remember(first)
-                current = first
-            }
             load()
         }
     }
@@ -177,10 +186,11 @@ final class PeopleModel {
         self.choices = choices
         // Who's practicing stays while they're here; the one remembered
         // from the last launch only when nobody is yet.
+        guard !everyone.contains(where: { $0.id == current?.id }) else { return }
         let saved = defaults.string(forKey: Self.currentKey)
-        current =
-            people.first { $0.id == current?.id }
-            ?? people.first { $0.id.uuidString == saved } ?? people.first
+        if let next = everyone.first(where: { $0.id.uuidString == saved }) ?? everyone.first {
+            choose(next)
+        }
     }
 
     /// The Mac user's first name, for the first profile.
@@ -189,27 +199,35 @@ final class PeopleModel {
     }
 }
 
-extension Notification.Name {
-    /// A person is about to be removed (their id is the object): their
-    /// session, if one is on, ends first.
-    static let personWillBeRemoved = Notification.Name("PracticeKitPersonWillBeRemoved")
-}
-
 /// People as previews show them.
 extension PeopleModel {
     /// The people of a journal kept in memory, `names` in order, each a
-    /// `role`, the first practicing; nobody when the journal can't be made.
-    /// Who practices is kept in the previews' settings, apart from the
-    /// app's.
-    static func preview(_ names: [String] = ["Sam"], role: Person.Role = .student) -> PeopleModel {
+    /// `role`, the first practicing, held there by a session if
+    /// `sessionOpen`; nobody when the journal can't be made. Who practices
+    /// is kept in the previews' settings, apart from the app's.
+    static func preview(
+        _ names: [String] = ["Sam"], role: Person.Role = .student, sessionOpen: Bool = false
+    ) -> PeopleModel {
         let problems = LibraryProblems()
         do {
             let journal = try Journal(url: nil)
             for name in names { _ = try journal.addPerson(named: name, role: role) }
-            return PeopleModel(journal: journal, problems: problems, defaults: .previews)
+            let people = PeopleModel(journal: journal, problems: problems, defaults: .previews)
+            if sessionOpen { people.join(PreviewSession.open) }
+            return people
         } catch {
             // Nobody is practicing then, which the preview shows.
             return PeopleModel(journal: nil, problems: problems, defaults: .previews)
         }
     }
+}
+
+/// A session open in a window only previews have, holding who's practicing.
+@MainActor
+private final class PreviewSession: PersonSwitchParticipant {
+    /// The one session, kept for as long as the previews run: a part
+    /// takes part only while something else keeps it.
+    static let open = PreviewSession()
+
+    var holdsWhoIsPracticing: Bool { true }
 }
