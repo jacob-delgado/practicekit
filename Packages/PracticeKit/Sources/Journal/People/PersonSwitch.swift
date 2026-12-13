@@ -2,7 +2,7 @@ import Foundation
 
 /// Who's practicing, and a switch to someone else made as one step, as
 /// logging out and in would be: everything that sounds stops, the
-/// person's pending changes are saved, their sheets and reads close, and
+/// person's pending changes are saved, what is open for them closes, and
 /// all that is kept for a person is built afresh for the one chosen. A
 /// switch moves through its stages in order and can't be refused once
 /// begun; only a choice can be.
@@ -19,9 +19,13 @@ public enum PersonSwitch: Equatable {
         case stopping
         /// Finishing and saving the person's pending changes.
         case saving
-        /// Closing the person's sheets and their reads still under way.
+        /// Closing what is open for the person and isn't built anew: the
+        /// report being made, the song open in a window (it opens again
+        /// for the one chosen, from its start) and a pedal being learned.
         case closing
-        /// Building all that is kept for a person afresh for the one chosen.
+        /// Building all that is kept for a person afresh for the one
+        /// chosen: a screen built anew closes its own sheets and stops its
+        /// reads still under way.
         case building
     }
 
