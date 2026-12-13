@@ -83,6 +83,19 @@ custom_rules:
     excluded_match_kinds: *not_code
     message: "Handle the error or surface it; if it truly can't matter, say why (CLAUDE.md, Errors)."
     severity: error
+  # A UI test waits with App/UITests/Waits.swift, which looks at once and
+  # then ten times a second: XCTest's own waits first look a second in,
+  # and that second was a third of the UI suite's time.
+  # XCUIApplication's wait(for: .notRunning, timeout:) is a state, not one
+  # of these, and is allowed.
+  no_xctest_wait:
+    name: XCTest wait in a UI test
+    regex: '\b(waitForExistence|waitForNonExistence|XCTNSPredicateExpectation|XCTWaiter)\b|\bexpectation\(\s*for:|\bwait\(\s*for:\s*[\[\\]'
+    included: '/UITests/'
+    excluded: '/UITests/Waits\.swift$'
+    excluded_match_kinds: *not_code
+    message: "Wait with Waits.swift (appears, disappears, satisfies): XCTest's waits first look a second in (App/CLAUDE.md, UI tests)."
+    severity: error
   no_testable_import:
     name: Black-box tests only
     regex: '@testable\s+import'
