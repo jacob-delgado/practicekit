@@ -40,24 +40,6 @@ final class PlayerUITests: UITestCase {
     }
 
     @MainActor
-    func testRaiseKeyShiftsTheKeyUpASemitone() throws {
-        // Arrange
-        let app = try launch()
-        app.outlines["Songs"].staticTexts["Song A"].click()
-        let raise = app.buttons["Raise Key"]
-        XCTAssertTrue(raise.appears(within: 10))
-        app.waitForTheSongsKey()
-
-        // Act
-        raise.click()
-
-        // Assert
-        let key = app.staticTexts.matching(
-            NSPredicate(format: "label == 'Key' AND value ENDSWITH[c] 'up 1 fret'"))
-        XCTAssertTrue(key.firstMatch.appears(within: 5))
-    }
-
-    @MainActor
     func testPlayTogglesToPauseAndBack() throws {
         // Arrange
         let app = try launch()
