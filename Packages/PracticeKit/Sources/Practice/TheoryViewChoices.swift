@@ -30,5 +30,10 @@ public struct TheoryViewChoices {
         defaults.set(chapter.rawValue, forKey: Self.key(person))
     }
 
+    /// Forgets the view `person` chose: they were removed.
+    public func forget(_ person: UUID) {
+        defaults.removeObject(forKey: Self.key(person))
+    }
+
     private static func key(_ person: UUID) -> String { prefix + person.uuidString }
 }

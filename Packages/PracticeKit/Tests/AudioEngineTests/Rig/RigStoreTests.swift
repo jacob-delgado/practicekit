@@ -36,6 +36,26 @@ struct RigStoreTests {
         #expect(store.rigs(for: UUID()).map(\.name) == Rig.starters.map(\.name))
     }
 
+    @Test func aPersonForgottenLeavesNoRigsBehindAndOthersKeepTheirs() throws {
+        // Arrange: Sam's and Alex's own rigs
+        let defaults = try Self.defaults()
+        let store = RigStore(defaults: defaults)
+        let (sam, alex) = (UUID(), UUID())
+        var samsRigs = Rig.starters
+        samsRigs[0].name = "Sam's Clean"
+        var alexsRigs = Rig.starters
+        alexsRigs[0].name = "Alex's Clean"
+        try store.save(samsRigs, for: sam)
+        try store.save(alexsRigs, for: alex)
+
+        // Act
+        store.forget(sam)
+
+        // Assert: nothing of Sam's left to back up; Alex's kept
+        #expect(store.saved().keys.sorted() == ["rigs-\(alex.uuidString)"])
+        #expect(store.rigs(for: alex) == alexsRigs)
+    }
+
     @Test func aRestoreAddsMissingRigsAndKeepsNewerOnes() throws {
         // Arrange: Sam's rigs on this Mac; a backup with Sam's and Alex's
         let defaults = try Self.defaults()

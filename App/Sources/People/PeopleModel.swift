@@ -1,8 +1,10 @@
 import Accessibility
+import AudioEngine
 import Foundation
 import Journal
 import Library
 import Observation
+import Practice
 
 /// Who is practicing on this Mac, and who is practicing now: one for the
 /// app, so every window and Settings practice as the same person. A switch
@@ -198,12 +200,23 @@ final class PeopleModel {
             }
             try journal.remove(person)
             problems.personRemoved(id)
+            forgetSettings(of: id)
             // Gone from the list as soon as the removal is saved, so a read
             // of the people that fails next can't list or choose them.
             people.removeAll { $0.id == id }
             choices[id] = nil
             load()
         }
+    }
+
+    /// Forgets what the app's settings keep for the person `id`, removed:
+    /// their rigs, pedals, a second sitting waiting and Keys or Modes.
+    private func forgetSettings(of id: UUID) {
+        RigStore(defaults: defaults).forget(id)
+        PedalsModel.forget(id, in: defaults)
+        SecondSittings(defaults: defaults).forget(id)
+        // Where Learn keeps it: a UI test's or a preview's own settings.
+        TheoryViewChoices(defaults: AppSettings.store).forget(id)
     }
 
     /// Reads the people again after the journal changed without this
