@@ -5,13 +5,13 @@ import Observation
 
 /// A window's part in a switch of who's practicing (``PersonSwitcher``):
 /// all it sounds stops, the song open saves what was played, the person's
-/// sheets close, and its ``PersonSpace`` is built anew for the one chosen.
+/// sheets close, and its ``PersonModels`` is built anew for the one chosen.
 /// Its session, summary and all, holds who's practicing until it closes.
 @MainActor
 @Observable
-final class WindowSpace: PersonSwitchParticipant {
+final class WindowModels: PersonSwitchParticipant {
     /// All the window keeps for the person practicing.
-    private(set) var personal: PersonSpace
+    private(set) var personal: PersonModels
     let sessions: SessionFlow
     /// Play's rig, on the person practicing's rigs.
     let play: PlayModel
@@ -33,7 +33,7 @@ final class WindowSpace: PersonSwitchParticipant {
     init(on library: OpenLibrary, offline: Bool) {
         self.library = library
         self.offline = offline
-        personal = PersonSpace(for: library.people.current, on: library, offline: offline)
+        personal = PersonModels(for: library.people.current, on: library, offline: offline)
         sessions = SessionFlow(journal: library.journal, corrector: library.tempoCorrector)
         let play = PlayModel(journal: library.journal, problems: library.problems, offline: offline)
         self.play = play
@@ -46,12 +46,12 @@ final class WindowSpace: PersonSwitchParticipant {
     var openSong: PlayerModel? { player }
 
     /// `player`'s song opened in the window.
-    func opened(_ player: PlayerModel) {
+    func songOpened(_ player: PlayerModel) {
         self.player = player
     }
 
     /// `player`'s song closed; a song opened since stays.
-    func closed(_ player: PlayerModel) {
+    func songClosed(_ player: PlayerModel) {
         if self.player === player { self.player = nil }
     }
 
@@ -62,7 +62,7 @@ final class WindowSpace: PersonSwitchParticipant {
         return session.isEnded ? .summaryShowing : .running
     }
 
-    /// The window, once the space is drawn in it: brought forward to show
+    /// The window, once its models are drawn in it: brought forward to show
     /// the session that holds who's practicing.
     @ObservationIgnored weak var window: NSWindow?
 
@@ -122,7 +122,7 @@ final class WindowSpace: PersonSwitchParticipant {
         if personal.person?.id != person?.id {
             // The launch tuning was someone else's: the tuner says if it
             // is this person's too.
-            personal = PersonSpace(for: person, on: library, offline: offline)
+            personal = PersonModels(for: person, on: library, offline: offline)
         }
         personal.read()
         play.follow(person)

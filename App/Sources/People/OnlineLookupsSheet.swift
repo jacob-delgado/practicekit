@@ -138,7 +138,7 @@ struct AsksAboutOnlineLookups: ViewModifier {
     let people: PeopleModel
     /// What the window keeps for the person practicing, built anew for
     /// each one chosen.
-    let personal: PersonSpace
+    let personal: PersonModels
     /// Who this window is asking, by ID, until they answer: asked only
     /// while they are the one practicing, so never once removed.
     @State private var asking: UUID?
