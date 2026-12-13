@@ -11,6 +11,7 @@ final class LayoutUITests: UITestCase {
     ]
 
     override func setUp() {
+        super.setUp()
         continueAfterFailure = true
     }
 

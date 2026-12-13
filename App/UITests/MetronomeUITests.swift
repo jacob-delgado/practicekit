@@ -1,10 +1,6 @@
 import XCTest
 
 final class MetronomeUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func openMetronome() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()

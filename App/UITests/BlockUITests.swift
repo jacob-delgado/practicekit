@@ -3,10 +3,6 @@ import XCTest
 /// The journal's 12-week block: what each week's figures say, read as
 /// VoiceOver hears them.
 final class BlockUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testTheBlockReadsTheSongPracticedMostAndItsTempoForFiveInARow() throws {
         // Arrange: a session on Song 120 at full speed: the cold run, then

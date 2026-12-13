@@ -3,10 +3,6 @@ import XCTest
 /// The review's run marked on another screen than the session's, its
 /// player closed: answered there, and taken as that player last showed it.
 final class ReviewElsewhereUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testAMissOnAnotherScreenIsAnsweredFromThere() throws {
         // Arrange: on the review, then over to Play, as a pedal leaves it

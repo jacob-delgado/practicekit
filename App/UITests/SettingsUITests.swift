@@ -1,10 +1,6 @@
 import XCTest
 
 final class SettingsUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func openSettings(songs: [String] = ["Song A", "Song B"]) -> XCUIApplication {
         let app = FixtureLibrary(songs: songs).launch()

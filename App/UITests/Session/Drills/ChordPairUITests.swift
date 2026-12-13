@@ -2,10 +2,6 @@ import XCTest
 
 /// Two chords chosen to change between, with no song needed.
 final class ChordPairUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testTwoChordsWithoutASongDrillTheirChange() throws {
         // Arrange

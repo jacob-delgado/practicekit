@@ -2,10 +2,6 @@ import XCTest
 
 /// The notes heard in a part, under the waveform.
 final class NotesUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func openNotes() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()

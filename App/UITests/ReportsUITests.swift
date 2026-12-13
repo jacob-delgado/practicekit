@@ -1,10 +1,6 @@
 import XCTest
 
 final class ReportsUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testSharingAReportAsksWhichDaysAndPassesTheAudit() throws {
         // Arrange

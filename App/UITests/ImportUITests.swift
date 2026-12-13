@@ -1,10 +1,6 @@
 import XCTest
 
 final class ImportUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testAQueuedSongIsImportedIntoTheLibrary() throws {
         // Act

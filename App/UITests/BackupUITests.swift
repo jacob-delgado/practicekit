@@ -1,10 +1,6 @@
 import XCTest
 
 final class BackupUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testTheFileMenuOffersBackUpAndRestore() throws {
         // Arrange

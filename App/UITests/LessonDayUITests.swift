@@ -3,10 +3,6 @@ import XCTest
 /// Lesson days: marked from the calendar, an open day or the Session menu,
 /// and rated on their day in the journal.
 final class LessonDayUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testALessonIsRatedOnItsDayNotAfterPractice() throws {
         // Arrange: mark today a lesson day in the journal

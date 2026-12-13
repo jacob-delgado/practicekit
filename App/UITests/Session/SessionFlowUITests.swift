@@ -4,10 +4,6 @@ import XCTest
 /// on every screen, not only while its own screen shows, and coming back
 /// to that screen finds the step as it was left.
 final class SessionFlowUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     /// Starts a five-minute session on Song A when `song`, else on the
     /// scale alone, with planned minutes `minute` seconds long.
     @MainActor

@@ -2,10 +2,6 @@ import XCTest
 
 /// The player's waveform: a lane for each stem, and zoom.
 final class StemLanesUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func openSong() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()

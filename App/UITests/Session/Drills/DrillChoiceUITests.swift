@@ -3,10 +3,6 @@ import XCTest
 /// Which scale drill: a scale in the key, type and position chosen, and
 /// heard before it is chosen.
 final class DrillChoiceUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testAChosenScaleAndPositionIsTheScalePracticedAndJournaled() throws {
         // Arrange

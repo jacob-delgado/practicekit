@@ -3,10 +3,6 @@ import XCTest
 /// Edit Plan: headed as Today heads the plan, and its steps moved and
 /// removed as a Mac list's rows are.
 final class EditPlanUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     /// Today planning five minutes of the warm-up and the scale.
     @MainActor
     private func planningDrills() -> XCUIApplication {

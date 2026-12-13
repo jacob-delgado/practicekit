@@ -1,10 +1,6 @@
 import XCTest
 
 final class TunerUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func openTuner() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()

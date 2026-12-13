@@ -1,10 +1,6 @@
 import XCTest
 
 final class JournalUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     /// Practices one short session, rated Good with a note, and opens the
     /// journal.
     @MainActor

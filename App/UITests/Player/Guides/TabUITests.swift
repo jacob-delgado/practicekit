@@ -2,10 +2,6 @@ import XCTest
 
 /// The song's tab under the waveform.
 final class TabUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func openTab(_ song: String = "Song Tabbed") -> XCUIApplication {
         let app = FixtureLibrary(songs: [song]).launch()

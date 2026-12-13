@@ -2,10 +2,6 @@ import XCTest
 
 /// Theory and Cards: the page, its keys, its lessons, and Space.
 final class LearnUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testChoosingAKeyShowsItsChords() throws {
         // Arrange

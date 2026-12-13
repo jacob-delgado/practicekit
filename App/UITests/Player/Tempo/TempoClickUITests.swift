@@ -5,10 +5,6 @@ import XCTest
 /// on and off through the click hand-off, as the player's switch does,
 /// and the sheet gives back what it took over from as it closes.
 final class TempoClickUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     /// The bar of the window in front.
     @MainActor
     private func bar(_ app: XCUIApplication) -> XCUIElement { app.groups["PlayerBar"] }

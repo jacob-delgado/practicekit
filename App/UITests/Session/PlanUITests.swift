@@ -3,10 +3,6 @@ import XCTest
 /// The plan before it starts: seen as tiles, changed in Edit Plan, and
 /// approved by starting it.
 final class PlanUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     /// On Today: the warm-up and the scale, no song, for five minutes.
     @MainActor
     private func planDrills(_ app: XCUIApplication) {

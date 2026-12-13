@@ -2,10 +2,6 @@ import XCTest
 
 /// The song's lyrics under the waveform, imported or looked up.
 final class LyricsUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     /// Opens a tagged song with its lyrics panel showing, as a person who
     /// has (or hasn't) allowed looking lyrics up: allowed, they're looked
     /// up on their own.

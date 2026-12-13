@@ -3,10 +3,6 @@ import XCTest
 /// The tuner the window opens on: left by "I'm in Tune", Skip, your own
 /// tuner, or another screen; and whether the plan made after still tunes.
 final class LaunchTunerUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     /// The plan's tile for the step titled `title`: "Tune, 2 minutes".
     @MainActor
     private func tile(_ title: String, in app: XCUIApplication) -> XCUIElement {

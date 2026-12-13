@@ -3,10 +3,6 @@ import XCTest
 /// Drills, with a song or without: a session can be only drills, and each
 /// drill step shows its own screen.
 final class DrillStepUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testFiveMinutesOnAScaleAloneIsThatScale() throws {
         // Arrange

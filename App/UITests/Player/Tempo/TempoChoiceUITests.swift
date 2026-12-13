@@ -4,10 +4,6 @@ import XCTest
 /// tapped along by key, typed as a tab prints it, or stepped a BPM at a
 /// time.
 final class TempoChoiceUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testSpacePlaysInSongTempoAndEscapeLeavesTheTempoAsItWas() throws {
         // Arrange

@@ -3,10 +3,6 @@ import XCTest
 /// The A-B loop: passes and stopping after some, saving it as a section,
 /// nudging its edges by key, and starting a bar early.
 final class LoopUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func launch() -> XCUIApplication {
         FixtureLibrary(songs: ["Song A", "Song B"], songsWithoutStems: ["Song C"]).launch()
