@@ -130,6 +130,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_COMPARABLE": comparable,
             "PRACTICEKIT_UI_TEST_IMPORT": imports.isEmpty ? nil : imports.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_IMPORT_HOLDS": importHolds?.rawValue,
+            UITestQuitSignal.variable: UITestQuitSignal.runToken,
         ]
         return asked.compactMapValues { $0 }
     }

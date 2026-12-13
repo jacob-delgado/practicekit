@@ -19,7 +19,7 @@ struct PracticeKitApp: App {
     init() {
         if Self.isUITest { Self.forgetSavedLayouts() }
         #if DEBUG
-            if UITestLibrary.isActive { UITestQuit.listen() }
+            UITestQuit.listen()
         #endif
     }
 
