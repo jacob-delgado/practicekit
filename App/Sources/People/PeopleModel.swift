@@ -84,7 +84,8 @@ final class PeopleModel {
             // A session began as the person menu was open: it says so now,
             // and who's practicing stays.
         } catch {
-            Mistake.report("Choosing \(person.name) was refused: \(error)")
+            // Not their name: the log is public, and the refusal says enough.
+            Mistake.report("Choosing someone to practice was refused: \(error)")
         }
         return false
     }
