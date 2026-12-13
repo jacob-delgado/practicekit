@@ -10,7 +10,8 @@ extension TodayModel {
         drills: [Drill.Slot] = []
     ) -> TodayModel {
         let model = TodayModel(
-            journal: library.journal, problems: library.problems, defaults: .previews)
+            journal: library.journal, problems: library.problems.owned(by: nil), defaults: .previews
+        )
         model.refresh(for: library.person)
         if let song { model.chooseSong(song.relativePath) }
         for slot in drills { model.setDrill(slot, on: true) }

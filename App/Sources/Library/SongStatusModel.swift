@@ -20,9 +20,9 @@ final class SongStatusModel {
     /// else leaves them as they are.
     private var shown = PersonShown()
     private let journal: Journal?
-    private let problems: LibraryProblems
+    private let problems: PersonsProblems
 
-    init(journal: Journal?, problems: LibraryProblems) {
+    init(journal: Journal?, problems: PersonsProblems) {
         self.journal = journal
         self.problems = problems
     }

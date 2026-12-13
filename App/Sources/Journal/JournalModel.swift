@@ -15,13 +15,13 @@ final class JournalModel {
     var expanded: Set<Date> = []
     let rules = PracticeRules()
     private let journal: Journal?
-    private let problems: LibraryProblems
+    private let problems: PersonsProblems
     private let calendar = Calendar.current
     /// Whose practice the screen shows, as last refreshed: work for
     /// someone else leaves it as it is.
     private var shown = PersonShown()
 
-    init(journal: Journal?, problems: LibraryProblems, now: Date = .now) {
+    init(journal: Journal?, problems: PersonsProblems, now: Date = .now) {
         self.journal = journal
         self.problems = problems
         monthRead = MonthRead(
@@ -269,7 +269,7 @@ extension JournalModel {
     static func preview(_ library: PreviewLibrary) -> JournalModel {
         let tenDaysAgo = Calendar.current.date(byAdding: .day, value: -10, to: .now) ?? .now
         let model = JournalModel(
-            journal: library.journal, problems: library.problems, now: tenDaysAgo)
+            journal: library.journal, problems: library.problems.owned(by: nil), now: tenDaysAgo)
         model.refresh(for: library.person)
         return model
     }

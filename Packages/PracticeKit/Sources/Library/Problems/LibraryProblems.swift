@@ -23,6 +23,9 @@ public final class LibraryProblems {
         fileprivate let what: String
         /// What a save sets, when a later save of it replaces this one.
         fileprivate var subject: AnyHashable?
+        /// Whose work it was, nil for the library's, which is everyone's:
+        /// another person's work of the same never replaces it.
+        fileprivate var owner: Owner?
 
         /// `what` couldn't be saved: "your goal", "the card's review".
         public static func notSaved(_ what: String) -> Problem {
@@ -96,9 +99,11 @@ public final class LibraryProblems {
             return .songFileNotRead(what, file: songFile)
         }
 
-        /// The sentence, beginning "Still" when it failed `again`.
-        fileprivate func sentence(again: Bool) -> String {
+        /// The sentence, beginning "Still" when it failed `again`, said as
+        /// its owner's when someone else is `practicing`.
+        fileprivate func sentence(again: Bool, practicing: Owner?) -> String {
             let couldnt = again ? "Still couldn't" : "Couldn't"
+            let what = owner == practicing ? what : whose
             return switch kind {
             case .notSaved: "\(couldnt) save \(what)."
             case .notRead: "\(couldnt) read \(what) from your journal."
@@ -212,11 +217,11 @@ public final class LibraryProblems {
         /// Whether it failed when tried again.
         var isAgain = false
 
-        var sentence: String {
+        func sentence(practicing: Owner?) -> String {
             if let unopened { return unopened.sentence(again: isAgain) }
             return partly.map {
                 "Saved \($0.saved), but \(isAgain ? "still couldn't" : "couldn't") \($0.notDone)."
-            } ?? problem.sentence(again: isAgain)
+            } ?? problem.sentence(again: isAgain, practicing: practicing)
         }
 
         var advice: String { unopened?.advice ?? problem.advice }
@@ -227,6 +232,9 @@ public final class LibraryProblems {
     private var failed: [Failed] = []
     /// Whether the journal didn't open, so nothing is saved at all.
     public private(set) var isNotOpened = false
+    /// Who practices, nil while nobody does: what failed for someone else
+    /// is said with their name.
+    private var practicing: Owner?
     /// Work Try Again began anew through its caller and not yet attempted:
     /// if it fails, it is said beginning "Still".
     private var begunAgain: Set<Problem> = []
@@ -246,7 +254,7 @@ public final class LibraryProblems {
                 + "another library folder."
         }
         guard let latest = failed.last else { return damaged.sentence }
-        return latest.sentence + " " + latest.advice
+        return latest.sentence(practicing: practicing) + " " + latest.advice
     }
 
     /// More on what's said, for its help: the names damaged files set
@@ -450,5 +458,55 @@ extension LibraryProblems {
     /// selects it in `folder`, the song's, when given.
     public func noteDamaged(_ what: String, keptAs name: String, in folder: URL? = nil) {
         damaged.add(.init(what: what, name: name, folder: folder))
+    }
+}
+
+/// Who practices, as a failure is said.
+extension LibraryProblems {
+    /// `owner` practices now, nil while nobody does. What failed for
+    /// someone else is said with their name from now on; a read that
+    /// failed for them goes, as what it read into has gone with the
+    /// switch.
+    public func personSwitched(to owner: Owner?) {
+        practicing = owner
+        let isGone = { (failed: Failed) in
+            failed.problem.kind == .notRead && failed.problem.owner.map { $0 != owner } == true
+        }
+        if failed.contains(where: isGone) { failed.removeAll(where: isGone) }
+    }
+
+    /// The person `id` was removed: what failed for them goes with them,
+    /// as there is nobody left to do it for.
+    public func personRemoved(_ id: UUID) {
+        let isGone = { (failed: Failed) in failed.problem.owner?.id == id }
+        if failed.contains(where: isGone) { failed.removeAll(where: isGone) }
+    }
+}
+
+/// A failure said as its owner's.
+extension LibraryProblems.Problem {
+    /// What it was, said as its owner's: "your goal" as "Alex's goal",
+    /// "start today's quiz" as "start today's quiz for Alex".
+    fileprivate var whose: String {
+        guard let owner else { return what }
+        let words = what.split(separator: " ", omittingEmptySubsequences: false)
+        guard words.contains(where: { $0 == "you" || $0 == "your" }) else {
+            return "\(what) for \(owner.name)"
+        }
+        return words.map { word in
+            switch word {
+            case "your": "\(owner.name)'s"
+            case "you": owner.name
+            default: String(word)
+            }
+        }
+        .joined(separator: " ")
+    }
+
+    /// It, as `owner`'s.
+    func owned(by owner: LibraryProblems.Owner?) -> Self {
+        var owned = self
+        owned.owner = owner
+        return owned
     }
 }

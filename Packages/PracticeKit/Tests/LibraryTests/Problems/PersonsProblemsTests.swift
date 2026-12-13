@@ -1,0 +1,134 @@
+import Foundation
+import Library
+import Testing
+
+/// What couldn't be done for one person stays theirs as someone else
+/// practices: kept, said with their name, tried again for them.
+@MainActor
+struct PersonsProblemsTests {
+    private struct Failure: Error {}
+
+    private let problems = LibraryProblems()
+    private let alex = LibraryProblems.Owner(id: UUID(), name: "Alex")
+    private let sam = LibraryProblems.Owner(id: UUID(), name: "Sam")
+    private let day = Date(timeIntervalSince1970: 1_797_000_000)
+
+    @Test func aSaveThatFailedForSomeoneStaysWhenTheNextPersonSavesTheSame() {
+        // Arrange: Alex's goal for the day not saved, then Sam chosen
+        problems.personSwitched(to: alex)
+        problems.owned(by: alex).attempt(.notSaved("your goal", of: day)) { throw Failure() }
+        problems.personSwitched(to: sam)
+
+        // Act: Sam's goal for the same day saved
+        problems.owned(by: sam).attempt(.notSaved("your goal", of: day)) {}
+
+        // Assert
+        #expect(problems.canTryAgain)
+    }
+
+    @Test func theirOwnNextSaveOfTheSameReplacesIt() {
+        // Arrange
+        problems.personSwitched(to: alex)
+        let theirs = problems.owned(by: alex)
+        theirs.attempt(.notSaved("your goal", of: day)) { throw Failure() }
+
+        // Act
+        theirs.attempt(.notSaved("your goal", of: day)) {}
+
+        // Assert
+        #expect(!problems.canTryAgain)
+    }
+
+    @Test func whileTheyPracticeItIsSaidAsTheirs() {
+        // Arrange
+        problems.personSwitched(to: alex)
+
+        // Act
+        problems.owned(by: alex).attempt(.notSaved("your goal")) { throw Failure() }
+
+        // Assert
+        #expect(problems.message?.hasPrefix("Couldn't save your goal.") == true)
+    }
+
+    @Test func onceSomeoneElsePracticesItIsSaidWithTheirName() {
+        // Arrange
+        problems.personSwitched(to: alex)
+        problems.owned(by: alex).attempt(.notSaved("your goal")) { throw Failure() }
+
+        // Act
+        problems.personSwitched(to: sam)
+
+        // Assert
+        #expect(problems.message?.hasPrefix("Couldn't save Alex's goal.") == true)
+    }
+
+    @Test func workNamingNobodyIsSaidAsForThem() {
+        // Arrange
+        problems.personSwitched(to: alex)
+        problems.owned(by: alex).attempt(.couldNot("start today's quiz")) { throw Failure() }
+
+        // Act
+        problems.personSwitched(to: sam)
+
+        // Assert
+        #expect(problems.message?.hasPrefix("Couldn't start today's quiz for Alex.") == true)
+    }
+
+    @Test func tryingAgainDoesItForThemAndSaysSoWithTheirName() {
+        // Arrange: whether Alex finished the lesson not saved, Sam chosen
+        problems.personSwitched(to: alex)
+        var tries = 0
+        problems.owned(by: alex).attempt(.notSaved("whether you finished the lesson")) {
+            tries += 1
+            throw Failure()
+        }
+        problems.personSwitched(to: sam)
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(tries == 2)
+        #expect(
+            problems.message?.hasPrefix("Still couldn't save whether Alex finished the lesson.")
+                == true)
+    }
+
+    @Test func aReadThatFailedForSomeoneGoesAsSomeoneElseIsChosen() {
+        // Arrange
+        problems.personSwitched(to: alex)
+        problems.owned(by: alex).attempt(.notRead("your goals")) { throw Failure() }
+
+        // Act
+        problems.personSwitched(to: sam)
+
+        // Assert
+        #expect(problems.message == nil)
+    }
+
+    @Test func whatFailedForSomeoneRemovedGoesWithThem() {
+        // Arrange
+        problems.personSwitched(to: alex)
+        problems.owned(by: alex).attempt(.notSaved("your goal")) { throw Failure() }
+        problems.personSwitched(to: sam)
+
+        // Act
+        problems.personRemoved(alex.id)
+
+        // Assert
+        #expect(!problems.canTryAgain)
+    }
+
+    @Test func whatFailedForTheLibraryStaysWhoeverPractices() {
+        // Arrange: a song's key, which is everyone's, not saved
+        problems.personSwitched(to: alex)
+        problems.attempt(.notSaved("the song's key", of: "Harbor Road")) { throw Failure() }
+
+        // Act
+        problems.personSwitched(to: sam)
+        problems.attempt(.notSaved("the song's key", of: "Harbor Road")) {}
+
+        // Assert: Sam's newer save replaced it
+        #expect(!problems.canTryAgain)
+    }
+}

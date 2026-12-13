@@ -273,6 +273,12 @@ Two strips stay visible on every screen, and the bar holds the click:
   time. A song open in a window opens again for them from its start.
   Removing the person practicing ends their session, if one is open,
   then switches to the first left the same way before they go.
+  Something that couldn't be saved for the person before, and wasn't
+  tried again, stays theirs: the window says it with their name
+  ("Couldn't save whether Alex finished the lesson."), Try Again saves
+  it for them, and nobody else's save of the same lesson or day
+  replaces it. A read that failed for them goes with the switch, and
+  all that failed for someone goes when they're removed.
 - No profile lock for now. Open question: with no lock, anyone can open the
   Teacher profile (see *Open questions*).
 - **Online lookups** (#39, #10): each person chooses whether PracticeKit may

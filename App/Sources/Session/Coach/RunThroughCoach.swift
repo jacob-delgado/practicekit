@@ -234,7 +234,8 @@ struct RunThroughOutcome: View {
             session.answer(.ended(.stopped))
         } prepared: { library in
             stoppedReview(of: PreviewLibrary.typicalSong, in: library)
-            status = SongStatusModel(journal: library.journal, problems: library.problems)
+            status = SongStatusModel(
+                journal: library.journal, problems: library.problems.owned(by: nil))
             status?.refresh(for: library.person)
         }
         .focusedSceneValue(\.player, PlayerModel.preview())

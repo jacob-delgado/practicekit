@@ -288,7 +288,7 @@ private func setlistsPreview(
     _ make: (SetlistsModel) -> Void = { _ in }
 ) -> some View {
     let model = SetlistsModel(
-        journal: library.journal, problems: library.problems,
+        journal: library.journal, problems: library.problems.owned(by: nil),
         readSetup: previewSetup(typical: PreviewLibrary.typicalSong, in: PreviewLibrary.songs))
     model.refresh(for: library.person)
     make(model)

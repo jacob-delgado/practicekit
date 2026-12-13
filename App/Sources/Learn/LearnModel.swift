@@ -49,7 +49,7 @@ final class LearnModel {
     /// The scale path's steps the person passed, by ID.
     private(set) var scalesPassed: Set<String> = []
     private let journal: Journal?
-    private let problems: LibraryProblems
+    private let problems: PersonsProblems
     /// Whom the page shows: work for someone else leaves it as it is.
     private var shown = PersonShown()
     /// Whether the page has opened yet, for the person it shows.
@@ -63,7 +63,7 @@ final class LearnModel {
     /// The page for `journal`'s people, keeping each one's choice of Keys
     /// or Modes in `defaults`: the app's settings, or a preview's own.
     init(
-        journal: Journal?, problems: LibraryProblems, silent: Bool,
+        journal: Journal?, problems: PersonsProblems, silent: Bool,
         defaults: UserDefaults = AppSettings.store
     ) {
         self.journal = journal
@@ -459,7 +459,9 @@ extension LearnModel {
 extension LearnModel {
     /// A model with no journal and no sound, for previews.
     static func preview() -> LearnModel {
-        LearnModel(journal: nil, problems: LibraryProblems(), silent: true, defaults: .previews)
+        LearnModel(
+            journal: nil, problems: LibraryProblems().owned(by: nil), silent: true,
+            defaults: .previews)
     }
 
     /// A model whose person's cards couldn't be read, for previews.
