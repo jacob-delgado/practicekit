@@ -216,6 +216,9 @@ public final class LibraryProblems {
         var unopened: FoldersNotOpened?
         /// Whether it failed when tried again.
         var isAgain = false
+        /// Whether it waits, unsaid, for its owner to practice: dismissed
+        /// while someone else did.
+        var waits = false
 
         func sentence(practicing: Owner?) -> String {
             if let unopened { return unopened.sentence(again: isAgain) }
@@ -230,6 +233,9 @@ public final class LibraryProblems {
     /// Work that failed, oldest first; a read, or a save of a subject, only
     /// once, its latest.
     private var failed: [Failed] = []
+    /// What failed and is said, oldest first: all but what waits for its
+    /// owner.
+    private var said: [Failed] { failed.filter { !$0.waits } }
     /// Whether the journal didn't open, so nothing is saved at all.
     public private(set) var isNotOpened = false
     /// Who practices, nil while nobody does: what failed for someone else
@@ -253,14 +259,14 @@ public final class LibraryProblems {
                 + "saved. Connect the drive your library is on and reopen PracticeKit, or choose "
                 + "another library folder."
         }
-        guard let latest = failed.last else { return damaged.sentence }
+        guard let latest = said.last else { return damaged.sentence }
         return latest.sentence(practicing: practicing) + " " + latest.advice
     }
 
     /// More on what's said, for its help: the names damaged files set
     /// aside were kept under, while they are said; nil otherwise.
     public var help: String? {
-        isNotOpened || !failed.isEmpty ? nil : damaged.help
+        isNotOpened || !said.isEmpty ? nil : damaged.help
     }
 
     /// What to show in Finder, as what's said is there: the folders of the
@@ -268,13 +274,13 @@ public final class LibraryProblems {
     /// read, or the damaged files set aside; none otherwise.
     public var toShowInFinder: [URL] {
         guard !isNotOpened else { return [] }
-        guard let latest = failed.last else { return damaged.urls }
+        guard let latest = said.last else { return damaged.urls }
         if let unopened = latest.unopened { return unopened.urls }
         return latest.problem.songFile.map { [$0] } ?? []
     }
 
     /// Whether trying again could help: there is failed work to redo.
-    public var canTryAgain: Bool { !isNotOpened && !failed.isEmpty }
+    public var canTryAgain: Bool { !isNotOpened && !said.isEmpty }
 
     /// Runs `work`. If it throws, says `problem` and keeps `work` to try
     /// again. A read, or a save of a subject, replaces an earlier failure
@@ -349,12 +355,13 @@ public final class LibraryProblems {
         failed.append(Failed(problem: problem, work: .atOnce(readAgain)))
     }
 
-    /// Redoes every failed work, oldest first; what fails again is said
-    /// again, beginning "Still". Work that waits is begun anew by its
-    /// caller, and said when it ends.
+    /// Redoes every failed work said, oldest first; what fails again is
+    /// said again, beginning "Still". Work that waits on other work is
+    /// begun anew by its caller, and said when it ends; what waits for its
+    /// owner to practice waits on.
     public func tryAgain() {
-        let redo = failed
-        failed = []
+        let redo = said
+        failed.removeAll { !$0.waits }
         for item in redo {
             switch item.work {
             case .atOnce(let work): attempt(item.problem.retried, work, isAgain: true)
@@ -371,15 +378,22 @@ public final class LibraryProblems {
 
     /// Stops saying what is said: the failures and the work that failed,
     /// or, once none is left, the song files set aside, so a file set aside
-    /// behind a failure is still said before it is forgotten. A journal
-    /// that didn't open stays said.
+    /// behind a failure is still said before it is forgotten. What failed
+    /// for someone not practicing isn't the one practicing's to put away:
+    /// it waits, unsaid, until they practice. A journal that didn't open
+    /// stays said.
     public func dismiss() {
         guard canDismiss else { return }
-        guard !failed.isEmpty else {
+        guard !said.isEmpty else {
             damaged = DamagedSongFiles()
             return
         }
-        failed = []
+        failed = failed.compactMap { failed in
+            guard let owner = failed.problem.owner, owner != practicing else { return nil }
+            var waiting = failed
+            waiting.waits = true
+            return waiting
+        }
     }
 
     /// Notes that the journal couldn't be opened: nothing will be saved
@@ -465,14 +479,21 @@ extension LibraryProblems {
 extension LibraryProblems {
     /// `owner` practices now, nil while nobody does. What failed for
     /// someone else is said with their name from now on; a read that
-    /// failed for them goes, as what it read into has gone with the
-    /// switch.
+    /// failed for someone else goes, as what it read into has gone with
+    /// the switch; and what waited for `owner` is said again.
     public func personSwitched(to owner: Owner?) {
         practicing = owner
         let isGone = { (failed: Failed) in
             failed.problem.kind == .notRead && failed.problem.owner.map { $0 != owner } == true
         }
         if failed.contains(where: isGone) { failed.removeAll(where: isGone) }
+        let isTheirsWaiting = { (failed: Failed) in failed.waits && failed.problem.owner == owner }
+        guard failed.contains(where: isTheirsWaiting) else { return }
+        failed = failed.map { failed in
+            var said = failed
+            if isTheirsWaiting(failed) { said.waits = false }
+            return said
+        }
     }
 
     /// `owner`, renamed: what failed for them is said with the name they
