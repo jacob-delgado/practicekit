@@ -207,11 +207,10 @@ final class SessionFlowUITests: XCTestCase {
         // Act
         let app = startSession()
 
-        // Assert
-        let menu = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing")).firstMatch
+        // Assert: the person menu says the session holds who's practicing
+        let menu = personMenu(in: app)
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
-        XCTAssertFalse(menu.isEnabled)
+        waitUntil(menu, saysHeld: "session is on")
     }
 
     /// Starts a session on Song 120, `length` long with `drills`, on to

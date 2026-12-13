@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Journal
 import Observation
@@ -54,7 +55,20 @@ final class WindowSpace: PersonSwitchParticipant {
         if self.player === player { self.player = nil }
     }
 
-    var hasSessionOpen: Bool { sessions.session != nil }
+    /// How the window's session holds who's practicing: running, or
+    /// stopped with its summary showing; nil with none open.
+    var hold: SessionHold? {
+        guard let session = sessions.session else { return nil }
+        return session.isEnded ? .summaryShowing : .running
+    }
+
+    /// The window, once the space is drawn in it: brought forward to show
+    /// the session that holds who's practicing.
+    @ObservationIgnored weak var window: NSWindow?
+
+    func showSession() {
+        window?.makeKeyAndOrderFront(nil)
+    }
 
     func endSessionForRemoval() {
         sessions.endForRemoval()

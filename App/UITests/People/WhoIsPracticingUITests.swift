@@ -33,18 +33,18 @@ final class WhoIsPracticingUITests: XCTestCase {
     }
 
     @MainActor
-    func testASessionInOneWindowDimsThePersonMenuInAnother() throws {
+    func testASessionInOneWindowHoldsThePersonMenuInAnother() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         let (_, back) = openSessionWindow(in: app)
         XCTAssertTrue(personMenu(in: back).waitForExistence(timeout: 10))
-        XCTAssertTrue(personMenu(in: back).isEnabled)
+        waitUntil(personMenu(in: back), saysHeld: nil)
 
         // Act: a session in the new window
         app.startSession()
 
         // Assert: switching waits in the other window too
-        waitUntil(personMenu(in: back), isEnabled: false)
+        waitUntil(personMenu(in: back), saysHeld: "session is on")
     }
 
     @MainActor
@@ -53,36 +53,71 @@ final class WhoIsPracticingUITests: XCTestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         let (front, back) = openSessionWindow(in: app)
         app.startSession()
-        waitUntil(personMenu(in: back), isEnabled: false)
+        waitUntil(personMenu(in: back), saysHeld: "session is on")
 
         // Act: the session's window closed
         front.buttons[XCUIIdentifierCloseWindow].click()
 
         // Assert: the window left can switch who's practicing again
         XCTAssertTrue(app.windows.element(boundBy: 1).waitForNonExistence(timeout: 10))
-        waitUntil(personMenu(in: app), isEnabled: true)
+        waitUntil(personMenu(in: app), saysHeld: nil)
     }
 
     @MainActor
-    func testThePersonMenuStaysDimmedUntilTheSessionsSummaryCloses() throws {
-        // Arrange: a session in the new window dims the first's menu
+    func testThePersonMenuSaysWhatIsLeftUntilTheSessionsSummaryCloses() throws {
+        // Arrange: a session in the new window holds the first's menu
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         let (front, back) = openSessionWindow(in: app)
         app.startSession()
-        waitUntil(personMenu(in: back), isEnabled: false)
+        waitUntil(personMenu(in: back), saysHeld: "session is on")
 
         // Act: the session stopped, its summary showing
         app.stopSession()
 
-        // Assert: switching still waits while the summary shows
+        // Assert: switching still waits while the summary shows, for Done
         XCTAssertTrue(front.sheets.buttons["Done"].exists)
-        XCTAssertFalse(personMenu(in: back).isEnabled)
+        waitUntil(personMenu(in: back), saysHeld: "Click Done")
 
         // Act: the summary closed
         front.sheets.buttons["Done"].click()
 
         // Assert: the other window can switch who's practicing again
-        waitUntil(personMenu(in: back), isEnabled: true)
+        waitUntil(personMenu(in: back), saysHeld: nil)
+    }
+
+    @MainActor
+    func testAHeldPersonMenuSaysWhyAndShowsTheSession() throws {
+        // Arrange: Sam's session running in a second window
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        addPerson("Alex", in: app)
+        addPerson("Sam", in: app)
+        _ = openSessionWindow(in: app)
+        app.startSession()
+        bringForward(in: app) {
+            !app.windows.element(boundBy: 0).groups["PlayerBar"].buttons["Stop Session"].exists
+        }
+
+        // Act: the first window's person menu opened
+        personMenu(in: app.windows.element(boundBy: 0)).click()
+
+        // Assert: what's left to do, the people dimmed, Add still there
+        let why = app.popovers.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Sam's session is on",
+                "Sam's session is on")
+        ).firstMatch
+        XCTAssertTrue(why.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.popovers.buttons["Alex"].isEnabled)
+        XCTAssertTrue(app.popovers.buttons["Add a Person…"].isEnabled)
+        try app.auditAccessibility()
+
+        // Act: Show Session
+        app.popovers.buttons["Show Session"].click()
+
+        // Assert: the session's window comes to the front
+        let front = app.windows.element(boundBy: 0)
+        XCTAssertTrue(
+            front.groups["PlayerBar"].buttons["Stop Session"].waitForExistence(timeout: 5))
     }
 
     @MainActor

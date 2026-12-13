@@ -261,8 +261,12 @@ Two strips stay visible on every screen, and the bar holds the click:
   2026-12-11): choosing someone in any window's person menu switches every
   window and Settings at once. While a session is on in any window,
   switching waits until it is over, its summary closed, since the summary
-  marks the song for the session's person: the person menu is dimmed in
-  every window. Someone added meanwhile is added without being chosen,
+  marks the song for the session's person. The person menu still opens in
+  every window, its people dimmed under what's left to do ("Sam's session
+  is on. Stop it and close its summary, then choose someone else.", and
+  "Click Done on its summary" once it has stopped) and Show Session, which
+  brings the session's window forward. Someone added meanwhile is added
+  without being chosen,
   which the Add sheet says; nothing waits to switch once it's over.
   Choosing someone else is one step in every window, as logging out and
   in would be: the amp, what plays along with it, a setlist, the click,

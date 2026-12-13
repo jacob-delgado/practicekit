@@ -79,6 +79,7 @@ struct MainWindow: View {
             // chosen after, in any window, until it closes.
             .onAppear { people.join(space) }
             .onDisappear { people.leave(space) }
+            .background(WindowReader { [space] in space.window = $0 })
             .onChange(of: problems.retriesThatWorked) { space.personal.readAgain() }
             .environment(songStatus)
             .environment(space)

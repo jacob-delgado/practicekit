@@ -22,6 +22,10 @@ final class PeopleModel {
     private let problems: LibraryProblems
     /// Where the person practicing is remembered across launches.
     private let defaults: UserDefaults
+    /// The problems' part in the switch, kept as the switch holds it
+    /// weakly. Not the people model itself: its ``hold`` is every
+    /// window's, and a part's is its own session's.
+    private let problemsPart: ProblemsPart
 
     /// The people of `journal`, whose reads and saves that fail `problems`
     /// says, remembering who is practicing in `defaults`: a preview's own,
@@ -30,8 +34,9 @@ final class PeopleModel {
         self.journal = journal
         self.problems = problems
         self.defaults = defaults
+        problemsPart = ProblemsPart(problems: problems)
         // First, so whose failures are said changes before any part builds.
-        switcher.join(self)
+        switcher.join(problemsPart)
         load()
     }
 
@@ -56,14 +61,17 @@ final class PeopleModel {
     }
 
     /// Switches to `person`, remembered across launches; not while a
-    /// session is open, when nothing waits to switch later, which the
-    /// person menu, disabled then, rules out.
+    /// session holds who's practicing, when nothing waits to switch later,
+    /// as the person menu says.
     func choose(_ person: Person) {
         do {
             try switcher.choose(person)
             remember(person)
         } catch .alreadyPracticing {
             // Choosing whoever practices changes nothing, as it should.
+        } catch .heldBySession {
+            // A session began as the person menu was open: it says so now,
+            // and who's practicing stays.
         } catch {
             Mistake.report("Choosing \(person.name) was refused: \(error)")
         }
@@ -73,9 +81,28 @@ final class PeopleModel {
         defaults.set(person.id.uuidString, forKey: Self.currentKey)
     }
 
-    /// Whether a session is open in any window, its summary included:
-    /// switching waits until it closes.
-    var isLocked: Bool { switcher.isHeldBySession }
+    /// How a session open in any window, its summary included, holds
+    /// who's practicing: switching waits until it closes.
+    var hold: SessionHold? { switcher.hold }
+
+    /// What's left to do before someone else can be chosen, as a sentence;
+    /// nil when nothing holds who's practicing.
+    var whyHeld: String? {
+        let whose = current.map { "\($0.name)'s session" } ?? "The session"
+        switch hold {
+        case .running:
+            return "\(whose) is on. Stop it and close its summary, then choose someone else."
+        case .summaryShowing:
+            return "\(whose) is over. Click Done on its summary, then choose someone else."
+        case nil:
+            return nil
+        }
+    }
+
+    /// Brings forward the window whose session holds who's practicing.
+    func showSession() {
+        switcher.showSession()
+    }
 
     /// Whether anyone can be added: not without the journal they're kept in.
     var canAdd: Bool { journal != nil }
@@ -89,14 +116,14 @@ final class PeopleModel {
         problems.attempt(.couldNot("add \(name)")) { [self] in
             let person = try journal.addPerson(named: name, role: role)
             load()
-            if !isLocked { choose(person) }
+            if hold == nil { choose(person) }
         }
     }
 
     /// What adding `name` does while a session is open, said where they're
     /// added: nil when no session is.
     func addingNote(for name: String) -> String? {
-        guard isLocked, let current else { return nil }
+        guard hold != nil, let current else { return nil }
         let name = name.trimmingCharacters(in: .whitespaces)
         let added = name.isEmpty ? "the person you add" : name
         return "\(current.name)'s session is on, so \(added) won't be chosen yet. "
@@ -206,10 +233,17 @@ final class PeopleModel {
     }
 }
 
-/// The library's problems take part in a switch through the people.
-extension PeopleModel: PersonSwitchParticipant {
-    /// As everything is built for `person`, what failed for anyone else is
-    /// said with their name, and a read that failed for them goes.
+/// The library's problems' part in a switch: as everything is built for
+/// the one chosen, what failed for anyone else is said with their name,
+/// and a read that failed for them goes.
+@MainActor
+private final class ProblemsPart: PersonSwitchParticipant {
+    private let problems: LibraryProblems
+
+    init(problems: LibraryProblems) {
+        self.problems = problems
+    }
+
     func take(_ stage: PersonSwitch.Stage, toward person: Person?) {
         guard stage == .building else { return }
         problems.personSwitched(to: person.map(LibraryProblems.Owner.init))
@@ -219,18 +253,18 @@ extension PeopleModel: PersonSwitchParticipant {
 /// People as previews show them.
 extension PeopleModel {
     /// The people of a journal kept in memory, `names` in order, each a
-    /// `role`, the first practicing, held there by a session if
-    /// `sessionOpen`; nobody when the journal can't be made. Who practices
-    /// is kept in the previews' settings, apart from the app's.
+    /// `role`, the first practicing, held there by a session as `held`;
+    /// nobody when the journal can't be made. Who practices is kept in the
+    /// previews' settings, apart from the app's.
     static func preview(
-        _ names: [String] = ["Sam"], role: Person.Role = .student, sessionOpen: Bool = false
+        _ names: [String] = ["Sam"], role: Person.Role = .student, held: SessionHold? = nil
     ) -> PeopleModel {
         let problems = LibraryProblems()
         do {
             let journal = try Journal(url: nil)
             for name in names { _ = try journal.addPerson(named: name, role: role) }
             let people = PeopleModel(journal: journal, problems: problems, defaults: .previews)
-            if sessionOpen { people.join(PreviewSession.open) }
+            if let held { people.join(PreviewSession.holding(held)) }
             return people
         } catch {
             // Nobody is practicing then, which the preview shows.
@@ -242,11 +276,22 @@ extension PeopleModel {
 /// A session open in a window only previews have, holding who's practicing.
 @MainActor
 private final class PreviewSession: PersonSwitchParticipant {
-    /// The one session, kept for as long as the previews run: a part
-    /// takes part only while something else keeps it.
-    static let open = PreviewSession()
+    /// A session running and one whose summary shows, each kept for as
+    /// long as the previews run: a part takes part only while something
+    /// else keeps it.
+    private static let running = PreviewSession(hold: .running)
+    private static let summaryShowing = PreviewSession(hold: .summaryShowing)
 
-    var hasSessionOpen: Bool { true }
+    let hold: SessionHold?
+
+    private init(hold: SessionHold) {
+        self.hold = hold
+    }
+
+    /// The session holding who's practicing as `hold`.
+    static func holding(_ hold: SessionHold) -> PreviewSession {
+        hold == .running ? running : summaryShowing
+    }
 
     func take(_ stage: PersonSwitch.Stage, toward person: Person?) {}
 }

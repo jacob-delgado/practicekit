@@ -31,9 +31,10 @@ public enum PersonSwitch: Equatable {
 
     /// Why a choice changed nothing.
     public enum Refusal: Error, Equatable {
-        /// A session is open in some window, its summary included: what it
-        /// saves is its person's, so who's practicing stays until it closes.
-        case sessionOpen
+        /// A session open in some window, its summary included, holds who's
+        /// practicing: what it saves is its person's, so they stay until it
+        /// closes.
+        case heldBySession
         /// The person chosen is practicing already.
         case alreadyPracticing
         /// A switch is under way.
@@ -65,12 +66,12 @@ public enum PersonSwitch: Equatable {
     }
 
     /// Chooses `person`, which begins the switch by stopping everything;
-    /// refused while a session is open, as it is for whoever practices
-    /// already and during another switch.
-    public mutating func choose(_ person: Person, sessionOpen: Bool) throws(Refusal) {
+    /// refused while a session holds who's practicing (`heldBySession`),
+    /// as it is for whoever practices already and during another switch.
+    public mutating func choose(_ person: Person, heldBySession: Bool) throws(Refusal) {
         guard case .idle(let practicing) = self else { throw .switchUnderWay }
         guard person != practicing else { throw .alreadyPracticing }
-        guard !sessionOpen else { throw .sessionOpen }
+        guard !heldBySession else { throw .heldBySession }
         self = .switching(from: practicing, to: person, at: .stopping)
     }
 
@@ -86,4 +87,12 @@ public enum PersonSwitch: Equatable {
             case .building: .idle(practicing: to)
             }
     }
+}
+
+/// How a session open in a window holds who's practicing until it closes.
+public enum SessionHold: Equatable, Sendable {
+    /// The session runs: it is stopped, then its summary closed.
+    case running
+    /// The session has stopped and its summary shows: it is closed.
+    case summaryShowing
 }
