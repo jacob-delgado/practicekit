@@ -1,33 +1,10 @@
 import XCTest
 
-final class PeopleUITests: XCTestCase {
+/// Choosing someone else, as one step in every window: what stops, what
+/// is kept for whom, and what holds who's practicing.
+final class PersonSwitchUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
-    }
-
-    @MainActor
-    func testAddingAPersonSwitchesToThem() throws {
-        // Arrange
-        let app = openAddPerson()
-        app.sheets.textFields.firstMatch.click()
-        app.typeText("Sam")
-
-        // Act
-        app.buttons["Add"].click()
-
-        // Assert
-        let switched = NSPredicate(format: "label == %@", "Who's practicing: Sam")
-        expectation(for: switched, evaluatedWith: personMenu(in: app))
-        waitForExpectations(timeout: 10)
-    }
-
-    @MainActor
-    func testTheAddPersonSheetPassesTheAccessibilityAudit() throws {
-        // Arrange
-        let app = openAddPerson()
-
-        // Act & Assert
-        try app.auditAccessibility()
     }
 
     @MainActor
@@ -294,123 +271,5 @@ final class PeopleUITests: XCTestCase {
         app.outlines["Songs"].staticTexts["Long Song"].click()
         XCTAssertTrue(time(reading: "0 min just playing", in: app))
         XCTAssertFalse(app.descendants(matching: .any)["Library problem"].exists)
-    }
-
-    @MainActor
-    func testAPersonAddedInSettingsIsInAnOpenWindowsMenu() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(personMenu(in: app).waitForExistence(timeout: 10))
-        app.typeKey(",", modifierFlags: .command)
-        XCTAssertTrue(app.toolbars.buttons["People"].waitForExistence(timeout: 10))
-        app.toolbars.buttons["People"].click()
-
-        // Act: Alex, then Sam, added in Settings
-        for name in ["Alex", "Sam"] {
-            app.buttons["Add Person…"].click()
-            XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 5))
-            app.sheets.textFields.firstMatch.click()
-            app.typeText(name)
-            app.sheets.buttons["Add"].click()
-            XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5))
-        }
-        app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
-
-        // Assert: the window's menu has both, Sam practicing
-        let menu = personMenu(in: app)
-        waitUntil(menu, reads: "Who's practicing: Sam")
-        menu.click()
-        XCTAssertTrue(app.popovers.buttons["Alex"].waitForExistence(timeout: 5))
-    }
-}
-
-/// The person menu, a second window and a song's time, as a person uses them.
-private extension PeopleUITests {
-    /// The person menu in `element`: the app, or one of its windows.
-    @MainActor
-    func personMenu(in element: XCUIElement) -> XCUIElement {
-        element.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing")).firstMatch
-    }
-
-    @MainActor
-    func openAddPerson() -> XCUIApplication {
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        let menu = personMenu(in: app)
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
-        menu.click()
-        app.popovers.buttons["Add a Person…"].click()
-        XCTAssertTrue(app.sheets.staticTexts["Add a Person"].waitForExistence(timeout: 10))
-        return app
-    }
-
-    /// Adds `name` from the person menu of the app's only window; waits
-    /// until they are practicing.
-    @MainActor
-    func addPerson(_ name: String, in app: XCUIApplication) {
-        let menu = personMenu(in: app)
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
-        menu.click()
-        app.popovers.buttons["Add a Person…"].click()
-        XCTAssertTrue(app.sheets.textFields.firstMatch.waitForExistence(timeout: 10))
-        app.sheets.textFields.firstMatch.click()
-        app.typeText(name)
-        app.sheets.buttons["Add"].click()
-        waitUntil(menu, reads: "Who's practicing: \(name)")
-    }
-
-    /// Waits until `menu` names who's practicing as `label`.
-    @MainActor
-    func waitUntil(_ menu: XCUIElement, reads label: String) {
-        expectation(for: NSPredicate(format: "label == %@", label), evaluatedWith: menu)
-        waitForExpectations(timeout: 10)
-    }
-
-    /// Waits until `menu` is dimmed, or until it isn't.
-    @MainActor
-    func waitUntil(_ menu: XCUIElement, isEnabled: Bool) {
-        let enabled = NSPredicate(format: isEnabled ? "isEnabled == true" : "isEnabled == false")
-        expectation(for: enabled, evaluatedWith: menu)
-        waitForExpectations(timeout: 10)
-    }
-
-    /// Opens a second main window, in front of the first. Only the front
-    /// window is clicked after: a click on the other would bring it to the
-    /// front and swap the two.
-    @MainActor
-    func openSecondWindow(
-        in app: XCUIApplication
-    ) -> (front: XCUIElement, back: XCUIElement) {
-        app.typeKey("n", modifierFlags: .command)
-        let back = app.windows.element(boundBy: 1)
-        XCTAssertTrue(back.waitForExistence(timeout: 10))
-        let front = app.windows.element(boundBy: 0)
-        // Settled on Today, shown once the window has read the songs: a
-        // popover opened while it redraws to show them can close at once.
-        XCTAssertTrue(
-            front.staticTexts["How long do you plan to practice?"].waitForExistence(timeout: 10))
-        return (front, back)
-    }
-
-    /// A second window in front, on Today, for a session; the first stays
-    /// on Journal, so the session's steps find only the new window's Today.
-    @MainActor
-    func openSessionWindow(
-        in app: XCUIApplication
-    ) -> (front: XCUIElement, back: XCUIElement) {
-        XCTAssertTrue(app.outlines["Songs"].waitForExistence(timeout: 10))
-        app.outlines["Songs"].staticTexts["Journal"].click()
-        return openSecondWindow(in: app)
-    }
-
-    /// Whether the song's time line comes to end with `text` within ten
-    /// seconds: "0 min practiced, 1 min just playing".
-    @MainActor
-    func time(reading text: String, in app: XCUIApplication) -> Bool {
-        let line = app.staticTexts.matching(
-            NSPredicate(format: "label ENDSWITH %@ OR value ENDSWITH %@", text, text))
-        let shown = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "count > 0"), object: line)
-        return XCTWaiter.wait(for: [shown], timeout: 10) == .completed
     }
 }
