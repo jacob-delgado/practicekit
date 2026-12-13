@@ -19,8 +19,16 @@
 # every `every-seconds` (default 10). Only processes running the executable
 # at that exact path count, not another copy of the app.
 #
+# On CI (`CI` set), the screen is pictured too, before the app is ended,
+# into <folder>/<executable>-<pid>.png: the hung test's tearDown finds no
+# window left to picture, and a dialog or prompt over the app shows only
+# there. Never off CI, where the screen is a person's and shows whatever
+# else they have open.
+#
 # Seams: SAMPLE_COMMAND replaces `sample` (called as <command> <pid>
-# <seconds> -file <path>); SAMPLE_ROUNDS stops after that many looks.
+# <seconds> -file <path>); SCREENCAPTURE_COMMAND replaces `screencapture`
+# (called as <command> -x <path>); SAMPLE_ROUNDS stops after that many
+# looks.
 set -euo pipefail
 
 usage() {
@@ -34,6 +42,7 @@ app="$1"
 [[ "${app}" == /* ]] || app="$(pwd)/${app}"
 readonly app folder="$2" after="${3:-150}" every="${4:-10}"
 readonly sampler="${SAMPLE_COMMAND:-sample}" rounds="${SAMPLE_ROUNDS:-0}"
+readonly capturer="${SCREENCAPTURE_COMMAND:-screencapture}" on_ci="${CI:-}"
 for number in "${after}" "${every}" "${rounds}"; do
   if [[ ! "${number}" =~ ^[0-9]+$ ]]; then
     echo "sample-hung-app: '${number}' is not a whole number of seconds or rounds" >&2
@@ -72,6 +81,11 @@ while ((rounds == 0 || round < rounds)); do
     # A process that quits as it is sampled leaves nothing to keep.
     "${sampler}" "${pid}" 3 -file "${file}" >/dev/null 2>&1 \
       || echo "sample-hung-app: couldn't sample pid ${pid}" >&2
+    if [[ -n "${on_ci}" ]]; then
+      picture="${file%.txt}.png"
+      "${capturer}" -x "${picture}" >/dev/null 2>&1 \
+        || echo "sample-hung-app: couldn't picture the screen as pid ${pid} hung" >&2
+    fi
     echo "sample-hung-app: ending pid ${pid}, so its test fails and the next one runs" >&2
     # Gone already is as good as ended.
     kill -KILL "${pid}" 2>/dev/null || true
