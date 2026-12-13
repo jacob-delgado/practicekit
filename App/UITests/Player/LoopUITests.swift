@@ -3,9 +3,13 @@ import XCTest
 /// The A-B loop: passes and stopping after some, saving it as a section,
 /// nudging its edges by key, and starting a bar early.
 final class LoopUITests: UITestCase {
+    /// A library of the 64-second Song Long, which plays on through a
+    /// test's steps: on a slow runner a click on Pause landed 2.4 seconds
+    /// after the clock was read, once the four-second Song A had ended, and
+    /// played it again (seen on CI).
     @MainActor
     private func launch() -> XCUIApplication {
-        FixtureLibrary(songs: ["Song A", "Song B"], songsWithoutStems: ["Song C"]).launch()
+        FixtureLibrary(songs: ["Song Long"]).launch()
     }
 
     /// With no loop, the player says how to set one, which goes once one
@@ -14,7 +18,7 @@ final class LoopUITests: UITestCase {
     func testWithNoLoopThePlayerSaysHowToLoop() throws {
         // Arrange
         let app = launch()
-        app.outlines["Songs"].staticTexts["Song A"].click()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         let words = "To loop a part, drag across it, or press [ and ] as it plays."
         let hint = app.staticTexts.matching(
@@ -38,7 +42,7 @@ final class LoopUITests: UITestCase {
     func testMarkingALoopsStartSaysWhereItStarts() throws {
         // Arrange
         let app = launch()
-        app.outlines["Songs"].staticTexts["Song A"].click()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
@@ -60,7 +64,7 @@ final class LoopUITests: UITestCase {
     func testAnEndAtTheStartSaysItHasToComeAfter() throws {
         // Arrange: paused a moment in, the start marked there
         let app = launch()
-        app.outlines["Songs"].staticTexts["Song A"].click()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
@@ -84,7 +88,7 @@ final class LoopUITests: UITestCase {
     func testCancelClearsAMarkedStart() throws {
         // Arrange: a start marked a moment in
         let app = launch()
-        app.outlines["Songs"].staticTexts["Song A"].click()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
@@ -130,7 +134,7 @@ final class LoopUITests: UITestCase {
     func testALoopShowsItsPassAndCanStopAfterSome() throws {
         // Arrange
         let app = launch()
-        app.outlines["Songs"].staticTexts["Song A"].click()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
 
         // Act: play a moment from the start, then end a loop there
@@ -148,9 +152,10 @@ final class LoopUITests: UITestCase {
         let timeThrough = app.staticTexts.matching(
             NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", time, time))
         XCTAssertTrue(timeThrough.firstMatch.exists, "the time through it is shown")
-        // The loop is about a second long: three passes end it by itself.
+        // The loop ends where ] landed, a few seconds in: three passes end
+        // it by itself.
         XCTAssertTrue(
-            app.buttons["Play"].appears(within: 10), "playback stops after three passes")
+            app.buttons["Play"].appears(within: 30), "playback stops after three passes")
         try app.auditAccessibility()
     }
 
@@ -158,16 +163,16 @@ final class LoopUITests: UITestCase {
     /// song's end plays the song again, with Start Loop a Bar Early off.
     @MainActor
     func testPlayAfterALoopStoppedPlaysItAgain() throws {
-        // Arrange: a loop of about a second, stopped after three times
+        // Arrange: a loop of a few seconds, stopped after three times
         let app = launch()
-        app.outlines["Songs"].staticTexts["Song A"].click()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
         app.typeKey("]", modifierFlags: [])
         XCTAssertTrue(app.radioButtons["3 Times"].appears(within: 5))
         app.radioButtons["3 Times"].click()
-        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 30))
         let firstTime = app.staticTexts.matching(
             NSPredicate(format: "label == '1st time' OR value == '1st time'")
         ).firstMatch
@@ -216,7 +221,7 @@ final class LoopUITests: UITestCase {
     func testALoopSavedAsASectionAppearsAboveTheWaveform() throws {
         // Arrange: loop the opening second
         let app = launch()
-        app.outlines["Songs"].staticTexts["Song A"].click()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
         XCTAssertTrue(Self.clockMoved(in: app))

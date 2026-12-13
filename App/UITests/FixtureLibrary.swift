@@ -3,6 +3,8 @@ import XCTest
 /// Names the songs the app should synthesize for a UI test (the app builds
 /// them itself; see `UITestLibrary` in the app target for why).
 struct FixtureLibrary {
+    /// The library's songs: four seconds each, or 64 with "Long" in the
+    /// name. Other words in a name ask for more (`UITestLibrary`).
     let songs: [String]
     var songsWithoutStems: [String] = []
     /// Songs the app writes and queues for import at launch: "Name" a
