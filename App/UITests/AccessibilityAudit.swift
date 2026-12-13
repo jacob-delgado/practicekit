@@ -45,50 +45,127 @@ extension XCUIApplication {
         let pausedHere = pauseSession()
         defer { if pausedHere { toggleSessionPause(awaiting: "Pause Session") } }
         waitForStillWindow()
-        // The sheet is read once: asking it about each issue's element in
-        // turn took one query per element of the sheet, minutes on CI.
+        // The windows are read once, and each issue judged against the
+        // read: looking up each issue's element took a query of its own,
+        // about twenty an audit, and asking a sheet about each of its
+        // elements took minutes on CI. Not the app, whose menus took longer
+        // to read than the windows.
         let filter = AuditFilter(
-            window: windows.firstMatch.frame,
-            sidebar: outlines.firstMatch.exists ? outlines.firstMatch.frame : .null,
-            sheet: sheets.firstMatch.exists ? try Self.identities(in: sheets.firstMatch) : nil,
-            lowResolution: Self.screenScale() < 2,
-            charts: descendants(matching: .any)
-                .matching(NSPredicate(format: "identifier BEGINSWITH 'Chart: '"))
-                .allElementsBoundByIndex.map(\.frame))
+            windows: try windows.allElementsBoundByIndex.map { try $0.snapshot() },
+            lowResolution: Self.screenScale < 2)
         try performAccessibilityAudit { try filter.ignores($0) }
     }
 
     /// The issues ``auditAccessibility()`` ignores, as its documentation
     /// lists them.
     private struct AuditFilter {
-        let window: CGRect
-        let sidebar: CGRect
+        /// An element of a window as read, and whether a sheet holds it.
+        private struct Read {
+            let element: any XCUIElementSnapshot
+            let isOnSheet: Bool
+            /// Every text an element's description could name it by.
+            let texts: Set<String>
+        }
+
+        private let window: CGRect
+        private let sidebar: CGRect
         /// The sheet's elements, when one is up.
-        let sheet: Set<Identity>?
-        let lowResolution: Bool
-        let charts: [CGRect]
+        private let sheet: Set<Identity>?
+        private let lowResolution: Bool
+        private let charts: [CGRect]
+        private let elements: [Read]
+
+        /// The filter for `windows`, read front to back.
+        @MainActor
+        init(windows: [any XCUIElementSnapshot], lowResolution: Bool) {
+            var elements: [Read] = []
+            func add(_ element: any XCUIElementSnapshot, isOnSheet: Bool) {
+                let isOnSheet = isOnSheet || element.elementType == .sheet
+                let texts =
+                    [element.label, element.title, element.identifier]
+                    + [element.value.map { "\($0)" }, element.placeholderValue].compactMap { $0 }
+                elements.append(
+                    Read(
+                        element: element, isOnSheet: isOnSheet,
+                        texts: Set(texts.filter { !$0.isEmpty })))
+                element.children.forEach { add($0, isOnSheet: isOnSheet) }
+            }
+            for window in windows { add(window, isOnSheet: false) }
+            window = windows.first?.frame ?? .null
+            sidebar = elements.first { $0.element.elementType == .outline }?.element.frame ?? .null
+            let onSheet = elements.filter(\.isOnSheet)
+            sheet = onSheet.isEmpty ? nil : Set(onSheet.map { Identity($0.element) })
+            self.lowResolution = lowResolution
+            charts = elements.map(\.element).filter { $0.identifier.hasPrefix("Chart: ") }.map(
+                \.frame)
+            self.elements = elements
+        }
 
         @MainActor
         func ignores(_ issue: XCUIAccessibilityAuditIssue) throws -> Bool {
             guard let element = issue.element else { return issue.auditType == .parentChild }
             // Checked before anything that queries the element: cheap.
             if issue.auditType == .contrast, lowResolution { return true }
-            // Read once. Each property of an element looks it up again, and a
-            // look-up that misses fails the test by taking a screenshot, which
-            // hung on CI's runner for half an hour.
+            // Settled by the read when every element of it the issue could
+            // name is one to ignore: an element's description is known
+            // without looking the element up, as a property of it is not.
+            let named = elements(describedAs: element.description)
+            if !named.isEmpty,
+                named.allSatisfy({ ignores(issue, on: $0.element, isOnSheet: $0.isOnSheet) })
+            {
+                return true
+            }
+            // Otherwise read once. Each property of an element looks it up
+            // again, and a look-up that misses fails the test by taking a
+            // screenshot, which hung on CI's runner for half an hour.
             let snapshot: any XCUIElementSnapshot
             do {
                 snapshot = try element.snapshot()
             } catch {
                 throw AuditFailure.elementChanged(issue.compactDescription)
             }
-            if let sheet, !sheet.contains(Identity(snapshot)) { return true }
+            let ignored = ignores(
+                issue, on: snapshot, isOnSheet: sheet?.contains(Identity(snapshot)) ?? false)
+            if !ignored { Self.name(issue, on: snapshot) }
+            return ignored
+        }
+
+        /// The elements of the read an element XCTest describes as
+        /// `description` could be. It names one by its type and its first
+        /// text, the identifier before the label, as `"Song A" StaticText`,
+        /// or by its type alone when it has none, as `Group`; only the two
+        /// types ignored for having no description are told apart then.
+        @MainActor
+        private func elements(describedAs description: String) -> [Read] {
+            switch description {
+            case "Group":
+                return elements.filter {
+                    $0.element.elementType == .group && $0.element.label.isEmpty
+                        && $0.element.identifier.isEmpty
+                }
+            case "ValueIndicator":
+                return elements.filter { $0.element.elementType == .valueIndicator }
+            default:
+                guard description.hasPrefix("\""),
+                    let end = description.range(of: "\" ", options: .backwards)
+                else { return [] }
+                let text = String(
+                    description[description.index(after: description.startIndex)..<end.lowerBound])
+                return elements.filter { $0.texts.contains(text) }
+            }
+        }
+
+        /// Whether `issue` is to be ignored on `element`.
+        @MainActor
+        private func ignores(
+            _ issue: XCUIAccessibilityAuditIssue, on element: any XCUIElementSnapshot,
+            isOnSheet: Bool
+        ) -> Bool {
+            if sheet != nil, !isOnSheet { return true }
             // A tooltip the pointer left showing (it stays where the last test
             // put it) is the system's, and its text is the control's help.
-            if snapshot.elementType == .helpTag { return true }
-            let expected = isExpected(issue, on: snapshot)
-            if !expected { Self.name(issue, on: snapshot) }
-            return expected
+            if element.elementType == .helpTag { return true }
+            return isExpected(issue, on: element)
         }
 
         /// Names the element of an issue that fails the test, as text in the
@@ -178,27 +255,16 @@ extension XCUIApplication {
         }
     }
 
-    /// Every element of `sheet`, read in one snapshot.
-    @MainActor
-    private static func identities(in sheet: XCUIElement) throws -> Set<Identity> {
-        var found: Set<Identity> = []
-        func add(_ snapshot: any XCUIElementSnapshot) {
-            found.insert(Identity(snapshot))
-            snapshot.children.forEach(add)
-        }
-        add(try sheet.snapshot())
-        return found
-    }
-
     /// Pixels per point of the main screen: 1 on CI's runner, 2 on Retina.
+    /// Read once a run, from a picture of the whole screen.
     @MainActor
-    private static func screenScale() -> Double {
+    private static let screenScale: Double = {
         let image = XCUIScreen.main.screenshot().image
         guard let pixels = image.representations.first?.pixelsWide, image.size.width > 0 else {
             return 1
         }
         return Double(pixels) / image.size.width
-    }
+    }()
 
     /// Waits (up to five seconds) until two screenshots of the window a
     /// quarter-second apart match. The audit measures drawn pixels, and text
