@@ -47,6 +47,31 @@ final class PersonSwitchUITests: XCTestCase {
     }
 
     @MainActor
+    func testASongOpenAsSomeoneElseIsChosenOpensAgainFromItsStart() throws {
+        // Arrange: Alex's song paused a few seconds in
+        let app = FixtureLibrary(songs: ["Long Song"]).launch()
+        addPerson("Sam", in: app)
+        addPerson("Alex", in: app)
+        app.outlines["Songs"].staticTexts["Long Song"].click()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.buttons["Play"].click()
+        sleep(3)
+        app.buttons["Pause"].click()
+        let position = app.sliders["Song position"]
+        expectation(for: NSPredicate(format: "value >= 1"), evaluatedWith: position)
+        waitForExpectations(timeout: 10)
+
+        // Act
+        personMenu(in: app).click()
+        app.popovers.buttons["Sam"].click()
+
+        // Assert: Sam's song is at its start
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Sam")
+        expectation(for: NSPredicate(format: "value < 1"), evaluatedWith: position)
+        waitForExpectations(timeout: 10)
+    }
+
+    @MainActor
     func testChoosingSomeoneElseInAnotherWindowStopsTheAmpAndLoadsTheirRig() throws {
         // Arrange: Sam plays through his rig, Drive on, in the first window
         let app = FixtureLibrary(songs: ["Song A"]).launch()
