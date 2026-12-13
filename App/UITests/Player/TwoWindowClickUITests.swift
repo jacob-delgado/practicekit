@@ -43,20 +43,10 @@ final class TwoWindowClickUITests: UITestCase {
     }
 
     /// Brings the window showing `song` in front, as the one in front
-    /// covers the other's controls: by ⌘`, which cycles the windows
-    /// without a menu (the Window menu's items move as a song plays), and
-    /// waits until it is the window in front, which a key then goes to.
+    /// covers the other's controls, and a key then goes to it.
     @MainActor
-    private func bringToFront(_ window: XCUIElement, showing song: String) {
-        let app = XCUIApplication()
-        let front = app.windows.element(boundBy: 0)
-        for _ in 0..<app.windows.count where !front.title.hasPrefix(song) {
-            let before = front.title
-            app.typeKey("`", modifierFlags: .command)
-            // Not failing here: with more windows, the next may be another.
-            _ = eventually(within: 2, for: "another window in front") { front.title != before }
-        }
-        XCTAssertTrue(front.title.hasPrefix(song), "\(song) in front")
+    private func bringToFront(_ song: String, in app: XCUIApplication) {
+        bringForward(in: app) { app.windows.element(boundBy: 0).title.hasPrefix(song) }
     }
 
     /// Play in a window whose paused click was held for another's: the
@@ -68,15 +58,15 @@ final class TwoWindowClickUITests: UITestCase {
         // Song 120's heard, Song Long's held
         let app = FixtureLibrary(songs: ["Song Long", "Song 120"], screen: Self.wide).launch()
         let (long, other) = openTwoSongs(app)
-        bringToFront(long, showing: "Song Long")
+        bringToFront("Song Long", in: app)
         app.typeKey("k", modifierFlags: .command)
         XCTAssertTrue(bar(in: long).buttons["Stop the Click"].appears(within: 5))
-        bringToFront(other, showing: "Song 120")
+        bringToFront("Song 120", in: app)
         app.typeKey("k", modifierFlags: .command)
         XCTAssertTrue(bar(in: other).buttons["Stop the Click"].appears(within: 5))
 
         // Act: Play in Song Long's window
-        bringToFront(long, showing: "Song Long")
+        bringToFront("Song Long", in: app)
         app.typeKey(" ", modifierFlags: [])
 
         // Assert: Song 120's waits for its Play; Song Long's is heard
@@ -94,13 +84,13 @@ final class TwoWindowClickUITests: UITestCase {
         // 120, paused: Song 120's heard, Song Long's held
         let app = FixtureLibrary(songs: ["Song Long", "Song 120"], screen: Self.wide).launch()
         let (long, other) = openTwoSongs(app)
-        bringToFront(long, showing: "Song Long")
+        bringToFront("Song Long", in: app)
         songClick(in: long).click()
         app.typeKey(" ", modifierFlags: [])
-        bringToFront(other, showing: "Song 120")
+        bringToFront("Song 120", in: app)
         app.typeKey("k", modifierFlags: .command)
         XCTAssertTrue(bar(in: other).buttons["Stop the Click"].appears(within: 5))
-        bringToFront(long, showing: "Song Long")
+        bringToFront("Song Long", in: app)
 
         // Act
         bar(in: long).buttons["Stop the Click"].click()
@@ -119,7 +109,7 @@ final class TwoWindowClickUITests: UITestCase {
         // window
         let app = FixtureLibrary(songs: ["Song Long", "Song 120"], screen: Self.wide).launch()
         let (long, other) = openTwoSongs(app)
-        bringToFront(long, showing: "Song Long")
+        bringToFront("Song Long", in: app)
         app.typeKey("m", modifierFlags: [.command, .shift])
         let window = app.windows["Metronome"]
         XCTAssertTrue(window.buttons["Start the Click"].appears(within: 5))
