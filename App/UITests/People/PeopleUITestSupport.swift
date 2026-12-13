@@ -76,6 +76,20 @@ extension XCTestCase {
         return (front, back)
     }
 
+    /// Brings windows forward by ⌘`, which cycles them without a menu,
+    /// until `ready`: a click on a window behind only brings it forward,
+    /// and one on a control another window covers lands on that window.
+    @MainActor
+    func bringForward(in app: XCUIApplication, until ready: () -> Bool) {
+        // Once round every window, the Review window among them, which
+        // isn't one of `app.windows`.
+        for _ in 0...app.windows.count where !ready() {
+            app.typeKey("`", modifierFlags: .command)
+            sleep(1)
+        }
+        XCTAssertTrue(ready(), "the window wanted is in front")
+    }
+
     /// A second window in front, on Today, for a session; the first stays
     /// on Journal, so the session's steps find only the new window's Today.
     @MainActor
