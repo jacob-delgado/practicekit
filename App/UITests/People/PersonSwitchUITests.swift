@@ -171,8 +171,7 @@ final class PersonSwitchUITests: UITestCase {
         app.typeKey("m", modifierFlags: [.command, .shift])
         let metronome = app.windows["Metronome"]
         XCTAssertTrue(metronome.appears(within: 10))
-        let name = "Speed trainer: faster after clean runs"
-        firstToAppear(metronome.switches[name], or: metronome.checkBoxes[name], within: 2).click()
+        metronome.toggle(named: "Speed trainer: faster after clean runs").click()
         metronome.buttons["More Clean Runs"].click()
         metronome.buttons["Start the Click"].click()
         app.typeKey(.return, modifierFlags: [])

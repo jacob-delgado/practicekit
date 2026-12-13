@@ -302,7 +302,7 @@ final class ScaleStepUITests: UITestCase {
 
         // Assert: said, with what to do next
         let done = app.staticTexts["Every scale on the path is passed."]
-        if firstToAppear(done, or: review, within: 5) === review, review.exists {
+        if firstToAppear(done, or: review, within: 5) === review {
             throw XCTSkip("Today is the review day, which brings a passed scale back by itself.")
         }
         XCTAssertTrue(done.exists)
