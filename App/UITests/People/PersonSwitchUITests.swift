@@ -241,7 +241,9 @@ final class PersonSwitchUITests: XCTestCase {
         personMenu(in: front).click()
         app.popovers.buttons["Alex"].click()
 
-        // Assert: the first window's setlist has stopped, its song paused
+        // Assert: the first window's setlist has gone, its song stopped.
+        // The stop stage stops the run, and the rebuild for Alex lets it
+        // go: a run let go can't move on, so either alone passes this.
         waitUntil(personMenu(in: back), reads: "Who's practicing: Alex")
         XCTAssertTrue(back.buttons["Stop Setlist"].waitForNonExistence(timeout: 10))
         XCTAssertTrue(back.buttons["Play"].waitForExistence(timeout: 10))
