@@ -5,7 +5,7 @@ import Testing
 /// What couldn't be done for one person stays theirs as someone else
 /// practices: kept, said with their name, tried again for them.
 @MainActor
-struct PersonsProblemsTests {
+struct PersonProblemsTests {
     private struct Failure: Error {}
 
     private let problems = LibraryProblems()

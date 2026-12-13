@@ -49,7 +49,7 @@ final class LearnModel {
     /// The scale path's steps the person passed, by ID.
     private(set) var scalesPassed: Set<String> = []
     private let journal: Journal?
-    private let problems: PersonsProblems
+    private let problems: PersonProblems
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
     /// Whether the page has opened yet.
@@ -63,7 +63,7 @@ final class LearnModel {
     /// The page for `person`, on `journal`, keeping each person's choice of
     /// Keys or Modes in `defaults`: the app's settings, or a preview's own.
     init(
-        for person: Person?, journal: Journal?, problems: PersonsProblems, silent: Bool,
+        for person: Person?, journal: Journal?, problems: PersonProblems, silent: Bool,
         defaults: UserDefaults = AppSettings.store
     ) {
         self.person = person

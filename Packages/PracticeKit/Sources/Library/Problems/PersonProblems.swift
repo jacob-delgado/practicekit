@@ -28,8 +28,8 @@ extension LibraryProblems {
     }
 
     /// What couldn't be done for `owner`, nil for nobody in particular.
-    public func owned(by owner: Owner?) -> PersonsProblems {
-        PersonsProblems(problems: self, owner: owner)
+    public func owned(by owner: Owner?) -> PersonProblems {
+        PersonProblems(problems: self, owner: owner)
     }
 }
 
@@ -38,7 +38,7 @@ extension LibraryProblems {
 /// work of the same never replaces it, and once someone else practices it
 /// is said with their name, and tried again for them.
 @MainActor
-public struct PersonsProblems {
+public struct PersonProblems {
     /// The library's problems, which theirs are said with.
     public let library: LibraryProblems
     private let owner: LibraryProblems.Owner?

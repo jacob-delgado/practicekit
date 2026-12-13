@@ -107,12 +107,12 @@ final class ProgressModel {
     /// start, in seconds, by line, to tell them apart.
     private(set) var sectionStarts: [TempoLine: Double] = [:]
     let journal: Journal?
-    private let problems: PersonsProblems
+    private let problems: PersonProblems
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
     let calendar = Calendar.current
 
-    init(for person: Person?, journal: Journal?, problems: PersonsProblems) {
+    init(for person: Person?, journal: Journal?, problems: PersonProblems) {
         self.person = person
         self.journal = journal
         self.problems = problems
