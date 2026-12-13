@@ -1,10 +1,6 @@
 import XCTest
 
 final class OnlineLookupsUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     /// Launches as a person who hasn't been asked yet.
     @MainActor
     private func launchAsked() -> XCUIApplication {

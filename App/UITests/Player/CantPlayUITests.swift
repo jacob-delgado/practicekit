@@ -3,10 +3,6 @@ import XCTest
 /// A song that can't load or reach the speakers, or what plays along on
 /// Play that can't, says why and offers a way on.
 final class CantPlayUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testASongWhoseTracksWereDeletedOffersToImportItAgain() throws {
         // Arrange

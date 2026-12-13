@@ -2,10 +2,6 @@ import XCTest
 
 /// Library → Setlists: songs to play one after another.
 final class SetlistUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func openSetlists(songs: [String] = ["Song A", "Song B"]) -> XCUIApplication {
         let app = FixtureLibrary(songs: songs).launch()

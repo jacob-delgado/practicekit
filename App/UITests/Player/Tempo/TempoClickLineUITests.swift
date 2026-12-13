@@ -3,10 +3,6 @@ import XCTest
 /// What Song Tempo says of its click, with the beats found: the tempo it
 /// plays, and what to choose or type when that isn't the tempo chosen.
 final class TempoClickLineUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testAClickThatCantPlayTheTempoSaysToTypeTheOneItPlays() throws {
         // Arrange: estimated at 116, its beats found at 120, so 116, 58

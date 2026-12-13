@@ -4,10 +4,6 @@ import XCTest
 /// cold runs, what's next once it reaches full speed, and choosing the
 /// song to chart.
 final class TempoChartUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testFiveCleanInARowOnASongChartTheirTempo() throws {
         // Arrange: a session on Song 120 (its tempo known: 120 BPM): the cold

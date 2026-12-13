@@ -5,10 +5,6 @@ import XCTest
 /// falls, as the click plays them, and the bar's − and + beside it, the
 /// song's Slower and Faster.
 final class SongClickUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func bar(_ app: XCUIApplication) -> XCUIElement { app.groups["PlayerBar"] }
 

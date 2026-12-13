@@ -3,10 +3,6 @@ import XCTest
 /// A report opened for review: what the reviewer reads, the comments and
 /// goals they write, and the reply they sign.
 final class ReportReviewUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testAReviewOpensWithNoFieldTakingTheKeyboard() throws {
         // Arrange

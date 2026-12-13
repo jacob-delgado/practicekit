@@ -1,10 +1,6 @@
 import XCTest
 
 final class PlayUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testThePedalboardTurnsPedalsOnAndPassesTheAudit() throws {
         // Arrange

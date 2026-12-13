@@ -2,10 +2,6 @@ import XCTest
 
 /// The song's chords in time, above the waveform.
 final class ChordsUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func openChords() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()

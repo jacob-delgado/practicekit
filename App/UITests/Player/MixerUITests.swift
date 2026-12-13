@@ -3,10 +3,6 @@ import XCTest
 /// The mixer's No guitar switch: the guitar part off for playing it
 /// yourself, and back.
 final class MixerUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     /// The one switch a guitarist playing along wants, first in the mixer.
     @MainActor
     func testNoGuitarTurnsTheGuitarPartOffAndBack() throws {

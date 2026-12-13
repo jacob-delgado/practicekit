@@ -2,10 +2,6 @@ import XCTest
 
 /// Learn → Daily Quiz: ten questions once a day.
 final class QuizUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func openQuiz(
         _ library: FixtureLibrary = FixtureLibrary(songs: ["Song A"])

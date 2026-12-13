@@ -3,10 +3,6 @@ import XCTest
 /// Choosing someone else, as one step in every window: what stops, and
 /// what is kept for whom.
 final class PersonSwitchUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     /// Waits for the song playing to pass half a minute, and a second
     /// more: time shows in whole minutes, so that much counts as one.
     @MainActor

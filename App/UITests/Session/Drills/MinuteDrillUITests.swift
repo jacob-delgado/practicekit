@@ -4,10 +4,6 @@ import XCTest
 /// counted in with the click, so the first change isn't lost; stopped or
 /// started over while it runs; its count stepped or typed.
 final class MinuteDrillUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     /// A five-minute session on A to D, chosen without a song, at its
     /// drill, with the click at `clickBPM`: at 30 BPM a one-bar count-in
     /// lasts 8 seconds, long enough to act in. A minute lasts 2 seconds

@@ -2,10 +2,6 @@ import XCTest
 
 /// The Learn page's flash card: its decks and its keys.
 final class FlashCardUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testAFlashCardIsAnsweredFromTheKeyboard() throws {
         // Arrange

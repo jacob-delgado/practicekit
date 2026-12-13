@@ -6,10 +6,6 @@ final class ModesUITests: UITestCase {
     /// A Dorian's note on the Modes circle, from G major's family.
     private static let aDorian = "A Dorian, which shares its notes with G major"
 
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func ladderRung(_ name: String, in app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch

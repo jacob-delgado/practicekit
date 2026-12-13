@@ -5,10 +5,6 @@ import XCTest
 /// window's bar shows and stops; the Metronome window, a step and a sound
 /// answer for the song in the window last in front.
 final class TwoWindowClickUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     /// A screen wide enough for the bar to show the click in full.
     private static let wide = "1600x1000"
 

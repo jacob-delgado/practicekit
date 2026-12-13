@@ -1,10 +1,6 @@
 import XCTest
 
 final class ExportUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func openExportSheet(songs: [String] = ["Song A"]) -> XCUIApplication {
         let app = FixtureLibrary(songs: songs).launch()

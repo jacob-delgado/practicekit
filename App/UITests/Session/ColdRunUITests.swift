@@ -4,10 +4,6 @@ import XCTest
 /// its own before them, the song's reps after (docs/design.md, *The
 /// method*).
 final class ColdRunUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func launchToday() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()

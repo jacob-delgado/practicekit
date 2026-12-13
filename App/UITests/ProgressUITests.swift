@@ -1,10 +1,6 @@
 import XCTest
 
 final class ProgressUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testWithNoPracticeYetProgressOffersToStartASession() throws {
         // Arrange

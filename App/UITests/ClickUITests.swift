@@ -4,10 +4,6 @@ import XCTest
 /// screen*): practicing with a metronome is how slow and right becomes fast
 /// and right, so it is never more than a key away.
 final class ClickUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func bar(_ app: XCUIApplication) -> XCUIElement { app.groups["PlayerBar"] }
 

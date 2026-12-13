@@ -4,10 +4,6 @@ import XCTest
 /// song played before, rated Clean or Miss, and for a miss, whether it
 /// kept going, on the same two keys.
 final class ReviewUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testThePlayThroughIsPlannedTheMinutesItsSongTakes() throws {
         // Arrange: a song just over a minute long, and everything else

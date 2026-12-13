@@ -4,7 +4,7 @@ final class LibraryWindowUITests: UITestCase {
     private var library: FixtureLibrary?
 
     override func setUp() {
-        continueAfterFailure = false
+        super.setUp()
         library = FixtureLibrary(songs: [])
     }
 

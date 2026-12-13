@@ -4,10 +4,6 @@ import XCTest
 /// right, and once corrected, the runs already kept at the old tempo
 /// moving with it, in every window and a session under way.
 final class TempoUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testAFoundTempoIsEstimatedUntilItSoundsRight() throws {
         // Arrange

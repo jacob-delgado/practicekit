@@ -1,10 +1,6 @@
 import XCTest
 
 final class SongStatusUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testASongMovesToTheGroupChosenForIt() throws {
         // Arrange

@@ -2,10 +2,6 @@ import XCTest
 
 /// People added, in the person menu and in Settings.
 final class PeopleUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testAddingAPersonSwitchesToThem() throws {
         // Arrange

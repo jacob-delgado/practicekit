@@ -2,10 +2,6 @@ import XCTest
 
 /// A song's tuning and capo: shift it to standard tuning, or retune.
 final class TuningUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func openTuning() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()

@@ -3,10 +3,6 @@ import XCTest
 /// Choosing how to play a song's chords, at a session's chord changes
 /// step.
 final class ChordChooserUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testACapoSaysWhichShapesArePlayedAndHowTheySound() throws {
         // Arrange: G and C at a 15-minute session's chord changes step

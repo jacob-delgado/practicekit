@@ -3,10 +3,6 @@ import XCTest
 /// A plan past half an hour, split by breaks into stretches, each with a
 /// job of its own.
 final class LongPlanUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     /// The plan's tile for the step titled `title`, as Today shows it:
     /// "Song, 9 minutes, Song A".
     @MainActor

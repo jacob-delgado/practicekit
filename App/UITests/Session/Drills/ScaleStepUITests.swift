@@ -3,10 +3,6 @@ import XCTest
 /// The scale step's gate, and what comes after a scale passes: played
 /// from memory on its check days, then reviewed in the weekly turn.
 final class ScaleStepUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testTheCoachPassesTheScalesGatePartByPart() throws {
         // Arrange: the scale step, its first part at 80 BPM

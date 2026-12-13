@@ -4,10 +4,6 @@ import XCTest
 /// interface is unplugged: the song stays paused, saying why, and what
 /// played over it before Play plays on.
 final class RunInputUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     /// The text that says `said` in `app`.
     @MainActor
     private func text(_ said: String, in app: XCUIApplication) -> XCUIElement {

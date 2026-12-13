@@ -3,10 +3,6 @@ import XCTest
 /// A song's own scale: offered beside the path once its key is confirmed,
 /// as the song's Key plays it, and named on its step.
 final class SongScaleUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testASongsConfirmedKeyOffersItsScaleAsItPlays() throws {
         // Arrange: a song confirmed in G Mixolydian, played up 2 frets

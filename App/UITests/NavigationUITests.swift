@@ -1,10 +1,6 @@
 import XCTest
 
 final class NavigationUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     func testBackReturnsToTheSongAndForwardToImport() throws {
         // Arrange

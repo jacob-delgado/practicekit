@@ -4,10 +4,6 @@ import XCTest
 /// the sidebar or File › Move to Trash (⌘⌫): asked first alike, saying
 /// what goes and what stays, then gone from the window's list.
 final class RemoveSongUITests: UITestCase {
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
     @MainActor
     private func launch() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
