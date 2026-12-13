@@ -498,13 +498,13 @@ extension MainWindow {
 
     private func performOnSong(_ action: ControlAction) {
         switch action {
-        case .playPause: player?.togglePlay()
-        case .markLoopStart: player?.setLoopStart()
-        case .markLoopEnd: player?.setLoopEnd()
-        case .previousSection: player?.jumpToSection(forward: false)
-        case .nextSection: player?.jumpToSection(forward: true)
-        case .slower: player?.nudgeSpeed(.slower)
-        case .faster: player?.nudgeSpeed(.faster)
+        case .playPause: space.openSong?.togglePlay()
+        case .markLoopStart: space.openSong?.setLoopStart()
+        case .markLoopEnd: space.openSong?.setLoopEnd()
+        case .previousSection: space.openSong?.jumpToSection(forward: false)
+        case .nextSection: space.openSong?.jumpToSection(forward: true)
+        case .slower: space.openSong?.nudgeSpeed(.slower)
+        case .faster: space.openSong?.nudgeSpeed(.faster)
         default: break
         }
     }

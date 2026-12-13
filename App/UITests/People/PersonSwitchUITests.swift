@@ -156,6 +156,39 @@ final class PersonSwitchUITests: XCTestCase {
     }
 
     @MainActor
+    func testChoosingSomeoneElseLeavesTheirPedalsUnblamed() throws {
+        // Arrange: Sam's pedal assigned with nothing pressed, said so
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        addPerson("Alex", in: app)
+        addPerson("Sam", in: app)
+        app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.buttons["Pedals…"].waitForExistence(timeout: 5))
+        app.buttons["Pedals…"].click()
+        let assign = app.sheets.buttons["Assign a pedal to Play or pause"]
+        XCTAssertTrue(assign.waitForExistence(timeout: 5))
+        assign.click()
+        let nothing = app.sheets.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "label BEGINSWITH 'Nothing came from a pedal' OR value BEGINSWITH 'Nothing came from a pedal'"
+            )
+        ).firstMatch
+        XCTAssertTrue(nothing.waitForExistence(timeout: 15))
+        app.sheets.buttons["Done"].click()
+
+        // Act
+        personMenu(in: app).click()
+        app.popovers.buttons["Alex"].click()
+
+        // Assert: Alex's pedals say nothing of Sam's
+        XCTAssertTrue(app.buttons["Pedals…"].waitForExistence(timeout: 10))
+        app.buttons["Pedals…"].click()
+        XCTAssertTrue(assign.waitForExistence(timeout: 5))
+        XCTAssertFalse(nothing.exists)
+        app.sheets.buttons["Done"].click()
+    }
+
+    @MainActor
     func testChoosingSomeoneElseInAnotherWindowStopsTheSetlist() throws {
         // Arrange: Sam's setlist playing its first song, a minute long, in
         // the first window
