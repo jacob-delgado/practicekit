@@ -46,6 +46,7 @@ final class PlayerUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Song A"].click()
         let raise = app.buttons["Raise Key"]
         XCTAssertTrue(raise.appears(within: 10))
+        app.waitForTheSongsKey()
 
         // Act
         raise.click()
