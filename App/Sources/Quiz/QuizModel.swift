@@ -173,6 +173,11 @@ final class QuizModel {
         }
     }
 
+    /// Stops any sound a question plays.
+    func stopSounds() {
+        sounds.stop()
+    }
+
     /// Ends the quiz for the day if it is under way: leaving the row, the
     /// app, or the window. What wasn't answered counts as wrong.
     func leave(now: Date = .now) {
