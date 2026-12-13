@@ -48,6 +48,7 @@ struct PracticeKitApp: App {
         let people = OpenLibrary.current().people
         people.join(metronome)
         people.join(pedals)
+        people.join(tuner)
     }
 
     var body: some Scene {

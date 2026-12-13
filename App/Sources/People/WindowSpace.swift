@@ -17,8 +17,8 @@ final class WindowSpace: PersonSwitchParticipant {
     let looper: LooperModel
     let playAlong: PlayAlongModel
     let scaleListener: ScaleListener
-    /// When the guitar was tuned at launch, in any window, which Today
-    /// plans from.
+    /// When the guitar was tuned at launch, in any window, by the person
+    /// practicing, which Today plans from.
     @ObservationIgnored var launchTunedAt: Date? {
         didSet { personal.today.launchTunedAt = launchTunedAt }
     }
@@ -99,8 +99,9 @@ final class WindowSpace: PersonSwitchParticipant {
     /// models it was made with are for them already, and only read.
     private func build(for person: Person?) {
         if personal.person?.id != person?.id {
+            // The launch tuning was someone else's: the tuner says if it
+            // is this person's too.
             personal = PersonSpace(for: person, on: library, offline: offline)
-            personal.today.launchTunedAt = launchTunedAt
         }
         personal.read()
         play.follow(person)
