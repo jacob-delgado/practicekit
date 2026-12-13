@@ -81,6 +81,17 @@ extension XCUIElement {
         return !came
     }
 
+    /// Whether the element stays for `seconds`, looked for as `eventually`
+    /// looks: for a check that something isn't dropped that only time
+    /// settles (a reading the app keeps through a quiet second, then
+    /// clears).
+    @MainActor
+    func stays(for seconds: TimeInterval) -> Bool {
+        let went = eventually(until: .now + .seconds(seconds)) { !exists }
+        if went { report("\(self) went within the \(seconds) s it was to stay") }
+        return !went
+    }
+
     /// Whether the element exists and `condition` holds of it, or both come
     /// to within `timeout` seconds: `{ $0.isEnabled }`. Existence is checked
     /// first: reading a property of an element that isn't there fails the
