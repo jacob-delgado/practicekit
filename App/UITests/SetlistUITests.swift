@@ -1,7 +1,7 @@
 import XCTest
 
 /// Library → Setlists: songs to play one after another.
-final class SetlistUITests: XCTestCase {
+final class SetlistUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

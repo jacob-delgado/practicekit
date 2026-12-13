@@ -1,7 +1,7 @@
 import XCTest
 
 /// The song's lyrics under the waveform, imported or looked up.
-final class LyricsUITests: XCTestCase {
+final class LyricsUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

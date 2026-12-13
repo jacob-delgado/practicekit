@@ -3,7 +3,7 @@ import XCTest
 /// The review: planned the minutes its song takes, then one run through a
 /// song played before, rated Clean or Miss, and for a miss, whether it
 /// kept going, on the same two keys.
-final class ReviewUITests: XCTestCase {
+final class ReviewUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

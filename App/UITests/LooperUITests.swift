@@ -1,7 +1,7 @@
 import XCTest
 
 /// Play's looper, under UI test keeping time without an audio engine.
-final class LooperUITests: XCTestCase {
+final class LooperUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

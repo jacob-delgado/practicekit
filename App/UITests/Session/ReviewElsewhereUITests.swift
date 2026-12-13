@@ -2,7 +2,7 @@ import XCTest
 
 /// The review's run marked on another screen than the session's, its
 /// player closed: answered there, and taken as that player last showed it.
-final class ReviewElsewhereUITests: XCTestCase {
+final class ReviewElsewhereUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

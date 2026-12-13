@@ -1,7 +1,7 @@
 import XCTest
 
 /// A song's tuning and capo: shift it to standard tuning, or retune.
-final class TuningUITests: XCTestCase {
+final class TuningUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

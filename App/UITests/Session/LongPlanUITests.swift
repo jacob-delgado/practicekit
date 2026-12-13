@@ -2,7 +2,7 @@ import XCTest
 
 /// A plan past half an hour, split by breaks into stretches, each with a
 /// job of its own.
-final class LongPlanUITests: XCTestCase {
+final class LongPlanUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

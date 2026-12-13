@@ -1,6 +1,6 @@
 import XCTest
 
-final class MetronomeUITests: XCTestCase {
+final class MetronomeUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

@@ -2,7 +2,7 @@ import XCTest
 
 /// The scale step's gate, and what comes after a scale passes: played
 /// from memory on its check days, then reviewed in the weekly turn.
-final class ScaleStepUITests: XCTestCase {
+final class ScaleStepUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

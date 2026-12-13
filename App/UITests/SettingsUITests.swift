@@ -1,6 +1,6 @@
 import XCTest
 
-final class SettingsUITests: XCTestCase {
+final class SettingsUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

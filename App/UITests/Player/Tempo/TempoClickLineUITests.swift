@@ -2,7 +2,7 @@ import XCTest
 
 /// What Song Tempo says of its click, with the beats found: the tempo it
 /// plays, and what to choose or type when that isn't the tempo chosen.
-final class TempoClickLineUITests: XCTestCase {
+final class TempoClickLineUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

@@ -1,7 +1,7 @@
 import XCTest
 
 /// The song's chords in time, above the waveform.
-final class ChordsUITests: XCTestCase {
+final class ChordsUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

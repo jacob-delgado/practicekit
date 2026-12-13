@@ -2,7 +2,7 @@ import XCTest
 
 /// The mixer's No guitar switch: the guitar part off for playing it
 /// yourself, and back.
-final class MixerUITests: XCTestCase {
+final class MixerUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

@@ -3,7 +3,7 @@ import XCTest
 /// A song's tempo, its full speed: estimated as found until it sounds
 /// right, and once corrected, the runs already kept at the old tempo
 /// moving with it, in every window and a session under way.
-final class TempoUITests: XCTestCase {
+final class TempoUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

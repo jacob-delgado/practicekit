@@ -1,7 +1,7 @@
 import XCTest
 
 /// Theory and Cards: the page, its keys, its lessons, and Space.
-final class LearnUITests: XCTestCase {
+final class LearnUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

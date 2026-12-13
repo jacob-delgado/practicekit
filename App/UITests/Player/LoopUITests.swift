@@ -2,7 +2,7 @@ import XCTest
 
 /// The A-B loop: passes and stopping after some, saving it as a section,
 /// nudging its edges by key, and starting a bar early.
-final class LoopUITests: XCTestCase {
+final class LoopUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

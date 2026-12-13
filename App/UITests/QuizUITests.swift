@@ -1,7 +1,7 @@
 import XCTest
 
 /// Learn → Daily Quiz: ten questions once a day.
-final class QuizUITests: XCTestCase {
+final class QuizUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

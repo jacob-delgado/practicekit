@@ -2,7 +2,7 @@ import XCTest
 
 /// The tuner the window opens on: left by "I'm in Tune", Skip, your own
 /// tuner, or another screen; and whether the plan made after still tunes.
-final class LaunchTunerUITests: XCTestCase {
+final class LaunchTunerUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

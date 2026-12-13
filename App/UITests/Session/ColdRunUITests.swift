@@ -3,7 +3,7 @@ import XCTest
 /// The song's cold run, kept apart from its own chord changes: a step of
 /// its own before them, the song's reps after (docs/design.md, *The
 /// method*).
-final class ColdRunUITests: XCTestCase {
+final class ColdRunUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

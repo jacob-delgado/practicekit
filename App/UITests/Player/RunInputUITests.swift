@@ -3,7 +3,7 @@ import XCTest
 /// A run for the teacher whose input can't start, as when the audio
 /// interface is unplugged: the song stays paused, saying why, and what
 /// played over it before Play plays on.
-final class RunInputUITests: XCTestCase {
+final class RunInputUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

@@ -2,7 +2,7 @@ import XCTest
 
 /// Today's song to work on: chosen from a picker of songs and their
 /// sections, with no dead end on the way.
-final class TodayUITests: XCTestCase {
+final class TodayUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

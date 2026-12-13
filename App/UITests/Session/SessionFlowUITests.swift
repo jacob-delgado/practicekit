@@ -3,7 +3,7 @@ import XCTest
 /// A session belongs to the window: its clock, menu, Focus and summary work
 /// on every screen, not only while its own screen shows, and coming back
 /// to that screen finds the step as it was left.
-final class SessionFlowUITests: XCTestCase {
+final class SessionFlowUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

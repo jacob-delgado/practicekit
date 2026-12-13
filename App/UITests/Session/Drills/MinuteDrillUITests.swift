@@ -3,7 +3,7 @@ import XCTest
 /// The one-minute changes drill (docs/design.md, *Guided step views*):
 /// counted in with the click, so the first change isn't lost; stopped or
 /// started over while it runs; its count stepped or typed.
-final class MinuteDrillUITests: XCTestCase {
+final class MinuteDrillUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

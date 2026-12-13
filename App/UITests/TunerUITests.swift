@@ -1,6 +1,6 @@
 import XCTest
 
-final class TunerUITests: XCTestCase {
+final class TunerUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

@@ -1,7 +1,7 @@
 import XCTest
 
 /// The notes heard in a part, under the waveform.
-final class NotesUITests: XCTestCase {
+final class NotesUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

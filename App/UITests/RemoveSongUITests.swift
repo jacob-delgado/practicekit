@@ -3,7 +3,7 @@ import XCTest
 /// Moving a song to the Trash, from Settings › Library, the song's row in
 /// the sidebar or File › Move to Trash (⌘⌫): asked first alike, saying
 /// what goes and what stays, then gone from the window's list.
-final class RemoveSongUITests: XCTestCase {
+final class RemoveSongUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

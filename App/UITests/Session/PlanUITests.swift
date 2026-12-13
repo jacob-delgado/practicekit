@@ -2,7 +2,7 @@ import XCTest
 
 /// The plan before it starts: seen as tiles, changed in Edit Plan, and
 /// approved by starting it.
-final class PlanUITests: XCTestCase {
+final class PlanUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

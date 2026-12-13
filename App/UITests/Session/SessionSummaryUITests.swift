@@ -2,7 +2,7 @@ import XCTest
 
 /// The Session Saved summary: what the session did, in words a teacher
 /// reads.
-final class SessionSummaryUITests: XCTestCase {
+final class SessionSummaryUITests: UITestCase {
     @MainActor
     func testTheSummarySaysTheTempoTheMostCleanInARowHeld() throws {
         // Arrange: a session on Song 120 at full speed: the cold run, then

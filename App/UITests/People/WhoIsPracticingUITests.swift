@@ -2,7 +2,7 @@ import XCTest
 
 /// Who's practicing, one for every window, and a session that holds them
 /// until it closes.
-final class WhoIsPracticingUITests: XCTestCase {
+final class WhoIsPracticingUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }
