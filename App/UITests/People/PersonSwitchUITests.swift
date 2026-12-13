@@ -208,6 +208,32 @@ final class PersonSwitchUITests: XCTestCase {
     }
 
     @MainActor
+    func testChoosingSomeoneElseStartsTheSpeedTrainersCountAgain() throws {
+        // Arrange: Sam one clean run toward a step of two, the click running
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        addPerson("Alex", in: app)
+        addPerson("Sam", in: app)
+        app.typeKey("m", modifierFlags: [.command, .shift])
+        let metronome = app.windows["Metronome"]
+        XCTAssertTrue(metronome.waitForExistence(timeout: 10))
+        let name = "Speed trainer: faster after clean runs"
+        let toggle = metronome.switches[name]
+        (toggle.waitForExistence(timeout: 2) ? toggle : metronome.checkBoxes[name]).click()
+        metronome.buttons["More Clean Runs"].click()
+        metronome.buttons["Start the Click"].click()
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(count(beginning: "1 of 2", in: metronome).waitForExistence(timeout: 5))
+
+        // Act
+        personMenu(in: app).click()
+        app.popovers.buttons["Alex"].click()
+
+        // Assert: none of Sam's runs count toward Alex's step
+        XCTAssertTrue(metronome.buttons["Start the Click"].waitForExistence(timeout: 10))
+        XCTAssertTrue(count(beginning: "0 of 2", in: metronome).waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testChoosingSomeoneElseInAnotherWindowStopsTheSetlist() throws {
         // Arrange: Sam's setlist playing its first song, a minute long, in
         // the first window
