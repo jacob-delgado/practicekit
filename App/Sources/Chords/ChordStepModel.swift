@@ -47,7 +47,7 @@ final class ChordStepModel {
     /// The capo on the person's guitar this visit; 0 for none.
     private(set) var yourCapo = 0
     private let journal: Journal
-    private let problems: PersonsProblems
+    private let problems: PersonProblems
     /// The song's files this step read, and those it couldn't, which it
     /// never saves over.
     private let reads: SongFileReads
@@ -72,7 +72,7 @@ final class ChordStepModel {
     }
 
     init(
-        journal: Journal, problems: PersonsProblems, person: Person, source: Source, silent: Bool
+        journal: Journal, problems: PersonProblems, person: Person, source: Source, silent: Bool
     ) {
         self.journal = journal
         self.problems = problems

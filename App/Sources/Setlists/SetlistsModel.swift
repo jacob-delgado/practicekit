@@ -35,7 +35,7 @@ final class SetlistsModel {
     /// Each song's row, by its path.
     private(set) var rows: [String: Row] = [:]
     @ObservationIgnored private let journal: Journal?
-    @ObservationIgnored private let problems: PersonsProblems
+    @ObservationIgnored private let problems: PersonProblems
     @ObservationIgnored private let readSetup: @Sendable (Song) -> Setup?
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
@@ -43,7 +43,7 @@ final class SetlistsModel {
     /// `person`'s setlists kept in `journal`; `readSetup` gives a song's saved setup,
     /// from beside the song unless a preview hands over its own.
     init(
-        for person: Person?, journal: Journal?, problems: PersonsProblems,
+        for person: Person?, journal: Journal?, problems: PersonProblems,
         readSetup: @escaping @Sendable (Song) -> Setup? = SetlistsModel.savedSetup
     ) {
         self.person = person

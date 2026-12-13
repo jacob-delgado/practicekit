@@ -234,7 +234,7 @@ final class PlayModel {
 
     /// What fails for the person whose rigs and time these are stays
     /// theirs once someone else practices.
-    private var theirs: PersonsProblems {
+    private var theirs: PersonProblems {
         problems.owned(by: person.map(LibraryProblems.Owner.init))
     }
 }

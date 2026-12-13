@@ -15,12 +15,12 @@ final class JournalModel {
     var expanded: Set<Date> = []
     let rules = PracticeRules()
     private let journal: Journal?
-    private let problems: PersonsProblems
+    private let problems: PersonProblems
     private let calendar = Calendar.current
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
 
-    init(for person: Person?, journal: Journal?, problems: PersonsProblems, now: Date = .now) {
+    init(for person: Person?, journal: Journal?, problems: PersonProblems, now: Date = .now) {
         self.person = person
         self.journal = journal
         self.problems = problems

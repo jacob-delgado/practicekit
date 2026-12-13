@@ -76,7 +76,7 @@ final class SessionModel {
     /// The method's numbers the session coaches by.
     let rules: PracticeRules
     let journal: Journal
-    let problems: PersonsProblems
+    let problems: PersonProblems
     /// Song tempos corrected, which the runs the session keeps (its first
     /// runs, a rep saved on Try Again) move with.
     let corrector: TempoCorrector
@@ -108,7 +108,7 @@ final class SessionModel {
     var isFocused = false
 
     init(
-        journal: Journal, problems: PersonsProblems, corrector: TempoCorrector, person: Person,
+        journal: Journal, problems: PersonProblems, corrector: TempoCorrector, person: Person,
         plan: ApprovedPlan, songPath: String?, songName: String?, details: [String?],
         targets: PlanTargets, rules: PracticeRules, playableSongPaths: Set<String>,
         stepClick: any StepClick, at date: Date = .now

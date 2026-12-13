@@ -35,13 +35,13 @@ final class QuizModel {
     var summary = QuizSummary()
 
     @ObservationIgnored private let journal: Journal?
-    @ObservationIgnored private let problems: PersonsProblems
+    @ObservationIgnored private let problems: PersonProblems
     @ObservationIgnored private let sounds: QuizSounds
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
     @ObservationIgnored let calendar = Calendar.current
 
-    init(for person: Person?, journal: Journal?, problems: PersonsProblems, silent: Bool) {
+    init(for person: Person?, journal: Journal?, problems: PersonProblems, silent: Bool) {
         self.person = person
         self.journal = journal
         self.problems = problems

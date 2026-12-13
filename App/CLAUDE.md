@@ -47,7 +47,7 @@ anything that can be tested without a window belongs in
   close and its tasks stop. A screen reads its person once, in a plain
   `.task`, never on a change of who's practicing; something that sounds,
   saves or holds a sheet for the person takes part in the switch's
-  stages instead. Its failures are the person's (`PersonsProblems`).
+  stages instead. Its failures are the person's (`PersonProblems`).
 - **Previews** for every view; *Previews* below says what they cover.
 
 ## Previews

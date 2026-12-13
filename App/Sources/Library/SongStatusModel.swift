@@ -19,9 +19,9 @@ final class SongStatusModel {
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
     private let journal: Journal?
-    private let problems: PersonsProblems
+    private let problems: PersonProblems
 
-    init(for person: Person?, journal: Journal?, problems: PersonsProblems) {
+    init(for person: Person?, journal: Journal?, problems: PersonProblems) {
         self.person = person
         self.journal = journal
         self.problems = problems
