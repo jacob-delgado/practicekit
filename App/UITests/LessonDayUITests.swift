@@ -2,7 +2,7 @@ import XCTest
 
 /// Lesson days: marked from the calendar, an open day or the Session menu,
 /// and rated on their day in the journal.
-final class LessonDayUITests: XCTestCase {
+final class LessonDayUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

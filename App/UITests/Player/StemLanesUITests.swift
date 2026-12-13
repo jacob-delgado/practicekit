@@ -1,7 +1,7 @@
 import XCTest
 
 /// The player's waveform: a lane for each stem, and zoom.
-final class StemLanesUITests: XCTestCase {
+final class StemLanesUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

@@ -1,6 +1,6 @@
 import XCTest
 
-final class LibraryWindowUITests: XCTestCase {
+final class LibraryWindowUITests: UITestCase {
     private var library: FixtureLibrary?
 
     override func setUp() {

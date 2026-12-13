@@ -3,7 +3,7 @@ import XCTest
 /// Progress's best-tempo chart: a song's 5-in-a-row tempo day by day, its
 /// cold runs, what's next once it reaches full speed, and choosing the
 /// song to chart.
-final class TempoChartUITests: XCTestCase {
+final class TempoChartUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

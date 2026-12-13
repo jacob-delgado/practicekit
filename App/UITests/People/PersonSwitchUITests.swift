@@ -2,7 +2,7 @@ import XCTest
 
 /// Choosing someone else, as one step in every window: what stops, and
 /// what is kept for whom.
-final class PersonSwitchUITests: XCTestCase {
+final class PersonSwitchUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

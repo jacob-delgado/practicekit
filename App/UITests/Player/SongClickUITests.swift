@@ -4,7 +4,7 @@ import XCTest
 /// *Bottom of every screen*): the beats in a bar and where the accent
 /// falls, as the click plays them, and the bar's − and + beside it, the
 /// song's Slower and Faster.
-final class SongClickUITests: XCTestCase {
+final class SongClickUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

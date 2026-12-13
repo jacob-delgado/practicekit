@@ -1,7 +1,7 @@
 import XCTest
 
 /// The Learn page's flash card: its decks and its keys.
-final class FlashCardUITests: XCTestCase {
+final class FlashCardUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

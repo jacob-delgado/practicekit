@@ -4,7 +4,7 @@ import XCTest
 /// laptop shows: nothing is laid out under the player bar, nothing spills
 /// past the window's edge, and no text is squeezed into a sliver. These are
 /// the ways the screens broke before, while every other test still passed.
-final class LayoutUITests: XCTestCase {
+final class LayoutUITests: UITestCase {
     /// The sidebar's screens, by their row's name.
     private static let screens = [
         "Play", "Today", "Progress", "Journal", "Import", "Theory and Cards", "Song A",

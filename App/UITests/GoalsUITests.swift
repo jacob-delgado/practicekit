@@ -2,7 +2,7 @@ import XCTest
 
 /// Today's goals: added, checked off and removed, and counted in the
 /// session's summary.
-final class GoalsUITests: XCTestCase {
+final class GoalsUITests: UITestCase {
     @MainActor
     private func launchToday() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()

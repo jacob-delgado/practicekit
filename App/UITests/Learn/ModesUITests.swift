@@ -2,7 +2,7 @@ import XCTest
 
 /// Theory and Cards' Modes view: the circle, the row of modes, the neck,
 /// and the lessons that show them.
-final class ModesUITests: XCTestCase {
+final class ModesUITests: UITestCase {
     /// A Dorian's note on the Modes circle, from G major's family.
     private static let aDorian = "A Dorian, which shares its notes with G major"
 

@@ -4,7 +4,7 @@ import XCTest
 /// the sheet turns on so the tempo chosen is heard against the song, goes
 /// on and off through the click hand-off, as the player's switch does,
 /// and the sheet gives back what it took over from as it closes.
-final class TempoClickUITests: XCTestCase {
+final class TempoClickUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

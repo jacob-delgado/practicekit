@@ -2,7 +2,7 @@ import XCTest
 
 /// Edit Plan: headed as Today heads the plan, and its steps moved and
 /// removed as a Mac list's rows are.
-final class EditPlanUITests: XCTestCase {
+final class EditPlanUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

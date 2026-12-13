@@ -3,7 +3,7 @@ import XCTest
 /// The coach's count of clean in a row as the song plays over a loop or a
 /// section: what the heading says it counts, when the count starts again,
 /// and a loop saved as a section, its runs taken along.
-final class CoachCountUITests: XCTestCase {
+final class CoachCountUITests: UITestCase {
     /// A session on `song`: its cold run, then a loop over its opening
     /// second or so, set with "]" as it plays, and the song paused.
     @MainActor

@@ -1,6 +1,6 @@
 import XCTest
 
-final class OnlineLookupsUITests: XCTestCase {
+final class OnlineLookupsUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

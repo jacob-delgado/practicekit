@@ -1,7 +1,7 @@
 import XCTest
 
 /// Two chords chosen to change between, with no song needed.
-final class ChordPairUITests: XCTestCase {
+final class ChordPairUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

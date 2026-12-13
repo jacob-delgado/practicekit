@@ -1,7 +1,7 @@
 import XCTest
 
 /// The coach's help does what it says when the person takes it (#50).
-final class CoachUITests: XCTestCase {
+final class CoachUITests: UITestCase {
     /// A session on its song step, asking for help.
     @MainActor
     private func stuckInASession() -> XCUIApplication {

@@ -1,7 +1,7 @@
 import XCTest
 
 /// The song's tab under the waveform.
-final class TabUITests: XCTestCase {
+final class TabUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

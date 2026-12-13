@@ -2,7 +2,7 @@ import XCTest
 
 /// Today's "This week": full, short and rest days told apart, today
 /// marked, and a key to the marks.
-final class WeekUITests: XCTestCase {
+final class WeekUITests: UITestCase {
     @MainActor
     func testAQuickSessionMakesTodayAShortPracticeDay() throws {
         // Arrange

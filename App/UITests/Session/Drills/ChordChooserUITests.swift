@@ -2,7 +2,7 @@ import XCTest
 
 /// Choosing how to play a song's chords, at a session's chord changes
 /// step.
-final class ChordChooserUITests: XCTestCase {
+final class ChordChooserUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

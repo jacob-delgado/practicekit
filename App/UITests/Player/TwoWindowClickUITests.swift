@@ -4,7 +4,7 @@ import XCTest
 /// of the song that came on last, its window's or another's, which every
 /// window's bar shows and stops; the Metronome window, a step and a sound
 /// answer for the song in the window last in front.
-final class TwoWindowClickUITests: XCTestCase {
+final class TwoWindowClickUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

@@ -1,7 +1,7 @@
 import XCTest
 
 /// People added, in the person menu and in Settings.
-final class PeopleUITests: XCTestCase {
+final class PeopleUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

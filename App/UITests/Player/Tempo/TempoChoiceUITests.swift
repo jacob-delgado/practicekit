@@ -3,7 +3,7 @@ import XCTest
 /// Choosing a song's tempo in Song Tempo: as found, a correction listed,
 /// tapped along by key, typed as a tab prints it, or stepped a BPM at a
 /// time.
-final class TempoChoiceUITests: XCTestCase {
+final class TempoChoiceUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }

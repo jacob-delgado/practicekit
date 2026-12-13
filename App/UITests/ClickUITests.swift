@@ -3,7 +3,7 @@ import XCTest
 /// The click in the bar on every screen (docs/design.md, *Bottom of every
 /// screen*): practicing with a metronome is how slow and right becomes fast
 /// and right, so it is never more than a key away.
-final class ClickUITests: XCTestCase {
+final class ClickUITests: UITestCase {
     override func setUp() {
         continueAfterFailure = false
     }
