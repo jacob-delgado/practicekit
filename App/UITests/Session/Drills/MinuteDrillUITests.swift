@@ -64,8 +64,7 @@ final class MinuteDrillUITests: UITestCase {
         // Arrange: counting in, which an audit could outlast
         let app = drillAToD(clickBPM: 30)
         app.buttons["Start the Minute"].click()
-        // Its 8-second count-in and 2-second minute, and a second to spare
-        let wouldEnd = Date.now.addingTimeInterval(8 + 2 + 1)
+        let started = ContinuousClock.now
         XCTAssertTrue(app.staticTexts[Self.countingIn].appears(within: 5))
 
         // Act
@@ -74,7 +73,8 @@ final class MinuteDrillUITests: UITestCase {
         // Assert: ready again, and no count asked once the minute would
         // have ended
         XCTAssertTrue(app.buttons["Start the Minute"].appears(within: 5))
-        XCTAssertTrue(app.staticTexts[Self.howMany].staysAway(until: wouldEnd))
+        // Its 8-second count-in and 2-second minute, and a second to spare
+        XCTAssertTrue(app.staticTexts[Self.howMany].staysAway(for: 8 + 2 + 1, since: started))
     }
 
     @MainActor
@@ -86,9 +86,7 @@ final class MinuteDrillUITests: UITestCase {
         let restart = app.buttons["Restart the Minute"]
         XCTAssertTrue(restart.appears(within: 5))
         XCTAssertTrue(restart.satisfies(NSPredicate(format: "isEnabled == true"), within: 15))
-        // The 6-second minute, begun as Restart could restart it, and a
-        // second to spare
-        let firstWouldEnd = Date.now.addingTimeInterval(6 + 1)
+        let firstBegan = ContinuousClock.now
         sleep(1)
 
         // Act
@@ -98,7 +96,9 @@ final class MinuteDrillUITests: UITestCase {
         // first would have been, 4 or 5 seconds on; over after the new
         // minute
         XCTAssertTrue(app.staticTexts[Self.countingIn].appears(within: 5))
-        XCTAssertTrue(app.staticTexts[Self.howMany].staysAway(until: firstWouldEnd))
+        // The first 6-second minute, begun as Restart could restart it, and
+        // a second to spare
+        XCTAssertTrue(app.staticTexts[Self.howMany].staysAway(for: 6 + 1, since: firstBegan))
         XCTAssertTrue(app.staticTexts[Self.howMany].appears(within: 20))
     }
 

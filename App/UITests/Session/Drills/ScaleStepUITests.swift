@@ -268,8 +268,7 @@ final class ScaleStepUITests: UITestCase {
 
         // Act: started, then paused while the click counts in
         start.click()
-        // Its 3-second count-in and 2-second minute, and a second to spare
-        let wouldEnd = Date.now.addingTimeInterval(3 + 2 + 1)
+        let started = ContinuousClock.now
         XCTAssertTrue(
             app.staticTexts["Counting in: start on the beat after the count."].appears(within: 5))
         app.groups["PlayerBar"].buttons["Pause Session"].click()
@@ -279,7 +278,8 @@ final class ScaleStepUITests: UITestCase {
         // goes on
         let over = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Time.' OR value BEGINSWITH 'Time.'"))
-        XCTAssertTrue(over.firstMatch.staysAway(until: wouldEnd))
+        // Its 3-second count-in and 2-second minute, and a second to spare
+        XCTAssertTrue(over.firstMatch.staysAway(for: 3 + 2 + 1, since: started))
         XCTAssertTrue(start.exists)
         XCTAssertFalse(start.isEnabled)
     }
