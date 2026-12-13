@@ -113,12 +113,13 @@ final class LaunchTunerUITests: UITestCase {
         // Act
         window.buttons[XCUIIdentifierCloseWindow].click()
 
-        // Assert: the tuner the app opened on still hears the string, read
-        // once the window is gone: the input it shared stops as the last
-        // screen hearing it closes, and the string with it
+        // Assert: the tuner the app opened on still hears the string, once
+        // the window is gone and past the second of quiet after which a
+        // tuner clears a string it no longer hears: the input it shared
+        // stops as the last screen hearing it closes, or stops feeding it
         XCTAssertTrue(window.disappears(within: 5))
         XCTAssertTrue(app.staticTexts["Tune Up"].exists)
-        XCTAssertTrue(app.staticTexts["5th string, A"].exists, "the string is still heard")
+        XCTAssertTrue(app.staticTexts["5th string, A"].stays(for: 2), "the string is still heard")
     }
 
     /// The app opened on the tuner, left by `key`: Return for in tune,
