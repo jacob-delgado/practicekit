@@ -213,26 +213,7 @@ struct PlayerView: View {
                             .font(.callout)
                             .lineLimit(2)
                     }
-                    if let key = model.likelyKey, let line = model.keyLine {
-                        HStack {
-                            Label(line, systemImage: "music.quarternote.3")
-                                .font(.callout)
-                                .help(
-                                    model.isKeyChosen
-                                        ? "The key you chose for the song."
-                                        : "A guess from the song's chords and sound: it can be wrong. Correct it in the song's chord changes, under Choose Shapes."
-                                )
-                            if let learn {
-                                // A minor key or a mode is on the circle
-                                // with the major key of its notes.
-                                Button("Learn This Key") { learn(key.parent) }
-                                    .buttonStyle(.link)
-                                    .help(
-                                        "Its key on the circle of fifths, the fretboard and its cards"
-                                    )
-                            }
-                        }
-                    }
+                    KeyLine(model: model, learn: learn)
                 }
             }
             if !model.sections.all.isEmpty {
