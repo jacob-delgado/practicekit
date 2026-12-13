@@ -1,3 +1,4 @@
+import Foundation
 import Journal
 import Library
 import Observation
@@ -9,6 +10,9 @@ import Observation
 @MainActor
 @Observable
 final class PersonSpace: Identifiable {
+    /// Its own, never another's: the detail column is keyed by it, and an
+    /// object's identifier can come again once the object is freed.
+    let id = UUID()
     /// Who it's for, nil while nobody practices.
     let person: Person?
     let today: TodayModel
