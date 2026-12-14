@@ -32,8 +32,9 @@ here, so a change to it starts from its type and its tests.
   journal's `PracticeSession.Ending`, read leniently, so an ending a
   newer version names reads as not known rather than failing the
   report. Tests: `ReportEndingTests`.
-- **The share sheet's days** (`DaysToShare`, read from the journal;
-  `ShareReportSheet.DaysRead` in the app): `reading`, `read(days)` or
-  `unreadable`, when nothing is shared until the person can choose
-  which notes to keep private. A Share or Save's failure is said of
-  that attempt alone. Tests: `DaysToShareTests`.
+- **The share sheet's days** (`DaysToShare`, read from the journal, in
+  `DaysRead`): `reading`, `read(days)` or `unreadable`, when nothing is
+  shared until the person can choose which notes to keep private. Share
+  and Save stay on while the days are read, then need a session or a
+  take. A Share or Save's failure is said of that attempt alone. Tests:
+  `DaysToShareTests`.
