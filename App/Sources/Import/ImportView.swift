@@ -118,7 +118,7 @@ private struct ModelStatusView: View {
             GroupBox {
                 HStack(spacing: 12) {
                     ProgressView(value: fraction) {
-                        Text("Downloading the separation model")
+                        Text("Downloading the instrument separator")
                     } currentValueLabel: {
                         Text(came(fraction))
                     }
@@ -142,18 +142,18 @@ private struct ModelStatusView: View {
             GroupBox {
                 HStack {
                     Text(
-                        "Songs wait here until PracticeKit downloads its separation model (\(model.separation.downloadSize), once)."
+                        "Songs wait here until PracticeKit downloads its instrument separator (\(model.separation.downloadSize), once)."
                     )
                     .fixedSize(horizontal: false, vertical: true)
                     Spacer()
-                    Button("Download Model") { model.downloadModel() }
+                    Button("Download Separator") { model.downloadModel() }
                 }
             }
         case .downloadFailed where model.isBusy:
             GroupBox {
                 HStack {
                     TintedIconLabel.problem(
-                        "The separation model couldn't be downloaded. Check your internet connection, then try again."
+                        "The instrument separator couldn't be downloaded. Check your internet connection, then try again."
                     )
                     Spacer()
                     Button("Try Again") { model.downloadModel() }
@@ -162,7 +162,7 @@ private struct ModelStatusView: View {
         case .noFolder where model.isBusy:
             GroupBox {
                 TintedIconLabel.problem(
-                    "PracticeKit can't open the Application Support folder in your Library, so it has nowhere to keep the separation model. Check that folder in Finder, then quit and open PracticeKit again."
+                    "PracticeKit can't open the Application Support folder in your Library, so it has nowhere to keep the instrument separator. Check that folder in Finder, then quit and open PracticeKit again."
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
