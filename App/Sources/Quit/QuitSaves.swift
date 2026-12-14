@@ -87,13 +87,13 @@ final class QuitSaves {
     /// Tries every failed save again, and every reply sent but not kept;
     /// returns what would still be lost.
     private func tryAgain(_ problems: LibraryProblems) -> QuitQuestion {
-        if problems.wouldLoseSaves { _ = problems.saveBeforeQuitting() }
+        if problems.wouldLoseSaves { _ = problems.saveBeforeLeaving() }
         let open = reviews.compactMap(\.part)
         for review in open {
             if case .notKept = review.draftProblem { review.retry() }
         }
         return QuitQuestion(
-            notSaved: problems.lostAtQuit,
+            notSaved: problems.lost(by: .quitting),
             replies: open.compactMap(\.lostAtQuit),
             repliesNotKept: open.contains { review in
                 if case .notKept = review.draftProblem { true } else { false }

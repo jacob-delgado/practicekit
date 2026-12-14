@@ -3116,7 +3116,11 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
 - **General:** appearance (System, Light, Dark) for the whole app; step
   chime; break reminder; and Online, the lookups of the person practicing
   (*Online lookups*).
-- **Library and storage:** library folder (choose, show in Finder); *Keep
+- **Library and storage:** library folder (choose, show in Finder;
+  choosing another while a save that failed waits for *Try Again* tries
+  it again first, then asks as Quit does, "If you choose another library
+  now, the change is lost.", with *Try Again*, *Choose Anyway* and
+  *Cancel*, as the other library's notice starts afresh); *Keep
   this Mac awake while importing*; space used by separated tracks (the
   stems), exported mixes and the instrument separator (the model), in
   those plain words, with a line saying what separated tracks are; a

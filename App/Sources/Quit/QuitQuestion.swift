@@ -4,7 +4,7 @@ import AppKit
 /// what can be done about it.
 struct QuitQuestion: Equatable {
     /// The saves that failed, said as the banner says them
-    /// (``LibraryProblems/lostAtQuit``); nil with none.
+    /// (``LibraryProblems/lost(by:)``); nil with none.
     let notSaved: String?
     /// What each review window would lose of its reply
     /// (``ReviewModel/lostAtQuit``).
