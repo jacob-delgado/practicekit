@@ -204,6 +204,27 @@ struct PersonSwitcherTests {
         #expect(log.entries.isEmpty)
     }
 
+    @Test func aPartThatLeavesMidSessionHoldsWhoIsPracticingNoMore() {
+        // Arrange: a session running in a part, the hold watched
+        let switcher = PersonSwitcher(practicing: alex)
+        let holding = Part("holding", log: log)
+        holding.hold = .running
+        switcher.join(holding)
+        let told = Mutex(false)
+        withObservationTracking {
+            _ = switcher.hold
+        } onChange: {
+            told.withLock { $0 = true }
+        }
+
+        // Act: its window closed
+        switcher.leave(holding)
+
+        // Assert: held no more, and whoever watches the hold reads it again
+        #expect(switcher.hold == nil)
+        #expect(told.withLock { $0 })
+    }
+
     @Test func aPartThatHasGoneTakesNoPart() throws {
         // Arrange: a part joined, then gone without leaving
         let switcher = PersonSwitcher(practicing: alex)
