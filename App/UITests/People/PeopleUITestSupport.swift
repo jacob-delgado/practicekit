@@ -9,17 +9,6 @@ extension XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing")).firstMatch
     }
 
-    @MainActor
-    func openAddPerson() -> XCUIApplication {
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        let menu = personMenu(in: app)
-        XCTAssertTrue(menu.appears(within: 10))
-        menu.click()
-        app.popovers.buttons["Add a Person…"].click()
-        XCTAssertTrue(app.sheets.staticTexts["Add a Person"].appears(within: 10))
-        return app
-    }
-
     /// Adds `name` from the person menu of the app's only window; waits
     /// until they are practicing. A failure is reported at the caller's
     /// `file` and `line`.
