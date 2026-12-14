@@ -160,12 +160,9 @@ struct LoopPart: View {
         }
     }
 
-    /// The loop over `part` on `player`: from a bar before it to a bar
-    /// after, within the song.
+    /// The loop over `part` on `player` (``PartLoop``).
     static func loop(of part: SongFocus.Part, on player: PlayerModel) -> ClosedRange<Double> {
-        let start = max(0, part.seconds.lowerBound - player.barSeconds)
-        let end = part.seconds.upperBound + player.barSeconds
-        return start...(player.durationSeconds > 0 ? min(end, player.durationSeconds) : end)
+        player.partLoop(over: part).seconds
     }
 
     /// Whether `player` loops `range`, give or take what setting it

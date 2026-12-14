@@ -69,13 +69,14 @@ final class LongPlanUITests: UITestCase {
         // Act: past the break, to the middle stretch's song step
         goOn(2, in: app)
 
-        // Assert: the verse, looped from a bar before it already
+        // Assert: the verse, looped already, from the song's start, where
+        // it is: no bar before it to come in from
         let line = app.staticTexts[
             "Work on the Verse: 2 misses there today, more than any other part."]
         XCTAssertTrue(line.appears(within: 10))
         XCTAssertTrue(
             app.staticTexts[
-                "First run: play the Verse once, from the bar before. It counts toward 5 clean in a row."
+                "First run: play the Verse once, from the start. It counts toward 5 clean in a row."
             ].exists)
         XCTAssertFalse(app.buttons["Loop the Verse"].exists, "looped as the step began")
         try app.auditAccessibility()

@@ -141,8 +141,9 @@ extension SessionModel {
 /// Whether the day's cold run can count toward playing the song alone.
 extension SessionModel {
     /// What a first run after the day's cold run asks for: a step on a
-    /// part plays the part, and on the part missed most from the bar
-    /// before it, where the loop it sets starts.
+    /// part plays the part, and on the part missed most from where the
+    /// loop it sets starts (``PartLoop``): the bar before it, or the
+    /// song's start.
     var firstRunPrompt: String {
         let counts = "It counts toward \(coach.target) clean in a row."
         guard let part = run.step.step.song?.part else {
@@ -151,7 +152,10 @@ extension SessionModel {
         guard case .partMissedMost = run.step.step else {
             return "First run: play the \(part.name) once. \(counts)"
         }
-        return "First run: play the \(part.name) once, from the bar before. \(counts)"
+        let loop =
+            stepPlayer?.partLoop(over: part)
+            ?? PartLoop(over: part, barSeconds: 0, songSeconds: nil)
+        return "First run: play the \(part.name) once, \(loop.from). \(counts)"
     }
 
     /// How far the song was past full speed as the session started, by

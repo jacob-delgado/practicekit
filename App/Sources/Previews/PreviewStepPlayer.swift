@@ -22,6 +22,9 @@ final class PreviewStepPlayer: StepPlayer {
     func takePlayed() -> PlayedSinceLastRun? { nil }
     func forgetPlayed() {}
     func loop(_ part: SongFocus.Part?) {}
+    func partLoop(over part: SongFocus.Part) -> PartLoop {
+        PartLoop(over: part, barSeconds: 2, songSeconds: nil)
+    }
     func setUpForTheTest(looping part: SongFocus.Part?) {}
     func runMarked() {}
     func keyBackAfterTheTest() {}
