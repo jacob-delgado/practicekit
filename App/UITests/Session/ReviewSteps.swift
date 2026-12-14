@@ -3,15 +3,37 @@ import XCTest
 /// Steps the review's UI tests share: on to a review, and answering it.
 extension XCTestCase {
     /// A session on Song B saved, then 15 minutes on Song A, on to its
-    /// review of Song B.
+    /// review of Song B: a play-through, as Song B isn't learned yet.
     @MainActor
     func launchToTheReview() -> XCUIApplication {
+        let app = launchAfterASessionOnSongB()
+        planAPlayThroughOfSongB(in: app)
+        startOnToThePlayThrough(in: app)
+        return app
+    }
+
+    /// A session on Song B saved: the song practiced last.
+    @MainActor
+    func launchAfterASessionOnSongB() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
         app.startSession("5 min", song: "Song B")
         app.finishSession()
         app.sheets.buttons["Done"].click()
+        return app
+    }
+
+    /// After Song B's session, on Today: 15 minutes planned on Song A,
+    /// with a play-through of Song B, the review step of a song not yet
+    /// learned.
+    @MainActor
+    func planAPlayThroughOfSongB(in app: XCUIApplication) {
         app.chooseSong("Song A")
         app.descendants(matching: .any)["15 min"].firstMatch.click()
+    }
+
+    /// Starts the play-through of Song B planned, and goes on to it.
+    @MainActor
+    func startOnToThePlayThrough(in app: XCUIApplication) {
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
         for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
@@ -20,7 +42,6 @@ extension XCTestCase {
         let prompt = NSPredicate(
             format: "label BEGINSWITH 'Play Song B once' OR value BEGINSWITH 'Play Song B once'")
         XCTAssertTrue(app.staticTexts.matching(prompt).firstMatch.appears(within: 5))
-        return app
     }
 
     /// `song` learned, its last review stopped; a session on Song A, on to

@@ -169,10 +169,35 @@ final class ReviewUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Song B is back in Working On."].appears(within: 5))
     }
 
+    /// The only check of what a clean play-through says, "Once through …:
+    /// clean" and to go on, which SessionModel words. That it leaves
+    /// nothing to count is pinned by
+    /// `ReviewCoachTests.aCleanRunThroughLeavesNothingToCount` and
+    /// `RunThroughTests.aCleanRunIsRatedAtOnce`. Along the way, the
+    /// play-through planned is of the song practiced last, and the step
+    /// shows its player.
     @MainActor
     func testACleanRunIsAllTheReviewAsks() throws {
-        // Arrange
-        let app = launchToTheReview()
+        // Arrange: a session on Song B saved
+        let app = launchAfterASessionOnSongB()
+
+        // Act: plan 15 minutes on Song A
+        planAPlayThroughOfSongB(in: app)
+
+        // Assert: the plan plays Song B through, the review step of a song
+        // not yet learned; its tile read as text
+        let tile = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Play-through, ' AND value ENDSWITH ', Song B'"))
+        XCTAssertTrue(tile.firstMatch.appears(within: 5))
+
+        // Act: start, and on to the play-through
+        startOnToThePlayThrough(in: app)
+
+        // Assert: the step shows Song B's player, to play it through
+        let step = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Step 4 of 5: Play-through'"))
+        XCTAssertTrue(step.firstMatch.exists, "the step is Song B's play-through")
+        XCTAssertTrue(app.buttons["Record"].appears(within: 10))
 
         // Act: Clean
         app.typeKey(.return, modifierFlags: [])
