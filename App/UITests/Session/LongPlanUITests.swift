@@ -97,8 +97,11 @@ final class LongPlanUITests: UITestCase {
         // Act: open
         app.buttons["Choose Part…"].click()
 
-        // Assert: the song's parts and the whole song, as radio buttons
-        let chorus = app.sheets.radioButtons["Chorus"]
+        // Assert: the song's parts, each with where it starts, and the
+        // whole song, as radio buttons
+        let chorus = app.sheets.radioButtons.matching(
+            NSPredicate(format: "label MATCHES %@", "Chorus \\([0-9]+:[0-9]{2}\\)")
+        ).firstMatch
         XCTAssertTrue(chorus.appears(within: 5))
         XCTAssertTrue(app.sheets.radioButtons["The whole song"].exists)
         try app.auditAccessibility()

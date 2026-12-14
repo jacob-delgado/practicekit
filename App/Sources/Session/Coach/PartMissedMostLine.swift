@@ -85,13 +85,15 @@ struct ChoosePartSheet: View {
         .frame(width: 360)
     }
 
-    /// `part`'s radio button: its name, and today's misses in it, so the
-    /// choice is an informed one.
+    /// `part`'s radio button: its name and where it starts, as the
+    /// waveform shows it, and today's misses in it, so the choice is an
+    /// informed one: "Chorus 2 (1:52): 1 miss today".
     private func row(for part: SongFocus.Part) -> String {
-        switch misses[part.id, default: 0] {
-        case 0: part.name
-        case 1: "\(part.name): 1 miss today"
-        case let count: "\(part.name): \(count) misses today"
+        let named = "\(part.name) (\(WaveformView.clock(part.seconds.lowerBound)))"
+        return switch misses[part.id, default: 0] {
+        case 0: named
+        case 1: "\(named): 1 miss today"
+        case let count: "\(named): \(count) misses today"
         }
     }
 }
