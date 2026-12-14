@@ -195,6 +195,29 @@ struct SeparationModelLoadTests {
         #expect(transport.downloads == 1)
     }
 
+    @Test func aModelIsntReadyWhileItsFilesAreChecked() async throws {
+        // Arrange: whole, but it won't load; its states watched
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset,
+            makeSeparator: SeparatorLoads(failing: StemSeparator.Failure.modelUnavailable).load)
+        await model.download()
+        guard case .ready(let folder) = model.state else { throw CancellationError() }
+        let states = StatesSeen(of: model)
+        await states.untilFirst()
+
+        // Act
+        await #expect(throws: SeparationModel.Failure.self) {
+            try await Self.separate(with: model)
+        }
+        await until { states.seen.last == .ready(folder) }
+
+        // Assert: checked, not ready, then ready again
+        #expect(states.seen == [.ready(folder), .verifying(folder), .ready(folder)])
+    }
+
     @Test func aLoadStoppedLeavesTheModelReady() async throws {
         // Arrange: the model loading for an import
         let workspace = try Workspace()

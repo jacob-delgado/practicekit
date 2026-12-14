@@ -23,6 +23,9 @@ public final class SeparationModel {
         case paused(Double)
         /// Installed and checked, in this folder.
         case ready(URL)
+        /// Installed in this folder, but it wouldn't load: its files are
+        /// being checked, and no song begins on it meanwhile.
+        case verifying(URL)
         /// The download failed: the connection, most likely.
         case downloadFailed
         /// There is no Application Support folder to keep it in, so nothing
@@ -34,7 +37,7 @@ public final class SeparationModel {
         var canBeginDownload: Bool {
             switch self {
             case .checking, .missing, .paused, .downloadFailed: true
-            case .downloading, .ready, .noFolder: false
+            case .downloading, .ready, .verifying, .noFolder: false
             }
         }
 
@@ -48,7 +51,7 @@ public final class SeparationModel {
         /// paused, or failed, stays so, unless the model is found.
         func looked(finding folder: URL?) -> State {
             switch self {
-            case .downloading: self
+            case .downloading, .verifying: self
             case .paused, .downloadFailed: folder.map(State.ready) ?? self
             case .checking, .missing, .ready, .noFolder: folder.map(State.ready) ?? .missing
             }
@@ -69,9 +72,17 @@ public final class SeparationModel {
             }
         }
 
-        /// The model would not load, and was found damaged: put aside.
-        func putAside() -> State {
-            if case .ready = self { .missing } else { self }
+        /// The model would not load: its files are checked, and it isn't
+        /// ready meanwhile.
+        func loadFailed() -> State {
+            if case .ready(let folder) = self { .verifying(folder) } else { self }
+        }
+
+        /// The check after a failed load ended: a whole model is ready
+        /// again; a damaged one is put aside, to be downloaded again.
+        func verified(intact: Bool) -> State {
+            guard case .verifying(let folder) = self else { return self }
+            return intact ? .ready(folder) : .missing
         }
     }
 
@@ -304,12 +315,14 @@ public final class SeparationModel {
     /// Deletes the model, which would not load, so it is downloaded
     /// again, if its files fail the store's check: damaged. One whose
     /// files check out is kept, as a download would bring the same bytes.
-    /// It isn't ready while it is removed, so no song begins on it.
-    /// Returns whether it was put aside.
+    /// It isn't ready while it is checked, or removed, so no song begins
+    /// on it. Returns whether it was put aside.
     private func putAsideIfDamaged() async -> Bool {
-        guard let store, await !store.isIntact(asset) else { return false }
-        separator = nil
-        state = state.putAside()
+        guard let store else { return false }
+        state = state.loadFailed()
+        let intact = await store.isIntact(asset)
+        state = state.verified(intact: intact)
+        guard !intact else { return false }
         do {
             try await store.remove(asset)
         } catch {

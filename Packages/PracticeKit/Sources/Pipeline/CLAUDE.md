@@ -63,7 +63,8 @@ through the Import screen.
   load that fails puts the model aside only when its files fail the
   store's check (`ModelStore.isIntact`), as a download would bring a
   whole one's bytes again, and a whole one is kept, the song saying the
-  separator couldn't start; the model isn't ready while it is removed;
+  separator couldn't start; the model isn't ready while it is checked
+  (`verifying`) or removed, so no song begins on it;
   and a load stopped by Stop is no fault of the model's.
 - **`ImportRunner`: a window's run.** Songs wait for the model, asking
   once to download it when it is missing, and import one at a time while
