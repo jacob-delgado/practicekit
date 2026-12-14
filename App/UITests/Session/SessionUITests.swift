@@ -33,30 +33,6 @@ final class SessionUITests: UITestCase {
     }
 
     @MainActor
-    func testCleanIsSaidBesideCleanAndMiss() throws {
-        // Arrange
-        let app = launchToday()
-        app.chooseSong("Song A")
-        choose("5 min", in: app)
-        let clean =
-            "Clean: right notes, each clear, no stray strings, in time, no stops."
-
-        // Act: start
-        app.toolbars.buttons["Start Session"].click()
-
-        // Assert: said with the cold run
-        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
-        XCTAssertTrue(app.staticTexts["\(clean) Unsure? Call it a miss."].exists)
-
-        // Act: the cold run
-        app.buttons["Clean"].click()
-
-        // Assert: said with the reps after it
-        XCTAssertTrue(app.staticTexts["Next: 5 clean in a row"].appears(within: 5))
-        XCTAssertTrue(app.staticTexts["\(clean) Unsure? Call it a miss."].exists)
-    }
-
-    @MainActor
     func testThePlayThroughIsOfTheSongPracticedLast() throws {
         // Arrange: a session on Song B, saved
         let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
@@ -86,17 +62,36 @@ final class SessionUITests: UITestCase {
         XCTAssertTrue(app.buttons["Record"].appears(within: 10))
     }
 
+    /// Along the way, what clean means is said beside Clean and Miss,
+    /// with the cold run and with the reps after it.
     @MainActor
     func testAFiveMinuteSessionPassesAfterFiveCleanAndIsSaved() throws {
         // Arrange
         let app = launchToday()
         app.chooseSong("Song A")
         choose("5 min", in: app)
-        app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
+        let clean =
+            "Clean: right notes, each clear, no stray strings, in time, no stops."
 
-        // Act: cold run, five clean, finish and rate it
+        // Act: start
+        app.toolbars.buttons["Start Session"].click()
+
+        // Assert: what clean means, said with the cold run
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
+        XCTAssertTrue(
+            app.staticTexts["\(clean) Unsure? Call it a miss."].exists,
+            "what clean means, said with the cold run")
+
+        // Act: the cold run
         app.buttons["Clean"].click()
+
+        // Assert: said with the reps after it
+        XCTAssertTrue(app.staticTexts["Next: 5 clean in a row"].appears(within: 5))
+        XCTAssertTrue(
+            app.staticTexts["\(clean) Unsure? Call it a miss."].exists,
+            "what clean means, said with the reps")
+
+        // Act: five clean, finish and rate it
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         let passed = app.staticTexts["Passed: 5 clean in a row."].appears(within: 5)
         app.finishSession()
