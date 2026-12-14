@@ -7,8 +7,7 @@ final class ReviewElsewhereUITests: UITestCase {
     func testAMissOnAnotherScreenIsAnsweredFromThere() throws {
         // Arrange: on the review, then over to Play, as a pedal leaves it
         let app = launchToTheReview()
-        app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
+        app.goToPlay()
 
         // Act: Miss, and once the question takes answers, Return
         app.typeKey(.delete, modifierFlags: [])
@@ -37,8 +36,7 @@ final class ReviewElsewhereUITests: UITestCase {
                 NSPredicate.text(
                     beginning: "This step has time for one part of Song Long Parts: the Intro")
             ).firstMatch.appears(within: 5))
-        app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
+        app.goToPlay()
 
         // Act: a miss that kept going, and back
         app.typeKey(.delete, modifierFlags: [])
@@ -63,8 +61,7 @@ final class ReviewElsewhereUITests: UITestCase {
         XCTAssertTrue(
             app.buttons.matching(NSPredicate.text(beginning: "Intro, ")).firstMatch
                 .appears(within: 5))
-        app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
+        app.goToPlay()
 
         // Act: a miss that kept going, and back
         app.typeKey(.delete, modifierFlags: [])
@@ -98,8 +95,7 @@ final class ReviewElsewhereUITests: UITestCase {
             .appears(within: 5))
         app.outlines["Songs"].staticTexts["Song 120"].click()
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
-        app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
+        app.goToPlay()
 
         // Act: Clean, and back
         app.typeKey(.return, modifierFlags: [])
