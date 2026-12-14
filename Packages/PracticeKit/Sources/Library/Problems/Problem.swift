@@ -7,6 +7,8 @@ extension LibraryProblems {
     public struct Problem: Hashable {
         enum Kind: Hashable {
             case notSaved, notRead, songFileNotRead, notListed, other
+            /// A save put right again as the library next opens.
+            case notTidied
             /// A change to a song file that couldn't be read first.
             case songFileNotReadToChange
             /// A change refused over a song file that couldn't be read.
@@ -31,6 +33,13 @@ extension LibraryProblems {
         /// replaces this one, so trying again never undoes a newer change.
         public static func notSaved(_ what: String, of subject: some Hashable) -> Problem {
             Problem(kind: .notSaved, what: what, subject: AnyHashable(subject))
+        }
+
+        /// `what`, put right as the library opens, couldn't be saved: "the
+        /// session left open when PracticeKit last quit". The next opening
+        /// puts it right again, so quitting loses nothing.
+        public static func notTidied(_ what: String) -> Problem {
+            Problem(kind: .notTidied, what: what)
         }
 
         /// `what` couldn't be read: "today's goals", "this week".
@@ -82,7 +91,7 @@ extension LibraryProblems {
         var songFile: URL? {
             switch kind {
             case .songFileNotRead, .songFileNotReadToChange, .refused: subject?.base as? URL
-            case .notSaved, .notRead, .notListed, .other: nil
+            case .notSaved, .notTidied, .notRead, .notListed, .other: nil
             }
         }
 
@@ -99,7 +108,7 @@ extension LibraryProblems {
             let couldnt = again ? "Still couldn't" : "Couldn't"
             let what = owner == practicing ? what : whose
             return switch kind {
-            case .notSaved: "\(couldnt) save \(what)."
+            case .notSaved, .notTidied: "\(couldnt) save \(what)."
             case .notRead: "\(couldnt) read \(what) from your journal."
             case .songFileNotRead:
                 "\(couldnt) read \(what), so what was saved isn't shown; it's still in the "
@@ -132,6 +141,9 @@ extension LibraryProblems {
             case .notSaved:
                 "\(Self.freeSpace), then click Try Again. Until then, PracticeKit keeps what "
                     + "wasn't saved."
+            case .notTidied:
+                "\(Self.freeSpace), then click Try Again. Otherwise, PracticeKit tries again the "
+                    + "next time it opens."
             case .other: "\(Self.freeSpace), then try again."
             }
         }
