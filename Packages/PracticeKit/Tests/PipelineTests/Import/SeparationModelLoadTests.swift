@@ -181,7 +181,7 @@ struct SeparationModelLoadTests {
             store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset,
             makeSeparator: SeparatorLoads(failing: StemSeparator.Failure.modelUnavailable).load)
         await model.download()
-        let ready = model.state
+        guard case .ready(let folder) = model.state else { throw CancellationError() }
 
         // Act
         let failure = await #expect(throws: SeparationModel.Failure.self) {
@@ -190,9 +190,54 @@ struct SeparationModelLoadTests {
 
         // Assert: said so, and kept, not downloaded again
         #expect(failure == .couldNotStart)
-        #expect(model.state == ready)
+        #expect(model.state == .wontStart(folder))
         await model.download()
         #expect(transport.downloads == 1)
+    }
+
+    @Test func aModelFoundWholeIsntCheckedAgainThisLaunch() async throws {
+        // Arrange: found whole as it wouldn't start, then damaged
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset,
+            makeSeparator: SeparatorLoads(failing: StemSeparator.Failure.modelUnavailable).load)
+        await model.download()
+        guard case .ready(let folder) = model.state else { throw CancellationError() }
+        await #expect(throws: SeparationModel.Failure.self) { try await Self.separate(with: model) }
+        try TestModel.damage(in: workspace)
+
+        // Act: Try Again, and it won't start again
+        model.tryAgain()
+        let failure = await #expect(throws: SeparationModel.Failure.self) {
+            try await Self.separate(with: model)
+        }
+
+        // Assert: not checked again, so not found damaged
+        #expect(failure == .couldNotStart)
+        #expect(model.state == .wontStart(folder))
+    }
+
+    @Test func aModelWhoseFilesWentSinceItWasFoundWholeIsDownloadedAgain() async throws {
+        // Arrange: found whole as it wouldn't start, then deleted in Finder
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset,
+            makeSeparator: SeparatorLoads(failing: StemSeparator.Failure.modelUnavailable).load)
+        await model.download()
+        guard case .ready(let folder) = model.state else { throw CancellationError() }
+        await #expect(throws: SeparationModel.Failure.self) { try await Self.separate(with: model) }
+        try FileManager.default.removeItem(at: folder)
+
+        // Act: Try Again
+        model.tryAgain()
+        await #expect(throws: StemSeparator.Failure.self) { try await Self.separate(with: model) }
+
+        // Assert: missing, so its download is offered
+        #expect(model.state == .missing)
     }
 
     @Test func aModelIsntReadyWhileItsFilesAreChecked() async throws {
@@ -212,10 +257,10 @@ struct SeparationModelLoadTests {
         await #expect(throws: SeparationModel.Failure.self) {
             try await Self.separate(with: model)
         }
-        await until { states.seen.last == .ready(folder) }
+        await until { states.seen.last == .wontStart(folder) }
 
-        // Assert: checked, not ready, then ready again
-        #expect(states.seen == [.ready(folder), .verifying(folder), .ready(folder)])
+        // Assert: checked, not ready, then said not to start
+        #expect(states.seen == [.ready(folder), .verifying(folder), .wontStart(folder)])
     }
 
     @Test func aLoadStoppedLeavesTheModelReady() async throws {

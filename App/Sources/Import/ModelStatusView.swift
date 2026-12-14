@@ -54,6 +54,16 @@ struct ModelStatusView: View {
                     Button("Try Again") { model.downloadModel() }
                 }
             }
+        case .wontStart where model.isBusy:
+            GroupBox {
+                HStack {
+                    TintedIconLabel.problem(
+                        "The instrument separator couldn't start, which can happen when the Mac is short of memory. Quit apps you aren't using, then try again."
+                    )
+                    .acrossTheRow()
+                    Button("Try Again") { model.separation.tryAgain() }
+                }
+            }
         case .noFolder where model.isBusy:
             GroupBox {
                 TintedIconLabel.problem(
@@ -107,6 +117,16 @@ struct ModelStatusView: View {
     ModelStatusView(
         model: .preview(
             [.init(file: "Harbor Road.m4a", status: .waiting)], separation: .downloadFailed)
+    )
+    .padding()
+    .frame(width: 600)
+}
+
+#Preview("Couldn't start") {
+    ModelStatusView(
+        model: .preview(
+            [.init(file: "Harbor Road.m4a", status: .waiting)],
+            separation: .wontStart(PreviewLibrary.folder))
     )
     .padding()
     .frame(width: 600)

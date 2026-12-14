@@ -257,7 +257,7 @@ public final class ImportRunner {
             case .paused:
                 // Paused by the person, whose window offers Resume.
                 mayAsk = false
-            case .checking, .verifying, .noFolder: break
+            case .checking, .verifying, .wontStart, .noFolder: break
             }
         }
         return false
@@ -272,8 +272,8 @@ public final class ImportRunner {
                 options: [.userInitiated, .idleSystemSleepDisabled], reason: "Importing songs")
             : nil
         defer { if let activity { ProcessInfo.processInfo.endActivity(activity) } }
-        // A model put aside as damaged leaves the songs after waiting for
-        // one downloaded again, not each failing on it in turn.
+        // A model put aside as damaged, or one that won't start, leaves
+        // the songs after waiting for it, not each failing on it in turn.
         while separation.isReady, !Task.isCancelled, let item = queue.beginNext() {
             await importSong(item)
         }
