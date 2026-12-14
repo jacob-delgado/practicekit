@@ -12,6 +12,9 @@ import Theory
 struct FullSpeedGuitarOff: View {
     let player: PlayerModel
     var part: SongFocus.Part?
+    /// The button's title, for the run it sets up; with none, what it
+    /// sets.
+    var title: String?
     let setUp: (PlayerModel, SongFocus.Part?) -> Void
 
     /// What is off once it is set, said, not only in the help, as the
@@ -24,10 +27,7 @@ struct FullSpeedGuitarOff: View {
         let loop = part.map { LoopPart.loop(of: $0, on: player) }
         let isLooped = loop.map { LoopPart.isLooping(player, over: $0) } ?? true
         if !player.isSetUpForTheTest || !isLooped {
-            Button(
-                part.map { "Set Up the \($0.name)" }
-                    ?? "Set Full Speed, Guitar Off"
-            ) {
+            Button(title ?? part.map { "Set Up the \($0.name)" } ?? "Set Full Speed, Guitar Off") {
                 setUp(player, part)
             }
             .help(
@@ -49,13 +49,16 @@ struct FullSpeedGuitarOff: View {
 /// practice, which doesn't count, said before it is pressed, as a cold run
 /// can't be taken again; once brought back, that the run won't count, with
 /// Turn the Guitar Off. A novice won't set it up before the first note.
-/// Set up otherwise, ``FullSpeedGuitarOff`` sets it up again.
+/// Set up otherwise, it says what is off, and ``FullSpeedGuitarOff`` sets
+/// it up again.
 struct ColdRunSetUp: View {
     let player: PlayerModel
     /// Which day this run can be of those that pass the song
     /// (``ColdRunDay``); nil before the song's first, whose reason says
     /// it.
     let day: String?
+    /// How many days of a clean cold run pass the song.
+    let daysNeeded: Int
     /// Where Key was before the step moved it back to the song's own.
     var keyBefore: KeyShift?
     /// Sets the song up again, through the session.
@@ -109,7 +112,10 @@ struct ColdRunSetUp: View {
                 Button("Bring the Band Back") { player.turnGuitarOffForTheBand() }
                     .help("Hear drums, bass and vocals for this run, your mix kept as it is")
             } else {
-                FullSpeedGuitarOff(player: player, setUp: setUp)
+                if let off = player.offForTheTest.said(daysNeeded: daysNeeded) {
+                    Text(off).fixedSize(horizontal: false, vertical: true)
+                }
+                FullSpeedGuitarOff(player: player, title: "Set Up for the Cold Run", setUp: setUp)
             }
         }
         // The step changed the player as it began, before a note: said to
@@ -253,7 +259,8 @@ struct SetUpOnceMore: View {
     player.turnGuitarOffForTheBand()
     return ColdRunSetUp(
         player: player,
-        day: "Day 1 of 2: clean today and on another day, and you can play Morning Light."
+        day: "Day 1 of 2: clean today and on another day, and you can play Morning Light.",
+        daysNeeded: 2
     ) { $0.setUpForTheTest(looping: $1) }
     .frame(width: 244, alignment: .leading)
     .padding()
@@ -262,7 +269,8 @@ struct SetUpOnceMore: View {
 #Preview("Today's cold run, the guitar brought back") {
     ColdRunSetUp(
         player: PlayerModel.preview(),
-        day: "Day 2 of 2: clean today and you can play Morning Light. Day 1 was Dec 9."
+        day: "Day 2 of 2: clean today and you can play Morning Light. Day 1 was Dec 9.",
+        daysNeeded: 2
     ) { $0.setUpForTheTest(looping: $1) }
     .frame(width: 244, alignment: .leading)
     .padding()
@@ -271,9 +279,23 @@ struct SetUpOnceMore: View {
 #Preview("Today's cold run, only the drums soloed") {
     let player = PlayerModel.preview()
     player.mix[.drums].isSoloed = true
-    return ColdRunSetUp(player: player, day: nil) { $0.setUpForTheTest(looping: $1) }
-        .frame(width: 244, alignment: .leading)
-        .padding()
+    return ColdRunSetUp(player: player, day: nil, daysNeeded: 2) {
+        $0.setUpForTheTest(looping: $1)
+    }
+    .frame(width: 244, alignment: .leading)
+    .padding()
+}
+
+#Preview("Today's cold run, Key raised and slower") {
+    let player = PlayerModel.preview()
+    player.setUpForTheTest()
+    player.keyShift = .up(1)
+    player.speed = 0.8
+    return ColdRunSetUp(player: player, day: nil, daysNeeded: 2) {
+        $0.setUpForTheTest(looping: $1)
+    }
+    .frame(width: 244, alignment: .leading)
+    .padding()
 }
 
 #Preview("Left off at 80 BPM") {

@@ -64,7 +64,7 @@ final class ColdRunUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
         XCTAssertTrue(Self.text(Self.setUpLine, in: app).appears(within: 5))
         XCTAssertFalse(Self.text(Self.dayLine, in: app).exists, "the day in the first's reason")
-        XCTAssertFalse(app.buttons["Set Full Speed, Guitar Off"].exists)
+        XCTAssertFalse(app.buttons["Set Up for the Cold Run"].exists)
         try app.auditAccessibility()
 
         // Act: the guitar brought back
@@ -102,32 +102,28 @@ final class ColdRunUITests: UITestCase {
             "You've played Song 120 5 clean in a row at full speed, so the cold run is the test: "
             + "clean at full speed, in the song's own key, with its guitar off, on 2 different "
             + "days means you can play it."
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label == %@ OR value == %@", canCount, canCount)
-            ).firstMatch.appears(within: 10))
+        XCTAssertTrue(Self.text(canCount, in: app).appears(within: 10))
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
         XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
         let lostYourPlace =
             "Lost your place? Keep going: come back in at the next section, then mark it a miss."
         XCTAssertTrue(Self.text(lostYourPlace, in: app).exists, "what to do on losing your place")
         app.buttons["Raise Key"].click()
+        let off = Self.text(
+            beginning: "Key is up 1 fret", ending: "so this run won't count toward the 2 days.",
+            in: app)
+        XCTAssertTrue(off.appears(within: 5), "what is off, said")
 
         // Act: set up again, as it says
-        app.buttons["Set Full Speed, Guitar Off"].click()
+        app.buttons["Set Up for the Cold Run"].click()
 
-        // Assert: set up, so the button goes, saying what is off and where
-        // Key was
-        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].disappears(within: 5))
-        let movedBack = Self.setUpLine + " Key was up 1 fret"
-        let undo = "If you tuned or put a capo on to match, undo that first."
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(
-                    format: "(label BEGINSWITH %@ AND label ENDSWITH %@) OR "
-                        + "(value BEGINSWITH %@ AND value ENDSWITH %@)",
-                    movedBack, undo, movedBack, undo)
-            ).firstMatch.exists, "where Key was, and what to undo")
+        // Assert: set up, so the button goes, saying where Key was and
+        // what to undo
+        XCTAssertTrue(app.buttons["Set Up for the Cold Run"].disappears(within: 5))
+        let movedBack = Self.text(
+            beginning: Self.setUpLine + " Key was up 1 fret",
+            ending: "If you tuned or put a capo on to match, undo that first.", in: app)
+        XCTAssertTrue(movedBack.exists, "where Key was, and what to undo")
 
         // Assert: the bar's count waits for the cold run, none of it
         XCTAssertTrue(
@@ -144,10 +140,7 @@ final class ColdRunUITests: UITestCase {
         // Assert: played as one that counts, in the band's key; then Key
         // back where the person had it
         let said = "Cold run: clean at full speed (120 BPM), with the song's guitar off"
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label == %@ OR value == %@", said, said)
-            ).firstMatch.appears(within: 5))
+        XCTAssertTrue(Self.text(said, in: app).appears(within: 5))
         let counted =
             "Day 1 of 2 counted. A clean cold run on another day, the first time you play it "
             + "that day, and you can play Song 120."
@@ -159,11 +152,8 @@ final class ColdRunUITests: UITestCase {
                         + "(value BEGINSWITH 'Step ' AND value CONTAINS 'in a row')")
             ).firstMatch.exists, "the bar's count, of clean in a row")
         XCTAssertTrue(Self.keyUpOneFret(in: app).appears(within: 5), "Key back up a fret")
-        let back = "Key is back up 1 fret"
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", back, back)
-            ).firstMatch.exists, "Key's return said")
+        let back = Self.text(beginning: "Key is back up 1 fret", in: app)
+        XCTAssertTrue(back.exists, "Key's return said")
     }
 
     @MainActor
@@ -372,6 +362,25 @@ extension ColdRunUITests {
     static func text(_ said: String, in app: XCUIApplication) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", said, said))
             .firstMatch
+    }
+
+    /// A text beginning with `start`, and ending with `end` when given, as
+    /// its label or value: for a line whose middle names keys the test
+    /// needn't pin.
+    @MainActor
+    static func text(
+        beginning start: String, ending end: String? = nil, in app: XCUIApplication
+    )
+        -> XCUIElement
+    {
+        let predicate =
+            end.map {
+                NSPredicate(
+                    format: "(label BEGINSWITH %@ AND label ENDSWITH %@) OR "
+                        + "(value BEGINSWITH %@ AND value ENDSWITH %@)",
+                    start, $0, start, $0)
+            } ?? NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
+        return app.staticTexts.matching(predicate).firstMatch
     }
 
     /// The playhead's time once the song is two seconds in, read as any
