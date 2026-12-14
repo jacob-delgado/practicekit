@@ -99,7 +99,14 @@ private struct Display: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.callout.weight(.semibold)).lineLimit(1)
+                // Shorter whole words where the full title doesn't fit,
+                // not "Step 1 of 1: So…"; VoiceOver hears it all.
+                ViewThatFits(in: .horizontal) {
+                    Text(title)
+                    Text(shortTitle)
+                }
+                .font(.callout.weight(.semibold)).lineLimit(1)
+                .accessibilityLabel(title)
                 Strip(segments: segments)
                     .frame(height: 5)
                     .accessibilityHidden(true)
@@ -148,13 +155,25 @@ private struct Display: View {
         return player?.song.name ?? "Nothing playing"
     }
 
+    /// The title in fewer whole words: in a session, the step's alone.
+    private var shortTitle: String { session?.stepTitle ?? title }
+
     @ViewBuilder
     private var detail: some View {
         if let session {
-            HStack(spacing: 4) {
-                Text("Session \(StepsPanel.clock(session.elapsed)), step")
-                StepCountdown(
-                    remaining: session.stepRemaining, mayRunOver: session.stepMayRunOver)
+            // The step's time alone where both don't fit, not "Session
+            // 0:01… 4:59", which reads as a range.
+            let step = StepCountdown(
+                remaining: session.stepRemaining, mayRunOver: session.stepMayRunOver)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    Text("Session \(StepsPanel.clock(session.elapsed)), step")
+                    step
+                }
+                HStack(spacing: 4) {
+                    Text("Step")
+                    step
+                }
             }
         } else if let player, player.durationSeconds > 0 {
             Text(

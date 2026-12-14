@@ -251,14 +251,25 @@ extension PlayerControls {
 
     /// The song's tempo, its full speed, and the way to Song Tempo: to
     /// check an estimate by ear, change a tempo, or set one never found.
+    /// The button's title is never cut short: where the line and it don't
+    /// fit side by side, it goes under the line.
     fileprivate var tempo: some View {
         let line = model.tempoLine ?? "Not found"
-        return HStack(spacing: 12) {
-            Text(line)
-                .accessibilityLabel("Song Tempo")
-                .accessibilityValue(line)
-            Button(tempoAction.title) { model.isShowingTempo = true }
-                .help(tempoAction.help + " (⌥⌘B)")
+        let text = Text(line)
+            .accessibilityLabel("Song Tempo")
+            .accessibilityValue(line)
+        let button = Button(tempoAction.title) { model.isShowingTempo = true }
+            .help(tempoAction.help + " (⌥⌘B)")
+            .fixedSize()
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                text
+                button
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                text.fixedSize(horizontal: false, vertical: true)
+                button
+            }
         }
     }
 
