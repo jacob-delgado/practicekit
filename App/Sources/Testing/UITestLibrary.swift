@@ -92,6 +92,12 @@
                     [.posixPermissions: 0],
                     ofItemAtPath: folder.appending(path: locked).path(percentEncoded: false))
             }
+            // A song whose folder can be read but not written to.
+            if let readOnly = environment["PRACTICEKIT_UI_TEST_READ_ONLY_SONG"] {
+                try? FileManager.default.setAttributes(
+                    [.posixPermissions: 0o555],
+                    ofItemAtPath: folder.appending(path: readOnly).path(percentEncoded: false))
+            }
             // A folder of songs that can't be opened: no one may read it.
             if let locked = environment["PRACTICEKIT_UI_TEST_LOCKED_FOLDER"] {
                 let lockedFolder = folder.appending(path: locked, directoryHint: .isDirectory)

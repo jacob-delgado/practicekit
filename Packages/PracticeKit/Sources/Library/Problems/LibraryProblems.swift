@@ -227,6 +227,9 @@ public final class LibraryProblems {
         }
 
         var advice: String { unopened?.advice ?? problem.advice }
+
+        /// Whether quitting loses it: a save that failed.
+        var isLostAtQuit: Bool { problem.kind == .notSaved }
     }
 
     /// Work that failed, oldest first; a read, or a save of a subject, only
@@ -578,5 +581,54 @@ extension LibraryProblems {
     private var notes: String? {
         let notes = ([damaged.sentence] + told.map(\.sentence)).compactMap { $0 }
         return notes.isEmpty ? nil : notes.joined(separator: " ")
+    }
+}
+
+/// Quitting while a save that failed waits for Try Again.
+extension LibraryProblems {
+    /// Whether quitting now would lose a save that failed and waits for
+    /// Try Again, anyone's. A read that failed loses nothing, as the next
+    /// launch reads again; nor does a change refused or work that isn't a
+    /// save, which Try Again would only begin again.
+    public var wouldLoseSaves: Bool { failed.contains(where: \.isLostAtQuit) }
+
+    /// Tries every save that failed again, anyone's, as Quit does before
+    /// it asks: one that fails again is said again, beginning "Still", or
+    /// waits on for its owner. Returns whether all of them were saved.
+    public func saveBeforeQuitting() -> Bool {
+        let unsaved = failed.filter(\.isLostAtQuit)
+        failed.removeAll(where: \.isLostAtQuit)
+        var worked = false
+        for item in unsaved {
+            guard case .atOnce(let work) = item.work else {
+                failed.append(item)
+                continue
+            }
+            if attempt(item.problem, work, isAgain: true) {
+                worked = true
+            } else if item.waits, let index = failed.indices.last {
+                failed[index].waits = true
+            }
+        }
+        if worked { retriesThatWorked += 1 }
+        return !wouldLoseSaves
+    }
+
+    /// What quitting now would lose, and what to do: "Still couldn't save
+    /// Harbor Road's mix and speed and your goal. If you quit now, those
+    /// changes are lost. Check…". Nil with nothing to lose.
+    public var lostAtQuit: String? {
+        let unsaved = failed.filter(\.isLostAtQuit)
+        guard !unsaved.isEmpty else { return nil }
+        let couldnt = unsaved.allSatisfy(\.isAgain) ? "Still couldn't" : "Couldn't"
+        var whats: [String] = []
+        for item in unsaved {
+            let what = item.problem.owner == practicing ? item.problem.what : item.problem.whose
+            if !whats.contains(what) { whats.append(what) }
+        }
+        let lost = whats.count == 1 ? "the change is lost" : "those changes are lost"
+        return "\(couldnt) save \(whats.formatted(.list(type: .and))). If you quit now, \(lost). "
+            + "Check that your Mac has free space and your library's drive is connected, then "
+            + "click Try Again."
     }
 }

@@ -121,7 +121,8 @@ Where a failure is said:
   be put right there: `PlayerModel.takeProblem`, `SessionFlow.problem`,
   Play's `.unavailable`.
 - **An alert**, for what failed after its screen went:
-  `PlayerModel.sayTakeNotSaved`.
+  `PlayerModel.sayTakeNotSaved`; and at Quit, for a save the banner
+  still holds (`AppDelegate`, from `LibraryProblems.wouldLoseSaves`).
 - **`Mistake.report`**, for a refusal the caller ruled out: never the
   person's, so it names no one.
 
