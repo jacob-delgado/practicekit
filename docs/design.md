@@ -870,7 +870,9 @@ the guitar still off; coming back to the step before its run holds it
 again, and says so once. While it holds, the mixer shows the band as
 heard, and says under No guitar what that changes: "For this run only:
 vocals on, nothing soloed. Your own mix plays after it."; so does the
-set-up's line: " For this run only: vocals on, nothing soloed." A
+set-up's line: " For this run only: vocals on, nothing soloed."
+Guitar & Other's own strip shows as saved, its Solo too, so a solo
+saved can be taken off, and says "The guitar is off for this run." A
 control the person changes ends its part of the set-up: Key moved is
 theirs, and saved; a capo set is theirs, Key still held, and Key moved
 leaves the capo held; a strip changed in the mixer brings their own mix
@@ -2037,7 +2039,11 @@ suggestion the user takes is recorded.
   the time playing its first; instruments on/off ("Off: you play
   this"), with *No guitar* first in the mixer (and Playback › No Guitar,
   on G, where a pedal reaches it), which turns off Guitar &
-  Other for playing the part yourself, saying what it leaves in the one
+  Other for playing the part yourself, its solo too, as a solo keeps a
+  muted part heard, the mixer showing the solo saved, so it can be
+  taken off, and a change to its strip saving the control changed
+  alone, saying what
+  it leaves in the one
   sentence used wherever the guitar goes (the player's "The guitar part
   is off" line, the coach's set-up, Play's button, the mixer's footer;
   Progress's last step names the song's guitar instead, as a session

@@ -191,17 +191,25 @@ public enum RunMix: Equatable, Sendable {
         if case .guitarOffForTheTest = self { .guitarOff } else { self }
     }
 
-    /// `saved` as the mixer shows it: for a test, the band as it is heard,
-    /// the guitar's own strip as saved, whose No guitar says it's off.
+    /// `saved` as the mixer shows it: for a test, the band as it is heard;
+    /// the guitar's own strip as saved, whose No guitar says it's off, its
+    /// solo too, though the band plays, so a solo saved can be taken off.
     public func shown(_ saved: MixSettings) -> MixSettings {
         guard self == .guitarOffForTheTest(bandHeard: true) else { return saved }
-        return saved.hearingEvery(but: .other)
+        var shown = saved.hearingEvery(but: .other)
+        shown[.other].isSoloed = saved[.other].isSoloed
+        return shown
     }
 
-    /// `saved` as this run plays it.
+    /// `saved` as this run plays it: with the guitar off, Guitar & Other
+    /// muted and its solo dropped, as a solo keeps a muted part heard, and
+    /// the band plays.
     public func heard(_ saved: MixSettings) -> MixSettings {
         var heard = shown(saved)
-        if guitarIsOff { heard[.other].isMuted = true }
+        if guitarIsOff {
+            heard[.other].isMuted = true
+            heard[.other].isSoloed = false
+        }
         return heard
     }
 }

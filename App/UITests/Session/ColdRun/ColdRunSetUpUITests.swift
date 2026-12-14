@@ -13,7 +13,8 @@ final class ColdRunSetUpUITests: UITestCase {
     /// `TestSetUpsTests` pins, of the mixer's strips showing
     /// `PlayerModel.shownMix`, and of a strip changed saving the control
     /// changed alone (`PlayerModel.changeStrip`), whose rules
-    /// `RunMixTests` pins.
+    /// `RunMixTests` pins: Guitar & Other's Solo shows the person's own,
+    /// to take off, while the run holds the guitar off.
     @MainActor
     func testTheColdRunsSetUpLeavesTheSavedMixAsItWas() throws {
         // Arrange: Song 120, held at full speed yesterday, kept with its
@@ -47,6 +48,24 @@ final class ColdRunSetUpUITests: UITestCase {
         XCTAssertTrue(
             app.switches["Mute Vocals"].satisfies(within: 5) { $0.value as? Int == 1 },
             "the vocals muted, as saved")
+
+        // Act: Guitar & Other soloed, its guitar still off for the run
+        let guitarSolo = app.switches["Solo Guitar & Other"]
+        ColdRunUITests.scroll(mixer, toShow: guitarSolo)
+        guitarSolo.click()
+
+        // Assert: the person's solo shown, and why the band still plays
+        XCTAssertTrue(
+            guitarSolo.satisfies(within: 5) { $0.value as? Int == 1 }, "the solo shown, saved")
+        let offForTheRun = ColdRunUITests.text("The guitar is off for this run.", in: app)
+        XCTAssertTrue(offForTheRun.exists, "the guitar off for the run, said")
+
+        // Act: the solo taken off again
+        guitarSolo.click()
+
+        // Assert
+        XCTAssertTrue(
+            guitarSolo.satisfies(within: 5) { $0.value as? Int == 0 }, "the solo taken off")
 
         // Act: the session stopped before the run
         app.stopSession()

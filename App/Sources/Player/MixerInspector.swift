@@ -29,14 +29,21 @@ struct MixerInspector: View {
             }
             // While a session's step brings the band back for a test, the
             // strips show the band as heard; a change ends that, for the
-            // person's own mix.
+            // person's own mix. Guitar & Other shows its own strip, a solo
+            // saved too, to take off, though the run plays the band.
             ForEach(Stem.allCases, id: \.self) { stem in
-                Section(stem.displayName) {
+                Section {
                     StemStrip(
                         stem: stem,
                         settings: Binding(
                             get: { model.shownMix[stem] },
                             set: { model.changeStrip(stem, to: $0) }))
+                } header: {
+                    Text(stem.displayName)
+                } footer: {
+                    if stem == .other, model.testSetUpHeld.holdsTheGuitarOff {
+                        Text("The guitar is off for this run.").foregroundStyle(.primary)
+                    }
                 }
             }
             // Radio buttons, not segments: five choices in words don't fit
