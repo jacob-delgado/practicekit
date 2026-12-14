@@ -171,9 +171,14 @@ private struct ModelStatusView: View {
         }
     }
 
-    /// How much of the model has come: `fraction` of it.
+    /// How much of the model has come, `fraction` of it, in sizes as
+    /// Finder and Safari show a download: a percentage beside a size
+    /// mixed two measures.
     private func came(_ fraction: Double) -> String {
-        "\(fraction.formatted(.percent.precision(.fractionLength(0)))) of \(model.separation.downloadSize)"
+        let total = model.separation.downloadBytes
+        let come = Int64((fraction * Double(total)).rounded())
+        return
+            "\(come.formatted(.byteCount(style: .file))) of \(total.formatted(.byteCount(style: .file)))"
     }
 }
 

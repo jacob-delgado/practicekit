@@ -112,9 +112,12 @@ public final class SeparationModel {
         self.state = state
     }
 
+    /// How many bytes the download is.
+    public var downloadBytes: Int64 { asset.totalSize }
+
     /// The download size, for the consent question.
     public var downloadSize: String {
-        asset.totalSize.formatted(.byteCount(style: .file))
+        downloadBytes.formatted(.byteCount(style: .file))
     }
 
     /// Whether the model is installed and checked.
