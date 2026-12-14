@@ -67,6 +67,9 @@ extension PlayerModel {
         runMix == .guitarOffForTheBand ? mix.changesHearingEvery(but: .other) : nil
     }
 
+    /// Whether the guitar part is heard as the song plays.
+    var guitarIsHeard: Bool { heardMix.effectiveGain(of: .other) > 0 }
+
     /// Plays the song at `bpm`, within the speeds the player offers;
     /// nothing while its tempo isn't known.
     func play(atBPM bpm: Int) {

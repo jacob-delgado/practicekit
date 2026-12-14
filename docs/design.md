@@ -816,7 +816,11 @@ sooner. Once a step: come back to
 it and the guitar
 brought back stays. Brought back, the coach says "Guitar back on: this
 run is practice, and won't count toward playing the song alone.", with
-**Turn the Guitar Off**, and the checkbox below stays, unavailable; set
+**Turn the Guitar Off**, and the checkbox below stays, unavailable.
+With the guitar silent but part of the band left out too (only the
+drums soloed in the mixer), it says what the run needs instead, "Drums,
+bass and vocals all need to be heard for this run to count.", with
+**Bring the Band Back**, for this run only too; set
 up otherwise (Key or speed moved), **Set Full Speed, Guitar Off** sets
 it all up again, and says "The song's guitar is off, and everything but
 drums, bass and vocals with it." once it has. Set
