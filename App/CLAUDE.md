@@ -132,6 +132,49 @@ Is its read a `.task` in the detail column, which a switch cancels, or
 an unstructured `Task`, which it doesn't? And is its failure saved
 through `PersonProblems` or `LibraryProblems`?
 
+## Settings
+
+macOS keeps an app's settings by its bundle identifier. Where a setting
+lives is three layers deep, each for a reason:
+
+- **The Debug build has an identifier of its own**
+  (`io.github.jacob-delgado.practicekit.debug`, `project.yml`), so no
+  Debug process, a UI test's app, a preview's host or `just run`,
+  touches a person's PracticeKit settings, not even what AppKit and
+  SwiftUI keep there themselves (window frames, column widths), which
+  no API redirects. Before every UI test run,
+  `scripts/check-app-settles.sh` refuses a Debug build with the
+  released app's identifier.
+- **A UI test's settings start empty** at each launch but a relaunch,
+  which keeps them as a person's does (`UserDefaults.uiTests`), so a
+  test starts from the defaults whatever the one before it changed.
+  The window layouts AppKit keeps in the Debug app's settings are
+  forgotten at the same launches (`UITestLayouts`), so a test's windows
+  open at their first size (`LayoutUITests`).
+- **A preview's settings are the previews' own**
+  (`UserDefaults.previews`): a preview never shows what the Debug app
+  was set to, and a click in a live preview stays out of it.
+
+`AppSettings.store` is whichever of these the process has, and every
+setting is read and written there:
+
+- `@AppStorage` names it (`store: AppSettings.store`). The app's own and
+  its commands' `@AppStorage` have no view environment, so a
+  `.defaultAppStorage` wouldn't reach them.
+- A model reads and writes it. One a preview builds with settings of
+  its own takes them as `defaults`, defaulting to `AppSettings.store`
+  (`PeopleModel`, `TodayModel`, `PedalsModel`, `LearnModel`); a package
+  type is handed them (`RigStore(defaults:)`).
+- SwiftLint refuses the rest, in the app and the package:
+  `UserDefaults.standard` or `UserDefaults()`, `.standard` handed in as
+  defaults or a store (`settings_in_store`), and an `@AppStorage`
+  without a store (`app_storage_store`). Only `UITestLayouts` reaches
+  the standard defaults.
+
+So a new setting needs only the store, and a new scene nothing: its
+window's frame stays in the Debug app's settings and is forgotten at
+the next UI test launch.
+
 ## Previews
 
 A preview is how a change to a view gets looked at: Claude renders it
@@ -162,10 +205,9 @@ and checks the picture against the HIG. A view without one ships unseen.
 - **A preview runs inside the app.** Xcode launches the whole app to host
   it, so app startup runs first; under previews `AppEntry` starts a bare
   host instead of `PracticeKitApp`, which keeps a preview from opening the
-  person's library or the microphone. It shares the app's settings, so a
-  click in a live preview can change them, unless the preview hands its
-  model `UserDefaults.previews` as the pedal previews do. If every preview
-  fails, look at startup before the views.
+  person's library or the microphone. Its settings are the previews'
+  own (*Settings*), so a click in a live preview changes none of the
+  Debug app's. If every preview fails, look at startup before the views.
 - **A `List` row a function or view of the same file builds sits in a
   stack of its own** (`HStack { row(step) }.tag(step.id)`), with the row's
   `.tag` on the stack, where the list reads a selection. The preview build
