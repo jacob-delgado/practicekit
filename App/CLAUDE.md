@@ -119,7 +119,10 @@ Where a failure is said:
   their name once someone else practices (`personSwitched(to:)`).
 - **The model's own sentence**, shown where it happened, for what can
   be put right there: `PlayerModel.takeProblem`, `SessionFlow.problem`,
-  Play's `.unavailable`.
+  Play's `.unavailable`; an import's (`ImportFailure.explanation`, the
+  queue row's text and what VoiceOver says as the import ends), and an
+  export's (`ExportFailure.explanation(for:)`, each song's line in
+  `ExportReport.problems`, which the sheet shows as the export ends).
 - **An alert**, for what failed after its screen went:
   `PlayerModel.sayTakeNotSaved`; and at Quit (`QuitSaves`), once every
   save waiting is made, for a save the banner still holds
