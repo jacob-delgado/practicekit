@@ -334,7 +334,7 @@ private struct ImportRow: View {
         case .imported: "Imported"
         case .alreadyInLibrary(let song) where song != name: "Already in your library as “\(song)”"
         case .alreadyInLibrary: "Already in your library"
-        case .stopped: "Stopped"
+        case .stopped: "Stopped. Your library is as it was."
         case .failed(let failure): failure.explanation(naming: item.again)
         }
     }
