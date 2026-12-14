@@ -2280,20 +2280,30 @@ suggestion the user takes is recorded.
   and drums, drums only, and vocals only; the first four also at 75%
   speed. Keeps the 8 already made. They go in “mixes” in the song's
   folder in your library." A song recorded in another tuning or played
-  with a capo adds why, from its tuning, and its mixes again for a
-  guitar in standard tuning without a capo: "The band's capo is at fret
-  2, so every mix except drums only is also made for a guitar in
-  standard tuning without a capo."; all songs counts them ("For the 2
-  songs recorded in another tuning or with a capo, every mix except…"),
-  says "your 3 songs that can play" when some can't, and "Each song's mixes go in “mixes” in its folder". Under
-  it, in smaller text, what the files' names say that isn't plain
-  words (the names stay the script's): "In the files' names, “-12dB”
-  means the guitar turned well down, still there to play over. “split -
-  guitar L, band R” means the guitar in the left speaker and the band in
-  the right, so the balance control fades the guitar in and out. “@75%”
-  means at 75% speed.", and, with such a song, its own bracket:
-  "Semitones in brackets, as in “[-2 semitones]”, mean the mix moved
-  that far, for a guitar in standard tuning without a capo." Every mix already made says how to make them again, and Export is dimmed;
+  with a capo adds why, from its tuning, naming the song, and its mixes
+  again for a guitar in standard tuning without a capo: "In Harbor Road,
+  the band's capo is at fret 2, so every mix except drums only is also
+  made for a guitar in standard tuning without a capo." ("Harbor Road
+  is in E♭ standard (half step down), so…"); all songs names the one
+  such song the same way ("…so every mix of it except…") and counts
+  several ("For the 2 songs recorded in another tuning or with a capo,
+  every mix except…"), says "your 3 songs that can play" when some
+  can't, and "Each song's mixes go in “mixes” in its folder". Below it,
+  apart and closed, *What the file names mean* (its words open it, as
+  its triangle does) opens on what the files' names say that isn't
+  plain words (the names stay the script's), a sentence a line, in
+  smaller text, as the people who read the names mostly never see the
+  sheet: "“Guitar” in these names means the Guitar
+  & Other track, so keys, horns, strings and anything else that isn't
+  drums, bass or vocals come and go with the guitar.", "“-12dB” means
+  the guitar turned well down, still there to play over.", "“split -
+  guitar L, band R” means the guitar in the left ear or speaker and the
+  band in the right, so the balance control fades the guitar in and
+  out.", "“@75%” means at 75% speed, in the same key." (time-stretched,
+  never a tape's slowdown), and, with such a song, its own bracket, a
+  semitone a fret: "“[-2 semitones]” means the mix was moved down 2
+  semitones (2 frets), for a guitar in standard tuning without a
+  capo." Every mix already made says how to make them again, and Export is dimmed;
   with no song that can play, *Import Songs…* takes Export's place,
   closing the sheet for the panel to choose songs, but only once the
   songs are read: until then the sheet says "Reading your songs…" and

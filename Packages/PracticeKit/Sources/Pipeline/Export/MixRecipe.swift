@@ -69,8 +69,8 @@ public struct MixRecipe: Equatable, Sendable {
         // control fades the guitar anywhere from full to gone.
         MixRecipe(
             "split - guitar L, band R", said: "guitar left with the band right",
-            nameMeans: "“split - guitar L, band R” means the guitar in the left speaker and the "
-                + "band in the right, so the balance control fades the guitar in and out",
+            nameMeans: "“split - guitar L, band R” means the guitar in the left ear or speaker "
+                + "and the band in the right, so the balance control fades the guitar in and out",
             [
                 Part(.other, side: .left), Part(.drums, side: .right), Part(.bass, side: .right),
                 Part(.vocals, side: .right),

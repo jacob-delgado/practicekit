@@ -86,19 +86,35 @@ public struct ExportPlan: Equatable, Sendable {
     /// without a capo, and how far they move: a song recorded in another
     /// tuning, or played with a capo.
     public struct Retuning: Equatable, Sendable {
-        /// How far its copies move: what their names' brackets say.
-        public let transpose: Semitones
-        /// Why, in a sentence: "The band's capo is at fret 2."
+        /// How far its copies move, in frets: what their names' brackets say.
+        public let semitones: Int
+        /// Why, in a sentence naming the song: "In Harbor Road, the band's
+        /// capo is at fret 2."
         public let reason: String
 
-        /// The copies of a song recorded as `tuning` says; nil when a
+        /// The copies of `song`, recorded as `tuning` says; nil when a
         /// guitar in standard tuning without a capo plays it as recorded,
         /// or only retuning matches it.
-        public init?(_ tuning: SongTuning) {
-            guard let shift = tuning.standardShift(), let reason = tuning.standardShiftReason()
+        public init?(_ tuning: SongTuning, of song: String) {
+            guard let shift = tuning.standardShift(),
+                let reason = tuning.standardShiftReason(naming: song)
             else { return nil }
-            transpose = Semitones(Double(shift.semitones))
+            semitones = shift.semitones
             self.reason = reason
+        }
+
+        /// What its copies' names' brackets mean: "“[-2 semitones]” means
+        /// the mix was moved down 2 semitones (2 frets), …", a semitone a
+        /// fret, as a guitarist counts.
+        var bracketMeans: String {
+            let bracket = Semitones(Double(semitones))
+            let direction = semitones > 0 ? "up" : "down"
+            let distance = abs(semitones)
+            let moved =
+                distance == 1
+                ? "a semitone (one fret)" : "\(distance) semitones (\(distance) frets)"
+            return "“[\(bracket)]” means the mix was moved \(direction) \(moved), "
+                + ExportPlan.forAGuitarInStandardTuning
         }
     }
 
@@ -162,21 +178,21 @@ public struct ExportPlan: Equatable, Sendable {
         return sentences.joined(separator: " ")
     }
 
-    /// What the files' names say that isn't plain words: "-12dB",
-    /// "split - guitar L, band R", "@75%", and the semitones of a copy in
-    /// standard tuning. Nil with no song to export.
-    public var fileNames: String? {
-        guard !songs.all.isEmpty else { return nil }
+    /// What the files' names say that isn't plain words, a sentence each:
+    /// that "guitar" is the Guitar & Other track, "-12dB", "split - guitar
+    /// L, band R", "@75%", and a bracket's semitones, for the first song
+    /// that has them. None with no song to export.
+    public var fileNames: [String] {
+        guard !songs.all.isEmpty else { return [] }
         let speeds = slowerSpeeds.filter { $0 != 1 }.map(Self.percent).map {
-            "“@\($0)” means at \($0) speed"
+            "“@\($0)” means at \($0) speed, in the same key"
         }
-        var sentences = MixRecipe.all.compactMap(\.nameMeans) + speeds
-        if let retuning = retunings.first {
-            sentences.append(
-                "Semitones in brackets, as in “[\(retuning.transpose)]”, mean the mix moved "
-                    + "that far, \(Self.forAGuitarInStandardTuning)")
-        }
-        return "In the files' names, " + sentences.map { "\($0)." }.joined(separator: " ")
+        let guitar =
+            "“Guitar” in these names means the Guitar & Other track, so keys, horns, strings and "
+            + "anything else that isn't drums, bass or vocals come and go with the guitar"
+        var sentences = [guitar] + MixRecipe.all.compactMap(\.nameMeans) + speeds
+        if let retuning = retunings.first { sentences.append(retuning.bracketMeans) }
+        return sentences.map { "\($0)." }
     }
 
     /// Why there is nothing to export: no songs, or none that can play.
@@ -222,20 +238,19 @@ public struct ExportPlan: Equatable, Sendable {
 
     /// What songs recorded in another tuning or with a capo add: their
     /// mixes again for a guitar in standard tuning without a capo, all but
-    /// those of drums alone, and why, for the song chosen.
+    /// those of drums alone, and why, for one song.
     private var inStandardTuning: String {
-        let mixes =
-            "every mix except \(Self.untransposed) is also made \(Self.forAGuitarInStandardTuning)"
-        if case .chosen = songs, let retuning = retunings.first {
-            return "\(retuning.reason.dropLast()), so \(mixes)."
+        let made = "except \(Self.untransposed) is also made \(Self.forAGuitarInStandardTuning)"
+        guard songsRetuned > 1 else {
+            let every = if case .chosen = songs { "every mix" } else { "every mix of it" }
+            return "\(retunings[0].reason.dropLast()), so \(every) \(made)."
         }
-        return songsRetuned == 1
-            ? "For the song recorded in another tuning or with a capo, \(mixes)."
-            : "For the \(songsRetuned) songs recorded in another tuning or with a capo, \(mixes)."
+        return "For the \(songsRetuned) songs recorded in another tuning or with a capo, every "
+            + "mix \(made)."
     }
 
     /// Who a song's mixes made again are for.
-    private static let forAGuitarInStandardTuning =
+    fileprivate static let forAGuitarInStandardTuning =
         "for a guitar in standard tuning without a capo"
 
     /// The mixes never made in another key: "drums only".

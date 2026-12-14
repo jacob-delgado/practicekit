@@ -83,15 +83,22 @@ public struct SongTuning: Equatable, Sendable, Codable {
 
     /// What ``standardShift(capo:)`` makes up for, as a sentence: "The song
     /// is in E♭ standard (half step down) and the band's capo is at fret
-    /// 2." A capo at the band's fret cancels it and goes unsaid. Nil when
-    /// the song needs no shift, or a shift can't match it.
-    public func standardShiftReason(capo: Int = 0) -> String? {
+    /// 2.", naming `song` when given, as among other songs: "In Harbor
+    /// Road, the band's capo is at fret 2." A capo at the band's fret
+    /// cancels it and goes unsaid. Nil when the song needs no shift, or a
+    /// shift can't match it.
+    public func standardShiftReason(capo: Int = 0, naming song: String? = nil) -> String? {
         guard let shift = standardShift(capo: capo), shift != .none else { return nil }
-        var reasons: [String] = []
-        if tuning != .standard { reasons.append("the song is in \(tuning.name)") }
-        if recordedCapo != capo { reasons.append("the band's capo is at fret \(recordedCapo)") }
-        let sentence = reasons.formatted(.list(type: .and))
-        return sentence.prefix(1).uppercased() + sentence.dropFirst() + "."
+        let bandsCapo = "the band's capo is at fret \(recordedCapo)"
+        let sentence =
+            switch (tuning != .standard, recordedCapo != capo) {
+            case (true, let withCapo):
+                "\(song ?? "The song") is in \(tuning.name)" + (withCapo ? " and \(bandsCapo)" : "")
+            case (false, _):
+                song.map { "In \($0), \(bandsCapo)" }
+                    ?? "The band's capo is at fret \(recordedCapo)"
+            }
+        return sentence + "."
     }
 
     /// Why Key moves to the band's key on a guitar in `guitar` tuning with

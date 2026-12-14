@@ -146,7 +146,7 @@ struct ExportPlanTests {
         #expect(
             plan.sentence
                 == "Makes 23 mixes of Harbor Road: \(Self.mixes); the first four also at 75% "
-                + "speed. The song is in E♭ standard (half step down), so every mix except "
+                + "speed. Harbor Road is in E♭ standard (half step down), so every mix except "
                 + "drums only is also made for a guitar in standard tuning without a capo. They "
                 + "go in “mixes” in the song's folder in your library.")
     }
@@ -164,15 +164,16 @@ struct ExportPlanTests {
         let plan = await SongExporter.plan(
             .chosen(song), in: workspace.library, options: SongExporter.Options())
 
-        // Assert: the reason, and the bracket its copies' names carry
+        // Assert: the reason, and the bracket its copies' names carry, a
+        // semitone a fret
         #expect(
             plan.sentence.contains(
-                " The band's capo is at fret 2, so every mix except drums only is also made for "
-                    + "a guitar in standard tuning without a capo. "))
+                " In Harbor Road, the band's capo is at fret 2, so every mix except drums only is "
+                    + "also made for a guitar in standard tuning without a capo. "))
         #expect(
-            plan.fileNames?.hasSuffix(
-                " Semitones in brackets, as in “[-2 semitones]”, mean the mix moved that far, "
-                    + "for a guitar in standard tuning without a capo.") == true)
+            plan.fileNames.last
+                == "“[-2 semitones]” means the mix was moved down 2 semitones (2 frets), for a "
+                + "guitar in standard tuning without a capo.")
     }
 
     @Test func songsNotInStandardTuningAreCountedAmongEverySong() async throws {
@@ -186,10 +187,10 @@ struct ExportPlanTests {
         let plan = await SongExporter.plan(
             .every(songs), in: workspace.library, options: SongExporter.Options())
 
-        // Assert
+        // Assert: the one song named, with why
         #expect(
             plan.sentence.contains(
-                "For the song recorded in another tuning or with a capo, every mix except drums "
+                "In Harbor Road, the band's capo is at fret 2, so every mix of it except drums "
                     + "only is also made for a guitar in standard tuning without a capo."))
     }
 
@@ -227,13 +228,18 @@ struct ExportPlanTests {
         let plan = await SongExporter.plan(
             .chosen(song), in: workspace.library, options: SongExporter.Options())
 
-        // Assert
+        // Assert: the guitar's track as the mixer names it, and a slower
+        // copy in its key, as a tape's wouldn't be
         #expect(
-            plan.fileNames
-                == "In the files' names, “-12dB” means the guitar turned well down, still there "
-                + "to play over. “split - guitar L, band R” means the guitar in the left speaker "
-                + "and the band in the right, so the balance control fades the guitar in and "
-                + "out. “@75%” means at 75% speed.")
+            plan.fileNames == [
+                "“Guitar” in these names means the Guitar & Other track, so keys, horns, strings "
+                    + "and anything else that isn't drums, bass or vocals come and go with the "
+                    + "guitar.",
+                "“-12dB” means the guitar turned well down, still there to play over.",
+                "“split - guitar L, band R” means the guitar in the left ear or speaker and the "
+                    + "band in the right, so the balance control fades the guitar in and out.",
+                "“@75%” means at 75% speed, in the same key.",
+            ])
     }
 
     @Test func theFilesNamesSayNoSpeedWithNoSlowerCopies() async throws {
@@ -248,8 +254,8 @@ struct ExportPlanTests {
         let plan = await SongExporter.plan(.chosen(song), in: workspace.library, options: options)
 
         // Assert
-        #expect(plan.fileNames?.contains("@") == false)
-        #expect(plan.fileNames?.hasSuffix("fades the guitar in and out.") == true)
+        #expect(!plan.fileNames.contains { $0.contains("@") })
+        #expect(plan.fileNames.last?.hasSuffix("fades the guitar in and out.") == true)
     }
 
     @Test func theFilesNamesOfASongNotInStandardTuningSayItsBrackets() async throws {
@@ -265,10 +271,11 @@ struct ExportPlanTests {
 
         // Assert
         #expect(
-            plan.fileNames?.hasSuffix(
-                " “@75%” means at 75% speed. Semitones in brackets, as in “[+1 semitone]”, mean "
-                    + "the mix moved that far, for a guitar in standard tuning without a capo.")
-                == true)
+            plan.fileNames.suffix(2) == [
+                "“@75%” means at 75% speed, in the same key.",
+                "“[+1 semitone]” means the mix was moved up a semitone (one fret), for a guitar "
+                    + "in standard tuning without a capo.",
+            ])
     }
 
     @Test func noSongsToExportSaysToImportOne() async {
@@ -283,7 +290,7 @@ struct ExportPlanTests {
         // Assert: and no files to name
         #expect(plan.sentence == "There are no songs to export yet. Import a song first.")
         #expect(plan.makesNothing)
-        #expect(plan.fileNames == nil)
+        #expect(plan.fileNames.isEmpty)
     }
 
     @Test func noSongThatCanPlaySaysToImportOneAgain() async {

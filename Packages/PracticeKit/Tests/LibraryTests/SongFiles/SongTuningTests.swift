@@ -83,6 +83,33 @@ struct SongTuningTests {
         #expect(said == reason)
     }
 
+    /// Named, as where the song isn't plain: among other songs.
+    @Test(arguments: [
+        (
+            tuning: GuitarTuning.halfStepDown, recordedCapo: 0,
+            reason: "Harbor Road is in E♭ standard (half step down)."
+        ),
+        (
+            tuning: .standard, recordedCapo: 3,
+            reason: "In Harbor Road, the band's capo is at fret 3."
+        ),
+        (
+            tuning: .wholeStepDown, recordedCapo: 3,
+            reason:
+                "Harbor Road is in D standard (whole step down) and the band's capo is at fret 3."
+        ),
+    ])
+    func aShiftNamesTheSongWhenAsked(tuning: GuitarTuning, recordedCapo: Int, reason: String) {
+        // Arrange
+        let song = SongTuning(tuning: tuning, recordedCapo: recordedCapo)
+
+        // Act
+        let said = song.standardShiftReason(naming: "Harbor Road")
+
+        // Assert
+        #expect(said == reason)
+    }
+
     @Test(arguments: [
         (tuning: GuitarTuning.standard, recordedCapo: 0, capo: 0),
         (tuning: .standard, recordedCapo: 2, capo: 2),
