@@ -63,7 +63,8 @@ public enum LibraryScanner {
 
     /// Reads the library at `location`, skipping a folder in it that can't
     /// be opened. Throws when the library's own folder can't be. A library
-    /// folder that does not exist yet is empty.
+    /// folder that does not exist yet is empty. A read whose task is
+    /// cancelled stops before the next song, throwing `CancellationError`.
     public static func scan(
         in location: LibraryLocation, fileManager: FileManager = .default
     ) throws -> Scan {
@@ -75,8 +76,11 @@ public enum LibraryScanner {
         let folders = songFolders(
             in: root, listing: try children(of: root, fileManager: fileManager),
             unopened: &unopened, fileManager: fileManager)
-        let songs = folders.map { song(at: $0, root: root, fileManager: fileManager) }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        let songs = try folders.map { folder in
+            try Task.checkCancellation()
+            return song(at: folder, root: root, fileManager: fileManager)
+        }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         return Scan(
             songs: songs, unopenedFolders: unopened.map { relativePath(of: $0, under: root) })
     }

@@ -217,3 +217,23 @@ struct SongListingTests {
         #expect(listing != .listed([]))
     }
 }
+
+/// A window's read of its songs, given up for a later one.
+struct LibraryScannerCancellationTests {
+    @Test func aReadGivenUpStopsBeforeReadingTheSongs() async throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        try folder.writeStems(in: "Song", fileExtension: "flac")
+        let location = LibraryLocation(folder: folder.url)
+
+        // Act: a read whose task was given up as it began
+        let read = await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await LibraryScanner.scanInBackground(in: location)
+        }.result
+
+        // Assert
+        #expect(throws: CancellationError.self) { try read.get() }
+    }
+}
