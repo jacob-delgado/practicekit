@@ -55,11 +55,13 @@ struct ColdRunSetUp: View {
     /// Forgets what was played before the song is set up again.
     let forgetPlayed: (PlayerModel) -> Void
 
-    /// What the step set, the guitar part named, as the "other" stem
-    /// holds more than guitar; Key, when the step moved it back.
+    /// What the step set, the tempo said once with full speed, the guitar
+    /// part named, as the "other" stem holds more than guitar; Key, when
+    /// the step moved it back.
     var setUp: String {
+        let tempo = player.song.info.fullSpeedBPM.map { " (\($0) BPM)" } ?? ""
         let set =
-            "Set for today's cold run: full speed, the song's own key, guitar off. "
+            "Set for today's cold run: full speed\(tempo), the song's own key, guitar off. "
             + "Play the guitar part yourself."
         guard let moved = player.keyBeforeTheTest?.said else { return set }
         return set + " Key was \(moved): retune first if your guitar was tuned to match it."
