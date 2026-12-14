@@ -19,7 +19,7 @@ struct PlayView: View {
     let importSongs: () -> Void
     /// Goes to Today to start a session.
     let startSession: () -> Void
-    @AppStorage("rigControlsAsSliders") private var asSlider = false
+    @AppStorage("rigControlsAsSliders", store: AppSettings.store) private var asSlider = false
     @Environment(PedalsModel.self) private var pedals: PedalsModel?
     @State private var showsPedals = false
 

@@ -180,7 +180,7 @@ final class ImportModel {
         guard runner == nil else { return }
         runner = Task {
             let activity =
-                UserDefaults.standard.object(forKey: Setting.keepAwake) as? Bool ?? true
+                AppSettings.store.object(forKey: Setting.keepAwake) as? Bool ?? true
                 ? ProcessInfo.processInfo.beginActivity(
                     options: [.userInitiated, .idleSystemSleepDisabled], reason: "Importing songs")
                 : nil
@@ -217,7 +217,7 @@ final class ImportModel {
             queue.update(id, to: .imported(as: folder.lastPathComponent))
             onImported()
             say("\(folder.lastPathComponent) is in your library.")
-            if UserDefaults.standard.bool(forKey: Setting.notify) {
+            if AppSettings.store.bool(forKey: Setting.notify) {
                 await notifier.announce(folder.lastPathComponent)
             }
         } catch is CancellationError {

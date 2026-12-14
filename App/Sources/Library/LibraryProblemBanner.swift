@@ -107,7 +107,6 @@ struct LibraryProblemBanner: View {
 private func bannerPreview(_ problems: LibraryProblems, width: CGFloat = 760) -> some View {
     LibraryProblemBanner(problems: problems)
         .frame(width: width)
-        .defaultAppStorage(.previews)
 }
 
 /// Problems holding a save of "your goal" that failed.

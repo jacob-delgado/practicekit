@@ -10,7 +10,7 @@ struct PracticeKitApp: App {
     @State private var tuner = TunerModel(
         source: Self.tunerInput(), pitchOfA: AppSettings.tuningPitchOfA,
         silentReference: Self.isUITest)
-    @AppStorage(AppSettings.libraryFolder) private var libraryFolder = ""
+    @AppStorage(AppSettings.libraryFolder, store: AppSettings.store) private var libraryFolder = ""
     @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var tuningPitch =
         PitchOfA.standard.hertz
     @State private var pedals = PedalsModel()

@@ -200,12 +200,12 @@ final class PlayerModel {
     var songVolume: Float = PlayerModel.savedSongVolume {
         didSet {
             player?.volume = songVolume
-            UserDefaults.standard.set(songVolume, forKey: AppSettings.songVolume)
+            AppSettings.store.set(songVolume, forKey: AppSettings.songVolume)
         }
     }
 
     private static var savedSongVolume: Float {
-        UserDefaults.standard.object(forKey: AppSettings.songVolume) as? Float ?? 1
+        AppSettings.store.object(forKey: AppSettings.songVolume) as? Float ?? 1
     }
 
     /// The click's bar: its beats, so the click accents the first, and

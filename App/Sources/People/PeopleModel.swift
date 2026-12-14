@@ -31,9 +31,11 @@ final class PeopleModel {
     private let problemsPart: ProblemsPart
 
     /// The people of `journal`, whose reads and saves that fail `problems`
-    /// says, remembering who is practicing in `defaults`: a preview's own,
-    /// so a click in it never changes who practices in the app.
-    init(journal: Journal?, problems: LibraryProblems, defaults: UserDefaults = .standard) {
+    /// says, remembering who is practicing in `defaults`: the app's
+    /// settings, a UI test's or a preview's own (``AppSettings/store``).
+    init(
+        journal: Journal?, problems: LibraryProblems, defaults: UserDefaults = AppSettings.store
+    ) {
         self.journal = journal
         self.problems = problems
         self.defaults = defaults
@@ -215,8 +217,7 @@ final class PeopleModel {
         RigStore(defaults: defaults).forget(id)
         PedalsModel.forget(id, in: defaults)
         SecondSittings(defaults: defaults).forget(id)
-        // Where Learn keeps it: a UI test's or a preview's own settings.
-        TheoryViewChoices(defaults: AppSettings.store).forget(id)
+        TheoryViewChoices(defaults: defaults).forget(id)
     }
 
     /// Reads the people again after the journal changed without this

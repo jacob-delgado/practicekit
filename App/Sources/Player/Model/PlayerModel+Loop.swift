@@ -120,7 +120,7 @@ extension PlayerModel {
     /// come in on time; nil from outside the loop, which starts where they
     /// chose.
     func leadIntoLoop(from seconds: Double) -> Double? {
-        guard UserDefaults.standard.bool(forKey: LoopSetting.leadIn), let loop,
+        guard AppSettings.store.bool(forKey: LoopSetting.leadIn), let loop,
             loop.contains(seconds)
         else { return nil }
         return max(0, loop.lowerBound - barSeconds)
@@ -130,7 +130,7 @@ extension PlayerModel {
     /// time, so in song frames at the current speed.
     func applyLoopRest() {
         guard let player else { return }
-        let seconds = UserDefaults.standard.double(forKey: LoopSetting.rest)
+        let seconds = AppSettings.store.double(forKey: LoopSetting.rest)
         player.loopRest = Int(seconds * player.sampleRate * speed)
     }
 }

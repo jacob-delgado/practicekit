@@ -18,8 +18,8 @@ struct PlaybackCommands: Commands {
     @FocusedValue(\.setlistRun) private var setlistRun
     @FocusedValue(\.theory) private var theory
     @FocusedValue(\.scaleListener) private var scaleListener
-    @AppStorage(PlayerModel.LoopSetting.leadIn) private var leadIn = false
-    @AppStorage(PlayerModel.LoopSetting.rest) private var rest = 0.0
+    @AppStorage(PlayerModel.LoopSetting.leadIn, store: AppSettings.store) private var leadIn = false
+    @AppStorage(PlayerModel.LoopSetting.rest, store: AppSettings.store) private var rest = 0.0
 
     /// The player in front, for a key that changes what it plays: none
     /// while a sheet (Song Tempo, Tuning…) is in front. A key the sheet

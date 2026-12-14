@@ -10,8 +10,9 @@ import Tuner
 /// *Import*).
 struct ImportView: View {
     @Bindable var model: ImportModel
-    @AppStorage(ImportModel.Setting.keepAwake) private var keepAwake = true
-    @AppStorage(ImportModel.Setting.notify) private var notify = false
+    @AppStorage(ImportModel.Setting.keepAwake, store: AppSettings.store) private var keepAwake =
+        true
+    @AppStorage(ImportModel.Setting.notify, store: AppSettings.store) private var notify = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -367,7 +368,6 @@ private func importPreview(
 ) -> some View {
     UserDefaults.previews.set(notifies, forKey: ImportModel.Setting.notify)
     return ImportView(model: model)
-        .defaultAppStorage(.previews)
         .frame(width: width, height: height)
 }
 

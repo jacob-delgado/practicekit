@@ -149,7 +149,7 @@ extension PlayerModel {
             if UITestLibrary.isActive, UITestLibrary.inputFailsToStart { throw .noInput }
         #endif
         try player.startRecording(
-            channel: UserDefaults.standard.integer(forKey: AppSettings.recordingInput))
+            channel: AppSettings.store.integer(forKey: AppSettings.recordingInput))
     }
 
     /// The run's take, arming or armed, isn't made.

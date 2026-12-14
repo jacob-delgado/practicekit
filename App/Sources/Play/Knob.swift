@@ -11,7 +11,7 @@ struct Knob: View {
     let label: String
     @Binding var value: Double
     var size: CGFloat = 44
-    @AppStorage("rigControlsAsSliders") private var asSlider = false
+    @AppStorage("rigControlsAsSliders", store: AppSettings.store) private var asSlider = false
     @FocusState private var isFocused: Bool
 
     var body: some View {

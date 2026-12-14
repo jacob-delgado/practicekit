@@ -35,7 +35,7 @@ final class PlayModel {
     }
     private(set) var level: Float = 0
     @ObservationIgnored private let player = RigPlayer()
-    @ObservationIgnored private let store = RigStore()
+    @ObservationIgnored private let store = RigStore(defaults: AppSettings.store)
     @ObservationIgnored private let journal: Journal?
     @ObservationIgnored private let problems: LibraryProblems
     @ObservationIgnored private var person: Person?
