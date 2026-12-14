@@ -78,6 +78,11 @@ struct ExportSheet: View {
             Toggle("Make mixes again that already exist", isOn: $model.replacesExisting)
             Text(model.plan?.sentence ?? "Counting the mixes to make…")
                 .fixedSize(horizontal: false, vertical: true)
+            if let fileNames = model.plan?.fileNames {
+                Text(fileNames)
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 

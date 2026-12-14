@@ -138,6 +138,22 @@ public struct ExportPlan: Equatable, Sendable {
         return sentences.joined(separator: " ")
     }
 
+    /// What the files' names say that isn't plain words: "-12dB",
+    /// "split - guitar L, band R", "@75%", and the semitones of a copy in
+    /// standard tuning. Nil with no song to export.
+    public var fileNames: String? {
+        guard !songs.all.isEmpty else { return nil }
+        let speeds = slowerSpeeds.filter { $0 != 1 }.map(Self.percent).map {
+            "“@\($0)” means at \($0) speed"
+        }
+        var sentences = MixRecipe.all.compactMap(\.nameMeans) + speeds
+        if songsRetuned > 0 {
+            sentences.append(
+                "Semitones in brackets, as in “[+1 semitone]”, mean in standard tuning")
+        }
+        return "In the files' names, " + sentences.map { "\($0)." }.joined(separator: " ")
+    }
+
     /// Why there is nothing to export: no songs, or none that can play.
     private var noSongs: String {
         guard case .every(_, let cantPlay) = songs, cantPlay > 0 else {
@@ -175,7 +191,7 @@ public struct ExportPlan: Equatable, Sendable {
         let speeds = slowerSpeeds.filter { $0 != 1 }
         guard !speeds.isEmpty else { return list }
         let first = Self.spelledOut(slowed.count)
-        let percents = speeds.map { "\(Int(($0 * 100).rounded()))%" }
+        let percents = speeds.map(Self.percent)
         return "\(list); the first \(first) also at \(percents.formatted(.list(type: .and))) speed"
     }
 
@@ -194,6 +210,11 @@ public struct ExportPlan: Equatable, Sendable {
     /// The mixes never made in another key: "drums only".
     private static let untransposed = MixRecipe.all.filter { !$0.isTransposed }.map(\.said)
         .formatted(.list(type: .and))
+
+    /// "75%": a speed as a file's name gives it.
+    private static func percent(_ speed: Double) -> String {
+        "\(Int((speed * 100).rounded()))%"
+    }
 
     /// "four": a count said in words, in the sheet's English whatever
     /// the Mac's language.

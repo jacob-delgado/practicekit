@@ -36,15 +36,20 @@ final class ExportUITests: UITestCase {
         }
         XCTAssertTrue(
             said("Makes 12 mixes of Song A: no guitar,").appears(within: 10))
+        let names = said("In the files' names, “-12dB” means")
+        let namesText = { (names.value as? String) ?? names.label }
+        XCTAssertTrue(names.exists)
+        XCTAssertTrue(namesText().hasSuffix("“@75%” means at 75% speed."))
 
         // Act
         app.checkBoxes["Also make the first four mixes at 75% speed"].click()
 
-        // Assert: counted again, with where they go
+        // Assert: counted again, with where they go, and no speed named
         let counted = said("Makes 8 mixes of Song A: no guitar,")
         XCTAssertTrue(counted.appears(within: 10))
         let text = (counted.value as? String) ?? counted.label
         XCTAssertTrue(text.hasSuffix("They go in “mixes” in the song's folder in your library."))
+        XCTAssertFalse(namesText().contains("@75%"))
     }
 
     /// While the export sheet shows, the File menu's commands that would

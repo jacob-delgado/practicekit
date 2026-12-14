@@ -193,6 +193,59 @@ struct ExportPlanTests {
                 " 1 song's files couldn't be read, so its mixes aren't counted."))
     }
 
+    @Test func theFilesNamesAreSaidInPlainWords() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try Self.song("Harbor Road", in: workspace)
+
+        // Act
+        let plan = await SongExporter.plan(
+            .chosen(song), in: workspace.library, options: SongExporter.Options())
+
+        // Assert
+        #expect(
+            plan.fileNames
+                == "In the files' names, “-12dB” means the guitar turned well down, still there "
+                + "to play over. “split - guitar L, band R” means the guitar in the left speaker "
+                + "and the band in the right, so the balance control fades the guitar in and "
+                + "out. “@75%” means at 75% speed.")
+    }
+
+    @Test func theFilesNamesSayNoSpeedWithNoSlowerCopies() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try Self.song("Harbor Road", in: workspace)
+        var options = SongExporter.Options()
+        options.slowerSpeeds = []
+
+        // Act
+        let plan = await SongExporter.plan(.chosen(song), in: workspace.library, options: options)
+
+        // Assert
+        #expect(plan.fileNames?.contains("@") == false)
+        #expect(plan.fileNames?.hasSuffix("fades the guitar in and out.") == true)
+    }
+
+    @Test func theFilesNamesOfASongNotInStandardTuningSayItsBrackets() async throws {
+        // Arrange: recorded a half step down
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try Self.song("Harbor Road", in: workspace)
+        try SongTuning(tuning: .halfStepDown).save(to: song.folder)
+
+        // Act
+        let plan = await SongExporter.plan(
+            .chosen(song), in: workspace.library, options: SongExporter.Options())
+
+        // Assert
+        #expect(
+            plan.fileNames?.hasSuffix(
+                " “@75%” means at 75% speed. Semitones in brackets, as in “[+1 semitone]”, mean "
+                    + "in standard tuning.") == true)
+    }
+
     @Test func noSongsToExportSaysToImportOne() async {
         // Arrange
         let library = LibraryLocation(
@@ -202,9 +255,10 @@ struct ExportPlanTests {
         let plan = await SongExporter.plan(
             .every([]), in: library, options: SongExporter.Options())
 
-        // Assert
+        // Assert: and no files to name
         #expect(plan.sentence == "There are no songs to export yet. Import a song first.")
         #expect(plan.makesNothing)
+        #expect(plan.fileNames == nil)
     }
 
     @Test func noSongThatCanPlaySaysToImportOneAgain() async {

@@ -31,6 +31,9 @@ public struct MixRecipe: Equatable, Sendable {
     /// What it is in plain words, for saying what an export makes: "no
     /// guitar", "guitar left with the band right".
     public let said: String
+    /// What the part of its name that isn't plain words means, as a
+    /// sentence without its period, or nil when all of it is.
+    public let nameMeans: String?
     /// The stems it holds; any stem not listed is left out.
     public let parts: [Part]
     /// Whether it also gets slowed-down versions.
@@ -40,11 +43,12 @@ public struct MixRecipe: Equatable, Sendable {
     public let isTransposed: Bool
 
     init(
-        _ name: String, said: String, _ parts: [Part], slowed: Bool = false,
-        transposed: Bool = true
+        _ name: String, said: String, nameMeans: String? = nil, _ parts: [Part],
+        slowed: Bool = false, transposed: Bool = true
     ) {
         self.name = name
         self.said = said
+        self.nameMeans = nameMeans
         self.parts = parts
         isSlowed = slowed
         isTransposed = transposed
@@ -59,11 +63,14 @@ public struct MixRecipe: Equatable, Sendable {
         // The guitar quiet but audible, as a guide to play over.
         MixRecipe(
             "guitar quiet (-12dB)", said: "guitar quiet",
+            nameMeans: "“-12dB” means the guitar turned well down, still there to play over",
             [Part(.drums), Part(.bass), Part(.vocals), Part(.other, -12)], slowed: true),
         // The guitar in the left ear and the band in the right: the balance
         // control fades the guitar anywhere from full to gone.
         MixRecipe(
             "split - guitar L, band R", said: "guitar left with the band right",
+            nameMeans: "“split - guitar L, band R” means the guitar in the left speaker and the "
+                + "band in the right, so the balance control fades the guitar in and out",
             [
                 Part(.other, side: .left), Part(.drums, side: .right), Part(.bass, side: .right),
                 Part(.vocals, side: .right),
