@@ -120,44 +120,74 @@ struct ImportRunnerModelTests {
         #expect(endings.names == ["First: failed"])
     }
 
-    @Test func aWholeModelThatWontStartLeavesTheSongsAfterWaitingForTryAgain() async throws {
-        // Arrange: whole, but it won't start the first time, as when the Mac is short of memory
+    @Test(arguments: [["Only.wav"], ["First.wav", "Second.wav", "Third.wav"]])
+    func aSeparatorThatWontStartKeepsEverySongWaitingUntilItStarts(files: [String]) async throws {
+        // Arrange: whole, but it won't start twice, as when the Mac is short of memory
         let workspace = try Workspace()
         defer { workspace.remove() }
+        let loads = SeparatorLoads(failing: StemSeparator.Failure.modelUnavailable, times: 2)
         let separation = SeparationModel(
             store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
-            asset: TestModel.asset,
-            makeSeparator: SeparatorLoads(
-                failing: StemSeparator.Failure.modelUnavailable, times: 1
-            ).load)
+            asset: TestModel.asset, makeSeparator: loads.load)
         await separation.download()
         let runner = ImportRunner(library: workspace.library, separation: separation) { false }
-
-        // Act: three songs
-        runner.add(
-            try ["First.wav", "Second.wav", "Third.wav"].map { try workspace.writeSong(named: $0) })
-        await until {
-            runner.queue.items.first?.status.isSettled == true
-                && (runner.queue.items[1].status != .waiting || !separation.isReady)
+        // The model and the rows are read first, as they are what is
+        // watched: the count of loads isn't.
+        let settled = { (tries: Int) in
+            let waiting = runner.queue.items.allSatisfy { $0.status.progress == nil }
+            return !separation.isReady && waiting && loads.loads == tries
         }
 
-        // Assert: the first says why; the rest wait, not each failing on it
-        #expect(
-            runner.queue.items.map(\.status) == [
-                .failed(.separatorCouldNotStart), .waiting, .waiting,
-            ])
-        #expect(!separation.isReady)
+        // Act
+        runner.add(try files.map { try workspace.writeSong(named: $0) })
+        await until { settled(1) }
 
-        // Act: Try Again
+        // Assert: every song waits, the model's box to say why, none failing on it
+        #expect(runner.queue.items.map(\.status) == files.map { _ in .waiting })
+
+        // Act: Try Again, the Mac still short of memory
+        separation.tryAgain()
+        await until { settled(2) }
+
+        // Assert: still waiting, none lost to the try
+        #expect(runner.queue.items.map(\.status) == files.map { _ in .waiting })
+
+        // Act: Try Again, and it starts
         separation.tryAgain()
         await until { !runner.isBusy }
 
-        // Assert: the rest imported
-        #expect(
-            runner.queue.items.map(\.status.foundLeftOut) == [
-                .failed(.separatorCouldNotStart), .imported(as: "Second", found: nil),
-                .imported(as: "Third", found: nil),
-            ])
+        // Assert
+        #expect(runner.queue.items.allSatisfy { $0.status.isImported })
+        #expect(runner.queue.items.count == files.count)
+    }
+
+    @Test func aSongInLineAsAnotherWindowPutsTheModelAsideWaitsForIt() async throws {
+        // Arrange: a damaged model loading for one window's song, another's in line
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let loads = HeldSeparatorLoads(failing: StemSeparator.Failure.modelUnavailable)
+        let separation = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset, makeSeparator: loads.load)
+        await separation.download()
+        try TestModel.damage(in: workspace)
+        let first = ImportRunner(library: workspace.library, separation: separation) { false }
+        let second = ImportRunner(library: workspace.library, separation: separation) { false }
+        first.add([try workspace.writeSong(named: "First.wav")])
+        await loads.untilStarted()
+        second.add([try workspace.writeSong(named: "Second.wav")])
+        await until { second.waitsForAnotherImport }
+
+        // Act: the load fails, and the model is put aside
+        loads.letGo()
+        await until {
+            first.queue.items.first?.status.isSettled == true
+                && second.queue.items.first?.status.progress == nil
+        }
+
+        // Assert: the first says why; the second waits for a new model
+        #expect(first.queue.items.map(\.status) == [.failed(.modelUnavailable)])
+        #expect(second.queue.items.map(\.status) == [.waiting])
     }
 
     @Test func aSongAddedWhileTheModelIsLookedForImportsOnceItIsFound() async throws {

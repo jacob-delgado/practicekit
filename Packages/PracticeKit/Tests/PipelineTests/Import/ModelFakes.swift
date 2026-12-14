@@ -117,11 +117,17 @@ final class SeparatorLoads: Sendable {
 }
 
 /// Loads the model only once the test lets it go, counting each load
-/// begun; a load stopped before then throws, as the real one does.
+/// begun, and failing then as `failure` says; a load stopped before then
+/// throws, as the real one does.
 final class HeldSeparatorLoads: Sendable {
     private let count = Mutex(0)
     private let goneAhead = Mutex(false)
     private let started = AsyncStream<Void>.makeStream()
+    private let failure: (any Error)?
+
+    init(failing failure: (any Error)? = nil) {
+        self.failure = failure
+    }
 
     /// How many times the model was loaded.
     var loads: Int { count.withLock { $0 } }
@@ -144,6 +150,7 @@ final class HeldSeparatorLoads: Sendable {
         while !goneAhead.withLock({ $0 }) {
             try await Task.sleep(for: .milliseconds(5))
         }
+        if let failure { throw failure }
         return FakeSeparator()
     }
 }

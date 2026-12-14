@@ -27,7 +27,7 @@ struct SeparationModelLoadTests {
         await model.lookOnDisk()
 
         // Act & Assert
-        await #expect(throws: StemSeparator.Failure.modelUnavailable) {
+        await #expect(throws: SeparationModel.Failure.notReady) {
             try await Self.separate(with: model)
         }
         #expect(loads.loads == 0)
@@ -188,11 +188,41 @@ struct SeparationModelLoadTests {
             try await Self.separate(with: model)
         }
 
-        // Assert: said so, and kept, not downloaded again
-        #expect(failure == .couldNotStart)
+        // Assert: not ready, for its box to say why, and kept, not downloaded again
+        #expect(failure == .notReady)
         #expect(model.state == .wontStart(folder))
         await model.download()
         #expect(transport.downloads == 1)
+    }
+
+    @Test func aSeparatorThatWontStartIsSaidOnceNotForEachSong() async throws {
+        // Arrange: whole, but it won't load, with songs in line
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        var said: [String] = []
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset,
+            makeSeparator: SeparatorLoads(failing: StemSeparator.Failure.modelUnavailable).load,
+            announce: { said.append($0) })
+        await model.download()
+
+        // Act: three songs meet it
+        for _ in 1...3 {
+            await #expect(throws: SeparationModel.Failure.self) {
+                try await Self.separate(with: model)
+            }
+        }
+
+        // Assert: its box's sentence, once
+        #expect(said == [SeparationModel.wontStartSentence])
+
+        // Act: Try Again, and it won't start again
+        model.tryAgain()
+        await #expect(throws: SeparationModel.Failure.self) { try await Self.separate(with: model) }
+
+        // Assert: said again, as the box comes back
+        #expect(said == Array(repeating: SeparationModel.wontStartSentence, count: 2))
     }
 
     @Test func aModelFoundWholeIsntCheckedAgainThisLaunch() async throws {
@@ -215,7 +245,7 @@ struct SeparationModelLoadTests {
         }
 
         // Assert: not checked again, so not found damaged
-        #expect(failure == .couldNotStart)
+        #expect(failure == .notReady)
         #expect(model.state == .wontStart(folder))
     }
 
