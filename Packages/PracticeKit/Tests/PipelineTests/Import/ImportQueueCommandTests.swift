@@ -295,11 +295,3 @@ struct ImportQueueCommandTests {
         #expect(queue.items.isEmpty)
     }
 }
-
-extension ImportQueue {
-    /// Begins the song next in line, which the test needs there to be.
-    fileprivate mutating func beginRequired() throws -> Item {
-        let begun = beginNext()
-        return try #require(begun)
-    }
-}

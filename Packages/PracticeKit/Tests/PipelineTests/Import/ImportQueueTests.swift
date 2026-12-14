@@ -268,8 +268,9 @@ struct ImportQueueTests {
 }
 
 extension ImportQueue {
-    /// Begins the song next in line, which the test needs there to be.
-    fileprivate mutating func beginRequired() throws -> Item {
+    /// Begins the song next in line, which the test needs there to be:
+    /// every queue suite's.
+    mutating func beginRequired() throws -> Item {
         let begun = beginNext()
         return try #require(begun)
     }
