@@ -157,7 +157,7 @@ final class ClickUITests: UITestCase {
     }
 
     @MainActor
-    func testWhileTheSongPlaysTheClickFollowsItsBeats() throws {
+    func testTheClickFollowsASongsBeatsPlayingAndPaused() throws {
         // Arrange: the metronome clicking, then a song with found beats
         let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
         XCTAssertTrue(bar(app).buttons["Start the Click"].appears(within: 10))
@@ -180,19 +180,12 @@ final class ClickUITests: UITestCase {
         XCTAssertTrue(waiting.exists)
         XCTAssertEqual(
             bar(app).buttons["Start the Click"].value as? String, "Off until Play")
-    }
 
-    @MainActor
-    func testAPausedSongWithBeatsShowsItsClickNotTheMetronomes() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
+        // Act: the song's own click off, still paused
+        songClick.click()
 
-        // Act: the song open, its beats found, not playing
-        app.outlines["Songs"].staticTexts["Song Long"].click()
-        XCTAssertTrue(
-            app.checkBoxes["Click along with the band"].appears(within: 30))
-
-        // Assert: one tempo on the bar, the song's, which its speed sets
+        // Assert: one tempo on the bar still, the song's, which its speed
+        // sets: none of the metronome's to change
         let songs = songsClick(app, saying: "Click off: about")
         XCTAssertTrue(songs.appears(within: 5))
         XCTAssertFalse(bar(app).buttons["Click off: 100 BPM"].exists)
