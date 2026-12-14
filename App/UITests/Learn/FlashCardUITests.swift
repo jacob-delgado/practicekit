@@ -86,11 +86,12 @@ final class FlashCardUITests: UITestCase {
         // Act: the Chord Notes deck
         app.radioButtons["Chord Notes"].click()
 
-        // Assert: an open chord's notes asked
+        // Assert: an open chord's notes asked, not a scale's
         let chordNotes = app.staticTexts.matching(
             NSPredicate(
-                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Which notes are in",
-                "Which notes are in"))
+                format:
+                    "(label BEGINSWITH %@ AND label ENDSWITH %@) OR (value BEGINSWITH %@ AND value ENDSWITH %@)",
+                "Which notes are in the", " chord?", "Which notes are in the", " chord?"))
         XCTAssertTrue(chordNotes.firstMatch.appears(within: 5))
 
         // Act: the Intervals deck
