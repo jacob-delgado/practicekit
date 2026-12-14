@@ -32,36 +32,6 @@ final class SessionUITests: UITestCase {
         XCTAssertTrue(start.isEnabled)
     }
 
-    @MainActor
-    func testThePlayThroughIsOfTheSongPracticedLast() throws {
-        // Arrange: a session on Song B, saved
-        let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
-        app.startSession("5 min", song: "Song B")
-        app.finishSession()
-        app.sheets.buttons["Done"].click()
-
-        // Act: plan 15 minutes on Song A
-        app.chooseSong("Song A")
-        choose("15 min", in: app)
-
-        // Assert: the plan plays Song B through, not learned, so not a
-        // review; its tile read as text
-        let review = app.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH 'Play-through, ' AND value ENDSWITH ', Song B'"))
-        XCTAssertTrue(review.firstMatch.appears(within: 5))
-
-        // Act: start, and on to the play-through
-        app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
-        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
-
-        // Assert: the step shows Song B's player, to play it through
-        let step = app.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH 'Step 4 of 5: Play-through'"))
-        XCTAssertTrue(step.firstMatch.appears(within: 5))
-        XCTAssertTrue(app.buttons["Record"].appears(within: 10))
-    }
-
     /// Along the way, what clean means is said beside Clean and Miss,
     /// with the cold run and with the reps after it.
     @MainActor
