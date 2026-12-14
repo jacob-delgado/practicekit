@@ -18,29 +18,23 @@ final class TodayModel {
         case ready(PlanDraft)
     }
 
-    /// How long the person plans to practice; nothing is preselected.
-    var length = PlannedLength.unchosen {
-        didSet {
-            // Another length chosen is another plan for the day, not the
-            // second sitting of the last one. None chosen, as after a
-            // session, keeps it for the return.
-            if case .second(let day) = sitting, let chosen = length.minutes, chosen != day {
-                leaveSecondSitting()
-            }
-            // One sitting was chosen for that length; another is split again.
-            if sitting == .whole, length.minutes != oldValue.minutes { sitting = .first }
-            replan()
-        }
+    /// How the day is planned: its length, and the sitting the plan is
+    /// for (``DayPlan``).
+    private(set) var day = DayPlan() {
+        didSet { replan() }
     }
-
+    /// How long the person plans to practice; nothing is preselected.
+    /// Choosing one is the day plan's event (``DayPlan/choose(_:)``).
+    var length: PlannedLength {
+        get { day.length }
+        set { carryOut(day.choose(newValue)) }
+    }
     /// The minutes planned, if chosen.
     var minutes: Int? { length.minutes }
     /// Which sitting of the day the plan is for: past an hour and a half
     /// the day is two, unless the person plans it as one, and the second
     /// is planned once the first starts.
-    private(set) var sitting = Sitting.first {
-        didSet { replan() }
-    }
+    var sitting: Sitting { day.sitting }
     /// What to work on: a song (or a part), drills, or both.
     private(set) var focus = PracticeFocus() {
         didSet {
@@ -528,22 +522,11 @@ extension TodayModel {
         }
     }
 
-    /// How the day past an hour and a half is planned: as two sittings,
-    /// the default, or as one; nil for a day that fits in one, or its
-    /// second sitting. Setting it plans the day that way.
+    /// How the day past an hour and a half is planned
+    /// (``DayPlan/daySittings``). Setting it plans the day that way.
     var daySittings: DaySittings? {
-        get {
-            guard let minutes, SessionPlan.sittings(of: minutes).count > 1 else { return nil }
-            return switch sitting {
-            case .first: .two
-            case .whole: .one
-            case .second: nil
-            }
-        }
-        set {
-            guard let newValue, daySittings != nil else { return }
-            sitting = newValue == .one ? .whole : .first
-        }
+        get { day.daySittings }
+        set { if let newValue { day.plan(as: newValue) } }
     }
 
     /// The plan's heading for `total` minutes: a sitting of two says which,
@@ -565,60 +548,33 @@ extension TodayModel {
     /// after the second, the day's plan is done and a length is chosen
     /// afresh.
     func sittingStarted() {
-        guard let minutes, let person else { return }
-        guard let next = sitting.afterStarting(dayOf: minutes) else {
-            secondSittings.forget(person.id)
-            sitting = .first
-            length = .unchosen
-            return
-        }
-        if case .second(let day) = next {
-            // The day it starts on, even with Today open since before midnight.
-            secondSittings.keep(day, for: person.id, on: calendar.startOfDay(for: .now))
-        }
-        sitting = next
+        guard person != nil else { return }
+        carryOut(day.sessionStarted())
     }
 
     /// The session just ended was a false start: after a long day's first
     /// sitting, no second waits, and the day is planned afresh.
     func sessionWasFalseStart() {
-        if case .second = sitting { leaveSecondSitting() }
+        carryOut(day.falseStart())
     }
 
     /// Takes up the second sitting `person` has waiting today, if any.
     private func restoreSitting(for person: Person) {
-        if let day = secondSittings.dayMinutes(for: person.id, on: today) {
-            if sitting != .second(ofDay: day) { sitting = .second(ofDay: day) }
-            if length.minutes != day { length = .other(day) }
-        } else if case .second = sitting {
-            sitting = .first
+        day.restore(secondOfDay: secondSittings.dayMinutes(for: person.id, on: today))
+    }
+
+    /// Keeps the person's second sitting for their return, or forgets it,
+    /// as the day plan's event said.
+    private func carryOut(_ kept: DayPlan.Kept?) {
+        guard let kept, let person else { return }
+        switch kept {
+        case .keep(let dayMinutes):
+            // The day it starts on, even with Today open since before midnight.
+            secondSittings.keep(dayMinutes, for: person.id, on: calendar.startOfDay(for: .now))
+        case .forget:
+            secondSittings.forget(person.id)
         }
     }
-
-    /// Plans the day afresh rather than its second sitting.
-    private func leaveSecondSitting() {
-        sitting = .first
-        if let person { secondSittings.forget(person.id) }
-    }
-}
-
-/// How a long day is planned, chosen under its plan.
-enum DaySittings: Hashable, CaseIterable {
-    /// Two sittings with a long break between, the default.
-    case two
-    /// All of it in one sitting.
-    case one
-
-    /// Its segment: "Two Sittings".
-    var label: String {
-        switch self {
-        case .two: "Two Sittings"
-        case .one: "One Sitting"
-        }
-    }
-
-    /// The other way, for the menu's command.
-    var other: Self { self == .two ? .one : .two }
 }
 
 /// Today's lesson day, for Session › Mark Today as a Lesson Day.
