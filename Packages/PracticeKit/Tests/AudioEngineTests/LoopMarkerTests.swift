@@ -1,4 +1,5 @@
 import AudioEngine
+import Library
 import Testing
 
 struct LoopMarkerTests {
@@ -147,5 +148,119 @@ struct LoopMarkerTests {
 
         // Assert
         #expect(marker == .startMarked(5))
+    }
+
+    /// The verse, the chorus and the bridge, the chorus 40 to 60 seconds.
+    private static let chorus = SongSection(name: "Chorus", start: 40, end: 60)
+    private static let sections = SongSections([
+        SongSection(name: "Verse", start: 10, end: 40), chorus,
+        SongSection(name: "Bridge", start: 60, end: 80),
+    ])
+
+    /// A part step loops its part from a bar before it to a bar after:
+    /// the section strip and its row name the part all through the loop,
+    /// not the sections its lead-in and landing bars pass through.
+    @Test(arguments: [38.5, 50, 61.5])
+    func aPartsLoopNamesItsPartAllThroughIt(seconds: Double) {
+        // Arrange
+        var marker = LoopMarker.none
+
+        // Act
+        marker = .loopingPart(38...62, part: Self.chorus.id)
+
+        // Assert
+        #expect(marker.section(playingAt: seconds, in: Self.sections)?.name == "Chorus")
+    }
+
+    /// Played from outside the part's loop, as a click on another
+    /// section's band plays from there, the section there is the one
+    /// playing, so its Rename… and rig are that section's.
+    @Test func outsideAPartsLoopTheSectionPlayingIsTheOneThere() {
+        // Arrange
+        let marker = LoopMarker.loopingPart(38...62, part: Self.chorus.id)
+
+        // Act
+        let playing = marker.section(playingAt: 20, in: Self.sections)
+
+        // Assert
+        #expect(playing?.name == "Verse")
+    }
+
+    /// A loop the person set is no part's: the section under the
+    /// playhead is the one playing.
+    @Test func inALoopOfTheirOwnTheSectionPlayingIsTheOneThere() {
+        // Arrange
+        let marker = LoopMarker.looping(38...62)
+
+        // Act
+        let playing = marker.section(playingAt: 38.5, in: Self.sections)
+
+        // Assert
+        #expect(playing?.name == "Verse")
+    }
+
+    /// Runs over a loop the person set are the section's it spans, as a
+    /// section's Loop sets it exactly, or [ and ] mark it a beat early
+    /// to a bar late.
+    @Test func aLoopOfTheirOwnIsOverTheSectionItSpans() {
+        // Arrange
+        let marker = LoopMarker.looping(39.5...62)
+
+        // Act
+        let looped = marker.sectionLooped(in: Self.sections, leeway: 2)
+
+        // Assert
+        #expect(looped?.name == "Chorus")
+    }
+
+    /// Two one-bar parts at the song's start loop over the same stretch,
+    /// from the song's start to a bar past the second: each loop is its
+    /// own part's, named in the strip and credited with its runs.
+    @Test(arguments: ["Intro", "Verse"])
+    func aPartsLoopIsItsOwnThoughAnotherPartsIsTheSame(part: String) throws {
+        // Arrange
+        let sections = SongSections([
+            SongSection(name: "Intro", start: 0, end: 2),
+            SongSection(name: "Verse", start: 2, end: 4),
+        ])
+        let looped = try #require(sections.all.first { $0.name == part })
+
+        // Act
+        let marker = LoopMarker.loopingPart(0...4, part: looped.id)
+
+        // Assert
+        #expect(marker.section(playingAt: 0.5, in: sections)?.name == part)
+        #expect(marker.sectionLooped(in: sections, leeway: 2)?.name == part)
+    }
+
+    /// Any other change of a part's loop makes it the person's own: the
+    /// section under the playhead is the one playing again.
+    @Test(arguments: LoopChange.allCases)
+    func anyOtherChangeOfAPartsLoopForgetsThePart(change: LoopChange) throws {
+        // Arrange
+        var marker = LoopMarker.loopingPart(38...62, part: Self.chorus.id)
+
+        // Act
+        try change.apply(to: &marker)
+
+        // Assert: 38.75 s is inside the loop after every change but Clear
+        #expect(marker.section(playingAt: 38.75, in: Self.sections)?.name == "Verse")
+    }
+
+    /// The loop changes a person makes: [, ], a nudge of either edge, a
+    /// loop set (a section's Loop, a drawn one), and Clear Loop.
+    enum LoopChange: CaseIterable {
+        case start, end, nudgeStart, nudgeEnd, set, clear
+
+        func apply(to marker: inout LoopMarker) throws {
+            switch self {
+            case .start: marker.markStart(at: 38.5)
+            case .end: try marker.markEnd(at: 61)
+            case .nudgeStart: marker.nudge(.start, by: 0.5, songLength: 200)
+            case .nudgeEnd: marker.nudge(.end, by: -0.5, songLength: 200)
+            case .set: marker.set(38...62)
+            case .clear: marker.set(nil)
+            }
+        }
     }
 }

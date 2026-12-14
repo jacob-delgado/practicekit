@@ -1,6 +1,7 @@
 import Accessibility
 import AudioEngine
 import Foundation
+import Practice
 
 /// Setting, nudging and clearing the A-B loop, and handing it to the audio
 /// thread.
@@ -89,6 +90,24 @@ extension PlayerModel {
         loopEndRefusal = nil
         loopMarker.set(range)
         applyLoop()
+    }
+
+    /// Loops `part` as ``PartLoop`` does, from a bar before it where there
+    /// is one to a bar after, as the part's loop: the part is the section
+    /// playing all through it and the one its runs are played over, until
+    /// the loop changes (``LoopMarker/loopingPart(_:part:)``). Goes to the
+    /// loop's start, as a section's Loop does, so the strip names the part
+    /// and Play plays it at once, not from where the song was left. With
+    /// nil, stops looping. Every part's loop is set here.
+    func loop(_ part: SongFocus.Part?) {
+        guard let part else { return setLoop(nil) }
+        let range = partLoop(over: part).seconds
+        loopEndRefusal = nil
+        loopMarker =
+            sections.all.first { $0.id.uuidString == part.id }
+            .map { .loopingPart(range, part: $0.id) } ?? .looping(range)
+        applyLoop()
+        seek(toSeconds: range.lowerBound)
     }
 
     /// Hands the loop to the audio thread, in frames.
