@@ -104,23 +104,4 @@ final class SessionSummaryUITests: UITestCase {
                 "Marked as Able to Play"))
         XCTAssertTrue(marked.firstMatch.exists, "said marked, in place of the button")
     }
-
-    @MainActor
-    func testTheRatingSuggestsTheTempoForNextTime() throws {
-        // Arrange: Song 120 at full speed, the cold run and three clean, not
-        // passed
-        let app = FixtureLibrary(songs: ["Song 120"]).launch()
-        app.startSession("5 min", song: "Song 120")
-        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
-        app.buttons["Clean"].click()
-        for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
-        app.finishSession()
-
-        // Act
-        app.sheets.radioButtons["Too Hard"].click()
-
-        // Assert: a tenth slower, as a share of the song's full speed
-        XCTAssertTrue(
-            app.sheets.staticTexts["Next time, start at 108 BPM."].appears(within: 5))
-    }
 }

@@ -25,6 +25,12 @@ final class ReviewUITests: UITestCase {
         XCTAssertTrue(app.staticTexts.matching(tile).firstMatch.appears(within: 5))
     }
 
+    /// The only check of a one-part play-through on its own screen: the
+    /// part named, the coach's Loop the Verse, and the miss rated without
+    /// a question. Which part, and when, is pinned by
+    /// `ReviewPartInTimeTests` and `ReviewPartTests`; a miss over one part
+    /// slipping in it by
+    /// `RunThroughTests.aMissIsAnsweredOverWhatTheRunPlayedAsItWasMarked`.
     @MainActor
     func testAReviewTooShortForItsSongPlaysOnePart() throws {
         // Act: 11 minutes of everything on a song just over a minute
