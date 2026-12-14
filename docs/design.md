@@ -2081,7 +2081,8 @@ suggestion the user takes is recorded.
   while practice goes on, and that no song's audio is ever uploaded,
   with its size on the button ("Download 672.8 MB"); not where it comes
   from, nor a "queue". It shows its progress in sizes, as
-  Finder and Safari show a download ("283 MB of 672.8 MB"), and *Pause
+  Finder and Safari show a download ("283 MB of 672.8 MB", in the
+  primary color, as the download's progress, not a note), and *Pause
   Download*. A paused download
   keeps what came, says so with its progress where it stopped, and
   *Resume Download* carries on from there ("Cancel" read as throwing it

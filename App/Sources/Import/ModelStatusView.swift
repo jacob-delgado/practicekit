@@ -13,7 +13,10 @@ struct ModelStatusView: View {
                     ProgressView(value: fraction) {
                         Text("Downloading the instrument separator")
                     } currentValueLabel: {
+                        // Primary: secondary, it read as a note, not the
+                        // download's progress.
                         Text(came(fraction))
+                            .foregroundStyle(.primary)
                     }
                     Button("Pause Download") { model.separation.pauseDownload() }
                 }
@@ -26,7 +29,7 @@ struct ModelStatusView: View {
                     ProgressView(value: fraction) {
                         Text("Download paused")
                     } currentValueLabel: {
-                        Text(came(fraction))
+                        Text(came(fraction)).foregroundStyle(.primary)
                     }
                     Button("Resume Download") { model.downloadModel() }
                 }
