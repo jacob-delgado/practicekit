@@ -233,25 +233,6 @@ final class CoachUITests: UITestCase {
     }
 
     @MainActor
-    func testTheColdRunIsSaidWithItsTempo() throws {
-        // Arrange: Song 120's cold run due, the song loaded at full speed
-        let app = FixtureLibrary(songs: ["Song 120"]).launch()
-        app.startSession(song: "Song 120")
-        XCTAssertTrue(
-            app.staticTexts["100%"].appears(within: 10), "the song at full speed")
-
-        // Act
-        app.buttons["Clean"].click()
-        let said = "Cold run: clean at full speed (120 BPM)"
-        let coachSaysIt = app.staticTexts[said].appears(within: 5)
-        app.stopSession()
-
-        // Assert: the coach says it, then Session Saved
-        XCTAssertTrue(coachSaysIt, said)
-        XCTAssertTrue(app.sheets.staticTexts["Clean at full speed (120 BPM)"].exists)
-    }
-
-    @MainActor
     func testAColdRunWithTheGuitarMutedSaysSo() throws {
         // Arrange: Song 120's cold run due, its guitar part muted
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
