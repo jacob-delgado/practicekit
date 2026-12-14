@@ -786,9 +786,11 @@ the player up for it as it starts, before the first note, as a novice
 won't, and a cold run can't be taken again: full speed, the band's key, all of it heard (no register filtered out), its guitar off, what
 was played before forgotten. The coach says so first, in place of "A
 miss is normal", before a Space or a pedal plays it, and VoiceOver hears
-it: "Set for today's cold run: full speed (92 BPM), the song's own key,
-guitar off. Play the guitar part yourself.", the tempo said once, or
-"Key up 1 fret for the song's tuning" in place of the song's own key
+it: "Set for today's cold run: full speed (92 BPM), in the song's own
+key, with the song's guitar off. Play the guitar part yourself.", the
+tempo said once, "about 92 BPM" while it is estimated, as the Speed row
+says it, or "with Key up 1 fret for the song's tuning" in place of the
+song's own key
 when Key makes up for it, with
 where Key was when it moved it back, in frets as the Key control counts,
 and what to undo on the guitar (" Key was up 1 fret (B♭ minor): the band
