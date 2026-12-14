@@ -171,7 +171,7 @@ final class ImportUITests: UITestCase {
         let queue = app.importQueue
         XCTAssertTrue(
             queue.staticTexts[
-                "Imported as “New Song 2”: a different recording from the New Song in your library"
+                "Imported as “New Song 2”, beside the New Song already in your library"
             ].appears(within: 30))
     }
 

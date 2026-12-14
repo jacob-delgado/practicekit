@@ -2116,8 +2116,9 @@ suggestion the user takes is recorded.
   the songs in the library and those that failed for good; a song
   stopped, or one importing again may mend, stays with its *Import
   Again*. A file that
-  became a song of another name says so ("Imported as “Harbor Road 2”: a
-  different recording from the Harbor Road in your library"), and its
+  became a song of another name says so ("Imported as “Harbor Road 2”,
+  beside the Harbor Road already in your library": not "a different
+  recording", which a match on name and length can't know), and its
   notification and its skip name that song, as does *Separate Again* on
   one the library already has. A file that isn't there any more (moved,
   or on a disk since disconnected) and a disk that filled each say what

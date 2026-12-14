@@ -297,7 +297,10 @@ private struct ImportRow: View {
         case .importing(let progress): stageText(progress.stage)
         case .stopping: "Stopping…"
         case .imported(let song, _) where song != name:
-            "Imported as “\(song)”: a different recording from the \(name) in your library"
+            // "A different recording" claimed more than a match on name and
+            // length knows, and a song goes beside another of its name for
+            // other reasons too, as when that folder is an album's.
+            "Imported as “\(song)”, beside the \(name) already in your library"
         case .imported: "Imported"
         case .alreadyInLibrary(let song) where song != name: "Already in your library as “\(song)”"
         case .alreadyInLibrary: "Already in your library"
