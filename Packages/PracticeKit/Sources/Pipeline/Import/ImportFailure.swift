@@ -25,17 +25,38 @@ public enum ImportFailure: Error, Equatable, Sendable {
     /// Anything else, which may not happen a second time.
     case unexpected
 
-    /// Why an import that threw `error` failed.
+    /// Why an import that threw `error` failed. Each of the import's own
+    /// errors is mapped case by case, so one added doesn't compile until
+    /// it is; only an error from elsewhere is `unexpected` unless named.
     public init(_ error: any Error) {
         switch error {
-        case SongImporter.Failure.unreadable: self = .unreadable
-        case SongImporter.Failure.missing: self = .missing
+        case let failure as SongImporter.Failure: self.init(failure)
+        case let failure as StemSeparator.Failure: self.init(failure)
+        case let failure as SeparationModel.Failure: self.init(failure)
         case let error as CocoaError where error.code == .fileWriteOutOfSpace: self = .diskFull
         case let error as POSIXError where error.code == .ENOSPC: self = .diskFull
-        case StemSeparator.Failure.emptyAudio: self = .silent
-        case StemSeparator.Failure.modelUnavailable: self = .modelUnavailable
-        case SeparationModel.Failure.couldNotStart: self = .separatorCouldNotStart
         default: self = .unexpected
+        }
+    }
+
+    private init(_ failure: SongImporter.Failure) {
+        switch failure {
+        case .unreadable: self = .unreadable
+        case .missing: self = .missing
+        }
+    }
+
+    private init(_ failure: StemSeparator.Failure) {
+        switch failure {
+        case .emptyAudio: self = .silent
+        case .modelUnavailable: self = .modelUnavailable
+        case .separationFailed: self = .unexpected
+        }
+    }
+
+    private init(_ failure: SeparationModel.Failure) {
+        switch failure {
+        case .couldNotStart: self = .separatorCouldNotStart
         }
     }
 

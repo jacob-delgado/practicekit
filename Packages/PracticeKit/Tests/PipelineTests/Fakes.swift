@@ -33,15 +33,23 @@ final class FakeSeparator: StemSeparating {
 
 /// Separates as ``FakeSeparator`` does once let go: until then, the
 /// import it serves waits midway, as through a minutes-long separation.
+/// Stopped, it ends with `stoppedFailure`, as Core AI may end a run
+/// cancelled with an error of its own, or else as let go.
 final class HeldSeparator: StemSeparating {
     private let started = AsyncStream<Void>.makeStream()
     private let release = AsyncStream<Void>.makeStream()
+    private let stoppedFailure: (any Error & Sendable)?
+
+    init(failingWhenStopped stoppedFailure: (any Error & Sendable)? = nil) {
+        self.stoppedFailure = stoppedFailure
+    }
 
     func separate(
         _ audio: AudioSamples, progress: @escaping @Sendable (Double) -> Void
     ) async throws -> [Stem: AudioSamples] {
         started.continuation.yield()
         for await _ in release.stream { break }
+        if Task.isCancelled, let stoppedFailure { throw stoppedFailure }
         return try await FakeSeparator().separate(audio, progress: progress)
     }
 

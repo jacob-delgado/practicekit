@@ -282,7 +282,8 @@ public final class ImportRunner {
         } catch {
             let failure = ImportFailure(error)
             queue.failed(id, failure)
-            return .failed(failure)
+            let stopped = queue.items.contains { $0.id == id && $0.status == .stopped }
+            return stopped ? .stopped : .failed(failure)
         }
     }
 }
