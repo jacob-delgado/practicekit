@@ -201,14 +201,13 @@ extension SessionModel {
     private func reviewPart(among parts: [SongFocus.Part]?, playing: HowPlayed) -> ReviewPart? {
         guard run.step.kind == .review, let review, let parts, let seconds = playing.songSeconds
         else { return nil }
-        let speed = review.kind.runSpeed(
-            leftOffBPM: reviewSongBefore.leftOffBPM, fullSpeedBPM: playing.fullSpeedBPM)
-        guard run.step.minutes < RunThroughLength(seconds: seconds / speed).minutes else {
-            return nil
-        }
+        let before = reviewSongBefore
+        let song = ReviewSong(
+            seconds: seconds, fullSpeedBPM: playing.fullSpeedBPM, leftOffBPM: before.leftOffBPM,
+            lastSlippedPartID: before.lastSlippedPartID,
+            lastPlayedPartID: before.lastReviewedPartID)
         return ReviewPart(
-            among: parts, lastSlippedID: reviewSongBefore.lastSlippedPartID,
-            lastPlayedID: reviewSongBefore.lastReviewedPartID)
+            of: song, among: parts, reviewedAs: review.kind, inMinutes: run.step.minutes)
     }
 
     /// The part of its song a review plays once through
