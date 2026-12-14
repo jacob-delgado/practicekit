@@ -31,7 +31,7 @@ final class ReportsUITests: UITestCase {
     }
 
     @MainActor
-    func testARecordedTakeCanGoAlongWithTheReport() throws {
+    func testARecordedTakeGoesAlongOnlyWhenIncluded() throws {
         // Arrange: a take of Song A, recorded today
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
