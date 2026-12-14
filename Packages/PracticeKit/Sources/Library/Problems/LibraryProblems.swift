@@ -17,6 +17,17 @@ public final class LibraryProblems {
         case begunAgain(@MainActor () -> Void)
     }
 
+    /// Whether a failure is said: put away, it stays unsaid, but a save
+    /// that failed is kept all the same, for Quit to try and ask about.
+    private enum Hearing {
+        case said
+        /// Unsaid until its owner practices: dismissed while someone else
+        /// did.
+        case waitsForOwner
+        /// A save that failed, dismissed by the one it is for.
+        case putAway
+    }
+
     private struct Failed {
         var problem: Problem
         let work: Work
@@ -26,9 +37,8 @@ public final class LibraryProblems {
         var unopened: FoldersNotOpened?
         /// Whether it failed when tried again.
         var isAgain = false
-        /// Whether it waits, unsaid, for its owner to practice: dismissed
-        /// while someone else did.
-        var waits = false
+        /// Whether it is said, and why not when it isn't.
+        var hearing = Hearing.said
 
         func sentence(practicing: Owner?) -> String {
             if let unopened { return unopened.sentence(again: isAgain) }
@@ -47,8 +57,8 @@ public final class LibraryProblems {
     /// once, its latest.
     private var failed: [Failed] = []
     /// What failed and is said, oldest first: all but what waits for its
-    /// owner.
-    private var said: [Failed] { failed.filter { !$0.waits } }
+    /// owner or was put away.
+    private var said: [Failed] { failed.filter { $0.hearing == .said } }
     /// Whether the journal didn't open, so nothing is saved at all.
     public private(set) var isNotOpened = false
     /// Who practices, nil while nobody does: what failed for someone else
@@ -184,7 +194,7 @@ public final class LibraryProblems {
     /// owner to practice waits on.
     public func tryAgain() {
         let redo = said
-        failed.removeAll { !$0.waits }
+        failed.removeAll { $0.hearing == .said }
         var worked = false
         defer { if worked { retriesThatWorked += 1 } }
         for item in redo {
@@ -204,10 +214,11 @@ public final class LibraryProblems {
 
     /// Stops saying what is said: the failures and the work that failed,
     /// or, once none is left, the song files set aside and what was told,
-    /// so either, behind a failure, is still said before it is forgotten. What failed
-    /// for someone not practicing isn't the one practicing's to put away:
-    /// it waits, unsaid, until they practice. A journal that didn't open
-    /// stays said.
+    /// so either, behind a failure, is still said before it is forgotten.
+    /// A save that failed is put away, not forgotten: Quit still tries it
+    /// and asks. What failed for someone not practicing isn't the one
+    /// practicing's to put away: it waits, unsaid, until they practice. A
+    /// journal that didn't open stays said.
     public func dismiss() {
         guard canDismiss else { return }
         guard !said.isEmpty else {
@@ -216,10 +227,16 @@ public final class LibraryProblems {
             return
         }
         failed = failed.compactMap { failed in
-            guard let owner = failed.problem.owner, owner != practicing else { return nil }
-            var waiting = failed
-            waiting.waits = true
-            return waiting
+            guard failed.hearing == .said else { return failed }
+            var unsaid = failed
+            if let owner = failed.problem.owner, owner != practicing {
+                unsaid.hearing = .waitsForOwner
+            } else if failed.isLostAtQuit {
+                unsaid.hearing = .putAway
+            } else {
+                return nil
+            }
+            return unsaid
         }
     }
 
@@ -315,11 +332,13 @@ extension LibraryProblems {
             failed.problem.kind == .notRead && failed.problem.owner.map { $0 != owner } == true
         }
         if failed.contains(where: isGone) { failed.removeAll(where: isGone) }
-        let isTheirsWaiting = { (failed: Failed) in failed.waits && failed.problem.owner == owner }
+        let isTheirsWaiting = { (failed: Failed) in
+            failed.hearing == .waitsForOwner && failed.problem.owner == owner
+        }
         guard failed.contains(where: isTheirsWaiting) else { return }
         failed = failed.map { failed in
             var said = failed
-            if isTheirsWaiting(failed) { said.waits = false }
+            if isTheirsWaiting(failed) { said.hearing = .said }
             return said
         }
     }
@@ -375,9 +394,10 @@ extension LibraryProblems {
     /// save, which Try Again would only begin again.
     public var wouldLoseSaves: Bool { failed.contains(where: \.isLostAtQuit) }
 
-    /// Tries every save that failed again, anyone's, as Quit does before
-    /// it asks: one that fails again is said again, beginning "Still", or
-    /// waits on for its owner. Returns whether all of them were saved.
+    /// Tries every save that failed again, anyone's, put away or not, as
+    /// Quit does before it asks: one that fails again is said again,
+    /// beginning "Still", as Quit names it, or waits on for its owner.
+    /// Returns whether all of them were saved.
     public func saveBeforeQuitting() -> Bool {
         let unsaved = failed.filter(\.isLostAtQuit)
         failed.removeAll(where: \.isLostAtQuit)
@@ -389,8 +409,8 @@ extension LibraryProblems {
             }
             if attempt(item.problem, work, isAgain: true) {
                 worked = true
-            } else if item.waits, let index = failed.indices.last {
-                failed[index].waits = true
+            } else if item.hearing == .waitsForOwner, let index = failed.indices.last {
+                failed[index].hearing = .waitsForOwner
             }
         }
         if worked { retriesThatWorked += 1 }

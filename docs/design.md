@@ -1695,8 +1695,9 @@ suggestion the user takes is recorded.
   as it is, never switching it back: one person's goals, cards,
   lessons, month, songs' groups, setlists, quizzes, progress or stuck
   song never show, or save, under another's name.
-- **Quit with a save that failed** (anyone's, waiting for *Try Again*)
-  tries each again first, and quits if they all save. If one doesn't,
+- **Quit with a save that failed** (anyone's, waiting for *Try Again*,
+  or dismissed: the banner's *Dismiss* puts a failed save away, never
+  forgets it) tries each again first, and quits if they all save. If one doesn't,
   an alert, "Some changes couldn't be saved", names what (as the
   banner names it, "Still couldn't save Song A's mix and speed. If you
   quit now, the change is lost.") with *Try Again* (Return), which
