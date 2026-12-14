@@ -100,10 +100,11 @@ model holds and replaces (`QuestionGate`).
   and `done` (the cold run alone, or a review clean through or once
   more), so a reader switches over the stage alone. It says what Return and Delete do there
   (`MarkKeys`: mark a run, answer Kept Going or Stopped, skip saying
-  where, or nothing left) and whether help is offered. The app's
-  `SessionModel.coachStage` builds it; `CoachView` switches over it, and
-  `record`, `canMark` and `markTitle` read its keys. Tests:
-  `CoachStageTests`.
+  where, or nothing left), whether help is offered, and what counts as
+  clean above the marks (`cleanMeans(of:)`). The app's
+  `SessionModel.coachStage` builds it; `CoachView` switches over it,
+  `CoachMarkRow` says its clean, and `record`, `canMark` and
+  `markTitle` read its keys. Tests: `CoachStageTests`.
 - **The question gate** (`Session/Coach/QuestionGate.swift`):
   `noQuestion`, `opening(askedAt:)` or `open`. A run through's question
   takes answers only once it has shown for `QuestionGate.delay`, so a

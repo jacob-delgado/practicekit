@@ -32,13 +32,9 @@ struct RunThroughCoach: View {
                     LeftOffTempo(player: player, bpm: bpm) { model.forgetPlayed(on: $0) }
                 }
             }
-            // Above the buttons it decides.
-            Text(model.practiceStep.cleanMeans).fixedSize(horizontal: false, vertical: true)
             if let warning = model.wholeRunLoopWarning {
                 ClearTheLoop(warning: warning, player: player)
             }
-            MarkButtons { model.record($0) }
-                .disabled(!model.canRecordRep)
         case .ifItKeptGoing:
             if let line = model.stepFirstRunLine { Text(line) }
             Text("Did you keep going to the end?").fontWeight(.semibold)
@@ -47,10 +43,6 @@ struct RunThroughCoach: View {
                 "Kept going: wrong notes or chords, but you stayed with the band. Stopped: you stopped, or lost your place and sat out. Came back in at the next chord? That's Kept Going."
             )
             .fixedSize(horizontal: false, vertical: true)
-            MarkButtons(clean: model.markTitle(.clean), miss: model.markTitle(.miss)) {
-                model.record($0)
-            }
-            .disabled(!model.canMark(.clean))
         case .whereItSlipped(let parts):
             if let line = model.stepFirstRunLine { Text(line) }
             Text("Where did it slip?").fontWeight(.semibold)

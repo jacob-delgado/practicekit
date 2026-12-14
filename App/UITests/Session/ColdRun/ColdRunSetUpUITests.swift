@@ -88,4 +88,69 @@ final class ColdRunSetUpUITests: UITestCase {
         XCTAssertTrue(ColdRunUITests.text(again, in: app).appears(within: 5), "set up again")
         XCTAssertEqual(app.switches["Solo Drums"].value as? Int, 1, "the solo kept in the mix")
     }
+
+    /// Clean, Miss and what counts as clean stay in view under every line
+    /// the set-up says: pinned under the steps, Key's move back and a run
+    /// for the teacher armed no longer push them below the panel's foot.
+    /// What to do on losing your place scrolls with the steps, the last of
+    /// the cold run's own lines, after its why and before its help, so the
+    /// pinned row takes no more of the panel than it must. Along the way,
+    /// Clean and Miss keep their place as the cold run is marked, and its
+    /// line goes.
+    @MainActor
+    func testTheMarksStayInViewUnderEveryLineOfTheSetUp() throws {
+        // Arrange: a cold run that can count, set up again after Raise
+        // Key, so the set-up says where Key was
+        let app = ColdRunUITests.setUpForAColdRunThatCanCount()
+        app.buttons["Raise Key"].click()
+        app.buttons["Set Up for the Cold Run"].click()
+        XCTAssertTrue(app.buttons["Set Up for the Cold Run"].disappears(within: 5), "set up again")
+
+        // Act: a run for the teacher armed, scrolled to as a person would
+        // where the screen leaves it out of view
+        let record = app.checkBoxes["Record this run for your teacher"]
+        let steps = app.scrollViews.containing(
+            .checkBox, identifier: "Record this run for your teacher"
+        ).firstMatch
+        ColdRunUITests.scroll(steps, toShow: record)
+        record.click()
+
+        // Assert: armed, its line said, and the marks still in view
+        XCTAssertTrue(
+            ColdRunUITests.text(ColdRunUITests.armedLine, in: app).appears(within: 5), "armed")
+        XCTAssertTrue(app.buttons["Clean"].isHittable, "Clean in view")
+        XCTAssertTrue(app.buttons["Miss"].isHittable, "Miss in view")
+        let cleanMeans = ColdRunUITests.text(beginning: "Clean: right notes", in: app)
+        XCTAssertTrue(cleanMeans.isHittable, "what counts as clean, in view")
+        XCTAssertLessThanOrEqual(
+            cleanMeans.frame.maxY, app.buttons["Clean"].frame.minY,
+            "what counts as clean right above the marks it decides")
+
+        // Act: the steps scrolled to their foot
+        let lostYourPlace = ColdRunUITests.text(beginning: "Lost your place?", in: app)
+        ColdRunUITests.scroll(steps, toShow: lostYourPlace)
+
+        // Assert: what to do on losing your place, the last of the cold
+        // run's lines, after its why and before its help, over the marks
+        let why = ColdRunUITests.text(beginning: "You've played Long Song 120 clean", in: app)
+        XCTAssertGreaterThanOrEqual(
+            lostYourPlace.frame.minY, why.frame.maxY, "the line on losing your place after why")
+        XCTAssertLessThanOrEqual(
+            lostYourPlace.frame.maxY, app.buttons["I'm Stuck"].frame.minY,
+            "the line on losing your place before the help")
+        XCTAssertLessThanOrEqual(
+            lostYourPlace.frame.maxY, cleanMeans.frame.minY,
+            "the line on losing your place above what counts as clean")
+        XCTAssertTrue(app.buttons["Clean"].isHittable, "Clean in view under it")
+
+        // Act: the cold run marked
+        let cleanWas = app.buttons["Clean"].frame
+        app.buttons["Clean"].click()
+
+        // Assert: the line on losing your place gone, Clean and Miss where
+        // the hand found them
+        XCTAssertTrue(lostYourPlace.disappears(within: 5), "the cold run marked")
+        XCTAssertEqual(
+            app.buttons["Clean"].frame.minY, cleanWas.minY, accuracy: 1, "Clean kept its place")
+    }
 }

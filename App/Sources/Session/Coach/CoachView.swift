@@ -20,8 +20,6 @@ struct CoachView: View {
                 // The step above says what Clean is from memory: the
                 // shape kept, not a song's every note.
                 Text("From memory: one run, judged on its own. It isn't one of the clean in a row.")
-                MarkButtons { model.record($0) }
-                    .disabled(!model.canRecordRep)
             case .runThrough(let wait):
                 // A review's run, and how a missed one went: answers, not
                 // reps.
@@ -65,7 +63,8 @@ struct CoachView: View {
     }
 
     /// The step's first run, asked for alone: the day's cold run, set up
-    /// first where it can count, or a later sitting's warm one.
+    /// first where it can count, then what to do on losing your place in
+    /// it, or a later sitting's warm one.
     @ViewBuilder
     private func firstRun(_ first: CoachStage.FirstRun) -> some View {
         Text(first == .cold ? model.coldRunPrompt : model.firstRunPrompt)
@@ -87,16 +86,12 @@ struct CoachView: View {
         if let player, let bpm = model.coldRunLeftOffBPM {
             LeftOffTempo(player: player, bpm: bpm) { model.forgetPlayed(on: $0) }
         }
-        // Above the buttons it decides.
-        Text(model.practiceStep.cleanMeans).fixedSize(horizontal: false, vertical: true)
         if let warning = model.wholeRunLoopWarning {
             ClearTheLoop(warning: warning, player: player)
         }
-        MarkButtons { model.record($0) }
-            .disabled(!model.canRecordRep)
-        // A cold run can't be played again, so it says how to carry on;
-        // under the buttons, which the first cold run's reasons leave
-        // little room above.
+        // The last of the cold run's own lines, after the set-up and why,
+        // before I'm Stuck and Feeling Tense: it pushes nothing of the
+        // set-up out of view.
         if first == .cold {
             Text(ColdRunPrompt.lostYourPlace).fixedSize(horizontal: false, vertical: true)
         }
@@ -147,9 +142,6 @@ struct CoachView: View {
             Button("Save Loop as Section…") { player?.isNamingLoop = true }
                 .help("Name the loop as a section, so Progress shows its runs (⌥⌘S)")
         }
-        Text(model.repCleanMeans).fixedSize(horizontal: false, vertical: true)
-        MarkButtons { model.record($0) }
-            .disabled(!model.canRecordRep)
     }
 
     /// What the runs counted so far come to: a pass and where it leaves
@@ -561,7 +553,8 @@ private struct HelpCard: View {
 
 /// The coach on the first `kind` step of a session of `minutes` on `song`
 /// with `drills`, the library first `prepared`, after `act`, as wide as
-/// the current step's card unless `width` says otherwise.
+/// the current step's card unless `width` says otherwise; its marks under
+/// it, as the steps' panel pins them.
 @MainActor
 func coachPreview(
     on kind: StepKind, minutes: Int = 15, song: Song = PreviewLibrary.typicalSong,
@@ -578,7 +571,10 @@ func coachPreview(
     }
     return Group {
         if let session = flow.session {
-            CoachView(model: session)
+            VStack(alignment: .leading, spacing: 10) {
+                CoachView(model: session)
+                CoachMarkRow(model: session)
+            }
         } else {
             Text(flow.problem ?? "The session didn't start.")
         }
