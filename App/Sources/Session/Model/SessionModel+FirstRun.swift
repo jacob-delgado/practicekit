@@ -205,18 +205,6 @@ extension SessionModel {
             && player.isSetUpForTheTest
     }
 
-    /// Sets the song up for the day's cold run that can count, once the
-    /// step on it is on and the player shows the song: full speed, in the
-    /// band's key, its guitar off. Once a step, so the guitar kept on stays
-    /// on, coming back to the step.
-    func setUpTheColdRunIfDue() {
-        guard coldRunDay != nil, let player = stepPlayer, player.songPath == stepSong?.path,
-            stepSetUps.takeColdRun(onStep: run.index)
-        else { return }
-        player.setUpForTheTest(looping: nil)
-        forgetPlayed(on: player)
-    }
-
     /// After a cold run that could count, played alone at full speed, and
     /// missed: what the miss does, where a day had counted, "That starts
     /// the 2 days over: next time can be day 1.", and how to play the

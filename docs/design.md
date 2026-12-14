@@ -800,10 +800,19 @@ too. Every cold run says what to do on losing your place, as it can't
 be played again, under Clean and Miss so the first's reasons don't push
 them out of view: "Lost your place? Keep going: come back in at the
 next section, then mark it a miss." Once the cold run is marked, Key goes back where the person
-had it, unless they moved it since. A run with the guitar silent
+had it, unless they moved it since, and so it does as the step is left
+or the session ends: the session keeps where Key was for each step, so
+a player opened again on coming back from another screen, or the song
+set up again with Key already the song's own, doesn't lose it. A run with the guitar silent
 counts as one with the guitar off only with drums, bass and vocals all
-heard (only the drums soloed isn't one); the set-up's buttons that
-turn the guitar off bring the band back too. Once a step: come back to
+heard (only the drums soloed isn't one); the set-up, and its buttons
+that turn the guitar off, bring the band back too, for this run only:
+no part soloed, drums, bass and vocals unmuted and up, the song's saved
+mix left as it is, as No guitar leaves it. What that changes is said
+after the set-up's line: " For this run only: vocals on, no part
+soloed."; once the run is marked or the step left, the person's own mix
+plays again, the guitar still off, and any change in the mixer ends it
+sooner. Once a step: come back to
 it and the guitar
 brought back stays. Brought back, the coach says "Guitar back on: this
 run is practice, and won't count toward playing the song alone.", with

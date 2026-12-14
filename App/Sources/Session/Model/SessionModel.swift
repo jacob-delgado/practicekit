@@ -44,6 +44,9 @@ final class SessionModel {
     /// What each step has had set up once, as a player first showed its
     /// song: its left-off tempo, and its cold run set up to count.
     @ObservationIgnored var stepSetUps = StepSetUps()
+    /// Where Key was before each step's song was set up for a run that
+    /// tests it, to give back after (SessionModel+TestSetUp.swift).
+    var keysBeforeTheTest = KeysBeforeTheTest()
     /// The song's name as the library shows it, or its folder's when the
     /// library has it no more; nil without a song.
     let songName: String?
@@ -355,7 +358,7 @@ final class SessionModel {
             return Self.nothingToDo(error)
         }
         stepPlayer?.runMarked()
-        if recorded.wasColdRun { stepPlayer?.keyBackAfterTheTest() }
+        if recorded.wasColdRun { endTheTest(onStep: run.index) }
         if played.covering != .wholeSong { hasPlayedALoop = true }
         let tempo = run.step.kind.repTempo(songBPM: played.tempoBPM, clickBPM: clickBPM)
         tempoHeard.repMarked()
@@ -498,6 +501,7 @@ extension SessionModel {
         guard from != run.index else { return }
         now = date
         tempoHeard.stepChanged()
+        endTheTest(onStep: from)
         stepPlayer?.endTheRun()
         stepPlayer?.forgetPlayed()
         changePlaying { $0.stepChanged(to: run.index) }

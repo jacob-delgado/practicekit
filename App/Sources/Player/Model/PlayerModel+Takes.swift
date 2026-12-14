@@ -417,23 +417,20 @@ extension PlayerModel {
     /// the mix changes, leaving the song's saved mix as it is; before the
     /// song has loaded, from when it does.
     func turnGuitarOff() {
-        guitarIsOff = true
-        player?.mix = heardMix
+        if runMix == .saved { runMix = .guitarOff }
     }
 
     /// Brings the guitar part back: the song's own mix.
     func bringGuitarBack() {
-        guitarIsOff = false
-        player?.mix = heardMix
+        runMix = .saved
     }
 
+    /// Whether the guitar part is off for playing along.
+    var guitarIsOff: Bool { runMix.guitarIsOff }
+
     /// The mix the song plays with: its own, the guitar part muted while
-    /// it is off.
-    var heardMix: MixSettings {
-        var heard = mix
-        if guitarIsOff { heard[.other].isMuted = true }
-        return heard
-    }
+    /// it is off, and the band heard while a run that tests it is set up.
+    var heardMix: MixSettings { runMix.heard(mix) }
 
     /// "Take 2, from 0:12 at 75%".
     func describe(_ kept: TakeFiles.Kept, number: Int) -> String {
