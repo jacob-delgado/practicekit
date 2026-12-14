@@ -129,7 +129,9 @@ final class ImportUITests: UITestCase {
         stop.click()
 
         // Assert: stopped, kept to import again
-        XCTAssertTrue(queue.staticTexts["Stopped"].appears(within: 10), "Song One stopped")
+        XCTAssertTrue(
+            queue.staticTexts["Stopped. Your library is as it was."].appears(within: 10),
+            "Song One stopped, the library as it was")
         XCTAssertTrue(queue.buttons["Import Again"].exists, "Import Again offered")
         XCTAssertFalse(
             app.buttons["Clear Finished"].exists, "no Clear Finished for a song stopped")
