@@ -367,4 +367,18 @@
             try? SongTab(fileName: "tab.musicxml").save(to: song)
         }
     }
+
+    extension UITestLibrary {
+        /// Where a song moved to the Trash goes under UI test: a hidden
+        /// folder of the test's library, which the library lists no songs
+        /// from and is swept away with it, never the Mac's own Trash.
+        static func trash(_ item: URL) throws {
+            guard let folder else { return }
+            let trash = folder.appending(path: ".Trash", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+            try FileManager.default.moveItem(
+                at: item,
+                to: trash.appending(path: "\(UUID().uuidString) \(item.lastPathComponent)"))
+        }
+    }
 #endif

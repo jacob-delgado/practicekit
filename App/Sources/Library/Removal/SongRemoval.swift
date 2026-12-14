@@ -56,6 +56,15 @@ final class SongRemoval {
             takes: TakeFiles.list(in: song.folder).count)
     }
 
+    /// The Trash a song goes to: the Mac's, or under UI test one in the
+    /// test's library, so a run never fills the Mac's.
+    private static var trash: (URL) throws -> Void {
+        #if DEBUG
+            if UITestLibrary.isActive { return UITestLibrary.trash }
+        #endif
+        return { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+    }
+
     /// Moves `asked`'s song to the Trash, every window showing it closing
     /// it first, then tells the windows the library changed.
     func confirm(_ asked: Asked) {
@@ -63,7 +72,7 @@ final class SongRemoval {
         problem = nil
         NotificationCenter.default.post(name: .songWillBeRemoved, object: song.id)
         do {
-            try SongStorage.moveToTrash(song, in: location)
+            try SongStorage.moveToTrash(song, in: location, trash: Self.trash)
         } catch SongStorage.RemovalFailure.isTheLibrary {
             problem =
                 "\(song.name) is your library folder itself, so it can't be moved to the Trash. "
