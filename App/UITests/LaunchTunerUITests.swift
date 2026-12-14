@@ -27,7 +27,7 @@ final class LaunchTunerUITests: UITestCase {
         XCTAssertTrue(app.buttons["Turn Amp Off"].appears(within: 5))
 
         // Act: a plan from Today
-        _ = planningFifteenMinutesFromToday(app)
+        planningFifteenMinutesFromToday(app)
 
         // Assert: no Tune step, the rest given its minutes
         XCTAssertTrue(app.staticTexts["Your 15-minute plan"].appears(within: 5))
@@ -36,36 +36,48 @@ final class LaunchTunerUITests: UITestCase {
     }
 
     @MainActor
-    func testEscapeSkipsTheLaunchTuner() throws {
+    func testEscapeSkipsTheLaunchTunerAndLeavesTuningInThePlan() throws {
         // Arrange
         var library = FixtureLibrary(songs: ["Song A"])
         library.opensOnTuner = true
         let app = library.launch()
         XCTAssertTrue(app.staticTexts["Tune Up"].appears(within: 10))
 
-        // Act
+        // Act: Escape, for Skip
         app.typeKey(.escape, modifierFlags: [])
 
         // Assert: Play, with the rig off
         XCTAssertTrue(app.staticTexts["Tune Up"].disappears(within: 5))
         XCTAssertTrue(app.buttons["Turn Amp On"].exists)
+
+        // Act: a plan from Today
+        planningFifteenMinutesFromToday(app)
+
+        // Assert: a Tune step, as the guitar was never said to be in tune
+        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].appears(within: 5))
+        XCTAssertTrue(tile("Tune", in: app).exists)
     }
 
     @MainActor
-    func testStartingASessionLeavesTheLaunchTuner() throws {
-        // Arrange: Today, where a session is planned, is under the tuner
-        var library = FixtureLibrary(songs: ["Song A"])
-        library.opensOnTuner = true
-        let app = library.launch()
-        XCTAssertTrue(app.staticTexts["Tune Up"].appears(within: 10))
+    func testStartingASessionLeavesTheLaunchTunerAndASharpStringStillTunes() throws {
+        // Arrange: Today, where a session is planned, is under the tuner,
+        // which hears the A string 8 cents sharp
+        let app = launchOnTheTuner(hearingInTune: false)
 
-        // Act
+        // Act: Start a Session…
         app.groups["PlayerBar"].buttons["Start a Session…"].click()
 
-        // Assert
+        // Assert: Today, the tuner left
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].appears(within: 5))
         XCTAssertTrue(app.staticTexts["Tune Up"].disappears(within: 5))
+
+        // Act: 15 minutes on Song A
+        planningFifteenMinutes(app)
+
+        // Assert: a Tune step, as the string last heard was out of tune
+        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].appears(within: 5))
+        XCTAssertTrue(tile("Tune", in: app).exists)
     }
 
     /// The setting it turns off is kept apart from the person's under UI
@@ -114,15 +126,6 @@ final class LaunchTunerUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["5th string, A"].stays(for: 2), "the string is still heard")
     }
 
-    /// The app opened on the tuner, left by `key`: Return for in tune,
-    /// Escape to skip; then 15 minutes on Song A from Today.
-    @MainActor
-    private func planningAfterTheLaunchTuner(leftBy key: XCUIKeyboardKey) -> XCUIApplication {
-        let app = launchOnTheTuner(hearingInTune: false)
-        app.typeKey(key, modifierFlags: [])
-        return planningFifteenMinutesFromToday(app)
-    }
-
     /// The app opened on the tuner, hearing the A string in tune or 8
     /// cents sharp, and showing what it hears.
     @MainActor
@@ -138,10 +141,9 @@ final class LaunchTunerUITests: UITestCase {
 
     /// Today chosen in the sidebar, then 15 minutes on Song A.
     @MainActor
-    private func planningFifteenMinutesFromToday(_ app: XCUIApplication) -> XCUIApplication {
+    private func planningFifteenMinutesFromToday(_ app: XCUIApplication) {
         app.outlines["Songs"].staticTexts["Today"].click()
         planningFifteenMinutes(app)
-        return app
     }
 
     /// 15 minutes on Song A, on Today.
@@ -159,7 +161,7 @@ final class LaunchTunerUITests: UITestCase {
         addPerson("Alex", in: app)
 
         // Act
-        _ = planningFifteenMinutesFromToday(app)
+        planningFifteenMinutesFromToday(app)
 
         // Assert: Alex may not play the same guitar. The heading is read
         // by label or value, as macOS gives it either.
@@ -191,28 +193,5 @@ final class LaunchTunerUITests: UITestCase {
         // Assert: no Tune step
         XCTAssertTrue(app.staticTexts["Your 15-minute plan"].appears(within: 5))
         XCTAssertFalse(tile("Tune", in: app).exists)
-    }
-
-    @MainActor
-    func testAGuitarHeardOutOfTuneAndLeftForTodayStillPlansToTune() throws {
-        // Arrange: the string heard sharp
-        let app = launchOnTheTuner(hearingInTune: false)
-
-        // Act
-        _ = planningFifteenMinutesFromToday(app)
-
-        // Assert
-        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].appears(within: 5))
-        XCTAssertTrue(tile("Tune", in: app).exists)
-    }
-
-    @MainActor
-    func testSkippingTheLaunchTunerStillPlansToTune() throws {
-        // Act: the launch tuner skipped, then a plan
-        let app = planningAfterTheLaunchTuner(leftBy: .escape)
-
-        // Assert
-        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].appears(within: 5))
-        XCTAssertTrue(tile("Tune", in: app).exists)
     }
 }
