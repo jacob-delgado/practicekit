@@ -223,3 +223,54 @@ public struct ReviewPart: Equatable, Sendable {
         }
     }
 }
+
+/// A review's song as its step plays it: how long it lasts and its full
+/// speed, as its player shows it, and where it was left off and what its
+/// last review played, as the journal kept them.
+public struct ReviewSong: Equatable, Sendable {
+    /// How long the whole song lasts at full speed, in seconds.
+    public let seconds: Double
+    /// Its full speed, when known.
+    public let fullSpeedBPM: Int?
+    /// The tempo it was left off at, when known.
+    public let leftOffBPM: Int?
+    /// The part its last review slipped in, by its identity.
+    public let lastSlippedPartID: String?
+    /// The one part its last review played, by its identity; nil when it
+    /// played the whole song.
+    public let lastPlayedPartID: String?
+
+    /// A song lasting `seconds` at `fullSpeedBPM`, left off at
+    /// `leftOffBPM`, whose last review slipped in the part
+    /// `lastSlippedPartID` and played `lastPlayedPartID`.
+    public init(
+        seconds: Double, fullSpeedBPM: Int?, leftOffBPM: Int?, lastSlippedPartID: String?,
+        lastPlayedPartID: String?
+    ) {
+        self.seconds = seconds
+        self.fullSpeedBPM = fullSpeedBPM
+        self.leftOffBPM = leftOffBPM
+        self.lastSlippedPartID = lastSlippedPartID
+        self.lastPlayedPartID = lastPlayedPartID
+    }
+}
+
+extension ReviewPart {
+    /// The part a review of `kind` plays of `song`, among its `parts`
+    /// marked, in a step of `stepMinutes`: none while the step has the
+    /// minutes the whole song takes at the speed the review plays it, and
+    /// one to set it up (docs/design.md, *Plan templates by length*);
+    /// otherwise as ``init(among:lastSlippedID:lastPlayedID:)`` picks it.
+    public init?(
+        of song: ReviewSong, among parts: [SongFocus.Part], reviewedAs kind: ReviewTarget.Kind,
+        inMinutes stepMinutes: Int
+    ) {
+        let speed = kind.runSpeed(leftOffBPM: song.leftOffBPM, fullSpeedBPM: song.fullSpeedBPM)
+        guard stepMinutes < RunThroughLength(seconds: song.seconds / speed).minutes else {
+            return nil
+        }
+        self.init(
+            among: parts, lastSlippedID: song.lastSlippedPartID,
+            lastPlayedID: song.lastPlayedPartID)
+    }
+}
