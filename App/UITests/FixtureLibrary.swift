@@ -48,6 +48,9 @@ struct FixtureLibrary {
     /// One of a song's files the app may not read, if any, by its path in
     /// the library: "Song Parts/sections.json".
     var lockedFile: String?
+    /// Whether the replies sent from this library, kept to go on from,
+    /// can't be read: no one may open their folder.
+    var repliesUnreadable = false
     /// A song whose folder the app may read but not write to, if any, as
     /// on a drive that went read-only: nothing of it saves.
     var readOnlySong: String?
@@ -149,6 +152,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_LOCKED_FOLDER": lockedFolder,
             "PRACTICEKIT_UI_TEST_LOCKED_FILE": lockedFile,
             "PRACTICEKIT_UI_TEST_READ_ONLY_SONG": readOnlySong,
+            "PRACTICEKIT_UI_TEST_REPLIES": repliesUnreadable ? "unreadable" : nil,
             "PRACTICEKIT_UI_TEST_MICROPHONE": microphoneRefused
                 ? "refused" : inputFailsToStart ? "no-input" : nil,
             "PRACTICEKIT_UI_TEST_SOUND": soundUnavailable ? "unavailable" : nil,

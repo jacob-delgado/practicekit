@@ -42,17 +42,25 @@ public final class ReviewModel {
         /// opened again.
         case notKept(ReplyDraft)
 
-        /// What went wrong, and what it means, said plainly.
-        public var sentence: String {
-            switch self {
+        /// What went wrong, and what it means, said plainly, of the reply
+        /// sent to `name`: this Mac's copy is what went wrong, never the
+        /// reply `name` has.
+        public func sentence(sentTo name: String) -> String {
+            let unaffected =
+                "The reply \(name) has isn't affected, but comments you send again may show up "
+                + "twice for \(name)."
+            let copy = "This Mac's copy of the reply you sent \(name) before"
+            return switch self {
             case .notRead:
-                "The reply you sent before couldn't be read, so what you send again may arrive twice."
+                "This Mac couldn't read its copy of the reply you sent \(name) before. \(unaffected)"
             case .damaged:
-                "The reply you sent before was damaged, so what you send again may arrive twice. It's kept, set aside, in case you need it."
+                "\(copy) is damaged. \(unaffected) The damaged copy is kept, set aside."
             case .newerVersion:
-                "The reply you sent before was kept by a newer PracticeKit, so it can't be changed here, and what you send again may arrive twice. Update PracticeKit to go on from it."
+                "\(copy) was kept by a newer PracticeKit, so it can't be changed here. "
+                    + "\(unaffected) Update PracticeKit to go on from it."
             case .notKept:
-                "Your reply was saved, but it couldn't be kept here to go on with when you open this report again."
+                "Your reply was sent, but this Mac couldn't keep its copy to go on from when you "
+                    + "open \(name)'s report again."
             }
         }
 
@@ -114,8 +122,9 @@ public final class ReviewModel {
         var lost: [String] = []
         if case .notKept = draftProblem {
             lost.append(
-                "Your reply to \(name)'s report was saved, but couldn't be kept here to go on "
-                    + "with. If you quit now, what you send \(name) next may arrive twice.")
+                "Your reply to \(name)'s report was sent, but this Mac couldn't keep its copy to "
+                    + "go on from. If you quit now, comments you send \(name) next may show up "
+                    + "twice for \(name).")
         }
         if draft != sent {
             lost.append(

@@ -291,7 +291,8 @@ struct ReviewModelTests {
         // Assert
         #expect(
             model.lostAtQuit
-                == "Your reply to Sam's report was saved, but couldn't be kept here to go on "
-                + "with. If you quit now, what you send Sam next may arrive twice.")
+                == "Your reply to Sam's report was sent, but this Mac couldn't keep its copy to go "
+                + "on from. If you quit now, comments you send Sam next may show up twice for "
+                + "Sam.")
     }
 }

@@ -92,6 +92,16 @@
                     [.posixPermissions: 0],
                     ofItemAtPath: folder.appending(path: locked).path(percentEncoded: false))
             }
+            // Replies kept to go on from that can't be read: no one may
+            // open their folder.
+            if environment["PRACTICEKIT_UI_TEST_REPLIES"] == "unreadable" {
+                let replies = folder.appending(
+                    path: ".practicekit/replies", directoryHint: .isDirectory)
+                try? FileManager.default.createDirectory(
+                    at: replies, withIntermediateDirectories: true)
+                try? FileManager.default.setAttributes(
+                    [.posixPermissions: 0], ofItemAtPath: replies.path(percentEncoded: false))
+            }
             // A song whose folder can be read but not written to.
             if let readOnly = environment["PRACTICEKIT_UI_TEST_READ_ONLY_SONG"] {
                 try? FileManager.default.setAttributes(
@@ -243,41 +253,6 @@
                 .max { created($0) < created($1) }
         }
 
-        /// What every UI-test launch writes to the temporary folder: its
-        /// library, imports, model and review reports.
-        private static let prefixes = ["PracticeKitUITest", "UITestReview-"]
-
-        /// Removes what earlier launches left in the temporary folder. Each
-        /// launch wrote a library of about 45 MB and nothing removed it, so
-        /// a day of UI tests filled the disk (3,439 of them, 2026-12-04).
-        /// Only items from before this launch go, so this launch's own are
-        /// never touched; scripts/check-ui-test-leftovers.sh checks it after
-        /// every UI test run.
-        static func sweepEarlierLaunches(now: Date = .now) {
-            let launched = NSRunningApplication.current.launchDate ?? now
-            let manager = FileManager.default
-            let temporary = manager.temporaryDirectory
-            let items =
-                (try? manager.contentsOfDirectory(
-                    at: temporary, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-            for item in items
-            where prefixes.contains(where: { item.lastPathComponent.hasPrefix($0) }) {
-                let modified =
-                    (try? item.resourceValues(forKeys: [.contentModificationDateKey]))?
-                    .contentModificationDate ?? now
-                guard modified < launched else { continue }
-                // A locked folder is opened up again, to be removed.
-                for child
-                    in (try? manager.contentsOfDirectory(at: item, includingPropertiesForKeys: nil))
-                    ?? []
-                {
-                    try? manager.setAttributes(
-                        [.posixPermissions: 0o755], ofItemAtPath: child.path(percentEncoded: false))
-                }
-                try? manager.removeItem(at: item)
-            }
-        }
-
         private static func names(_ list: Substring?) -> [String] {
             (list ?? "").split(separator: ";").map(String.init)
         }
@@ -379,6 +354,51 @@
             try FileManager.default.moveItem(
                 at: item,
                 to: trash.appending(path: "\(UUID().uuidString) \(item.lastPathComponent)"))
+        }
+    }
+
+    extension UITestLibrary {
+        /// What every UI-test launch writes to the temporary folder: its
+        /// library, imports, model and review reports.
+        fileprivate static let prefixes = ["PracticeKitUITest", "UITestReview-"]
+
+        /// Removes what earlier launches left in the temporary folder. Each
+        /// launch wrote a library of about 45 MB and nothing removed it, so
+        /// a day of UI tests filled the disk (3,439 of them, 2026-12-04).
+        /// Only items from before this launch go, so this launch's own are
+        /// never touched; scripts/check-ui-test-leftovers.sh checks it after
+        /// every UI test run.
+        static func sweepEarlierLaunches(now: Date = .now) {
+            let launched = NSRunningApplication.current.launchDate ?? now
+            let manager = FileManager.default
+            let temporary = manager.temporaryDirectory
+            let items =
+                (try? manager.contentsOfDirectory(
+                    at: temporary, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+            for item in items
+            where prefixes.contains(where: { item.lastPathComponent.hasPrefix($0) }) {
+                let modified =
+                    (try? item.resourceValues(forKeys: [.contentModificationDateKey]))?
+                    .contentModificationDate ?? now
+                guard modified < launched else { continue }
+                openUp(item)
+                try? manager.removeItem(at: item)
+            }
+        }
+
+        /// Opens up `folder` and every folder in it, as a locked one, a
+        /// song's or the replies', can't be removed.
+        fileprivate static func openUp(_ folder: URL) {
+            let manager = FileManager.default
+            try? manager.setAttributes(
+                [.posixPermissions: 0o755], ofItemAtPath: folder.path(percentEncoded: false))
+            let children =
+                (try? manager.contentsOfDirectory(
+                    at: folder, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+            for child in children
+            where (try? child.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
+                openUp(child)
+            }
         }
     }
 #endif
