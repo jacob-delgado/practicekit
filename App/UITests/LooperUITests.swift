@@ -30,26 +30,18 @@ final class LooperUITests: UITestCase {
     }
 
     @MainActor
-    func testARecordingWaitsForTheBarThenLoops() throws {
+    func testARecordingLoopsAndOverdubUndoAndClearChangeIt() throws {
         // Arrange: one bar at 90 BPM, under three seconds
         let app = openLooper()
         XCTAssertTrue(
             status(app, "Ready: Record starts on the next bar.").appears(within: 5))
 
-        // Act
+        // Act: record
         app.buttons["Record"].click()
 
         // Assert: it loops, and can be layered
         XCTAssertTrue(status(app, "Looping 1 bar, 1 layer.").appears(within: 10))
         XCTAssertTrue(app.buttons["Overdub"].exists)
-    }
-
-    @MainActor
-    func testOverdubUndoAndClear() throws {
-        // Arrange: a first loop
-        let app = openLooper()
-        app.buttons["Record"].click()
-        XCTAssertTrue(status(app, "Looping 1 bar, 1 layer.").appears(within: 10))
 
         // Act: a second layer, undone, then all cleared
         app.buttons["Overdub"].click()
@@ -58,7 +50,7 @@ final class LooperUITests: UITestCase {
         XCTAssertTrue(status(app, "Looping 1 bar, 1 layer.").appears(within: 5))
         app.buttons["Clear"].click()
 
-        // Assert
+        // Assert: ready to record again
         XCTAssertTrue(
             status(app, "Ready: Record starts on the next bar.").appears(within: 5))
     }
