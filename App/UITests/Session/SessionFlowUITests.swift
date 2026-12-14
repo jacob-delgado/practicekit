@@ -57,18 +57,28 @@ final class SessionFlowUITests: UITestCase {
             app.groups["PlayerBar"].buttons["Resume Session"].appears(within: 5))
     }
 
+    /// The step's time counts on while Play shows, and below zero once
+    /// it runs over: in the bar there, then on the step back on Today.
     @MainActor
     func testTheStepsTimeKeepsCountingOnAnotherScreen() throws {
         // Arrange: a planned minute lasts a second; the step is five
         let app = startSession(minute: "1")
 
-        // Act
+        // Act: over to Play
         goToPlay(app)
 
         // Assert: the bar's countdown runs over while on Play
-        let over = app.groups["PlayerBar"].descendants(matching: .any)
+        let barOver = app.groups["PlayerBar"].descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS ' over' OR value CONTAINS ' over'"))
-        XCTAssertTrue(over.firstMatch.appears(within: 15))
+        XCTAssertTrue(barOver.firstMatch.appears(within: 15))
+
+        // Act: back to the session
+        app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Assert: the step's own countdown says it ran over too
+        let stepOver = app.groups["Steps"].staticTexts
+            .matching(NSPredicate(format: "label ENDSWITH ' over' OR value ENDSWITH ' over'"))
+        XCTAssertTrue(stepOver.firstMatch.appears(within: 5))
     }
 
     @MainActor

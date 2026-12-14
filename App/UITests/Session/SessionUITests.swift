@@ -319,26 +319,6 @@ final class SessionUITests: UITestCase {
     }
 
     @MainActor
-    func testAStepThatRunsOverCountsBelowZero() throws {
-        // Arrange: a planned minute lasts one second, so 5 minutes is 5 seconds
-        let app = XCUIApplication()
-        app.launchEnvironment["PRACTICEKIT_UI_TEST_MINUTE"] = "1"
-        let launched = FixtureLibrary(songs: ["Song A"]).launch(app)
-        XCTAssertTrue(
-            launched.staticTexts["How long do you plan to practice?"].appears(within: 10))
-        launched.chooseSong("Song A")
-        choose("5 min", in: launched)
-
-        // Act
-        launched.toolbars.buttons["Start Session"].click()
-
-        // Assert
-        let over = launched.descendants(matching: .any)
-            .matching(NSPredicate(format: "value ENDSWITH ' over'"))
-        XCTAssertTrue(over.firstMatch.appears(within: 15))
-    }
-
-    @MainActor
     func testFocusIsInTheSessionBarToo() throws {
         // Arrange
         let app = launchToday()
