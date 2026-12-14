@@ -21,8 +21,8 @@ struct QuitProblemsTests {
         #expect(
             problems.lostAtQuit
                 == "Couldn't save Harbor Road's mix and speed. If you quit now, the change is "
-                + "lost. Check that your Mac has free space and your library's drive is "
-                + "connected, then click Try Again.")
+                + "lost. Check that your Mac has free space and, if your library is on an "
+                + "external drive, that it's connected, then click Try Again.")
     }
 
     @Test func whatIsntASaveIsntLostAtQuit() {

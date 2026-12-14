@@ -27,10 +27,14 @@ struct LibraryProblemsTests {
         // Act
         let worked = problems.attempt(.notSaved("your goal")) { throw DiskFull() }
 
-        // Assert
+        // Assert: a drive named only as an if, as most libraries are on
+        // the Mac itself, and what wasn't saved said to be kept
         #expect(!worked)
-        #expect(problems.message?.hasPrefix("Couldn't save your goal. ") == true)
-        #expect(problems.message?.contains("try again") == true)
+        #expect(
+            problems.message
+                == "Couldn't save your goal. Check that your Mac has free space and, if your "
+                + "library is on an external drive, that it's connected, then click Try Again. "
+                + "Until then, PracticeKit keeps what wasn't saved.")
         #expect(problems.canTryAgain)
     }
 
