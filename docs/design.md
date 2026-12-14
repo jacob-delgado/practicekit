@@ -122,7 +122,9 @@ Two strips stay visible on every screen, and the bar holds the click:
    run is none of the count. The key reads as the Key control says it: the key
    heard, or with the recording's key unknown "Original", "Up 2" or "Down
    1", never a bare "+2". With no song open it says "Choose a song in the
-   sidebar to play it here." During a session it adds *Pause/Resume* for the session
+   sidebar to play it here.", or where that doesn't fit "Choose a song in
+   the sidebar." or "Choose a song.", never cut mid-sentence. During a
+   session it adds *Pause/Resume* for the session
    timer, *Stop*, *‹ Previous*, *Next ›* and *Focus*.
 3. **The click**, in the same bar: *Start the Click* (⌘K, also in the
    Playback menu, with *Click Slower*, *Click Faster* and *Tap Tempo*),

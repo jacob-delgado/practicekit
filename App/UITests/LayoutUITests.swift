@@ -52,12 +52,23 @@ final class LayoutUITests: UITestCase {
             "the window opens at its first size for the small screen, not the last launch's")
     }
 
+    /// Along the way, the bar's line with no song open reads in whole
+    /// words, never cut mid-sentence.
     @MainActor
     func testEveryScreenFitsTheUsualWindow() throws {
-        // Arrange
+        // Act: launched, no song open
         let app = FixtureLibrary(songs: ["Song A"]).launch(Self.withScrollBars)
 
-        // Act & Assert
+        // Assert: the bar says what to do in the words that fit, not
+        // "Choose a song in the sidebar to…"
+        let idle = app.groups["PlayerBar"].descendants(matching: .any).matching(
+            NSPredicate(
+                format: "label CONTAINS %@ OR value CONTAINS %@", "Choose a song in the sidebar.",
+                "Choose a song in the sidebar.")
+        ).firstMatch
+        XCTAssertTrue(idle.appears(within: 10), "the bar's line with no song, whole")
+
+        // Act & Assert: every screen
         try checkEveryScreen(in: app)
     }
 
