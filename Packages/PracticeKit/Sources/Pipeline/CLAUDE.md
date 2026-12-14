@@ -148,10 +148,11 @@ To add an import failure:
 
 - **The export sheet and its run** (`Export/ExportRun.swift`): whether the
   Export Practice Mixes sheet is open, and its mode: `choosing`,
-  `exporting(progress)` or `finished(report, folder:)`, kept as it was
-  while closed, so the sheet doesn't change as it slides away. Export is
-  refused off the choices and closing while an export runs, both ruled
-  out by the sheet's buttons (the app reports a refusal with
+  `exporting(progress)`, `stopping(progress)` until the mix in hand is
+  made, or `finished(report, folder:)`, kept as it was while closed, so
+  the sheet doesn't change as it slides away. Each transition switches
+  over every mode. Export is refused off the choices, and closing while
+  an export runs or stops, both ruled out by the sheet's buttons (the app reports a refusal with
   `Mistake.report`); opening it while an export runs shows the export,
   and a song reached, mixes counted or an end with none running change
   nothing. Tests: `ExportRunTests`.

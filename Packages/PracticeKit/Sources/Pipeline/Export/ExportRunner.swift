@@ -67,6 +67,7 @@ public final class ExportRunner {
     /// Stops the export once the mix in hand is made; the mixes made
     /// stay.
     public func stop() {
+        run.stop()
         work?.cancel()
     }
 
