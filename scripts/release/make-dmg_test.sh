@@ -21,13 +21,13 @@ chmod +x "${app}/Contents/MacOS/PracticeKit"
 holds_app_and_link() {
   local mount="${workdir}/mount"
   mkdir -p "${mount}"
-  hdiutil attach -quiet -nobrowse -readonly -mountpoint "${mount}" "${workdir}/PracticeKit.dmg"
+  hdiutil attach -nobrowse -readonly -mountpoint "${mount}" "${workdir}/PracticeKit.dmg" >/dev/null
   local found=0
   if [[ -x "${mount}/PracticeKit.app/Contents/MacOS/PracticeKit" &&
     "$(readlink "${mount}/Applications")" == /Applications ]]; then
     found=1
   fi
-  hdiutil detach -quiet "${mount}"
+  hdiutil detach "${mount}" >/dev/null
   ((found == 1))
 }
 
