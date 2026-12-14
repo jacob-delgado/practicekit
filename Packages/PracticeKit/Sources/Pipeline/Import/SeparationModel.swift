@@ -57,7 +57,9 @@ public final class SeparationModel {
         }
 
         /// The model would not load, and was put aside.
-        func putAside() -> State { .missing }
+        func putAside() -> State {
+            if case .ready = self { .missing } else { self }
+        }
     }
 
     /// How a download ended.
@@ -118,7 +120,7 @@ public final class SeparationModel {
     /// Downloads and verifies the model, unless it is here or downloading
     /// already. A download cancelled leaves it missing, as it was.
     public func download() async {
-        guard let store, downloading == nil, state.canBeginDownload else { return }
+        guard let store, state.canBeginDownload else { return }
         state = .downloading(0)
         let asset = asset
         let work = Task {
@@ -141,18 +143,28 @@ public final class SeparationModel {
         downloading?.cancel()
     }
 
-    /// The loaded separator, loading the model the first time.
+    /// The loaded separator, loading the model the first time. A model
+    /// that won't load is put aside, so the songs after wait for it to be
+    /// downloaded again; a load stopped, as Stop is pressed, isn't the
+    /// model's fault and leaves it ready.
     public func loadedSeparator() async throws -> any StemSeparating {
         if let separator { return separator }
         guard case .ready(let folder) = state else { throw StemSeparator.Failure.modelUnavailable }
-        let loaded = try await makeSeparator(folder)
-        separator = loaded
-        return loaded
+        do {
+            let loaded = try await makeSeparator(folder)
+            separator = loaded
+            return loaded
+        } catch StemSeparator.Failure.modelUnavailable {
+            await putAside(folder)
+            throw StemSeparator.Failure.modelUnavailable
+        }
     }
 
-    /// Forgets a model that would not load, so the next import downloads it
-    /// again.
-    public func discardDamagedModel() async {
+    /// Deletes the model in `folder`, which would not load, so it is
+    /// downloaded again: unless it was put aside, or downloaded again,
+    /// while it loaded.
+    private func putAside(_ folder: URL) async {
+        guard state == .ready(folder) else { return }
         separator = nil
         do {
             try await store?.remove(asset)
