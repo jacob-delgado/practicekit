@@ -1,4 +1,5 @@
 import AppKit
+import Coaching
 import Foundation
 import Journal
 import Library

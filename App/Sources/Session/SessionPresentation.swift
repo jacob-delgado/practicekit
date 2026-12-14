@@ -1,4 +1,5 @@
 import AppKit
+import Coaching
 import Journal
 import Library
 import Metronome

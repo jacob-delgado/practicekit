@@ -1,3 +1,4 @@
+import Coaching
 import Practice
 
 /// A song step played with the click where its separated tracks are gone,
