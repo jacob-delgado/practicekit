@@ -1,0 +1,174 @@
+import Journal
+import Practice
+
+/// A song's practice before a session: each day's tempo held for clean
+/// runs in a row, and each day's cold run; the tempo it was last played
+/// at; and, for a review's song, how its last reviews went.
+public struct SongPracticed: Equatable, Sendable {
+    /// Each day's tempo held for clean runs in a row, oldest first.
+    public var held: [DayTempo]
+    /// Each day's cold run of the whole song, oldest first.
+    public var coldRuns: [ColdRunPoint]
+    /// The tempo it was last played at, in its own step.
+    public var lastTempoBPM: Int?
+    /// How many of its latest reviews stopped before the end, in a row;
+    /// read only for a review's song.
+    public var reviewsStoppedInARow: Int
+    /// The part its last review's run slipped in, by its identity; read
+    /// only for a review's song.
+    public var lastSlippedPartID: String?
+    /// The one part its last review played, by its identity; nil when it
+    /// played the whole song. Read only for a review's song.
+    public var lastReviewedPartID: String?
+
+    /// A song held at `held` on each day, cold run `coldRuns`, last played
+    /// at `lastTempoBPM`, and, as a review's song, whose reviews stopped
+    /// `reviewsStoppedInARow` times in a row, the last slipping in the part
+    /// `lastSlippedPartID` and playing `lastReviewedPartID`. With nothing
+    /// said, a song never practiced.
+    public init(
+        held: [DayTempo] = [], coldRuns: [ColdRunPoint] = [], lastTempoBPM: Int? = nil,
+        reviewsStoppedInARow: Int = 0, lastSlippedPartID: String? = nil,
+        lastReviewedPartID: String? = nil
+    ) {
+        self.held = held
+        self.coldRuns = coldRuns
+        self.lastTempoBPM = lastTempoBPM
+        self.reviewsStoppedInARow = reviewsStoppedInARow
+        self.lastSlippedPartID = lastSlippedPartID
+        self.lastReviewedPartID = lastReviewedPartID
+    }
+
+    /// The tempo it was left off at: the last it held clean in a row, or
+    /// else the last it was played at.
+    public var leftOffBPM: Int? { held.last?.bpm ?? lastTempoBPM }
+
+    /// The tempo its cold run of the whole song asks for, at its full
+    /// speed of `fullSpeedBPM`: the last it held, never one only played,
+    /// as the cold run tests what holds (``leftOffBPM`` falls back on the
+    /// last played). Nil once it held full speed on any day, as the cold
+    /// run then asks for full speed, even after a slower day; and nil
+    /// when it never held a tempo.
+    public func coldRunBPM(fullSpeedBPM: Int) -> Int? {
+        guard held.allSatisfy({ $0.bpm < fullSpeedBPM }) else { return nil }
+        return held.last?.bpm
+    }
+
+    /// A cold run of the whole song played as `played`, when it was
+    /// slower than the tempo the song was last held at, and under its full
+    /// speed, which a run past it asks for; nil otherwise.
+    public func slowerThanLeftOff(_ played: HowPlayed) -> SlowerThanLeftOff? {
+        guard played.covering == .wholeSong, let bpm = played.tempoBPM,
+            let leftOff = held.last?.bpm, bpm < leftOff, bpm < played.fullSpeedBPM ?? .max
+        else { return nil }
+        return SlowerThanLeftOff(bpm: bpm, leftOffBPM: leftOff)
+    }
+}
+
+/// A cold run of the whole song slower than where the song was left off:
+/// it didn't test that tempo.
+public struct SlowerThanLeftOff: Equatable, Sendable {
+    /// The cold run's tempo.
+    public let bpm: Int
+    /// The tempo the song was left off at.
+    public let leftOffBPM: Int
+
+    /// A cold run at `bpm` of a song left off at `leftOffBPM`.
+    public init(bpm: Int, leftOffBPM: Int) {
+        self.bpm = bpm
+        self.leftOffBPM = leftOffBPM
+    }
+
+    /// "you left off at 120 BPM", said after how it was played, as a
+    /// clean cold run well under the last day's would otherwise read as a
+    /// success.
+    public var leftOff: String { "you left off at \(leftOffBPM) BPM" }
+
+    /// Where the reps go from there, after the cold run went `rep`:
+    /// clean, it didn't test the tempo left off at, so they start at its
+    /// tempo and go on to that ("It didn't test that tempo: start your reps
+    /// at 114, then 120."); missed, they work back up ("Work back up from
+    /// 114.").
+    public func reps(after rep: Rep) -> String {
+        switch rep {
+        case .clean: "It didn't test that tempo: start your reps at \(bpm), then \(leftOffBPM)."
+        case .miss: "Work back up from \(bpm)."
+        }
+    }
+}
+
+/// How a step's first run went, as the coach says it: "Cold run: clean at
+/// 72 of 92 BPM", a later sitting's "First run: …", or a review's "Once
+/// through: …"; a cold run slower than where the song was left off says
+/// that tempo, and where the reps go from there.
+public struct FirstRunSaid: Equatable, Sendable {
+    /// Which first run it was.
+    public enum Run: Equatable, Sendable {
+        /// The day's first run of the song, before any practice.
+        case coldRun
+        /// A review's run through.
+        case onceThrough
+        /// A later sitting's first run.
+        case firstRun
+
+        /// What the line calls it.
+        var label: String {
+            switch self {
+            case .coldRun: "Cold run"
+            case .onceThrough: "Once through"
+            case .firstRun: "First run"
+            }
+        }
+    }
+
+    /// How it went.
+    public let rep: Rep
+    /// How it was played.
+    public let played: HowPlayed
+    /// Which first run it was.
+    public let run: Run
+    /// A cold run's tempo against where the song was left off, when slower.
+    public let slower: SlowerThanLeftOff?
+
+    /// `rep`, played as `played`, the step's `run`, slower than where the
+    /// song was left off by `slower`.
+    public init(_ rep: Rep, played: HowPlayed, as run: Run, slower: SlowerThanLeftOff?) {
+        self.rep = rep
+        self.played = played
+        self.run = run
+        self.slower = slower
+    }
+
+    /// How it went, as played: "clean at 64 of 92 BPM; you left off at 70
+    /// BPM".
+    public var said: String {
+        let words = played.said(rep)
+        return slower.map { "\(words); \($0.leftOff)" } ?? words
+    }
+
+    /// The line under the step: "Cold run: clean at 64 of 92 BPM; you
+    /// left off at 70 BPM. Work back up from 64."
+    public var line: String {
+        let line = "\(run.label): \(said)"
+        return slower.map { "\(line). \($0.reps(after: rep))" } ?? line
+    }
+}
+
+/// What the day's cold run did toward playing the song alone.
+public enum ColdRunMilestone: Equatable, Sendable {
+    /// A day of the cold run played alone at full speed: `day` of
+    /// `needed`.
+    case day(Int, of: Int)
+    /// The last of those days: the person can play the song.
+    case songLearned
+
+    /// What a clean cold run of the whole song, played as `played`, did
+    /// for a song at `stage`, of the `needed` days it takes: played alone
+    /// (``HowPlayed/triesAlone``) once the song held full speed, a day, or
+    /// the last. Nil for one that didn't try alone, and before the song
+    /// held full speed.
+    public init?(cleanColdRun played: HowPlayed, at stage: FullSpeedStage?, needed: Int) {
+        guard case .atFullSpeed(_, let days) = stage, played.triesAlone else { return nil }
+        self = days + 1 >= needed ? .songLearned : .day(days + 1, of: needed)
+    }
+}
