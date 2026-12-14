@@ -6,7 +6,7 @@ import Tuner
 /// The app. Not `@main`: `AppEntry` starts it, so that a preview can start
 /// a bare app instead.
 struct PracticeKitApp: App {
-    @State private var metronome = MetronomeModel(offline: Self.isUITest)
+    @State private var metronome = Self.makeMetronome()
     @State private var tuner = TunerModel(
         source: Self.tunerInput(), pitchOfA: AppSettings.tuningPitchOfA,
         silentReference: Self.isUITest)
@@ -129,6 +129,16 @@ struct PracticeKitApp: App {
         .defaultWindowPlacement { _, context in
             WindowPlacement(size: Self.firstSize(560, 480, on: context))
         }
+    }
+
+    /// The click, offline under UI test and at the tempo a test asks for.
+    @MainActor
+    private static func makeMetronome() -> MetronomeModel {
+        let metronome = MetronomeModel(offline: isUITest)
+        #if DEBUG
+            UITestClick.chooseTempoIfAsked(on: metronome)
+        #endif
+        return metronome
     }
 
     /// The microphone or audio interface; a synthesized string under UI test.
