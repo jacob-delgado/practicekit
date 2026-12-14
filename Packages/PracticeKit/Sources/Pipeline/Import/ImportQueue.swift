@@ -156,15 +156,11 @@ public struct ImportQueue: Equatable, Sendable {
         public let estimate: Int64?
         /// Why it may separate less cleanly, if it might.
         public fileprivate(set) var concerns: [SourceConcern]
-
         /// The song in the library it is, whose separated tracks importing
-        /// it again replaces; nil when it isn't in the library.
-        public var songInLibrary: String? {
-            switch status {
-            case .imported(let song, _), .alreadyInLibrary(let song): song
-            case .waiting, .importing, .stopping, .stopped, .failed: nil
-            }
-        }
+        /// it again replaces; nil until it is in the library. Kept while it
+        /// is separated again, and after, however that ends: the library
+        /// still has it.
+        public fileprivate(set) var songInLibrary: String?
 
         /// The song from `file`, come as far as `status` says: a preview's,
         /// as the queue's own come only through ``ImportQueue/add(_:songInLibrary:estimate:)``.
@@ -176,6 +172,10 @@ public struct ImportQueue: Equatable, Sendable {
             self.status = status
             self.estimate = estimate
             self.concerns = concerns
+            switch status {
+            case .imported(let song, _), .alreadyInLibrary(let song): songInLibrary = song
+            case .waiting, .importing, .stopping, .stopped, .failed: songInLibrary = nil
+            }
         }
     }
 
@@ -278,6 +278,7 @@ public struct ImportQueue: Equatable, Sendable {
     public mutating func finished(_ id: Item.ID, as song: String) {
         guard let index = index(of: id), let progress = items[index].status.progress else { return }
         items[index].status = .imported(as: song, found: progress.found)
+        items[index].songInLibrary = song
     }
 
     /// The song `id`'s import stopped before it finished, leaving the

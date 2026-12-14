@@ -129,6 +129,36 @@ struct ImportQueueCommandTests {
         #expect(ImportQueue.Item(file: first, status: status).songInLibrary == song)
     }
 
+    @Test func aSongSeparatedAgainAndStoppedIsStillInTheLibrary() throws {
+        // Arrange: in the library, separating again
+        var queue = ImportQueue()
+        queue.add([first]) { _ in "First" }
+        let song = queue.items[0]
+        try queue.importAgain(song.id)
+        _ = try queue.beginRequired()
+
+        // Act
+        queue.stopped(song.id)
+
+        // Assert: Separate Again asks about it again
+        #expect(queue.items.first?.songInLibrary == "First")
+    }
+
+    @Test func aSongSeparatedAgainThatFailedIsStillInTheLibrary() throws {
+        // Arrange: in the library, separating again
+        var queue = ImportQueue()
+        queue.add([first]) { _ in "First" }
+        let song = queue.items[0]
+        try queue.importAgain(song.id)
+        _ = try queue.beginRequired()
+
+        // Act
+        queue.failed(song.id, .unexpected)
+
+        // Assert
+        #expect(queue.items.first?.songInLibrary == "First")
+    }
+
     @Test func importAgainLeavesAFailureItCannotHelpAlone() throws {
         // Arrange
         var queue = ImportQueue()

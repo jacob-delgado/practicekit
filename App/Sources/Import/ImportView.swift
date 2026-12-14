@@ -269,11 +269,14 @@ private struct ImportRow: View {
             }
         }
         switch item.status {
-        case .imported, .alreadyInLibrary:
-            Button("Remove from List", action: remove)
-                .help("Takes it off this list. The song stays in your library.")
-                .accessibilityHint("The song stays in your library.")
-        case .stopped, .failed: Button("Remove from List", action: remove)
+        case .imported, .alreadyInLibrary, .stopped, .failed:
+            if item.songInLibrary == nil {
+                Button("Remove from List", action: remove)
+            } else {
+                Button("Remove from List", action: remove)
+                    .help("Takes it off this list. The song stays in your library.")
+                    .accessibilityHint("The song stays in your library.")
+            }
         case .waiting: Button("Don't Import", action: remove)
         case .importing, .stopping: Button("Stop", action: stop)
         }
