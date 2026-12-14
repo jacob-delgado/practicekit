@@ -13,18 +13,45 @@ struct PartLoopTests {
 
         // Assert
         #expect(loop.seconds == 18...42)
-        #expect(loop.from == "from the bar before")
+        #expect(loop.comesIn == .fromTheBarBefore)
+        #expect(loop.comesInSaid == "from the bar before")
     }
 
-    @Test(arguments: [0.0, 1.5])
-    func aPartWithinABarOfTheStartIsLoopedFromTheStart(start: Double) {
+    @Test func aPartExactlyABarInComesInFromTheBarBefore() {
         // Act
-        let loop = PartLoop(over: Self.part(start...12), barSeconds: 2, songSeconds: 180)
+        let loop = PartLoop(over: Self.part(2...12), barSeconds: 2, songSeconds: 180)
 
         // Assert
         #expect(loop.seconds == 0...14)
-        #expect(loop.startsAtTheSongsStart)
-        #expect(loop.from == "from the start")
+        #expect(loop.comesIn == .fromTheBarBefore)
+    }
+
+    @Test func aPartLessThanABarInComesInFromTheSongsStart() {
+        // Act
+        let loop = PartLoop(over: Self.part(1.5...12), barSeconds: 2, songSeconds: 180)
+
+        // Assert
+        #expect(loop.seconds == 0...14)
+        #expect(loop.comesIn == .fromTheSongsStart)
+        #expect(loop.comesInSaid == "from the song's start")
+    }
+
+    @Test func aPartAtTheSongsStartComesInFromTheStart() {
+        // Act
+        let loop = PartLoop(over: Self.part(0...12), barSeconds: 2, songSeconds: 180)
+
+        // Assert
+        #expect(loop.seconds == 0...14)
+        #expect(loop.comesIn == .atTheSongsStart)
+        #expect(loop.comesInSaid == "from the start")
+    }
+
+    @Test func aPartPastTheSongsEndLoopsNothingPastIt() {
+        // Act: a part marked past a song made shorter since
+        let loop = PartLoop(over: Self.part(200...220), barSeconds: 2, songSeconds: 180)
+
+        // Assert
+        #expect(loop.seconds == 198...198)
     }
 
     @Test func theLastPartsLoopEndsWithTheSong() {

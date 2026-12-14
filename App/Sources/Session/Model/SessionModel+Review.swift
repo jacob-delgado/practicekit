@@ -299,15 +299,10 @@ extension SessionModel {
         } else {
             how = ""
         }
-        let lead = Self.startsTheSong(part) ? "" : ", from the bar before"
+        let loop = partLoop(over: part)
+        let lead = loop.comesIn == .atTheSongsStart ? "" : ", \(loop.comesInSaid)"
         return "This step has time for one part of \(reviewSongName): the \(part.name)\(which). "
             + "Play it once\(how)\(lead)."
-    }
-
-    /// Whether `part` starts the song, with no bar before it to come in
-    /// on.
-    private static func startsTheSong(_ part: SongFocus.Part) -> Bool {
-        part.seconds.lowerBound < 1
     }
 
     /// What the rated run means: "You still know Harbor Road. Go on with
@@ -342,7 +337,8 @@ extension SessionModel {
             return "Only that first run counts. Set a loop around where it slipped: press [ a bar "
                 + "before it and ] a bar after. Play it a little slower\(tempo) \(then)"
         }
-        let into = Self.startsTheSong(part) ? "" : "playing into it from the bar before, "
+        let loop = partLoop(over: part)
+        let into = loop.comesIn == .atTheSongsStart ? "" : "playing into it \(loop.comesInSaid), "
         return "Only that first run counts. Loop the \(part.name) a little slower, \(into)\(then)"
     }
 

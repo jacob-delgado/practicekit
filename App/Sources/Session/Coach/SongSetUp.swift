@@ -31,7 +31,10 @@ struct FullSpeedGuitarOff: View {
                 setUp(player, part)
             }
             .help(
-                (part.map { "Loop the \($0.name) from a bar before it to a bar after, and play it" }
+                (part.map {
+                    "Loop the \($0.name) \(player.partLoop(over: $0).comesInSaid) to a bar after "
+                        + "it, and play it"
+                }
                     ?? "Play")
                     + " at full speed, in the song's own key, with the song's guitar off (No guitar in the mixer, which turns off everything but drums, bass and vocals too)"
             )
@@ -152,8 +155,9 @@ struct LeftOffTempo: View {
     }
 }
 
-/// Loops `part` from a bar before it, so the person comes in on time, to
-/// a bar after it, so they play through its last change, at `bpm` when
+/// Loops `part` as ``PartLoop`` does, from a bar before it where there is
+/// one, so the person comes in on time, to a bar after it, so they play
+/// through its last change, at `bpm` when
 /// given; gone once the loop is on it at that tempo. What was played
 /// before is forgotten (`forgetPlayed`).
 struct LoopPart: View {
@@ -171,7 +175,7 @@ struct LoopPart: View {
                 forgetPlayed(player)
             }
             .help(
-                "Loop the \(part.name) from a bar before it to a bar after"
+                "Loop the \(part.name) \(player.partLoop(over: part).comesInSaid) to a bar after it"
                     + (bpm.map { ", at \($0) BPM" } ?? ""))
         }
     }
