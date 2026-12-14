@@ -61,7 +61,7 @@ struct ExportSheet: View {
             }
             .pickerStyle(.radioGroup)
             Picker("Format", selection: $model.format) {
-                Text("AAC (small, plays everywhere)").tag(AudioFileFormat.aac)
+                Text("AAC (small, plays almost anywhere)").tag(AudioFileFormat.aac)
                 Text("Apple Lossless").tag(AudioFileFormat.alac)
                 Text("FLAC").tag(AudioFileFormat.flac)
                 Text("WAV").tag(AudioFileFormat.wav)
@@ -70,7 +70,7 @@ struct ExportSheet: View {
                 }
             }
             .pickerStyle(.radioGroup)
-            Toggle("Also make copies at 75% speed", isOn: $model.makesSlowerCopies)
+            Toggle("Also make the first four mixes at 75% speed", isOn: $model.makesSlowerCopies)
             Toggle("Make every mix equally loud", isOn: $model.matchesLoudness)
             Toggle("Make mixes again that already exist", isOn: $model.replacesExisting)
             Text(model.plan?.sentence ?? "Counting the mixes to make…")
