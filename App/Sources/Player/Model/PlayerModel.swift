@@ -391,8 +391,12 @@ extension PlayerModel {
         speed = min(max(speed + step, range.lowerBound), range.upperBound)
     }
 
-    /// The section playing now, if any.
-    var currentSection: SongSection? { sections.section(at: positionSeconds) }
+    /// The section playing now, if any: inside a part's loop, the part
+    /// (``loop(_:)``), so the strip, its row and Loop Section name the
+    /// part practiced, not one its lead-in or landing bar passes through.
+    var currentSection: SongSection? {
+        loopMarker.section(playingAt: positionSeconds, in: sections)
+    }
 
     /// The Key shift, and with Match Your Tuner on, the recording pulled
     /// to the pitch of A the tuner tunes to (A440 unless changed): again

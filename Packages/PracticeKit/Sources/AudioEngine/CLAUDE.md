@@ -249,7 +249,7 @@ other modules:
 | Why playback stopped by itself | `PracticeRenderer.Halt` | `PracticeRendererTests`, `PracticePlayerHaltTests` |
 | What the song's player is doing: paused or playing, and what is recorded along | `SongPlayback` | `SongPlaybackTests`, `SongPlaybackRunTests`, `SongPlaybackRefusalTests` |
 | Position, loop and passes | `Transport` | `TransportTests` |
-| Loop marking (`[` and `]`) | `LoopMarker` | `LoopMarkerTests` |
+| Loop marking (`[` and `]`), and the part a loop was set for | `LoopMarker` | `LoopMarkerTests` |
 | What is recorded along | `RecordingAlong` | `RecordingAlongTests` |
 | The looper on the render thread | `LoopTrack.Phase` | `LoopTrackTests` |
 | The looper in the rig, and the rig's stops it has seen | `LooperEngagement` | `LooperEngagementTests` |

@@ -46,7 +46,7 @@ extension PlayerModel {
     /// song's own key when it didn't, for the session to keep.
     @discardableResult
     func setUpForTheTest(looping part: SongFocus.Part? = nil) -> KeyShift {
-        if let part { setLoop(LoopPart.loop(of: part, on: self)) }
+        if let part { loop(part) }
         let before = isInTheBandsKey ? KeyShift.none : keyShift
         speed = 1
         if before != .none { keyShift = .none }

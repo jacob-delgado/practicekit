@@ -1,6 +1,9 @@
+import Library
+
 /// Setting a loop with Set Loop Start ([) and Set Loop End (]): nothing,
-/// a start waiting for its end, or a loop. One value, so a start can never
-/// sit inside a different loop.
+/// a start waiting for its end, a loop, or a part's loop. One value, so a
+/// start can never sit inside a different loop, and a loop changed is no
+/// longer the part's.
 public enum LoopMarker: Equatable, Sendable {
     /// No loop and no start marked.
     case none
@@ -8,10 +11,20 @@ public enum LoopMarker: Equatable, Sendable {
     case startMarked(Double)
     /// Looping this range of seconds.
     case looping(ClosedRange<Double>)
+    /// Looping this range of seconds for the section `part`, from a bar
+    /// before it to a bar after, as a session step loops the part it
+    /// works on. The loop is the part's though its lead-in and landing
+    /// bars pass through the sections either side, and though another
+    /// part's loop can be the same, as two one-bar parts at the song's
+    /// start or end have. Any other change makes it a plain loop.
+    case loopingPart(ClosedRange<Double>, part: SongSection.ID)
 
     /// The looped range, if looping.
     public var range: ClosedRange<Double>? {
-        if case .looping(let range) = self { range } else { nil }
+        switch self {
+        case .none, .startMarked: nil
+        case .looping(let range), .loopingPart(let range, _): range
+        }
     }
 
     /// The start marked, in seconds, while it waits for an end.
@@ -22,7 +35,7 @@ public enum LoopMarker: Equatable, Sendable {
     /// Marks the start at `seconds`: while looping, the loop starts there if
     /// that is before its end; otherwise the start waits for an end.
     public mutating func markStart(at seconds: Double) {
-        if case .looping(let range) = self, seconds < range.upperBound {
+        if let range, seconds < range.upperBound {
             self = .looping(seconds...range.upperBound)
         } else {
             self = .startMarked(seconds)
@@ -49,7 +62,7 @@ public enum LoopMarker: Equatable, Sendable {
             switch self {
             case .none: 0
             case .startMarked(let start): start
-            case .looping(let range): range.lowerBound
+            case .looping(let range), .loopingPart(let range, _): range.lowerBound
             }
         guard seconds > start else { throw EndNotAfterStart(start: start) }
         self = .looping(start...seconds)
@@ -59,6 +72,30 @@ public enum LoopMarker: Equatable, Sendable {
     /// Loops `range`, or stops looping when nil.
     public mutating func set(_ range: ClosedRange<Double>?) {
         self = range.map(LoopMarker.looping) ?? .none
+    }
+
+    /// The section of `sections` playing at `seconds`: inside a part's
+    /// loop, the part, through its lead-in and landing bars; anywhere
+    /// else, the one there (``SongSections/section(at:)``).
+    public func section(playingAt seconds: Double, in sections: SongSections) -> SongSection? {
+        if case .loopingPart(let range, let part) = self, range.contains(seconds),
+            let section = sections.all.first(where: { $0.id == part })
+        {
+            return section
+        }
+        return sections.section(at: seconds)
+    }
+
+    /// The section of `sections` the loop is over, whose runs it plays:
+    /// a part's loop, the part, while the song still has it; any other,
+    /// the one it spans within `leeway` past each edge
+    /// (``SongSections/section(spanning:leeway:)``); none without a loop.
+    public func sectionLooped(in sections: SongSections, leeway: Double) -> SongSection? {
+        switch self {
+        case .none, .startMarked: nil
+        case .looping(let range): sections.section(spanning: range, leeway: leeway)
+        case .loopingPart(_, let part): sections.all.first { $0.id == part }
+        }
     }
 
     /// A loop's two edges.

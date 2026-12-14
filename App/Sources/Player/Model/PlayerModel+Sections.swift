@@ -69,12 +69,12 @@ extension PlayerModel {
     }
 
     /// What of the song a run covers with the loop as it is: the whole
-    /// song with none, a section the loop spans to within a bar past each
-    /// edge, or a plain loop's passage, the same passage while each edge
-    /// moves less than a bar.
+    /// song with none; a part's loop, the part; a section another loop
+    /// spans to within a bar past each edge; or a plain loop's passage,
+    /// the same passage while each edge moves less than a bar.
     var loopCovers: PlayedStretch {
         guard let loop else { return .wholeSong }
-        return sections.section(spanning: loop, leeway: barSeconds).map {
+        return loopMarker.sectionLooped(in: sections, leeway: barSeconds).map {
             .section(id: $0.id.uuidString, name: $0.name, loop: loop)
         } ?? .loop(LoopedPassage(seconds: loop, leeway: barSeconds))
     }
@@ -120,10 +120,6 @@ extension PlayerModel: StepPlayer {
     func forgetPlayed() { playedSinceRun = nil }
 
     var songPath: String { song.relativePath }
-
-    func loop(_ part: SongFocus.Part?) {
-        setLoop(part.map { LoopPart.loop(of: $0, on: self) })
-    }
 
     func partLoop(over part: SongFocus.Part) -> PartLoop {
         PartLoop(over: part, barSeconds: barSeconds, songSeconds: durationSeconds)

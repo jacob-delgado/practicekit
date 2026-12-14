@@ -181,7 +181,7 @@ struct LoopPart: View {
         let loop = Self.loop(of: part, on: player)
         if !Self.isLooping(player, over: loop) || (bpm != nil && player.playingTempoBPM != bpm) {
             Button("Loop the \(part.name)" + (bpm.map { " at \($0) BPM" } ?? "")) {
-                player.setLoop(loop)
+                player.loop(part)
                 if let bpm { player.play(atBPM: bpm) }
                 forgetPlayed(player)
             }
@@ -230,7 +230,7 @@ struct SetUpOnceMore: View {
             let what = part.map { "the \($0.name)" } ?? "the Whole Song"
             let tempo = bpm.map { " at \($0) BPM" } ?? ""
             Button("Play \(what)\(tempo)") {
-                player.setLoop(loop)
+                player.loop(part)
                 if let bpm { player.play(atBPM: bpm) }
                 if guitarOff { player.turnGuitarOffForTheBand() }
                 forgetPlayed(player)
