@@ -9,15 +9,17 @@ extension PlayerModel {
         song.info.tempoBPM.map { Int(($0 * speed).rounded()) }
     }
 
-    /// Whether the guitar part is silent as the song plays: off for playing
-    /// along, or left out in the mixer (muted, its fader down, or other
-    /// parts soloed).
-    var guitarIsSilent: Bool { guitarIsOff || mix.effectiveGain(of: .other) == 0 }
+    /// Whether the guitar part alone is left out as the song plays: off for
+    /// playing along, or left out in the mixer (muted, its fader down, or
+    /// the others soloed), with drums, bass and vocals heard. With part of
+    /// the band left out too, as with only the drums soloed, a run isn't
+    /// one with the guitar off.
+    var guitarIsLeftOutAlone: Bool { heardMix.leavesOut(only: .other) }
 
     /// Whether the song plays as a run that tests it is played: at full
-    /// speed, in the band's key, its guitar silent, and all of it heard,
-    /// no register filtered out.
-    var isSetUpForTheTest: Bool { isSetUpForTheTestBut(theGuitar: guitarIsSilent) }
+    /// speed, in the band's key, its guitar left out, and all the rest
+    /// heard, no register filtered out.
+    var isSetUpForTheTest: Bool { isSetUpForTheTestBut(theGuitar: guitarIsLeftOutAlone) }
 
     /// Whether the song is set up for a run that tests it but for its
     /// guitar, heard: brought back, the run is practice.
@@ -36,6 +38,15 @@ extension PlayerModel {
         speed = 1
         keyShift = .none
         focus = nil
+        turnGuitarOffForTheBand()
+    }
+
+    /// Turns the guitar part off with the rest of the band heard: no part
+    /// soloed, and drums, bass and vocals unmuted and up, so a run counts
+    /// as one with the guitar off (``guitarIsLeftOutAlone``).
+    func turnGuitarOffForTheBand() {
+        let heard = mix.hearingEvery(but: .other)
+        if heard != mix { mix = heard }
         turnGuitarOff()
     }
 

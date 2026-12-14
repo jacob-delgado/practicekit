@@ -74,3 +74,27 @@ public struct MixSettings: Equatable, Sendable {
         return strip.volume * Float(pow(10, -storedGain.value / 20))
     }
 }
+
+extension MixSettings {
+    /// Whether `stem` alone is left out: it is silent, and every other stem
+    /// is heard. With another stem soloed, muted or faded out, more than
+    /// `stem` is gone, as with only the drums soloed.
+    public func leavesOut(only stem: Stem) -> Bool {
+        effectiveGain(of: stem) == 0
+            && Stem.allCases.allSatisfy { $0 == stem || effectiveGain(of: $0) > 0 }
+    }
+
+    /// This mix with every stem but `stem` heard: no stem soloed, and the
+    /// others unmuted and, if faded out, back up. `stem`'s own mute and
+    /// fader stay as they are.
+    public func hearingEvery(but stem: Stem) -> MixSettings {
+        var heard = self
+        for each in Stem.allCases {
+            heard[each].isSoloed = false
+            guard each != stem else { continue }
+            heard[each].isMuted = false
+            if heard[each].volume == 0 { heard[each].volume = 1 }
+        }
+        return heard
+    }
+}

@@ -90,7 +90,7 @@ extension PlayerModel {
         playedSinceRun?.played(
             from: start, to: end, over: loopCovers,
             sounding: PlayedSound(
-                tempoBPM: playingTempoBPM, guitarHeard: !guitarIsSilent, keyShift: keyShift))
+                tempoBPM: playingTempoBPM, guitarHeard: !guitarIsLeftOutAlone, keyShift: keyShift))
     }
 
     /// The rig the section playing calls for, when rigs follow sections.
@@ -139,7 +139,7 @@ extension HowPlayed {
         self.init(
             tempoBPM: player.playingTempoBPM,
             fullSpeedBPM: player.song.info.fullSpeedBPM,
-            guitar: player.guitarIsSilent ? .silent : .heard, keyShift: player.keyShift,
+            guitar: player.guitarIsLeftOutAlone ? .silent : .heard, keyShift: player.keyShift,
             covering: player.loopCovers,
             wholeRunSeconds: player.durationSeconds > 0 && player.speed > 0
                 ? player.durationSeconds / player.speed : nil,
