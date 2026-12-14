@@ -77,7 +77,10 @@ struct MainWindow: View {
             .task { await prepare() }
             // Built for whoever practices as it joins, and for each one
             // chosen after, in any window, until it closes.
-            .onAppear { people.join(models) }
+            .onAppear {
+                people.join(models)
+                QuitSaves.shared.join(imports: imports, exports: exports)
+            }
             .onDisappear { people.leave(models) }
             .background(
                 WindowReader { [models, imports] window in

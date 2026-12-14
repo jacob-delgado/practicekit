@@ -1713,7 +1713,16 @@ suggestion the user takes is recorded.
   arrive twice."), which *Try Again* keeps, and one written and not
   sent ("Your reply to Sam's report isn't sent. If you quit now, what
   you wrote is lost."), alone under "Your reply isn't sent" with
-  *Cancel* (Return) and *Quit Anyway*. Only then does Quit end what
+  *Cancel* (Return) and *Quit Anyway*. Songs importing or waiting to
+  are asked about there too ("2 songs are still importing. If you quit
+  now, they stop, and you'll need to import them again."), alone under
+  "Songs are still importing" with *Keep Importing* (Return) and *Quit
+  Anyway*, and so is an export making mixes ("If you quit now, the
+  export stops. The mixes made so far are kept, and exporting again goes
+  on from them."), with *Keep Exporting*; the separator's download goes
+  on from where it was at the next launch, and isn't asked about. As
+  the alert names every loss, it ends "Everything else is saved." Only
+  then does Quit end what
   quitting ends (a take being recorded, the session, a quiz left
   part-way), so *Cancel* leaves them as they were; one of those that
   fails to save is asked about the same way. A read that failed asks
