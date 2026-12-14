@@ -31,6 +31,10 @@ final class ImportModel {
 
     private let library: LibraryLocation
     private let notifier: any ReadyNotifying
+    /// Where songs are saved, in words, worked out once: the library is
+    /// the model's for its life, and the screen redraws on each progress
+    /// report.
+    private let whereSaved: String
 
     convenience init(
         library: LibraryLocation, separation: SeparationModel,
@@ -46,6 +50,7 @@ final class ImportModel {
         self.runner = runner
         self.library = library
         self.notifier = notifier
+        whereSaved = Self.whereSaved(in: library)
         runner.onEnded = { [weak self] item, ending in await self?.ended(item, ending) }
     }
 
@@ -140,12 +145,15 @@ final class ImportModel {
         freeBytes = await library.freeBytes()
     }
 
+    /// The library's folder, for Show in Finder.
+    var libraryFolder: URL { library.folder }
+
     /// Where songs are saved, the space the waiting songs need, and the
     /// space free.
     var spaceSummary: String {
         let needed = queue.items.filter { !$0.status.isSettled }.compactMap(\.estimate)
             .reduce(0, +)
-        var parts = ["Songs are saved in \(library.folder.path(percentEncoded: false))."]
+        var parts = [whereSaved]
         if needed > 0 {
             parts.append("These songs need about \(needed.formatted(.byteCount(style: .file))).")
         }
@@ -153,6 +161,21 @@ final class ImportModel {
             parts.append("\(freeBytes.formatted(.byteCount(style: .file))) is available.")
         }
         return parts.joined(separator: " ")
+    }
+
+    /// Where songs are saved in `library`, in words: the folder and the
+    /// folder it is in, by name, as Finder shows them, not a path.
+    private static func whereSaved(in library: LibraryLocation) -> String {
+        let fileManager = FileManager.default
+        let folder = library.folder
+        let parent = folder.deletingLastPathComponent()
+        let music = fileManager.urls(for: .musicDirectory, in: .userDomainMask).first
+        let within =
+            parent.standardizedFileURL == music?.standardizedFileURL
+            ? "your Music folder"
+            : "“\(fileManager.displayName(atPath: parent.path(percentEncoded: false)))”"
+        let name = fileManager.displayName(atPath: folder.path(percentEncoded: false))
+        return "Songs are saved in the “\(name)” folder in \(within)."
     }
 
     /// Shows an imported song's instruments and tells the person how a
