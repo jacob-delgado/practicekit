@@ -686,7 +686,11 @@ extension MainWindow {
         imports.onImported = { [library] in library.reload() }
         #if DEBUG
             if UITestLibrary.isActive {
-                await imports.separation.download()
+                if UITestImport.downloadsTheModelAtLaunch {
+                    await imports.separation.download()
+                } else {
+                    await imports.separation.lookOnDisk()
+                }
                 let files = UITestImport.files(from: ProcessInfo.processInfo.environment)
                 if !files.isEmpty { queue(files) }
                 return

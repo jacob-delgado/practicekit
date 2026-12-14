@@ -19,8 +19,18 @@
         static let variable = "PRACTICEKIT_UI_TEST_IMPORT"
         /// `PRACTICEKIT_UI_TEST_IMPORT_HOLDS=separation` holds each song
         /// separating until it is stopped, so the next one waits its turn;
-        /// `model-download` holds the model downloading until cancelled.
+        /// `model-download` holds the model downloading until cancelled;
+        /// `model-missing` leaves the model missing as the app opens, until
+        /// the person downloads it; `model-download-fails` leaves it
+        /// missing too, and its download fails.
         static let holdsVariable = "PRACTICEKIT_UI_TEST_IMPORT_HOLDS"
+
+        /// Whether the model is downloaded as the app opens, as it is
+        /// unless the test has it missing.
+        static var downloadsTheModelAtLaunch: Bool {
+            let holds = ProcessInfo.processInfo.environment[holdsVariable]
+            return holds != "model-missing" && holds != "model-download-fails"
+        }
 
         /// A model with no files, which "downloads" at once without the
         /// network, and a stand-in separator.
@@ -28,14 +38,19 @@
             let root = FileManager.default.temporaryDirectory
                 .appending(path: "PracticeKitUITestModels-\(UUID().uuidString)")
             let holds = ProcessInfo.processInfo.environment[holdsVariable]
-            let downloadHeld = holds == "model-download"
+            let transport: (any DownloadTransport)? =
+                switch holds {
+                case "model-download": HeldTransport()
+                case "model-download-fails": FailingTransport()
+                default: nil
+                }
             return SeparationModel(
-                store: downloadHeld
-                    ? ModelStore(root: root, transport: HeldTransport()) : ModelStore(root: root),
+                store: transport.map { ModelStore(root: root, transport: $0) }
+                    ?? ModelStore(root: root),
                 asset: ModelAsset(
                     name: "stand-in.aimodel", source: "https://example.invalid",
-                    files: downloadHeld
-                        ? [.init(path: "model.bin", size: 1_000_000, sha256: "")] : [])
+                    files: transport == nil
+                        ? [] : [.init(path: "model.bin", size: 1_000_000, sha256: "")])
             ) { _ in
                 if holds == "separation" {
                     HeldSeparator() as any StemSeparating
@@ -88,6 +103,16 @@
                 data[1][frame] = sample
             }
             try AVAudioFile(forWriting: file, settings: format.settings).write(from: buffer)
+        }
+    }
+
+    /// Fails each download, as with no connection.
+    private struct FailingTransport: DownloadTransport {
+        func download(
+            _ url: URL, resumingAt offset: Int64, appendingTo destination: URL,
+            progress: @escaping @Sendable (Int64) -> Void
+        ) async throws {
+            throw URLError(.notConnectedToInternet)
         }
     }
 

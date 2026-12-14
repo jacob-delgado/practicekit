@@ -95,6 +95,7 @@ struct ImportView: View {
                     TintedIconLabel.problem(
                         "PracticeKit isn't allowed to send notifications, so it can't tell you. Allow them in System Settings."
                     )
+                    .acrossTheRow()
                     Button("Open Notification Settings", action: openNotificationSettings)
                 }
             }

@@ -31,14 +31,16 @@ struct ModelStatusView: View {
                     Button("Resume Download") { model.downloadModel() }
                 }
             }
+        // The sentence takes the width the button leaves. Fixed to its
+        // own height beside a Spacer, it was laid out a word wide and a
+        // window tall, which put the button out of reach.
         case .missing where model.isBusy:
             GroupBox {
                 HStack {
                     Text(
                         "Songs wait here until PracticeKit downloads its instrument separator (\(model.separation.downloadSize), once)."
                     )
-                    .fixedSize(horizontal: false, vertical: true)
-                    Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     Button("Download Separator") { model.downloadModel() }
                 }
             }
@@ -48,7 +50,7 @@ struct ModelStatusView: View {
                     TintedIconLabel.problem(
                         "The instrument separator couldn't be downloaded. Check your internet connection, then try again."
                     )
-                    Spacer()
+                    .acrossTheRow()
                     Button("Try Again") { model.downloadModel() }
                 }
             }
@@ -57,7 +59,7 @@ struct ModelStatusView: View {
                 TintedIconLabel.problem(
                     "PracticeKit can't open the Application Support folder in your Library, so it has nowhere to keep the instrument separator. Check that folder in Finder, then quit and open PracticeKit again."
                 )
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .acrossTheRow()
             }
         default:
             EmptyView()
@@ -88,6 +90,23 @@ struct ModelStatusView: View {
     ModelStatusView(
         model: .preview(
             [.init(file: "Harbor Road.m4a", status: .waiting)], separation: .paused(0.42))
+    )
+    .padding()
+    .frame(width: 600)
+}
+
+#Preview("Songs waiting for it") {
+    ModelStatusView(
+        model: .preview([.init(file: "Harbor Road.m4a", status: .waiting)], separation: .missing)
+    )
+    .padding()
+    .frame(width: 600)
+}
+
+#Preview("Download failed") {
+    ModelStatusView(
+        model: .preview(
+            [.init(file: "Harbor Road.m4a", status: .waiting)], separation: .downloadFailed)
     )
     .padding()
     .frame(width: 600)

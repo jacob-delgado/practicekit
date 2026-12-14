@@ -173,6 +173,55 @@ final class ImportUITests: UITestCase {
             back.buttons["Resume Download"].appears(within: 5), "paused in the first window")
     }
 
+    /// Songs waiting for the model offer its download on the Import
+    /// screen, in reach at the window's first size, and it imports them.
+    @MainActor
+    func testSongsWaitingForTheModelOfferItsDownloadInReach() throws {
+        // Arrange: a song to import, the model missing, the question put off
+        let app = FixtureLibrary(
+            songs: ["Song A"], imports: ["Song One"], importHolds: .modelMissing
+        )
+        .launch()
+        let notNow = app.buttons["Not Now"]
+        XCTAssertTrue(notNow.appears(within: 10), "asked to download the separator")
+        notNow.click()
+
+        // Act: the Import screen, as it opens
+        let download = app.buttons["Download Separator"]
+
+        // Assert: offered, and in reach, the sidebar from its top
+        XCTAssertTrue(download.appears(within: 5), "the download offered")
+        XCTAssertTrue(
+            app.outlines["Songs"].staticTexts["Today"].isHittable, "the sidebar from its top")
+        XCTAssertTrue(download.isHittable, "Download Separator in reach")
+
+        // Act: download it
+        download.click()
+
+        // Assert: the song waiting imports
+        XCTAssertTrue(app.staticTexts["Imported"].appears(within: 30), "the song imported")
+    }
+
+    /// A download that failed offers Try Again, in reach at the window's
+    /// first size.
+    @MainActor
+    func testAFailedDownloadOffersTryAgainInReach() throws {
+        // Arrange: a song to import, the model missing, and no connection
+        let app = FixtureLibrary(
+            songs: ["Song A"], imports: ["Song One"], importHolds: .modelDownloadFails
+        ).launch()
+        let download = app.buttons["Download"].firstMatch
+        XCTAssertTrue(download.appears(within: 10), "asked to download the separator")
+
+        // Act
+        download.click()
+
+        // Assert
+        let tryAgain = app.buttons["Try Again"]
+        XCTAssertTrue(tryAgain.appears(within: 10), "the failure said, with Try Again")
+        XCTAssertTrue(tryAgain.isHittable, "Try Again in reach")
+    }
+
     @MainActor
     func testTheEmptyImportScreenSaysWhatToDo() throws {
         // Arrange

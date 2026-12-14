@@ -90,6 +90,12 @@ struct FixtureLibrary {
         case separation
         /// The separation model's download, which runs as the app opens.
         case modelDownload = "model-download"
+        /// The separation model, missing as the app opens: songs wait for
+        /// it until the person downloads it.
+        case modelMissing = "model-missing"
+        /// The separation model, missing as the app opens, and its
+        /// download failing, as with no connection.
+        case modelDownloadFails = "model-download-fails"
     }
 
     /// Scales passed before the test, as the app's UI-test hook passes them.
