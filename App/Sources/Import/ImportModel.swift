@@ -273,7 +273,7 @@ extension ImportModel {
     ) -> ImportModel {
         let model = ImportModel(
             library: LibraryLocation(folder: PreviewLibrary.folder),
-            separation: .preview(separation),
+            separation: SeparationModel(showing: separation),
             notifier: PreviewNotifier(isAllowed: notificationsAllowed))
         model.notificationsBlocked = !notificationsAllowed
         let downloads = URL(filePath: "/Previews/Downloads", directoryHint: .isDirectory)

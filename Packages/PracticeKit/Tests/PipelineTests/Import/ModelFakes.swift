@@ -1,0 +1,92 @@
+import CryptoKit
+import Foundation
+import Pipeline
+import Separation
+import Synchronization
+
+/// A model of one small file, a test's stand-in for the 673 MB one.
+enum TestModel {
+    static let bytes = Data((0..<4_096).map { UInt8($0 % 251) })
+
+    static let asset = ModelAsset(
+        name: "test.aimodel", source: "https://example.invalid/test.aimodel",
+        files: [
+            .init(
+                path: "main.bin", size: Int64(bytes.count),
+                sha256: SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined())
+        ])
+
+    /// A store for the model in `workspace`, downloading with `transport`.
+    static func store(in workspace: Workspace, transport: ModelTransport) -> ModelStore {
+        ModelStore(root: workspace.url.appending(path: "Models"), transport: transport)
+    }
+}
+
+/// Downloads the test model's file as `serving` says, counting each
+/// download begun.
+final class ModelTransport: DownloadTransport {
+    /// How each download goes.
+    enum Serving {
+        /// The whole file comes.
+        case file
+        /// The connection fails.
+        case failure
+        /// Nothing comes until the download is cancelled.
+        case holdUntilCancelled
+    }
+
+    private let serving: Serving
+    private let begun = Mutex(0)
+    private let started = AsyncStream<Void>.makeStream()
+
+    init(_ serving: Serving) {
+        self.serving = serving
+    }
+
+    /// How many downloads have begun.
+    var downloads: Int { begun.withLock { $0 } }
+
+    /// Returns once a download has begun.
+    func untilStarted() async {
+        for await _ in started.stream { return }
+    }
+
+    func download(
+        _ url: URL, resumingAt offset: Int64, appendingTo destination: URL,
+        progress: @escaping @Sendable (Int64) -> Void
+    ) async throws {
+        begun.withLock { $0 += 1 }
+        started.continuation.yield()
+        switch serving {
+        case .file:
+            try TestModel.bytes.dropFirst(Int(offset)).write(to: destination)
+            progress(Int64(TestModel.bytes.count) - offset)
+        case .failure:
+            throw URLError(.notConnectedToInternet)
+        case .holdUntilCancelled:
+            try await Task.sleep(for: .seconds(3_600))
+        }
+    }
+}
+
+/// Makes separators for a model, counting each load, and failing each as
+/// `failure` says.
+final class SeparatorLoads: Sendable {
+    private let count = Mutex(0)
+    private let failure: (any Error)?
+
+    init(failing failure: (any Error)? = nil) {
+        self.failure = failure
+    }
+
+    /// How many times the model was loaded.
+    var loads: Int { count.withLock { $0 } }
+
+    /// Loads the model at `folder`: a ``FakeSeparator``.
+    @Sendable
+    func load(_ folder: URL) async throws -> any StemSeparating {
+        count.withLock { $0 += 1 }
+        if let failure { throw failure }
+        return FakeSeparator()
+    }
+}

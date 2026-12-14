@@ -2,26 +2,32 @@ import Audio
 import Foundation
 import Library
 import Observation
-import Pipeline
 import Separation
 
 /// The separation model: whether it is installed, downloading it once the
 /// person agrees, and loading it for imports.
 @MainActor
 @Observable
-final class SeparationModel {
-    enum State: Equatable {
+public final class SeparationModel {
+    /// Where the model is.
+    public enum State: Equatable, Sendable {
+        /// Being looked for on disk.
         case checking
+        /// Not downloaded, or put aside as damaged.
         case missing
+        /// Downloading: this fraction of it, 0 to 1, has come.
         case downloading(Double)
+        /// Installed and checked, in this folder.
         case ready(URL)
+        /// The download failed, and this sentence says why.
         case failed(String)
         /// There is no Application Support folder to keep it in, so nothing
         /// can be downloaded until PracticeKit opens again.
         case noFolder
     }
 
-    private(set) var state: State = .checking
+    /// Where the model is now.
+    public private(set) var state: State = .checking
     private let store: ModelStore?
     private let asset: ModelAsset
     private let makeSeparator: @Sendable (URL) async throws -> any StemSeparating
@@ -29,7 +35,9 @@ final class SeparationModel {
     /// The download running, if one is.
     private var downloading: Task<URL, any Error>?
 
-    init(
+    /// The model `asset`, kept in `store` (nil when there is no folder to
+    /// keep it in), loaded by `makeSeparator`.
+    public init(
         store: ModelStore? = SeparationModel.standardStore(), asset: ModelAsset = .htdemucsFT,
         makeSeparator: @escaping @Sendable (URL) async throws -> any StemSeparating = {
             try await StemSeparator(model: $0)
@@ -40,17 +48,25 @@ final class SeparationModel {
         self.makeSeparator = makeSeparator
     }
 
+    /// A model that looks for nothing and downloads nothing, shown in
+    /// `state`: a preview's.
+    public convenience init(showing state: State) {
+        self.init(store: nil)
+        self.state = state
+    }
+
     /// The download size, for the consent question.
-    var downloadSize: String {
+    public var downloadSize: String {
         asset.totalSize.formatted(.byteCount(style: .file))
     }
 
-    var isReady: Bool {
+    /// Whether the model is installed and checked.
+    public var isReady: Bool {
         if case .ready = state { true } else { false }
     }
 
     /// Finds out whether the model is installed.
-    func refresh() async {
+    public func refresh() async {
         guard let store else {
             state = .noFolder
             return
@@ -60,7 +76,7 @@ final class SeparationModel {
 
     /// Downloads and verifies the model, unless it is downloading already.
     /// A download cancelled leaves it missing, as it was.
-    func download() async {
+    public func download() async {
         guard let store, downloading == nil else { return }
         state = .downloading(0)
         let asset = asset
@@ -85,12 +101,12 @@ final class SeparationModel {
 
     /// Stops the download. What came is kept, so the next download
     /// carries on from there.
-    func cancelDownload() {
+    public func cancelDownload() {
         downloading?.cancel()
     }
 
     /// The loaded separator, loading the model the first time.
-    func loadedSeparator() async throws -> any StemSeparating {
+    public func loadedSeparator() async throws -> any StemSeparating {
         if let separator { return separator }
         guard case .ready(let folder) = state else { throw StemSeparator.Failure.modelUnavailable }
         let loaded = try await makeSeparator(folder)
@@ -100,7 +116,7 @@ final class SeparationModel {
 
     /// Forgets a model that would not load, so the next import downloads it
     /// again.
-    func discardDamagedModel() async {
+    public func discardDamagedModel() async {
         separator = nil
         do {
             try await store?.remove(asset)
@@ -112,7 +128,7 @@ final class SeparationModel {
 
     /// The standard model store, or nil when there is no Application
     /// Support folder, which ``refresh()`` says.
-    static func standardStore() -> ModelStore? {
+    public static func standardStore() -> ModelStore? {
         do {
             return try ModelStore.standard()
         } catch {
@@ -127,23 +143,19 @@ final class SeparationModel {
 
 /// Hands the importer the separator only when a song reaches separation, so
 /// the model loads once, on first use.
-struct LoadOnFirstUseSeparator: StemSeparating {
-    let model: SeparationModel
+public struct LoadOnFirstUseSeparator: StemSeparating {
+    private let model: SeparationModel
 
-    func separate(
+    /// A separator loading `model` as a song first reaches separation.
+    public init(model: SeparationModel) {
+        self.model = model
+    }
+
+    /// Separates `audio` with the model, loading it first if it isn't.
+    public func separate(
         _ audio: AudioSamples, progress: @escaping @Sendable (Double) -> Void
     ) async throws -> [Stem: AudioSamples] {
         let separator = try await model.loadedSeparator()
         return try await separator.separate(audio, progress: progress)
-    }
-}
-
-extension SeparationModel {
-    /// The separation model in `state`, for previews: it has no store, so
-    /// nothing is looked for or downloaded.
-    static func preview(_ state: State) -> SeparationModel {
-        let model = SeparationModel(store: nil)
-        model.state = state
-        return model
     }
 }
