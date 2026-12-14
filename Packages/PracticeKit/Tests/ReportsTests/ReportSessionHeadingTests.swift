@@ -8,21 +8,18 @@ import Testing
 /// felt.
 @MainActor
 struct ReportSessionHeadingTests {
+    /// Monday, November 30, 12:00 UTC: 1 AM Tuesday in Auckland.
     private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
-
-    private static var calendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        return calendar
-    }
 
     /// A report on one session of Song A, 7 of its 10 minutes practiced,
     /// ended as `ending` and rated `feeling`, the song's full speed
-    /// `fullSpeed`.
+    /// `fullSpeed`, made where the person lives, in `zone`.
     private static func report(
         endedAs ending: PracticeSession.Ending = .finished,
-        felt feeling: PracticeSession.Feeling? = nil, fullSpeed: Int? = 92
+        felt feeling: PracticeSession.Feeling? = nil, fullSpeed: Int? = 92, in zone: String = "UTC"
     ) throws -> PracticeReport {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: zone))
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
@@ -35,9 +32,10 @@ struct ReportSessionHeadingTests {
             fullSpeeds: fullSpeed.map { ["Songs/Song A": $0] } ?? [:], calendar: calendar)
     }
 
-    /// "Monday, Nov 30", as the review names a session's day.
-    private static func said(_ day: Date) -> String {
-        day.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).month().day())
+    /// "Monday, Nov 30", as the review names a session's day in `zone`.
+    private static func said(_ day: Date, in zone: String = "UTC") throws -> String {
+        let timeZone = try #require(TimeZone(identifier: zone))
+        return day.formatted(Date.FormatStyle(timeZone: timeZone).weekday(.wide).month().day())
     }
 
     @Test func aSessionIsHeadedByItsDayItsMinutesItsSongAtFullSpeedAndHowItFelt() throws {
@@ -49,10 +47,24 @@ struct ReportSessionHeadingTests {
         let heading = report.heading(of: session)
 
         // Assert
+        let day = try Self.said(Self.monday)
         #expect(
-            heading
-                == "\(Self.said(Self.monday)): 7 of 10 min, Song A (full speed 92 BPM), felt about right"
-        )
+            heading == "\(day): 7 of 10 min, Song A (full speed 92 BPM), felt about right")
+    }
+
+    /// The session is Monday's in UTC and Tuesday's in Auckland.
+    @Test(arguments: ["UTC", "Pacific/Auckland"])
+    func aSessionIsHeadedByItsDayWhereThePersonLives(zone: String) throws {
+        // Arrange
+        let report = try Self.report(in: zone)
+        let session = try #require(report.sessions.first)
+
+        // Act
+        let heading = report.heading(of: session)
+
+        // Assert
+        let day = try Self.said(Self.monday, in: zone)
+        #expect(heading.hasPrefix("\(day): "), "\(heading)")
     }
 
     @Test(arguments: [
@@ -68,6 +80,7 @@ struct ReportSessionHeadingTests {
         let heading = report.heading(of: session)
 
         // Assert
-        #expect(heading == "\(Self.said(Self.monday)): 7 of 10 min, Song A\(said)")
+        let day = try Self.said(Self.monday)
+        #expect(heading == "\(day): 7 of 10 min, Song A\(said)")
     }
 }
