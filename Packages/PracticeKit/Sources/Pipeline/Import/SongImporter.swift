@@ -51,28 +51,37 @@ public struct SongImporter: Sendable {
     private let separator: any StemSeparating
     private let launch: ImportLaunch
     private let moveItem: ImportStaging.Move
+    private let trashItem: ImportStaging.Trash
 
     /// An importer adding songs to `library`, separating them with
     /// `separator`, in `launch`, the app's run, moving its files into place
-    /// with `moveItem`.
+    /// with `moveItem`, and to the Trash with `trashItem`, which returns
+    /// where each went.
     public init(
         library: LibraryLocation, separator: any StemSeparating, launch: ImportLaunch = .current,
         moveItem: @escaping @Sendable (URL, URL) throws -> Void = {
             try FileManager.default.moveItem(at: $0, to: $1)
+        },
+        trashItem: @escaping @Sendable (URL) throws -> URL = { item in
+            var trashed: NSURL?
+            try FileManager.default.trashItem(at: item, resultingItemURL: &trashed)
+            return (trashed as URL?) ?? item
         }
     ) {
         self.library = library
         self.separator = separator
         self.launch = launch
         self.moveItem = moveItem
+        self.trashItem = trashItem
     }
 
-    /// Clears away what imports in an earlier run of the app left in the
-    /// library, as Quit, a crash or a power loss stopped them: tracks being
-    /// replaced go back to their song, and the rest is deleted. This run's
-    /// imports are left alone, so it can run while one saves.
+    /// Clears away what imports in an earlier run of the app on this Mac
+    /// left in the library, as Quit, a crash or a power loss stopped them:
+    /// tracks being replaced go back to their song, or to the Trash when
+    /// it can't be found, and the rest is deleted. This run's imports are
+    /// left alone, so it can run while one saves, and so are other Macs'.
     public func sweepEarlierLaunches() {
-        ImportStaging.sweep(library, keeping: launch)
+        ImportStaging.sweep(library, keeping: launch, trash: trashItem)
     }
 
     private static let videoExtensions: Set<String> = ["mov", "mp4", "m4v"]
@@ -292,7 +301,7 @@ public struct SongImporter: Sendable {
         _ stems: [Stem: AudioSamples], info: SongInfo, artwork: Data?, in song: URL,
         stemSaved: (Stem) -> Void
     ) throws -> URL {
-        let staging = ImportStaging(in: library, launch: launch, move: moveItem)
+        let staging = ImportStaging(in: library, launch: launch, move: moveItem, trash: trashItem)
         defer { staging.clear() }
         try StemWriter.write(stems, to: staging.newStems, written: stemSaved)
         try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
