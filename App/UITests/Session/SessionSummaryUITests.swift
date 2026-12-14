@@ -17,7 +17,7 @@ final class SessionSummaryUITests: UITestCase {
         app.buttons["Clean"].click()
 
         // Assert: the coach says it with its tempo
-        let said = "Cold run: clean at full speed (120 BPM)"
+        let said = "Cold run: clean at full speed (about 120 BPM)"
         XCTAssertTrue(app.staticTexts[said].appears(within: 5), said)
 
         // Act: three clean, then finish
@@ -27,13 +27,13 @@ final class SessionSummaryUITests: UITestCase {
         // Assert: how many, at what tempo, and what passes; not the song's
         // name, as the whole sheet is about it; and the cold run, as the
         // coach said it
-        let held = "3 at full speed (120 BPM); 5 in a row passes"
+        let held = "3 at full speed (about 120 BPM); 5 in a row passes"
         XCTAssertTrue(
             app.sheets.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", held, held)
             ).firstMatch.appears(within: 10))
         XCTAssertTrue(
-            app.sheets.staticTexts["Clean at full speed (120 BPM)"].exists,
+            app.sheets.staticTexts["Clean at full speed (about 120 BPM)"].exists,
             "the summary's cold run, with its tempo")
     }
 

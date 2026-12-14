@@ -261,7 +261,7 @@ final class CoachUITests: UITestCase {
         app.buttons["Clean"].click()
 
         // Assert: the coach says how it was played
-        let said = "Cold run: clean at full speed (120 BPM), with the song's guitar off"
+        let said = "Cold run: clean at full speed (about 120 BPM), with the song's guitar off"
         XCTAssertTrue(app.staticTexts[said].appears(within: 5), said)
 
         // Act: five clean in a row, then stop
@@ -270,8 +270,10 @@ final class CoachUITests: UITestCase {
 
         // Assert: Session Saved says it too
         XCTAssertTrue(
-            app.sheets.staticTexts["Clean at full speed (120 BPM), with the song's guitar off"]
-                .exists)
+            app.sheets.staticTexts[
+                "Clean at full speed (about 120 BPM), with the song's guitar off"
+            ]
+            .exists)
 
         // Act: point at today on Progress's chart of the song
         app.sheets.buttons["Done"].click()

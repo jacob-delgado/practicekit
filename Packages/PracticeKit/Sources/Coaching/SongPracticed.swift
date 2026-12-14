@@ -81,8 +81,11 @@ public struct SlowerThanLeftOff: Equatable, Sendable {
 
     /// "you left off at 120 BPM", said after how it was played, as a
     /// clean cold run well under the last day's would otherwise read as a
-    /// success.
-    public var leftOff: String { "you left off at \(leftOffBPM) BPM" }
+    /// success; "about 120 BPM" while the song's tempo is estimated, as
+    /// `certainty` says.
+    public func leftOff(_ certainty: TempoCertainty) -> String {
+        "you left off at \(certainty.said(leftOffBPM))"
+    }
 
     /// Where the reps go from there, after the cold run went `rep`:
     /// clean, it didn't test the tempo left off at, so they start at its
@@ -143,7 +146,7 @@ public struct FirstRunSaid: Equatable, Sendable {
     /// BPM".
     public var said: String {
         let words = played.said(rep)
-        return slower.map { "\(words); \($0.leftOff)" } ?? words
+        return slower.map { "\(words); \($0.leftOff(played.tempoCertainty))" } ?? words
     }
 
     /// The line under the step: "Cold run: clean at 64 of 92 BPM; you

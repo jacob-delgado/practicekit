@@ -8,22 +8,31 @@ public enum Rep: Equatable, Sendable {
     /// "clean at 72 of 92 BPM", "not clean, at full speed (92 BPM)",
     /// "clean at 96 BPM, past full speed (92)": a tempo alone doesn't say
     /// how far from the song's own it is. Without a full speed, "clean at
-    /// 72 BPM"; without a tempo, "clean" or "not clean".
-    public func said(atBPM bpm: Int?, fullSpeedBPM fullSpeed: Int?) -> String {
+    /// 72 BPM"; without a tempo, "clean" or "not clean". With "about"
+    /// while the song's tempo is estimated, as `certainty` says
+    /// (``tempo(_:fullSpeedBPM:certainty:)``).
+    public func said(
+        atBPM bpm: Int?, fullSpeedBPM fullSpeed: Int?, certainty: TempoCertainty
+    ) -> String {
         let word = self == .clean ? "clean" : "not clean"
         guard let bpm else { return word }
-        let tempo = Self.tempo(bpm, fullSpeedBPM: fullSpeed)
+        let tempo = Self.tempo(bpm, fullSpeedBPM: fullSpeed, certainty: certainty)
         return self == .clean ? "\(word) at \(tempo)" : "\(word), at \(tempo)"
     }
 
     /// `bpm` against the song's full speed: "72 of 92 BPM", "full speed
-    /// (92 BPM)", "96 BPM, past full speed (92)", or "72 BPM" without one.
-    public static func tempo(_ bpm: Int, fullSpeedBPM fullSpeed: Int?) -> String {
-        switch fullSpeed {
-        case nil: "\(bpm) BPM"
-        case let full? where bpm < full: "\(bpm) of \(full) BPM"
-        case let full? where bpm == full: "full speed (\(full) BPM)"
-        case let full?: "\(bpm) BPM, past full speed (\(full))"
+    /// (92 BPM)", "96 BPM, past full speed (92)", or "72 BPM" without one;
+    /// said once, with "about" while the song's tempo is estimated, as
+    /// `certainty` says: "about 72 of 92 BPM", "full speed (about 92 BPM)".
+    public static func tempo(
+        _ bpm: Int, fullSpeedBPM fullSpeed: Int?, certainty: TempoCertainty
+    ) -> String {
+        let about = certainty.about
+        return switch fullSpeed {
+        case nil: certainty.said(bpm)
+        case let full? where bpm < full: "\(about)\(bpm) of \(full) BPM"
+        case let full? where bpm == full: "full speed (\(certainty.said(full)))"
+        case let full?: "\(about)\(bpm) BPM, past full speed (\(full))"
         }
     }
 }

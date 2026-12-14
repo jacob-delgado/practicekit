@@ -93,7 +93,7 @@ final class TempoUITests: UITestCase {
         XCTAssertTrue(
             app.staticTexts["100%"].appears(within: 10), "the song at full speed")
         app.buttons["Clean"].click()
-        let before = "Cold run: clean at full speed (120 BPM)"
+        let before = "Cold run: clean at full speed (about 120 BPM)"
         XCTAssertTrue(app.staticTexts[before].appears(within: 5), before)
         app.typeKey("b", modifierFlags: [.command, .option])
         let sheet = app.sheets.firstMatch
@@ -103,7 +103,8 @@ final class TempoUITests: UITestCase {
         sheet.chooseTempo(Song120Tempo.half)
         sheet.buttons["Use 60 BPM"].click()
 
-        // Assert: the coach, then Session Saved, say the tempo kept
+        // Assert: the coach, then Session Saved, say the tempo kept, no
+        // longer "about" it once corrected
         let said = "Cold run: clean at full speed (60 BPM)"
         XCTAssertTrue(app.staticTexts[said].appears(within: 5), said)
         app.stopSession()
