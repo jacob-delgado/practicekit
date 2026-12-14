@@ -298,6 +298,15 @@ public struct ImportQueue: Equatable, Sendable {
         }
     }
 
+    /// The library has come to have the song `id`'s file, as `song`,
+    /// since it was listed: imported by another row or window. Importing
+    /// it again now makes that song's tracks again (``Item/again``). Only
+    /// a settled song's is noted; one waiting or importing goes on.
+    public mutating func noteInLibrary(_ song: String, for id: Item.ID) {
+        guard let index = index(of: id), items[index].status.isSettled else { return }
+        items[index].songInLibrary = song
+    }
+
     /// Takes the song `id` out of the queue: one waiting that the person
     /// doesn't want imported, or one finished with. A song in the library
     /// stays there.

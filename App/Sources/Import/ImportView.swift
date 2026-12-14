@@ -129,7 +129,7 @@ private struct ImportRow: View {
     let waitsForAnotherImport: Bool
     let stop: () -> Void
     let remove: () -> Void
-    let importAgain: () -> Void
+    let importAgain: () -> ImportRunner.AgainAnswer
     @State private var isAskingToReplace = false
     /// Whether the row is too narrow for a progress bar beside its words,
     /// which it squeezed into a word a line: the bar goes under them.
@@ -217,23 +217,29 @@ private struct ImportRow: View {
         // Only where it can help: a file that isn't audio stays so.
         if item.status.canImportAgain {
             // A song in the library has its separated tracks made again:
-            // minutes of work, and the tracks it has gone. Asked first.
-            switch item.again {
-            case .separateAgain(let song):
-                Button("Separate Again") { isAskingToReplace = true }
-                    .help("Makes this song's instrument tracks again from this file")
-                    .confirmationDialog(
-                        "Separate “\(song)” again?",
-                        isPresented: $isAskingToReplace, titleVisibility: .visible
-                    ) {
-                        Button("Separate Again", action: importAgain)
-                    } message: {
-                        Text(
-                            "PracticeKit separates its instruments again from this file, which takes a few minutes. Everything you've added stays: sections, chords, tab, lyrics, recordings, mix and speed, Key and tuning, any tempo you set, and your practice. They stay at the same times in the song, so they line up only if this file is the same recording."
-                        )
+            // minutes of work, and the tracks it has gone. Asked first,
+            // and asked too when Import Again finds the library has come
+            // to have the song, as the row turns into Separate Again.
+            Group {
+                switch item.again {
+                case .separateAgain:
+                    Button("Separate Again") { isAskingToReplace = true }
+                        .help("Makes this song's instrument tracks again from this file")
+                case .importAgain:
+                    Button("Import Again") {
+                        if importAgain() == .asksFirst { isAskingToReplace = true }
                     }
-            case .importAgain:
-                Button("Import Again", action: importAgain)
+                }
+            }
+            .confirmationDialog(
+                "Separate “\(item.songInLibrary ?? name)” again?",
+                isPresented: $isAskingToReplace, titleVisibility: .visible
+            ) {
+                Button("Separate Again") { _ = importAgain() }
+            } message: {
+                Text(
+                    "PracticeKit separates its instruments again from this file, which takes a few minutes. Everything you've added stays: sections, chords, tab, lyrics, recordings, mix and speed, Key and tuning, any tempo you set, and your practice. They stay at the same times in the song, so they line up only if this file is the same recording."
+                )
             }
         }
         switch item.status {

@@ -132,27 +132,6 @@ struct ImportRunnerTests {
         #expect(try LibraryScanner.songs(in: workspace.library).map(\.name) == ["First"])
     }
 
-    @Test func theSongImportingStaysOnTheList() async throws {
-        // Arrange: separating
-        let workspace = try Workspace()
-        defer { workspace.remove() }
-        let held = HeldSeparator()
-        let runner = try await Self.runner(in: workspace, separator: held)
-        runner.add([try workspace.writeSong(named: "Song.wav")])
-        let run = runner.start()
-        await held.untilStarted()
-        let song = try #require(runner.queue.items.first)
-
-        // Act
-        runner.remove(song.id)
-        held.letGo()
-        await run?.value
-
-        // Assert
-        #expect(
-            runner.queue.items.map(\.status.foundLeftOut) == [.imported(as: "Song", found: nil)])
-    }
-
     @Test func aSongInTheLibraryIsSeparatedAgainOnlyWhenAsked() async throws {
         // Arrange: the song imported once, then added again
         let workspace = try Workspace()
@@ -213,6 +192,50 @@ struct ImportRunnerTests {
         // Assert
         #expect(runner.queue.items.map(\.status) == [.stopped])
         #expect(!FileManager.default.fileExists(atPath: Self.song("Song", in: workspace)))
+    }
+
+    @Test func dontImportOnASongImportingStopsIt() async throws {
+        // Arrange: a song separating, its row's Don't Import pressed as it
+        // began
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let held = HeldSeparator()
+        let runner = try await Self.runner(in: workspace, separator: held)
+        runner.add([try workspace.writeSong(named: "Song.wav")])
+        let run = runner.start()
+        await held.untilStarted()
+        let song = try #require(runner.queue.items.first)
+
+        // Act
+        runner.remove(song.id)
+        held.letGo()
+        await run?.value
+
+        // Assert
+        #expect(runner.queue.items.map(\.status) == [.stopped])
+        #expect(!FileManager.default.fileExists(atPath: Self.song("Song", in: workspace)))
+    }
+
+    @Test func importAgainForASongTheLibraryHasSinceAsksFirst() async throws {
+        // Arrange: a song that failed, then imported by another window
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let file = try workspace.writeSong(named: "Song.wav")
+        let runner = try await Self.runner(
+            in: workspace, separator: FakeSeparator(failing: CocoaError(.fileReadUnknown)))
+        runner.add([file])
+        await runner.start()?.value
+        _ = try await SongImporter(library: workspace.library, separator: FakeSeparator())
+            .importSong(from: file)
+        let song = try #require(runner.queue.items.first)
+
+        // Act
+        let answer = runner.importAgain(song.id)
+
+        // Assert: not put in line; its row asks to separate it again
+        #expect(answer == .asksFirst)
+        #expect(runner.queue.items.map(\.status) == [.failed(.unexpected)])
+        #expect(runner.queue.items.first?.again == .separateAgain(song: "Song"))
     }
 
     /// A runner importing into `workspace`'s library, the model ready,
