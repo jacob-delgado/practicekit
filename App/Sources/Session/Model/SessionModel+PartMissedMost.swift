@@ -109,10 +109,7 @@ extension SessionModel {
         case .missedMost(let most):
             return Self.line(workingOn: most)
         case .noneMissed:
-            // Misses over the whole song say no part, and a part passed
-            // since has none left, so there may have been some.
-            return "No part has misses to work on today: "
-                + "play the whole song, or choose a part to work on."
+            return SongFocus.Part.noneMissedSaid(by: coach)
         case .noParts where partsToChoose.isEmpty:
             return "This song has no parts marked yet, so play it whole. "
                 + "To mark one, loop it in the player and choose Save Loop as Section."

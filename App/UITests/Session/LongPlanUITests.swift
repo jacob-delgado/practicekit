@@ -88,15 +88,16 @@ final class LongPlanUITests: UITestCase {
 
     @MainActor
     func testChoosePartWorksOnAnotherPartForTheRestOfTheStep() throws {
-        // Arrange: on the middle stretch's song step, nothing missed today
+        // Arrange: on the middle stretch's song step, nothing played today,
+        // its cold run still due
         let app = launchToALongPlanWithAMiddleStretch()
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
         goOn(4, in: app)
         let noneMissed = app.staticTexts[
-            "No part has misses to work on today: play the whole song, or choose a part to work on."
+            "After the cold run, choose the part that gave you trouble, or play the whole song."
         ]
-        XCTAssertTrue(noneMissed.appears(within: 10))
+        XCTAssertTrue(noneMissed.appears(within: 10), "the cold run first, then a part")
 
         // Act: open
         app.buttons["Choose Part…"].click()

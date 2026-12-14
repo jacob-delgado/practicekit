@@ -86,4 +86,34 @@ struct PartMissedMostTests {
         // Act & Assert: none missed, or only a part the song has no more
         #expect(SongFocus.Part.missedMost(of: Self.parts, misses: misses) == nil)
     }
+
+    @Test func beforeTheColdRunNonePartMissedSaysTheColdRunComesFirst() {
+        // Arrange: nothing played of the song today
+        let coach = RepCoach(startsWithColdRun: true)
+
+        // Act
+        let said = SongFocus.Part.noneMissedSaid(by: coach)
+
+        // Assert: no "no misses" nothing earned, and no choice before it
+        #expect(
+            said
+                == "After the cold run, choose the part that gave you trouble, or play the whole "
+                + "song.")
+    }
+
+    @Test func afterTheColdRunNonePartMissedSaysTheRunsDontShowWhere() {
+        // Arrange: the cold run missed, over the whole song, which says no
+        // part
+        var coach = RepCoach(startsWithColdRun: true)
+        coach.record(.miss)
+
+        // Act
+        let said = SongFocus.Part.noneMissedSaid(by: coach)
+
+        // Assert: not "no misses" right after one
+        #expect(
+            said
+                == "Today's runs don't show which part slipped: choose the part that gave you "
+                + "trouble, or play the whole song.")
+    }
 }
