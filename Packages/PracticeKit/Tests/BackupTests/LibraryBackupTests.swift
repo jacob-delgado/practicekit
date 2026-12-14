@@ -221,6 +221,41 @@ struct LibraryBackupTests {
         #expect(try ReplyDrafts(inLibrary: new).draft(for: report) == sent)
     }
 
+    /// Lyrics a person corrected and the tab they added are their own
+    /// work, which no import makes again: a backup carries them, the tab
+    /// file as it came, a Guitar Pro file's bytes included.
+    @Test func aBackupCarriesASongsLyricsAndTab() throws {
+        // Arrange
+        let old = Self.folder()
+        let new = Self.folder()
+        defer {
+            try? FileManager.default.removeItem(at: old)
+            try? FileManager.default.removeItem(at: new)
+        }
+        let tab = Data([0x50, 0x4B, 0x03, 0x04, 0x00, 0xFF, 0xFE])
+        try Self.write(#"{"bpm": 92}"#, "Song/info.json", in: old)
+        try Self.write("[00:12.00]Hello", "Song/lyrics.lrc", in: old)
+        try Self.write(#"{"fileName": "tab.gp", "part": 1}"#, "Song/tab.json", in: old)
+        try tab.write(to: old.appending(path: "Song/tab.gp"))
+        let file = old.appending(path: "backup.\(LibraryBackup.fileExtension)")
+
+        // Act
+        try LibraryBackup(library: LibraryLocation(folder: old), journal: try Journal(url: nil))
+            .write(to: file)
+        let summary = try LibraryBackup.read(from: file).restore(
+            into: LibraryLocation(folder: new), journal: try Journal(url: nil))
+
+        // Assert: the info, and the lyrics, the tab's setting and its file
+        #expect(summary.songFiles == 4)
+        #expect(
+            try String(contentsOf: new.appending(path: "Song/lyrics.lrc"), encoding: .utf8)
+                == "[00:12.00]Hello")
+        #expect(
+            try String(contentsOf: new.appending(path: "Song/tab.json"), encoding: .utf8)
+                == #"{"fileName": "tab.gp", "part": 1}"#)
+        #expect(try Data(contentsOf: new.appending(path: "Song/tab.gp")) == tab)
+    }
+
     @Test func aBackupFromBeforeRigsStillOpens() throws {
         // Arrange: a backup written without the rigs field
         let root = Self.folder()

@@ -16,7 +16,7 @@ enum BackupActions {
         panel.title = "Back Up Library"
         panel.nameFieldStringValue = LibraryBackup.suggestedName(at: .now)
         panel.message =
-            "Songs' info, practice setups, sections and chords, your whole journal, and everyone's rigs. Not the stems."
+            "Songs' info, practice setups, sections, chords, lyrics and tab, your whole journal, the replies you sent, and everyone's rigs. Not the separated tracks or your recordings: copy the library folder for those."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let backup: LibraryBackup
         do {
@@ -43,7 +43,7 @@ enum BackupActions {
             sentences.append(
                 "Couldn't open the \(isOne ? "folder" : "folders") "
                     + "\(folders.map { "“\($0)”" }.formatted(.list(type: .and))) in your library, "
-                    + "so the sections, chords and settings of the songs in \(isOne ? "it" : "them") "
+                    + "so the sections, chords, lyrics, tab and settings of the songs in \(isOne ? "it" : "them") "
                     + "aren't in the backup. Your practice with them is.")
         }
         if !songs.isEmpty {
@@ -88,9 +88,9 @@ enum BackupActions {
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
         open.people.reload()
         report(
-            "Restored \(summary.records) journal records, \(summary.songFiles) song files and \(rigs) people's rigs."
+            "Restored \(summary.records) journal records, \(summary.songFiles) song files, \(summary.replies) replies you sent and \(rigs) people's rigs."
                 + takenBackSentence(summary.takenBack)
-                + " Songs without stems can play again once you import them.",
+                + " A backup holds no separated tracks or recordings: a song without its separated tracks can play again once you import it.",
             title: "Backup Restored")
     }
 
