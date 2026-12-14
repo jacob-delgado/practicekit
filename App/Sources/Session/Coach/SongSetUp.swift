@@ -49,10 +49,9 @@ struct FullSpeedGuitarOff: View {
 /// Set up otherwise, ``FullSpeedGuitarOff`` sets it up again.
 struct ColdRunSetUp: View {
     let player: PlayerModel
-    /// The day this run can be of those that pass the song.
-    let day: Int
-    /// The days that pass it.
-    let days: Int
+    /// Which day this run can be of those that pass the song
+    /// (``ColdRunDay``).
+    let day: String
     /// Forgets what was played before the song is set up again.
     let forgetPlayed: (PlayerModel) -> Void
 
@@ -60,8 +59,8 @@ struct ColdRunSetUp: View {
     /// holds more than guitar; Key, when the step moved it back.
     var setUp: String {
         let set =
-            "Set for today's cold run, day \(day) of \(days): full speed, the song's own key, "
-            + "guitar off. Play the guitar part yourself."
+            "Set for today's cold run: full speed, the song's own key, guitar off. "
+            + "Play the guitar part yourself."
         guard let moved = player.keyBeforeTheTest?.said else { return set }
         return set + " Key was \(moved): retune first if your guitar was tuned to match it."
     }
@@ -80,6 +79,7 @@ struct ColdRunSetUp: View {
         VStack(alignment: .leading, spacing: 10) {
             if isSet {
                 Text(setUp).fixedSize(horizontal: false, vertical: true)
+                Text(day).fixedSize(horizontal: false, vertical: true)
                 Text(Self.practiceWithIt).fixedSize(horizontal: false, vertical: true)
             } else if player.isSetUpForTheTestWithTheGuitar, !player.guitarIsLeftOutAlone {
                 Text(Self.keptOn).fixedSize(horizontal: false, vertical: true)
@@ -230,15 +230,21 @@ struct SetUpOnceMore: View {
 #Preview("Today's cold run, set up") {
     let player = PlayerModel.preview()
     player.turnGuitarOff()
-    return ColdRunSetUp(player: player, day: 1, days: 2) { $0.forgetPlayed() }
-        .frame(width: 244, alignment: .leading)
-        .padding()
+    return ColdRunSetUp(
+        player: player,
+        day: "Day 1 of 2: clean today and on another day, and you can play Morning Light."
+    ) { $0.forgetPlayed() }
+    .frame(width: 244, alignment: .leading)
+    .padding()
 }
 
 #Preview("Today's cold run, the guitar brought back") {
-    ColdRunSetUp(player: PlayerModel.preview(), day: 2, days: 2) { $0.forgetPlayed() }
-        .frame(width: 244, alignment: .leading)
-        .padding()
+    ColdRunSetUp(
+        player: PlayerModel.preview(),
+        day: "Day 2 of 2: clean today and you can play Morning Light. Day 1 was Dec 9."
+    ) { $0.forgetPlayed() }
+    .frame(width: 244, alignment: .leading)
+    .padding()
 }
 
 #Preview("Left off at 80 BPM") {

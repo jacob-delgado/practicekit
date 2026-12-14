@@ -22,7 +22,7 @@ extension SessionModel {
     /// tempo it was left off at, and that a miss is normal.
     var coldRunPrompt: String {
         let (song, part) = (songName ?? "the song", stepSong?.part)
-        guard coldRunCanCount == nil else { return ColdRunPrompt.toCount(song: song, part: part) }
+        guard coldRunDay == nil else { return ColdRunPrompt.toCount(song: song, part: part) }
         return ColdRunPrompt.toPractice(song: song, part: part, leftOffBPM: coldRunLeftOffBPM)
     }
 
@@ -163,30 +163,28 @@ extension SessionModel {
             coldRunDaysNeeded: rules.coldRunDaysToPass)
     }
 
-    /// Before the day's cold run of the whole song, once the song holds
-    /// full speed, why this run can count toward playing it alone: "You've
-    /// played Harbor Road 5 clean in a row at full speed, so the cold run
-    /// is the test: clean at full speed, in the song's own key, with its
-    /// guitar off, on 2 different days means you can play it." Which day
-    /// today can be is said with how the step set the song up, as with
-    /// the guitar brought back it can't be one. What a miss does is said
-    /// after one, not before. Nil otherwise.
-    var coldRunCanCount: String? {
-        guard coldRunDay != nil else { return nil }
-        return "You've played \(songName ?? "the song") \(rules.cleanToPass) clean in a row "
-            + "at full speed, so the cold run is the test: clean at full speed, in the song's "
-            + "own key, with its guitar off, on \(rules.coldRunDaysToPass) different days "
-            + "means you can play it."
+    /// Before the song's first cold run that can count toward playing it
+    /// alone, why it can (``ColdRunDay/why(playing:cleanToPass:)``). What a
+    /// miss does is said after one, not before. Nil otherwise.
+    var coldRunWhy: String? {
+        coldRunDay?.why(playing: songName ?? "the song", cleanToPass: rules.cleanToPass)
     }
 
     /// Before the day's cold run of the whole song, once the song holds
-    /// full speed, which of the days that pass it today can be: 1 of 2.
-    var coldRunDay: Int? {
+    /// full speed, which of the days that pass it today can be.
+    var coldRunDay: ColdRunDay? {
         guard coach.awaitsColdRun, !stepPlaysWithClick, case .whole = stepSong,
-            case .atFullSpeed(_, let days) = fullSpeedStage
+            let fullSpeed = sessionSongFullSpeedBPM
         else { return nil }
-        return days + 1
+        return ColdRunDay(
+            held: songBefore.held, coldRuns: songBefore.coldRuns, fullSpeedBPM: fullSpeed,
+            needed: rules.coldRunDaysToPass)
     }
+
+    /// Which day today's cold run can be, said with how the step set the
+    /// song up, as with the guitar brought back it can't be one: "Day 2 of
+    /// 2: clean today and you can play Harbor Road. Day 1 was Dec 9."
+    var coldRunDaySaid: String? { coldRunDay?.said(playing: songName ?? "the song") }
 
     /// Whether the run can be recorded for the teacher: a cold run that
     /// can count, on `player` playing the step's song, set up as it counts
@@ -195,7 +193,7 @@ extension SessionModel {
     /// learned rests on it.
     func canRecordTheRun(on player: PlayerModel) -> Bool {
         guard case .firstRun = coachStage else { return false }
-        return coldRunCanCount != nil && player.song.relativePath == stepSong?.path
+        return coldRunDay != nil && player.song.relativePath == stepSong?.path
             && player.isSetUpForTheTest
     }
 
@@ -204,7 +202,7 @@ extension SessionModel {
     /// band's key, its guitar off. Once a step, so the guitar kept on stays
     /// on, coming back to the step.
     func setUpTheColdRunIfDue() {
-        guard coldRunCanCount != nil, let player = stepPlayer, player.songPath == stepSong?.path,
+        guard coldRunDay != nil, let player = stepPlayer, player.songPath == stepSong?.path,
             stepSetUps.takeColdRun(onStep: run.index)
         else { return }
         player.setUpForTheTest(looping: nil)
