@@ -3280,8 +3280,9 @@ each person, by their ID (Theory's Keys or Modes): it is this Mac's, not
 a fact of practice, so no backup or report carries it.
 
 A backup holds the journal as plain values in a numbered format, raised
-when a field changes meaning; a backup in an older format restores as
-its records mean now. Format 2 is the first since the seven-note
+whenever an older PracticeKit would drop or misread something in it, so
+that app refuses the backup instead of restoring part of it; a backup in
+an older format restores as its records mean now. Format 2 is the first since the seven-note
 shapes were rebuilt. Format 4 carries the reviewers' comments and
 suggestions a person took in from replies, with a comment's days, a
 goal's number and the person's answer, and when the reply each last
