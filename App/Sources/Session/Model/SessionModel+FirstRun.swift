@@ -152,10 +152,15 @@ extension SessionModel {
         guard case .partMissedMost = run.step.step else {
             return "First run: play the \(part.name) once. \(counts)"
         }
-        let loop =
-            stepPlayer?.partLoop(over: part)
-            ?? PartLoop(over: part, barSeconds: 0, songSeconds: nil)
-        return "First run: play the \(part.name) once, \(loop.from). \(counts)"
+        return
+            "First run: play the \(part.name) once, \(partLoop(over: part).comesInSaid). \(counts)"
+    }
+
+    /// The loop over `part` the step's player sets (``PartLoop``); before
+    /// one shows, over bars of a typical length.
+    func partLoop(over part: SongFocus.Part) -> PartLoop {
+        stepPlayer?.partLoop(over: part)
+            ?? PartLoop(over: part, barSeconds: PartLoop.typicalBarSeconds, songSeconds: nil)
     }
 
     /// How far the song was past full speed as the session started, by
