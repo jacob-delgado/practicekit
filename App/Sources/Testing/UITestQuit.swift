@@ -26,16 +26,20 @@
             }
         }
 
-        /// Saves what quitting saves, as everything that keeps work does on
-        /// `willTerminateNotification`, then exits without asking, as a
-        /// test's end can come with a sheet or a session up: not
-        /// `NSApp.terminate`, which a sheet or a modal holds up. Every
-        /// observer of the notification sees this one, posted by hand.
+        /// Saves what quitting saves (``QuitSaves``), then exits without
+        /// asking, as a test's end can come with a sheet or a session up:
+        /// not `NSApp.terminate`, which a sheet or a modal holds up. Every
+        /// observer of `willTerminateNotification` sees one, posted by
+        /// hand.
         @MainActor
         private static func quit() {
-            NotificationCenter.default.post(
-                name: NSApplication.willTerminateNotification, object: NSApp)
-            exit(0)
+            Task {
+                await QuitSaves.shared.saveWhatWaits()
+                await QuitSaves.shared.endWhatQuittingEnds()
+                NotificationCenter.default.post(
+                    name: NSApplication.willTerminateNotification, object: NSApp)
+                exit(0)
+            }
         }
     }
 #endif

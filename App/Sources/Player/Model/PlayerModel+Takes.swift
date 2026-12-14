@@ -2,6 +2,7 @@ import AppKit
 import AudioEngine
 import Foundation
 import Library
+import os
 
 /// Recording the person playing along with the song, and the takes kept
 /// beside it (#5).
@@ -300,14 +301,32 @@ extension PlayerModel {
         }
     }
 
-    /// Keeps the take being recorded as the app quits, saved before it
-    /// goes: there is no later. Takes already saving are waited for.
-    func finishRecordingOnQuit() {
-        do {
-            try keepRecordingAtOnce()
-        } catch {
-            // The app is quitting: there is no window left to say it in, nor
-            // a damaged list of takes set aside, which the save returns.
+    /// Ends the take being recorded as the app quits, and saves it off
+    /// the main actor (``TakeSaves``); returns the work, for Quit to wait
+    /// for (``QuitSaves``). One that can't be saved is said in the
+    /// window's notice, Try Again saving it, so Quit asks before it's lost.
+    func finishRecordingForQuit() -> Task<Void, Never>? {
+        guard let player, endTakeAtOnce() else { return nil }
+        pause()
+        guard let recording = player.stopRecording() else { return nil }
+        // Neither the save nor its Try Again holds on to the player.
+        let (song, problems, sampleRate) = (song, problems, player.sampleRate)
+        let notSaved = LibraryProblems.Problem.notSaved("the take recorded along with \(song.name)")
+        let saving = TakeSaves.save(recording, in: song.folder, sampleRate: sampleRate)
+        return Task {
+            do {
+                if let setAside = try await saving.value {
+                    Self.noteTakesDamaged(keptAs: setAside, of: song, in: problems)
+                }
+            } catch {
+                problems.say(notSaved, failedWith: error) {
+                    let setAside = try TakeFiles.save(
+                        recording.take(), in: song.folder, sampleRate: sampleRate)
+                    if let setAside {
+                        Self.noteTakesDamaged(keptAs: setAside, of: song, in: problems)
+                    }
+                }
+            }
         }
     }
 
@@ -357,6 +376,14 @@ extension PlayerModel {
     /// Says that the song's list of takes was damaged and set aside as
     /// `name`, in its takes folder, where Show in Finder selects it.
     private func noteTakesDamaged(keptAs name: String) {
+        Self.noteTakesDamaged(keptAs: name, of: song, in: problems)
+    }
+
+    /// Says in `problems` that `song`'s list of takes was damaged and set
+    /// aside as `name`, in its takes folder.
+    private static func noteTakesDamaged(
+        keptAs name: String, of song: Song, in problems: LibraryProblems
+    ) {
         problems.noteDamaged(
             "\(song.name)'s takes", keptAs: name,
             in: TakeFiles.index(in: song.folder).deletingLastPathComponent())
@@ -452,20 +479,30 @@ extension PlayerModel {
     }
 }
 
-/// Takes being converted and saved off the main actor. Quitting waits for
-/// them, up to ten seconds, so a take stopped just before Quit is kept.
+/// Takes being converted and saved off the main actor. Quit waits for
+/// them (``QuitSaves``), so a take stopped just before Quit is kept.
 enum TakeSaves {
-    private static let pending: DispatchGroup = {
-        let group = DispatchGroup()
-        // Registered with the first save. It runs on the main thread as the
-        // app quits, before it exits; the saves never need the main thread.
-        NotificationCenter.default.addObserver(
-            forName: NSApplication.willTerminateNotification, object: nil, queue: nil
-        ) { _ in
-            _ = group.wait(timeout: .now() + 10)
+    private static let pending = DispatchGroup()
+
+    /// Waits until every take being saved is, `limit` at most: a drive
+    /// that hangs mustn't hold Quit up for good. Returns whether they all
+    /// were. Whichever comes first answers: the group's own notice, or
+    /// the deadline, both GCD's, as the saves are counted in a group.
+    static func allSaved(within limit: DispatchTimeInterval = .seconds(10)) async -> Bool {
+        await withCheckedContinuation { (answer: CheckedContinuation<Bool, Never>) in
+            let unanswered = OSAllocatedUnfairLock<CheckedContinuation<Bool, Never>?>(
+                initialState: answer)
+            let reply = { @Sendable (saved: Bool) in
+                let waiting = unanswered.withLock { waiting in
+                    defer { waiting = nil }
+                    return waiting
+                }
+                waiting?.resume(returning: saved)
+            }
+            pending.notify(queue: .global()) { reply(true) }
+            DispatchQueue.global().asyncAfter(deadline: .now() + limit) { reply(false) }
         }
-        return group
-    }()
+    }
 
     /// Converts `recording` to the song's rate and saves it beside the song
     /// in `folder`, counted from now until it is written. The task gives

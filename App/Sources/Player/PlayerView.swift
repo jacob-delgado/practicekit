@@ -170,9 +170,6 @@ struct PlayerView: View {
                     undoManager?.removeAllActions(withTarget: editor)
                 }
             }
-            .onReceive(
-                NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
-            ) { _ in model.finishRecordingOnQuit() }
             .onReceive(NotificationCenter.default.publisher(for: .songWillBeRemoved)) { note in
                 if note.object as? Song.ID == model.song.id { model.stopForRemoval() }
             }

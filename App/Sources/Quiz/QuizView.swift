@@ -34,11 +34,6 @@ struct QuizView: View {
             model.leave()
         }
         .onReceive(
-            NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
-        ) { _ in
-            model.leave()
-        }
-        .onReceive(
             NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.willSleepNotification)
         ) { _ in
             model.leave()

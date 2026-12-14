@@ -161,11 +161,21 @@ public final class LibraryProblems {
         }
     }
 
-    /// Says `problem`, whose work failed with `error`; Try Again runs
+    /// Says `problem`, whose work failed with `error` away from here (a
+    /// take saved off the main actor as the app quits); Try Again runs
     /// `retry`.
-    func say(
+    public func say(
         _ problem: Problem, failedWith error: any Error,
-        retry: @escaping @MainActor () throws -> Void, isAgain: Bool = false
+        retry: @escaping @MainActor () throws -> Void
+    ) {
+        say(problem, failedWith: error, retry: retry, isAgain: false)
+    }
+
+    /// Says `problem`, whose work failed with `error`, beginning "Still"
+    /// when it failed `isAgain`; Try Again runs `retry`.
+    private func say(
+        _ problem: Problem, failedWith error: any Error,
+        retry: @escaping @MainActor () throws -> Void, isAgain: Bool
     ) {
         clear(problem)
         // A read for someone not practicing read into screens nobody sees.

@@ -1695,14 +1695,25 @@ suggestion the user takes is recorded.
   as it is, never switching it back: one person's goals, cards,
   lessons, month, songs' groups, setlists, quizzes, progress or stuck
   song never show, or save, under another's name.
-- **Quit with a save that failed** (anyone's, waiting for *Try Again*,
-  or dismissed: the banner's *Dismiss* puts a failed save away, never
-  forgets it) tries each again first, and quits if they all save. If one doesn't,
+- **Quit saves first, then asks**, the app running on meanwhile. It
+  saves what waits to be saved (a fader moved within the last half
+  second) and waits for takes still being saved, ten seconds at most.
+  Then it tries each save that failed again (anyone's, waiting for *Try
+  Again*, or dismissed: the banner's *Dismiss* puts a failed save away,
+  never forgets it), and quits if they all save. If one doesn't,
   an alert, "Some changes couldn't be saved", names what (as the
   banner names it, "Still couldn't save Song A's mix and speed. If you
   quit now, the change is lost.") with *Try Again* (Return), which
   tries again and asks again if one still fails, *Quit Anyway* and
-  *Cancel*. A read that failed asks nothing, as the next launch reads
+  *Cancel*. A review window's reply is asked about in the same alert:
+  one sent but not kept ("…If you quit now, what you send Sam next may
+  arrive twice."), which *Try Again* keeps, and one written and not
+  sent ("Your reply to Sam's report isn't sent. If you quit now, what
+  you wrote is lost."), alone under "Your reply isn't sent" with
+  *Cancel* (Return) and *Quit Anyway*. Only then does Quit end what
+  quitting ends (a take being recorded, the session, a quiz left
+  part-way), so *Cancel* leaves them as they were; one of those that
+  fails to save is asked about the same way. A read that failed asks nothing, as the next launch reads
   again, nor does a change refused, work begun again by *Try Again*, or
   what opening the library puts right (a session left open ending),
   which the next opening puts right again: its banner says so.
