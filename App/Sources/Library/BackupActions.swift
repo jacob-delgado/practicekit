@@ -22,7 +22,8 @@ enum BackupActions {
         let backup: LibraryBackup
         do {
             backup = try LibraryBackup(
-                library: open.location, journal: journal, rigs: RigStore().saved())
+                library: open.location, journal: journal,
+                rigs: RigStore(defaults: AppSettings.store).saved())
             try backup.write(to: url)
         } catch {
             return report(
@@ -73,7 +74,7 @@ enum BackupActions {
         do {
             let backup = try LibraryBackup.read(from: url)
             let summary = try backup.restore(into: open.location, journal: journal)
-            let rigs = RigStore().restore(backup.rigs)
+            let rigs = RigStore(defaults: AppSettings.store).restore(backup.rigs)
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
             open.people.reload()
             report(

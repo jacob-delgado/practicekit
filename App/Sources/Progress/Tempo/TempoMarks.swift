@@ -100,6 +100,7 @@ struct TempoMarks: ChartContent {
 /// all the song's tempo in one color, warm and cold, told apart by shape;
 /// a miss gray, never red; the whole song behind a section's line gray, a
 /// reference, as the full speed is.
+@MainActor
 enum TempoSeries {
     /// The line's name, as the legend says it.
     static var held: String { "\(AppSettings.rules.cleanToPass) clean runs in a row" }

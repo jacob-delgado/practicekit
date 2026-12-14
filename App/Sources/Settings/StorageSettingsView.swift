@@ -8,8 +8,9 @@ import SwiftUI
 struct StorageSettingsView: View {
     @State private var model: StorageModel
     @State private var removal: SongRemoval
-    @AppStorage(ImportModel.Setting.keepAwake) private var keepAwake = true
-    @AppStorage(AppSettings.libraryFolder) private var libraryFolder = ""
+    @AppStorage(ImportModel.Setting.keepAwake, store: AppSettings.store) private var keepAwake =
+        true
+    @AppStorage(AppSettings.libraryFolder, store: AppSettings.store) private var libraryFolder = ""
     @State private var isChoosingFolder = false
 
     init(model: StorageModel) {
@@ -208,7 +209,7 @@ extension SongStorageRow {
 private func storagePreview(_ model: StorageModel) -> some View {
     [AppSettings.libraryFolder, ImportModel.Setting.keepAwake].forEach(
         UserDefaults.previews.removeObject(forKey:))
-    return StorageSettingsView(model: model).settingsPane().defaultAppStorage(.previews)
+    return StorageSettingsView(model: model).settingsPane()
 }
 
 #Preview("Songs and the separation model") {

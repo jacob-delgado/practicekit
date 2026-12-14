@@ -41,8 +41,8 @@ final class PedalsModel {
     }
 
     /// The pedals kept in `defaults`, the app's settings unless a preview
-    /// hands it others.
-    init(defaults: UserDefaults = .standard) {
+    /// hands it others (``AppSettings/store``, a UI test's own under test).
+    init(defaults: UserDefaults = AppSettings.store) {
         self.defaults = defaults
         map = Self.load(key: Self.settingsKey, from: defaults)
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in

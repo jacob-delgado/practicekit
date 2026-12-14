@@ -53,7 +53,7 @@ final class LibraryModel {
         #if DEBUG
             if let folder = UITestLibrary.folder { return LibraryLocation(folder: folder) }
         #endif
-        if let chosen = UserDefaults.standard.string(forKey: AppSettings.libraryFolder),
+        if let chosen = AppSettings.store.string(forKey: AppSettings.libraryFolder),
             !chosen.isEmpty
         {
             return LibraryLocation(folder: URL(filePath: chosen, directoryHint: .isDirectory))

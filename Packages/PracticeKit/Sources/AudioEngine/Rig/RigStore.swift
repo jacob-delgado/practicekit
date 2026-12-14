@@ -8,8 +8,9 @@ public struct RigStore: @unchecked Sendable {
     private let defaults: UserDefaults
     private static let prefix = "rigs-"
 
-    /// A store in `defaults`.
-    public init(defaults: UserDefaults = .standard) {
+    /// A store in `defaults`, which the app chooses: its own settings, or
+    /// a UI test's or a preview's.
+    public init(defaults: UserDefaults) {
         self.defaults = defaults
     }
 

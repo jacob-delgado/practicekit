@@ -45,8 +45,8 @@ enum AppSettings {
         return .standard
     }()
 
-    static var playsStepChime: Bool { flag(stepChime) }
-    @MainActor static var opensOnTunerAtLaunch: Bool { flag(opensOnTuner, in: store) }
+    @MainActor static var playsStepChime: Bool { flag(stepChime) }
+    @MainActor static var opensOnTunerAtLaunch: Bool { flag(opensOnTuner) }
     /// The pitch of A the tuner tunes to: the standard unless changed.
     @MainActor static var tuningPitchOfA: PitchOfA {
         pitchOfA(hertz: store.object(forKey: tuningPitch) as? Double ?? PitchOfA.standard.hertz)
@@ -58,16 +58,16 @@ enum AppSettings {
     }
 
     /// The method's rules with the person's choices applied.
-    static var rules: PracticeRules {
+    @MainActor static var rules: PracticeRules {
         var rules = PracticeRules()
         rules.takesBreaks = flag(breakReminder)
         return rules
     }
 
-    /// A Boolean setting in `defaults` that is on until turned off.
-    private static func flag(_ key: String, in defaults: UserDefaults = .standard) -> Bool {
+    /// A Boolean setting that is on until turned off.
+    @MainActor private static func flag(_ key: String) -> Bool {
         // bool(forKey:) also reads a launch argument's YES or NO.
-        defaults.object(forKey: key) == nil || defaults.bool(forKey: key)
+        store.object(forKey: key) == nil || store.bool(forKey: key)
     }
 }
 
@@ -85,8 +85,8 @@ enum Appearance: String, CaseIterable, Identifiable {
         }
     }
 
-    static var saved: Appearance {
-        UserDefaults.standard.string(forKey: AppSettings.appearance).flatMap(Appearance.init)
+    @MainActor static var saved: Appearance {
+        AppSettings.store.string(forKey: AppSettings.appearance).flatMap(Appearance.init)
             ?? .system
     }
 

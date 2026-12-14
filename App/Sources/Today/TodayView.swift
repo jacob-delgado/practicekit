@@ -12,7 +12,7 @@ struct TodayView: View {
     /// Opens the import panel, for a library with no song to work on.
     let importSongs: () -> Void
     /// Read so the planned steps redraw when Settings turns the break on or off.
-    @AppStorage(AppSettings.breakReminder) private var plansBreaks = true
+    @AppStorage(AppSettings.breakReminder, store: AppSettings.store) private var plansBreaks = true
     @State private var isPickingSong = false
     @State private var isAddingGoal = false
 

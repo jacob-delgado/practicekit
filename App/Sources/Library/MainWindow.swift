@@ -256,7 +256,6 @@ struct MainWindow: View {
         setUp(open.problems)
         return MainWindow(open: open, showing: start)
             .environment(MetronomeModel(offline: true))
-            .defaultAppStorage(.previews)
             .frame(width: width, height: height)
     }
 

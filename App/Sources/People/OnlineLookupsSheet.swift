@@ -143,7 +143,7 @@ struct AsksAboutOnlineLookups: ViewModifier {
     /// while they are the one practicing, so never once removed.
     @State private var asking: UUID?
     /// Off in UI tests, which ask for it only when testing it.
-    @AppStorage("asksAboutOnlineLookups") private var asks = true
+    @AppStorage("asksAboutOnlineLookups", store: AppSettings.store) private var asks = true
 
     func body(content: Content) -> some View {
         content

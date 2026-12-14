@@ -56,11 +56,12 @@ extension View {
 struct GeneralSettingsView: View {
     @Bindable var updates: AppUpdates
     let people: PeopleModel
-    @AppStorage(AppSettings.appearance) private var appearance = Appearance.system
-    @AppStorage(AppSettings.stepChime) private var playsStepChime = true
-    @AppStorage(AppSettings.breakReminder) private var plansBreaks = true
+    @AppStorage(AppSettings.appearance, store: AppSettings.store) private var appearance =
+        Appearance.system
+    @AppStorage(AppSettings.stepChime, store: AppSettings.store) private var playsStepChime = true
+    @AppStorage(AppSettings.breakReminder, store: AppSettings.store) private var plansBreaks = true
     @AppStorage(AppSettings.opensOnTuner, store: AppSettings.store) private var opensOnTuner = true
-    @AppStorage(AppSettings.recordingInput) private var recordingInput = 0
+    @AppStorage(AppSettings.recordingInput, store: AppSettings.store) private var recordingInput = 0
     /// The sound input chosen in System Settings, read as the pane opens.
     @State private var inputName: String?
     @State private var inputCount: Int?
@@ -150,7 +151,6 @@ private func settingsPreview() -> some View {
         problems: library.problems, pedals: PedalsModel.preview(ControllerMap()),
         updates: AppUpdates(enabled: false)
     )
-    .defaultAppStorage(.previews)
 }
 
 #Preview("General") {

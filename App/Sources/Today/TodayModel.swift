@@ -165,7 +165,7 @@ final class TodayModel {
 
     init(
         for person: Person?, journal: Journal?, problems: PersonProblems,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = AppSettings.store
     ) {
         self.person = person
         self.journal = journal
