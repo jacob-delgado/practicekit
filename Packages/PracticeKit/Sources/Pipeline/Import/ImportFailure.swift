@@ -19,9 +19,6 @@ public enum ImportFailure: Error, Equatable, Sendable {
     /// The separation model was damaged, and was put aside to be
     /// downloaded again.
     case modelUnavailable
-    /// The separation model is whole but wouldn't start: short of memory,
-    /// most likely. It is kept.
-    case separatorCouldNotStart
     /// Anything else, which may not happen a second time.
     case unexpected
 
@@ -56,7 +53,9 @@ public enum ImportFailure: Error, Equatable, Sendable {
 
     private init(_ failure: SeparationModel.Failure) {
         switch failure {
-        case .couldNotStart: self = .separatorCouldNotStart
+        // Never said: the runner puts the song back in line for the model,
+        // whose box says why.
+        case .notReady: self = .unexpected
         }
     }
 
@@ -75,8 +74,6 @@ public enum ImportFailure: Error, Equatable, Sendable {
             "There isn't enough free space on the disk for this song. Make room, then choose \(command)."
         case .modelUnavailable:
             "The instrument separator was damaged, so PracticeKit deleted it. Choose \(command) to download it again."
-        case .separatorCouldNotStart:
-            "The instrument separator couldn't start, which can happen when the Mac is short of memory. Quit apps you aren't using, then choose \(command)."
         case .unexpected:
             "Something went wrong while importing. Choose \(command) to try once more."
         }
@@ -86,7 +83,7 @@ public enum ImportFailure: Error, Equatable, Sendable {
     public var canTryAgain: Bool {
         switch self {
         case .notAudio, .unreadable, .silent: false
-        case .missing, .diskFull, .modelUnavailable, .separatorCouldNotStart, .unexpected: true
+        case .missing, .diskFull, .modelUnavailable, .unexpected: true
         }
     }
 }

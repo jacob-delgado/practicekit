@@ -295,16 +295,18 @@ public final class ImportRunner {
                 })
         }
         self.work = work
-        let ending = await settle(id, after: work)
-        await onEnded(item, ending)
+        if let ending = await settle(id, after: work) {
+            await onEnded(item, ending)
+        }
         self.work = nil
     }
 
-    /// Settles the song `id` as its `work` ended, and returns how.
+    /// Settles the song `id` as its `work` ended, and returns how; nil
+    /// when it is back in line, waiting for the model.
     private func settle(
         _ id: ImportQueue.Item.ID, after work: Task<URL, any Error>
     ) async
-        -> ImportEnding
+        -> ImportEnding?
     {
         do {
             let folder = try await work.value
@@ -313,11 +315,17 @@ public final class ImportRunner {
         } catch is CancellationError {
             queue.noteStopped(id)
             return .stopped
+        } catch SeparationModel.Failure.notReady {
+            queue.noteModelNotReady(id)
+            return isStopped(id) ? .stopped : nil
         } catch {
             let failure = ImportFailure(error)
             queue.noteFailed(id, because: failure)
-            let stopped = queue.items.contains { $0.id == id && $0.status == .stopped }
-            return stopped ? .stopped : .failed(failure)
+            return isStopped(id) ? .stopped : .failed(failure)
         }
+    }
+
+    private func isStopped(_ id: ImportQueue.Item.ID) -> Bool {
+        queue.items.contains { $0.id == id && $0.status == .stopped }
     }
 }

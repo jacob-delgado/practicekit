@@ -298,6 +298,19 @@ public struct ImportQueue: Equatable, Sendable {
         }
     }
 
+    /// The model stopped being ready as the song `id` waited its turn to
+    /// separate (another window's song found it damaged, or found it
+    /// wouldn't start): it waits again, from the start, for the model; or,
+    /// if Stop was pressed for it, it is stopped.
+    public mutating func noteModelNotReady(_ id: Item.ID) {
+        guard let index = index(of: id) else { return }
+        switch items[index].status {
+        case .importing: items[index].status = .waiting
+        case .stopping: items[index].status = .stopped
+        case .waiting, .imported, .alreadyInLibrary, .stopped, .failed: return
+        }
+    }
+
     /// The library has come to have the song `id`'s file, as `song`,
     /// since it was listed: imported by another row or window. Importing
     /// it again now makes that song's tracks again (``Item/again``). Only

@@ -2087,8 +2087,9 @@ suggestion the user takes is recorded.
   once it is found missing. A model that won't load is checked: one
   damaged (its files no longer match their checksums) is deleted, and
   the song that met it says so, and to choose Import Again to download
-  it again; the songs after it wait, and the window asks to download it
-  again at once. One whole is kept, as a download would bring the
+  it again; the songs after it wait, even one already in line for its
+  turn in another window, and the window asks to download it again at
+  once. One whole is kept, as a download would bring the
   same 672.8 MB again: the song says the separator couldn't start, which
   can happen when the Mac is short of memory, and the songs after it
   wait, the separator's box saying so with *Try Again*, rather than

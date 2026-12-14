@@ -11,7 +11,7 @@ struct ImportFailureTests {
         (SongImporter.Failure.unreadable as any Error, ImportFailure.unreadable),
         (StemSeparator.Failure.emptyAudio, .silent),
         (StemSeparator.Failure.modelUnavailable, .modelUnavailable),
-        (SeparationModel.Failure.couldNotStart, .separatorCouldNotStart),
+        (SeparationModel.Failure.notReady, .unexpected),
         (SongImporter.Failure.missing, .missing),
         (StemSeparator.Failure.separationFailed, .unexpected),
         (CocoaError(.fileWriteOutOfSpace), .diskFull), (POSIXError(.ENOSPC), .diskFull),
@@ -22,7 +22,7 @@ struct ImportFailureTests {
     }
 
     @Test(arguments: [
-        ImportFailure.missing, .diskFull, .modelUnavailable, .separatorCouldNotStart, .unexpected,
+        ImportFailure.missing, .diskFull, .modelUnavailable, .unexpected,
     ])
     func aSongInTheLibraryIsToldToSeparateAgain(failure: ImportFailure) throws {
         // Arrange: a song the library has, separated again
@@ -44,7 +44,7 @@ struct ImportFailureTests {
     }
 
     @Test(arguments: [
-        ImportFailure.missing, .diskFull, .modelUnavailable, .separatorCouldNotStart, .unexpected,
+        ImportFailure.missing, .diskFull, .modelUnavailable, .unexpected,
     ])
     func aSongNotInTheLibraryIsToldToImportAgain(failure: ImportFailure) throws {
         // Arrange

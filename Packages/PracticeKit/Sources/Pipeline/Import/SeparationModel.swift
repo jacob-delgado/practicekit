@@ -1,3 +1,4 @@
+import Accessibility
 import Audio
 import Foundation
 import Library
@@ -96,20 +97,6 @@ public final class SeparationModel {
         }
     }
 
-    /// Why the model couldn't separate, other than being missing.
-    public enum Failure: Error, Equatable, Sendable {
-        /// Its files check out, but it wouldn't load: short of memory,
-        /// most likely. It is kept.
-        case couldNotStart
-    }
-
-    /// How a download ended.
-    enum DownloadEnding {
-        case installed(URL)
-        case paused
-        case failed
-    }
-
     /// Whose separation runs, one at a time for the whole app, and the
     /// imports waiting their turn, first come, first served: two at once
     /// would hold the model's working memory twice, and Core AI running
@@ -164,6 +151,7 @@ public final class SeparationModel {
     private let store: ModelStore?
     private let asset: ModelAsset
     private let makeSeparator: @Sendable (URL) async throws -> any StemSeparating
+    private let announce: @MainActor (String) -> Void
     private var separator: (any StemSeparating)?
     private var turns = Turns.free
     /// The folder whose model was checked and found whole this launch,
@@ -174,16 +162,21 @@ public final class SeparationModel {
     private var downloading: Task<URL, any Error>?
 
     /// The model `asset`, kept in `store` (nil when there is no folder to
-    /// keep it in), loaded by `makeSeparator`.
+    /// keep it in), loaded by `makeSeparator`, and what VoiceOver is told
+    /// (`announce`).
     public init(
         store: ModelStore? = SeparationModel.standardStore(), asset: ModelAsset = .htdemucsFT,
         makeSeparator: @escaping @Sendable (URL) async throws -> any StemSeparating = {
             try await StemSeparator(model: $0)
+        },
+        announce: @escaping @MainActor (String) -> Void = {
+            AccessibilityNotification.Announcement($0).post()
         }
     ) {
         self.store = store
         self.asset = asset
         self.makeSeparator = makeSeparator
+        self.announce = announce
     }
 
     /// A model that looks for nothing and downloads nothing, shown in
@@ -192,6 +185,11 @@ public final class SeparationModel {
         self.init(store: nil)
         self.state = state
     }
+
+    /// What the box says when the model won't start, and VoiceOver as it
+    /// appears.
+    public static let wontStartSentence =
+        "The instrument separator couldn't start, which can happen when the Mac is short of memory. Quit apps you aren't using, then try again."
 
     /// How many bytes the download is.
     public var downloadBytes: Int64 { asset.totalSize }
@@ -317,17 +315,18 @@ public final class SeparationModel {
     /// The loaded separator, loading the model the first time. A model
     /// that won't load is put aside if it is damaged, so the songs after
     /// wait for it to be downloaded again; one whole is kept, and said
-    /// not to start, so they wait for Try Again. A load stopped, as Stop
-    /// is pressed, isn't the model's fault and leaves it ready.
+    /// not to start, so every song waits for Try Again, the one that met
+    /// it too. A load stopped, as Stop is pressed, isn't the model's fault
+    /// and leaves it ready.
     private func loadedSeparator() async throws -> any StemSeparating {
         if let separator { return separator }
-        guard case .ready(let folder) = state else { throw StemSeparator.Failure.modelUnavailable }
+        guard case .ready(let folder) = state else { throw Failure.notReady }
         do {
             let loaded = try await makeSeparator(folder)
             separator = loaded
             return loaded
         } catch StemSeparator.Failure.modelUnavailable {
-            guard await putAsideIfDamaged() else { throw Failure.couldNotStart }
+            guard await putAsideIfDamaged() else { throw Failure.notReady }
             throw StemSeparator.Failure.modelUnavailable
         }
     }
@@ -337,7 +336,9 @@ public final class SeparationModel {
     /// whose files check out is kept, as a download would bring the same
     /// bytes; found whole once, its files are only looked for after, not
     /// read again. It isn't ready while it is checked, or removed, so no
-    /// song begins on it. Returns whether it was put aside.
+    /// song begins on it. Kept, its box appears, and VoiceOver is told
+    /// once, not for each song that then meets it: the person may be on
+    /// another screen, playing. Returns whether it was put aside.
     private func putAsideIfDamaged() async -> Bool {
         guard let store, case .ready(let folder) = state else { return false }
         state = state.loadFailed()
@@ -349,7 +350,10 @@ public final class SeparationModel {
         }
         if intact { foundWhole = folder }
         state = state.verified(intact: intact)
-        guard !intact else { return false }
+        guard !intact else {
+            announce(Self.wontStartSentence)
+            return false
+        }
         do {
             try await store.remove(asset)
         } catch {
@@ -371,6 +375,25 @@ public final class SeparationModel {
 
     private func showDownload(_ fraction: Double) {
         state = state.downloadCame(to: fraction)
+    }
+}
+
+extension SeparationModel {
+    /// Why the model couldn't separate, other than being damaged.
+    public enum Failure: Error, Equatable, Sendable {
+        /// It isn't ready: it wouldn't start, its files checked out, as
+        /// when the Mac is short of memory, so it waits for Try Again; or
+        /// it stopped being ready as the import waited its turn, another
+        /// window's song finding it damaged. The import waits for it
+        /// again, the model's box saying why.
+        case notReady
+    }
+
+    /// How a download ended.
+    enum DownloadEnding {
+        case installed(URL)
+        case paused
+        case failed
     }
 }
 

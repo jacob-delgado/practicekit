@@ -57,10 +57,8 @@ struct ModelStatusView: View {
         case .wontStart where model.isBusy:
             GroupBox {
                 HStack {
-                    TintedIconLabel.problem(
-                        "The instrument separator couldn't start, which can happen when the Mac is short of memory. Quit apps you aren't using, then try again."
-                    )
-                    .acrossTheRow()
+                    TintedIconLabel.problem(SeparationModel.wontStartSentence)
+                        .acrossTheRow()
                     Button("Try Again") { model.separation.tryAgain() }
                 }
             }

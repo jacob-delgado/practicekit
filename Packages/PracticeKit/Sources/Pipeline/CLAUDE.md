@@ -60,7 +60,8 @@ checks only the screen's glue.
   download it when it is missing or its download failed, and import one
   at a time while it stays ready, the Mac kept awake only while one
   imports. A model put aside, or one that won't start, leaves the songs
-  after it waiting, not failing on it in turn. The run's modes are `Run`'s (idle, running,
+  after it waiting, not failing on it in turn: one already in line for
+  its turn meets it `notReady` and goes back to waiting. The run's modes are `Run`'s (idle, running,
   closed), and it ends with its window (`close()`): songs waiting stay
   unimported, and the song importing stops as Stop stops it, unless it
   is being saved. It takes a command's `Refusal` as nothing to do, but

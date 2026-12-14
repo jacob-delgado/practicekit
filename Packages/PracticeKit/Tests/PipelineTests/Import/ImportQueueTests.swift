@@ -249,6 +249,35 @@ struct ImportQueueTests {
         #expect(queue.items.first?.status == .stopped)
     }
 
+    @Test func aSongWhoseModelStoppedBeingReadyWaitsAgainFromTheStart() throws {
+        // Arrange: come as far as separating
+        var queue = ImportQueue()
+        queue.add([first]) { _ in nil }
+        let song = try queue.beginRequired()
+        queue.reach(.separating(0), for: song.id)
+
+        // Act: the model was put aside as it waited its turn
+        queue.noteModelNotReady(song.id)
+
+        // Assert
+        #expect(queue.items.first?.status == .waiting)
+        #expect(queue.next?.id == song.id)
+    }
+
+    @Test func aSongStoppingWhoseModelStoppedBeingReadyIsStopped() throws {
+        // Arrange: Stop pressed
+        var queue = ImportQueue()
+        queue.add([first]) { _ in nil }
+        let song = try queue.beginRequired()
+        try queue.askToStop(song.id)
+
+        // Act
+        queue.noteModelNotReady(song.id)
+
+        // Assert
+        #expect(queue.items.first?.status == .stopped)
+    }
+
     @Test func aSongWaitingOrImportingKeepsTheQueueBusy() throws {
         // Arrange
         var queue = ImportQueue()
