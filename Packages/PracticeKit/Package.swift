@@ -25,6 +25,7 @@ let package = Package(
         .library(name: "Controllers", targets: ["Controllers"]),
         .library(name: "Reports", targets: ["Reports"]),
         .library(name: "SongTempo", targets: ["SongTempo"]),
+        .library(name: "Coaching", targets: ["Coaching"]),
         .library(name: "Updates", targets: ["Updates"]),
         // LAME (LGPL) as its own dynamic library, embedded in the app and
         // loaded at run time, so it stays a separate, replaceable library.
@@ -103,6 +104,9 @@ let package = Package(
         .testTarget(name: "ControllersTests", dependencies: ["Controllers"]),
         .target(name: "Reports", dependencies: ["Journal", "Practice", "Theory"]),
         .testTarget(name: "ReportsTests", dependencies: ["Reports", "Journal"]),
+        .target(name: "Coaching", dependencies: ["Journal", "Practice", "Theory"]),
+        .testTarget(
+            name: "CoachingTests", dependencies: ["Coaching", "Journal", "Practice", "Theory"]),
         .target(name: "SongTempo", dependencies: ["Library", "Journal", "Practice"]),
         .testTarget(
             name: "SongTempoTests", dependencies: ["SongTempo", "Library", "Journal", "Practice"]),
