@@ -134,10 +134,8 @@ final class ImportModel {
     /// Where songs are saved, the space the waiting songs need, and the
     /// space free.
     var spaceSummary: String {
-        let needed = queue.items.filter { !$0.status.isSettled }.compactMap {
-            runner.estimates[$0.id]
-        }
-        .reduce(0, +)
+        let needed = queue.items.filter { !$0.status.isSettled }.compactMap(\.estimate)
+            .reduce(0, +)
         var parts = ["Songs are saved in \(library.folder.path(percentEncoded: false))."]
         if needed > 0 {
             parts.append("These songs need about \(needed.formatted(.byteCount(style: .file))).")
@@ -183,8 +181,6 @@ extension ImportModel {
         var status: ImportQueue.Status
         var estimate: Int64?
         var concerns: [SourceConcern] = []
-        var found: SongInfo?
-        var savedStems: [Stem] = []
     }
 
     /// The queue as if `songs` had been added and had come as far as each
@@ -201,18 +197,18 @@ extension ImportModel {
     ) -> ImportModel {
         let library = LibraryLocation(folder: PreviewLibrary.folder)
         let downloads = URL(filePath: "/Previews/Downloads", directoryHint: .isDirectory)
-        let runner = ImportRunner.preview(
-            songs.map {
-                ImportRunner.PreviewSong(
+        let queue = ImportQueue(
+            showing: songs.map {
+                ImportQueue.Item(
                     file: downloads.appending(path: $0.file), status: $0.status,
-                    estimate: $0.estimate, concerns: $0.concerns, found: $0.found,
-                    savedStems: $0.savedStems)
-            }, library: library, separation: SeparationModel(showing: separation))
+                    estimate: $0.estimate, concerns: $0.concerns)
+            })
         let model = ImportModel(
-            runner: runner, library: library,
-            notifier: PreviewNotifier(isAllowed: notificationsAllowed))
+            runner: .showing(
+                queue, library: library, separation: SeparationModel(showing: separation)),
+            library: library, notifier: PreviewNotifier(isAllowed: notificationsAllowed))
         model.notificationsBlocked = !notificationsAllowed
-        for item in runner.queue.items where item.status.isImported {
+        for item in queue.items where item.status.isImported {
             model.previews[item.id] = .preview(
                 peaks: Dictionary(
                     uniqueKeysWithValues: Stem.allCases.enumerated().map { index, stem in

@@ -1,0 +1,223 @@
+import Foundation
+import Pipeline
+import Testing
+
+/// The person's commands on the import queue: Stop, Don't Import and
+/// Remove from List, Import Again and Clear Finished.
+struct ImportQueueCommandTests {
+    private let first = URL(fileURLWithPath: "/Music/First.m4a")
+    private let second = URL(fileURLWithPath: "/Music/Second.m4a")
+
+    @Test func stopAsksTheSongImportingToStop() throws {
+        // Arrange
+        var queue = ImportQueue()
+        queue.add([first]) { _ in nil }
+        let song = try queue.beginRequired()
+        queue.reach(.analyzing, for: song.id)
+
+        // Act
+        try queue.askToStop(song.id)
+
+        // Assert
+        #expect(queue.items.first?.status == .stopping(.init(stage: .analyzing)))
+        #expect(queue.items.first?.status.isSettled == false)
+    }
+
+    @Test(arguments: [
+        ImportQueue.Status.waiting, .stopping(.init()), .imported(as: "First", found: nil),
+        .alreadyInLibrary(as: "First"), .stopped, .failed(.unexpected),
+    ])
+    func stopIsRefusedForASongNotImporting(status: ImportQueue.Status) {
+        // Arrange
+        var queue = ImportQueue(showing: [.init(file: first, status: status)])
+        let song = queue.items[0]
+
+        // Act & Assert
+        #expect(throws: ImportQueue.Refusal.notImporting) { try queue.askToStop(song.id) }
+        #expect(queue.items.first?.status == status)
+    }
+
+    @Test func aSongThatFinishesAfterStopIsImported() throws {
+        // Arrange: Stop came too late to stop it
+        var queue = ImportQueue()
+        queue.add([first]) { _ in nil }
+        let song = try queue.beginRequired()
+        try queue.askToStop(song.id)
+
+        // Act
+        queue.finished(song.id, as: "First")
+
+        // Assert
+        #expect(queue.items.first?.status == .imported(as: "First", found: nil))
+    }
+
+    @Test func aSongStoppingEndsStopped() throws {
+        // Arrange
+        var queue = ImportQueue()
+        queue.add([first]) { _ in nil }
+        let song = try queue.beginRequired()
+        try queue.askToStop(song.id)
+
+        // Act
+        queue.stopped(song.id)
+
+        // Assert
+        #expect(queue.items.first?.status == .stopped)
+    }
+
+    @Test(arguments: [ImportQueue.Status.importing(.init()), .stopping(.init())])
+    func theSongImportingCantBeLeftOut(status: ImportQueue.Status) {
+        // Arrange
+        var queue = ImportQueue(showing: [.init(file: first, status: status)])
+        let song = queue.items[0]
+
+        // Act & Assert
+        #expect(throws: ImportQueue.Refusal.importing) { try queue.leaveOut(song.id) }
+        #expect(queue.items.count == 1)
+    }
+
+    @Test(arguments: [
+        ImportQueue.Status.waiting, .imported(as: "First", found: nil),
+        .alreadyInLibrary(as: "First"), .stopped, .failed(.notAudio),
+    ])
+    func aSongWaitingOrFinishedWithCanBeLeftOut(status: ImportQueue.Status) throws {
+        // Arrange
+        var queue = ImportQueue(showing: [.init(file: first, status: status)])
+        let song = queue.items[0]
+
+        // Act
+        try queue.leaveOut(song.id)
+
+        // Assert
+        #expect(queue.items.isEmpty)
+    }
+
+    @Test func aCommandForASongNotListedIsRefused() {
+        // Arrange
+        var queue = ImportQueue()
+        let gone = UUID()
+
+        // Act & Assert
+        #expect(throws: ImportQueue.Refusal.noSuchSong) { try queue.askToStop(gone) }
+        #expect(throws: ImportQueue.Refusal.noSuchSong) { try queue.leaveOut(gone) }
+        #expect(throws: ImportQueue.Refusal.noSuchSong) { try queue.importAgain(gone) }
+    }
+
+    @Test func importAgainPutsASettledSongBackInLine() throws {
+        // Arrange
+        var queue = ImportQueue()
+        queue.add([first]) { _ in "First" }
+        let skipped = try #require(queue.items.first)
+
+        // Act
+        try queue.importAgain(skipped.id)
+
+        // Assert
+        #expect(queue.next?.id == skipped.id)
+    }
+
+    @Test(arguments: [
+        (ImportQueue.Status.imported(as: "First 2", found: nil), String?("First 2")),
+        (.alreadyInLibrary(as: "First"), "First"), (.waiting, nil),
+        (.importing(.init(stage: .separating(0.5))), nil), (.stopping(.init()), nil),
+        (.stopped, nil), (.failed(.unreadable), nil),
+    ])
+    func onlyASongInTheLibraryIsReplacedByImportingItAgain(
+        status: ImportQueue.Status, song: String?
+    ) {
+        // Act & Assert
+        #expect(ImportQueue.Item(file: first, status: status).songInLibrary == song)
+    }
+
+    @Test func importAgainLeavesAFailureItCannotHelpAlone() throws {
+        // Arrange
+        var queue = ImportQueue()
+        queue.add([first]) { _ in nil }
+        let item = try queue.beginRequired()
+        queue.failed(item.id, .silent)
+
+        // Act & Assert
+        #expect(throws: ImportQueue.Refusal.wouldNotHelp) { try queue.importAgain(item.id) }
+        #expect(queue.items.first?.status == .failed(.silent))
+        #expect(queue.next == nil)
+    }
+
+    @Test func importAgainLeavesASongJustImportedAlone() throws {
+        // Arrange
+        var queue = ImportQueue()
+        queue.add([first]) { _ in nil }
+        let item = try queue.beginRequired()
+        queue.finished(item.id, as: "First")
+
+        // Act & Assert: the same file would make the same tracks
+        #expect(throws: ImportQueue.Refusal.wouldNotHelp) { try queue.importAgain(item.id) }
+        #expect(queue.items.first?.status == .imported(as: "First", found: nil))
+    }
+
+    @Test func importAgainRetriesAFailureItCanHelp() throws {
+        // Arrange
+        var queue = ImportQueue()
+        queue.add([first]) { _ in nil }
+        let item = try queue.beginRequired()
+        queue.failed(item.id, .modelUnavailable)
+
+        // Act
+        try queue.importAgain(item.id)
+
+        // Assert
+        #expect(queue.next?.id == item.id)
+    }
+
+    @Test func importAgainLeavesASongImportingAlone() throws {
+        // Arrange
+        var queue = ImportQueue()
+        queue.add([first]) { _ in nil }
+        let item = try queue.beginRequired()
+        queue.reach(.analyzing, for: item.id)
+
+        // Act & Assert
+        #expect(throws: ImportQueue.Refusal.wouldNotHelp) { try queue.importAgain(item.id) }
+        #expect(queue.items.first?.status == .importing(.init(stage: .analyzing)))
+    }
+
+    @Test(arguments: [
+        (ImportQueue.Status.alreadyInLibrary(as: "First"), true), (.stopped, true),
+        (.imported(as: "First", found: nil), false),
+        (.failed(.modelUnavailable), true), (.failed(.unexpected), true),
+        (.failed(.missing), true), (.failed(.diskFull), true),
+        (.failed(.notAudio), false), (.failed(.unreadable), false), (.failed(.silent), false),
+        (.waiting, false), (.importing(.init(stage: .saving)), false), (.stopping(.init()), false),
+    ])
+    func importAgainIsOfferedOnlyWhereItCanHelp(status: ImportQueue.Status, offered: Bool) {
+        // Act & Assert
+        #expect(status.canImportAgain == offered)
+    }
+
+    @Test func clearingTakesOutEverySongSettledAndSaysWhich() throws {
+        // Arrange: one skipped, one imported, one importing, one waiting
+        var queue = ImportQueue()
+        let third = URL(fileURLWithPath: "/Music/Third.m4a")
+        let fourth = URL(fileURLWithPath: "/Music/Fourth.m4a")
+        queue.add([first, second, third, fourth]) { $0 == first ? "First" : nil }
+        let imported = try queue.beginRequired()
+        queue.finished(imported.id, as: "Second")
+        _ = try queue.beginRequired()
+        let settled = queue.items.prefix(2).map(\.id)
+
+        // Act
+        let cleared = queue.clearSettled()
+
+        // Assert
+        #expect(cleared == settled)
+        #expect(queue.items.map(\.file) == [third, fourth])
+    }
+
+}
+
+extension ImportQueue {
+    /// Begins the song next in line, which the test needs there to be.
+    fileprivate mutating func beginRequired() throws -> Item {
+        let begun = beginNext()
+        return try #require(begun)
+    }
+}

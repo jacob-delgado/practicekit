@@ -1,4 +1,5 @@
 import Foundation
+import Library
 import Separation
 
 /// Why a song could not be imported, and whether importing it again can
@@ -60,18 +61,47 @@ public enum ImportFailure: Error, Equatable, Sendable {
     }
 }
 
-/// The songs waiting to be imported, in order, and what has happened to each.
-/// Imports run one at a time: ``next`` is the first song still waiting.
+/// The songs waiting to be imported, in order, and what has happened to
+/// each: a song's modes, moved only by the transitions below. Imports run
+/// one at a time: ``beginNext()`` begins the first song still waiting.
+///
+/// The person's commands (Stop, Don't Import, Import Again) throw a
+/// ``Refusal`` when the song isn't where they apply, as when a row's
+/// button is pressed as its song moves on, and change nothing. What the
+/// import's work reports (a stage, what was found, a stem saved, how it
+/// ended) concerns only the song importing, and leaves any other as it is.
 public struct ImportQueue: Equatable, Sendable {
+    /// How far a song importing has come.
+    public struct Progress: Equatable, Sendable {
+        /// The stage it is at.
+        public var stage: ImportStage
+        /// What analysis has found, once it has.
+        public var found: SongInfo?
+        /// The stems saved so far, each as its file is written.
+        public var savedStems: [Stem]
+
+        /// Come as far as `stage`, having found `found` and saved
+        /// `savedStems`.
+        public init(stage: ImportStage = .reading, found: SongInfo? = nil, savedStems: [Stem] = [])
+        {
+            self.stage = stage
+            self.found = found
+            self.savedStems = savedStems
+        }
+    }
+
     /// What has happened to one song.
     public enum Status: Equatable, Sendable {
         /// In line behind the songs before it.
         case waiting
-        /// Importing now, at this stage.
-        case importing(ImportStage)
+        /// Importing now, this far.
+        case importing(Progress)
+        /// Importing still, this far, after Stop was pressed: its work
+        /// stops at its next stage.
+        case stopping(Progress)
         /// In the library, as `song`: the file's name, or a number after it
-        /// beside another song of the name.
-        case imported(as: String)
+        /// beside another song of the name; with what analysis found.
+        case imported(as: String, found: SongInfo?)
         /// Left alone because the library already has it, as `song`.
         case alreadyInLibrary(as: String)
         /// Stopped by the person before it finished.
@@ -82,8 +112,16 @@ public struct ImportQueue: Equatable, Sendable {
         /// Whether the song is finished with, one way or another.
         public var isSettled: Bool {
             switch self {
-            case .waiting, .importing: false
+            case .waiting, .importing, .stopping: false
             case .imported, .alreadyInLibrary, .stopped, .failed: true
+            }
+        }
+
+        /// How far it has come, while it imports.
+        public var progress: Progress? {
+            switch self {
+            case .importing(let progress), .stopping(let progress): progress
+            case .waiting, .imported, .alreadyInLibrary, .stopped, .failed: nil
             }
         }
 
@@ -95,22 +133,13 @@ public struct ImportQueue: Equatable, Sendable {
             switch self {
             case .alreadyInLibrary, .stopped: true
             case .failed(let failure): failure.canTryAgain
-            case .waiting, .importing, .imported: false
+            case .waiting, .importing, .stopping, .imported: false
             }
         }
 
         /// Whether it was imported here, not found in the library.
         public var isImported: Bool {
             if case .imported = self { true } else { false }
-        }
-
-        /// The song in the library it is, whose separated tracks importing
-        /// it again replaces; nil when it isn't in the library.
-        public var songInLibrary: String? {
-            switch self {
-            case .imported(let song), .alreadyInLibrary(let song): song
-            case .waiting, .importing, .stopped, .failed: nil
-            }
         }
     }
 
@@ -121,7 +150,45 @@ public struct ImportQueue: Equatable, Sendable {
         /// The file to import.
         public let file: URL
         /// What has happened to it.
-        public internal(set) var status: Status
+        public fileprivate(set) var status: Status
+        /// About how many bytes its separated tracks will take; nil when
+        /// it can't be told.
+        public let estimate: Int64?
+        /// Why it may separate less cleanly, if it might.
+        public fileprivate(set) var concerns: [SourceConcern]
+
+        /// The song in the library it is, whose separated tracks importing
+        /// it again replaces; nil when it isn't in the library.
+        public var songInLibrary: String? {
+            switch status {
+            case .imported(let song, _), .alreadyInLibrary(let song): song
+            case .waiting, .importing, .stopping, .stopped, .failed: nil
+            }
+        }
+
+        /// The song from `file`, come as far as `status` says: a preview's,
+        /// as the queue's own come only through ``ImportQueue/add(_:songInLibrary:estimate:)``.
+        public init(
+            file: URL, status: Status, estimate: Int64? = nil, concerns: [SourceConcern] = []
+        ) {
+            id = UUID()
+            self.file = file
+            self.status = status
+            self.estimate = estimate
+            self.concerns = concerns
+        }
+    }
+
+    /// Why a command changed nothing: the song isn't where it applies.
+    public enum Refusal: Error, Equatable, Sendable {
+        /// The song isn't in the queue.
+        case noSuchSong
+        /// Stop, for a song not importing, or already stopping.
+        case notImporting
+        /// Don't Import or Remove from List, for the song importing.
+        case importing
+        /// Import Again, where it can't help (``Status/canImportAgain``).
+        case wouldNotHelp
     }
 
     /// Every song, in the order it was added.
@@ -130,26 +197,38 @@ public struct ImportQueue: Equatable, Sendable {
     /// An empty queue.
     public init() {}
 
+    /// A queue of `items` as they are: a preview's.
+    public init(showing items: [Item]) {
+        self.items = items
+    }
+
     /// The song to import next: the first still waiting, unless one is
     /// importing now.
     public var next: Item? {
-        guard !items.contains(where: { if case .importing = $0.status { true } else { false } })
-        else {
-            return nil
-        }
+        guard !items.contains(where: { $0.status.progress != nil }) else { return nil }
         return items.first { $0.status == .waiting }
     }
+
+    /// Whether any song is waiting or importing.
+    public var isBusy: Bool { items.contains { !$0.status.isSettled } }
 
     /// Adds `files` to the end of the queue. A file already queued and not
     /// settled is not added twice; one whose song `songInLibrary` names,
     /// as the library has it, is marked so and never imported; and one
     /// that isn't audio or video is listed as failed, so the person sees
-    /// why nothing happened.
-    public mutating func add(_ files: [URL], songInLibrary: (URL) -> String?) {
+    /// why nothing happened. Each that is audio or video is given the
+    /// space `estimate` says its tracks will take.
+    public mutating func add(
+        _ files: [URL], songInLibrary: (URL) -> String?, estimate: (URL) -> Int64? = { _ in nil }
+    ) {
         for file in files {
             let queued = items.contains { $0.file == file && !$0.status.isSettled }
             guard !queued else { continue }
-            items.append(Item(id: UUID(), file: file, status: Self.status(of: file, songInLibrary)))
+            let canImport = SongImporter.canImport(file)
+            items.append(
+                Item(
+                    file: file, status: Self.status(of: file, songInLibrary),
+                    estimate: canImport ? estimate(file) : nil))
         }
     }
 
@@ -158,28 +237,106 @@ public struct ImportQueue: Equatable, Sendable {
         return songInLibrary(file).map { .alreadyInLibrary(as: $0) } ?? .waiting
     }
 
-    /// Records what has happened to the song `id`.
-    public mutating func update(_ id: Item.ID, to status: Status) {
-        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
-        items[index].status = status
+    /// Begins importing the song ``next`` names, and returns it as it
+    /// begins; nil when none waits, or one imports already.
+    public mutating func beginNext() -> Item? {
+        guard let next, let index = index(of: next.id) else { return nil }
+        items[index].status = .importing(Progress())
+        return items[index]
     }
 
-    /// Takes the song `id` out of the queue.
-    public mutating func remove(_ id: Item.ID) {
-        items.removeAll { $0.id == id }
+    /// The song `id`'s import reached `stage`.
+    public mutating func reach(_ stage: ImportStage, for id: Item.ID) {
+        updateProgress(of: id) { $0.stage = stage }
+    }
+
+    /// Analysis found `info` about the song `id`, importing.
+    public mutating func noteFound(_ info: SongInfo, for id: Item.ID) {
+        updateProgress(of: id) { $0.found = info }
+    }
+
+    /// The song `id`'s `stem` was saved into the library.
+    public mutating func noteSaved(_ stem: Stem, for id: Item.ID) {
+        updateProgress(of: id) { $0.savedStems.append(stem) }
+    }
+
+    /// The song `id`'s file may separate less cleanly, for `concerns`.
+    public mutating func noteConcerns(_ concerns: [SourceConcern], for id: Item.ID) {
+        guard let index = index(of: id) else { return }
+        items[index].concerns = concerns
+    }
+
+    /// Stop, pressed for the song `id`: its work is to stop.
+    public mutating func askToStop(_ id: Item.ID) throws(Refusal) {
+        let index = try existing(id)
+        guard case .importing(let progress) = items[index].status else { throw .notImporting }
+        items[index].status = .stopping(progress)
+    }
+
+    /// The song `id`'s import ended with it in the library as `song`,
+    /// whether or not Stop came too late to stop it.
+    public mutating func finished(_ id: Item.ID, as song: String) {
+        guard let index = index(of: id), let progress = items[index].status.progress else { return }
+        items[index].status = .imported(as: song, found: progress.found)
+    }
+
+    /// The song `id`'s import stopped before it finished, leaving the
+    /// library as it was.
+    public mutating func stopped(_ id: Item.ID) {
+        guard let index = index(of: id), items[index].status.progress != nil else { return }
+        items[index].status = .stopped
+    }
+
+    /// The song `id`'s import failed, for `failure`.
+    public mutating func failed(_ id: Item.ID, _ failure: ImportFailure) {
+        guard let index = index(of: id), items[index].status.progress != nil else { return }
+        items[index].status = .failed(failure)
+    }
+
+    /// Takes the song `id` out of the queue: one waiting that the person
+    /// doesn't want imported, or one finished with. A song in the library
+    /// stays there.
+    public mutating func leaveOut(_ id: Item.ID) throws(Refusal) {
+        let index = try existing(id)
+        guard items[index].status.progress == nil else { throw .importing }
+        items.remove(at: index)
     }
 
     /// Puts a settled song back in line to import again, even one the
     /// library already has, where that can help (``Status/canImportAgain``).
-    public mutating func importAgain(_ id: Item.ID) {
-        guard let item = items.first(where: { $0.id == id }), item.status.canImportAgain else {
-            return
-        }
-        update(id, to: .waiting)
+    public mutating func importAgain(_ id: Item.ID) throws(Refusal) {
+        let index = try existing(id)
+        guard items[index].status.canImportAgain else { throw .wouldNotHelp }
+        items[index].status = .waiting
     }
 
-    /// Takes every settled song out of the queue.
-    public mutating func clearSettled() {
+    /// Takes every settled song out of the queue, and returns them.
+    @discardableResult
+    public mutating func clearSettled() -> [Item.ID] {
+        let settled = items.filter(\.status.isSettled).map(\.id)
         items.removeAll { $0.status.isSettled }
+        return settled
+    }
+
+    private func index(of id: Item.ID) -> Int? {
+        items.firstIndex { $0.id == id }
+    }
+
+    private func existing(_ id: Item.ID) throws(Refusal) -> Int {
+        guard let index = index(of: id) else { throw .noSuchSong }
+        return index
+    }
+
+    private mutating func updateProgress(of id: Item.ID, _ change: (inout Progress) -> Void) {
+        guard let index = index(of: id) else { return }
+        switch items[index].status {
+        case .importing(var progress):
+            change(&progress)
+            items[index].status = .importing(progress)
+        case .stopping(var progress):
+            change(&progress)
+            items[index].status = .stopping(progress)
+        case .waiting, .imported, .alreadyInLibrary, .stopped, .failed: return
+        }
     }
 }

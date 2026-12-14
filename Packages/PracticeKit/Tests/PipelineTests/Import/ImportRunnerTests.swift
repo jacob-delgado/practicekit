@@ -21,7 +21,9 @@ struct ImportRunnerTests {
 
         // Assert
         #expect(
-            runner.queue.items.map(\.status) == [.imported(as: "First"), .imported(as: "Second")])
+            runner.queue.items.map(\.status.foundLeftOut) == [
+                .imported(as: "First", found: nil), .imported(as: "Second", found: nil),
+            ])
         #expect(endings.names == ["First: imported", "Second: imported"])
         #expect(try LibraryScanner.songs(in: workspace.library).map(\.name) == ["First", "Second"])
     }
@@ -37,8 +39,11 @@ struct ImportRunnerTests {
         await runner.start()?.value
 
         // Assert
-        let song = try #require(runner.queue.items.first)
-        #expect(runner.found[song.id]?.tempoBPM != nil)
+        guard case .imported(_, let found) = runner.queue.items.first?.status else {
+            Issue.record("Not imported")
+            return
+        }
+        #expect(found?.tempoBPM != nil)
     }
 
     @Test func aStoppedSongLeavesTheLibraryAsItWas() async throws {
@@ -76,7 +81,8 @@ struct ImportRunnerTests {
         runner.stop(song.id)
 
         // Assert
-        #expect(runner.queue.items.map(\.status) == [.imported(as: "Song")])
+        #expect(
+            runner.queue.items.map(\.status.foundLeftOut) == [.imported(as: "Song", found: nil)])
     }
 
     @Test func aSongWaitingItsTurnCanBeLeftOut() async throws {
@@ -99,7 +105,8 @@ struct ImportRunnerTests {
         await run?.value
 
         // Assert
-        #expect(runner.queue.items.map(\.status) == [.imported(as: "First")])
+        #expect(
+            runner.queue.items.map(\.status.foundLeftOut) == [.imported(as: "First", found: nil)])
         #expect(try LibraryScanner.songs(in: workspace.library).map(\.name) == ["First"])
     }
 
@@ -120,7 +127,8 @@ struct ImportRunnerTests {
         await run?.value
 
         // Assert
-        #expect(runner.queue.items.map(\.status) == [.imported(as: "Song")])
+        #expect(
+            runner.queue.items.map(\.status.foundLeftOut) == [.imported(as: "Song", found: nil)])
     }
 
     @Test func withTheModelMissingSongsWaitAndTheDownloadIsAsked() async throws {
@@ -157,7 +165,8 @@ struct ImportRunnerTests {
         await runner.start()?.value
 
         // Assert
-        #expect(runner.queue.items.map(\.status) == [.imported(as: "Song")])
+        #expect(
+            runner.queue.items.map(\.status.foundLeftOut) == [.imported(as: "Song", found: nil)])
     }
 
     @Test func aModelThatWontLoadIsPutAsideAndTheSongFails() async throws {
@@ -201,7 +210,8 @@ struct ImportRunnerTests {
 
         // Assert
         #expect(added == [.alreadyInLibrary(as: "Song")])
-        #expect(runner.queue.items.map(\.status) == [.imported(as: "Song")])
+        #expect(
+            runner.queue.items.map(\.status.foundLeftOut) == [.imported(as: "Song", found: nil)])
     }
 
     @Test func clearingFinishedTakesEverySongFinishedWithOff() async throws {
@@ -252,5 +262,14 @@ final class Endings {
             case .failed: self?.names.append("\(name): failed")
             }
         }
+    }
+}
+
+extension ImportQueue.Status {
+    /// The status with what analysis found left out, which a synthesized
+    /// song's tone makes hard to foresee.
+    fileprivate var foundLeftOut: ImportQueue.Status {
+        guard case .imported(let song, _) = self else { return self }
+        return .imported(as: song, found: nil)
     }
 }
