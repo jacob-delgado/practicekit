@@ -116,8 +116,8 @@ final class ExportModel {
 extension ExportModel {
     /// The sheet's model open on `mode`, for previews: its library is the
     /// sample songs' (``PreviewLibrary/folder``), whose folders it counts
-    /// as holding no mixes yet, the first `retuned` songs not in standard
-    /// tuning; and nothing is exported.
+    /// as holding no mixes yet, the first `retuned` songs recorded a half
+    /// step down; and nothing is exported.
     static func preview(_ mode: ExportRun.Mode = .choosing, retuned: Int = 0) -> ExportModel {
         let count: Count = { songs, _, options in
             previewPlan(songs, options: options, retuned: retuned)
@@ -140,8 +140,9 @@ extension ExportModel {
         let toMake =
             perSong(MixRecipe.all) * songs.all.count
             + perSong(MixRecipe.all.filter(\.isTransposed)) * retunedSongs
+        let halfStepDown = ExportPlan.Retuning(SongTuning(tuning: .halfStepDown))
         return ExportPlan(
             songs: songs, slowerSpeeds: options.slowerSpeeds, toMake: toMake,
-            retuned: retunedSongs)
+            retuned: Array(repeating: halfStepDown, count: retunedSongs).compactMap(\.self))
     }
 }

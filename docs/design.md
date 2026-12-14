@@ -2242,19 +2242,21 @@ suggestion the user takes is recorded.
   guitar left with the band right, guitar only, drums and bass, guitar
   and drums, drums only, and vocals only; the first four also at 75%
   speed. Keeps the 8 already made. They go in “mixes” in the song's
-  folder in your library." A song not in standard tuning (a capo, tuned
-  down) adds "It isn't in standard tuning, so every mix except drums
-  only is also made in standard tuning."; all songs counts them ("For
-  the 2 songs not in standard tuning, every mix except…"), says "your 3 songs that can play" when
-  some can't, and "Each song's mixes go in “mixes” in its folder". Under
+  folder in your library." A song recorded in another tuning or played
+  with a capo adds why, from its tuning, and its mixes again for a
+  guitar in standard tuning without a capo: "The band's capo is at fret
+  2, so every mix except drums only is also made for a guitar in
+  standard tuning without a capo."; all songs counts them ("For the 2
+  songs recorded in another tuning or with a capo, every mix except…"),
+  says "your 3 songs that can play" when some can't, and "Each song's mixes go in “mixes” in its folder". Under
   it, in smaller text, what the files' names say that isn't plain
   words (the names stay the script's): "In the files' names, “-12dB”
   means the guitar turned well down, still there to play over. “split -
   guitar L, band R” means the guitar in the left speaker and the band in
   the right, so the balance control fades the guitar in and out. “@75%”
-  means at 75% speed.", and, with a song not in standard tuning,
-  "Semitones in brackets, as in “[+1 semitone]”, mean in standard
-  tuning." Every mix already made says how to make them again, and Export is dimmed;
+  means at 75% speed.", and, with such a song, its own bracket:
+  "Semitones in brackets, as in “[-2 semitones]”, mean the mix moved
+  that far, for a guitar in standard tuning without a capo." Every mix already made says how to make them again, and Export is dimmed;
   with no song that can play, *Import Songs…* takes Export's place,
   closing the sheet for the panel to choose songs; a song whose files can't be read is
   said not counted. The sheet, its progress ("3 of 8 mixes") and its

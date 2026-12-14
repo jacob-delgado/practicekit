@@ -1,3 +1,4 @@
+import Audio
 import Foundation
 import Library
 
@@ -74,9 +75,32 @@ public struct ExportPlan: Equatable, Sendable {
     /// The songs whose files couldn't be read to count them: their tuning
     /// or their mixes folder. Their export says what to do.
     public private(set) var songsUncounted = 0
-    /// The songs counted that aren't in standard tuning, whose mixes are
-    /// made in standard tuning too.
-    public private(set) var songsRetuned = 0
+    /// Each song counted whose mixes are made again for a guitar in
+    /// standard tuning without a capo, and why.
+    public private(set) var retunings: [Retuning] = []
+    /// How many songs counted have their mixes made again for a guitar in
+    /// standard tuning without a capo.
+    public var songsRetuned: Int { retunings.count }
+
+    /// Why a song's mixes are made again for a guitar in standard tuning
+    /// without a capo, and how far they move: a song recorded in another
+    /// tuning, or played with a capo.
+    public struct Retuning: Equatable, Sendable {
+        /// How far its copies move: what their names' brackets say.
+        public let transpose: Semitones
+        /// Why, in a sentence: "The band's capo is at fret 2."
+        public let reason: String
+
+        /// The copies of a song recorded as `tuning` says; nil when a
+        /// guitar in standard tuning without a capo plays it as recorded,
+        /// or only retuning matches it.
+        public init?(_ tuning: SongTuning) {
+            guard let shift = tuning.standardShift(), let reason = tuning.standardShiftReason()
+            else { return nil }
+            transpose = Semitones(Double(shift.semitones))
+            self.reason = reason
+        }
+    }
 
     init(songs: Songs, slowerSpeeds: [Double]) {
         self.songs = songs
@@ -86,22 +110,22 @@ public struct ExportPlan: Equatable, Sendable {
     /// A plan counted elsewhere, as given: for a preview, which counts
     /// nothing on disk.
     public init(
-        songs: Songs, slowerSpeeds: [Double], toMake: Int, kept: Int = 0, retuned: Int = 0,
-        uncounted: Int = 0
+        songs: Songs, slowerSpeeds: [Double], toMake: Int, kept: Int = 0,
+        retuned: [Retuning] = [], uncounted: Int = 0
     ) {
         self.init(songs: songs, slowerSpeeds: slowerSpeeds)
         filesToMake = toMake
         filesKept = kept
-        songsRetuned = retuned
+        retunings = retuned
         songsUncounted = uncounted
     }
 
-    /// Counts a song that will make `toMake` mixes and keep `kept`, in
-    /// standard tuning too when `isRetuned`.
-    mutating func add(toMake: Int, kept: Int, isRetuned: Bool) {
+    /// Counts a song that will make `toMake` mixes and keep `kept`, made
+    /// again as `retuning` says when it has one.
+    mutating func add(toMake: Int, kept: Int, retuning: Retuning?) {
         filesToMake += toMake
         filesKept += kept
-        if isRetuned { songsRetuned += 1 }
+        if let retuning { retunings.append(retuning) }
     }
 
     /// Notes a song whose files couldn't be read to count them.
@@ -147,9 +171,10 @@ public struct ExportPlan: Equatable, Sendable {
             "“@\($0)” means at \($0) speed"
         }
         var sentences = MixRecipe.all.compactMap(\.nameMeans) + speeds
-        if songsRetuned > 0 {
+        if let retuning = retunings.first {
             sentences.append(
-                "Semitones in brackets, as in “[+1 semitone]”, mean in standard tuning")
+                "Semitones in brackets, as in “[\(retuning.transpose)]”, mean the mix moved "
+                    + "that far, \(Self.forAGuitarInStandardTuning)")
         }
         return "In the files' names, " + sentences.map { "\($0)." }.joined(separator: " ")
     }
@@ -195,17 +220,23 @@ public struct ExportPlan: Equatable, Sendable {
         return "\(list); the first \(first) also at \(percents.formatted(.list(type: .and))) speed"
     }
 
-    /// What songs not in standard tuning add: their mixes again in
-    /// standard tuning, all but those of drums alone.
+    /// What songs recorded in another tuning or with a capo add: their
+    /// mixes again for a guitar in standard tuning without a capo, all but
+    /// those of drums alone, and why, for the song chosen.
     private var inStandardTuning: String {
-        let mixes = "every mix except \(Self.untransposed) is also made in standard tuning"
-        if case .chosen = songs {
-            return "It isn't in standard tuning, so \(mixes)."
+        let mixes =
+            "every mix except \(Self.untransposed) is also made \(Self.forAGuitarInStandardTuning)"
+        if case .chosen = songs, let retuning = retunings.first {
+            return "\(retuning.reason.dropLast()), so \(mixes)."
         }
         return songsRetuned == 1
-            ? "For the song not in standard tuning, \(mixes)."
-            : "For the \(songsRetuned) songs not in standard tuning, \(mixes)."
+            ? "For the song recorded in another tuning or with a capo, \(mixes)."
+            : "For the \(songsRetuned) songs recorded in another tuning or with a capo, \(mixes)."
     }
+
+    /// Who a song's mixes made again are for.
+    private static let forAGuitarInStandardTuning =
+        "for a guitar in standard tuning without a capo"
 
     /// The mixes never made in another key: "drums only".
     private static let untransposed = MixRecipe.all.filter { !$0.isTransposed }.map(\.said)
