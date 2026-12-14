@@ -1,3 +1,4 @@
+import UniformTypeIdentifiers
 import XCTest
 import notify
 
@@ -21,11 +22,27 @@ class UITestCase: XCTestCase {
         continueAfterFailure = false
     }
 
-    @MainActor
-    override func tearDown() async throws {
-        if let testRun, testRun.totalFailureCount > 0 { attachPictures() }
-        quitApp()
-        try await super.tearDown()
+    /// Synchronous: after a failed test, an `async` tearDown has the test
+    /// runner exit (code 75) and a new one go on from the next test, so
+    /// CI's retry of the failed test never runs. XCTest calls this on the
+    /// main thread, where the app is pictured and quit; the test case
+    /// isn't the main actor's, so what that hands back is reported here.
+    /// The pictures are attached before the app is quit, so a quit that
+    /// fails can't lose them.
+    override func tearDown() {
+        if (testRun?.totalFailureCount ?? 0) > 0 {
+            MainActor.assumeIsolated { UITestCase.pictures() }.forEach(attach)
+        }
+        if let warning = MainActor.assumeIsolated({ UITestCase.quitApp() }) {
+            record(
+                XCTIssue(type: .assertionFailure, compactDescription: warning, severity: .warning))
+        }
+        super.tearDown()
+    }
+
+    private struct Picture: Sendable {
+        let name: String
+        let png: Data
     }
 
     /// Has the app quit itself (`UITestQuit`, in the app's Debug build),
@@ -37,44 +54,43 @@ class UITestCase: XCTestCase {
     /// warns, without failing the test, so a hook that stopped working
     /// costs a warning a test, not an hour unseen.
     @MainActor
-    private func quitApp() {
+    private static func quitApp() -> String? {
         let app = XCUIApplication()
-        guard app.state != .notRunning else { return }
+        guard app.state != .notRunning else { return nil }
         let status = notify_post(UITestQuitSignal.name(token: UITestQuitSignal.runToken))
         let quit = status == NOTIFY_STATUS_OK && app.wait(for: .notRunning, timeout: 10)
-        guard !quit else { return }
-        record(
-            XCTIssue(
-                type: .assertionFailure,
-                compactDescription:
-                    "The app didn't quit itself as the test ended (notify status \(status)), so "
-                    + "the test ended it: was it launched through FixtureLibrary?",
-                severity: .warning))
+        guard !quit else { return nil }
         app.terminate()
+        return "The app didn't quit itself as the test ended (notify status \(status)), so "
+            + "the test ended it: was it launched through FixtureLibrary?"
     }
 
     /// Pictures each of the app's windows as the test failed, whichever it
     /// failed in; on CI, the screen when the app has none.
     @MainActor
-    private func attachPictures() {
+    private static func pictures() -> [Picture] {
         let app = XCUIApplication()
         let windows = app.state == .notRunning ? [] : app.windows.allElementsBoundByIndex
-        for window in windows where window.exists {
-            attach(window.screenshot(), named: "The window as the test failed: \(window.title)")
+        var pictures = windows.filter(\.exists).map { window in
+            Picture(
+                name: "The window as the test failed: \(window.title)",
+                png: window.screenshot().pngRepresentation)
         }
-        if windows.isEmpty, Self.runsOnCI {
-            attach(
-                XCUIScreen.main.screenshot(), named: "The screen as the test failed, with no window"
-            )
+        if windows.isEmpty, runsOnCI {
+            pictures.append(
+                Picture(
+                    name: "The screen as the test failed, with no window",
+                    png: XCUIScreen.main.screenshot().pngRepresentation))
         }
+        return pictures
     }
 
-    @MainActor
-    private func attach(_ screenshot: XCUIScreenshot, named name: String) {
-        let picture = XCTAttachment(screenshot: screenshot)
-        picture.name = name
-        picture.lifetime = .keepAlways
-        add(picture)
+    private func attach(_ picture: Picture) {
+        let attachment = XCTAttachment(
+            data: picture.png, uniformTypeIdentifier: UTType.png.identifier)
+        attachment.name = picture.name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     /// Whether the tests run on CI, which `just test-ui-shard` passes on
