@@ -13,15 +13,15 @@ struct DrillRows: View {
             toggle(.warmUp, "Warm-up", detail: WarmUp.exercise(on: .now).title)
             HStack {
                 toggle(.scale, "Scale", detail: scaleDetail)
-                Button("Choose Scale…") { model.isChoosingScale = true }
+                Button("Choose Scale…") { model.sheet = .chooseScale }
                     .fixedSize()
-                    .sheet(isPresented: $model.isChoosingScale) {
+                    .sheet(isPresented: model.showing(.chooseScale)) {
                         ScaleChooser(
                             initial: chosenScale, pathTitle: pathTitle, songScale: model.songScale,
                             modesStillToDo: model.modesStillToDo
                         ) { drill in
                             if let drill { model.choose(drill) }
-                            model.isChoosingScale = false
+                            model.sheet = nil
                         }
                     }
             }
@@ -51,9 +51,9 @@ struct DrillRows: View {
             }
             HStack {
                 toggle(.changes, "Chord changes", detail: changesDetail)
-                Button("Choose Changes…") { model.isChoosingChords = true }
+                Button("Choose Changes…") { model.sheet = .chooseChords }
                     .fixedSize()
-                    .sheet(isPresented: $model.isChoosingChords) {
+                    .sheet(isPresented: model.showing(.chooseChords)) {
                         TwoChordsChooser(
                             initial: chosenPair, hasSong: model.songPath != nil, done: chose)
                     }
@@ -64,7 +64,7 @@ struct DrillRows: View {
     /// A choice from the chord changes sheet, or nil when cancelled.
     private func chose(_ drill: Drill?) {
         if let drill { model.choose(drill) }
-        model.isChoosingChords = false
+        if model.sheet == .chooseChords { model.sheet = nil }
     }
 
     /// A drill's switch. Turning on chord changes without a song asks for

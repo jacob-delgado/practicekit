@@ -45,6 +45,43 @@ final class EditPlanUITests: UITestCase {
         XCTAssertFalse(sheet.buttons["Remove Step"].isEnabled)
     }
 
+    /// Today's sheets open one at a time: Session › Choose Scale… is off
+    /// while Edit Plan is open, and once it closes the menu opens Choose
+    /// Scale.
+    @MainActor
+    func testChooseScaleFromTheMenuWaitsForEditPlanToClose() throws {
+        // Arrange: Edit Plan open
+        let app = planningDrills()
+        app.buttons["Edit Plan…"].click()
+        let editPlan = app.sheets.firstMatch
+        let warmUp = editPlan.staticTexts["Warm-up"]
+        XCTAssertTrue(warmUp.appears(within: 5), "Edit Plan open")
+
+        // Act: the Session menu, Edit Plan still open
+        app.menuBars.menuBarItems["Session"].click()
+        let chooseScale = app.menuBars.menuItems["Choose Scale…"]
+
+        // Assert: Choose Scale… waits for Edit Plan
+        XCTAssertTrue(chooseScale.appears(within: 5), "the Session menu open")
+        XCTAssertFalse(chooseScale.isEnabled, "Choose Scale… off while Edit Plan is open")
+        XCTAssertFalse(
+            app.menuBars.menuItems["Mark Today as a Lesson Day"].isEnabled,
+            "the lesson day, which changes Today's week behind the sheet, off too")
+
+        // Act: the menu closed, Edit Plan cancelled, then Session › Choose
+        // Scale…
+        app.typeKey(.escape, modifierFlags: [])
+        editPlan.buttons["Cancel"].click()
+        XCTAssertTrue(warmUp.disappears(within: 5), "Edit Plan closed")
+        app.menuBars.menuBarItems["Session"].click()
+        chooseScale.click()
+
+        // Assert: Choose Scale opens
+        XCTAssertTrue(
+            app.sheets.radioGroups.matching(identifier: "Key").firstMatch.appears(within: 5),
+            "Choose Scale open")
+    }
+
     @MainActor
     func testAStepIsRemovedFromItsContextMenu() throws {
         // Arrange

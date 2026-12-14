@@ -2048,8 +2048,9 @@ suggestion the user takes is recorded.
   made.
 - A lesson day is marked from the open day, a calendar day's menu
   (Control-click), or *Session › Mark Today as a Lesson Day* (*Unmark
-  Today as a Lesson Day*) on Today or the Journal; the calendar's caption
-  names all three. Each title is a verb, as the HIG asks of a button.
+  Today as a Lesson Day*) on Today or the Journal, dimmed while Today
+  shows a sheet, as the week it changes is behind it; the calendar's
+  caption names all three. Each title is a verb, as the HIG asks of a button.
 - *Share report…* and *Open a report…* in the toolbar.
 
 - **An empty month** says "No practice this month yet. Sessions you
