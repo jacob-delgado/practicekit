@@ -83,7 +83,7 @@ struct ExportSheet: View {
             .pickerStyle(.radioGroup)
             Toggle("Also make the first four mixes at 75% speed", isOn: $model.makesSlowerCopies)
             Toggle("Make every mix equally loud", isOn: $model.matchesLoudness)
-            Toggle("Make mixes again that already exist", isOn: $model.replacesExisting)
+            Toggle("Replace mixes already made", isOn: $model.replacesExisting)
             Text(
                 isRead
                     ? model.plan?.sentence ?? "Counting the mixes to make…"

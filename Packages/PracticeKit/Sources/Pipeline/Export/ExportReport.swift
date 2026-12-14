@@ -150,8 +150,8 @@ public struct ExportPlan: Equatable, Sendable {
             sentences.append(place)
         } else if filesKept > 0 {
             sentences.append(
-                "Every mix of \(what) is already made. To make them again, turn on “Make mixes "
-                    + "again that already exist”.")
+                "Every mix of \(what) is already made. To make them again, turn on “Replace "
+                    + "mixes already made”.")
         }
         if songsUncounted > 0 {
             let songsFiles = songsUncounted == 1 ? "1 song's" : "\(songsUncounted) songs'"
