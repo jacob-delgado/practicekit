@@ -20,6 +20,7 @@
         static let variable = "PRACTICEKIT_UI_TEST_IMPORT"
         /// `PRACTICEKIT_UI_TEST_IMPORT_HOLDS=separation` holds each song
         /// separating until it is stopped, so the next one waits its turn;
+        /// `separation-slow` separates each song over about six seconds;
         /// `tracks-caught-aside` has a crash catch a song's tracks aside as
         /// an earlier run separated it again, for the window to put back as
         /// it opens;
@@ -60,6 +61,7 @@
             ) { [firstLoadFails = FirstLoadFails()] _ in
                 switch holds {
                 case "separation": HeldSeparator() as any StemSeparating
+                case "separation-slow": SlowSeparator()
                 case "separator-wont-start-once": try firstLoadFails.load()
                 default: CopySeparator()
                 }
@@ -174,6 +176,20 @@
             progress(0.5)
             try await Task.sleep(for: .seconds(3_600))
             throw CancellationError()
+        }
+    }
+
+    /// Separates a tenth at a time, over about six seconds, then as
+    /// ``CopySeparator`` does.
+    private struct SlowSeparator: StemSeparating {
+        func separate(
+            _ audio: AudioSamples, progress: @escaping @Sendable (Double) -> Void
+        ) async throws -> [Stem: AudioSamples] {
+            for step in 1...10 {
+                try await Task.sleep(for: .milliseconds(600))
+                progress(Double(step) / 10)
+            }
+            return try await CopySeparator().separate(audio) { _ in }
         }
     }
 

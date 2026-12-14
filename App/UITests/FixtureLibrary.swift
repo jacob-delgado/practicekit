@@ -88,6 +88,8 @@ struct FixtureLibrary {
     enum ImportHold: String {
         /// Each song's separation, so the songs after it wait their turn.
         case separation
+        /// Each song's separation takes about six seconds.
+        case slowSeparation = "separation-slow"
         /// A song's tracks, caught aside by a crash as an earlier run of the
         /// app separated it again, for the window to put back as it opens.
         case tracksCaughtAside = "tracks-caught-aside"
