@@ -81,9 +81,9 @@ struct ColdRunSetUp: View {
             if isSet {
                 Text(setUp).fixedSize(horizontal: false, vertical: true)
                 Text(Self.practiceWithIt).fixedSize(horizontal: false, vertical: true)
-            } else if player.isSetUpForTheTestWithTheGuitar, !player.guitarIsSilent {
+            } else if player.isSetUpForTheTestWithTheGuitar, !player.guitarIsLeftOutAlone {
                 Text(Self.keptOn).fixedSize(horizontal: false, vertical: true)
-                Button("Turn the Guitar Off") { player.turnGuitarOff() }
+                Button("Turn the Guitar Off") { player.turnGuitarOffForTheBand() }
                     .help("Turn the song's guitar off again, so this run can count")
             } else {
                 FullSpeedGuitarOff(player: player, forgetPlayed: forgetPlayed)
@@ -194,14 +194,14 @@ struct SetUpOnceMore: View {
         let isSet =
             LoopPart.isLooping(player, over: loop)
             && (bpm == nil || player.playingTempoBPM == bpm)
-            && (!guitarOff || player.guitarIsSilent)
+            && (!guitarOff || player.guitarIsLeftOutAlone)
         if !isSet {
             let what = part.map { "the \($0.name)" } ?? "the Whole Song"
             let tempo = bpm.map { " at \($0) BPM" } ?? ""
             Button("Play \(what)\(tempo)") {
                 player.setLoop(loop)
                 if let bpm { player.play(atBPM: bpm) }
-                if guitarOff { player.turnGuitarOff() }
+                if guitarOff { player.turnGuitarOffForTheBand() }
                 forgetPlayed(player)
             }
             .help(
