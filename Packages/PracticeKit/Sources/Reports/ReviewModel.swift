@@ -30,6 +30,14 @@ public final class ReviewModel {
         /// The reply sent before couldn't be read: a comment sent again
         /// would come in twice.
         case notRead
+        /// The reply sent before was damaged, and was set aside at
+        /// `keptAs`: a comment sent again would come in twice, however
+        /// often it is tried.
+        case damaged(keptAs: URL)
+        /// The reply sent before was kept by a newer PracticeKit, and is
+        /// left as it is, never kept over: a comment sent again from here
+        /// would come in twice.
+        case newerVersion
         /// The reply just sent, `sent`, couldn't be kept for the report
         /// opened again.
         case notKept(ReplyDraft)
@@ -39,8 +47,20 @@ public final class ReviewModel {
             switch self {
             case .notRead:
                 "The reply you sent before couldn't be read, so what you send again may arrive twice."
+            case .damaged:
+                "The reply you sent before was damaged, so what you send again may arrive twice. It's kept, set aside, in case you need it."
+            case .newerVersion:
+                "The reply you sent before was kept by a newer PracticeKit, so it can't be changed here, and what you send again may arrive twice. Update PracticeKit to go on from it."
             case .notKept:
                 "Your reply was saved, but it couldn't be kept here to go on with when you open this report again."
+            }
+        }
+
+        /// Whether trying again could put it right.
+        public var canTryAgain: Bool {
+            switch self {
+            case .notRead, .notKept: true
+            case .damaged, .newerVersion: false
             }
         }
     }
@@ -108,6 +128,7 @@ public final class ReviewModel {
         guard case .reviewing(let report, _) = state, let draftProblem else { return }
         switch draftProblem {
         case .notRead: readDraft(of: report)
+        case .damaged, .newerVersion: break
         case .notKept(let sent): keep(sent, of: report)
         }
     }
@@ -120,7 +141,12 @@ public final class ReviewModel {
             draft = draft.goingOn(from: try drafts.draft(for: report))
             draftProblem = nil
         } catch {
-            draftProblem = .notRead
+            switch error {
+            case .unreadable: draftProblem = .notRead
+            case .damaged(let name):
+                draftProblem = .damaged(keptAs: drafts.folder.appending(path: name))
+            case .newerVersion: draftProblem = .newerVersion
+            }
         }
     }
 
@@ -130,6 +156,8 @@ public final class ReviewModel {
         do {
             try drafts.keep(draft, for: report)
             draftProblem = nil
+        } catch ReplyDrafts.Failure.newerVersion {
+            draftProblem = .newerVersion
         } catch {
             draftProblem = .notKept(draft)
         }

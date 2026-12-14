@@ -99,21 +99,100 @@ struct ReplyDraftsTests {
         #expect(draft[day: Self.monday] == "Lovely tone")
     }
 
+    /// A reply kept by a newer version, written to the kept file in
+    /// `folder` for `report`.
+    private static func keepAsANewerVersion(
+        for report: PracticeReport, in folder: URL
+    ) throws
+        -> URL
+    {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: "\(report.id.uuidString).json")
+        try Self.keptAtFirst.replacing(#""marked" : {},"#, with: #""marked" : {}, "version" : 99,"#)
+            .write(to: file, atomically: true, encoding: .utf8)
+        return file
+    }
+
     /// A field a newer version gave another meaning would be misread, so
-    /// a reply it kept is refused, and the window says it couldn't be read.
-    @Test func aReplyKeptByANewerVersionIsRefused() throws {
+    /// a reply it kept is refused, and left as it is for that version.
+    @Test func aReplyKeptByANewerVersionIsRefusedAndLeftAsItIs() throws {
         // Arrange
         let folder = Self.folder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let report = try Reported().report
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try Self.keptAtFirst.replacing(#""marked" : {},"#, with: #""marked" : {}, "version" : 99,"#)
-            .write(
-                to: folder.appending(path: "\(report.id.uuidString).json"), atomically: true,
-                encoding: .utf8)
+        let file = try Self.keepAsANewerVersion(for: report, in: folder)
+        let kept = try Data(contentsOf: file)
 
         // Act & Assert
-        #expect(throws: DecodingError.self) { try ReplyDrafts(folder: folder).draft(for: report) }
+        #expect(throws: ReplyDrafts.Failure.newerVersion) {
+            try ReplyDrafts(folder: folder).draft(for: report)
+        }
+        #expect(try Data(contentsOf: file) == kept)
+    }
+
+    @Test func aReplyKeptByANewerVersionIsNeverKeptOver() throws {
+        // Arrange
+        let folder = Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let report = try Reported().report
+        let file = try Self.keepAsANewerVersion(for: report, in: folder)
+        let kept = try Data(contentsOf: file)
+        var sent = ReplyDraft()
+        sent.onAllTheDays = "A steady week"
+
+        // Act & Assert
+        #expect(throws: ReplyDrafts.Failure.newerVersion) {
+            try ReplyDrafts(folder: folder).keep(sent, for: report)
+        }
+        #expect(try Data(contentsOf: file) == kept)
+    }
+
+    @Test func aKeptReplyNoVersionCanReadIsKeptAsideFromTheNextSend() throws {
+        // Arrange: the reply kept can't be understood
+        let folder = Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let report = try Reported().report
+        let drafts = ReplyDrafts(folder: folder)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try "not a reply".write(
+            to: folder.appending(path: "\(report.id.uuidString).json"), atomically: true,
+            encoding: .utf8)
+        #expect(throws: (any Error).self) { try drafts.draft(for: report) }
+
+        // Act: a reply sent, and kept
+        var sent = ReplyDraft()
+        sent.onAllTheDays = "A steady week"
+        try drafts.keep(sent, for: report)
+
+        // Assert: the one that couldn't be read is still there, beside it
+        let aside = folder.appending(path: "\(report.id.uuidString).damaged.json")
+        #expect(try String(contentsOf: aside, encoding: .utf8) == "not a reply")
+        #expect(try drafts.draft(for: report).onAllTheDays == "A steady week")
+    }
+
+    @Test func aKeptReplySetAsideIsCarriedAndRestoredAsItIs() throws {
+        // Arrange: a reply no version reads, set aside
+        let folder = Self.folder()
+        let elsewhere = Self.folder()
+        defer {
+            try? FileManager.default.removeItem(at: folder)
+            try? FileManager.default.removeItem(at: elsewhere)
+        }
+        let report = try Reported().report
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try "not a reply".write(
+            to: folder.appending(path: "\(report.id.uuidString).json"), atomically: true,
+            encoding: .utf8)
+        #expect(throws: (any Error).self) { try ReplyDrafts(folder: folder).draft(for: report) }
+
+        // Act
+        let restored = try ReplyDrafts(folder: elsewhere).restore(
+            try ReplyDrafts(folder: folder).allKept())
+
+        // Assert
+        let aside = elsewhere.appending(path: "\(report.id.uuidString).damaged.json")
+        #expect(restored == 1)
+        #expect(try String(contentsOf: aside, encoding: .utf8) == "not a reply")
     }
 
     @Test func aReportWithNoReplyKeptOpensOnABlankDraft() throws {

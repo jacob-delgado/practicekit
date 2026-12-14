@@ -26,7 +26,13 @@ here, so a change to it starts from its type and its tests.
   `reading` alone, so the window showing again keeps what is written.
   A kept reply read late is gone on from (`ReplyDraft.goingOn(from:)`),
   never put in place of what was written, and a reply sent but not kept
-  is kept as sent (`DraftProblem.notKept(sent)`). Tests:
+  is kept as sent (`DraftProblem.notKept(sent)`). A kept reply this
+  version can't read is set aside before the next send could replace
+  it when it is damaged (`ReplyDrafts.Failure.damaged`, carried by a
+  backup as it is), and left as it is, never kept over, when a newer
+  version kept it (`.newerVersion`); either is said without Try Again
+  (`DraftProblem.damaged(keptAs:)`, with Show in Finder, and
+  `.newerVersion`, with Check for Updates…). Tests:
   `ReviewModelTests`; UI tests: `ReportReviewUITests`, `ReportsUITests`.
 - **A shared session's ending** (`PracticeReport.Session.ending`): the
   journal's `PracticeSession.Ending`, read leniently, so an ending a

@@ -206,8 +206,26 @@ struct ReviewView: View {
                 HStack(alignment: .firstTextBaseline) {
                     TintedIconLabel.problem(draftProblem.sentence)
                     Spacer()
-                    Button("Try Again") { model.retry() }
+                    draftProblemAction(draftProblem)
                 }
+            }
+        }
+    }
+
+    /// What can be done about `problem`: try again, find the reply set
+    /// aside, or update to go on from a newer version's.
+    @ViewBuilder
+    private func draftProblemAction(_ problem: ReviewModel.DraftProblem) -> some View {
+        switch problem {
+        case .notRead, .notKept:
+            Button("Try Again") { model.retry() }
+        case .damaged(let keptAs):
+            Button("Show in Finder") {
+                NSWorkspace.shared.activateFileViewerSelecting([keptAs])
+            }
+        case .newerVersion:
+            if let checkForUpdates {
+                Button("Check for Updates…", action: checkForUpdates)
             }
         }
     }
