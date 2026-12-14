@@ -59,9 +59,11 @@ struct CoachView: View {
             .fixedSize(horizontal: false, vertical: true)
         // How the song is set up first, before a Space or a pedal plays
         // it, then why.
-        if let day = model.coldRunDaySaid {
+        if model.coldRunDay != nil {
             if let player {
-                ColdRunSetUp(player: player, day: day) { model.forgetPlayed(on: $0) }
+                ColdRunSetUp(player: player, day: model.coldRunDaySaid) {
+                    model.forgetPlayed(on: $0)
+                }
             }
             recordForTheTeacher
             if let why = model.coldRunWhy {
@@ -78,6 +80,12 @@ struct CoachView: View {
         }
         MarkButtons { model.record($0) }
             .disabled(!model.canRecordRep)
+        // A cold run can't be played again, so it says how to carry on;
+        // under the buttons, which the first cold run's reasons leave
+        // little room above.
+        if first == .cold {
+            Text(ColdRunPrompt.lostYourPlace).fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// Counting clean runs in a row, after how the first run went: on a

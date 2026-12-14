@@ -183,8 +183,12 @@ extension SessionModel {
 
     /// Which day today's cold run can be, said with how the step set the
     /// song up, as with the guitar brought back it can't be one: "Day 2 of
-    /// 2: clean today and you can play Harbor Road. Day 1 was Dec 9."
-    var coldRunDaySaid: String? { coldRunDay?.said(playing: songName ?? "the song") }
+    /// 2: clean today and you can play Harbor Road. Day 1 was Dec 9." Nil
+    /// before the song's first, whose reason (``coldRunWhy``) says it.
+    var coldRunDaySaid: String? {
+        guard let day = coldRunDay, !day.isFirst else { return nil }
+        return day.said(playing: songName ?? "the song")
+    }
 
     /// Whether the run can be recorded for the teacher: a cold run that
     /// can count, on `player` playing the step's song, set up as it counts
