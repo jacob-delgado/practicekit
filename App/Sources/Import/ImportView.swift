@@ -178,7 +178,10 @@ private struct ImportRow: View {
 
     private var name: String { item.file.deletingPathExtension().lastPathComponent }
 
-    private var stage: ImportStage? { item.status.progress?.stage }
+    /// The stage it is at, while it imports and Stop isn't pressed.
+    private var stage: ImportStage? {
+        if case .importing(let progress) = item.status { progress.stage } else { nil }
+    }
 
     /// The stems saved so far, each appearing as its file is written.
     private var savedStems: [Stem] { item.status.progress?.savedStems ?? [] }
@@ -212,13 +215,13 @@ private struct ImportRow: View {
                     StemPreviewView(model: preview, song: name)
                         .padding(.top, 4)
                 }
-                if isNarrow, let stage {
-                    progress(stage).padding(.top, 4)
+                if isNarrow, item.status.progress != nil {
+                    progress.padding(.top, 4)
                 }
             }
             Spacer()
-            if !isNarrow, let stage {
-                progress(stage).frame(width: 140)
+            if !isNarrow, item.status.progress != nil {
+                progress.frame(width: 140)
             }
             actions
         }
@@ -232,8 +235,10 @@ private struct ImportRow: View {
         .accessibilityLabel(name)
     }
 
+    /// How far it has come: a bar while it separates or saves, a spinner
+    /// otherwise, and as it stops.
     @ViewBuilder
-    private func progress(_ stage: ImportStage) -> some View {
+    private var progress: some View {
         if case .separating(let fraction) = stage {
             ProgressView(value: fraction).accessibilityLabel("Separating")
         } else if stage == .saving {
@@ -278,7 +283,8 @@ private struct ImportRow: View {
                     .accessibilityHint("The song stays in your library.")
             }
         case .waiting: Button("Don't Import", action: remove)
-        case .importing, .stopping: Button("Stop", action: stop)
+        case .importing, .stopping:
+            if item.status.canStop { Button("Stop", action: stop) }
         }
     }
 
@@ -331,7 +337,8 @@ private struct ImportRow: View {
                 "Waiting; it will take about \($0.formatted(.byteCount(style: .file))) of space"
             }
                 ?? "Waiting"
-        case .importing(let progress), .stopping(let progress): stageText(progress.stage)
+        case .importing(let progress): stageText(progress.stage)
+        case .stopping: "Stopping…"
         case .imported(let song, _) where song != name:
             "Imported as “\(song)”: a different recording from the \(name) in your library"
         case .imported: "Imported"

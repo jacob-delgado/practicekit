@@ -37,6 +37,29 @@ struct ImportQueueCommandTests {
         #expect(queue.items.first?.status == status)
     }
 
+    @Test func stopIsRefusedWhileTheSongIsSaved() {
+        // Arrange: saving can't be stopped partway
+        let saving = ImportQueue.Status.importing(.init(stage: .saving))
+        var queue = ImportQueue(showing: [.init(file: first, status: saving)])
+        let song = queue.items[0]
+
+        // Act & Assert
+        #expect(throws: ImportQueue.Refusal.saving) { try queue.askToStop(song.id) }
+        #expect(queue.items.first?.status == saving)
+    }
+
+    @Test(arguments: [
+        (ImportQueue.Status.importing(.init(stage: .reading)), true),
+        (.importing(.init(stage: .analyzing)), true),
+        (.importing(.init(stage: .separating(0.5))), true),
+        (.importing(.init(stage: .saving)), false), (.stopping(.init()), false),
+        (.waiting, false), (.imported(as: "First", found: nil), false), (.stopped, false),
+    ])
+    func stopIsOfferedOnlyWhereItCanStop(status: ImportQueue.Status, offered: Bool) {
+        // Act & Assert
+        #expect(status.canStop == offered)
+    }
+
     @Test func aSongThatFinishesAfterStopIsImported() throws {
         // Arrange: Stop came too late to stop it
         var queue = ImportQueue()
