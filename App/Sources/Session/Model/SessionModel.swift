@@ -99,11 +99,10 @@ final class SessionModel {
     /// where a play-through was left off, where its last run slipped, and
     /// how its earlier reviews ended.
     private(set) var reviewSongsBefore: [String: SongPracticed] = [:]
-    /// When the review's question showing appeared; nil while none is.
-    @ObservationIgnored var questionAskedAt: Date?
-    /// How many times a question has started taking answers, so what
-    /// reads whether it takes them looks again.
-    var answersOpened = 0
+    /// Whether the review's question showing takes an answer yet
+    /// (``QuestionGate``): set as a mark or an answer shows a question or
+    /// none, and opened once it has shown for the gate's delay.
+    var questionGate = QuestionGate.noQuestion
     /// Focus: the current step fills the window, with the step list at the side.
     var isFocused = false
 

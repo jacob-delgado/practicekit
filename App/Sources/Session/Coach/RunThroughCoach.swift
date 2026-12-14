@@ -145,7 +145,7 @@ struct RunThroughOutcome: View {
         coachPreview(on: .review) { session in
             session.record(.miss)
             // As it shows a moment after it appears, taking answers.
-            session.questionAskedAt = .distantPast
+            session.questionGate = .open
         }
     }
 
@@ -155,7 +155,7 @@ struct RunThroughOutcome: View {
             session.record(.miss)
             session.answer(.ended(.stopped))
             // As it shows a moment after it appears, taking answers.
-            session.questionAskedAt = .distantPast
+            session.questionGate = .open
         }
     }
 
