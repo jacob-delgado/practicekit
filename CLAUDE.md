@@ -174,7 +174,9 @@ docs, formatter passes, dependency bumps, config-only changes, scaffolding.
 - **Arrange, Act, Assert, marked.** Every test marks its parts with
   `// Arrange`, `// Act`, `// Assert` on their own lines; `// Act & Assert`
   when the call sits inside its check; labeled steps (`// Act: open`,
-  `// Assert: shown`) for a flow whose intermediate states are the contract.
+  `// Assert: shown`) for a flow whose intermediate states are the contract,
+  or, in a UI test, for each check along one launch (`App/CLAUDE.md`, *What
+  a UI test is for*).
   `Tools/TestShape` enforces it (`just lint-testshape`, pre-commit, CI). It is
   a floor: ask of every Assert whether it would fail if the Act did nothing.
 - **Parameterized tests** (`@Test(arguments:)`) when cases differ in data,
@@ -185,6 +187,10 @@ docs, formatter passes, dependency bumps, config-only changes, scaffolding.
   and are not targets: never contort a design to reach a number.
 - **Accessibility is a gate.** UI tests run Apple's accessibility audit
   (`app.auditAccessibility()`); a new screen gets a UI test that audits it.
+- **A rule gets a unit test; a UI test checks what only the app shows**: a
+  flow, a screen's state, keyboard and VoiceOver reach, the audit, a view's
+  own decisions, and the app's glue into a rule (`App/CLAUDE.md`, *What a UI
+  test is for*).
 
 **Before declaring any task done**, run `just check`, and for anything a user
 can see, the UI suites of the screens it touches (`just test-ui-only

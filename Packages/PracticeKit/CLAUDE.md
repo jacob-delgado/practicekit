@@ -63,6 +63,12 @@ established Swift practice, change the rule. Departures worth naming:
 - `Tests/<Module>Tests/`, Swift Testing, one suite per type or behavior.
 - Black-box through the public API; the test target imports the module
   plainly.
+- A rule is unit tested here, never left to a UI test, which takes CI
+  over half an hour and runs only on a pull request onto `main`; a UI
+  test checks what the app adds (`App/CLAUDE.md`, *What a UI test is
+  for*). A test double that copies the app's glue, as
+  `ClickOwnersTwoWindowsTests`' `Owners` does, pins only this side of
+  it.
 - Audio fixtures are synthesized in the test (sine chords at a known pitch,
   clicks at a known tempo), never read from copyrighted recordings.
 - File-system tests work in a fresh `FileManager.default.temporaryDirectory`
