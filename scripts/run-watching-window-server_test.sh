@@ -1,0 +1,186 @@
+#!/usr/bin/env bash
+#
+# Tests for run-watching-window-server.sh, with stand-ins for the question
+# it asks the window server (answered at once, never answered, left
+# unanswered once only or every other time) and for `spindump`.
+#
+# Usage:
+#   scripts/run-watching-window-server_test.sh
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly watch="${here}/run-watching-window-server.sh"
+
+# shellcheck source=lib/testing.sh
+source "${here}/lib/testing.sh"
+
+# A question left unanswered only the first time it's asked.
+once_slow="${workdir}/once-slow"
+cat >"${once_slow}" <<'EOF'
+#!/usr/bin/env bash
+if [[ ! -e "${ASKED_ONCE}" ]]; then
+  touch "${ASKED_ONCE}"
+  sleep 60
+fi
+EOF
+chmod +x "${once_slow}"
+readonly once_slow
+
+# A question left unanswered every other time: never twice running.
+every_other_slow="${workdir}/every-other-slow"
+cat >"${every_other_slow}" <<'EOF'
+#!/usr/bin/env bash
+asked=$(($(cat "${ASKED_COUNT}" 2>/dev/null || echo 0) + 1))
+echo "${asked}" >"${ASKED_COUNT}"
+((asked % 2 == 0)) || sleep 60
+EOF
+chmod +x "${every_other_slow}"
+readonly every_other_slow
+
+# The stand-in for `spindump WindowServer 5 -o <file>`: writes the file.
+fake_spindump="${workdir}/fake-spindump"
+cat >"${fake_spindump}" <<'EOF'
+#!/usr/bin/env bash
+echo "WindowServer's threads" >"$4"
+EOF
+chmod +x "${fake_spindump}"
+readonly fake_spindump
+
+# Asks every second, waiting a second for each answer.
+readonly quick=(WINDOW_SERVER_EVERY=1 WINDOW_SERVER_DEADLINE=1
+  ASKED_ONCE="${workdir}/asked-once" ASKED_COUNT="${workdir}/asked-count")
+
+# watched runs the script on a command, asking the window server with
+# <probe>.
+#   watched <probe> <command> [argument...]
+watched() {
+  local probe="$1"
+  shift
+  env "${quick[@]}" WINDOW_SERVER_PROBE="${probe}" "${watch}" "$@"
+}
+
+# A command that starts a child, writing its pid to the file named, and
+# waits for it.
+starts_child="${workdir}/starts-child"
+cat >"${starts_child}" <<'EOF'
+#!/usr/bin/env bash
+sleep 60 &
+echo "$!" >"$1"
+wait
+EOF
+chmod +x "${starts_child}"
+readonly starts_child child="${workdir}/child.pid"
+
+# check_child sets `survived` when the child the command started is still
+# running a couple of seconds after the script ended, and ends it.
+#   check_child <what ended it>
+survived=false
+check_child() {
+  survived=false
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    kill -0 "$(<"${child}")" 2>/dev/null || return 0
+    sleep 0.2
+  done
+  kill "$(<"${child}")"
+  echo "the command's child outlived $1"
+  survived=true
+}
+
+# leaves_nothing runs the script, asking with <probe>, on a command that
+# starts a child of its own, and fails when that child outlives it.
+#   leaves_nothing <probe>
+leaves_nothing() {
+  local status=0
+  rm -f "${child}"
+  env "${quick[@]}" WINDOW_SERVER_PROBE="$1" "${watch}" "${starts_child}" "${child}" \
+    || status=$?
+  check_child "the script"
+  [[ "${survived}" == false ]] || return 99
+  return "${status}"
+}
+
+# stopped_by runs the script on a command that starts a child, sends the
+# script itself a signal, and fails when the child outlives it.
+#   stopped_by <signal>
+stopped_by() {
+  local status=0 watcher
+  rm -f "${child}"
+  env "${quick[@]}" WINDOW_SERVER_PROBE=true "${watch}" "${starts_child}" "${child}" &
+  watcher=$!
+  sleep 2
+  kill "-$1" "${watcher}"
+  wait "${watcher}" || status=$?
+  check_child "the script"
+  [[ "${survived}" == false ]] || return 99
+  return "${status}"
+}
+
+# ctrl_c runs the script in a terminal of its own (script(1) makes one),
+# presses Ctrl-C there, and fails when the command's child outlives it.
+ctrl_c() {
+  local terminal watchdog foreground
+  rm -f "${child}"
+  # Job control, so script(1) isn't started with SIGINT ignored.
+  set -m
+  env "${quick[@]}" WINDOW_SERVER_PROBE=true \
+    script -q /dev/null "${watch}" "${starts_child}" "${child}" </dev/null >/dev/null 2>&1 &
+  terminal=$!
+  set +m
+  sleep 2.5
+  watchdog="$(pgrep -P "${terminal}" | head -1)"
+  foreground="$(ps -o tpgid= -p "${watchdog}" | tr -d ' ')"
+  kill -INT -- "-${foreground}"
+  wait "${terminal}" || true
+  check_child "a Ctrl-C"
+  [[ "${survived}" == false ]] || return 99
+}
+
+# recorded runs the script into a freeze with <spindump> standing in for
+# `sudo -n spindump`, and fails when no spindump was kept.
+#   recorded <spindump>
+recorded() {
+  local file="${workdir}/hang-samples/window-server-spindump.txt" status=0
+  rm -f "${file}"
+  env "${quick[@]}" WINDOW_SERVER_PROBE="sleep 60" SPINDUMP_COMMAND="$1" \
+    WINDOW_SERVER_SPINDUMP="${file}" "${watch}" sleep 60 || status=$?
+  [[ -s "${file}" ]] || echo "no spindump kept at ${file}"
+  return "${status}"
+}
+
+expect_exit 0 "a command that ends while the window server answers" \
+  watched true true
+expect_exit 7 "ends as its command did" \
+  watched true bash -c 'exit 7'
+expect_output pass "and passes on what the command printed" "ran the tests" \
+  watched true echo "ran the tests"
+expect_exit 0 "a command that outlasts several questions answered" \
+  watched true sleep 4
+expect_exit 3 "a window server that stops answering stops the command" \
+  watched "sleep 60" sleep 60
+expect_output 3 "and says it froze, and to run the part again" \
+  "the window server stopped answering" watched "sleep 60" sleep 60
+expect_exit 3 "and ends what the command started too" leaves_nothing "sleep 60"
+expect_exit 5 "a command that ends as it's asked ends as it did" \
+  watched "sleep 60" bash -c 'sleep 2.5; exit 5'
+expect_exit 0 "one unanswered question alone isn't a freeze" \
+  watched "${once_slow}" sleep 5
+expect_exit 0 "two unanswered questions not in a row aren't a freeze" \
+  watched "${every_other_slow}" sleep 6
+expect_output 0 "a question that fails is no miss, however often it fails" \
+  "couldn't ask the window server" watched false sleep 4
+expect_output 3 "a freeze keeps a spindump of the window server" \
+  "the window server's threads are in" recorded "${fake_spindump}"
+expect_output 3 "and still stops when the spindump fails, saying so" \
+  "couldn't record a spindump" recorded false
+expect_exit 143 "a stop sent to the script ends the command and its child" \
+  stopped_by TERM
+expect_exit 0 "a Ctrl-C in a terminal ends the command and its child" ctrl_c
+expect_exit 2 "no command" watched true
+expect_output 2 "a time that is not a whole number" "is not a whole number" \
+  env WINDOW_SERVER_EVERY=soon "${watch}" true
+expect_output 2 "a deadline of 0, which nothing could meet" "above 0" \
+  env WINDOW_SERVER_DEADLINE=0 "${watch}" true
+expect_output 2 "a leading 0, which bash would read as octal" "above 0" \
+  env WINDOW_SERVER_EVERY=08 "${watch}" true
+
+finish_tests

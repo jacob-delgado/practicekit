@@ -26,7 +26,10 @@ paths:
   suites are dealt by the seconds each took on CI
   (`scripts/ui-test-seconds.txt`); when one part runs minutes longer than
   the others, refresh that file from a passing run's `ui-test-seconds-*`
-  artifacts, as its header says.
+  artifacts, as its header says. A part whose runner's window server
+  froze stops itself within two minutes and says so
+  (`scripts/run-watching-window-server.sh`); `App/CLAUDE.md` (*When a UI
+  test fails*) says how to tell it from the app's fault.
 - **Stacks run the macOS jobs at their ends.** `scope` runs lint and the
   unit tests on `main`, on a pull request onto `main` (a stack's bottom)
   and on one labeled `full-ci` (its top, which holds every commit). Label
