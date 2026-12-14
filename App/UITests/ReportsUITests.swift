@@ -68,35 +68,6 @@ final class ReportsUITests: UITestCase {
         app.sheets.buttons["Cancel"].click()
     }
 
-    /// A day's notes show what they say, so the person knows which to keep
-    /// private without remembering each by date.
-    @MainActor
-    func testANoteToShareShowsWhatItSays() throws {
-        // Arrange: a session today with a note
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
-        app.chooseSong("Song A")
-        app.descendants(matching: .any)["5 min"].firstMatch.click()
-        app.toolbars.buttons["Start Session"].click()
-        app.finishSession()
-        app.sheets.buttons["Add a Note…"].click()
-        XCTAssertTrue(app.sheets.textFields.firstMatch.appears(within: 5))
-        app.typeText("Chorus change still slow")
-        app.sheets.buttons["Done"].click()
-
-        // Act
-        app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Share Practice Report…"].click()
-
-        // Assert
-        XCTAssertTrue(
-            app.sheets.checkBoxes.matching(
-                NSPredicate(format: "label CONTAINS 'Chorus change still slow'")
-            ).firstMatch.appears(within: 5))
-        app.sheets.buttons["Cancel"].click()
-    }
-
     @MainActor
     func testAReportCanCoverDaysThePersonChooses() throws {
         // Arrange
@@ -116,24 +87,38 @@ final class ReportsUITests: UITestCase {
         app.sheets.buttons["Cancel"].click()
     }
 
-    /// Share… opens the system's share menu on the report. Not just a
-    /// menu: the menu bar's are always there.
+    /// A day's notes show what they say, so the person knows which to keep
+    /// private without remembering each by date; and Share… opens the
+    /// system's share menu on the report. Which notes are read is
+    /// DaysToShareTests'; the sheet showing them is the glue.
     @MainActor
     func testAReportCanBeSharedThroughTheShareMenu() throws {
-        // Arrange: a session today, so there is a report to send
+        // Arrange: a session today with a note
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession()
         app.finishSession()
+        app.sheets.buttons["Add a Note…"].click()
+        XCTAssertTrue(app.sheets.textFields.firstMatch.appears(within: 5))
+        app.typeText("Chorus change still slow")
         app.sheets.buttons["Done"].click()
+
+        // Act: open
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Share Practice Report…"].click()
+
+        // Assert: the note, saying what it says, to keep private or not
+        XCTAssertTrue(
+            app.sheets.checkBoxes.matching(
+                NSPredicate(format: "label CONTAINS 'Chorus change still slow'")
+            ).firstMatch.appears(within: 5))
         let share = app.sheets.buttons["Share…"]
-        XCTAssertTrue(share.appears(within: 5))
         XCTAssertTrue(share.isEnabled)
+        // AppKit's own name for the share picker's popover. Not any menu:
+        // the menu bar's are always there.
         let shareMenu = app.sheets.popovers["ShareSheet.Popover"]
         XCTAssertFalse(shareMenu.exists)
 
-        // Act
+        // Act: share
         share.click()
 
         // Assert: the system's share menu opens beside it
