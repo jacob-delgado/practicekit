@@ -34,9 +34,6 @@ struct ChordChangesView: View {
                 case .shapes: ShapesTab(model: model)
                 case .changes: ChangesTab(model: model)
                 }
-                if let problem = model.problem {
-                    TintedIconLabel.problem(problem)
-                }
             }
             .padding(24)
             .frame(maxWidth: 900, alignment: .leading)

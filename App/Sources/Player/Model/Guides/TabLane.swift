@@ -11,6 +11,8 @@ import Tabs
 final class TabLane {
     /// The song's folder, where the tab is kept.
     let folder: URL
+    /// The song's name, as a save that failed is said.
+    private let name: String
     /// The setting: the file, the part and where bar 1 starts.
     private(set) var setting: SongTab?
     /// The file's parts.
@@ -31,8 +33,9 @@ final class TabLane {
         didSet { place() }
     }
 
-    init(folder: URL, reads: SongFileReads) {
+    init(folder: URL, name: String, reads: SongFileReads) {
         self.folder = folder
+        self.name = name
         self.reads = reads
     }
 
@@ -106,13 +109,16 @@ final class TabLane {
         place()
     }
 
+    /// Changes the setting with `edit` and saves it through the window's
+    /// notice, which says a save that failed, with Try Again, so Quit
+    /// asks before it is lost.
     private func change(_ edit: (inout SongTab?) -> Void) {
         edit(&setting)
-        do {
-            try setting?.save(to: folder)
-            problem = nil
-        } catch {
-            problem = "The tab couldn't be saved beside the song."
+        if let setting {
+            let saved = reads.save("\(name)'s tab", file: SongTab.url(in: folder)) { [folder] in
+                try setting.save(to: folder)
+            }
+            if saved { problem = nil }
         }
         place()
     }

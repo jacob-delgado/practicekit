@@ -101,13 +101,15 @@ extension PlayerModel {
         reads.allowsChange(to: SongLyrics.url(in: song.folder), .isNotMade)
     }
 
+    /// Keeps `found`, saved beside the song through the window's notice,
+    /// which says a save that failed, with Try Again, so Quit asks before
+    /// it is lost.
     private func keep(_ found: SongLyrics) {
         lyrics = found
         lyricsProblem = nil
-        do {
-            try found.save(to: song.folder)
-        } catch {
-            lyricsProblem = "The lyrics couldn't be saved beside the song."
+        let folder = song.folder
+        reads.save("\(song.name)'s lyrics", file: SongLyrics.url(in: folder)) {
+            try found.save(to: folder)
         }
     }
 }
