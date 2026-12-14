@@ -3,26 +3,38 @@ import XCTest
 /// The Session Saved summary: what the session did, in words a teacher
 /// reads.
 final class SessionSummaryUITests: UITestCase {
+    /// Along the way, the coach says the cold run with its tempo, and so
+    /// does the summary.
     @MainActor
     func testTheSummarySaysTheTempoTheMostCleanInARowHeld() throws {
-        // Arrange: a session on Song 120 at full speed: the cold run, then
-        // three clean
+        // Arrange: a session on Song 120, loaded at full speed
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession("5 min", song: "Song 120")
-        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
-        app.buttons["Clean"].click()
-        for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
+        XCTAssertTrue(
+            app.staticTexts["100%"].appears(within: 10), "the song at full speed")
 
-        // Act
+        // Act: the cold run
+        app.buttons["Clean"].click()
+
+        // Assert: the coach says it with its tempo
+        let said = "Cold run: clean at full speed (120 BPM)"
+        XCTAssertTrue(app.staticTexts[said].appears(within: 5), said)
+
+        // Act: three clean, then finish
+        for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
 
         // Assert: how many, at what tempo, and what passes; not the song's
-        // name, as the whole sheet is about it
+        // name, as the whole sheet is about it; and the cold run, as the
+        // coach said it
         let held = "3 at full speed (120 BPM); 5 in a row passes"
         XCTAssertTrue(
             app.sheets.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", held, held)
             ).firstMatch.appears(within: 10))
+        XCTAssertTrue(
+            app.sheets.staticTexts["Clean at full speed (120 BPM)"].exists,
+            "the summary's cold run, with its tempo")
     }
 
     @MainActor
