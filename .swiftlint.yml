@@ -96,6 +96,17 @@ custom_rules:
     excluded_match_kinds: *not_code
     message: "Wait with Waits.swift (appears, disappears, satisfies): XCTest's waits first look a second in (App/CLAUDE.md, UI tests)."
     severity: error
+  # A UI test ends synchronously: after a failure, an async setUp, tearDown
+  # or test, in UITestCase or in a suite of it, has the test runner exit,
+  # and the new one goes on from the next test, so CI's retry of the failed
+  # one never runs (probed 2026-12-13; UITestCase.swift).
+  no_async_ui_test:
+    name: Async setUp, tearDown or test in a UI test
+    regex: '\bfunc\s+(setUp|tearDown|test[A-Za-z0-9_]*)\s*\([^)]*\)\s*async\b'
+    included: '/UITests/'
+    excluded_match_kinds: *not_code
+    message: "Keep a UI test's setUp, tearDown and tests synchronous: an async one loses CI's retry of a failed test (App/CLAUDE.md, UI tests)."
+    severity: error
   no_testable_import:
     name: Black-box tests only
     regex: '@testable\s+import'
