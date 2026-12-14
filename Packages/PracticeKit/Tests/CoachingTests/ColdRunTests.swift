@@ -1,0 +1,152 @@
+import Coaching
+import Foundation
+import Journal
+import Practice
+import Testing
+
+/// What a song's cold run asks for, how it is said, and what it did toward
+/// playing the song alone.
+struct ColdRunTests {
+    private static let twoDaysAgo = Date(timeIntervalSince1970: 1_800_000_000)
+    private static let yesterday = twoDaysAgo.addingTimeInterval(86_400)
+
+    @Test func aSongHeldUnderFullSpeedHasItsColdRunWhereItWasLeftOff() {
+        // Arrange
+        let song = SongPracticed(held: [DayTempo(day: Self.yesterday, bpm: 110)])
+
+        // Act
+        let bpm = song.coldRunBPM(fullSpeedBPM: 120)
+
+        // Assert
+        #expect(bpm == 110)
+    }
+
+    @Test func aColdRunAfterFullSpeedWasHeldAsksForFullSpeedEvenAfterASlowerDay() {
+        // Arrange: full speed two days ago, 110 yesterday
+        let song = SongPracticed(held: [
+            DayTempo(day: Self.twoDaysAgo, bpm: 120), DayTempo(day: Self.yesterday, bpm: 110),
+        ])
+
+        // Act
+        let bpm = song.coldRunBPM(fullSpeedBPM: 120)
+
+        // Assert
+        #expect(bpm == nil)
+    }
+
+    @Test func aSongOnlyPlayedHasNoTempoForItsColdRun() {
+        // Arrange
+        let song = SongPracticed(lastTempoBPM: 100)
+
+        // Act
+        let bpm = song.coldRunBPM(fullSpeedBPM: 120)
+
+        // Assert: a cold run tests what holds
+        #expect(bpm == nil)
+        #expect(song.leftOffBPM == 100)
+    }
+
+    @Test func aCleanColdRunSlowerThanWhereTheSongWasLeftOffSaysWhere() throws {
+        // Arrange: held at full speed yesterday, its cold run at 95%, the
+        // song's guitar off as the step set it up
+        let song = SongPracticed(held: [DayTempo(day: Self.yesterday, bpm: 120)])
+        let played = HowPlayed(tempoBPM: 114, fullSpeedBPM: 120, guitar: .silent)
+
+        // Act
+        let slower = try #require(song.slowerThanLeftOff(played))
+        let said = FirstRunSaid(.clean, played: played, as: .coldRun, slower: slower)
+
+        // Assert
+        #expect(
+            said.line
+                == "Cold run: clean at 114 of 120 BPM, with the song's guitar off; you left off "
+                + "at 120 BPM. It didn't test that tempo: start your reps at 114, then 120.")
+    }
+
+    @Test func aMissedColdRunSlowerThanWhereTheSongWasLeftOffWorksBackUp() throws {
+        // Arrange
+        let song = SongPracticed(held: [DayTempo(day: Self.yesterday, bpm: 70)])
+        let played = HowPlayed(tempoBPM: 64, fullSpeedBPM: 92)
+
+        // Act
+        let slower = try #require(song.slowerThanLeftOff(played))
+        let said = FirstRunSaid(.miss, played: played, as: .coldRun, slower: slower)
+
+        // Assert
+        #expect(said.said == "not clean, at 64 of 92 BPM; you left off at 70 BPM")
+        #expect(said.line == "Cold run: \(said.said). Work back up from 64.")
+    }
+
+    @Test(arguments: [
+        HowPlayed(tempoBPM: 120, fullSpeedBPM: 120),
+        HowPlayed(tempoBPM: 100, fullSpeedBPM: 100),
+        HowPlayed(
+            tempoBPM: 100, fullSpeedBPM: 120,
+            covering: .section(id: "chorus", name: "Chorus", loop: 30...45)),
+        HowPlayed(tempoBPM: nil, fullSpeedBPM: nil),
+    ])
+    func aColdRunNotSlowerThanWhereTheSongWasLeftOffSaysNothingOfIt(_ played: HowPlayed) {
+        // Arrange: left off at 110; at or past full speed, over a part, or
+        // with no tempo, nothing is slower
+        let song = SongPracticed(held: [DayTempo(day: Self.yesterday, bpm: 110)])
+
+        // Act
+        let slower = song.slowerThanLeftOff(played)
+
+        // Assert
+        #expect(slower == nil)
+    }
+
+    @Test func aLaterSittingsFirstRunSaysHowItWasPlayed() {
+        // Arrange
+        let played = HowPlayed(tempoBPM: 72, fullSpeedBPM: 92)
+
+        // Act
+        let said = FirstRunSaid(.clean, played: played, as: .firstRun, slower: nil)
+
+        // Assert
+        #expect(said.line == "First run: clean at 72 of 92 BPM")
+    }
+
+    @Test func aColdRunPlayedAloneAtFullSpeedIsADayTowardPlayingTheSong() {
+        // Arrange
+        let played = HowPlayed(tempoBPM: 120, fullSpeedBPM: 120, guitar: .silent)
+
+        // Act
+        let first = ColdRunMilestone(
+            cleanColdRun: played, at: .atFullSpeed(since: Self.twoDaysAgo, coldRunDays: 0),
+            needed: 2)
+        let last = ColdRunMilestone(
+            cleanColdRun: played, at: .atFullSpeed(since: Self.twoDaysAgo, coldRunDays: 1),
+            needed: 2)
+
+        // Assert
+        #expect(first == .day(1, of: 2))
+        #expect(last == .songLearned)
+    }
+
+    @Test func aColdRunWithKeyMovedIsntADayOfPlayingTheSongAlone() {
+        // Arrange
+        let played = HowPlayed(
+            tempoBPM: 120, fullSpeedBPM: 120, guitar: .silent, keyShift: .up(1))
+
+        // Act
+        let milestone = ColdRunMilestone(
+            cleanColdRun: played, at: .atFullSpeed(since: Self.twoDaysAgo, coldRunDays: 0),
+            needed: 2)
+
+        // Assert
+        #expect(milestone == nil)
+    }
+
+    @Test func aColdRunBeforeTheSongHeldFullSpeedIsNoDayOfIt() {
+        // Arrange
+        let played = HowPlayed(tempoBPM: 120, fullSpeedBPM: 120, guitar: .silent)
+
+        // Act
+        let milestone = ColdRunMilestone(cleanColdRun: played, at: .belowFullSpeed, needed: 2)
+
+        // Assert
+        #expect(milestone == nil)
+    }
+}
