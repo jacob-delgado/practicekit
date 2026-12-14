@@ -48,9 +48,9 @@ export PRACTICEKIT_DERIVED_DATA="$HOME/Library/Developer/Xcode/DerivedData/Pract
 
 Run `just check` before opening a pull request, and for a change a user can
 see, the UI suites of the screens it touches (`just test-ui-only
-LearnUITests`), and name them in its description: CI doesn't run the UI
-suite on a pull request. It runs the whole suite, which takes an hour on
-one Mac, nightly on `main`, and by hand.
+LearnUITests`). CI runs the whole UI suite, which takes over an hour and
+a half on one Mac, on every pull request onto `main` that changes more
+than documents, and nightly on `main`.
 
 ## Code
 
@@ -100,9 +100,12 @@ merged by rebase, so every commit lands as written.
 In a stack of pull requests, the macOS jobs (lint and unit tests) run on
 the bottom one, which targets `main`, and on the top one once it is labeled
 `full-ci`: the top holds every commit in the stack. The ones between run the
-quick Linux checks only. GitHub gives a public repository five macOS runners
-at once, and running every job on every pull request queued a 13-PR stack
-for hours.
+quick Linux checks only, and the UI suite runs at the ends alone. When
+the bottom merges, GitHub retargets the next onto `main` without running
+anything: rebase it on `origin/main` and push, so it runs in full before
+it merges. GitHub gives a public repository five macOS runners at once,
+and running every job on every pull request queued a 13-PR stack for
+hours.
 
 ## Dependencies
 

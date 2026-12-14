@@ -4,12 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
-    # labeled: adding full-ci to a stack's top pull request runs it in full
+    # labeled: adding full-ci to a stack's top pull request runs it in full.
+    # Not edited: a pull request retargeted onto main runs once pushed.
     types: [opened, synchronize, reopened, labeled]
-  # The UI suite runs on main nightly, CI's one full run of it, not after
-  # every merge: a run on main held all five macOS runners for twenty
-  # minutes while the next pull request's CI waited. Pull requests run
-  # their touched screens' suites on a Mac before they're pushed (scope).
+  # The UI suite runs before a merge, on the pull request (scope), and on
+  # main nightly, not after every merge: a run on main held the macOS
+  # runners while the next pull request's CI waited.
   schedule:
     - cron: "17 9 * * *"
   workflow_dispatch:
@@ -30,21 +30,27 @@ jobs:
   # bottom), and one labeled full-ci (its top, which holds every commit).
   # The pull requests between run only the Linux checks; every commit still
   # passed the local pre-commit checks, and every push the unit tests.
-  # ui (the UI suite): main nightly, or a branch when run by hand (never a
-  # pull request's: .claude/rules/ci-cd.md); never a pull request or a push. A pull request's touched screens' suites run
-  # on a Mac before it's pushed: on CI's runners (macOS 27.0.1) the window
-  # server froze and Apple's test daemon crashed in an audit, failing
-  # parts for an hour at a time where the app was fine, and one run takes
-  # most of the macOS runners, so pull requests queued for hours.
+  # ui (the UI suite): a pull request onto main, unless it changes only
+  # documents (scripts/needs-ui-tests.sh); a stack's full-ci top, which
+  # holds every commit and through which a whole stack can merge; main
+  # nightly; and a branch when run by hand. Never a push, nor the pull
+  # requests between a stack's ends.
   scope:
     name: Scope
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      contents: read
     outputs:
       full: ${{ steps.decide.outputs.full }}
       ui: ${{ steps.decide.outputs.ui }}
     steps:
+      # A pull request's commit is GitHub's merge of it onto its base: the
+      # base is its first parent, so two commits are enough to diff.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
       - name: Decide which macOS jobs run
         id: decide
         env:
@@ -53,10 +59,22 @@ jobs:
             || github.event.pull_request.base.ref == 'main'
             || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
           EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        # --no-renames lists a renamed file by both its paths, so code moved
+        # into docs/ still runs the suite; git quotes an odd path, which then
+        # matches no document. A list that can't be read runs it.
         run: |
           set -euo pipefail
           ui=false
           if [ "${EVENT}" = schedule ] || [ "${EVENT}" = workflow_dispatch ]; then
+            ui=true
+          elif [ "${EVENT}" = pull_request ] && [ "${BASE}" = main ]; then
+            files="$(git diff --name-only --no-renames HEAD^1 HEAD)" || {
+              echo "::warning::The pull request's files could not be listed, so the UI suite runs."
+              files=""
+            }
+            ui="$(printf '%s\n' "${files}" | scripts/needs-ui-tests.sh)"
+          elif [ "${EVENT}" = pull_request ] && [ "${FULL}" = true ]; then
             ui=true
           fi
           echo "full=${FULL}" >> "${GITHUB_OUTPUT}"
@@ -88,11 +106,10 @@ jobs:
   # Four parts of some 32 minutes take, with the lint and unit tests' job,
   # the five macOS runners at once. Five parts of 25 would end no sooner:
   # the fifth would wait the 16 minutes that job takes for a runner, then
-  # end at 48 minutes to four's 38, and would hold every runner throughout,
-  # where four leave one to pull requests once the lint ends. That holds
-  # for the nightly and a run by hand; once the parts run on pull requests
-  # again, a pull request's CodeQL Swift scan (codeql.yml) is a sixth macOS
-  # job for the five runners, and waits for the lint's.
+  # end at 48 minutes to four's 38, and would hold every runner throughout.
+  # Even four wait on a pull request: its CodeQL Swift scan (codeql.yml) is
+  # a sixth macOS job, and the lint and CodeQL of a merge just before hold
+  # two more for some 16 minutes. The first run here waited up to 13.
   ui-test:
     name: UI tests and accessibility audit (${{ matrix.shard }} of ${{ strategy.job-total }})
     needs: scope
@@ -304,9 +321,10 @@ jobs:
           # `skipped` passes for commit-lint, which is pull-request-only by
           # design; for the lint and unit tests only when Scope decided a light
           # run (a pull request in the middle of a stack); and for the UI
-          # suite and its coverage only when Scope decided it needn't run (any
-          # run but the nightly or one started by hand). A skip anywhere else
-          # is a mistyped `if:` and fails.
+          # suite and its coverage only when Scope decided it needn't run (a
+          # push, a pull request onto another branch, or a change to
+          # documents alone). A skip anywhere else is a mistyped `if:` and
+          # fails.
           if echo "${RESULTS}" | jq -e '
             (.scope.outputs.full == "false") as $light
             | (.scope.outputs.ui == "false") as $noui

@@ -32,21 +32,22 @@ paths:
   and on one labeled `full-ci` (its top, which holds every commit). Label
   a stack's top PR `full-ci` after `gh stack submit`; the PRs between run
   the Linux checks.
-- **CI runs the UI suite nightly on `main`, never on a pull request.** A
-  pull request's touched screens' suites run on a Mac before it's pushed
-  (`just test-ui-only`), and its description names the suites that ran.
-  CI's runners (macOS 27.0.1) froze in the window server and crashed
-  Apple's test daemon in an audit, failing parts for an hour at a time
-  where the app was fine, and one run takes most of the macOS runners, so
-  pull requests queued for hours behind each other (2026-12-11). The
-  nightly run, or one started by hand (`workflow_dispatch`), is the full
-  suite: it finds a screen broken by a change that didn't touch it. Start
-  one by hand on `main` or a branch with no open pull request: on a pull
-  request's branch its `ci-gate`, which skips commit-lint, reports on the
-  same commit as the pull request's own. A nightly failure is fixed before
-  anything else merges; `App/CLAUDE.md` (*When a UI test fails*) says
-  where its reason and pictures are. Never on a push, since a run there
-  held all five macOS runners while the next pull request waited.
+- **The UI suite runs before a merge, not after.** A pull request onto
+  `main` runs it unless it changes only documents (Markdown, or anything
+  in `docs/`: `scripts/needs-ui-tests.sh`), counting a renamed file's old
+  path. A stack's `full-ci` top runs it too, since it holds every commit
+  and a whole stack can merge through it; the pull requests between don't.
+  A pull request retargeted onto `main` (its base merged) runs nothing
+  until it's pushed, and `ci-gate` doesn't require it to be current:
+  rebase it on `origin/main`, push, and merge on that run. `main` runs it
+  nightly, to find two changes that passed alone and break together; fix
+  a nightly failure before anything else merges. `App/CLAUDE.md` (*When a
+  UI test fails*) says where a failure's reason and pictures are. Start a
+  run by hand (`workflow_dispatch`) only on `main` or a branch with no
+  open pull request: on a pull request's branch its `ci-gate`, which skips
+  commit-lint, reports on the same commit as the pull request's own.
+  Never on a push, since a run there held the macOS runners while the
+  next pull request waited.
 - **CodeQL's Swift scan runs where the macOS jobs do:** on `main`, weekly,
   and on a pull request onto `main` or labeled `full-ci` (a stack's ends), so
   every change is scanned before it merges. The PRs between scan Actions
