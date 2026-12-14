@@ -13,7 +13,7 @@ library and journal have is as new as the backup's, or newer.
 | Content | Made in | Restored in | Merge |
 | --- | --- | --- | --- |
 | A song's files | `LibraryBackup.init`, from `songFileNames` (text) and `songDataFileNames` (as they came: the tab) | `LibraryBackup.restore` | written only where missing; a name not in those lists is dropped, as a backup is a file from anywhere |
-| Journal records | `Journal.archive()` (`Journal/Archive/JournalArchive.swift`) | `Journal.restore` (`JournalRestore.swift`, `ArchivedReplies.swift`) | most are added by identity; of a song's place and a reviewer's item both have, the later copy stands (`restoreSongs`, `restoreReplies`), and one unchanged keeps the answer given here |
+| Journal records | `Journal.archive()` (`Journal/Archive/Journal+Archive.swift`), into `JournalArchive` | `Journal.restore` (`JournalRestore.swift`, `ArchivedReplies.swift`) | most are added by identity; of a song's place and a reviewer's item both have, the later copy stands (`restoreSongs`, `restoreReplies`), and one unchanged keeps the answer given here |
 | Replies sent | `ReplyDrafts.allKept` (Reports) | `ReplyDrafts.restore`, from `LibraryBackup.restore` | written only where missing, a set-aside one as it is |
 | Rigs (an app setting) | the app passes them in (`BackupActions.backUp`) | `RigStore.restore`, by the app after `LibraryBackup.restore` | added for people with none here |
 
