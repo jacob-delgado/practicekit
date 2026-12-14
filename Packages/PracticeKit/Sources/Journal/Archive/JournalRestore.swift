@@ -28,13 +28,19 @@ extension Journal {
     /// reply taken in does (``restoreReplies(_:)``), and one a later reply
     /// took back is removed. Returns how many records were added, or
     /// moved a song or changed a reply's item, and how many items were
-    /// taken back.
+    /// taken back. All of it or none: a throw part way, a save that
+    /// failed included, leaves the journal as it was.
     @discardableResult
     public func restore(_ backup: JournalArchive) throws -> Restored {
         guard backup.version <= JournalArchive.currentVersion else {
             throw RestoreFailure.newerVersion(backup.version)
         }
-        let archive = backup.restorable
+        return try atomically { try restoreRecords(of: backup.restorable) }
+    }
+
+    /// Adds what `archive`, as it means now, holds and this journal does
+    /// not, then saves it.
+    private func restoreRecords(of archive: JournalArchive) throws -> Restored {
         func ids<T: PersistentModel>(_ type: T.Type, _ id: (T) -> UUID) throws -> Set<UUID> {
             Set(try context.fetch(FetchDescriptor<T>()).map(id))
         }

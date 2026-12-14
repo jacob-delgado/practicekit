@@ -185,6 +185,17 @@ public final class Journal {
         }
     }
 
+    /// Does `work`, all of it or none: a throw part way undoes what it
+    /// changed, which the next save would keep otherwise.
+    func atomically<Result>(_ work: () throws -> Result) throws -> Result {
+        do {
+            return try work()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
     /// The people whose journals `viewer` may read: a teacher reads every
     /// student's; a student reads only their own.
     public func readableJournals(for viewer: Person) throws -> [Person] {

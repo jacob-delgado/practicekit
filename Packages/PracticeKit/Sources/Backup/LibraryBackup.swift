@@ -23,6 +23,14 @@ public struct LibraryBackup: Codable, Sendable {
         /// one that climbs out with ".."): the file was not made by
         /// PracticeKit, so nothing in it is restored.
         case songOutsideLibrary(String)
+        /// It, or the journal in it, was made by a newer PracticeKit than
+        /// this one: nothing in it is restored.
+        case newerVersion
+        /// Writing into the library or the journal failed: a full disk, a
+        /// drive gone. The journal is restored whole or not at all, and
+        /// song files and replies written before the failure stay:
+        /// restoring again finishes it. The backup is fine.
+        case notWritten
     }
 
     /// What a restore added.
@@ -137,17 +145,21 @@ public struct LibraryBackup: Codable, Sendable {
     /// The folder for a song at `relativePath`, which must stay inside the
     /// library: no absolute path, no "." or ".." parts, and once resolved
     /// (symbolic links included) still under the library folder.
-    public static func folder(for relativePath: String, in library: LibraryLocation) throws -> URL {
+    public static func folder(
+        for relativePath: String, in library: LibraryLocation
+    )
+        throws(RestoreFailure) -> URL
+    {
         let parts = relativePath.split(separator: "/", omittingEmptySubsequences: false)
         guard !relativePath.isEmpty, !relativePath.hasPrefix("/"), !relativePath.hasPrefix("~"),
             !parts.contains(where: { $0.isEmpty || $0 == "." || $0 == ".." })
-        else { throw RestoreFailure.songOutsideLibrary(relativePath) }
+        else { throw .songOutsideLibrary(relativePath) }
         let root = library.folder.standardizedFileURL.resolvingSymlinksInPath()
         let folder = root.appending(path: relativePath, directoryHint: .isDirectory)
             .standardizedFileURL.resolvingSymlinksInPath()
         guard folder.pathComponents.starts(with: root.pathComponents),
             folder.pathComponents.count > root.pathComponents.count
-        else { throw RestoreFailure.songOutsideLibrary(relativePath) }
+        else { throw .songOutsideLibrary(relativePath) }
         return folder
     }
 
@@ -156,18 +168,42 @@ public struct LibraryBackup: Codable, Sendable {
         return try FileCoding.decoder.decode(LibraryBackup.self, from: Data(contentsOf: url))
     }
 
-    /// Puts the backup back: song files and replies sent that are missing
-    /// from `library` are written (files already there are kept, being
-    /// newer), and journal records that are missing are added. Restoring
-    /// twice changes nothing.
+    /// Puts the backup back: journal records that are missing are added,
+    /// then song files and replies sent that are missing from `library`
+    /// are written (files already there are kept, being newer).
+    /// Restoring twice changes nothing. A backup a newer PracticeKit made,
+    /// or one with a song outside the library, is refused before anything
+    /// is written.
     @MainActor
-    public func restore(into library: LibraryLocation, journal: Journal) throws -> Summary {
-        guard version <= Self.currentVersion else {
-            throw Journal.RestoreFailure.newerVersion(version)
-        }
+    public func restore(
+        into library: LibraryLocation, journal: Journal
+    ) throws(RestoreFailure)
+        -> Summary
+    {
+        guard version <= Self.currentVersion,
+            self.journal.version <= JournalArchive.currentVersion
+        else { throw .newerVersion }
         // Every song's folder is checked before anything is written, so a
         // tampered file restores nothing at all.
-        let folders = try songs.map { try Self.folder(for: $0.relativePath, in: library) }
+        let folders = try songs.map { song throws(RestoreFailure) in
+            try Self.folder(for: song.relativePath, in: library)
+        }
+        do {
+            let restored = try journal.restore(self.journal)
+            let written = try writeSongFiles(into: folders)
+            let replies = try ReplyDrafts(inLibrary: library.folder).restore(self.replies)
+            return Summary(
+                songFiles: written, records: restored.records, takenBack: restored.takenBack,
+                replies: replies)
+        } catch {
+            // Refused above if it could be: what failed is the writing.
+            throw .notWritten
+        }
+    }
+
+    /// Writes each song's files missing from its folder in `folders`, in
+    /// the songs' order. Returns how many were written.
+    private func writeSongFiles(into folders: [URL]) throws -> Int {
         var written = 0
         for (song, folder) in zip(songs, folders) {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -179,10 +215,6 @@ public struct LibraryBackup: Codable, Sendable {
                 written += 1
             }
         }
-        let restored = try journal.restore(self.journal)
-        let replies = try ReplyDrafts(inLibrary: library.folder).restore(self.replies)
-        return Summary(
-            songFiles: written, records: restored.records, takenBack: restored.takenBack,
-            replies: replies)
+        return written
     }
 }

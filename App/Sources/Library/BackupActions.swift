@@ -70,19 +70,39 @@ enum BackupActions {
         panel.message =
             "Adds what the backup has that this Mac doesn't. A song in another group there goes where it was moved last, and a reviewer's reply stands as last sent; nothing else here is replaced."
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        let backup: LibraryBackup
         do {
-            let backup = try LibraryBackup.read(from: url)
-            let summary = try backup.restore(into: open.location, journal: journal)
-            let rigs = RigStore(defaults: AppSettings.store).restore(backup.rigs)
-            NotificationCenter.default.post(name: .libraryChanged, object: nil)
-            open.people.reload()
-            report(
-                "Restored \(summary.records) journal records, \(summary.songFiles) song files and \(rigs) people's rigs."
-                    + takenBackSentence(summary.takenBack)
-                    + " Songs without stems can play again once you import them.",
-                title: "Backup Restored")
+            backup = try LibraryBackup.read(from: url)
         } catch {
-            report("This file isn't a PracticeKit backup this version can read.")
+            return report(
+                "This file isn't a PracticeKit backup this version can read. Choose a file whose name ends in “.\(LibraryBackup.fileExtension)”."
+            )
+        }
+        let summary: LibraryBackup.Summary
+        do {
+            summary = try backup.restore(into: open.location, journal: journal)
+        } catch {
+            return report(sentence(for: error))
+        }
+        let rigs = RigStore(defaults: AppSettings.store).restore(backup.rigs)
+        NotificationCenter.default.post(name: .libraryChanged, object: nil)
+        open.people.reload()
+        report(
+            "Restored \(summary.records) journal records, \(summary.songFiles) song files and \(rigs) people's rigs."
+                + takenBackSentence(summary.takenBack)
+                + " Songs without stems can play again once you import them.",
+            title: "Backup Restored")
+    }
+
+    /// Why a backup wasn't restored, and what to do.
+    private static func sentence(for failure: LibraryBackup.RestoreFailure) -> String {
+        switch failure {
+        case .newerVersion:
+            "This backup was made by a newer PracticeKit, so nothing in it was restored. Choose PracticeKit › Check for Updates…, then restore it again."
+        case .songOutsideLibrary:
+            "This file wasn't made by PracticeKit, so nothing in it was restored."
+        case .notWritten:
+            "Couldn't restore into your library. Check that your Mac has free space and, if your library is on an external drive, that it's connected, then try again. The backup file is fine."
         }
     }
 
