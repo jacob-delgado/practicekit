@@ -13,12 +13,7 @@ extension SessionModel {
 
     /// How `firstRun` went, as played: "clean at 72 of 92 BPM, with the
     /// song's guitar off"; nil before it is played.
-    var firstRunSaid: String? {
-        guard let step = run.namedFirstRunStep, let first = run.coaches[step].firstRun else {
-            return nil
-        }
-        return said(first, inStep: step)
-    }
+    var firstRunSaid: String? { run.namedFirstRunStep.flatMap { firstRunSaid(inStep: $0)?.said } }
 
     /// What the cold run asks for (``ColdRunPrompt``): "Cold run first:
     /// play Harbor Road once, before practicing it.", or "the Chorus of
@@ -31,40 +26,23 @@ extension SessionModel {
         return ColdRunPrompt.toPractice(song: song, part: part, leftOffBPM: coldRunLeftOffBPM)
     }
 
-    /// Where the song was left off, for its cold run: the tempo last held
-    /// of the whole song, under its full speed, never one only played, as
-    /// the cold run tests what holds (``SongPracticed/leftOffBPM`` falls
-    /// back on the last tempo played); nil once it has held full
-    /// speed on any day, as the cold run then asks for full speed, even
-    /// after a slower day; on a part, to the click, or never held.
+    /// Where the song was left off, for its cold run of the whole song to
+    /// its tracks (``SongPracticed/coldRunBPM(fullSpeedBPM:)``); nil on a
+    /// part, to the click, or once the cold run is played.
     var coldRunLeftOffBPM: Int? {
         guard coach.awaitsColdRun, !stepPlaysWithClick, case .whole = stepSong,
-            fullSpeedStage == .belowFullSpeed,
-            let leftOff = songBefore.held.last?.bpm, let fullSpeed = sessionSongFullSpeedBPM,
-            leftOff < fullSpeed
+            let fullSpeed = sessionSongFullSpeedBPM
         else { return nil }
-        return leftOff
+        return songBefore.coldRunBPM(fullSpeedBPM: fullSpeed)
     }
 
-    /// How the step's first run went, as played, once played: "Cold run:
-    /// clean at 72 of 92 BPM", or a later sitting's "First run: …"; for a
-    /// cold run slower than where the song was left off, where to go from
-    /// there. Clean, it didn't test the tempo left off at, so the reps
-    /// start at its tempo and go on to that; missed, they work back up.
+    /// How the step's first run went, as played, once played
+    /// (``FirstRunSaid/line``): "Cold run: clean at 72 of 92 BPM", or a
+    /// later sitting's "First run: …"; for a cold run slower than where the
+    /// song was left off, where to go from there.
     var stepFirstRunLine: String? {
         if let runThroughLine { return runThroughLine }
-        guard let first = coach.firstRun else { return nil }
-        let label =
-            coach.coldRun != nil
-            ? "Cold run" : practiceStep == .review ? "Once through" : "First run"
-        let line = "\(label): \(said(first, inStep: run.index))"
-        guard let slower = slowerThanLeftOff(inStep: run.index) else { return line }
-        return switch first {
-        case .clean:
-            "\(line). It didn't test that tempo: start your reps at \(slower.bpm), then "
-                + "\(slower.leftOff)."
-        case .miss: "\(line). Work back up from \(slower.bpm)."
-        }
+        return firstRunSaid(inStep: run.index)?.line
     }
 
     /// The tempo the step's first run played at, when the song's tempo is
@@ -74,28 +52,21 @@ extension SessionModel {
     /// How the step's first run was played.
     var stepFirstRunPlayed: HowPlayed { howFirstRunPlayed(inStep: run.index) }
 
-    /// How the first run of step `step` went, and, for a cold run of the
-    /// whole song slower than where the song was left off, that tempo:
-    /// "clean at 64 of 92 BPM; you left off at 70 BPM". A clean cold run
-    /// well under the last day's would otherwise read as a success.
-    private func said(_ first: Rep, inStep step: Int) -> String {
-        let words = howFirstRunPlayed(inStep: step).said(first)
-        guard let slower = slowerThanLeftOff(inStep: step) else { return words }
-        return "\(words); you left off at \(slower.leftOff) BPM"
-    }
-
-    /// The tempo of step `step`'s cold run of the whole song and where the
-    /// song was left off, when it was slower than that; nil otherwise, and
-    /// for a run at full speed, held past it before, which is what it asks
-    /// for.
-    private func slowerThanLeftOff(inStep step: Int) -> (bpm: Int, leftOff: Int)? {
+    /// How the first run of step `step` went, once played: for a cold run
+    /// of the whole song, against where the song was left off.
+    private func firstRunSaid(inStep step: Int) -> FirstRunSaid? {
+        let coach = run.coaches[step]
+        guard let first = coach.firstRun else { return nil }
         let played = howFirstRunPlayed(inStep: step)
-        guard run.coaches[step].coldRun != nil, case .whole = song(ofStep: step),
-            played.covering == .wholeSong, let bpm = played.tempoBPM,
-            let leftOff = songBefore.held.last?.bpm, bpm < leftOff,
-            bpm < played.fullSpeedBPM ?? .max
-        else { return nil }
-        return (bpm, leftOff)
+        guard coach.coldRun != nil else {
+            let firstRun: FirstRunSaid.Run = kinds[step] == .review ? .onceThrough : .firstRun
+            return FirstRunSaid(first, played: played, as: firstRun, slower: nil)
+        }
+        guard case .whole = song(ofStep: step) else {
+            return FirstRunSaid(first, played: played, as: .coldRun, slower: nil)
+        }
+        return FirstRunSaid(
+            first, played: played, as: .coldRun, slower: songBefore.slowerThanLeftOff(played))
     }
 
     /// How the first run of step `step` was played, at the tempo the
@@ -283,15 +254,6 @@ extension SessionModel {
     }
 }
 
-/// What the day's cold run did toward playing the song alone.
-enum ColdRunMilestone: Equatable {
-    /// A day of the cold run played alone at full speed: `day` of
-    /// `needed`.
-    case day(Int, of: Int)
-    /// The last of those days: the person can play the song.
-    case songLearned
-}
-
 extension SessionModel {
     /// What this session's cold run did toward playing the song alone,
     /// once it held full speed: clean at full speed or past it, with the
@@ -300,35 +262,12 @@ extension SessionModel {
     /// nil for a cold run that didn't count, or none.
     var coldRunMilestone: ColdRunMilestone? {
         guard let step = run.coaches.firstIndex(where: { $0.coldRun != nil }),
-            run.coaches[step].coldRun == .clean, case .whole = song(ofStep: step),
-            case .atFullSpeed(_, let days) = fullSpeedStage
+            run.coaches[step].coldRun == .clean, case .whole = song(ofStep: step)
         else { return nil }
-        guard howFirstRunPlayed(inStep: step).triesAlone else { return nil }
-        let needed = rules.coldRunDaysToPass
-        return days + 1 >= needed ? .songLearned : .day(days + 1, of: needed)
+        return ColdRunMilestone(
+            cleanColdRun: howFirstRunPlayed(inStep: step), at: fullSpeedStage,
+            needed: rules.coldRunDaysToPass)
     }
-}
-
-/// A song's practice before a session: each day's tempo held for clean
-/// runs in a row, and each day's cold run.
-struct SongPracticed {
-    var held: [DayTempo] = []
-    var coldRuns: [ColdRunPoint] = []
-    /// The tempo it was last played at, in its own step.
-    var lastTempoBPM: Int?
-    /// How many of its latest reviews stopped before the end, in a row;
-    /// read only for a review's song.
-    var reviewsStoppedInARow = 0
-    /// The part its last review's run slipped in, by its identity; read
-    /// only for a review's song.
-    var lastSlippedPartID: String?
-    /// The one part its last review played, by its identity; nil when it
-    /// played the whole song. Read only for a review's song.
-    var lastReviewedPartID: String?
-
-    /// The tempo it was left off at: the last it held clean in a row, or
-    /// else the last it was played at.
-    var leftOffBPM: Int? { held.last?.bpm ?? lastTempoBPM }
 }
 
 extension SongPracticed {
@@ -339,11 +278,13 @@ extension SongPracticed {
         of path: String, for person: Person, in journal: Journal, before date: Date, inARow: Int
     ) throws {
         let ever = DateInterval(start: .distantPast, end: date)
-        held = try journal.heldTempoLines(for: person, in: ever, inARow: inARow).songs[path] ?? []
-        coldRuns = try journal.coldRuns(for: person, in: ever)[path] ?? []
-        // Oldest first, so the last with a tempo is the latest.
-        lastTempoBPM = try journal.sessions(for: person, in: ever)
-            .filter { $0.songPath == path }.compactMap(\.songTempoBPM).last
+        self.init(
+            held: try journal.heldTempoLines(for: person, in: ever, inARow: inARow).songs[path]
+                ?? [],
+            coldRuns: try journal.coldRuns(for: person, in: ever)[path] ?? [],
+            // Oldest first, so the last with a tempo is the latest.
+            lastTempoBPM: try journal.sessions(for: person, in: ever)
+                .filter { $0.songPath == path }.compactMap(\.songTempoBPM).last)
     }
 
     /// This practice of the song at `path`, with how `person`'s reviews
