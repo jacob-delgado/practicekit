@@ -221,9 +221,8 @@ public final class ImportRunner {
         return .queued
     }
 
-    /// Takes every song finished with off the list, and returns them.
-    @discardableResult
-    public func clearFinished() -> [ImportQueue.Item.ID] {
+    /// Takes every song finished with off the list.
+    public func clearFinished() {
         queue.clearFinished()
     }
 

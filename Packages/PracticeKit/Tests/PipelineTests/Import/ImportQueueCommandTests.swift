@@ -246,7 +246,7 @@ struct ImportQueueCommandTests {
         #expect(status.canImportAgain == offered)
     }
 
-    @Test func clearingTakesOutEverySongFinishedWithAndSaysWhich() throws {
+    @Test func clearingTakesOutEverySongFinishedWith() throws {
         // Arrange: one skipped, one imported, one importing, one waiting
         var queue = ImportQueue()
         let third = URL(fileURLWithPath: "/Music/Third.m4a")
@@ -255,13 +255,11 @@ struct ImportQueueCommandTests {
         let imported = try queue.beginRequired()
         queue.finished(imported.id, as: "Second")
         _ = try queue.beginRequired()
-        let settled = queue.items.prefix(2).map(\.id)
 
         // Act
-        let cleared = queue.clearFinished()
+        queue.clearFinished()
 
         // Assert
-        #expect(cleared == settled)
         #expect(queue.items.map(\.file) == [third, fourth])
     }
 
