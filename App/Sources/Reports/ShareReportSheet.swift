@@ -70,6 +70,8 @@ struct ShareReportSheet: View {
     @State private var shareAnchor: NSView?
 
     var body: some View {
+        // Listed once a redraw: each look lists the songs' takes folders.
+        let takes = takesInRange
         VStack(alignment: .leading, spacing: 14) {
             Text("Share Practice Report")
                 .font(.system(.title2, design: .serif, weight: .bold))
@@ -121,7 +123,6 @@ struct ShareReportSheet: View {
                         "\(day.formatted(.dateTime.weekday(.wide).month().day())): \(notes.text)")
                 }
             }
-            let takes = takesInRange
             // A group of its own: under the notes, it read as part of them.
             if !takes.isEmpty {
                 Text("Recordings to share").font(.headline)
@@ -138,7 +139,7 @@ struct ShareReportSheet: View {
                     Button("Try Again") { readDays() }
                 }
             }
-            if isEmpty {
+            if days.hasNothingToSend(takes: takes.count) {
                 Text("No practice or recordings in these days yet, so there's nothing to share.")
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -151,26 +152,15 @@ struct ShareReportSheet: View {
                 // it; services that can't take a folder aren't offered.
                 Button("Share…") { share() }
                     .background(ShareAnchor(view: $shareAnchor))
-                    .disabled(!canShare)
+                    .disabled(!days.canShare(takes: takes.count))
                 Button("Save Report…") { save() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!canShare)
+                    .disabled(!days.canShare(takes: takes.count))
             }
         }
         .padding(20)
         .frame(width: 440)
         .task(id: DaysChosen(range: range, from: from, to: to)) { readDays() }
-    }
-
-    /// The days chosen as read.
-    private enum DaysRead {
-        /// Until read: the sheet doesn't open saying there's nothing.
-        case reading
-        /// Read: their notes to choose from, and whether there's anything.
-        case read(DaysToShare)
-        /// They couldn't be read: nothing is shared until the person can
-        /// choose which notes to keep private.
-        case unreadable
     }
 
     /// What the days in the report depend on.
@@ -205,23 +195,6 @@ struct ShareReportSheet: View {
         case .sinceLesson: .sinceLesson(lastLesson)
         case .month: .last30Days
         case .chosen: .chosen(first: from, last: to)
-        }
-    }
-
-    /// Nothing to send: no session and no take in the days chosen.
-    private var isEmpty: Bool {
-        guard case .read(let read) = days else { return false }
-        return !read.hasSessions && takesInRange.isEmpty
-    }
-
-    /// Whether Share and Save are on: once the days are read, when there
-    /// is something to send, and never when they couldn't be read. While
-    /// they are read, a frame's work, they stay on, as they always were.
-    private var canShare: Bool {
-        switch days {
-        case .reading: true
-        case .read: !isEmpty
-        case .unreadable: false
         }
     }
 

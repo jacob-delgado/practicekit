@@ -47,3 +47,35 @@ public struct DaysToShare: Equatable, Sendable {
             })
     }
 }
+
+/// The days a report would share as the share sheet reads them, each time
+/// the person chooses others: being read, read, or unreadable, when
+/// nothing is shared until the person can choose which notes to keep
+/// private.
+public enum DaysRead: Equatable, Sendable {
+    /// Until read: the sheet doesn't open saying there's nothing.
+    case reading
+    /// Read: their notes to choose from, and whether there's anything.
+    case read(DaysToShare)
+    /// They couldn't be read.
+    case unreadable
+
+    /// Whether there's nothing to send: the days are read and hold no
+    /// session, and none of the person's `takes` recorded in them.
+    public func hasNothingToSend(takes: Int) -> Bool {
+        guard case .read(let days) = self else { return false }
+        return !days.hasSessions && takes == 0
+    }
+
+    /// Whether Share and Save are on, with `takes` of the person's
+    /// recorded in the days: once the days are read, when there is
+    /// something to send, and never when they couldn't be read. While
+    /// they are read, a frame's work, they stay on.
+    public func canShare(takes: Int) -> Bool {
+        switch self {
+        case .reading: true
+        case .read: !hasNothingToSend(takes: takes)
+        case .unreadable: false
+        }
+    }
+}
