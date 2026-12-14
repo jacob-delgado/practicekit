@@ -3,23 +3,21 @@ import Journal
 import Reports
 import Testing
 
-/// The days a review goes through, and which session each take that came
-/// with a report is heard under.
+/// The days a review goes through, which session each take that came with
+/// a report is heard under, and the day a comment on a take is filed
+/// under: the person's, where they live, whoever reads the report.
 @MainActor
 struct ReportTakesTests {
-    private static var calendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        return calendar
-    }
-
-    /// Monday 10:00 UTC.
+    /// Monday, November 30, 10:00 UTC: 11 PM in Auckland.
     private static let monday = Date(timeIntervalSince1970: 1_796_032_800)
 
     /// A report on Song A sessions at 10:00 and 14:00 UTC on Monday, with
     /// takes of Song A at 9:50, 10:20 and 14:30, of Song B at 10:30, and
-    /// of Song A on Tuesday, its days named by `calendar`.
-    private static func report(calendar: Calendar = calendar) throws -> PracticeReport {
+    /// of Song A on Tuesday at 10:00, made where the person lives, in
+    /// `zone`.
+    private static func report(in zone: String) throws -> PracticeReport {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: zone))
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for hour in [0.0, 4] {
@@ -30,7 +28,7 @@ struct ReportTakesTests {
             try journal.finish(session, at: start + 600, pausedSeconds: 0)
         }
         var report = try PracticeReport.make(
-            from: journal, for: sam, in: DateInterval(start: monday - 36_000, duration: 172_800),
+            from: journal, for: sam, in: DateInterval(start: monday - 86_400, duration: 259_200),
             calendar: calendar)
         report.recordings = [
             ("Song A", -10), ("Song A", 20), ("Song B", 30), ("Song A", 270), ("Song A", 1_440),
@@ -41,60 +39,66 @@ struct ReportTakesTests {
         return report
     }
 
-    @Test func aTakeIsHeardUnderTheSessionOnItsSongBeforeIt() throws {
+    /// In UTC both sessions are Monday's and Tuesday has a take alone; in
+    /// Auckland, 14:00 UTC is 3 AM Tuesday, so each day has a session.
+    @Test(arguments: [
+        ("UTC", [-36_000.0, 50_400], [[0.0, 14_400], []]),
+        ("Pacific/Auckland", [-82_800, 3_600], [[0], [14_400]]),
+    ])
+    func aReviewGoesThroughThePersonsDaysWithASessionOrATake(
+        zone: String, days: [TimeInterval], sessions: [[TimeInterval]]
+    ) throws {
         // Arrange
-        let report = try Self.report()
-        let sessions = report.sessions
+        let report = try Self.report(in: zone)
 
         // Act
-        let heard = sessions.map { report.recordings(of: $0) }
+        let reviewed = report.daysToReview()
 
-        // Assert: 10:20 under the first, 14:30 under the second
+        // Assert: each day at its start where the person lives, with the
+        // sessions that began on it
+        #expect(reviewed == days.map { Self.monday + $0 })
         #expect(
-            heard.map { $0.map(\.recordedAt) } == [[Self.monday + 1_200], [Self.monday + 16_200]])
+            reviewed.map { report.sessions(on: $0).map(\.startedAt) }
+                == sessions.map { $0.map { Self.monday + $0 } })
     }
 
-    @Test func aTakeNoSessionClaimsIsHeardOnItsOwn() throws {
+    /// In UTC, Tuesday's take is a day after both sessions; in Auckland it
+    /// is 11 PM on the day of the second.
+    @Test(arguments: [
+        ("UTC", [[1_200.0], [16_200]], [-600.0, 1_800, 86_400]),
+        ("Pacific/Auckland", [[1_200], [16_200, 86_400]], [-600, 1_800]),
+    ])
+    func aTakeIsHeardUnderTheSessionOnItsSongBeforeItThatDay(
+        zone: String, heard: [[TimeInterval]], loose: [TimeInterval]
+    ) throws {
         // Arrange
-        let report = try Self.report()
+        let report = try Self.report(in: zone)
 
         // Act
-        let loose = report.recordingsOutsideSessions()
+        let underEach = report.sessions.map { report.recordings(of: $0) }
+        let onTheirOwn = report.recordingsOutsideSessions()
 
-        // Assert: before the first session, another song, and another day
-        #expect(loose.map(\.recordedAt) == [-600, 1_800, 86_400].map { Self.monday + $0 })
+        // Assert: each heard under its session, and the rest on their own:
+        // before the first session, another song, or no session that day
+        #expect(
+            underEach.map { $0.map(\.recordedAt) } == heard.map { $0.map { Self.monday + $0 } })
+        #expect(onTheirOwn.map(\.recordedAt) == loose.map { Self.monday + $0 })
     }
 
-    @Test func aReviewGoesThroughEachDayWithASessionOrATake() throws {
+    /// The 14:30 UTC take is Monday's in UTC and Tuesday's in Auckland.
+    @Test(arguments: [("UTC", -36_000.0), ("Pacific/Auckland", 3_600)])
+    func aCommentOnATakesMomentIsFiledUnderItsDayWhereThePersonLives(
+        zone: String, day: TimeInterval
+    ) throws {
         // Arrange
-        let report = try Self.report()
+        let report = try Self.report(in: zone)
+        let take = try #require(report.recordings.first { $0.recordedAt == Self.monday + 16_200 })
 
         // Act
-        let days = report.daysToReview()
+        let filed = report.day(of: take)
 
-        // Assert: Monday with its two sessions, then Tuesday's take alone
-        let monday = Self.calendar.startOfDay(for: Self.monday)
-        #expect(days == [monday, monday + 86_400])
-        #expect(
-            days.map { report.sessions(on: $0).map(\.startedAt) } == [
-                [Self.monday, Self.monday + 14_400], [],
-            ])
-    }
-
-    @Test func aReviewsDaysAreThePersonsWhereTheyLive() throws {
-        // Arrange: in Auckland, 10:00 UTC on Monday is 11 PM, and 14:00 is
-        // 3 AM on Tuesday
-        var auckland = Calendar(identifier: .gregorian)
-        auckland.timeZone = try #require(TimeZone(identifier: "Pacific/Auckland"))
-        let report = try Self.report(calendar: auckland)
-
-        // Act
-        let days = report.daysToReview()
-
-        // Assert: a session on each day
-        #expect(
-            days.map { report.sessions(on: $0).map(\.startedAt) } == [
-                [Self.monday], [Self.monday + 14_400],
-            ])
+        // Assert: its day's start, one the review goes through
+        #expect(filed == Self.monday + day)
+        #expect(report.daysToReview().contains(filed))
     }
 }
