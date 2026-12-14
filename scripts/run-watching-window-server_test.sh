@@ -157,8 +157,10 @@ expect_exit 0 "a command that outlasts several questions answered" \
   watched true sleep 4
 expect_exit 3 "a window server that stops answering stops the command" \
   watched "sleep 60" sleep 60
-expect_output 3 "and says it froze, and to run the part again" \
+expect_output 3 "and says it froze" \
   "the window server stopped answering" watched "sleep 60" sleep 60
+expect_output 3 "and that CI reruns the part when nothing else failed" \
+  "CI reruns this part on a fresh runner when nothing else failed" watched "sleep 60" sleep 60
 expect_exit 3 "and ends what the command started too" leaves_nothing "sleep 60"
 expect_exit 5 "a command that ends as it's asked ends as it did" \
   watched "sleep 60" bash -c 'sleep 2.5; exit 5'

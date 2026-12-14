@@ -7,8 +7,9 @@
 # (AppleParavirtGPU). Nothing on that runner reached the screen again, so
 # every test after it hung in its first call there until its time
 # allowance, and the part ran on to the step's limit, half an hour lost a
-# part. Stopped, it fails within two minutes, saying why, to be run again
-# on a fresh runner.
+# part. Stopped, it fails within two minutes, saying why, and CI reruns
+# it on a fresh runner when nothing else failed (rerun-frozen-parts.yml;
+# scripts/rerun-frozen-parts.sh looks for what this says as it stops).
 #
 # Usage:
 #   scripts/run-watching-window-server.sh <command> [argument...]
@@ -154,7 +155,7 @@ while kill -0 "${running}" 2>/dev/null; do
   ((misses >= 2)) || continue
   # A command that ended while it was asked ends as it did.
   kill -0 "${running}" 2>/dev/null || break
-  say error "the window server stopped answering (${deadline}s unanswered, twice), so no test can reach the screen on this runner. Stopping the tests, which leaves the result bundle unfinished: run this part again on a fresh runner (gh run rerun <run> --failed). The freezes of 2026-12-14 were the virtual machine's GPU driver, not the app; the window server's spindump shows whether this one was too."
+  say error "the window server stopped answering (${deadline}s unanswered, twice), so no test can reach the screen on this runner. Stopping the tests, which leaves the result bundle unfinished; CI reruns this part on a fresh runner when nothing else failed (rerun-frozen-parts.yml). The freezes of 2026-12-14 were the virtual machine's GPU driver, not the app; the window server's spindump shows whether this one was too."
   record
   stop_command
   exit 3

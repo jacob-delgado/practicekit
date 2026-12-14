@@ -28,8 +28,15 @@ paths:
   the others, refresh that file from a passing run's `ui-test-seconds-*`
   artifacts, as its header says. A part whose runner's window server
   froze stops itself within two minutes and says so
-  (`scripts/run-watching-window-server.sh`); `App/CLAUDE.md` (*When a UI
-  test fails*) says how to tell it from the app's fault.
+  (`scripts/run-watching-window-server.sh`). `rerun-frozen-parts.yml`
+  then reruns the run's failed jobs when such parts are its only
+  failures, twice at most (`scripts/rerun-frozen-parts.sh` decides): it
+  runs on `workflow_run` with main's code alone, never reruns a fork's
+  run, whose annotations the fork's code wrote, and never a run whose
+  branch has a newer commit, whose run the rerun would cancel through
+  the concurrency group. `App/CLAUDE.md` (*When a UI test fails*) says
+  how to tell a freeze from the app's fault, and which runs a person
+  still reruns by hand.
 - **Stacks run the macOS jobs at their ends.** `scope` runs lint and the
   unit tests on `main`, on a pull request onto `main` (a stack's bottom)
   and on one labeled `full-ci` (its top, which holds every commit). Label
