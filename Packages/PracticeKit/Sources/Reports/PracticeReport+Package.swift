@@ -11,21 +11,36 @@ extension PracticeReport {
 
     /// Writes the package at `url`: `report.json`, and in `recordings/` a copy
     /// of each listed recording's file from `files` (by its identity).
+    ///
+    /// Written whole beside it, then put in place of what was at `url`, so
+    /// a package saved over keeps nothing of the one before, such as the
+    /// takes the person chose to leave out this time, and one that fails
+    /// partway leaves the one before as it was.
     public func write(to url: URL, recordings files: [UUID: URL] = [:]) throws {
-        try FileManager.default.createDirectory(
-            at: url.appending(path: "recordings"), withIntermediateDirectories: true)
+        let fileManager = FileManager.default
+        let staging = try fileManager.url(
+            for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
+        defer {
+            do {
+                try fileManager.removeItem(at: staging)
+            } catch {
+                // Left among the system's temporary items, which it clears
+                // itself; the package is written or not either way.
+            }
+        }
+        let package = staging.appending(path: url.lastPathComponent)
+        try fileManager.createDirectory(
+            at: package.appending(path: "recordings"), withIntermediateDirectories: true)
         for recording in recordings {
             guard let source = files[recording.id] else { continue }
-            let destination = Self.file(of: recording, in: url)
-            do {
-                try FileManager.default.removeItem(at: destination)
-            } catch let error as CocoaError where error.code == .fileNoSuchFile {
-                // No earlier copy to replace.
-            }
-            try FileManager.default.copyItem(at: source, to: destination)
+            try fileManager.copyItem(at: source, to: Self.file(of: recording, in: package))
         }
-        try FileCoding.encoder.encode(self).write(
-            to: url.appending(path: "report.json"), options: .atomic)
+        try FileCoding.encoder.encode(self).write(to: package.appending(path: "report.json"))
+        if fileManager.fileExists(atPath: url.path(percentEncoded: false)) {
+            _ = try fileManager.replaceItemAt(url, withItemAt: package)
+        } else {
+            try fileManager.moveItem(at: package, to: url)
+        }
     }
 
     /// The report or reply in the package at `url`.
