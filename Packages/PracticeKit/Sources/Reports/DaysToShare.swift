@@ -86,20 +86,30 @@ public enum DaysRead: Equatable, Sendable {
         }
     }
 
-    /// Whether there's nothing to send: the days are read and hold no
-    /// session and no take.
-    public var hasNothingToSend: Bool {
-        guard case .read(let days, let takeCount) = self else { return false }
-        return !days.hasSessions && takeCount == 0
+    /// Why a report of read days would hold nothing.
+    public enum NothingToSend: Equatable, Sendable {
+        /// The days hold no session and no take.
+        case nothingInTheDays
+        /// They hold takes alone, and the person left them out.
+        case takesLeftOut
     }
 
-    /// Whether Share and Save are on: once the days are read, when there
-    /// is something to send, and never when they couldn't be read. While
-    /// they are being read, a frame's work, they stay on.
-    public var canShare: Bool {
+    /// Why there's nothing to send, with the takes included or not; nil
+    /// when there's something, or the days aren't read.
+    public func nothingToSend(includingRecordings: Bool) -> NothingToSend? {
+        guard case .read(let days, let takeCount) = self, !days.hasSessions else { return nil }
+        if takeCount == 0 { return .nothingInTheDays }
+        return includingRecordings ? nil : .takesLeftOut
+    }
+
+    /// Whether Share and Save are on, with the takes included or not: once
+    /// the days are read, when there is something to send, and never when
+    /// they couldn't be read. While they are being read, a frame's work,
+    /// they stay on.
+    public func canShare(includingRecordings: Bool) -> Bool {
         switch self {
         case .reading: true
-        case .read: !hasNothingToSend
+        case .read: nothingToSend(includingRecordings: includingRecordings) == nil
         case .unreadable: false
         }
     }
