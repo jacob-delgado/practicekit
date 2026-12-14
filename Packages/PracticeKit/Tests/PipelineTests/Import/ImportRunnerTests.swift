@@ -68,6 +68,28 @@ struct ImportRunnerTests {
         #expect(try LibraryScanner.songs(in: workspace.library).isEmpty)
     }
 
+    @Test func aStoppedSongWhoseSeparationEndsInAnErrorIsStopped() async throws {
+        // Arrange: separating, by a separator that ends a stopped run in
+        // an error of its own
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let held = HeldSeparator(failingWhenStopped: StemSeparator.Failure.separationFailed)
+        let runner = try await Self.runner(in: workspace, separator: held)
+        let endings = Endings(of: runner)
+        runner.add([try workspace.writeSong(named: "Song.wav")])
+        let run = runner.start()
+        await held.untilStarted()
+        let song = try #require(runner.queue.items.first)
+
+        // Act
+        runner.stop(song.id)
+        await run?.value
+
+        // Assert
+        #expect(runner.queue.items.map(\.status) == [.stopped])
+        #expect(endings.names == ["Song: stopped"])
+    }
+
     @Test func aStopAfterTheSongIsInTheLibraryLeavesItImported() async throws {
         // Arrange
         let workspace = try Workspace()

@@ -235,18 +235,18 @@ struct ImportQueueTests {
         #expect(queue.items.first?.status == .failed(.diskFull))
     }
 
-    @Test(arguments: [
-        (SongImporter.Failure.unreadable as any Error, ImportFailure.unreadable),
-        (StemSeparator.Failure.emptyAudio, .silent),
-        (StemSeparator.Failure.modelUnavailable, .modelUnavailable),
-        (SeparationModel.Failure.couldNotStart, .separatorCouldNotStart),
-        (SongImporter.Failure.missing, .missing),
-        (StemSeparator.Failure.separationFailed, .unexpected),
-        (CocoaError(.fileWriteOutOfSpace), .diskFull), (POSIXError(.ENOSPC), .diskFull),
-    ])
-    func anImportsErrorSaysWhyItFailed(error: any Error, failure: ImportFailure) {
-        // Act & Assert
-        #expect(ImportFailure(error) == failure)
+    @Test func aSongStoppingThatFailsIsStopped() throws {
+        // Arrange: Stop pressed
+        var queue = ImportQueue()
+        queue.add([first]) { _ in nil }
+        let song = try queue.beginRequired()
+        try queue.askToStop(song.id)
+
+        // Act: its work ends in an error, not a cancel
+        queue.failed(song.id, .unexpected)
+
+        // Assert
+        #expect(queue.items.first?.status == .stopped)
     }
 
     @Test func aSongWaitingOrImportingKeepsTheQueueBusy() throws {

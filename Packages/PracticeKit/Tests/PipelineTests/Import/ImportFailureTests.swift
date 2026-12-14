@@ -1,10 +1,25 @@
 import Foundation
+import Library
 import Pipeline
 import Separation
 import Testing
 
 struct ImportFailureTests {
     private let file = URL(fileURLWithPath: "/Music/Harbor Road.m4a")
+
+    @Test(arguments: [
+        (SongImporter.Failure.unreadable as any Error, ImportFailure.unreadable),
+        (StemSeparator.Failure.emptyAudio, .silent),
+        (StemSeparator.Failure.modelUnavailable, .modelUnavailable),
+        (SeparationModel.Failure.couldNotStart, .separatorCouldNotStart),
+        (SongImporter.Failure.missing, .missing),
+        (StemSeparator.Failure.separationFailed, .unexpected),
+        (CocoaError(.fileWriteOutOfSpace), .diskFull), (POSIXError(.ENOSPC), .diskFull),
+    ])
+    func anImportsErrorSaysWhyItFailed(error: any Error, failure: ImportFailure) {
+        // Act & Assert
+        #expect(ImportFailure(error) == failure)
+    }
 
     @Test(arguments: [
         ImportFailure.missing, .diskFull, .modelUnavailable, .separatorCouldNotStart, .unexpected,

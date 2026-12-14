@@ -43,7 +43,8 @@ through the Import screen.
   don't apply, as a row's button is pressed while its song moves on; the
   window takes that as nothing to do. What the import's work reports
   concerns only the song importing. Stop applies until saving begins,
-  which is never stopped partway.
+  which is never stopped partway, and a song Stop was pressed for
+  settles stopped, whatever its work throws.
 - **`SeparationModel`: the app's one model.** One instance for every
   window, so one download, which Pause in any window pauses, and one
   separation at a time for the whole app (`Turns`): an import waits its
@@ -65,3 +66,20 @@ through the Import screen.
   run's modes are `Run`'s (idle, running, closed), and it ends with its
   window (`close()`): songs waiting stay unimported, and the song
   importing stops as Stop stops it, unless it is being saved.
+
+To add an import failure:
+
+1. Add the case to `ImportFailure`, and map the error that means it in
+   `init(_:)`: an error enum of the import's own is switched case by
+   case, so its new case doesn't compile until it is mapped. Give the
+   mapping a row in `ImportFailureTests.anImportsErrorSaysWhyItFailed`.
+2. Write its sentence in `explanation(naming:)`: what happened, then
+   what to do, naming the row's own command (`again`), never a button
+   the row doesn't have.
+3. Decide `canTryAgain`, which also decides whether Clear Finished
+   takes the song off.
+4. Know where it is met: as a file is added (`ImportQueue.add`), which
+   is shown, not announced, or thrown during the import, which the
+   window announces (`ImportModel.ended`).
+5. Show it in the Import screen's "Finished, every outcome" preview,
+   and say it in `docs/design.md`, *Import*.

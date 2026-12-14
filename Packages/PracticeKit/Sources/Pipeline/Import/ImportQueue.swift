@@ -285,10 +285,17 @@ public struct ImportQueue: Equatable, Sendable {
         items[index].status = .stopped
     }
 
-    /// The song `id`'s import failed, for `failure`.
+    /// The song `id`'s import failed, for `failure`; or, if Stop was
+    /// pressed for it, stopped: its work ended for the Stop, whatever it
+    /// threw, as a separation stopped may end in an error of its own,
+    /// and saved nothing, as saving is never stopped.
     public mutating func failed(_ id: Item.ID, _ failure: ImportFailure) {
-        guard let index = index(of: id), items[index].status.progress != nil else { return }
-        items[index].status = .failed(failure)
+        guard let index = index(of: id) else { return }
+        switch items[index].status {
+        case .importing: items[index].status = .failed(failure)
+        case .stopping: items[index].status = .stopped
+        case .waiting, .imported, .alreadyInLibrary, .stopped, .failed: return
+        }
     }
 
     /// Takes the song `id` out of the queue: one waiting that the person
