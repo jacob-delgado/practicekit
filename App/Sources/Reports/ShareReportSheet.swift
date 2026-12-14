@@ -146,8 +146,10 @@ struct ShareReportSheet: View {
                 Text("No practice or recordings in these days yet, so there's nothing to share.")
                     .fixedSize(horizontal: false, vertical: true)
             case .takesLeftOut?:
-                Text("No practice in these days, only your recordings: include them to share.")
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "There's no practice in these days, only your recordings. Select “Include my recordings” above to share them."
+                )
+                .fixedSize(horizontal: false, vertical: true)
             case nil:
                 EmptyView()
             }

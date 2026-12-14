@@ -60,7 +60,8 @@ final class ReportsUITests: UITestCase {
 
         // Assert: nothing to send, and the sheet says what would send it
         // (when there's nothing is DaysToShareTests')
-        let said = "No practice in these days, only your recordings: include them to share."
+        let said =
+            "There's no practice in these days, only your recordings. Select “Include my recordings” above to share them."
         XCTAssertTrue(
             app.sheets.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", said, said)
