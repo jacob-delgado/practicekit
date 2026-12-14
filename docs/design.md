@@ -298,7 +298,17 @@ Two strips stay visible on every screen, and the bar holds the click:
   app's settings keep for them: rigs, pedals, a second sitting waiting
   and the choice of Keys or Modes.
 - No profile lock for now. Open question: with no lock, anyone can open the
-  Teacher profile (see *Open questions*).
+  Teacher profile (see *Open questions*). The Add and Edit sheets say so
+  under Role, whose choices are *Student* and *Teacher* alone, with what
+  the chosen one does on a line below, reports and replies among it ("A
+  teacher reads each student's journal here and comments on it, and
+  keeps a journal too. A teacher on another Mac needs no one added
+  here: the student shares a report, and the teacher sends a reply.
+  Anyone using this Mac can switch to any person."; "A student
+  practices and keeps a journal, which a teacher here can read and
+  comment on."). Only Edit adds "Changing the role keeps every journal
+  entry and comment already written.", as someone new has written
+  nothing.
 - **Online lookups** (#39, #10): each person chooses whether PracticeKit may
   look up missing cover art (Apple's iTunes Search, itunes.apple.com) and
   lyrics (LRCLIB, lrclib.net). They're asked the first time they're chosen,

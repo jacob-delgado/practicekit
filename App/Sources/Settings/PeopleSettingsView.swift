@@ -45,14 +45,12 @@ struct PeopleSettingsView: View {
             LibraryProblemBanner(problems: problems, showLibrary: showLibrary)
         }
         .sheet(isPresented: $isAdding) {
-            PersonSheet(title: "Add a Person", action: "Add", note: model.addingNote(for:)) {
-                model.add(name: $0, role: $1)
-            }
+            PersonSheet(note: model.addingNote(for:)) { model.add(name: $0, role: $1) }
         }
         .sheet(item: $editing) { person in
-            PersonSheet(
-                title: "Edit \(person.name)", action: "Save", name: person.name, role: person.role,
-                save: { model.update(person, name: $0, role: $1) })
+            PersonSheet(editing: person.name, role: person.role) {
+                model.update(person, name: $0, role: $1)
+            }
         }
         .confirmationDialog(
             "Remove \(removing?.name ?? "")?", isPresented: isConfirming, presenting: removing

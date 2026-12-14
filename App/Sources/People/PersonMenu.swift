@@ -165,8 +165,15 @@ struct Avatar: View {
 
 /// Asks for a person's name and role: a new person, or one being edited.
 struct PersonSheet: View {
-    let title: String
-    let action: String
+    /// Whom the sheet is for.
+    enum Purpose {
+        /// Someone new, who has written nothing yet.
+        case adding
+        /// Someone here, whose name and role may change.
+        case editing(name: String)
+    }
+
+    let purpose: Purpose
     /// What saving the name typed does that isn't plain, if anything.
     let note: (String) -> String?
     let save: (String, Person.Role) -> Void
@@ -174,17 +181,44 @@ struct PersonSheet: View {
     @State private var name: String
     @State private var role: Person.Role
 
+    /// Adds someone, the name `typed` so far; `note` says what adding
+    /// the name typed does that isn't plain.
     init(
-        title: String, action: String, name: String = "", role: Person.Role = .student,
-        note: @escaping (String) -> String? = { _ in nil },
+        adding typed: String = "", note: @escaping (String) -> String? = { _ in nil },
         save: @escaping (String, Person.Role) -> Void
     ) {
-        self.title = title
-        self.action = action
+        self.init(purpose: .adding, name: typed, role: .student, note: note, save: save)
+    }
+
+    /// Edits the person `name`, who has `role`.
+    init(editing name: String, role: Person.Role, save: @escaping (String, Person.Role) -> Void) {
+        self.init(
+            purpose: .editing(name: name), name: name, role: role, note: { _ in nil }, save: save)
+    }
+
+    private init(
+        purpose: Purpose, name: String, role: Person.Role, note: @escaping (String) -> String?,
+        save: @escaping (String, Person.Role) -> Void
+    ) {
+        self.purpose = purpose
         self.note = note
         self.save = save
         _name = State(initialValue: name)
         _role = State(initialValue: role)
+    }
+
+    private var title: String {
+        switch purpose {
+        case .adding: "Add a Person"
+        case .editing(let name): "Edit \(name)"
+        }
+    }
+
+    private var action: String {
+        switch purpose {
+        case .adding: "Add"
+        case .editing: "Save"
+        }
     }
 
     var body: some View {
@@ -196,11 +230,13 @@ struct PersonSheet: View {
                         .labelsHidden()
                 }
                 Picker("Role", selection: $role) {
-                    Text("Student: practices and keeps a journal").tag(Person.Role.student)
-                    Text("Teacher: reads each student's journal and comments on it")
-                        .tag(Person.Role.teacher)
+                    Text("Student").tag(Person.Role.student)
+                    Text("Teacher").tag(Person.Role.teacher)
                 }
                 .pickerStyle(.radioGroup)
+                Text(Self.says(role, purpose))
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let note = note(name) {
                 Text(note).fixedSize(horizontal: false, vertical: true)
@@ -219,6 +255,30 @@ struct PersonSheet: View {
         }
         .padding(20)
         .frame(width: 420)
+    }
+}
+
+extension PersonSheet {
+    /// What `role` does, reports and replies among it, and that nothing
+    /// here is private: there's no lock, so anyone at the Mac can choose
+    /// anyone. Edited, what a new role keeps.
+    fileprivate static func says(_ role: Person.Role, _ purpose: Purpose) -> String {
+        let does =
+            switch role {
+            case .student:
+                "A student practices and keeps a journal, which a teacher here can read and "
+                    + "comment on."
+            case .teacher:
+                "A teacher reads each student's journal here and comments on it, and keeps a "
+                    + "journal too. A teacher on another Mac needs no one added here: the "
+                    + "student shares a report, and the teacher sends a reply."
+            }
+        let said = does + " Anyone using this Mac can switch to any person."
+        return switch purpose {
+        case .adding: said
+        case .editing:
+            said + " Changing the role keeps every journal entry and comment already written."
+        }
     }
 }
 
@@ -284,18 +344,14 @@ private var everyAvatar: some View {
 }
 
 #Preview("Add a Person: no name yet") {
-    PersonSheet(title: "Add a Person", action: "Add") { _, _ in }
+    PersonSheet { _, _ in }
 }
 
 #Preview("Add a Person while a session is on") {
     let people = PeopleModel.preview(held: .running)
-    return PersonSheet(
-        title: "Add a Person", action: "Add", name: "Alex", note: people.addingNote(for:)
-    ) { _, _ in }
+    return PersonSheet(adding: "Alex", note: people.addingNote(for:)) { _, _ in }
 }
 
 #Preview("Edit a teacher") {
-    PersonSheet(
-        title: "Edit Ms. Rivera", action: "Save", name: "Ms. Rivera", role: .teacher
-    ) { _, _ in }
+    PersonSheet(editing: "Ms. Rivera", role: .teacher) { _, _ in }
 }
