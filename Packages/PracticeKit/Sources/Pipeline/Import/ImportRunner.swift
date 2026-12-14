@@ -274,7 +274,9 @@ public final class ImportRunner {
         defer { if let activity { ProcessInfo.processInfo.endActivity(activity) } }
         // A model put aside as damaged, or one that won't start, leaves
         // the songs after waiting for it, not each failing on it in turn.
-        while separation.isReady, !Task.isCancelled, let item = queue.beginNext() {
+        while separation.isReady, !Task.isCancelled,
+            let item = queue.beginNext(songInLibrary: importer.songInLibrary(from:))
+        {
             await importSong(item)
         }
     }

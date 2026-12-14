@@ -2132,8 +2132,11 @@ suggestion the user takes is recorded.
   says such a song "couldn't be separated again", as the library still
   has it, not "couldn't be imported". *Clear Finished* takes off
   the songs in the library and those that failed for good; a song
-  stopped, or one importing again may mend, stays with its *Import
-  Again*. A file that
+  stopped, or one importing again may mend, stays with its command,
+  *Import Again* or *Separate Again*. A song waiting whose file another
+  window imports meanwhile isn't separated again as its turn comes: it
+  is left alone, as one the library already had when it was added is,
+  offering *Separate Again*. A file that
   became a song of another name says so ("Imported as “Harbor Road 2”,
   beside the Harbor Road already in your library": not "a different
   recording", which a match on name and length can't know), and its
@@ -2151,7 +2154,7 @@ suggestion the user takes is recorded.
   imported into. Two windows importing different songs of one name at
   once each keep a folder of their own.
   Nothing is ever replaced
-  without asking: Import again on a song in the library asks first, and
+  without asking: *Separate Again* on a song in the library asks first, and
   makes only its separated tracks again, its old ones kept until the
   new are whole, so Quit, a crash or a power loss partway leaves it
   playable, put right as PracticeKit next opens; everything added to it stays

@@ -234,11 +234,22 @@ public struct ImportQueue: Equatable, Sendable {
     }
 
     /// Begins importing the song ``next`` names, and returns it as it
-    /// begins; nil when none waits, or one imports already.
-    public mutating func beginNext() -> Item? {
-        guard let next, let index = index(of: next.id) else { return nil }
-        items[index].status = .importing(Progress())
-        return items[index]
+    /// begins; nil when none waits, or one imports already. A song the
+    /// library has come to have while it waited, as `songInLibrary` names
+    /// it (imported in another window), is left alone, as one the library
+    /// had when it was added is, and the next begins: importing it would
+    /// separate it again unasked.
+    public mutating func beginNext(songInLibrary: (URL) -> String? = { _ in nil }) -> Item? {
+        while let next, let index = index(of: next.id) {
+            if next.songInLibrary == nil, let song = songInLibrary(next.file) {
+                items[index].status = .alreadyInLibrary(as: song)
+                items[index].songInLibrary = song
+                continue
+            }
+            items[index].status = .importing(Progress())
+            return items[index]
+        }
+        return nil
     }
 
     /// The song `id`'s import reached `stage`.

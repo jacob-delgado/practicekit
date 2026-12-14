@@ -249,6 +249,20 @@ struct ImportQueueTests {
         #expect(queue.items.first?.status == .stopped)
     }
 
+    @Test func aSongTheLibraryCameToHaveWhileItWaitedIsLeftAlone() throws {
+        // Arrange: listed before the library had it
+        var queue = ImportQueue()
+        queue.add([first, second]) { _ in nil }
+
+        // Act: its turn, once another window imported it
+        let begun = queue.beginNext { $0 == first ? "First" : nil }
+
+        // Assert: left alone, as one the library has when added; the next begun
+        #expect(queue.items.first?.status == .alreadyInLibrary(as: "First"))
+        #expect(queue.items.first?.again == .separateAgain(song: "First"))
+        #expect(begun?.file == second)
+    }
+
     @Test func aSongWhoseModelStoppedBeingReadyWaitsAgainFromTheStart() throws {
         // Arrange: come as far as separating
         var queue = ImportQueue()
