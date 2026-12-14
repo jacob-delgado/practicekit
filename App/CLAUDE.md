@@ -313,6 +313,16 @@ the flow, and its doc comment lists what else it checks along the way.
   from; a new one needs a `PRACTICEKIT_UI_TEST_*` hook in
   `App/Sources/Testing/`. `relaunch()` restarts the app within a test;
   never end it yourself.
+- A test starts from seeded state, not from clicks: a click costs most
+  of a second, so what several tests set up before their flow begins
+  (people added, the click's tempo) is a `FixtureLibrary` field
+  (`people`, `clickBPM`). Its hook makes the state through the app's
+  own call, as the person's action does (`PeopleModel.add`, the Add
+  buttons'; `MetronomeSettings.chooseTempo`, the Metronome window's
+  slider's and Tap Tempo's), so it is one the app reaches
+  itself. The flow it skips keeps one test that clicks through it, and
+  that test's doc comment says it is the flow's test
+  (`ClickUITests.testFasterSlowerAndTheMetronomeWindow`).
 - A suite is a `UITestCase`: a test stops at its first failure, a test
   that failed attaches a picture of each of the app's windows (XCTest's
   own screenshots are off, as they cost most of a second a test), and
