@@ -64,6 +64,41 @@ final class HeldSeparator: StemSeparating {
     }
 }
 
+/// Moves files as the file system does, until a move it is told to fail:
+/// as when a disk is pulled, or the Mac loses power, partway.
+final class FileMoves: Sendable {
+    /// Which moves fail, counted from 1.
+    enum Failing {
+        /// Only this one.
+        case only(Int)
+        /// This one and every one after: nothing else happens on disk, as
+        /// when the Mac stops dead.
+        case from(Int)
+    }
+
+    private let failing: Failing
+    private let count = Mutex(0)
+    private let before: @Sendable (Int) -> Void
+
+    init(failing: Failing, before: @escaping @Sendable (Int) -> Void = { _ in }) {
+        self.failing = failing
+        self.before = before
+    }
+
+    func move(_ source: URL, to destination: URL) throws {
+        let number = count.withLock {
+            $0 += 1
+            return $0
+        }
+        before(number)
+        switch failing {
+        case .only(let failed) where number == failed: throw CocoaError(.fileWriteUnknown)
+        case .from(let first) where number >= first: throw CocoaError(.fileWriteUnknown)
+        case .only, .from: try FileManager.default.moveItem(at: source, to: destination)
+        }
+    }
+}
+
 /// A throwaway folder for one test, removed when the test's `defer` runs.
 struct Workspace {
     let url: URL
@@ -75,6 +110,18 @@ struct Workspace {
     }
 
     var library: LibraryLocation { LibraryLocation(folder: url.appending(path: "Library")) }
+
+    /// The files left in the library's hidden working folder, where imports
+    /// assemble their songs.
+    var leftovers: [String] {
+        let folder = library.folder.appending(path: ".importing").path(percentEncoded: false)
+        let paths = FileManager.default.enumerator(atPath: folder)?.allObjects as? [String] ?? []
+        return paths.filter { path in
+            var isFolder: ObjCBool = false
+            FileManager.default.fileExists(atPath: folder + "/" + path, isDirectory: &isFolder)
+            return !isFolder.boolValue
+        }
+    }
 
     /// Writes `seconds` of a 220 Hz tone with a click every half second
     /// (120 BPM) as a WAV file named `name`, in the workspace's `folder`.

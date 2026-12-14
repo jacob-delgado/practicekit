@@ -5,8 +5,14 @@ practice mixes). Everything here writes into the user's library, so the
 rules are about never leaving it half-written.
 
 - **Assemble out of sight, move in last.** Work happens in a hidden folder
-  under the library (`.importing/`); the scanner skips hidden folders. A song
-  appears only when its finished stems are moved into place.
+  under the library (`.importing/<launch>/<import>`); the scanner skips
+  hidden folders. A song appears only when its finished stems are moved
+  into place. Tracks made again replace a song's own only once whole:
+  the old are moved aside, the new moved in, and only then the old
+  deleted (`ImportStaging`), so a failure or a crash leaves the old or
+  the new, never neither. A window opening its library sweeps what an
+  earlier run of the app left (`SongImporter.sweepEarlierLaunches()`),
+  putting tracks caught aside back, and never touches this run's.
 - **Resumable means repeatable.** A song with all four stems is already
   imported (`SongImporter.songInLibrary(from:)`); running again skips it. A song with
   missing stems is redone whole.

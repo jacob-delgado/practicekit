@@ -132,6 +132,17 @@ public final class ImportRunner {
         }
     }
 
+    /// Clears away, off the main actor, what imports in an earlier run of
+    /// the app left in the library (``SongImporter/sweepEarlierLaunches()``).
+    public func sweepEarlierLaunches() async {
+        await Self.sweepEarlierLaunches(of: importer)
+    }
+
+    @concurrent
+    private static func sweepEarlierLaunches(of importer: SongImporter) async {
+        importer.sweepEarlierLaunches()
+    }
+
     /// Ends the window's run, as the window closes: the songs waiting stay
     /// unimported, and the song importing stops as Stop stops it, unless
     /// it is being saved, which finishes. Nothing is imported after.

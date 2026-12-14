@@ -2145,7 +2145,9 @@ suggestion the user takes is recorded.
   once each keep a folder of their own.
   Nothing is ever replaced
   without asking: Import again on a song in the library asks first, and
-  makes only its separated tracks again; everything added to it stays
+  makes only its separated tracks again, its old ones kept until the
+  new are whole, so Quit, a crash or a power loss partway leaves it
+  playable, put right as PracticeKit next opens; everything added to it stays
   (sections, chords, tab, lyrics, recordings, mix and speed, Key and
   tuning, a tempo set, practice), at the same times, so it lines up only
   with the same recording, which the question says.

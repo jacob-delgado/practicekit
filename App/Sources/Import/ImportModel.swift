@@ -90,6 +90,12 @@ final class ImportModel {
         runner.add(files)
     }
 
+    /// Puts back, or clears away, what imports left in the library as an
+    /// earlier run of the app quit, crashed or lost power.
+    func sweepEarlierLaunches() async {
+        await runner.sweepEarlierLaunches()
+    }
+
     /// Ends the window's importing as it closes: songs waiting stay
     /// unimported, and the song importing stops, as no row is left to
     /// show it or stop it.
