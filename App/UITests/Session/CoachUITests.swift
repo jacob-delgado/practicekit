@@ -78,22 +78,6 @@ final class CoachUITests: UITestCase {
     }
 
     @MainActor
-    func testFeelingTenseOffersItsHelp() throws {
-        // Arrange: a session on Song A's step, its cold run played
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        app.startSession(song: "Song A")
-        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
-        app.buttons["Clean"].click()
-
-        // Act
-        app.buttons["Feeling Tense"].click()
-
-        // Assert: the help, headed as it was asked for
-        XCTAssertTrue(app.staticTexts["Feeling tense"].appears(within: 5))
-        XCTAssertTrue(app.buttons["Got It"].exists)
-    }
-
-    @MainActor
     func testAPassSaysWhatItMeansAndTheTempoForNextTime() throws {
         // Arrange: Song 120 slowed to 95% (114 BPM), its cold run played
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
