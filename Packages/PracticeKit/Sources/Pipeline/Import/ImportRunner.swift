@@ -136,9 +136,10 @@ public final class ImportRunner {
         start()
     }
 
-    /// Takes every song finished with off the list.
-    public func clearFinished() {
-        queue.clearSettled()
+    /// Takes every song finished with off the list, and returns them.
+    @discardableResult
+    public func clearFinished() -> [ImportQueue.Item.ID] {
+        queue.clearFinished()
     }
 
     private func run() {

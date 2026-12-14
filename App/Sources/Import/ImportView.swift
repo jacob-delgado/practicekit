@@ -40,7 +40,7 @@ struct ImportView: View {
     /// menu's item and every other screen's button are.
     private var header: some View {
         PageHeader(title: "Import Songs") {
-            if model.queue.items.contains(where: { $0.status.isSettled }) {
+            if model.queue.items.contains(where: { $0.status.isFinished }) {
                 Button("Clear Finished") { model.clearFinished() }
             }
             if !model.queue.items.isEmpty {

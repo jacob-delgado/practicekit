@@ -109,11 +109,22 @@ public struct ImportQueue: Equatable, Sendable {
         /// Could not be imported, for this reason.
         case failed(ImportFailure)
 
-        /// Whether the song is finished with, one way or another.
+        /// Whether its import is over, one way or another.
         public var isSettled: Bool {
             switch self {
             case .waiting, .importing, .stopping: false
             case .imported, .alreadyInLibrary, .stopped, .failed: true
+            }
+        }
+
+        /// Whether the person is finished with it: in the library, or
+        /// failed for good. A song stopped, or failed where importing it
+        /// again may help, isn't: it waits for Import Again.
+        public var isFinished: Bool {
+            switch self {
+            case .imported, .alreadyInLibrary: true
+            case .failed(let failure): !failure.canTryAgain
+            case .waiting, .importing, .stopping, .stopped: false
             }
         }
 
@@ -323,12 +334,13 @@ public struct ImportQueue: Equatable, Sendable {
         items[index].status = .waiting
     }
 
-    /// Takes every settled song out of the queue, and returns them.
+    /// Takes every song finished with (``Status/isFinished``) out of the
+    /// queue, and returns them.
     @discardableResult
-    public mutating func clearSettled() -> [Item.ID] {
-        let settled = items.filter(\.status.isSettled).map(\.id)
-        items.removeAll { $0.status.isSettled }
-        return settled
+    public mutating func clearFinished() -> [Item.ID] {
+        let finished = items.filter(\.status.isFinished).map(\.id)
+        items.removeAll { $0.status.isFinished }
+        return finished
     }
 
     private func index(of id: Item.ID) -> Int? {

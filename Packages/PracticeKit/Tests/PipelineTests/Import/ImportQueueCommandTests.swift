@@ -246,7 +246,7 @@ struct ImportQueueCommandTests {
         #expect(status.canImportAgain == offered)
     }
 
-    @Test func clearingTakesOutEverySongSettledAndSaysWhich() throws {
+    @Test func clearingTakesOutEverySongFinishedWithAndSaysWhich() throws {
         // Arrange: one skipped, one imported, one importing, one waiting
         var queue = ImportQueue()
         let third = URL(fileURLWithPath: "/Music/Third.m4a")
@@ -258,13 +258,42 @@ struct ImportQueueCommandTests {
         let settled = queue.items.prefix(2).map(\.id)
 
         // Act
-        let cleared = queue.clearSettled()
+        let cleared = queue.clearFinished()
 
         // Assert
         #expect(cleared == settled)
         #expect(queue.items.map(\.file) == [third, fourth])
     }
 
+    @Test(arguments: [
+        ImportQueue.Status.stopped, .failed(.unexpected), .failed(.missing),
+        .failed(.diskFull), .failed(.modelUnavailable),
+    ])
+    func clearingKeepsASongThatCanStillBeImported(status: ImportQueue.Status) {
+        // Arrange
+        var queue = ImportQueue(showing: [.init(file: first, status: status)])
+
+        // Act
+        queue.clearFinished()
+
+        // Assert: its Import Again stays
+        #expect(queue.items.map(\.status) == [status])
+    }
+
+    @Test(arguments: [
+        ImportQueue.Status.imported(as: "First", found: nil), .alreadyInLibrary(as: "First"),
+        .failed(.notAudio), .failed(.unreadable), .failed(.silent),
+    ])
+    func clearingTakesOutASongFinishedWith(status: ImportQueue.Status) {
+        // Arrange
+        var queue = ImportQueue(showing: [.init(file: first, status: status)])
+
+        // Act
+        queue.clearFinished()
+
+        // Assert
+        #expect(queue.items.isEmpty)
+    }
 }
 
 extension ImportQueue {
