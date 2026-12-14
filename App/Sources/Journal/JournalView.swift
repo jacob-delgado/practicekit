@@ -185,6 +185,21 @@ private struct DayCell: View {
     let quizTaken: Bool
     let open: () -> Void
     let toggleLesson: () -> Void
+    /// Where the day falls against today, and what its mark says.
+    private let onTheCalendar: CalendarDay
+
+    init(
+        date: Date, day: JournalDay?, isLesson: Bool, quizTaken: Bool,
+        open: @escaping () -> Void, toggleLesson: @escaping () -> Void
+    ) {
+        self.date = date
+        self.day = day
+        self.isLesson = isLesson
+        self.quizTaken = quizTaken
+        self.open = open
+        self.toggleLesson = toggleLesson
+        onTheCalendar = CalendarDay(on: date, practice: day?.kind, at: .now, calendar: .current)
+    }
 
     var body: some View {
         Button {
@@ -213,7 +228,7 @@ private struct DayCell: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            "\(isToday ? "Today, " : "")\(date.formatted(.dateTime.month(.wide).day())): \(meaning)\(isLesson ? ", lesson day" : "")\(quizTaken ? ", daily quiz" : "")"
+            "\(isToday ? "Today, " : "")\(date.formatted(.dateTime.month(.wide).day())): \(onTheCalendar.meaning)\(isLesson ? ", lesson day" : "")\(quizTaken ? ", daily quiz" : "")"
         )
         .accessibilityHint(day == nil && !quizTaken ? "" : "Opens the day")
         .contextMenu {
@@ -234,26 +249,15 @@ private struct DayCell: View {
         }
     }
 
-    private var isToday: Bool { Calendar.current.isDateInToday(date) }
+    private var isToday: Bool { onTheCalendar.when == .today }
 
-    /// A day after today, which can't have been practiced yet.
-    private var isToCome: Bool {
-        date > Calendar.current.startOfDay(for: .now) && !isToday
-    }
+    private var isToCome: Bool { onTheCalendar.when == .toCome }
 
     private var symbol: String {
         switch day?.kind {
         case .full: "circle.fill"
         case .short: "circle.lefthalf.filled"
         case nil: "circle"
-        }
-    }
-
-    private var meaning: String {
-        switch day?.kind {
-        case .full: "practiced"
-        case .short: "short practice"
-        case nil: isToCome ? "still to come" : "no practice"
         }
     }
 }
