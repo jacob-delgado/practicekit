@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
 # Prints the UI test classes one of several CI runners runs, one per line, so
-# the suite runs in parallel. The suite took 68 minutes on one runner, almost
-# all of it testing, not building. Classes are dealt longest first, each to
-# the shard with the least time so far: a class takes the seconds CI measured
-# for it (scripts/ui-test-seconds.txt), or one not measured yet, its tests at
-# the measured classes' seconds a test, so a new class joins a shard by
-# itself. Test counts alone left one part half again as long as another: a
+# the suite runs in parallel. The suite takes some two hours on one runner,
+# almost all of it testing, not building. Classes are dealt longest first,
+# each to the shard with the least time so far: a class takes the seconds CI
+# measured for it (scripts/ui-test-seconds.txt), or one not measured yet, its
+# tests at the measured classes' seconds a test, so a new class joins a shard
+# by itself. Test counts alone left one part half again as long as another: a
 # test takes from 5 seconds to over a minute.
 #
 # Usage:
