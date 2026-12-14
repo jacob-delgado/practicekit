@@ -42,6 +42,16 @@ struct ReportFileTests {
         #expect(fileName == "Sam-Alex 2026-12-13.practicekit")
     }
 
+    /// The person's name comes in the report, from someone else's Mac.
+    @Test(arguments: ["Sam/Alex", "Sam:Alex"])
+    func aReplySavesAsOneFileWhateverThePersonsNameHoldsIt(person: String) {
+        // Act
+        let fileName = PracticeReport.replyFileName(to: person)
+
+        // Assert
+        #expect(fileName == "Reply to Sam-Alex.practicekit")
+    }
+
     @Test func savingOverAReportLeavesNothingOfIt() throws {
         // Arrange: a report saved with a take, then one without
         let folder = FileManager.default.temporaryDirectory.appending(
