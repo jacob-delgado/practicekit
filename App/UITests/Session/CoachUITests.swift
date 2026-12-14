@@ -22,6 +22,9 @@ final class CoachUITests: UITestCase {
         return app
     }
 
+    /// The only check of a suggestion taken reading Trying It: that it is
+    /// taken once, and only while offered, is pinned by
+    /// `SessionRunTests.aSuggestionIsTakenOnceAndOnlyWhenOffered`.
     @MainActor
     func testTakingSlowDownSlowsTheSong() throws {
         // Arrange

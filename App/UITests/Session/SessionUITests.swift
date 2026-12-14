@@ -294,26 +294,6 @@ final class SessionUITests: UITestCase {
     }
 
     @MainActor
-    func testASuggestionTakenIsMarkedAsBeingTried() throws {
-        // Arrange
-        let app = launchToday()
-        app.chooseSong("Song A")
-        choose("5 min", in: app)
-        app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
-        app.buttons["Clean"].click()
-        app.buttons["I'm Stuck"].click()
-
-        // Act
-        let tryIt = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Try: '")).firstMatch
-        XCTAssertTrue(tryIt.appears(within: 5))
-        tryIt.click()
-
-        // Assert
-        XCTAssertTrue(app.staticTexts["Trying It"].appears(within: 5))
-    }
-
-    @MainActor
     func testFocusIsInTheSessionBarToo() throws {
         // Arrange
         let app = launchToday()
