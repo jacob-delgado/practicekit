@@ -16,12 +16,17 @@ extension PracticeReport {
             .compactMap { $0 }
     }
 
+    /// The name of the day `day` falls on, "Monday, Dec 7", as a review
+    /// names a day where the person lives.
+    public func name(ofDay day: Date) -> String {
+        day.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).month().day())
+    }
+
     /// What a review says above `session`'s steps, its day named where
     /// the person lives: "Monday, Dec 7: 22 of 30 min, Basket Case
     /// (full speed 92 BPM), stopped early, felt about right".
     public func heading(of session: Session) -> String {
-        let day = session.startedAt.formatted(
-            Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).month().day())
+        let day = name(ofDay: session.startedAt)
         let song = session.song.map { name in
             ", \(name)" + (session.fullSpeedBPM.map { " (full speed \($0) BPM)" } ?? "")
         }
