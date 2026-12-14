@@ -2075,7 +2075,14 @@ suggestion the user takes is recorded.
   it holds a song: one name for it everywhere, the File menu's too.
 - **The separation model** downloads once, when the first song is
   imported, with its progress and *Cancel Download*. A cancelled download
-  keeps what came, and the next carries on from there.
+  keeps what came, and the next carries on from there. It is the app's,
+  not a window's: one download, shown in every window, which *Cancel
+  Download* in any of them stops, and a window that asked to download it
+  stops asking once another has begun. Songs added while PracticeKit is
+  still looking for it wait, and start once it is found, or ask for it
+  once it is found missing. A model that won't load is deleted: the song
+  that met it says so, the songs after it wait, and the window asks to
+  download it again.
 - **Now importing:** cover art and tags from the file; stages (reading,
   separating, tempo/key/tuning/sections, saving); each instrument's waveform
   fills in as it is separated, with *Listen* when ready (*Stop* while it
@@ -2089,14 +2096,20 @@ suggestion the user takes is recorded.
   than 600 points (the smallest window's), where beside them it
   squeezed the words to one or two a line.
 - **Queue:** order, song, file, status (importing, waiting, audio from video,
-  already in library and skipped). *Stop* for the song importing, *Don't
-  Import* for one waiting its turn, and *Remove from List* for a finished
-  one, which leaves the song in the library and says so (its help and
-  VoiceOver hint). Import again only where it can help: never for a song
-  just imported, which would be made the same again, nor a file that
-  isn't audio, can't be read or has no sound, which says so instead. For
-  a song the library already has it is *Separate Again*, asked first, as
-  "Import Again" there read as making a second copy. A file that
+  already in library and skipped). *Stop* for the song importing until it
+  is being saved, which takes seconds and is never stopped partway; once
+  pressed, the row says "Stopping…" until it has. *Don't Import* for one
+  waiting its turn, and *Remove from List* for a finished one, which
+  leaves the song in the library and says so (its help and VoiceOver
+  hint). Import again only where it can help: never for a song just
+  imported, which would be made the same again, nor a file that isn't
+  audio, can't be read or has no sound, which says so instead. For a
+  song the library already has it is *Separate Again*, asked first, as
+  "Import Again" there read as making a second copy, and asked again
+  after a *Separate Again* stopped or failed. *Clear Finished* takes off
+  the songs in the library and those that failed for good; a song
+  stopped, or one importing again may mend, stays with its *Import
+  Again*. A file that
   became a song of another name says so ("Imported as “Harbor Road 2”: a
   different recording from the Harbor Road in your library"), and its
   notification and its skip name that song, as does *Separate Again* on

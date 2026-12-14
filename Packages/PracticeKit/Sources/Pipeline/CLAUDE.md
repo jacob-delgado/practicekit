@@ -29,3 +29,27 @@ rules are about never leaving it half-written.
   has the map; an existing library must keep opening as-is.
 - **The model is verified before use.** Separation only ever loads a model
   `ModelStore` has installed and checked.
+
+## Import's machines (`Import/`)
+
+Each declared, as the root `CLAUDE.md` asks, and tested here rather than
+through the Import screen.
+
+- **`ImportQueue`: a song's modes.** `Status` (waiting, importing,
+  stopping, imported, already in the library, stopped, failed) moves only
+  by the queue's transitions, and what a mode needs travels in it: the
+  progress while it imports, what was found once it is in. The person's
+  commands (Stop, Don't Import, Import Again) throw `Refusal` where they
+  don't apply, as a row's button is pressed while its song moves on; the
+  window takes that as nothing to do. What the import's work reports
+  concerns only the song importing. Stop applies until saving begins,
+  which is never stopped partway.
+- **`SeparationModel`: the app's one model.** One instance for every
+  window, so one download and one Cancel. `State`'s transitions are
+  declared beside it: a look on disk leaves a download going, a load that
+  fails puts aside only the model that was loading, and a load stopped by
+  Stop is no fault of the model's.
+- **`ImportRunner`: a window's run.** Songs wait for the model, asking
+  once to download it when it is missing, and import one at a time while
+  it stays ready, the Mac kept awake only while one imports. A model put
+  aside leaves the songs after it waiting, not failing on it in turn.
