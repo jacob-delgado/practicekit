@@ -70,7 +70,9 @@ final class LongPlanUITests: UITestCase {
         goOn(2, in: app)
 
         // Assert: the verse, looped already, from the song's start, where
-        // it is: no bar before it to come in from
+        // it is: no bar before it to come in from; the player's section
+        // row naming it, though its loop lands a bar into the chorus, as
+        // the chorus's loop does
         let line = app.staticTexts[
             "Work on the Verse: 2 misses there today, more than any other part."]
         XCTAssertTrue(line.appears(within: 10))
@@ -79,6 +81,8 @@ final class LongPlanUITests: UITestCase {
                 "First run: play the Verse once, from the start. It counts toward 5 clean in a row."
             ].exists)
         XCTAssertFalse(app.buttons["Loop the Verse"].exists, "looped as the step began")
+        XCTAssertTrue(
+            sectionRow(naming: "Verse", in: app).appears(within: 5), "the section row on the verse")
         try app.auditAccessibility()
     }
 
@@ -110,10 +114,22 @@ final class LongPlanUITests: UITestCase {
         chorus.click()
         app.typeKey(.return, modifierFlags: [])
 
-        // Assert: worked on, and looped
+        // Assert: worked on, and looped, the player's section row naming
+        // the chorus, not the part its lead-in passes through
         XCTAssertTrue(
             app.staticTexts["Work on the Chorus, as you chose."].appears(within: 5))
         XCTAssertTrue(app.buttons["Clear Loop"].exists)
+        XCTAssertTrue(
+            sectionRow(naming: "Chorus", in: app).appears(within: 5),
+            "the section row on the chorus")
+    }
+
+    /// The player's section row's name, where it names `section`.
+    @MainActor
+    private func sectionRow(naming section: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["Section"].staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", section, section)
+        ).firstMatch
     }
 
     @MainActor
