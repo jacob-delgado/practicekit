@@ -50,24 +50,10 @@ final class MetronomeUITests: UITestCase {
         XCTAssertTrue(window.buttons["Start the Click"].appears(within: 5))
     }
 
-    @MainActor
-    func testTwoAndFourOnlySilencesTheOtherBeats() throws {
-        // Arrange
-        let app = openMetronome()
-        let window = app.windows["Metronome"]
-
-        // Act
-        window.radioButtons["2 and 4 Only"].click()
-
-        // Assert
-        XCTAssertTrue(window.buttons["Beat 1: silent"].exists)
-        XCTAssertTrue(window.buttons["Beat 2: normal"].exists)
-        XCTAssertEqual(window.radioButtons["2 and 4 Only"].value as? Int, 1)
-    }
-
-    /// A new metronome counts in one bar; 7/8 grouped 2+2+3 accents each
-    /// group and beat 1 most; and a compound meter's lights are its dotted
-    /// quarters, three eighths clicked in each.
+    /// A new metronome counts in one bar. An odd meter's groupings, in a
+    /// row of their own, accent each group; a meter without them offers
+    /// the presets alone, which set every beat; and a compound meter's
+    /// lights are its dotted quarters, three eighths clicked in each.
     @MainActor
     func testMetersGroupingsAndPresetsSetTheBeatLightsAndClicks() throws {
         // Act: open the Metronome
@@ -79,37 +65,6 @@ final class MetronomeUITests: UITestCase {
         XCTAssertTrue(oneBar.appears(within: 5))
         XCTAssertEqual(oneBar.value as? Int, 1)
 
-        // Act: 7/8, grouped 2+2+3
-        window.radioButtons["7/8"].click()
-        window.radioButtons["2+2+3"].click()
-
-        // Assert: beats 3 and 5 accented, 1 above them, the rest normal
-        XCTAssertTrue(window.buttons["Beat 1: strong accent"].appears(within: 5))
-        XCTAssertTrue(window.buttons["Beat 3: accent"].exists)
-        XCTAssertTrue(window.buttons["Beat 5: accent"].exists)
-        XCTAssertTrue(window.buttons["Beat 4: normal"].exists)
-        XCTAssertTrue(window.buttons["Beat 7: normal"].exists)
-        XCTAssertEqual(window.radioButtons["2+2+3"].value as? Int, 1)
-        XCTAssertEqual(window.radioButtons["Accent on 1"].value as? Int, 0)
-
-        // Act: 12/8
-        window.radioButtons["12/8"].click()
-
-        // Assert: four lights, a dotted quarter each, three eighths clicked
-        // in each
-        let threeEighths = window.radioButtons["3 per beat"]
-        XCTAssertTrue(threeEighths.satisfies(within: 5) { $0.value as? Int == 1 })
-        XCTAssertTrue(window.buttons["Beat 4: normal"].exists)
-        let fifth = window.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Beat 5:'"))
-        XCTAssertFalse(fifth.firstMatch.exists, "no fifth light")
-    }
-
-    @MainActor
-    func testGroupingsHaveARowOfTheirOwnOnlyInTheMetersThatHaveThem() throws {
-        // Arrange
-        let app = openMetronome()
-        let window = app.windows["Metronome"]
-
         // Act: 7/8
         window.radioButtons["7/8"].click()
 
@@ -119,29 +74,53 @@ final class MetronomeUITests: UITestCase {
         let preset = window.radioButtons["Accent on 1"]
         XCTAssertGreaterThan(abs(grouping.frame.midY - preset.frame.midY), preset.frame.height)
 
+        // Act: grouped 2+2+3
+        window.radioButtons["2+2+3"].click()
+
+        // Assert: beats 3 and 5 accented, 1 above them, the rest normal
+        let strong = window.buttons["Beat 1: strong accent"]
+        XCTAssertTrue(strong.appears(within: 5))
+        XCTAssertTrue(window.buttons["Beat 3: accent"].exists)
+        XCTAssertTrue(window.buttons["Beat 5: accent"].exists)
+        XCTAssertTrue(window.buttons["Beat 4: normal"].exists)
+        XCTAssertTrue(window.buttons["Beat 7: normal"].exists)
+        XCTAssertEqual(window.radioButtons["2+2+3"].value as? Int, 1)
+        XCTAssertEqual(window.radioButtons["Accent on 1"].value as? Int, 0)
+
+        // Assert: the strong accent's light ringed larger than an accent's,
+        // and wider apart from beat 2 to 3, across groups, than from 3 to 4
+        let third = window.buttons["Beat 3: accent"]
+        XCTAssertGreaterThan(strong.frame.width, third.frame.width)
+        let across = third.frame.minX - window.buttons["Beat 2: normal"].frame.maxX
+        let within = window.buttons["Beat 4: normal"].frame.minX - third.frame.maxX
+        XCTAssertGreaterThan(across, within)
+
         // Act: 4/4
         window.radioButtons["4/4"].click()
 
         // Assert: no groupings
         XCTAssertTrue(window.radioButtons["2 and 4 Only"].appears(within: 5))
         XCTAssertFalse(window.radioButtons["3+2+2"].exists)
-    }
 
-    @MainActor
-    func testABeatSetByHandLeavesNoEmphasisChosen() throws {
-        // Arrange
-        let app = openMetronome()
-        let window = app.windows["Metronome"]
+        // Act: 2 and 4 only
+        window.radioButtons["2 and 4 Only"].click()
 
-        // Act: beat 3 from normal to silent
-        window.buttons["Beat 3: normal"].click()
+        // Assert: the other beats silent
+        XCTAssertTrue(window.buttons["Beat 1: silent"].appears(within: 5))
+        XCTAssertTrue(window.buttons["Beat 2: normal"].exists)
+        XCTAssertEqual(window.radioButtons["2 and 4 Only"].value as? Int, 1)
 
-        // Assert: no segment chosen, and none that does nothing
-        XCTAssertTrue(window.buttons["Beat 3: silent"].appears(within: 5))
-        for preset in ["Accent on 1", "All Even", "2 and 4 Only"] {
-            XCTAssertEqual(window.radioButtons[preset].value as? Int, 0, preset)
-        }
-        XCTAssertFalse(window.radioButtons["Custom"].exists)
+        // Act: 12/8
+        window.radioButtons["12/8"].click()
+
+        // Assert: four lights, a dotted quarter each, beat 1 accented as
+        // a new meter's is, and three eighths clicked in each
+        XCTAssertTrue(window.buttons["Beat 1: accent"].appears(within: 5))
+        XCTAssertTrue(window.buttons["Beat 4: normal"].exists)
+        let fifth = window.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Beat 5:'"))
+        XCTAssertFalse(fifth.firstMatch.exists, "no fifth light")
+        let threeEighths = window.radioButtons["3 per beat"]
+        XCTAssertTrue(threeEighths.satisfies(within: 5) { $0.value as? Int == 1 })
     }
 
     @MainActor
@@ -164,40 +143,6 @@ final class MetronomeUITests: UITestCase {
         let accent = window.buttons["Beat 1: accent"]
         XCTAssertTrue(accent.appears(within: 5))
         XCTAssertGreaterThan(accent.frame.width, window.buttons["Beat 2: normal"].frame.width)
-    }
-
-    @MainActor
-    func testAStrongAccentsLightIsRingedLargerThanAnAccents() throws {
-        // Arrange
-        let app = openMetronome()
-        let window = app.windows["Metronome"]
-        window.radioButtons["7/8"].click()
-
-        // Act
-        window.radioButtons["2+2+3"].click()
-
-        // Assert
-        let strong = window.buttons["Beat 1: strong accent"]
-        XCTAssertTrue(strong.appears(within: 5))
-        XCTAssertGreaterThan(strong.frame.width, window.buttons["Beat 3: accent"].frame.width)
-    }
-
-    @MainActor
-    func testTheLightsOfAGroupingLeaveAGapBetweenGroups() throws {
-        // Arrange
-        let app = openMetronome()
-        let window = app.windows["Metronome"]
-        window.radioButtons["7/8"].click()
-
-        // Act
-        window.radioButtons["2+2+3"].click()
-
-        // Assert: wider from beat 2 to 3, across groups, than from 3 to 4
-        let third = window.buttons["Beat 3: accent"]
-        XCTAssertTrue(third.appears(within: 5))
-        let across = third.frame.minX - window.buttons["Beat 2: normal"].frame.maxX
-        let within = window.buttons["Beat 4: normal"].frame.minX - third.frame.maxX
-        XCTAssertGreaterThan(across, within)
     }
 
     @MainActor
@@ -227,9 +172,14 @@ final class MetronomeUITests: UITestCase {
         window.buttons["Beat 1: accent"].click()
         window.buttons["Beat 1: normal"].click()
 
-        // Assert
+        // Assert: a tempo tapped, and a beat set by hand, which no
+        // segment is chosen for, and none that does nothing is offered
         XCTAssertNotEqual(tapped, "100 BPM", "tapping set a tempo")
-        XCTAssertTrue(window.buttons["Beat 1: silent"].exists)
+        XCTAssertTrue(window.buttons["Beat 1: silent"].appears(within: 5))
+        for preset in ["Accent on 1", "All Even", "2 and 4 Only"] {
+            XCTAssertEqual(window.radioButtons[preset].value as? Int, 0, preset)
+        }
+        XCTAssertFalse(window.radioButtons["Custom"].exists)
     }
 
     @MainActor
