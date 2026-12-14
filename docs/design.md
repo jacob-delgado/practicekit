@@ -3296,6 +3296,19 @@ here); of the same reply's, the one the person answered. The restore's
 alert says apart what went: "2 comments or suggestions a reviewer took
 back are gone." A backup in an older format has none.
 
+A restore is all of the journal or none of it: a backup a newer
+PracticeKit made (its own format or its journal's) is refused before
+anything is written ("This backup was made by a newer PracticeKit, so
+nothing in it was restored. Choose PracticeKit › Check for Updates…,
+then restore it again."), as is one with a song outside the library,
+and a restore that fails to write leaves the journal as it was and says
+so, never blaming the file: "Couldn't restore into your library. Check
+that your Mac has free space and, if your library is on an external
+drive, that it's connected, then try again. The backup file is fine."
+Song files written before such a failure stay, and restoring again
+finishes. Only a file that isn't a backup at all is "This file isn't a
+PracticeKit backup this version can read."
+
 ## Report file
 
 A `.practicekit` file is a folder package: `report.json` (a version number,

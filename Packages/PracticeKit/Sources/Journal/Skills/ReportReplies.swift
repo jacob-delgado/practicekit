@@ -491,17 +491,6 @@ extension Journal {
         try commit()
     }
 
-    /// Does `work`, all of it or none: a throw part way undoes what it
-    /// changed, which the next save would keep otherwise.
-    private func atomically<Result>(_ work: () throws -> Result) throws -> Result {
-        do {
-            return try work()
-        } catch {
-            context.rollback()
-            throw error
-        }
-    }
-
     /// Whether `suggestion` is still in the journal, as a list read before
     /// a later reply took it back still holds it.
     private func isKept(_ suggestion: ReportSuggestion) throws -> Bool {
