@@ -17,30 +17,10 @@ struct PracticeKitApp: App {
     @State private var updates = AppUpdates(enabled: !Self.isUITest)
 
     init() {
-        if Self.isUITest { Self.forgetSavedLayouts() }
         #if DEBUG
+            UITestLayouts.forgetUnlessRelaunched()
             UITestQuit.listen()
         #endif
-    }
-
-    /// Under UI test, every launch starts from the same layout and settings:
-    /// SwiftUI saves column widths and window frames in the app's
-    /// preferences, and a width one test left behind would otherwise change
-    /// the next test's window.
-    private static func forgetSavedLayouts() {
-        let defaults = UserDefaults.standard
-        for key in defaults.dictionaryRepresentation().keys
-        where key.hasPrefix("NSSplitView Subview Frames") || key.hasPrefix("NSWindow Frame") {
-            defaults.removeObject(forKey: key)
-        }
-        // Settings a test changed would change the next test's app too.
-        // Those in AppSettings.store need nothing: they start empty.
-        for key in [
-            AppSettings.appearance, AppSettings.stepChime, AppSettings.breakReminder,
-            PlayerModel.LoopSetting.leadIn, PlayerModel.LoopSetting.rest,
-        ] {
-            defaults.removeObject(forKey: key)
-        }
     }
 
     /// Joins what follows who's practicing for the whole app, the
