@@ -33,9 +33,8 @@ struct ColdRunDayTests {
         #expect(today.number == 1)
         #expect(
             today.why(playing: "Harbor Road", cleanToPass: 5)
-                == "You've played Harbor Road 5 clean in a row at full speed, so the cold run "
-                + "is the test: clean at full speed, in the song's own key, with its guitar off, "
-                + "on 2 different days means you can play it.")
+                == "You've played Harbor Road clean 5 times in a row at full speed. Now the "
+                + "test: a clean cold run on 2 different days means you can play it.")
         #expect(
             today.said(playing: "Harbor Road", dates: Self.dates)
                 == "Day 1 of 2: clean today and on another day, and you can play Harbor Road.")

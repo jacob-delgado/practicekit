@@ -99,9 +99,8 @@ final class ColdRunUITests: UITestCase {
         let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
         app.startSession(song: "Song 120")
         let canCount =
-            "You've played Song 120 5 clean in a row at full speed, so the cold run is the test: "
-            + "clean at full speed, in the song's own key, with its guitar off, on 2 different "
-            + "days means you can play it."
+            "You've played Song 120 clean 5 times in a row at full speed. Now the test: a clean "
+            + "cold run on 2 different days means you can play it."
         XCTAssertTrue(Self.text(canCount, in: app).appears(within: 10))
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
         XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
