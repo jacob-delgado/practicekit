@@ -99,6 +99,41 @@ final class FileMoves: Sendable {
     }
 }
 
+/// The Trash, as a folder in a test's workspace.
+final class FakeTrash: Sendable {
+    let folder: URL
+
+    init(in workspace: Workspace) {
+        folder = workspace.url.appending(path: "Trash", directoryHint: .isDirectory)
+    }
+
+    /// The names of what is in it, in order.
+    var names: [String] {
+        do {
+            return try FileManager.default.contentsOfDirectory(
+                atPath: folder.path(percentEncoded: false)
+            ).sorted()
+        } catch {
+            // Nothing was ever put in it.
+            return []
+        }
+    }
+
+    /// Whether it holds a file or folder at `path`.
+    func holds(_ path: String) -> Bool {
+        FileManager.default.fileExists(
+            atPath: folder.appending(path: path).path(percentEncoded: false))
+    }
+
+    /// Puts `item` in it, and returns where it went.
+    func trash(_ item: URL) throws -> URL {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let trashed = folder.appending(path: item.lastPathComponent)
+        try FileManager.default.moveItem(at: item, to: trashed)
+        return trashed
+    }
+}
+
 /// A throwaway folder for one test, removed when the test's `defer` runs.
 struct Workspace {
     let url: URL

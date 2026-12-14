@@ -680,6 +680,9 @@ extension MainWindow {
     }
 
     private func prepare() async {
+        #if DEBUG
+            if UITestLibrary.isActive { await UITestImport.catchTracksAside(in: library.location) }
+        #endif
         // First, so a song whose tracks a crash left aside lists whole.
         await imports.sweepEarlierLaunches()
         library.reload()

@@ -20,6 +20,9 @@
         static let variable = "PRACTICEKIT_UI_TEST_IMPORT"
         /// `PRACTICEKIT_UI_TEST_IMPORT_HOLDS=separation` holds each song
         /// separating until it is stopped, so the next one waits its turn;
+        /// `tracks-caught-aside` has a crash catch a song's tracks aside as
+        /// an earlier run separated it again, for the window to put back as
+        /// it opens;
         /// `separator-wont-start-once` fails the model's first load, as a
         /// separator that won't start, and loads it after;
         /// `model-download` holds the model downloading until cancelled;
@@ -60,6 +63,39 @@
                 case "separator-wont-start-once": try firstLoadFails.load()
                 default: CopySeparator()
                 }
+            }
+        }
+
+        /// Imports “Song Caught” into `library`, then separates it again
+        /// as an earlier run of the app on this Mac, which a crash stops
+        /// with its tracks moved aside, as the hold asks.
+        static func catchTracksAside(in library: LibraryLocation) async {
+            guard ProcessInfo.processInfo.environment[holdsVariable] == "tracks-caught-aside"
+            else { return }
+            do {
+                try await importThenCrash(in: library)
+            } catch {
+                // The test finds the song unplayable, and says so.
+                NSLog("UI test: catching tracks aside failed: \(error)")
+            }
+        }
+
+        private static func importThenCrash(in library: LibraryLocation) async throws {
+            let folder = FileManager.default.temporaryDirectory
+                .appending(path: "PracticeKitUITestCaught-\(UUID().uuidString)")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let file = folder.appending(path: "Song Caught.wav")
+            try writeTone(to: file, sampleRate: 44_100, seconds: 2)
+            _ = try await SongImporter(library: library, separator: CopySeparator())
+                .importSong(from: file)
+            let crash = MovesStopAfterTheFirst()
+            let earlierRun = SongImporter(
+                library: library, separator: CopySeparator(),
+                launch: ImportLaunch(on: ImportLaunch.current.mac), moveItem: crash.move)
+            do {
+                _ = try await earlierRun.importSong(from: file)
+            } catch {
+                // The crash, as asked: its tracks are aside.
             }
         }
 
@@ -138,6 +174,21 @@
             progress(0.5)
             try await Task.sleep(for: .seconds(3_600))
             throw CancellationError()
+        }
+    }
+
+    /// Moves files as the file system does, until a crash stops it after
+    /// the first: what moved stays where it went.
+    private final class MovesStopAfterTheFirst: Sendable {
+        private let moves = Mutex(0)
+
+        func move(_ item: URL, to destination: URL) throws {
+            let move = moves.withLock {
+                $0 += 1
+                return $0
+            }
+            guard move == 1 else { throw CocoaError(.fileWriteUnknown) }
+            try FileManager.default.moveItem(at: item, to: destination)
         }
     }
 

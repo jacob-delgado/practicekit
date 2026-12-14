@@ -5,14 +5,18 @@ practice mixes). Everything here writes into the user's library, so the
 rules are about never leaving it half-written.
 
 - **Assemble out of sight, move in last.** Work happens in a hidden folder
-  under the library (`.importing/<launch>/<import>`); the scanner skips
-  hidden folders. A song appears only when its finished stems are moved
-  into place. Tracks made again replace a song's own only once whole:
-  the old are moved aside, the new moved in, and only then the old
+  under the library (`.importing/<Mac>/<launch>/<import>`); the scanner
+  skips hidden folders. A song appears only when its finished stems are
+  moved into place. Tracks made again replace a song's own only once
+  whole: the old are moved aside, the new moved in, and only then the old
   deleted (`ImportStaging`), so a failure or a crash leaves the old or
   the new, never neither. A window opening its library sweeps what an
-  earlier run of the app left (`SongImporter.sweepEarlierLaunches()`),
-  putting tracks caught aside back, and never touches this run's.
+  earlier run of the app on this Mac left
+  (`SongImporter.sweepEarlierLaunches()`), putting tracks caught aside
+  back, and never touches this run's, or another Mac's: a library synced
+  or shared may be importing there now. **Tracks set aside are never
+  deleted** while their song lacks tracks: ones whose song can't be found
+  (renamed, or its name lost) go to the Trash, named for it.
 - **Resumable means repeatable.** A song with all four stems is already
   imported (`SongImporter.songInLibrary(from:)`); running again skips it. A song with
   missing stems is redone whole.

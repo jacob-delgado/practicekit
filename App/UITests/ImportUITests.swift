@@ -242,6 +242,26 @@ final class ImportUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Imported"].appears(within: 30), "Song Two imported")
     }
 
+    /// A song's tracks that a crash caught aside as an earlier run
+    /// separated it again are put back as the window opens, so the song
+    /// plays. The app's only check that a window sweeps what earlier runs
+    /// left; ImportStagingTests pins the sweep's rules.
+    @MainActor
+    func testTracksAnEarlierRunLeftAsideAreBackAsTheWindowOpens() throws {
+        // Arrange: an earlier run's crash caught Song Caught's tracks aside
+        let fixture = FixtureLibrary(songs: ["Song A"], importHolds: .tracksCaughtAside)
+
+        // Act: the window opens, and the song is chosen
+        let app = fixture.launch()
+        let song = app.outlines["Songs"].staticTexts["Song Caught"]
+        XCTAssertTrue(song.appears(within: 20), "Song Caught listed")
+        song.click()
+
+        // Assert: whole, so it plays
+        XCTAssertTrue(app.buttons["Show Mixer"].appears(within: 10), "Song Caught plays")
+        XCTAssertFalse(app.staticTexts["Can't Play This Song"].exists, "its tracks back")
+    }
+
     @MainActor
     func testTheEmptyImportScreenSaysWhatToDo() throws {
         // Arrange
