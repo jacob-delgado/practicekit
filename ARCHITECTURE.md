@@ -31,7 +31,7 @@ are added as features land:
 | `Backup` | one versioned file with each song's small files and the whole journal, and restoring it | started |
 | `Controllers` | MIDI pedals and controllers: presses, the actions they trigger, listening with CoreMIDI | started |
 | `Reports` | practice reports and replies as `.practicekit` packages, and taking a reply in | started |
-| `Coaching` | what the session's coach says from the journal's record: how a run was played (`HowPlayed`), as the journal keeps it and as the coach words it; a song's practice before the session (`SongPracticed`), the tempo its cold run asks for, how the first run is said (`FirstRunSaid`) and what a cold run did toward playing the song alone (`ColdRunMilestone`) | started |
+| `Coaching` | what the session's coach says from the journal's record: how a run was played (`HowPlayed`), as the journal keeps it and as the coach words it; a song's practice before the session (`SongPracticed`), the tempo its cold run asks for, how the first run is said (`FirstRunSaid`) what a cold run did toward playing the song alone (`ColdRunMilestone`), where a step's pass held (`StepPass`) and the tempo the session's rating suggests for next time (`TempoForNextTime`) | started |
 | `SongTempo` | a song's tempo confirmed or corrected, with the runs and goals at the old tempo moved, and undone | started |
 | `Updates` | in-app updates with Sparkle, off in any build without the maintainer's EdDSA public key | started |
 
