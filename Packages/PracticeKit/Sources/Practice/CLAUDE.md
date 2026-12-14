@@ -2,9 +2,9 @@
 
 The practice method's rules: sessions and their steps, the rep coach,
 the drills, and the flash cards. The package's `CLAUDE.md` still
-applies; this names the flash cards' state machines and the session's
-that the app's session model holds, so a change to one starts from its
-type and its tests, not from the app's model.
+applies; this names the flash cards' state machines, and Today's and
+the session's that the app's models hold, so a change to one starts
+from its type and its tests, not from the app's model.
 ARCHITECTURE.md, *State machines*, maps the rest of this module's (the
 session run, the plan, the rep coach, the drills, the review step's
 run through) with every other machine in the app. The cards themselves
@@ -19,6 +19,12 @@ returns nil. The app's `LearnModel` holds them and does the side
 effects around a transition, in the order it needs: an answer is saved
 and the cards read again before `answered(...)`, which deals the next
 card from them. Its views switch over them.
+
+Today's are the session's to come. The day plan is driven by events
+and never refuses (`DayPlan`); the plan shown and whether the song is
+stuck are derived, built afresh from what they read (`TodayPlan`,
+`SongMomentum`). The app's `TodayModel` holds each, and keeps or
+forgets the person's second sitting as the day plan says.
 
 The session's are driven by events, with an answer to each in every
 state, so they never refuse: `StepPlaying`, `SongsPlayable` and
@@ -39,6 +45,27 @@ model holds and replaces (`QuestionGate`).
 - **Card standings** (`Leitner.Standings`): `unread` or `read`; no
   answer moves a card while unread, and a deal on unread standings
   asks nothing. Tests: `LeitnerTests`.
+- **The day plan** (`Plan/DayPlan.swift`): the planned length and the
+  sitting it is for, `first`, `whole` (a long day as one) or
+  `second(ofDay:)`. Another length chosen leaves a waiting second
+  sitting; a session started moves to the second sitting, or after it
+  plans the day afresh; a false start leaves the second sitting it
+  moved to. Each event returns
+  `DayPlan.Kept` (`keep(dayMinutes:)` or `forget`) for the app to keep
+  the second sitting for the person's return. The app's `TodayModel`
+  holds one `day`. Tests: `DayPlanTests`.
+- **Today's plan** (`Plan/TodayPlan.swift`): `waiting(chooseFirst |
+  tooShort(minimum:))` or `shown(draft, for:, fit:)`, the draft as the
+  person edits it. `replanned(for:fit:isEditing:)` returns the same
+  plan for the same choices, so a refresh keeps the person's edits; the
+  hour after tuning or a review's song length read late refits only a
+  plan as suggested, once Edit Plan closes. The app's `TodayModel`
+  holds one `plan`. Tests: `TodayPlanTests`.
+- **Song momentum** (`Progress/SongMomentum.swift`): `unread`,
+  `moving` or `stuck(StuckTempo?)`, built from the song's tempo verdict
+  (the stuck tempo and section) or, with no verdict, its passes by day.
+  The app's `TodayModel` holds one `momentum`. Tests:
+  `SongMomentumTests`.
 - **The step's song as played** (`Session/Played/StepPlaying.swift`):
   what shows the session step's song (`nothing`, `player`, `click`)
   and what the last player to close on the step showed and played. A
