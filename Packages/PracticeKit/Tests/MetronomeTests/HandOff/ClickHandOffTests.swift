@@ -122,6 +122,15 @@ struct ClickHandOffTests {
         #expect(handOff.isClicking == isClicking)
     }
 
+    /// The bar's button, ⌘K or the Metronome window's Start or Stop.
+    @Test(arguments: [(true, ClickHandOff.Change.turnSongClickOff), (false, .turnSongClickOn)])
+    func whileASongPlaysOnItsBeatsAPressTurnsItsOwnClickOnOrOff(
+        clickIsOn: Bool, change: ClickHandOff.Change
+    ) {
+        // Act & Assert: never the metronome over its beats
+        #expect(ClickHandOff.songPlaying(clickIsOn: clickIsOn).pressed() == [change])
+    }
+
     @Test(arguments: [
         (
             ClickHandOff.songPaused(.off),

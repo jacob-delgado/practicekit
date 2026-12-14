@@ -226,30 +226,6 @@ final class ClickUITests: UITestCase {
         XCTAssertTrue(bar(app).buttons["Stop the Click"].exists)
     }
 
-    /// ⌘K with the Metronome window in front answers for the song beside
-    /// the click, as the bar does: never a second click.
-    @MainActor
-    func testCommandKInTheMetronomeWindowStopsTheSongsClick() throws {
-        // Arrange: a song with found beats playing, its own click on, and
-        // the Metronome window in front
-        let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
-        app.outlines["Songs"].staticTexts["Song Long"].click()
-        let songClick = app.checkBoxes["Click along with the band"]
-        XCTAssertTrue(songClick.appears(within: 30))
-        songClick.click()
-        app.typeKey(" ", modifierFlags: [])
-        app.typeKey("m", modifierFlags: [.command, .shift])
-        let window = app.windows["Metronome"]
-        XCTAssertTrue(window.buttons["Stop the Click"].appears(within: 5))
-
-        // Act
-        app.typeKey("k", modifierFlags: .command)
-
-        // Assert: the song's click off, and no metronome started
-        XCTAssertTrue(window.buttons["Start the Click"].appears(within: 5))
-        XCTAssertEqual(songClick.value as? Int, 0)
-    }
-
     /// Two clicks never play at once: the Metronome window's Start, while
     /// a song plays on its beats, turns the song's own click on.
     @MainActor
