@@ -75,4 +75,34 @@ struct DaysToShareTests {
         #expect(days.lastLesson == Self.calendar.startOfDay(for: lesson))
         #expect(days.notes.map(\.text) == ["After."])
     }
+
+    @Test(arguments: [(false, 0, false), (false, 2, true), (true, 0, true)])
+    func readDaysAreSharedOnceTheyHoldASessionOrATake(
+        practiced: Bool, takes: Int, canShare: Bool
+    ) throws {
+        // Arrange: this week, with a session today or none
+        let (journal, sam) = try Self.journal(sessions: practiced ? [(0, "")] : [])
+        let read = DaysRead.read(
+            try DaysToShare.read(
+                .thisWeek, for: sam, from: journal, at: Self.now, calendar: Self.calendar))
+
+        // Act
+        let shared = read.canShare(takes: takes)
+
+        // Assert
+        #expect(shared == canShare)
+        #expect(read.hasNothingToSend(takes: takes) == !canShare)
+    }
+
+    @Test(arguments: [(DaysRead.reading, true), (.unreadable, false)])
+    func daysStillBeingReadAreSharedAndDaysThatCantBeReadArent(
+        _ read: DaysRead, canShare: Bool
+    ) {
+        // Act
+        let shared = read.canShare(takes: 0)
+
+        // Assert: neither says there's nothing to send
+        #expect(shared == canShare)
+        #expect(!read.hasNothingToSend(takes: 0))
+    }
 }
