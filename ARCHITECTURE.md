@@ -72,7 +72,7 @@ that value is the whole state.
 | What to work on | a song (`whole` \| `part`) or none, and at most one drill of each kind; the song's chord changes go with the song | `PracticeFocus` (Practice) | `SessionPlanTests` |
 | Session plan | suggested from the focus, edited (`setMinutes`, `add`, `remove`, `move`, `reset`), then approved; only an `ApprovedPlan` starts a session | `PlanDraft` → `ApprovedPlan` (Practice) | `SessionPlanTests`, `PlanOfferTests` |
 | Today's plan | `waiting(sentence)`, `ready(PlanDraft)`, the draft as edited in Edit Plan until a new choice suggests another | `TodayModel.PlanState` (app) | `DrillStepUITests`, `PlanUITests` |
-| Rep coach | `awaitingColdRun`, `counting(streak:, missesInARow:)`; passed once the best streak reaches the method's number | `RepCoach.Phase` (Practice) | `RepCoachTests`, `SessionRunTests` |
+| Rep coach | `awaitingColdRun`, `counting(streak:, missesInARow:)`; passed once the best streak reaches the method's number | `RepCoach.Phase` (Practice) | `RepCoachTests`, `SessionRunTests`, `CoachCountUITests` |
 | Rig play timing | `off`, `offInSession`, `freePlay(since:)`, `inSession` | `PlayTiming` (Practice) | `PlayTimingTests` |
 | Changes minute | `none`, or `chosen(change, ready \| running(until:) \| held(remaining:) \| counting \| saved(count))`; held while the session isn't running | `MinuteDrill` (Practice) | `MinuteDrillTests`, `ChordPairUITests` |
 | Scale step | `learning(step, passed:)`, `passed(step, next:)`, `review(step, minute:, coldRun:)`, `pathDone`, `failed(sentence)`; the path's scale or the one chosen, after a passed scale due from memory | `ScaleModel.Mode` (app) | `ScaleStepUITests`, `DrillChoiceUITests` |
