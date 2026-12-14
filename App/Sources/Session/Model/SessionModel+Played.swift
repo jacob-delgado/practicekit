@@ -110,6 +110,8 @@ protocol StepPlayer: AnyObject {
     /// Loops `part` from a bar before it to a bar after, or with none
     /// clears the loop.
     func loop(_ part: SongFocus.Part?)
+    /// The loop over `part` that ``loop(_:)`` sets.
+    func partLoop(over part: SongFocus.Part) -> PartLoop
     /// Sets the song up for a run that tests it: full speed, in the band's
     /// key, its guitar off, and `part`, when given, looped.
     func setUpForTheTest(looping part: SongFocus.Part?)

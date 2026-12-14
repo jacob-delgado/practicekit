@@ -124,6 +124,10 @@ extension PlayerModel: StepPlayer {
         setLoop(part.map { LoopPart.loop(of: $0, on: self) })
     }
 
+    func partLoop(over part: SongFocus.Part) -> PartLoop {
+        PartLoop(over: part, barSeconds: barSeconds, songSeconds: durationSeconds)
+    }
+
     var songParts: [SongFocus.Part] {
         SongFocus.Part.numbered(
             sections.all.filter(\.isConfirmed).map {
