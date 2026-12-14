@@ -58,19 +58,42 @@ public enum FullSpeedStage: Equatable, Sendable {
     public init(
         held: [DayTempo], coldRuns: [ColdRunPoint], fullSpeedBPM: Int, coldRunDaysNeeded: Int
     ) {
-        guard let firstDay = held.filter({ $0.bpm >= fullSpeedBPM }).map(\.day).min() else {
+        guard
+            let counted = ColdRunDays(held: held, coldRuns: coldRuns, fullSpeedBPM: fullSpeedBPM)
+        else {
             self = .belowFullSpeed
             return
+        }
+        self =
+            counted.clean.count >= coldRunDaysNeeded
+            ? .ready : .atFullSpeed(since: counted.heldSince, coldRunDays: counted.clean.count)
+    }
+}
+
+/// A song's cold runs that try it alone (at full speed or faster, the
+/// guitar off, in its own key) after the day it first held full speed, as
+/// ``FullSpeedStage`` counts them.
+public struct ColdRunDays: Equatable, Sendable {
+    /// The start of the day the song first held full speed.
+    public let heldSince: Date
+    /// Whether any cold run has tried the song alone since.
+    public let anyTried: Bool
+    /// The days of a clean one since the last missed one, oldest first.
+    public let clean: [Date]
+
+    /// The cold runs of a song at `fullSpeedBPM`, from each day's held
+    /// tempo and its cold runs, ever; nil while it hasn't held full speed.
+    public init?(held: [DayTempo], coldRuns: [ColdRunPoint], fullSpeedBPM: Int) {
+        guard let firstDay = held.filter({ $0.bpm >= fullSpeedBPM }).map(\.day).min() else {
+            return nil
         }
         let tries =
             coldRuns
             .filter { $0.day > firstDay && $0.triesAlone(atFullSpeed: fullSpeedBPM) }
             .sorted { $0.day < $1.day }
-        let sinceAMiss = tries.reversed().prefix { $0.isClean }
-        let days = Set(sinceAMiss.map(\.day))
-        self =
-            days.count >= coldRunDaysNeeded
-            ? .ready : .atFullSpeed(since: firstDay, coldRunDays: days.count)
+        heldSince = firstDay
+        anyTried = !tries.isEmpty
+        clean = Set(tries.reversed().prefix { $0.isClean }.map(\.day)).sorted()
     }
 }
 
