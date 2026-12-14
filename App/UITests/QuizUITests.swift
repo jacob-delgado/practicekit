@@ -28,33 +28,15 @@ final class QuizUITests: UITestCase {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'quiz-choice-'")).firstMatch
     }
 
+    /// Three questions answered right each wait for Next, their answers
+    /// shown; then a miss shows the answer and why, and Return goes on.
     @MainActor
-    func testAMissShowsTheAnswerAndWhy() throws {
-        // Arrange
+    func testAnAnswerWaitsForNextAndAMissShowsWhy() throws {
+        // Arrange: Return starts the quiz
         let app = openQuiz()
         app.typeKey(.return, modifierFlags: [])
-        XCTAssertTrue(wrongChoice(app).appears(within: 5))
-
-        // Act
-        wrongChoice(app).click()
-
-        // Assert: the answer, why, and on to the next by Return
-        let missed = app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH 'Not quite' OR value BEGINSWITH 'Not quite'"))
-        XCTAssertTrue(missed.firstMatch.appears(within: 5))
-        app.typeKey(.return, modifierFlags: [])
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "value == 'Question 2 of 10' OR label == 'Question 2 of 10'")
-            )
-            .firstMatch.appears(within: 5))
-    }
-
-    @MainActor
-    func testAnAnsweredQuestionWaitsForNext() throws {
-        // Arrange
-        let app = openQuiz()
-        app.buttons["Start Today's Quiz"].click()
+        // A UI test's: QuizRunTests.nextWaitsForAnAnswer pins the run's
+        // rule, but no unit test sees an app timer move the quiz on.
         for _ in 0..<3 {
             let right = app.buttons["quiz-right-choice"]
             XCTAssertTrue(right.appears(within: 5))
@@ -65,7 +47,7 @@ final class QuizUITests: UITestCase {
             let question = shown.label.isEmpty ? shown.value as? String ?? "" : shown.label
             XCTAssertTrue(question.hasPrefix("Question "))
 
-            // Act
+            // Act: answered right
             right.click()
 
             // Assert: the same question, its answer shown, for two seconds
@@ -77,6 +59,26 @@ final class QuizUITests: UITestCase {
             XCTAssertTrue(app.buttons["Next Question"].exists)
             app.buttons["Next Question"].click()
         }
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "value == 'Question 4 of 10' OR label == 'Question 4 of 10'")
+            )
+            .firstMatch.appears(within: 5))
+        XCTAssertTrue(wrongChoice(app).appears(within: 5))
+
+        // Act: the fourth missed
+        wrongChoice(app).click()
+
+        // Assert: the answer, why, and on to the next by Return
+        let missed = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Not quite' OR value BEGINSWITH 'Not quite'"))
+        XCTAssertTrue(missed.firstMatch.appears(within: 5))
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "value == 'Question 5 of 10' OR label == 'Question 5 of 10'")
+            )
+            .firstMatch.appears(within: 5))
     }
 
     @MainActor
@@ -100,35 +102,6 @@ final class QuizUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Daily Quiz"].click()
         try skipIfTheDayEnded(since: began)
         XCTAssertTrue(app.staticTexts["10 of 10 right"].appears(within: 5))
-        XCTAssertFalse(app.buttons["Start Today's Quiz"].exists)
-    }
-
-    @MainActor
-    func testLeavingMidQuizEndsItForTheDay() throws {
-        // Arrange: one question answered
-        let began = Date.now
-        let app = openQuiz()
-        app.buttons["Start Today's Quiz"].click()
-        let right = app.buttons["quiz-right-choice"]
-        XCTAssertTrue(right.appears(within: 5))
-        right.click()
-
-        // Act
-        app.outlines["Songs"].staticTexts["Theory and Cards"].click()
-        app.outlines["Songs"].staticTexts["Daily Quiz"].click()
-
-        // Assert: said to have stopped after one, the rest not reached and
-        // said to count as missed, no Start
-        try skipIfTheDayEnded(since: began)
-        XCTAssertTrue(
-            app.staticTexts["Stopped after 1 question: 1 right"].appears(within: 5))
-        let notReached = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label CONTAINS 'Not reached' OR value CONTAINS 'Not reached'"))
-        XCTAssertTrue(notReached.firstMatch.exists)
-        let missed = app.staticTexts.matching(
-            NSPredicate(
-                format: "value BEGINSWITH %@", "The 9 questions you didn't answer count as missed"))
-        XCTAssertTrue(missed.firstMatch.exists)
         XCTAssertFalse(app.buttons["Start Today's Quiz"].exists)
     }
 
@@ -157,56 +130,6 @@ final class QuizUITests: UITestCase {
         let badge = app.staticTexts.matching(
             NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", rank, rank))
         XCTAssertTrue(badge.firstMatch.appears(within: 5))
-    }
-
-    @MainActor
-    func testTheResultsListTheQuestionsBeforeTheCharts() throws {
-        // Arrange: a first quiz, one question answered
-        let began = Date.now
-        let app = openQuiz()
-        app.buttons["Start Today's Quiz"].click()
-        let right = app.buttons["quiz-right-choice"]
-        XCTAssertTrue(right.appears(within: 5))
-        right.click()
-
-        // Act: leave, then back to today's results
-        app.outlines["Songs"].staticTexts["Theory and Cards"].click()
-        app.outlines["Songs"].staticTexts["Daily Quiz"].click()
-
-        // Assert: what to act on first, the ratings after
-        try skipIfTheDayEnded(since: began)
-        let questions = app.staticTexts["Today's questions"]
-        let ratings = app.staticTexts["Your rating in each topic"]
-        XCTAssertTrue(questions.appears(within: 5))
-        XCTAssertLessThan(questions.frame.minY, ratings.frame.minY)
-    }
-
-    @MainActor
-    func testChartsOfAFirstQuizSayNotEnoughYet() throws {
-        // Arrange: a first quiz, one question answered
-        let began = Date.now
-        let app = openQuiz()
-        app.buttons["Start Today's Quiz"].click()
-        let right = app.buttons["quiz-right-choice"]
-        XCTAssertTrue(right.appears(within: 5))
-        right.click()
-
-        // Act: leave, then back to today's results
-        app.outlines["Songs"].staticTexts["Theory and Cards"].click()
-        app.outlines["Songs"].staticTexts["Daily Quiz"].click()
-
-        // Assert: one day is a single point, so no chart draws it, and each
-        // section says so once (the ratings and the last 30 days), not
-        // under every topic
-        try skipIfTheDayEnded(since: began)
-        XCTAssertTrue(
-            app.staticTexts["Stopped after 1 question: 1 right"].appears(within: 5))
-        let notEnough = app.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH 'Not enough yet'"))
-        XCTAssertEqual(notEnough.count, 2)
-        XCTAssertFalse(app.descendants(matching: .any)["Chart: Fretboard rating"].exists)
-        XCTAssertFalse(app.descendants(matching: .any)["Chart: Score"].exists)
-        try app.auditAccessibility()
     }
 
     @MainActor
@@ -246,12 +169,18 @@ final class QuizUITests: UITestCase {
         try app.auditAccessibility()
     }
 
+    /// The start, a question and its answer pass the audit; leaving after
+    /// one question ends the day's quiz, the nine not reached counted as
+    /// missed and no second start offered; the results list the questions
+    /// above the ratings, and a first day's charts say "Not enough yet"
+    /// once a section; the results pass the audit.
     @MainActor
-    func testTheQuizPassesTheAccessibilityAudit() throws {
+    func testLeavingAfterOneQuestionEndsTheDaysQuizAndEachStepPassesTheAudit() throws {
         // Arrange
+        let began = Date.now
         let app = openQuiz()
 
-        // Act & Assert: the start, a question, it answered, then the results
+        // Act & Assert: the start, a question, then it answered
         try app.auditAccessibility()
         app.buttons["Start Today's Quiz"].click()
         XCTAssertTrue(app.buttons["quiz-right-choice"].appears(within: 5))
@@ -259,10 +188,39 @@ final class QuizUITests: UITestCase {
         app.buttons["quiz-right-choice"].click()
         XCTAssertTrue(app.buttons["Next Question"].appears(within: 5))
         try app.auditAccessibility()
+
+        // Act: leave after one, then back to today's results
         app.outlines["Songs"].staticTexts["Theory and Cards"].click()
         app.outlines["Songs"].staticTexts["Daily Quiz"].click()
+
+        // Assert: said to have stopped after one, the rest not reached and
+        // said to count as missed, no Start
+        try skipIfTheDayEnded(since: began)
         XCTAssertTrue(
             app.staticTexts["Stopped after 1 question: 1 right"].appears(within: 5))
+        let notReached = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS 'Not reached' OR value CONTAINS 'Not reached'"))
+        XCTAssertTrue(notReached.firstMatch.exists)
+        let missed = app.staticTexts.matching(
+            NSPredicate(
+                format: "value BEGINSWITH %@", "The 9 questions you didn't answer count as missed"))
+        XCTAssertTrue(missed.firstMatch.exists)
+        XCTAssertFalse(app.buttons["Start Today's Quiz"].exists)
+
+        // Assert: what to act on first, the ratings after
+        let questions = app.staticTexts["Today's questions"]
+        let ratings = app.staticTexts["Your rating in each topic"]
+        XCTAssertTrue(questions.appears(within: 5))
+        XCTAssertLessThan(questions.frame.minY, ratings.frame.minY)
+
+        // Assert: one day is a single point, so no chart draws it, and each
+        // section says so once (the ratings and the last 30 days), not
+        // under every topic; the results audited
+        let notEnough = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'Not enough yet'"))
+        XCTAssertEqual(notEnough.count, 2)
+        XCTAssertFalse(app.descendants(matching: .any)["Chart: Fretboard rating"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["Chart: Score"].exists)
         try app.auditAccessibility()
     }
 }
