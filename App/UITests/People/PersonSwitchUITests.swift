@@ -19,6 +19,8 @@ final class PersonSwitchUITests: UITestCase {
         ).firstMatch
     }
 
+    /// Also checks that a song paused past its start opens again at its
+    /// start for the person chosen.
     @MainActor
     func testChoosingSomeoneElseStopsTheSongAndStartsTheirOwnTime() throws {
         // Arrange: Alex plays a song a minute long for half of it, long
@@ -38,47 +40,32 @@ final class PersonSwitchUITests: UITestCase {
         app.popovers.buttons["Sam"].click()
 
         // Assert: stopped, and none of Alex's time is Sam's
-        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
-        XCTAssertTrue(time(reading: "0 min just playing", in: app))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10), "the song stopped")
+        XCTAssertTrue(time(reading: "0 min just playing", in: app), "none of Alex's time is Sam's")
 
-        // Act: Sam plays as long, then Alex is chosen again and the song
-        // opened afresh
+        // Act: Sam plays as long, and pauses
         app.buttons["Play"].click()
         playPastHalfAMinute(in: app)
         app.buttons["Pause"].click()
-        let samsTime = time(reading: "1 min just playing", in: app)
+
+        // Assert: paused past its start, Sam's minute his own
+        let position = app.sliders["Song position"]
+        XCTAssertTrue(
+            position.satisfies(within: 10) { ($0.value as? Double ?? 0) >= 1 },
+            "paused past its start")
+        XCTAssertTrue(time(reading: "1 min just playing", in: app), "Sam's minute is his own")
+
+        // Act: Alex chosen again
         menu.click()
         app.popovers.buttons["Alex"].click()
+
+        // Assert: the song open again for Alex at its start, with Alex's
+        // own minute, none of Sam's
         waitUntil(menu, reads: "Who's practicing: Alex")
-        app.outlines["Songs"].staticTexts["Today"].click()
-        app.outlines["Songs"].staticTexts["Long Song"].click()
-
-        // Assert: what each played after the switch is their own
-        XCTAssertTrue(samsTime, "Sam's playing after the switch is his")
-        XCTAssertTrue(time(reading: "1 min just playing", in: app))
-    }
-
-    @MainActor
-    func testASongOpenAsSomeoneElseIsChosenOpensAgainFromItsStart() throws {
-        // Arrange: Alex's song paused a second or more in
-        let app = FixtureLibrary(songs: ["Long Song"]).launch()
-        addPerson("Sam", in: app)
-        addPerson("Alex", in: app)
-        app.outlines["Songs"].staticTexts["Long Song"].click()
-        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
-        app.buttons["Play"].click()
-        XCTAssertTrue(clock(reading: "0:0[1-9]", in: app).appears(within: 10))
-        app.buttons["Pause"].click()
-        let position = app.sliders["Song position"]
-        XCTAssertTrue(position.satisfies(within: 10) { ($0.value as? Double ?? 0) >= 1 })
-
-        // Act
-        personMenu(in: app).click()
-        app.popovers.buttons["Sam"].click()
-
-        // Assert: Sam's song is at its start
-        waitUntil(personMenu(in: app), reads: "Who's practicing: Sam")
-        XCTAssertTrue(position.satisfies(within: 10) { ($0.value as? Double ?? 1) < 1 })
+        XCTAssertTrue(
+            position.satisfies(within: 10) { ($0.value as? Double ?? 1) < 1 },
+            "Alex's song opens at its start")
+        XCTAssertTrue(time(reading: "1 min just playing", in: app), "Alex's minute is his own")
     }
 
     @MainActor
