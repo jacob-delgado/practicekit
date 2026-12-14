@@ -64,14 +64,13 @@ struct ShareReportSheet: View {
     @State private var includesRecordings = true
     /// Why the last Share or Save didn't work, until the next starts.
     @State private var problem: String?
-    /// The days chosen, read when they change.
+    /// The days chosen, and the takes recorded in them, read when they
+    /// change.
     @State private var days = DaysRead.reading
     /// The Share button's view, for the share picker to point at.
     @State private var shareAnchor: NSView?
 
     var body: some View {
-        // Listed once a redraw: each look lists the songs' takes folders.
-        let takes = takesInRange
         VStack(alignment: .leading, spacing: 14) {
             Text("Share Practice Report")
                 .font(.system(.title2, design: .serif, weight: .bold))
@@ -97,7 +96,7 @@ struct ShareReportSheet: View {
                 .fixedSize()
                 .padding(.leading, 20)
             }
-            if case .read(let read) = days, !read.notes.isEmpty {
+            if case .read(let read, _) = days, !read.notes.isEmpty {
                 Text("Notes to share").font(.headline)
                 ForEach(read.notes, id: \.day) { notes in
                     let day = notes.day
@@ -124,10 +123,10 @@ struct ShareReportSheet: View {
                 }
             }
             // A group of its own: under the notes, it read as part of them.
-            if !takes.isEmpty {
+            if case .read(_, let takeCount) = days, takeCount > 0 {
                 Text("Recordings to share").font(.headline)
                 Toggle(
-                    "Include my recordings (\(takes.count) \(takes.count == 1 ? "take" : "takes"))",
+                    "Include my recordings (\(takeCount) \(takeCount == 1 ? "take" : "takes"))",
                     isOn: $includesRecordings)
             }
             if case .unreadable = days {
@@ -139,7 +138,7 @@ struct ShareReportSheet: View {
                     Button("Try Again") { readDays() }
                 }
             }
-            if days.hasNothingToSend(takes: takes.count) {
+            if days.hasNothingToSend {
                 Text("No practice or recordings in these days yet, so there's nothing to share.")
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -152,10 +151,10 @@ struct ShareReportSheet: View {
                 // it; services that can't take a folder aren't offered.
                 Button("Share…") { share() }
                     .background(ShareAnchor(view: $shareAnchor))
-                    .disabled(!days.canShare(takes: takes.count))
+                    .disabled(!days.canShare)
                 Button("Save Report…") { save() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!days.canShare(takes: takes.count))
+                    .disabled(!days.canShare)
             }
         }
         .padding(20)
@@ -170,21 +169,20 @@ struct ShareReportSheet: View {
         let to: Date
     }
 
-    /// Reads the last lesson day and the days in range with notes.
+    /// Reads the last lesson day, the days in range with notes, and the
+    /// songs' takes recorded in them: once each time the days change, where
+    /// listing the takes folders on every redraw read the disk on each
+    /// click.
     private func readDays() {
-        do {
-            days = .read(
-                try DaysToShare.read(
-                    reportDays(lastLesson: nil), for: person, from: journal, at: .now))
-        } catch {
-            days = .unreadable
+        days = DaysRead.read(reportDays(lastLesson: nil), for: person, from: journal, at: .now) {
+            findTakes(songs, $0).count
         }
     }
 
     /// The days chosen, up to now, from the last lesson read for Since the
     /// Last Lesson.
     private var interval: DateInterval {
-        let lastLesson: Date? = if case .read(let read) = days { read.lastLesson } else { nil }
+        let lastLesson: Date? = if case .read(let read, _) = days { read.lastLesson } else { nil }
         return reportDays(lastLesson: lastLesson).interval(at: .now)
     }
 
@@ -196,10 +194,6 @@ struct ShareReportSheet: View {
         case .month: .last30Days
         case .chosen: .chosen(first: from, last: to)
         }
-    }
-
-    private var takesInRange: [ReportDraft.Take] {
-        findTakes(songs, interval)
     }
 
     /// The file name a report is saved or shared under.
