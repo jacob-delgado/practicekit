@@ -1,41 +1,176 @@
 import XCTest
 
 final class ImportUITests: UITestCase {
+    /// A song imported, from launch to the player. Along the way: it is in
+    /// the sidebar; what analysis found shows, its pitch with its unit;
+    /// it isn't offered to import again, as it would be made the same;
+    /// its drums play on their own; the screen at its fullest passes the
+    /// accessibility audit; Remove from List leaves it in the library;
+    /// and it opens in the player.
     @MainActor
-    func testAQueuedSongIsImportedIntoTheLibrary() throws {
-        // Act
+    func testAnImportedSongIsHeardTakenOffTheListAndPlayed() throws {
+        // Act: launched with New Song to import
         let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
-
-        // Assert
         let queue = app.importQueue
-        XCTAssertTrue(queue.appears(within: 10))
-        XCTAssertTrue(queue.staticTexts["Imported"].appears(within: 30))
-        XCTAssertTrue(app.outlines["Songs"].staticTexts["New Song"].appears(within: 10))
-    }
 
-    @MainActor
-    func testAnImportedSongOpensInThePlayer() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
+        // Assert: imported, and in the library
+        XCTAssertTrue(queue.staticTexts["Imported"].appears(within: 30), "New Song imported")
         let song = app.outlines["Songs"].staticTexts["New Song"]
-        XCTAssertTrue(song.satisfies(within: 30) { $0.isHittable })
+        XCTAssertTrue(song.appears(within: 10), "New Song in the sidebar")
 
-        // Act
+        // Assert: found, not "so far", once imported; pitch, not tuning,
+        // "A = 440 Hz" held together by spaces that don't break
+        let found = queue.staticTexts.matching(
+            NSPredicate(
+                format: "value BEGINSWITH 'Found: ' AND value CONTAINS %@",
+                "standard pitch (A\u{00A0}=\u{00A0}440\u{00A0}Hz)"))
+        XCTAssertTrue(found.firstMatch.appears(within: 5), "what analysis found, A = 440 Hz")
+        XCTAssertFalse(
+            queue.buttons["Import Again"].exists || queue.buttons["Separate Again"].exists,
+            "no Import Again for a song just imported")
+
+        // Act: its drums on their own
+        queue.buttons["Listen to Drums of New Song"].click()
+
+        // Assert: playing, and the screen passes the audit
+        XCTAssertTrue(app.buttons["Stop Drums"].appears(within: 5), "the drums playing")
+        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        screenshot.name = "stem-preview"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        try app.auditAccessibility()
+
+        // Act: off the list
+        queue.buttons["Remove from List"].click()
+
+        // Assert: the list empty, the song still in the library
+        XCTAssertTrue(app.staticTexts["Drop Songs Here"].appears(within: 5), "the list empty")
+        XCTAssertTrue(
+            song.satisfies(within: 5) { $0.isHittable }, "New Song still in the sidebar")
+
+        // Act: open it
         song.click()
 
         // Assert
-        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10), "New Song open in the player")
     }
 
+    /// Separate Again on a song the library has: asked first, and
+    /// cancelled, it leaves the song as it was; asked again and confirmed,
+    /// the song is separated again; and Clear Finished then empties the
+    /// list.
     @MainActor
-    func testTheImportScreenPassesTheAccessibilityAudit() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: ["Song A"], imports: ["New Song"]).launch()
+    func testASongInTheLibraryIsSeparatedAgainOnlyOnceConfirmed() throws {
+        // Arrange: the file is as long as the song in the library, so it is it
+        let app = FixtureLibrary(songs: ["New Song"], imports: ["New Song+4"]).launch()
         let queue = app.importQueue
-        XCTAssertTrue(queue.staticTexts["Imported"].appears(within: 30))
+        XCTAssertTrue(
+            queue.staticTexts["Already in your library"].appears(within: 30),
+            "New Song found in the library")
 
-        // Act & Assert
-        try app.auditAccessibility()
+        // Act: asked, then cancelled
+        queue.buttons["Separate Again"].click()
+        let asked = app.sheets.staticTexts["Separate “New Song” again?"].appears(within: 5)
+        app.sheets.buttons["Cancel"].click()
+
+        // Assert: the song left as it was
+        XCTAssertTrue(asked, "asked before separating it again")
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5), "the question gone")
+        XCTAssertTrue(queue.staticTexts["Already in your library"].exists, "left as it was")
+
+        // Act: asked again, and confirmed
+        queue.buttons["Separate Again"].click()
+        let replace = app.sheets.buttons["Separate Again"]
+        XCTAssertTrue(replace.appears(within: 5), "asked again")
+        replace.click()
+
+        // Assert: separated again
+        XCTAssertTrue(queue.staticTexts["Imported"].appears(within: 30), "separated again")
+
+        // Act: clear the finished songs
+        app.buttons["Clear Finished"].click()
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Drop Songs Here"].appears(within: 5), "the list empty")
+    }
+
+    /// A song waiting its turn left out, then the song importing stopped.
+    /// Along the way: the queue's name says how many songs it holds, as
+    /// VoiceOver said of the list it was; Don't Import leaves the song
+    /// importing alone; Stop stops it, which is then offered to import
+    /// again and kept by Clear Finished, which isn't offered. The
+    /// window's only call of the runner's Stop and Don't Import;
+    /// ImportRunnerTests and ImportQueueCommandTests pin their rules.
+    @MainActor
+    func testASongWaitingIsLeftOutAndTheSongImportingStopped() throws {
+        // Arrange: Song One holds separating, so Song Two waits
+        let app = FixtureLibrary(
+            songs: [], imports: ["Song One", "Song Two"], importHolds: .separation
+        ).launch()
+        let queue = app.importQueue
+        let leaveOut = queue.buttons["Don't Import"]
+        XCTAssertTrue(leaveOut.appears(within: 10), "Song Two waiting")
+        let named = queue.label
+
+        // Act: leave Song Two out
+        leaveOut.click()
+
+        // Assert: off the list, the song importing carrying on
+        XCTAssertEqual(named, "Import Queue, 2 songs", "the queue named with two songs")
+        XCTAssertTrue(
+            queue.satisfies(within: 5) { $0.label == "Import Queue, 1 song" },
+            "the queue named with one song")
+        XCTAssertTrue(queue.staticTexts["Song Two"].disappears(within: 5), "Song Two off the list")
+        XCTAssertTrue(queue.staticTexts["Song One"].exists, "Song One still listed")
+        let stop = queue.buttons["Stop"]
+        XCTAssertTrue(stop.exists, "Song One still importing")
+
+        // Act: stop Song One
+        stop.click()
+
+        // Assert: stopped, kept to import again
+        XCTAssertTrue(queue.staticTexts["Stopped"].appears(within: 10), "Song One stopped")
+        XCTAssertTrue(queue.buttons["Import Again"].exists, "Import Again offered")
+        XCTAssertFalse(
+            app.buttons["Clear Finished"].exists, "no Clear Finished for a song stopped")
+    }
+
+    /// The instrument separator's download, paused and resumed, is the
+    /// app's, not a window's: Pause in a second window pauses the one
+    /// download every window shows. The app's only check that every
+    /// window gets the same model (PracticeKitApp); SeparationModelTests
+    /// and ImportRunnerModelTests pin how windows share it.
+    @MainActor
+    func testTheModelDownloadPausesAndResumesInEveryWindow() throws {
+        // Arrange: the model downloads until it is paused
+        let app = FixtureLibrary(songs: ["Song A"], importHolds: .modelDownload).launch()
+        app.outlines["Songs"].staticTexts["Import"].click()
+        let pause = app.buttons["Pause Download"]
+        XCTAssertTrue(pause.appears(within: 10), "the download shown")
+
+        // Act: pause
+        pause.click()
+
+        // Assert: paused, to carry on from there
+        let resume = app.buttons["Resume Download"]
+        XCTAssertTrue(resume.appears(within: 5), "the download paused")
+
+        // Act: resume
+        resume.click()
+
+        // Assert: downloading again
+        XCTAssertTrue(pause.appears(within: 5), "the download resumed")
+
+        // Act: pause it from a second window
+        let (front, back) = openSecondWindow(in: app)
+        front.outlines["Songs"].staticTexts["Import"].click()
+        let pauseInFront = front.buttons["Pause Download"]
+        XCTAssertTrue(pauseInFront.appears(within: 10), "the same download in the second window")
+        pauseInFront.click()
+
+        // Assert: paused in the first window too
+        XCTAssertTrue(
+            back.buttons["Resume Download"].appears(within: 5), "paused in the first window")
     }
 
     @MainActor
@@ -66,103 +201,6 @@ final class ImportUITests: UITestCase {
     }
 
     @MainActor
-    func testASongInTheLibraryCanBeSeparatedAgainAndFinishedSongsCleared() throws {
-        // Arrange: the file is as long as the song in the library, so it is it
-        let app = FixtureLibrary(songs: ["New Song"], imports: ["New Song+4"]).launch()
-        let queue = app.importQueue
-        XCTAssertTrue(queue.staticTexts["Already in your library"].appears(within: 30))
-
-        // Act: separate it again, as asked, then clear the finished songs
-        queue.buttons["Separate Again"].click()
-        let replace = app.sheets.buttons["Separate Again"]
-        XCTAssertTrue(replace.appears(within: 5))
-        replace.click()
-        let againImported = queue.staticTexts["Imported"].appears(within: 30)
-        app.buttons["Clear Finished"].click()
-
-        // Assert
-        XCTAssertTrue(againImported)
-        XCTAssertTrue(app.staticTexts["Drop Songs Here"].appears(within: 5))
-    }
-
-    @MainActor
-    func testImportingASongAgainAsksBeforeReplacingItsTracks() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: ["New Song"], imports: ["New Song+4"]).launch()
-        let queue = app.importQueue
-        XCTAssertTrue(queue.staticTexts["Already in your library"].appears(within: 30))
-
-        // Act: asked, then cancelled
-        queue.buttons["Separate Again"].click()
-        let asked = app.sheets.staticTexts["Separate “New Song” again?"].appears(within: 5)
-        app.sheets.buttons["Cancel"].click()
-
-        // Assert: the song left as it was
-        XCTAssertTrue(asked)
-        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
-        XCTAssertTrue(queue.staticTexts["Already in your library"].exists)
-    }
-
-    @MainActor
-    func testAnImportedSongIsRemovedFromTheListNotTheLibrary() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
-        let queue = app.importQueue
-        XCTAssertTrue(queue.staticTexts["Imported"].appears(within: 30))
-        let offeredAgain =
-            queue.buttons["Import Again"].exists || queue.buttons["Separate Again"].exists
-
-        // Act
-        queue.buttons["Remove from List"].click()
-
-        // Assert: never offered again, as it would be made the same; off
-        // the list, and still in the library
-        XCTAssertFalse(offeredAgain)
-        XCTAssertTrue(app.staticTexts["Drop Songs Here"].appears(within: 5))
-        XCTAssertTrue(app.outlines["Songs"].staticTexts["New Song"].exists)
-    }
-
-    @MainActor
-    func testASongWaitingItsTurnCanBeLeftOut() throws {
-        // Arrange: Song One holds separating, so Song Two waits
-        let app = FixtureLibrary(
-            songs: [], imports: ["Song One", "Song Two"], importHolds: .separation
-        ).launch()
-        let queue = app.importQueue
-        let leaveOut = queue.buttons["Don't Import"]
-        XCTAssertTrue(leaveOut.appears(within: 10))
-
-        // Act
-        leaveOut.click()
-
-        // Assert: off the list, and the song importing carries on
-        XCTAssertTrue(queue.staticTexts["Song Two"].disappears(within: 5))
-        XCTAssertTrue(queue.staticTexts["Song One"].exists)
-        XCTAssertTrue(queue.buttons["Stop"].exists)
-    }
-
-    /// The queue's name says how many songs it holds, as VoiceOver said
-    /// of the list it was, and follows a song left out.
-    @MainActor
-    func testTheQueueSaysHowManySongsItHolds() throws {
-        // Arrange: Song One holds separating, so Song Two waits
-        let app = FixtureLibrary(
-            songs: [], imports: ["Song One", "Song Two"], importHolds: .separation
-        ).launch()
-        let queue = app.importQueue
-        let leaveOut = queue.buttons["Don't Import"]
-        XCTAssertTrue(leaveOut.appears(within: 10))
-        let named = queue.label
-
-        // Act
-        leaveOut.click()
-
-        // Assert
-        XCTAssertEqual(named, "Import Queue, 2 songs")
-        XCTAssertTrue(queue.satisfies(within: 5) { $0.label == "Import Queue, 1 song" })
-    }
-
-    @MainActor
     func testAnotherRecordingOfASongsNameIsImportedBesideItAndNamed() throws {
         // Act: New Song in the library, and a shorter New Song to import
         let app = FixtureLibrary(songs: ["New Song"], imports: ["New Song"]).launch()
@@ -188,86 +226,6 @@ final class ImportUITests: UITestCase {
             ]
             .appears(within: 10))
         XCTAssertFalse(queue.buttons["Import Again"].exists)
-    }
-
-    @MainActor
-    func testTheModelDownloadCanBePausedAndResumed() throws {
-        // Arrange: the model downloads until it is paused
-        let app = FixtureLibrary(songs: ["Song A"], importHolds: .modelDownload).launch()
-        app.outlines["Songs"].staticTexts["Import"].click()
-        let pause = app.buttons["Pause Download"]
-        XCTAssertTrue(pause.appears(within: 10))
-
-        // Act: pause
-        pause.click()
-
-        // Assert: paused, to carry on from there
-        let resume = app.buttons["Resume Download"]
-        XCTAssertTrue(resume.appears(within: 5))
-
-        // Act: resume
-        resume.click()
-
-        // Assert: downloading again
-        XCTAssertTrue(pause.appears(within: 5))
-    }
-
-    /// The model is the app's, not a window's: one download, which Pause
-    /// in any window pauses. SeparationModelTests and
-    /// ImportRunnerModelTests pin how windows share it.
-    @MainActor
-    func testPausingTheModelDownloadInOneWindowPausesItInEvery() throws {
-        // Arrange: downloading, shown in the first window, then a second
-        let app = FixtureLibrary(songs: ["Song A"], importHolds: .modelDownload).launch()
-        app.outlines["Songs"].staticTexts["Import"].click()
-        XCTAssertTrue(app.buttons["Pause Download"].appears(within: 10))
-        let (front, back) = openSecondWindow(in: app)
-        front.outlines["Songs"].staticTexts["Import"].click()
-        let pause = front.buttons["Pause Download"]
-        XCTAssertTrue(pause.appears(within: 10))
-
-        // Act
-        pause.click()
-
-        // Assert
-        XCTAssertTrue(back.buttons["Resume Download"].appears(within: 5))
-    }
-
-    @MainActor
-    func testWhatAnalysisFoundIsShownWithTheSong() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
-        let queue = app.importQueue
-
-        // Act
-        XCTAssertTrue(queue.staticTexts["Imported"].appears(within: 30))
-
-        // Assert: found, not "so far", once imported; pitch, not tuning,
-        // "A = 440 Hz" held together by spaces that don't break
-        let found = queue.staticTexts.matching(
-            NSPredicate(
-                format: "value BEGINSWITH 'Found: ' AND value CONTAINS %@",
-                "standard pitch (A\u{00A0}=\u{00A0}440\u{00A0}Hz)"))
-        XCTAssertTrue(found.firstMatch.appears(within: 5))
-    }
-
-    @MainActor
-    func testAnImportedSongsInstrumentsCanBeHeardOneByOne() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
-        let listen = app.buttons["Listen to Drums of New Song"]
-        XCTAssertTrue(listen.appears(within: 30))
-
-        // Act
-        listen.click()
-
-        // Assert
-        XCTAssertTrue(app.buttons["Stop Drums"].appears(within: 5))
-        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
-        screenshot.name = "stem-preview"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        try app.auditAccessibility()
     }
 
     /// An instrument heard on its own stops as its song scrolls out of
