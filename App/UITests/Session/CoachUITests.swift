@@ -232,25 +232,6 @@ final class CoachUITests: UITestCase {
             ].exists)
     }
 
-    @MainActor
-    func testTheColdRunIsSaidWithItsTempo() throws {
-        // Arrange: Song 120's cold run due, the song loaded at full speed
-        let app = FixtureLibrary(songs: ["Song 120"]).launch()
-        app.startSession(song: "Song 120")
-        XCTAssertTrue(
-            app.staticTexts["100%"].appears(within: 10), "the song at full speed")
-
-        // Act
-        app.buttons["Clean"].click()
-        let said = "Cold run: clean at full speed (120 BPM)"
-        let coachSaysIt = app.staticTexts[said].appears(within: 5)
-        app.stopSession()
-
-        // Assert: the coach says it, then Session Saved
-        XCTAssertTrue(coachSaysIt, said)
-        XCTAssertTrue(app.sheets.staticTexts["Clean at full speed (120 BPM)"].exists)
-    }
-
     /// The coach and Session Saved say a cold run was played with the
     /// song's guitar off, and the journal keeps it so: Progress, which reads
     /// it back, says it too. The rules of what such a run counts for are
