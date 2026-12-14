@@ -50,6 +50,12 @@ struct ImportView: View {
         }
     }
 
+    /// What the separator does for the song importing here.
+    private var separator: ImportRow.Separator {
+        if case .verifying = model.separation.state { return .beingChecked }
+        return model.runner.waitsForAnotherImport ? .separatingAnotherWindowsSong : .separatingIt
+    }
+
     /// The songs, in a stack rather than a `List`: a list's row could keep
     /// the accessibility of what it showed before, and VoiceOver read a
     /// song as "Separating the instruments… 100%" once the screen said it
@@ -68,8 +74,7 @@ struct ImportView: View {
                         ImportRow(
                             item: item,
                             preview: item.status.isImported ? model.previews[item.id] : nil,
-                            waitsForAnotherImport: item.status.progress != nil
-                                && model.runner.waitsForAnotherImport,
+                            separator: separator,
                             stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
                             importAgain: { model.importAgain(item.id) })
                     }
@@ -123,11 +128,19 @@ struct ImportView: View {
 /// One song in the queue: its name, what is happening to it, and what can be
 /// done about it.
 private struct ImportRow: View {
+    /// What the separator does for a song as it reaches separating: one
+    /// song separates at a time, and a separator that failed to start is
+    /// checked before any song goes on.
+    enum Separator {
+        case separatingIt
+        case separatingAnotherWindowsSong
+        case beingChecked
+    }
+
     let item: ImportQueue.Item
     let preview: StemPreviewModel?
-    /// Whether, importing, it waits for another window's song to finish
-    /// separating: one song separates at a time.
-    let waitsForAnotherImport: Bool
+    /// What the separator does for the song as it reaches separating.
+    let separator: Separator
     let stop: () -> Void
     let remove: () -> Void
     let importAgain: () -> ImportRunner.AgainAnswer
@@ -203,7 +216,7 @@ private struct ImportRow: View {
     /// otherwise, and as it stops.
     @ViewBuilder
     private var progress: some View {
-        if case .separating(let fraction) = stage, !waitsForAnotherImport {
+        if case .separating(let fraction) = stage, separator == .separatingIt {
             ProgressView(value: fraction).accessibilityLabel("Separating")
         } else if stage == .saving {
             ProgressView(value: Double(savedStems.count), total: Double(Stem.allCases.count))
@@ -329,7 +342,8 @@ private struct ImportRow: View {
         case .reading:
             SongImporter.isVideo(item.file)
                 ? "Taking the sound from the video…" : "Reading the file…"
-        case .separating where waitsForAnotherImport:
+        case .separating where separator == .beingChecked: "Checking the instrument separator…"
+        case .separating where separator == .separatingAnotherWindowsSong:
             "Waiting for the song importing in another window to finish separating…"
         case .separating(let fraction):
             "Separating the instruments… \(fraction.formatted(.percent.precision(.fractionLength(0))))"
@@ -414,6 +428,12 @@ private let previewSeparating = ImportModel.PreviewSong(
 #Preview("Separating, dark") {
     importPreview(.preview([previewSeparating] + previewWaiting))
         .preferredColorScheme(.dark)
+}
+
+#Preview("Separating, the separator checked") {
+    importPreview(
+        .preview(
+            [previewSeparating] + previewWaiting, separation: .verifying(PreviewLibrary.folder)))
 }
 
 // The smallest window (760) less the sidebar as it opens (240).
