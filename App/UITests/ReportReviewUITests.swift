@@ -77,10 +77,21 @@ final class ReportReviewUITests: UITestCase {
         suggest.click()
         XCTAssertTrue(app.popovers.radioButtons["Minutes"].appears(within: 5))
 
-        // Act: twenty minutes of practice
+        // Act: a tempo goal of 90 typed, then Minutes chosen
+        app.popovers.radioButtons["Tempo"].click()
+        let tempo = app.popovers.textFields["5 clean in a row at … BPM"]
+        XCTAssertTrue(tempo.appears(within: 5))
+        tempo.click()
+        app.typeText("90")
         app.popovers.radioButtons["Minutes"].click()
+
+        // Assert: a number typed for one kind isn't one for another, so
+        // nothing to add until minutes are typed
         let minutes = app.popovers.textFields["minutes of practice"]
         XCTAssertTrue(minutes.appears(within: 5))
+        XCTAssertFalse(app.popovers.buttons["Add"].isEnabled)
+
+        // Act: twenty minutes of practice
         minutes.doubleClick()
         app.typeText("20")
         app.popovers.buttons["Add"].click()
@@ -134,35 +145,6 @@ final class ReportReviewUITests: UITestCase {
 
         // Assert
         XCTAssertTrue(goal("Chorus with the click").disappears(within: 5))
-    }
-
-    /// A number typed for one kind isn't one for another.
-    @MainActor
-    func testANumberTypedForOneKindIsClearedForAnother() throws {
-        // Arrange: a tempo goal of 90 typed
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
-        app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
-        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
-            .firstMatch
-        let suggest = review.buttons["Suggest a Goal…"]
-        XCTAssertTrue(suggest.appears(within: 10))
-        suggest.click()
-        XCTAssertTrue(app.popovers.radioButtons["Minutes"].appears(within: 5))
-        app.popovers.radioButtons["Tempo"].click()
-        let tempo = app.popovers.textFields["5 clean in a row at … BPM"]
-        XCTAssertTrue(tempo.appears(within: 5))
-        tempo.click()
-        app.typeText("90")
-
-        // Act
-        app.popovers.radioButtons["Minutes"].click()
-
-        // Assert: nothing to add until minutes are typed
-        let minutes = app.popovers.textFields["minutes of practice"]
-        XCTAssertTrue(minutes.appears(within: 5))
-        XCTAssertFalse(app.popovers.buttons["Add"].isEnabled)
     }
 
     @MainActor
