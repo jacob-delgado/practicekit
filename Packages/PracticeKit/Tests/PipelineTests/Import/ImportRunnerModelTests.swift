@@ -7,6 +7,7 @@ import Testing
 /// The import runner and the separation model: songs wait for it, the
 /// download is asked for, and a model that won't load is put aside.
 @MainActor
+@Suite(.timeLimit(.minutes(1)))
 struct ImportRunnerModelTests {
     @Test func withTheModelMissingSongsWaitAndTheDownloadIsAsked() async throws {
         // Arrange
@@ -20,9 +21,9 @@ struct ImportRunnerModelTests {
 
         // Act
         runner.add([try workspace.writeSong(named: "Song.wav")])
+        await until { runner.isAskingToDownload }
 
         // Assert
-        #expect(runner.isAskingToDownload)
         #expect(runner.queue.items.map(\.status) == [.waiting])
     }
 
@@ -85,11 +86,77 @@ struct ImportRunnerModelTests {
             try workspace.writeSong(named: "First.wav"),
             try workspace.writeSong(named: "Second.wav"),
         ])
-        await runner.start()?.value
+        await until { runner.isAskingToDownload }
 
         // Assert: the song that met it says why; the next waits for a new one
         #expect(runner.queue.items.map(\.status) == [.failed(.modelUnavailable), .waiting])
         #expect(endings.names == ["First: failed"])
-        #expect(runner.isAskingToDownload)
     }
+
+    @Test func aSongAddedWhileTheModelIsLookedForImportsOnceItIsFound() async throws {
+        // Arrange: installed, not looked for yet
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let store = TestModel.store(in: workspace, transport: ModelTransport(.file))
+        await SeparationModel(store: store, asset: TestModel.asset).download()
+        let separation = SeparationModel(
+            store: store, asset: TestModel.asset, makeSeparator: SeparatorLoads().load)
+        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
+        runner.add([try workspace.writeSong(named: "Song.wav")])
+        let run = runner.start()
+
+        // Act
+        await separation.refresh()
+        await run?.value
+
+        // Assert
+        #expect(
+            runner.queue.items.map(\.status.foundLeftOut) == [.imported(as: "Song", found: nil)])
+    }
+
+    @Test func aSongAddedWhileTheModelIsLookedForAsksOnceItIsMissing() async throws {
+        // Arrange: not installed, not looked for yet
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let separation = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset, makeSeparator: SeparatorLoads().load)
+        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
+        runner.add([try workspace.writeSong(named: "Song.wav")])
+
+        // Act
+        await separation.refresh()
+        await until { runner.isAskingToDownload }
+
+        // Assert
+        #expect(runner.queue.items.map(\.status) == [.waiting])
+    }
+
+    @Test func songsWaitingStartWhenAnotherWindowDownloadsTheModel() async throws {
+        // Arrange: this window's song waiting, the other window's none
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let separation = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset, makeSeparator: SeparatorLoads().load)
+        await separation.refresh()
+        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
+        let other = ImportRunner(library: workspace.library, separation: separation) { false }
+        runner.add([try workspace.writeSong(named: "Song.wav")])
+        let run = runner.start()
+
+        // Act
+        await other.downloadModel()
+        await run?.value
+
+        // Assert
+        #expect(
+            runner.queue.items.map(\.status.foundLeftOut) == [.imported(as: "Song", found: nil)])
+    }
+}
+
+/// Returns once `condition` holds, as observed.
+@MainActor
+private func until(_ condition: @escaping @MainActor () -> Bool) async {
+    for await met in Observations({ condition() }) where met { return }
 }

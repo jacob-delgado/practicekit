@@ -82,29 +82,20 @@ public final class ImportRunner {
         start()
     }
 
-    /// Imports whatever is waiting, asking to download the model first if
-    /// it is missing. Returns the run importing, for a caller that waits
-    /// for it to end; nil while none runs.
+    /// Imports whatever is waiting, once the model is ready: found on
+    /// disk, or downloaded, here or in another window. Asks to download it
+    /// when it is missing. Returns the run, for a caller that waits for it
+    /// to end, which songs waiting for the model keep going; nil while
+    /// none runs.
     @discardableResult
     public func start() -> Task<Void, Never>? {
-        guard queue.next != nil else { return runner }
-        if separation.isReady { run() } else { askForModel() }
+        if queue.next != nil { run() }
         return runner
     }
 
-    /// Asks to download the model, if downloading it is what songs wait
-    /// for.
-    private func askForModel() {
-        switch separation.state {
-        case .missing, .failed: isAskingToDownload = true
-        case .checking, .downloading, .ready, .noFolder: break
-        }
-    }
-
-    /// Downloads the separation model, then imports what is waiting.
+    /// Downloads the separation model, for the songs waiting for it.
     public func downloadModel() async {
         await separation.download()
-        if separation.isReady { run() }
     }
 
     /// Stops the song `id` if it is importing now. Its import is cancelled,
@@ -153,19 +144,46 @@ public final class ImportRunner {
     private func run() {
         guard runner == nil else { return }
         runner = Task {
-            let activity =
-                keepsMacAwake()
-                ? ProcessInfo.processInfo.beginActivity(
-                    options: [.userInitiated, .idleSystemSleepDisabled], reason: "Importing songs")
-                : nil
-            // A model put aside as damaged leaves the songs after waiting
-            // for one downloaded again, not each failing on it in turn.
-            while separation.isReady, let item = queue.beginNext() {
-                await importSong(item)
+            while queue.next != nil {
+                guard await untilModelReady() else { break }
+                await importWaiting()
             }
-            if let activity { ProcessInfo.processInfo.endActivity(activity) }
             runner = nil
-            if queue.next != nil { askForModel() }
+        }
+    }
+
+    /// Returns true once the model is ready; false if no longer followed.
+    /// Songs come to wait for a model missing, or whose download failed,
+    /// are asked once to download it; after a download, its own box says
+    /// what to do.
+    private func untilModelReady() async -> Bool {
+        var mayAsk = true
+        for await state in Observations({ [separation] in separation.state }) {
+            switch state {
+            case .ready: return true
+            case .missing, .failed:
+                if mayAsk, queue.next != nil { isAskingToDownload = true }
+                mayAsk = false
+            case .downloading: mayAsk = false
+            case .checking, .noFolder: break
+            }
+        }
+        return false
+    }
+
+    /// Imports the songs waiting, one after another, while the model stays
+    /// ready, keeping the Mac awake meanwhile where the person allows.
+    private func importWaiting() async {
+        let activity =
+            keepsMacAwake()
+            ? ProcessInfo.processInfo.beginActivity(
+                options: [.userInitiated, .idleSystemSleepDisabled], reason: "Importing songs")
+            : nil
+        defer { if let activity { ProcessInfo.processInfo.endActivity(activity) } }
+        // A model put aside as damaged leaves the songs after waiting for
+        // one downloaded again, not each failing on it in turn.
+        while separation.isReady, let item = queue.beginNext() {
+            await importSong(item)
         }
     }
 
