@@ -19,21 +19,15 @@ extension SessionModel {
         return said(first, inStep: step)
     }
 
-    /// What the cold run asks for: "Cold run first: play Harbor Road once,
-    /// before practicing it.", or "the Chorus of Harbor Road" on a step on
-    /// the chorus, whose cold run is the chorus's. It names the song, not
-    /// warming up, since it comes right after the warm-up, which warms the
-    /// hands and not the song; the tempo it was left off at, which is what
-    /// a cold run tests; and that a miss is normal before one can feel like
-    /// failing, except where the run can count toward playing it alone,
-    /// which says what a miss does after one.
+    /// What the cold run asks for (``ColdRunPrompt``): "Cold run first:
+    /// play Harbor Road once, before practicing it.", or "the Chorus of
+    /// Harbor Road" on a step on the chorus, whose cold run is the
+    /// chorus's; where it can't count toward playing the song alone, the
+    /// tempo it was left off at, and that a miss is normal.
     var coldRunPrompt: String {
-        let song = songName ?? "the song"
-        let played = stepSong?.part.map { "the \($0.name) of \(song)" } ?? song
-        let prompt = "Cold run first: play \(played) once, before practicing it."
-        guard coldRunCanCount == nil else { return prompt }
-        let tempo = coldRunLeftOffBPM.map { " Play it at \($0) BPM, where you left off." } ?? ""
-        return prompt + tempo + " A miss is normal: it shows what to work on today."
+        let (song, part) = (songName ?? "the song", stepSong?.part)
+        guard coldRunCanCount == nil else { return ColdRunPrompt.toCount(song: song, part: part) }
+        return ColdRunPrompt.toPractice(song: song, part: part, leftOffBPM: coldRunLeftOffBPM)
     }
 
     /// Where the song was left off, for its cold run: the tempo last held
@@ -160,28 +154,15 @@ extension SessionModel {
     /// Whether a step whose runs are charted plays a loop that isn't one
     /// of the song's sections: its runs count here but aren't charted,
     /// until the loop is saved as a section.
-    var playsAPlainLoop: Bool {
-        guard run.step.kind.chartsRuns, case .loop = songPlaying.covering else { return false }
-        return true
-    }
+    var playsAPlainLoop: Bool { songPlaying.covering.isUnchartedLoop(inStepOf: run.step.kind) }
 
-    /// What the count of clean in a row is for, while a step on the song
-    /// plays a stretch other than its own: "Chorus alone", "the whole
-    /// song" in a step on one part, or a loop's, said to be left off
-    /// Progress only in a step whose runs it charts; nil for the step's
-    /// own.
-    var countsFor: String? {
-        guard run.step.kind.playsSong else { return nil }
-        switch songPlaying.covering {
-        case .wholeSong:
-            if case .part = stepSong { return "the whole song" }
-            return nil
-        case .section(let id, let name, _):
-            if case .part(_, let part) = stepSong, part.id == id { return nil }
-            return "\(name) alone"
-        case .loop:
-            return run.step.kind.chartsRuns ? "a loop, which Progress doesn't show" : "a loop"
-        }
+    /// What the dots count (``RepCoach/countHeading(countsFor:)``): what
+    /// for while the song plays another stretch than the step's own
+    /// (``PlayedStretch/countsFor(inStepOf:on:)``), and that the count
+    /// comes next right after the cold run.
+    var countHeading: String? {
+        coach.countHeading(
+            countsFor: songPlaying.covering.countsFor(inStepOf: run.step.kind, on: stepSong))
     }
 }
 
