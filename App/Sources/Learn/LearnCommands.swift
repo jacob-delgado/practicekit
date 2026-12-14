@@ -77,7 +77,7 @@ extension LearnCommands {
 
     /// A key a sheet has no use for passes on to the menu, which mustn't
     /// answer a card behind it.
-    private static var isSheetInFront: Bool { NSApp.keyWindow?.sheetParent != nil }
+    private static var isSheetInFront: Bool { SheetInFront.isShowingNow }
 
     private var returnTitle: String {
         switch theory?.deal.face {

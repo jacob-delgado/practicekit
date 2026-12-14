@@ -207,16 +207,7 @@ struct MainWindow: View {
                 if case .success(let files) = result { queue(files) }
             }
             .fileDialogMessage(imports.panelMessage.map { Text($0) })
-            // Named as Settings › Storage names it: "separation model" was
-            // jargon. Never "a guitar track": Guitar & Other holds the rest.
-            .alert("Download the instrument separator?", isPresented: $imports.isAskingToDownload) {
-                Button("Download \(imports.separation.downloadSize)") { imports.downloadModel() }
-                Button("Not Now", role: .cancel) {}
-            } message: {
-                Text(
-                    "The separator splits each song into drums, bass, vocals, and Guitar & Other, so you can turn each up or down. It downloads once, in a few minutes, and you can practice meanwhile. Songs are separated on this Mac: no song's audio is ever uploaded."
-                )
-            }
+            .modifier(AsksToDownload(imports: imports))
     }
 
     /// Whether the window's play, listen and looper models run offline:

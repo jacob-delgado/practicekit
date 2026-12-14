@@ -2273,7 +2273,13 @@ suggestion the user takes is recorded.
   any sheet, panel or alert shows on the window, the File menu's commands that would show
   another (*New Setlist…*, *Import Songs…*, *Export Practice Mixes…*,
   *Move to Trash…*, *Share Practice Report…*) are dimmed, as one asked
-  for meanwhile kept the first from closing; an export the sheet were
+  for meanwhile kept the first from closing, and so are Session's *Edit
+  Plan…*, *Choose Scale…*, *Choose Changes…* and *Choose Part…*, File ›
+  *Who's Practicing*, whose switch can ask a question of its own, and
+  the Playback and File items acting on the song behind; the question
+  whether to download the instrument separator, which comes unasked,
+  waits until no sheet shows, is put away as it is answered, and goes
+  unanswered once another window downloads it; an export the sheet were
   opened on again would show running, never a second one's choices.
 
 ### Journal
