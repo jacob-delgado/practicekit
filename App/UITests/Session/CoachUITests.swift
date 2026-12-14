@@ -89,6 +89,11 @@ final class CoachUITests: UITestCase {
             ].exists)
     }
 
+    /// The only check that a correction of the song's tempo during a
+    /// session works the step's ladder out again from the runs it moved
+    /// (`SessionModel.tempoMoved()`); the runs moving are pinned by
+    /// `TempoCorrectorTests.halvingTheTempoSavesItAndHalvesTheRuns`, and
+    /// the ladder from them by `TempoLadderTests`.
     @MainActor
     func testATempoCorrectedAfterAPassMovesNextTimesTempo() throws {
         // Arrange: Song 120 passed at 95% (114 BPM)

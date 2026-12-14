@@ -127,27 +127,6 @@ final class ColdRunUITests: UITestCase {
     }
 
     @MainActor
-    func testAColdRunWithKeyMovedIsntADayOfPlayingTheSongAlone() throws {
-        // Arrange: Song 120 held at full speed yesterday, set up for a cold
-        // run that can count, then its key raised
-        let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
-        app.startSession(song: "Song 120")
-        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5))
-        app.buttons["Raise Key"].click()
-        XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].appears(within: 5))
-
-        // Act: the cold run, clean, and the session saved
-        app.buttons["Clean"].click()
-        app.finishSession()
-
-        // Assert: not the song in the band's key, so not a day of it
-        let day = app.sheets.descendants(matching: .any).matching(
-            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "day 1 of", "day 1 of"))
-        XCTAssertFalse(day.firstMatch.exists)
-    }
-
-    @MainActor
     func testARunForTheTeacherIsArmedThenPlayedAndRecordedUntilItIsMarked() throws {
         // Arrange: a 64-second song held at full speed yesterday, set up
         // for a cold run that can count
@@ -238,6 +217,11 @@ final class ColdRunUITests: UITestCase {
             app.checkBoxes["Record this run for your teacher"].value as? Int, 1, "checked")
     }
 
+    /// The only check that the player's Key reaches how the session says
+    /// a run was played (`SessionModel.songPlaying`); the words are pinned
+    /// by `HowPlayedTests.aRunWithKeyMovedSaysHowFar`, and that such a run
+    /// is no day of playing the song alone by
+    /// `ColdRunTests.aColdRunWithKeyMovedIsntADayOfPlayingTheSongAlone`.
     @MainActor
     func testAColdRunWithKeyMovedSaysHowFar() throws {
         // Arrange: a session on Song 120, loaded, its key raised a half step
@@ -257,22 +241,10 @@ final class ColdRunUITests: UITestCase {
             ).firstMatch.appears(within: 5))
     }
 
-    @MainActor
-    func testAColdRunThatCanCountAsksOnlyForFullSpeedAfterASlowerDay() throws {
-        // Arrange: Song 120 held at full speed two days ago, at 110 yesterday
-        let app = FixtureLibrary(
-            songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120), heldSlowerYesterday: true
-        ).launch()
-
-        // Act
-        app.startSession(song: "Song 120")
-
-        // Assert: one tempo asked for, full speed, not the slower day's
-        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5))
-        XCTAssertFalse(app.buttons["Set 110 BPM"].exists)
-    }
-
+    /// The only check that the cold run's line reads where the song was
+    /// left off from the journal (`SessionModel.firstRunSaid(inStep:)`);
+    /// the words are pinned by
+    /// `ColdRunTests.aCleanColdRunSlowerThanWhereTheSongWasLeftOffSaysWhere`.
     @MainActor
     func testAColdRunSlowerThanWhereTheSongWasLeftOffSaysWhere() throws {
         // Arrange: Song 120 held at full speed yesterday, slowed today

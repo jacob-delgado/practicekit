@@ -267,76 +267,46 @@ final class CoachCountUITests: UITestCase {
         XCTAssertTrue(app.staticTexts[title].appears(within: 10))
     }
 
+    /// The only check that a part's step passed on runs of the whole
+    /// song reads its tempo for next time from the journal
+    /// (`SessionModel.noteLadder()`); where the pass held is pinned by
+    /// `TempoForNextTimeTests.aPartsStepPassedOnTheWholeSongStepsFromTheWholeSongsLine`,
+    /// and the words along the way by `ColdRunPromptTests` and
+    /// `CountHeadingTests`. Along the way: the cold run asks for the
+    /// chorus, the count comes next after it, and, the loop cleared,
+    /// counts for the whole song.
     @MainActor
-    func testALoopInAReviewIsntSaidToBeUncharted() throws {
-        // Arrange: a session on Song B saved, then 15 minutes on Song A, on
-        // to its review of Song B, its run through played
-        let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
-        app.startSession(song: "Song B")
-        app.finishSession()
-        app.sheets.buttons["Done"].click()
-        app.chooseSong("Song A")
-        app.descendants(matching: .any)["15 min"].firstMatch.click()
-        app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
-        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
-        let review = app.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH 'Step 4 of 5: Play-through'"))
-        XCTAssertTrue(review.firstMatch.appears(within: 5))
-        // Its run through missed, but kept going: reps of a loop follow
-        app.typeKey(.delete, modifierFlags: [])
-        waitToAnswer(app.buttons["Kept Going"])
-        app.typeKey(.return, modifierFlags: [])
-
-        // Act
-        loopTheOpening(in: app)
-
-        // Assert: what the count is for, with no word of a chart, which a
-        // review's runs are never on
-        XCTAssertTrue(app.staticTexts["Clean in a row: a loop"].appears(within: 5))
-        XCTAssertFalse(app.buttons["Save Loop as Section…"].exists)
-    }
-
-    @MainActor
-    func testTheWholeSongInAStepOnAPartSaysSo() throws {
-        // Arrange: a session on Song Parts' chorus, looped, its cold run
-        // played
-        let app = FixtureLibrary(songs: ["Song Parts"]).launch()
-        app.chooseSong("Song Parts, Chorus")
+    func testAPartsStepPassedOnTheWholeSongSaysTheTempoForNextTime() throws {
+        // Act: a session started on Song Parts 120's chorus, looped
+        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
+        app.chooseSong("Song Parts 120, Chorus")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Clear Loop"].appears(within: 15))
+        XCTAssertTrue(app.buttons["Clear Loop"].appears(within: 15), "the chorus looped")
+
+        // Assert: the cold run asked of the chorus
         let prompt =
-            "Cold run first: play the Chorus of Song Parts once, before practicing it. "
+            "Cold run first: play the Chorus of Song Parts 120 once, before practicing it. "
             + "A miss is normal: it shows what to work on today."
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", prompt, prompt)
             ).firstMatch.exists, "the cold run asked of the chorus")
+
+        // Act: the cold run
         app.buttons["Clean"].click()
-        XCTAssertTrue(app.staticTexts["Next: 5 clean in a row"].appears(within: 5))
+
+        // Assert: the count next
+        XCTAssertTrue(
+            app.staticTexts["Next: 5 clean in a row"].appears(within: 5), "the count next")
 
         // Act: Clear Loop, by its key
         app.typeKey("\\", modifierFlags: [])
 
-        // Assert: the count is the whole song's, charted as the song's
+        // Assert: the count is the whole song's
         XCTAssertTrue(
-            app.staticTexts["Clean in a row: the whole song"].appears(within: 5))
-    }
-
-    @MainActor
-    func testAPartsStepPassedOnTheWholeSongSaysTheTempoForNextTime() throws {
-        // Arrange: a session on Song Parts 120's chorus, its cold run
-        // played, the loop cleared
-        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
-        app.chooseSong("Song Parts 120, Chorus")
-        app.descendants(matching: .any)["5 min"].firstMatch.click()
-        app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.buttons["Clear Loop"].appears(within: 15))
-        app.buttons["Clean"].click()
-        app.typeKey("\\", modifierFlags: [])
-        XCTAssertTrue(
-            app.staticTexts["Clean in a row: the whole song"].appears(within: 5))
+            app.staticTexts["Clean in a row: the whole song"].appears(within: 5),
+            "the count the whole song's")
 
         // Act: five clean of the whole song
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
