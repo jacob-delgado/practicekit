@@ -84,7 +84,7 @@ struct TheoryLessonDoneTests {
 
         // Assert
         #expect(archive.theoryLessonsDone.isEmpty)
-        #expect(try Journal(url: nil).restore(archive) >= 1)
+        #expect(try Journal(url: nil).restore(archive).records >= 1)
     }
 
     @Test func aVersionThirteenJournalOpensWithNoLessonsDone() throws {
