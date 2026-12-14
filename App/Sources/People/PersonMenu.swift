@@ -234,9 +234,18 @@ struct PersonSheet: View {
                     Text("Teacher").tag(Person.Role.teacher)
                 }
                 .pickerStyle(.radioGroup)
-                Text(Self.says(role, purpose))
-                    .font(.callout)
-                    .fixedSize(horizontal: false, vertical: true)
+                // As wide as the form and as tall as the longer role's
+                // line, whichever role, so nothing moves as it changes.
+                ZStack(alignment: .topLeading) {
+                    ForEach(Person.Role.allCases, id: \.self) { each in
+                        Text(Self.says(each, purpose))
+                            .opacity(each == role ? 1 : 0)
+                            .accessibilityHidden(each != role)
+                    }
+                }
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             if let note = note(name) {
                 Text(note).fixedSize(horizontal: false, vertical: true)

@@ -40,8 +40,8 @@ final class PeopleUITests: UITestCase {
         XCTAssertTrue(app.popovers.buttons["Alex"].appears(within: 5))
     }
 
-    /// The person sheet says what changing a role keeps only where there
-    /// is a role to change.
+    /// The Add a Person sheet holds still as the role changes, and says
+    /// what changing a role keeps only where there is a role to change.
     @MainActor
     func testTheRoleChangesNothingElseInThePersonSheet() throws {
         // Arrange
@@ -53,6 +53,7 @@ final class PeopleUITests: UITestCase {
         app.buttons["Add Person…"].click()
         let name = app.sheets.textFields.firstMatch
         XCTAssertTrue(name.appears(within: 5))
+        let still = name.frame
         let keeps = NSPredicate(
             format: "label CONTAINS %@ OR value CONTAINS %@", "Changing the role",
             "Changing the role")
@@ -60,7 +61,8 @@ final class PeopleUITests: UITestCase {
         // Act: Add, as a teacher
         app.sheets.radioButtons["Teacher"].click()
 
-        // Assert: no role to change
+        // Assert: nothing moved, and no role to change
+        XCTAssertEqual(name.frame, still, "the Name field stays where it was")
         XCTAssertFalse(app.sheets.staticTexts.matching(keeps).firstMatch.exists)
 
         // Act: Edit Alex instead
