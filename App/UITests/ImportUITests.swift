@@ -189,39 +189,46 @@ final class ImportUITests: UITestCase {
     }
 
     @MainActor
-    func testTheModelDownloadCanBeCancelled() throws {
-        // Arrange: the model downloads until it is cancelled
+    func testTheModelDownloadCanBePausedAndResumed() throws {
+        // Arrange: the model downloads until it is paused
         let app = FixtureLibrary(songs: ["Song A"], importHolds: .modelDownload).launch()
         app.outlines["Songs"].staticTexts["Import"].click()
-        let cancel = app.buttons["Cancel Download"]
-        XCTAssertTrue(cancel.appears(within: 10))
+        let pause = app.buttons["Pause Download"]
+        XCTAssertTrue(pause.appears(within: 10))
 
-        // Act
-        cancel.click()
+        // Act: pause
+        pause.click()
 
-        // Assert: no longer downloading
-        XCTAssertTrue(cancel.disappears(within: 5))
+        // Assert: paused, to carry on from there
+        let resume = app.buttons["Resume Download"]
+        XCTAssertTrue(resume.appears(within: 5))
+
+        // Act: resume
+        resume.click()
+
+        // Assert: downloading again
+        XCTAssertTrue(pause.appears(within: 5))
     }
 
-    /// The model is the app's, not a window's: one download, which Cancel
-    /// in any window stops. SeparationModelTests and
+    /// The model is the app's, not a window's: one download, which Pause
+    /// in any window pauses. SeparationModelTests and
     /// ImportRunnerModelTests pin how windows share it.
     @MainActor
-    func testCancellingTheModelDownloadInOneWindowStopsItInEvery() throws {
+    func testPausingTheModelDownloadInOneWindowPausesItInEvery() throws {
         // Arrange: downloading, shown in the first window, then a second
         let app = FixtureLibrary(songs: ["Song A"], importHolds: .modelDownload).launch()
         app.outlines["Songs"].staticTexts["Import"].click()
-        XCTAssertTrue(app.buttons["Cancel Download"].appears(within: 10))
+        XCTAssertTrue(app.buttons["Pause Download"].appears(within: 10))
         let (front, back) = openSecondWindow(in: app)
         front.outlines["Songs"].staticTexts["Import"].click()
-        let cancel = front.buttons["Cancel Download"]
-        XCTAssertTrue(cancel.appears(within: 10))
+        let pause = front.buttons["Pause Download"]
+        XCTAssertTrue(pause.appears(within: 10))
 
         // Act
-        cancel.click()
+        pause.click()
 
         // Assert
-        XCTAssertTrue(back.buttons["Cancel Download"].disappears(within: 5))
+        XCTAssertTrue(back.buttons["Resume Download"].appears(within: 5))
     }
 
     @MainActor

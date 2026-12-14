@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Observation
 import Pipeline
 import Separation
 import Synchronization
@@ -33,6 +34,9 @@ final class ModelTransport: DownloadTransport {
         case failure
         /// Nothing comes until the download is cancelled.
         case holdUntilCancelled
+        /// The first half comes, at once, then nothing more until the
+        /// download is cancelled.
+        case halfThenHold
     }
 
     private let serving: Serving
@@ -65,6 +69,13 @@ final class ModelTransport: DownloadTransport {
             throw URLError(.notConnectedToInternet)
         case .holdUntilCancelled:
             try await Task.sleep(for: .seconds(3_600))
+        case .halfThenHold:
+            let half = TestModel.bytes.count / 2
+            if offset < half {
+                try TestModel.bytes.prefix(half).dropFirst(Int(offset)).write(to: destination)
+                progress(Int64(half) - offset)
+            }
+            try await Task.sleep(for: .seconds(3_600))
         }
     }
 }
@@ -94,4 +105,11 @@ final class SeparatorLoads: Sendable {
         if let failure, load <= failures { throw failure }
         return FakeSeparator()
     }
+}
+
+/// Returns once `condition` holds, as observed: a test that waits on it
+/// needs a time limit, as it waits for good if the condition never holds.
+@MainActor
+func until(_ condition: @escaping @MainActor () -> Bool) async {
+    for await met in Observations({ condition() }) where met { return }
 }

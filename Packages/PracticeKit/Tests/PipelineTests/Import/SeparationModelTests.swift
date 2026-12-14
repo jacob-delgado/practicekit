@@ -4,6 +4,7 @@ import Separation
 import Testing
 
 @MainActor
+@Suite(.timeLimit(.minutes(1)))
 struct SeparationModelTests {
     @Test func withNoFolderToKeepItInTheModelSaysSo() async {
         // Arrange
@@ -67,7 +68,7 @@ struct SeparationModelTests {
         #expect(model.state == .downloadFailed)
     }
 
-    @Test func aCancelledDownloadLeavesItMissing() async throws {
+    @Test func aDownloadStoppedIsPausedNotMissing() async throws {
         // Arrange: downloading
         let workspace = try Workspace()
         defer { workspace.remove() }
@@ -80,12 +81,58 @@ struct SeparationModelTests {
         let shown = model.state
 
         // Act
-        model.cancelDownload()
+        model.pauseDownload()
         await download.value
 
-        // Assert
+        // Assert: what came is kept, to carry on from
         #expect(shown == .downloading(0))
-        #expect(model.state == .missing)
+        #expect(model.state == .paused(0))
+    }
+
+    @Test func aDownloadPausedCarriesOnFromWhereItWas() async throws {
+        // Arrange: paused once half had come
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let transport = ModelTransport(.halfThenHold)
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset)
+        await model.refresh()
+        let first = Task { await model.download() }
+        await transport.untilStarted()
+        await until { model.state == .downloading(0.5) }
+        model.pauseDownload()
+        await first.value
+        let paused = model.state
+
+        // Act
+        let resumed = Task { await model.download() }
+        await transport.untilStarted()
+
+        // Assert
+        #expect(paused == .paused(0.5))
+        #expect(model.state == .downloading(0.5))
+        model.pauseDownload()
+        await resumed.value
+    }
+
+    @Test func aLookOnDiskLeavesADownloadPaused() async throws {
+        // Arrange: paused, as a new window opens
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let transport = ModelTransport(.holdUntilCancelled)
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset)
+        await model.refresh()
+        let download = Task { await model.download() }
+        await transport.untilStarted()
+        model.pauseDownload()
+        await download.value
+
+        // Act
+        await model.refresh()
+
+        // Assert
+        #expect(model.state == .paused(0))
     }
 
     @Test func aLookOnDiskLeavesADownloadGoing() async throws {
@@ -104,7 +151,7 @@ struct SeparationModelTests {
 
         // Assert
         #expect(model.state == .downloading(0))
-        model.cancelDownload()
+        model.pauseDownload()
         await download.value
     }
 
@@ -121,7 +168,7 @@ struct SeparationModelTests {
 
         // Act
         await model.download()
-        model.cancelDownload()
+        model.pauseDownload()
         await download.value
 
         // Assert

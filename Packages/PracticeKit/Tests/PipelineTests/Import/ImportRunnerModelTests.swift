@@ -176,13 +176,7 @@ struct ImportRunnerModelTests {
         // Assert: this window shows the download instead
         #expect(!runner.isAskingToDownload)
         #expect(separation.state == .downloading(0))
-        separation.cancelDownload()
+        separation.pauseDownload()
         await download.value
     }
-}
-
-/// Returns once `condition` holds, as observed.
-@MainActor
-private func until(_ condition: @escaping @MainActor () -> Bool) async {
-    for await met in Observations({ condition() }) where met { return }
 }

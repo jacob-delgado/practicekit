@@ -17,7 +17,7 @@ struct PracticeKitApp: App {
     @State private var pedals = PedalsModel()
     @State private var updates = AppUpdates(enabled: !Self.isUITest)
     /// The separation model, one for every window: one download, which
-    /// Cancel in any window stops, and one model loaded.
+    /// Pause in any window pauses, and one model loaded.
     @State private var separation = Self.makeSeparationModel()
 
     init() {
