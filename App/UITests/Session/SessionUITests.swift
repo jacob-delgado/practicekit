@@ -273,6 +273,8 @@ final class SessionUITests: UITestCase {
         try app.auditAccessibility()
     }
 
+    /// Along the way, Feeling Tense offers its help, headed as it was
+    /// asked for.
     @MainActor
     func testImStuckOffersHelpUntilItIsDismissed() throws {
         // Arrange
@@ -283,14 +285,21 @@ final class SessionUITests: UITestCase {
         XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
 
-        // Act
+        // Act: I'm Stuck, then Got It
         app.buttons["I'm Stuck"].click()
         let helped = app.staticTexts["Stuck"].appears(within: 5)
         app.buttons["Got It"].click()
 
-        // Assert
+        // Assert: helped, then put away
         XCTAssertTrue(helped)
         XCTAssertTrue(app.buttons["I'm Stuck"].appears(within: 5))
+
+        // Act: Feeling Tense
+        app.buttons["Feeling Tense"].click()
+
+        // Assert: its help, headed as it was asked for
+        XCTAssertTrue(app.staticTexts["Feeling tense"].appears(within: 5))
+        XCTAssertTrue(app.buttons["Got It"].exists, "Feeling Tense's help, to put away")
     }
 
     @MainActor
