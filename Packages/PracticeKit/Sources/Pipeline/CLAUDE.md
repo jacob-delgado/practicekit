@@ -77,7 +77,8 @@ and `SeparatorUITests` check only the screen's glue.
   the library comes to have is left alone as its turn comes
   (`beginNext(songInLibrary:)`), never separated again unasked.
 - **`SeparationModel`: the app's one model** (`SeparationModelTests`,
-  `SeparationModelLoadTests`). One instance for every window, so one
+  `SeparationModelLoadTests`; its download's time left,
+  `DownloadPaceTests`). One instance for every window, so one
   download, which Pause in any window pauses. `State`'s transitions are
   declared beside it. The model is looked for on disk once, as the app
   starts, and the look leaves a download begun meanwhile going, and one

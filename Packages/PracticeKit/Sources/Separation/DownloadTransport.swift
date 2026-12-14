@@ -5,8 +5,9 @@ import Foundation
 public protocol DownloadTransport: Sendable {
     /// Appends the bytes of `url` from `offset` on to the file at
     /// `destination` (creating it if needed), reporting how many bytes this
-    /// call has written so far. If the server ignores `offset` and sends the
-    /// whole file, the file is rewritten from the start.
+    /// call has received so far, often enough while they come that a pause
+    /// between reports means none came. If the server ignores `offset` and
+    /// sends the whole file, the file is rewritten from the start.
     func download(
         _ url: URL, resumingAt offset: Int64, appendingTo destination: URL,
         progress: @escaping @Sendable (Int64) -> Void
@@ -22,7 +23,6 @@ public enum DownloadFailure: Error, Equatable {
 /// Downloads with `URLSession`, resuming with an HTTP range request.
 public struct URLSessionTransport: DownloadTransport {
     private let session: URLSession
-    private static let chunk = 1 << 20
 
     /// A transport using `session`.
     public init(session: URLSession = .shared) {
@@ -46,7 +46,8 @@ public struct URLSessionTransport: DownloadTransport {
         let handle = try FileHandle(forWritingTo: destination)
         do {
             try handle.seekToEnd()
-            try await Self.copy(bytes, to: handle, progress: progress)
+            try await DownloadCopy { try handle.write(contentsOf: $0) }.run(
+                bytes, progress: progress)
         } catch {
             do {
                 try handle.close()
@@ -57,27 +58,54 @@ public struct URLSessionTransport: DownloadTransport {
         }
         try handle.close()
     }
+}
 
-    private static func copy(
-        _ bytes: URLSession.AsyncBytes, to handle: FileHandle,
-        progress: @Sendable (Int64) -> Void
+/// Writes a download's bytes as they come, a mebibyte at a time, saying
+/// how many have come once a few have, then every half second or so
+/// while they keep coming: a slow download is seen to move between
+/// writes, so it isn't taken for one whose connection dropped, and a fast
+/// one isn't said every few bytes.
+public struct DownloadCopy {
+    private static let chunk = 1 << 20
+    /// How many bytes come between looks at the clock.
+    private static let clockEvery: Int64 = 1 << 12
+    /// The least time between reports.
+    private static let reportEvery = Duration.milliseconds(500)
+    private let write: (Data) throws -> Void
+    private let now: () -> ContinuousClock.Instant
+
+    /// A copy handing each run of bytes to `write`, the time read from
+    /// `now`.
+    public init(
+        writing write: @escaping (Data) throws -> Void,
+        now: @escaping () -> ContinuousClock.Instant = { .now }
+    ) {
+        self.write = write
+        self.now = now
+    }
+
+    /// Writes `bytes`, telling `progress` how many have come in all.
+    public func run<Bytes: AsyncSequence<UInt8, any Error>>(
+        _ bytes: Bytes, progress: (Int64) -> Void
     ) async throws {
         var buffer = Data()
-        buffer.reserveCapacity(chunk)
-        var written: Int64 = 0
+        buffer.reserveCapacity(Self.chunk)
+        var received: Int64 = 0
+        var reported: ContinuousClock.Instant?
         for try await byte in bytes {
             buffer.append(byte)
-            if buffer.count >= chunk {
-                try handle.write(contentsOf: buffer)
-                written += Int64(buffer.count)
+            received += 1
+            if buffer.count >= Self.chunk {
+                try write(buffer)
                 buffer.removeAll(keepingCapacity: true)
-                progress(written)
             }
+            guard received.isMultiple(of: Self.clockEvery) else { continue }
+            let instant = now()
+            if let reported, instant - reported < Self.reportEvery { continue }
+            reported = instant
+            progress(received)
         }
-        if !buffer.isEmpty {
-            try handle.write(contentsOf: buffer)
-            written += Int64(buffer.count)
-            progress(written)
-        }
+        if !buffer.isEmpty { try write(buffer) }
+        progress(received)
     }
 }

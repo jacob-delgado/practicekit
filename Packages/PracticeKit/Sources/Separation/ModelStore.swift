@@ -106,8 +106,8 @@ public actor ModelStore {
             let before = done + start
             try await transport.download(
                 try asset.url(for: file), resumingAt: start, appendingTo: destination
-            ) { written in
-                progress(min(1, Double(before + written) / total))
+            ) { received in
+                progress(min(1, Double(before + received) / total))
             }
         }
         try verify(file, at: destination)

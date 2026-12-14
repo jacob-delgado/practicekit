@@ -89,6 +89,26 @@ struct SeparationModelTests {
         #expect(model.state == .paused(0))
     }
 
+    @Test func aDownloadThatNothingComesToSaysItWaitsForTheConnection() async throws {
+        // Arrange: downloading, nothing coming
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let transport = ModelTransport(.holdUntilCancelled)
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset)
+        await model.lookOnDisk()
+        let download = Task { await model.download() }
+        await transport.untilStarted()
+
+        // Act: six seconds on
+        let estimate = model.downloadEstimate(at: .now + .seconds(6))
+
+        // Assert
+        #expect(estimate == .waitingForConnection)
+        model.pauseDownload()
+        await download.value
+    }
+
     @Test func aDownloadPausedCarriesOnFromWhereItWas() async throws {
         // Arrange: paused once half had come
         let workspace = try Workspace()

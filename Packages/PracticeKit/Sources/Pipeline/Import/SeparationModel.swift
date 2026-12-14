@@ -160,6 +160,8 @@ public final class SeparationModel {
     private var foundWhole: URL?
     /// The download running, if one is.
     private var downloading: Task<URL, any Error>?
+    /// How fast the download running has come, for the time it has left.
+    private var pace = DownloadPace()
 
     /// The model `asset`, kept in `store` (nil when there is no folder to
     /// keep it in), loaded by `makeSeparator`, and what VoiceOver is told
@@ -199,6 +201,14 @@ public final class SeparationModel {
         downloadBytes.formatted(.byteCount(style: .file))
     }
 
+    /// What the download running is said to have left at `now`: about
+    /// how long, once its pace is steady, or waiting for the connection
+    /// while nothing comes; nil before, and while none runs.
+    public func downloadEstimate(at now: ContinuousClock.Instant) -> DownloadPace.Estimate? {
+        guard case .downloading = state else { return nil }
+        return pace.estimate(of: downloadBytes, at: now)
+    }
+
     /// Whether the model is installed and checked.
     public var isReady: Bool {
         if case .ready = state { true } else { false }
@@ -222,6 +232,9 @@ public final class SeparationModel {
     public func download() async {
         guard let store, state.canBeginDownload else { return }
         state = state.downloadBegan()
+        pace = DownloadPace()
+        // From the start, so a download nothing comes to says it waits.
+        if case .downloading(let fraction) = state { notePace(fraction) }
         let asset = asset
         let work = Task {
             try await store.install(asset) { fraction in
@@ -375,6 +388,11 @@ public final class SeparationModel {
 
     private func showDownload(_ fraction: Double) {
         state = state.downloadCame(to: fraction)
+        notePace(fraction)
+    }
+
+    private func notePace(_ fraction: Double) {
+        pace.note(Int64(fraction * Double(downloadBytes)), at: .now)
     }
 }
 
