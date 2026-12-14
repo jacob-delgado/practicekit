@@ -1,0 +1,110 @@
+import Journal
+import Practice
+import Theory
+
+/// How a run was played, or the step's song plays: its tempo at the
+/// player's speed and the song's own (full speed), when known, whether the
+/// song's guitar part was heard, how far Key moved it, what of the song it
+/// covers, and whether it was to the song or the click alone.
+public struct HowPlayed: Equatable, Sendable {
+    /// What a run is played along to.
+    public enum Backing: Equatable, Sendable {
+        /// The song's tracks.
+        case song
+        /// The click alone, the song's tracks gone: not the song's run.
+        case clickAlone
+    }
+
+    /// The tempo at the player's speed.
+    public var tempoBPM: Int?
+    /// The song's own tempo.
+    public var fullSpeedBPM: Int?
+    /// Whether the song's guitar part was heard, or left to the person.
+    public var guitar: GuitarPart
+    /// How far Key moves the song from its recorded key.
+    public var keyShift: KeyShift
+    /// What of the song it covers.
+    public var covering: PlayedStretch
+    /// What it is played along to.
+    public var backing: Backing
+    /// How long the whole song plays at the player's speed, once loaded.
+    public var wholeRunSeconds: Double?
+    /// How long the whole song plays at full speed, once loaded.
+    public var songSeconds: Double?
+
+    /// Played at `tempoBPM` of `fullSpeedBPM`, with the guitar `guitar`,
+    /// Key moved by `keyShift`, over `covering`, along to `backing`; the
+    /// whole song lasting `wholeRunSeconds` at that speed and
+    /// `songSeconds` at full speed. With nothing said, the whole song to
+    /// its tracks, its guitar heard, in its own key.
+    public init(
+        tempoBPM: Int? = nil, fullSpeedBPM: Int? = nil, guitar: GuitarPart = .heard,
+        keyShift: KeyShift = .none, covering: PlayedStretch = .wholeSong,
+        backing: Backing = .song, wholeRunSeconds: Double? = nil, songSeconds: Double? = nil
+    ) {
+        self.tempoBPM = tempoBPM
+        self.fullSpeedBPM = fullSpeedBPM
+        self.guitar = guitar
+        self.keyShift = keyShift
+        self.covering = covering
+        self.backing = backing
+        self.wholeRunSeconds = wholeRunSeconds
+        self.songSeconds = songSeconds
+    }
+
+    /// "clean at 72 of 92 BPM", "not clean, at full speed (92 BPM), with
+    /// the song's guitar off": the song's, not the one in the person's
+    /// hands, which they'd otherwise turn down; "clean at 80 BPM, to the
+    /// click alone". Played with Key moved, how far: "clean at 72 of 92
+    /// BPM, with Key a half step up", which isn't the song in the band's key.
+    public func said(_ rep: Rep) -> String {
+        let tempo = rep.said(atBPM: tempoBPM, fullSpeedBPM: fullSpeedBPM)
+        switch backing {
+        case .clickAlone: return tempo + ", to the click alone"
+        case .song:
+            return tempo + (keyShift.said.map { ", with Key \($0)" } ?? "")
+                + (guitar == .silent ? ", with the song's guitar off" : "")
+        }
+    }
+
+    /// Whether it was played as a day toward playing the song alone: the
+    /// whole song, to its tracks, not a loop, at its full speed then or
+    /// past it, with its guitar off, in the band's key.
+    public var triesAlone: Bool {
+        guard backing == .song, covering == .wholeSong, guitar == .silent, keyShift == .none,
+            let tempoBPM, let fullSpeedBPM
+        else { return false }
+        return tempoBPM >= fullSpeedBPM
+    }
+
+    /// What a run played so covered, as the journal keeps it: the click
+    /// alone is none of the song's stretches.
+    public var coverage: RepCoverage {
+        switch backing {
+        case .song: covering.coverage
+        case .clickAlone: .clickAlone
+        }
+    }
+}
+
+extension PlayedStretch {
+    /// What a run over it covered, as the journal keeps it.
+    public var coverage: RepCoverage {
+        switch self {
+        case .wholeSong: .wholeSong
+        case .section(let id, let name, _): .section(id: id, name: name)
+        case .loop: .loop
+        }
+    }
+
+    /// The loop a run over it was played over, as the journal keeps it;
+    /// nil over the whole song. A section's runs go on by its identity,
+    /// not its edges, so its loop needs no leeway.
+    public var loop: RepLoop? {
+        switch self {
+        case .wholeSong: nil
+        case .section(_, _, let loop): RepLoop(seconds: loop, leeway: 0)
+        case .loop(let passage): RepLoop(seconds: passage.seconds, leeway: passage.leeway)
+        }
+    }
+}
