@@ -76,22 +76,46 @@ struct DaysToShareTests {
         #expect(days.notes.map(\.text) == ["After."])
     }
 
+    @Test func theTakesCountedAreThoseOfTheDaysRead() throws {
+        // Arrange: a lesson 10 days ago, and takes counted as asked
+        let (journal, sam) = try Self.journal(sessions: [(5, "After.")])
+        let lesson = Self.now - 10 * 86_400
+        try journal.setLessonDay(true, on: lesson, for: sam, calendar: Self.calendar)
+        var counted: [DateInterval] = []
+
+        // Act
+        let read = DaysRead.read(
+            .sinceLesson(nil), for: sam, from: journal, at: Self.now, calendar: Self.calendar
+        ) {
+            counted.append($0)
+            return 3
+        }
+
+        // Assert: once, in the days since the lesson read with them
+        #expect(
+            counted == [DateInterval(start: Self.calendar.startOfDay(for: lesson), end: Self.now)])
+        guard case .read(_, let takeCount) = read else {
+            Issue.record("not read: \(read)")
+            return
+        }
+        #expect(takeCount == 3)
+    }
+
     @Test(arguments: [(false, 0, false), (false, 2, true), (true, 0, true)])
     func readDaysAreSharedOnceTheyHoldASessionOrATake(
         practiced: Bool, takes: Int, canShare: Bool
     ) throws {
         // Arrange: this week, with a session today or none
         let (journal, sam) = try Self.journal(sessions: practiced ? [(0, "")] : [])
-        let read = DaysRead.read(
-            try DaysToShare.read(
-                .thisWeek, for: sam, from: journal, at: Self.now, calendar: Self.calendar))
 
         // Act
-        let shared = read.canShare(takes: takes)
+        let read = DaysRead.read(
+            .thisWeek, for: sam, from: journal, at: Self.now, calendar: Self.calendar
+        ) { _ in takes }
 
         // Assert
-        #expect(shared == canShare)
-        #expect(read.hasNothingToSend(takes: takes) == !canShare)
+        #expect(read.canShare == canShare)
+        #expect(read.hasNothingToSend == !canShare)
     }
 
     @Test(arguments: [(DaysRead.reading, true), (.unreadable, false)])
@@ -99,10 +123,10 @@ struct DaysToShareTests {
         _ read: DaysRead, canShare: Bool
     ) {
         // Act
-        let shared = read.canShare(takes: 0)
+        let shared = read.canShare
 
         // Assert: neither says there's nothing to send
         #expect(shared == canShare)
-        #expect(!read.hasNothingToSend(takes: 0))
+        #expect(!read.hasNothingToSend)
     }
 }
