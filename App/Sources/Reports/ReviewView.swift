@@ -122,8 +122,8 @@ struct ReviewView: View {
             if report.sessions.isEmpty {
                 Text("No sessions in these days.")
             }
-            ForEach(Self.days(of: report), id: \.self) { day in
-                let sessions = sessions(of: report, on: day)
+            ForEach(report.daysToReview, id: \.self) { day in
+                let sessions = report.sessions(on: day)
                 ForEach(sessions) { session in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(report.heading(of: session)).fontWeight(.medium)
@@ -218,22 +218,6 @@ struct ReviewView: View {
     private static func title(of step: PracticeReport.Step) -> String {
         let kind = StepKind.title(ofKept: step.kind, runThrough: step.runThrough)
         return step.title.map { "\(kind), \($0)" } ?? kind
-    }
-
-    private func sessions(
-        of report: PracticeReport, on day: Date
-    ) -> [PracticeReport.Session] {
-        report.sessions.filter { report.calendar.isDate($0.startedAt, inSameDayAs: day) }
-    }
-
-    /// The days with a session or a take, oldest first.
-    private static func days(of report: PracticeReport) -> [Date] {
-        let calendar = report.calendar
-        return Set(
-            report.sessions.map { calendar.startOfDay(for: $0.startedAt) }
-                + report.recordings.map { calendar.startOfDay(for: $0.recordedAt) }
-        )
-        .sorted()
     }
 
     private func mark(_ song: PracticeReport.SongStatus) -> Binding<String> {
