@@ -45,7 +45,7 @@ rules are about never leaving it half-written.
 
 Each declared, as the root `CLAUDE.md` asks, and tested here rather than
 through the Import screen, in the suites each names; `ImportUITests`
-checks only the screen's glue.
+and `SeparatorUITests` check only the screen's glue.
 
 - **`ImportQueue`: a song's modes** (`ImportQueueTests`,
   `ImportQueueCommandTests`, `ImportFailureTests`). `Status` (waiting,
