@@ -2,6 +2,7 @@ import AppKit
 import Audio
 import Library
 import Pipeline
+import Practice
 import SwiftUI
 import Tuner
 
@@ -251,12 +252,14 @@ private struct ImportRow: View {
     private var foundText: String? {
         guard let found else { return nil }
         var parts: [String] = []
-        if let tempo = found.tempoBPM { parts.append("\(Int(tempo.rounded())) BPM") }
+        if let tempo = found.tempoBPM {
+            parts.append(TempoCertainty.estimated.said(Int(tempo.rounded())))
+        }
         if let offset = found.tuningOffset {
             let cents = Int((offset.value * 100).rounded())
-            // Within what the tuner calls in tune. "A = 440" is held
+            // Within what the tuner calls in tune. "A = 440 Hz" is held
             // together, as a line broken inside it reads as two things.
-            let standard = "standard pitch (A\u{00A0}=\u{00A0}440)"
+            let standard = "standard pitch (A\u{00A0}=\u{00A0}440\u{00A0}Hz)"
             parts.append(
                 Double(abs(cents)) < TunerReading.inTuneCents
                     ? "at \(standard)"

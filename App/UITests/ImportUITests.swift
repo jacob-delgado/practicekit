@@ -243,11 +243,11 @@ final class ImportUITests: UITestCase {
         XCTAssertTrue(queue.staticTexts["Imported"].appears(within: 30))
 
         // Assert: found, not "so far", once imported; pitch, not tuning,
-        // "A = 440" held together by spaces that don't break
+        // "A = 440 Hz" held together by spaces that don't break
         let found = queue.staticTexts.matching(
             NSPredicate(
                 format: "value BEGINSWITH 'Found: ' AND value CONTAINS %@",
-                "standard pitch (A\u{00A0}=\u{00A0}440)"))
+                "standard pitch (A\u{00A0}=\u{00A0}440\u{00A0}Hz)"))
         XCTAssertTrue(found.firstMatch.appears(within: 5))
     }
 
