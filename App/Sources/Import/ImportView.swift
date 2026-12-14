@@ -65,10 +65,7 @@ struct ImportView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         if item.id != model.queue.items.first?.id { Divider() }
                         ImportRow(
-                            item: item, estimate: model.runner.estimates[item.id],
-                            concerns: model.runner.concerns[item.id] ?? [],
-                            found: model.runner.found[item.id],
-                            savedStems: model.runner.savedStems[item.id] ?? [],
+                            item: item,
                             preview: item.status.isImported ? model.previews[item.id] : nil,
                             stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
                             importAgain: { model.importAgain(item.id) })
@@ -166,11 +163,6 @@ private struct ModelStatusView: View {
 /// done about it.
 private struct ImportRow: View {
     let item: ImportQueue.Item
-    let estimate: Int64?
-    let concerns: [SourceConcern]
-    let found: SongInfo?
-    /// The stems saved so far, each appearing as its file is written.
-    var savedStems: [Stem] = []
     let preview: StemPreviewModel?
     let stop: () -> Void
     let remove: () -> Void
@@ -186,8 +178,15 @@ private struct ImportRow: View {
 
     private var name: String { item.file.deletingPathExtension().lastPathComponent }
 
-    private var stage: ImportStage? {
-        if case .importing(let stage) = item.status { stage } else { nil }
+    private var stage: ImportStage? { item.status.progress?.stage }
+
+    /// The stems saved so far, each appearing as its file is written.
+    private var savedStems: [Stem] { item.status.progress?.savedStems ?? [] }
+
+    /// What analysis found: so far, while it imports, and once imported.
+    private var found: SongInfo? {
+        if case .imported(_, let found) = item.status { return found }
+        return item.status.progress?.found
     }
 
     var body: some View {
@@ -201,7 +200,7 @@ private struct ImportRow: View {
                 if let foundText {
                     Text(foundText)
                 }
-                ForEach(concerns, id: \.explanation) { concern in
+                ForEach(item.concerns, id: \.explanation) { concern in
                     // Only the symbol is orange: orange text fails contrast.
                     Label {
                         Text(concern.explanation)
@@ -252,7 +251,7 @@ private struct ImportRow: View {
             // A song in the library has its separated tracks made again:
             // minutes of work, and the tracks it has gone. Asked first,
             // and named for that, as "Import Again" read as a second copy.
-            if let song = item.status.songInLibrary {
+            if let song = item.songInLibrary {
                 Button("Separate Again") { isAskingToReplace = true }
                     .help("Makes this song's instrument tracks again from this file")
                     .confirmationDialog(
@@ -276,7 +275,7 @@ private struct ImportRow: View {
                 .accessibilityHint("The song stays in your library.")
         case .stopped, .failed: Button("Remove from List", action: remove)
         case .waiting: Button("Don't Import", action: remove)
-        case .importing: Button("Stop", action: stop)
+        case .importing, .stopping: Button("Stop", action: stop)
         }
     }
 
@@ -284,7 +283,7 @@ private struct ImportRow: View {
     /// standard pitch, known in seconds while the instruments take minutes
     /// to separate. Pitch, not tuning: a guitar's tuning is its strings.
     private var foundText: String? {
-        guard let found, !item.status.isSettled || item.status.isImported else { return nil }
+        guard let found else { return nil }
         var parts: [String] = []
         if let tempo = found.tempoBPM { parts.append("\(Int(tempo.rounded())) BPM") }
         if let offset = found.tuningOffset {
@@ -304,7 +303,7 @@ private struct ImportRow: View {
     private var symbol: String {
         switch item.status {
         case .waiting: "clock"
-        case .importing: "waveform"
+        case .importing, .stopping: "waveform"
         case .imported: "checkmark.circle"
         case .alreadyInLibrary: "music.note.list"
         case .stopped: "stop.circle"
@@ -325,27 +324,33 @@ private struct ImportRow: View {
     private var statusText: String {
         switch item.status {
         case .waiting:
-            estimate.map {
+            item.estimate.map {
                 "Waiting; it will take about \($0.formatted(.byteCount(style: .file))) of space"
             }
                 ?? "Waiting"
-        case .importing(.reading):
-            SongImporter.isVideo(item.file)
-                ? "Taking the sound from the video…" : "Reading the file…"
-        case .importing(.separating(let fraction)):
-            "Separating the instruments… \(fraction.formatted(.percent.precision(.fractionLength(0))))"
-        case .importing(.analyzing): "Finding the tempo and pitch…"
-        case .importing(.saving):
-            savedStems.isEmpty
-                ? "Saving to your library…"
-                : "Saving to your library… \(savedStems.map(\.displayName).formatted(.list(type: .and)))"
-        case .imported(let song) where song != name:
+        case .importing(let progress), .stopping(let progress): stageText(progress.stage)
+        case .imported(let song, _) where song != name:
             "Imported as “\(song)”: a different recording from the \(name) in your library"
         case .imported: "Imported"
         case .alreadyInLibrary(let song) where song != name: "Already in your library as “\(song)”"
         case .alreadyInLibrary: "Already in your library"
         case .stopped: "Stopped"
         case .failed(let failure): failure.explanation
+        }
+    }
+
+    private func stageText(_ stage: ImportStage) -> String {
+        switch stage {
+        case .reading:
+            SongImporter.isVideo(item.file)
+                ? "Taking the sound from the video…" : "Reading the file…"
+        case .separating(let fraction):
+            "Separating the instruments… \(fraction.formatted(.percent.precision(.fractionLength(0))))"
+        case .analyzing: "Finding the tempo and pitch…"
+        case .saving:
+            savedStems.isEmpty
+                ? "Saving to your library…"
+                : "Saving to your library… \(savedStems.map(\.displayName).formatted(.list(type: .and)))"
         }
     }
 }
@@ -375,9 +380,12 @@ private func importPreview(
 /// A song being separated, with a low bit rate and what was found so far.
 @MainActor
 private let previewSeparating = ImportModel.PreviewSong(
-    file: "Morning Light.mp3", status: .importing(.separating(0.37)),
-    concerns: [.lowBitRate(kilobitsPerSecond: 128, format: "MP3")],
-    found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(-0.18)))
+    file: "Morning Light.mp3",
+    status: .importing(
+        .init(
+            stage: .separating(0.37),
+            found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(-0.18)))),
+    concerns: [.lowBitRate(kilobitsPerSecond: 128, format: "MP3")])
 
 #Preview("Nothing to import") {
     importPreview(.preview())
@@ -429,9 +437,11 @@ private let previewSeparating = ImportModel.PreviewSong(
 
 #Preview("Saving, the smallest window") {
     let saving = ImportModel.PreviewSong(
-        file: "Morning Light.mp3", status: .importing(.saving),
-        found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(0.01)),
-        savedStems: [.drums, .bass])
+        file: "Morning Light.mp3",
+        status: .importing(
+            .init(
+                stage: .saving, found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(0.01)),
+                savedStems: [.drums, .bass])))
     return importPreview(.preview([saving] + previewWaiting), width: 520, height: 560)
 }
 
@@ -441,25 +451,28 @@ private let previewSeparating = ImportModel.PreviewSong(
 
 #Preview("Saving, two instruments saved") {
     let saving = ImportModel.PreviewSong(
-        file: "Morning Light.mp3", status: .importing(.saving),
-        found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(0.01)),
-        savedStems: [.drums, .bass])
+        file: "Morning Light.mp3",
+        status: .importing(
+            .init(
+                stage: .saving, found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(0.01)),
+                savedStems: [.drums, .bass])))
     return importPreview(.preview([saving] + previewWaiting))
 }
 
 #Preview("Taking the sound from a video") {
     let reading = ImportModel.PreviewSong(
-        file: "Rehearsal.mov", status: .importing(.reading), estimate: 64_000_000)
+        file: "Rehearsal.mov", status: .importing(.init(stage: .reading)), estimate: 64_000_000)
     return importPreview(.preview([reading]))
 }
 
 #Preview("Finished, every outcome") {
     let songs: [ImportModel.PreviewSong] = [
         .init(
-            file: "Harbor Road.m4a", status: .imported(as: "Harbor Road"),
-            found: SongInfo(tempoBPM: 92, tuningOffset: Semitones(0.02))),
+            file: "Harbor Road.m4a",
+            status: .imported(
+                as: "Harbor Road", found: SongInfo(tempoBPM: 92, tuningOffset: Semitones(0.02)))),
         .init(file: "Morning Light.mp3", status: .alreadyInLibrary(as: "Morning Light")),
-        .init(file: "Night Drive.mp3", status: .imported(as: "Night Drive 2")),
+        .init(file: "Night Drive.mp3", status: .imported(as: "Night Drive 2", found: nil)),
         .init(file: "Harbor Road.wav", status: .alreadyInLibrary(as: "Harbor Road 2")),
         .init(file: "Old Demo.wav", status: .stopped),
         .init(file: "Notes.pdf", status: .failed(.notAudio)),

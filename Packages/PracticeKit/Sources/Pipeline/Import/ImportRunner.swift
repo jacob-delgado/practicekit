@@ -14,20 +14,13 @@ public enum ImportEnding: Equatable, Sendable {
 
 /// One window's import queue: adds dropped or chosen songs and imports
 /// them one at a time with the app's one separation model, keeping the Mac
-/// awake while it does, and telling the window how each ended.
+/// awake while it does, and telling the window how each ended. Each song
+/// moves through ``ImportQueue``'s modes, and only by its transitions.
 @MainActor
 @Observable
 public final class ImportRunner {
     /// The songs, and what has happened to each.
     public private(set) var queue = ImportQueue()
-    /// About how many bytes each song's tracks will take.
-    public private(set) var estimates: [ImportQueue.Item.ID: Int64] = [:]
-    /// Why a queued file may separate less cleanly, if it might.
-    public private(set) var concerns: [ImportQueue.Item.ID: [SourceConcern]] = [:]
-    /// What analysis found about a song, shown while its instruments separate.
-    public private(set) var found: [ImportQueue.Item.ID: SongInfo] = [:]
-    /// The stems saved so far, while a song is being saved.
-    public private(set) var savedStems: [ImportQueue.Item.ID: [Stem]] = [:]
     /// Whether to ask the person to download the separation model: songs
     /// wait for it.
     public var isAskingToDownload = false
@@ -39,8 +32,12 @@ public final class ImportRunner {
 
     @ObservationIgnored private let importer: SongImporter
     @ObservationIgnored private let keepsMacAwake: @MainActor () -> Bool
+    /// The run importing the songs waiting, one after another, while one
+    /// goes.
     private var runner: Task<Void, Never>?
-    private var current: (id: ImportQueue.Item.ID, work: Task<URL, any Error>)?
+    /// The work importing the song ``ImportQueue`` has importing, which
+    /// Stop cancels.
+    private var work: Task<URL, any Error>?
 
     /// Imports into `library` with `separation`, keeping the Mac awake
     /// while it does when `keepsMacAwake` says so.
@@ -54,21 +51,32 @@ public final class ImportRunner {
             library: library, separator: LoadOnFirstUseSeparator(model: separation))
     }
 
+    /// A runner showing `queue` as it is, which imports nothing: a
+    /// preview's.
+    public static func showing(
+        _ queue: ImportQueue, library: LibraryLocation, separation: SeparationModel
+    ) -> ImportRunner {
+        let runner = ImportRunner(library: library, separation: separation) { false }
+        runner.queue = queue
+        return runner
+    }
+
     /// Whether any song is waiting or importing.
-    public var isBusy: Bool { queue.items.contains { !$0.status.isSettled } }
+    public var isBusy: Bool { queue.isBusy }
 
     /// Queues `files` and starts importing. Files that are not audio are
     /// listed as failed so the person sees why nothing happened.
     public func add(_ files: [URL]) {
         let before = Set(queue.items.map(\.id))
-        queue.add(files) { importer.songInLibrary(from: $0) }
+        queue.add(
+            files, songInLibrary: { importer.songInLibrary(from: $0) },
+            estimate: SongImporter.estimatedStemBytes(for:))
         for item in queue.items where !before.contains(item.id) && SongImporter.canImport(item.file)
         {
-            estimates[item.id] = SongImporter.estimatedStemBytes(for: item.file)
             let id = item.id
             Task {
                 let found = await SourceQuality.concerns(about: item.file)
-                if !found.isEmpty { concerns[id] = found }
+                if !found.isEmpty { queue.noteConcerns(found, for: id) }
             }
         }
         start()
@@ -95,27 +103,40 @@ public final class ImportRunner {
     }
 
     /// Stops the song `id` if it is importing now. Its import is cancelled,
-    /// leaving the library as it was; one that finished meanwhile stays
-    /// finished.
+    /// leaving the library as it was; one that finishes meanwhile stays
+    /// finished. A song past importing, as its row's Stop is pressed,
+    /// changes nothing.
     public func stop(_ id: ImportQueue.Item.ID) {
-        guard current?.id == id else { return }
-        current?.work.cancel()
+        do {
+            try queue.askToStop(id)
+        } catch {
+            // The song moved on as Stop was pressed: nothing to stop.
+            return
+        }
+        work?.cancel()
     }
 
     /// Takes the song `id` off the list: a finished one, or one waiting
     /// that the person doesn't want imported. A song in the library stays.
+    /// The song importing stays, as when the run begins it as its row's
+    /// button is pressed.
     public func remove(_ id: ImportQueue.Item.ID) {
-        guard current?.id != id else { return }
-        queue.remove(id)
-        estimates[id] = nil
-        concerns[id] = nil
-        found[id] = nil
-        savedStems[id] = nil
+        do {
+            try queue.leaveOut(id)
+        } catch {
+            // Begun or gone as the button was pressed: it stays as it is.
+        }
     }
 
     /// Puts the song `id` back in line, where importing it again can help.
     public func importAgain(_ id: ImportQueue.Item.ID) {
-        queue.importAgain(id)
+        do {
+            try queue.importAgain(id)
+        } catch {
+            // Its button shows only where it can help; gone as it was
+            // pressed, there's nothing to import.
+            return
+        }
         start()
     }
 
@@ -132,7 +153,7 @@ public final class ImportRunner {
                 ? ProcessInfo.processInfo.beginActivity(
                     options: [.userInitiated, .idleSystemSleepDisabled], reason: "Importing songs")
                 : nil
-            while let item = queue.next {
+            while let item = queue.beginNext() {
                 await importSong(item)
             }
             if let activity { ProcessInfo.processInfo.endActivity(activity) }
@@ -142,91 +163,44 @@ public final class ImportRunner {
 
     private func importSong(_ item: ImportQueue.Item) async {
         let id = item.id
-        savedStems[id] = nil
-        queue.update(id, to: .importing(.reading))
         let work = Task { [importer] in
             try await importer.importSong(
                 from: item.file,
                 stage: { stage in
-                    Task { @MainActor in self.show(stage, for: id) }
+                    Task { @MainActor in self.queue.reach(stage, for: id) }
                 },
                 found: { info in
-                    Task { @MainActor in self.found[id] = info }
+                    Task { @MainActor in self.queue.noteFound(info, for: id) }
                 },
                 stemSaved: { stem in
-                    Task { @MainActor in self.savedStems[id, default: []].append(stem) }
+                    Task { @MainActor in self.queue.noteSaved(stem, for: id) }
                 })
         }
-        current = (id, work)
+        self.work = work
+        let ending = await settle(id, after: work)
+        await onEnded(item, ending)
+        self.work = nil
+    }
+
+    /// Settles the song `id` as its `work` ended, and returns how: a model
+    /// that wouldn't load is put aside to be downloaded again.
+    private func settle(
+        _ id: ImportQueue.Item.ID, after work: Task<URL, any Error>
+    ) async
+        -> ImportEnding
+    {
         do {
             let folder = try await work.value
-            queue.update(id, to: .imported(as: folder.lastPathComponent))
-            await onEnded(item, .imported(folder))
+            queue.finished(id, as: folder.lastPathComponent)
+            return .imported(folder)
         } catch is CancellationError {
-            queue.update(id, to: .stopped)
-            await onEnded(item, .stopped)
+            queue.stopped(id)
+            return .stopped
         } catch {
             let failure = ImportFailure(error)
             if failure == .modelUnavailable { await separation.discardDamagedModel() }
-            queue.update(id, to: .failed(failure))
-            await onEnded(item, .failed(failure))
+            queue.failed(id, failure)
+            return .failed(failure)
         }
-        current = nil
-    }
-
-    private func show(_ stage: ImportStage, for id: ImportQueue.Item.ID) {
-        guard current?.id == id,
-            case .importing = queue.items.first(where: { $0.id == id })?.status
-        else { return }
-        queue.update(id, to: .importing(stage))
-    }
-}
-
-extension ImportRunner {
-    /// A song in a preview's queue: its file, what has happened to it, and
-    /// what the screen shows beside it.
-    public struct PreviewSong: Sendable {
-        /// The song's file.
-        public var file: URL
-        /// What has happened to it.
-        public var status: ImportQueue.Status
-        /// About how many bytes its tracks will take.
-        public var estimate: Int64?
-        /// Why it may separate less cleanly.
-        public var concerns: [SourceConcern]
-        /// What analysis found.
-        public var found: SongInfo?
-        /// The stems saved so far.
-        public var savedStems: [Stem]
-
-        /// The song from `file`, come as far as `status` says.
-        public init(
-            file: URL, status: ImportQueue.Status, estimate: Int64? = nil,
-            concerns: [SourceConcern] = [], found: SongInfo? = nil, savedStems: [Stem] = []
-        ) {
-            self.file = file
-            self.status = status
-            self.estimate = estimate
-            self.concerns = concerns
-            self.found = found
-            self.savedStems = savedStems
-        }
-    }
-
-    /// The queue as if `songs` had been added and had come as far as each
-    /// says, for previews: nothing is read, separated or saved.
-    public static func preview(
-        _ songs: [PreviewSong], library: LibraryLocation, separation: SeparationModel
-    ) -> ImportRunner {
-        let runner = ImportRunner(library: library, separation: separation) { false }
-        runner.queue.add(songs.map(\.file)) { _ in nil }
-        for (item, song) in zip(runner.queue.items, songs) {
-            runner.queue.update(item.id, to: song.status)
-            runner.estimates[item.id] = song.estimate
-            runner.concerns[item.id] = song.concerns.isEmpty ? nil : song.concerns
-            runner.found[item.id] = song.found
-            runner.savedStems[item.id] = song.savedStems.isEmpty ? nil : song.savedStems
-        }
-        return runner
     }
 }
