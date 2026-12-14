@@ -34,6 +34,7 @@ extension PlayerModel {
         correctsTuning = saved.correctsTuning
         songClick.useSaved(saved.click)
         bar = ClickBar(beats: saved.beatsPerBar, accentOffset: saved.accentOffset)
+        keptSettings = currentSettings
     }
 
     /// Plays at full speed for this visit, as a setlist played through at
@@ -81,13 +82,20 @@ extension PlayerModel {
     }
 
     /// Saves `settings`, unless the song's setup couldn't be read: then
-    /// the change plays until the person leaves the song.
+    /// the change plays until the person leaves the song. A save that
+    /// fails names what changed since the last one kept: "speed". Tried
+    /// again, it saves the setup as it is by then, while the song is open,
+    /// never an older one over a change made since.
     private func save(_ settings: SongSettings, to folder: URL) {
+        let changed = settings.changes(since: keptSettings) ?? SongSettings.whatItKeeps
         reads.save(
-            "mix and speed", ofSong: song.name, file: SongSettings.url(in: folder),
+            changed, ofSong: song.name, file: SongSettings.url(in: folder),
             ifUnread: .lastsUntilLeft
-        ) {
-            try settings.save(to: folder)
+        ) { [weak self] in
+            let latest = self.flatMap { $0.song.folder == folder ? $0.currentSettings : nil }
+            let saving = latest ?? settings
+            try saving.save(to: folder)
+            self?.keptSettings = saving
         }
     }
 }

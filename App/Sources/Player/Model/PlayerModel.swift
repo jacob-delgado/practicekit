@@ -299,6 +299,9 @@ final class PlayerModel {
     /// Whether the setup saved beside the song is being applied: not a
     /// change to save back, least of all by a model SwiftUI makes and drops.
     @ObservationIgnored var isApplyingSavedSettings = false
+    /// The setup as last kept beside the song, read or saved: a save that
+    /// fails names what changed since.
+    @ObservationIgnored var keptSettings = SongSettings()
     /// The saved speed while a setlist plays the song at full speed, saved
     /// in its place: a speed changed during the run is for the run.
     @ObservationIgnored var keptSpeed: Double?
@@ -337,7 +340,7 @@ final class PlayerModel {
             try self?.tabLane.read()
         }
         let settings = SongSettings.url(in: folder)
-        reads.read("\(name)'s mix and speed", file: settings) { [weak self] in
+        reads.read("\(name)'s \(SongSettings.whatItKeeps)", file: settings) { [weak self] in
             try self?.applySavedSettings()
         }
     }

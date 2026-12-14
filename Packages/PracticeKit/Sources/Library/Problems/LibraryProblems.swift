@@ -164,9 +164,8 @@ public final class LibraryProblems {
     /// to clear changes `failed`: any change redraws every view showing
     /// the notice, and work runs as views are made.
     private func clear(_ problem: Problem) {
-        if problem.isReplacedByLater, failed.contains(where: { $0.problem == problem }) {
-            failed.removeAll { $0.problem == problem }
-        }
+        let isReplaced = { (earlier: Failed) in problem.standsIn(for: earlier.problem) }
+        if failed.contains(where: isReplaced) { failed.removeAll(where: isReplaced) }
     }
 
     /// Says `problem`, whose work failed with `error` away from here (a
@@ -445,8 +444,8 @@ extension LibraryProblems {
     }
 
     /// What `leaving` now would lose, and what to do: "Still couldn't save
-    /// Harbor Road's mix and speed and your goal. If you quit now, those
-    /// changes are lost. Check…". Nil with nothing to lose.
+    /// Harbor Road's tuning and your goal. If you quit now, those changes
+    /// are lost. Check…". Nil with nothing to lose.
     public func lost(by leaving: Leaving) -> String? {
         let unsaved = failed.filter(\.isLostOnLeaving)
         guard !unsaved.isEmpty else { return nil }
@@ -463,8 +462,8 @@ extension LibraryProblems {
     }
 
     /// Failed `saves` in a sentence, beginning "Still" when each failed
-    /// again: "Still couldn't save Harbor Road's key, mix and speed and
-    /// your goal."
+    /// again: "Still couldn't save Harbor Road's key name, mix, speed and
+    /// Key and your goal."
     private func sentence(naming saves: [Failed]) -> String {
         let couldnt = saves.allSatisfy(\.isAgain) ? "Still couldn't" : "Couldn't"
         let names = Problem.names(of: saves.map(\.problem), practicing: practicing)

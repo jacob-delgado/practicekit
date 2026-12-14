@@ -1,3 +1,4 @@
+import AudioEngine
 import Library
 import SwiftUI
 
@@ -168,9 +169,9 @@ private func unread(_ what: String, file: String) -> (LibraryProblems, SongFileR
 }
 
 #Preview("A fader moved over a mix that couldn't be read, in a sheet's width") {
-    let (problems, reads) = unread("mix and speed", file: "practice.json")
+    let (problems, reads) = unread(SongSettings.whatItKeeps, file: "practice.json")
     reads.save(
-        "mix and speed", ofSong: "Harbor Road", file: harborRoad("practice.json"),
+        "mix", ofSong: "Harbor Road", file: harborRoad("practice.json"),
         ifUnread: .lastsUntilLeft
     ) {}
     return bannerPreview(problems, width: 480)
@@ -197,7 +198,7 @@ private func unread(_ what: String, file: String) -> (LibraryProblems, SongFileR
     problems.noteDamaged(
         "Harbor Road's sections", keptAs: "sections.damaged.json", in: harborRoadFolder)
     problems.noteDamaged(
-        "Morning Light's key", keptAs: "key.damaged.json",
+        "Morning Light's key name", keptAs: "key.damaged.json",
         in: URL(filePath: "/Music/PracticeKit/Morning Light", directoryHint: .isDirectory))
     return bannerPreview(problems)
 }

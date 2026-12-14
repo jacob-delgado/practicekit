@@ -41,7 +41,7 @@ struct QuitProblemsTests {
         // Arrange
         let folder = URL(filePath: "/Library/Song A")
         problems.attempt(
-            .notSaved("key", ofSong: "Song A", subject: folder.appending(path: "key.json"))
+            .notSaved("key name", ofSong: "Song A", subject: folder.appending(path: "key.json"))
         ) {
             throw Failure()
         }
@@ -49,17 +49,19 @@ struct QuitProblemsTests {
         // Act
         problems.attempt(
             .notSaved(
-                "mix and speed", ofSong: "Song A", subject: folder.appending(path: "practice.json"))
+                "mix, speed and Key", ofSong: "Song A",
+                subject: folder.appending(path: "practice.json"))
         ) { throw Failure() }
 
         // Assert: the notice names what Quit would lose, as Quit does
         #expect(
             problems.lost(by: .quitting)
-                == "Couldn't save Song A's key, mix and speed. If you quit now, those changes are "
-                + "lost. Check that your Mac has free space and, if your library is on an "
+                == "Couldn't save Song A's key name, mix, speed and Key. If you quit now, those "
+                + "changes are lost. Check that your Mac has free space and, if your library is on an "
                 + "external drive, that it's connected, then click Try Again.")
         #expect(
-            problems.message?.hasPrefix("Couldn't save Song A's key, mix and speed. Check") == true)
+            problems.message?.hasPrefix(
+                "Couldn't save Song A's key name, mix, speed and Key. Check") == true)
     }
 
     @Test func aSongsPartsWithoutAnAndAreListed() {
@@ -83,14 +85,15 @@ struct QuitProblemsTests {
     @Test func whatASongWorksOutAsItOpensIsntLostAtQuit() {
         // Act: the key heard in it
         problems.attempt(
-            .notTidied("key", ofSong: "Song A", file: URL(filePath: "/Library/Song A/key.json"))
+            .notTidied(
+                "key name", ofSong: "Song A", file: URL(filePath: "/Library/Song A/key.json"))
         ) { throw Failure() }
 
         // Assert
         #expect(problems.lost(by: .quitting) == nil)
         #expect(
             problems.message
-                == "Couldn't save Song A's key. Check that your Mac has free space and, if your "
+                == "Couldn't save Song A's key name. Check that your Mac has free space and, if your "
                 + "library is on an external drive, that it's connected, then click Try Again. "
                 + "Otherwise, PracticeKit tries again the next time you open the song.")
     }

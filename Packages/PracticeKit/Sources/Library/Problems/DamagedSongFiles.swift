@@ -74,17 +74,17 @@ struct DamagedSongFiles {
     }
 
     /// The parts a song's file holds that are one thing, not many.
-    private static let singular: Set<String> = ["key", "tab", "tuning"]
+    private static let singular: Set<String> = ["key name", "tab", "tuning"]
 
     /// What the person does in the song to have each part back; none for
     /// parts they can't make again (takes) or the app finds itself.
     private static let remedy: [String: String] = [
-        "sections": "Mark", "chords": "Mark", "lyrics": "Add", "tab": "Add", "key": "Set",
-        "tuning": "Set", "mix and speed": "Set", "settings": "Set",
+        "sections": "Mark", "chords": "Mark", "lyrics": "Add", "tab": "Add", "key name": "Set",
+        "tuning": "Set", "mix, speed and key setting": "Set", "settings": "Set",
     ]
 
     private static func sentence(_ songsFiles: SongsFiles) -> String {
-        let parts = songsFiles.parts.formatted(.list(type: .and))
+        let parts = LibraryProblems.Problem.listed(songsFiles.parts)
         let isOne = songsFiles.parts.count == 1 && singular.contains(songsFiles.parts[0])
         let what = songsFiles.song.map { "\($0)'s \(parts)" } ?? parts
         let said = "Couldn't read \(what), so \(isOne ? "it starts" : "they start") empty."

@@ -1669,8 +1669,9 @@ suggestion the user takes is recorded.
   default, as Return marks a run clean. With no songs at all, *No Songs
   Yet*: "Drag songs into this window, or click Import Songs.", with
   *Import Songs…*.
-- **A song's own file that can't be read** (its sections, mix and speed,
-  key, tuning, chords, lyrics or tab; not one damaged, which is set aside)
+- **A song's own file that can't be read** (its sections, mix, speed and
+  Key, key name, tuning, chords, lyrics or tab; not one damaged, which is
+  set aside)
   is said with *Show in Finder* and *Try Again*, and the song opens
   without it. Nothing saves over it until the screen that couldn't read
   it reads it: another screen's read never vouches for it, though it
@@ -1691,7 +1692,11 @@ suggestion the user takes is recorded.
   library's old transpose.txt) is said once, and no more once it works.
   Saves that failed are named together, as *Try Again* makes them all,
   and each song once with what of it wasn't saved ("Couldn't save Song
-  A's key, mix and speed and your goal.").
+  A's key name and speed and your goal."). A save of the player's
+  settings names only what changed since the last one kept ("speed",
+  "mix and key setting"), in lowercase words mid-sentence, so moving
+  *Slower* alone never reads as the whole mix; the key the song is in is
+  its "key name", never read as the Key control's "key setting".
   However many windows show the notice, VoiceOver says each problem once.
   *Try Again* redoes work for the person it was done for, even after
   the window has moved on to someone else, whose screen it then leaves
@@ -1705,8 +1710,8 @@ suggestion the user takes is recorded.
   Again*, or dismissed: the banner's *Dismiss* puts a failed save away,
   never forgets it), and quits if they all save. If one doesn't,
   an alert, "Some changes couldn't be saved", names what, as the
-  banner names it ("Still couldn't save Song A's key, mix and speed. If
-  you quit now, those changes are lost.") with *Try Again* (Return), which
+  banner names it ("Still couldn't save Song A's key name, mix, speed
+  and Key. If you quit now, those changes are lost.") with *Try Again* (Return), which
   tries again and asks again if one still fails, *Quit Anyway* and
   *Cancel*. A review window's reply is asked about in the same alert:
   one sent but not kept ("…If you quit now, what you send Sam next may
@@ -1736,7 +1741,8 @@ suggestion the user takes is recorded.
   Finder*, which selects it. The banner says each song's in a sentence of
   its own, without file names: "Couldn't read Harbor Road's sections and
   chords, so they start empty. Mark them again in the song." (lyrics and
-  tab are added again; the key, tuning and mix and speed set again; takes
+  tab are added again; the key name, tuning and mix, speed and key
+  setting set again; takes
   have nothing to say). The names the files were kept under are in its
   help ("Harbor Road's damaged files are kept as sections.damaged.json and
   chords.damaged.json."), and *Show in Finder* selects them all, a

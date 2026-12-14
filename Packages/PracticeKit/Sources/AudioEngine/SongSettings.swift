@@ -45,6 +45,29 @@ public struct SongSettings: Equatable, Sendable, Codable {
         self.accentOffset = accentOffset
     }
 
+    /// What the file keeps, in plain words, as a song's part: "Harbor
+    /// Road's mix, speed and key setting".
+    public static let whatItKeeps = "mix, speed and key setting"
+
+    /// What changed since `earlier`, in plain words, as a song's part:
+    /// "speed", "mix and speed". Nil when nothing did.
+    public func changes(since earlier: SongSettings) -> String? {
+        let changed = [
+            ("mix", strips != earlier.strips),
+            ("speed", speed != earlier.speed),
+            ("key setting", keyShift != earlier.keyShift),
+            ("Match Your Tuner setting", correctsTuning != earlier.correctsTuning),
+            (
+                "click",
+                click != earlier.click || beatsPerBar != earlier.beatsPerBar
+                    || accentOffset != earlier.accentOffset
+            ),
+        ].filter(\.1).map(\.0)
+        guard let last = changed.last else { return nil }
+        guard changed.count > 1 else { return last }
+        return changed.dropLast().joined(separator: ", ") + " and " + last
+    }
+
     /// The click is kept as the volume it plays at (0 off) and the level
     /// it plays at when on, which a file from before the level was kept
     /// doesn't have.
