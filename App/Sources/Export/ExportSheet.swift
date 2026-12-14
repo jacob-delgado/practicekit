@@ -142,17 +142,15 @@ struct ExportSheet: View {
         -> some View
     {
         VStack(alignment: .leading, spacing: 8) {
-            Text(
-                stopping
-                    ? "Stopping after this mix…"
-                    : progress.songCount > 1
-                        ? "Exporting \(progress.song), song \(progress.songNumber) of \(progress.songCount)…"
-                        : "Exporting \(progress.song)…"
-            )
-            .fixedSize(horizontal: false, vertical: true)
-            if progress.total > 0 {
-                ProgressView(value: Double(progress.done), total: Double(progress.total)) {
-                    Text("\(progress.done) of \(progress.total) mixes")
+            Text(stopping ? "Stopping after this mix…" : "Exporting \(progress.song)…")
+                .fixedSize(horizontal: false, vertical: true)
+            // One bar for the whole export, never one that refills for
+            // each song and so seems to go backwards.
+            if progress.mixesToMake > 0 {
+                ProgressView(
+                    value: Double(progress.mixesMade), total: Double(progress.mixesToMake)
+                ) {
+                    Text(progress.counted)
                 }
             } else {
                 ProgressView().controlSize(.small).accessibilityLabel("Exporting")
@@ -237,13 +235,13 @@ struct ExportSheet: View {
         selected: PreviewLibrary.typicalSong, listing: .listed(PreviewLibrary.songs))
 }
 
-#Preview("Exporting a long title, song 3 of 14, 3 of 8 mixes") {
+#Preview("Exporting a long title, song 3 of 14, 21 of 112 mixes") {
     ExportSheet(
         model: .preview(
             .exporting(
                 .init(
-                    song: PreviewLibrary.longTitleSong.name, songNumber: 3, songCount: 14, done: 3,
-                    total: 8))),
+                    song: PreviewLibrary.longTitleSong.name, songNumber: 3, songCount: 14, done: 5,
+                    total: 8, madeBefore: 16, mixCount: 112))),
         selected: nil, listing: .listed(PreviewLibrary.songs))
 }
 
@@ -253,7 +251,7 @@ struct ExportSheet: View {
             .stopping(
                 .init(
                     song: PreviewLibrary.typicalSong.name, songNumber: 2, songCount: 14, done: 3,
-                    total: 8))),
+                    total: 8, madeBefore: 8, mixCount: 112))),
         selected: nil, listing: .listed(PreviewLibrary.songs))
 }
 

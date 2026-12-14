@@ -32,6 +32,13 @@ struct ExportRunnerTests {
         return try #require(try LibraryScanner.songs(in: workspace.library).first)
     }
 
+    /// What each song's fake export saw of the run as it began.
+    @MainActor
+    private final class Watched {
+        weak var runner: ExportRunner?
+        var modes: [ExportRun.Mode] = []
+    }
+
     private static func options() -> SongExporter.Options {
         var options = SongExporter.Options()
         options.format = .flac
@@ -66,6 +73,37 @@ struct ExportRunnerTests {
         #expect(report.filesMade == 4)
         #expect(report.problems == [ExportFailure.mixesNotRead.explanation(for: "Night Drive")])
         #expect(!report.wasStopped)
+    }
+
+    /// Each song begins counted after the mixes the songs before it
+    /// made, toward the whole export's count.
+    @Test func eachSongIsCountedAfterTheMixesBeforeIt() async throws {
+        // Arrange: two songs of 3 and 4 mixes, 7 counted
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = try ["Harbor Road", "Night Drive"].map { try Self.song($0, in: workspace) }
+        let watched = Watched()
+        let runner = ExportRunner(library: workspace.library) { @MainActor song, _, progress in
+            if let mode = watched.runner?.run.mode { watched.modes.append(mode) }
+            let mixes = song.name == "Harbor Road" ? 3 : 4
+            progress(mixes, mixes)
+            return mixes
+        }
+        watched.runner = runner
+        runner.open()
+
+        // Act
+        try await runner.start(songs, options: Self.options(), mixes: 7).value
+
+        // Assert
+        #expect(
+            watched.modes == [
+                .exporting(.init(song: "Harbor Road", songCount: 2, mixCount: 7)),
+                .exporting(
+                    .init(
+                        song: "Night Drive", songNumber: 2, songCount: 2, madeBefore: 3,
+                        mixCount: 7)),
+            ])
     }
 
     @Test func stopEndsTheExportAsStoppedOnceTheMixInHandIsMade() async throws {
