@@ -11,6 +11,185 @@ public struct JournalArchive: Codable, Equatable, Sendable {
     /// missed one ended beside it, which an older app would drop.
     public static let currentVersion = 3
 
+    /// An empty archive of the current version.
+    public init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case version, people, sessions, goals, songProgress, playTimes, scales, drills, lessons
+        case help, songRatings, stepTimes, cards
+        case savedHelpShown = "helpShown"
+        case savedQuizDays = "quizDays"
+        case savedQuizAnswers = "quizAnswers"
+        case savedSetlists = "setlists"
+        case savedOnlineLookups = "onlineLookups"
+        case savedSessionEndings = "sessionEndings"
+        case savedStepDetails = "stepDetails"
+        case savedTheoryLessonsDone = "theoryLessonsDone"
+        case savedCardAnswers = "cardAnswers"
+        case savedGatePartPasses = "gatePartPasses"
+        case savedGuitarOffReps = "guitarOffReps"
+        case savedCoveredReps = "coveredReps"
+        case savedScaleColdRuns = "scaleColdRuns"
+        case savedLoopedReps = "loopedReps"
+        case savedKeyShiftedReps = "keyShiftedReps"
+        case savedRunThroughs = "runThroughs"
+        case savedCanPlayEntries = "canPlayEntries"
+    }
+
+    /// The format's version.
+    public var version = currentVersion
+    /// The people.
+    public var people: [PersonRecord] = []
+    /// Their sessions.
+    public var sessions: [SessionRecord] = []
+    /// Their goals.
+    public var goals: [GoalRecord] = []
+    /// Where each is with each song.
+    public var songProgress: [SongProgressRecord] = []
+    /// Their time just playing.
+    public var playTimes: [PlayTimeRecord] = []
+    /// Their scale progress.
+    public var scales: [ScaleRecord] = []
+    /// Their chord change minutes.
+    public var drills: [DrillRecord] = []
+    /// Their lesson days.
+    public var lessons: [LessonRecord] = []
+    /// The coach suggestions they took.
+    public var help: [HelpRecord] = []
+    /// Why help appeared. Empty in a backup made before it was kept.
+    public var helpShown: [HelpShownRecord] {
+        get { savedHelpShown ?? [] }
+        set { savedHelpShown = newValue }
+    }
+    private var savedHelpShown: [HelpShownRecord]?
+    /// How songs felt in sessions.
+    public var songRatings: [SongRatingRecord] = []
+    /// Steps' planned and actual times.
+    public var stepTimes: [StepTimeRecord] = []
+    /// Their flash cards.
+    public var cards: [CardRecord] = []
+    /// Their Daily Quiz days. Empty in a backup made before the quiz.
+    public var quizDays: [QuizDayRecord] {
+        get { savedQuizDays ?? [] }
+        set { savedQuizDays = newValue }
+    }
+    private var savedQuizDays: [QuizDayRecord]?
+    /// Their Daily Quiz answers. Empty in a backup made before the quiz.
+    public var quizAnswers: [QuizAnswerRecord] {
+        get { savedQuizAnswers ?? [] }
+        set { savedQuizAnswers = newValue }
+    }
+    private var savedQuizAnswers: [QuizAnswerRecord]?
+    /// Their setlists. Empty in a backup made before setlists.
+    public var setlists: [SetlistRecord] {
+        get { savedSetlists ?? [] }
+        set { savedSetlists = newValue }
+    }
+    private var savedSetlists: [SetlistRecord]?
+    /// What each lets PracticeKit look up online. Empty in a backup made
+    /// before it was asked.
+    public var onlineLookups: [OnlineLookupsRecord] {
+        get { savedOnlineLookups ?? [] }
+        set { savedOnlineLookups = newValue }
+    }
+    private var savedOnlineLookups: [OnlineLookupsRecord]?
+    /// How sessions ended. Empty in a backup made before it was kept.
+    public var sessionEndings: [SessionEndingRecord] {
+        get { savedSessionEndings ?? [] }
+        set { savedSessionEndings = newValue }
+    }
+    private var savedSessionEndings: [SessionEndingRecord]?
+    /// What steps were, in words. Empty in a backup made before it was kept.
+    public var stepDetails: [StepDetailRecord] {
+        get { savedStepDetails ?? [] }
+        set { savedStepDetails = newValue }
+    }
+    private var savedStepDetails: [StepDetailRecord]?
+    /// The Theory lessons marked done. Empty in a backup made before they
+    /// were kept.
+    public var theoryLessonsDone: [TheoryLessonDoneRecord] {
+        get { savedTheoryLessonsDone ?? [] }
+        set { savedTheoryLessonsDone = newValue }
+    }
+    private var savedTheoryLessonsDone: [TheoryLessonDoneRecord]?
+    /// Every flash card answer. Empty in a backup made before they were
+    /// kept.
+    public var cardAnswers: [CardAnswerRecord] {
+        get { savedCardAnswers ?? [] }
+        set { savedCardAnswers = newValue }
+    }
+    private var savedCardAnswers: [CardAnswerRecord]?
+    /// When each gate part was first passed. Empty in a backup made before
+    /// they were kept.
+    public var gatePartPasses: [GatePartPassRecord] {
+        get { savedGatePartPasses ?? [] }
+        set { savedGatePartPasses = newValue }
+    }
+    private var savedGatePartPasses: [GatePartPassRecord]?
+    /// The reps played with the guitar off. Empty in a backup made before
+    /// they were kept.
+    public var guitarOffReps: [GuitarOffRepRecord] {
+        get { savedGuitarOffReps ?? [] }
+        set { savedGuitarOffReps = newValue }
+    }
+    private var savedGuitarOffReps: [GuitarOffRepRecord]?
+    /// What each rep covered. Empty in a backup made before it was kept.
+    public var coveredReps: [CoveredRepRecord] {
+        get { savedCoveredReps ?? [] }
+        set { savedCoveredReps = newValue }
+    }
+    private var savedCoveredReps: [CoveredRepRecord]?
+    /// The loops reps were played over. Empty in a backup made before
+    /// they were kept.
+    public var loopedReps: [LoopedRepRecord] {
+        get { savedLoopedReps ?? [] }
+        set { savedLoopedReps = newValue }
+    }
+    private var savedLoopedReps: [LoopedRepRecord]?
+    /// How far Key moved the song for each rep played with it moved. Empty
+    /// in a backup made before it was kept.
+    public var keyShiftedReps: [KeyShiftedRepRecord] {
+        get { savedKeyShiftedReps ?? [] }
+        set { savedKeyShiftedReps = newValue }
+    }
+    private var savedKeyShiftedReps: [KeyShiftedRepRecord]?
+    /// Each review's run through its song. Empty in a backup made before
+    /// they were kept.
+    public var runThroughs: [RunThroughRecord] {
+        get { savedRunThroughs ?? [] }
+        set { savedRunThroughs = newValue }
+    }
+    private var savedRunThroughs: [RunThroughRecord]?
+    /// When each song last came into Can play. Empty in a backup made
+    /// before it was kept.
+    public var canPlayEntries: [CanPlayEntryRecord] {
+        get { savedCanPlayEntries ?? [] }
+        set { savedCanPlayEntries = newValue }
+    }
+    private var savedCanPlayEntries: [CanPlayEntryRecord]?
+    /// The runs of passed scales from memory. Empty in a backup made
+    /// before they were kept.
+    public var scaleColdRuns: [ScaleColdRunRecord] {
+        get { savedScaleColdRuns ?? [] }
+        set { savedScaleColdRuns = newValue }
+    }
+    private var savedScaleColdRuns: [ScaleColdRunRecord]?
+
+    /// How many records of each kind, for a summary.
+    public var recordCount: Int {
+        people.count + sessions.count + goals.count + songProgress.count + playTimes.count
+            + scales.count + drills.count + lessons.count + help.count + helpShown.count
+            + songRatings.count
+            + stepTimes.count + cards.count + quizDays.count + quizAnswers.count
+            + setlists.count + onlineLookups.count + sessionEndings.count + stepDetails.count
+            + theoryLessonsDone.count + cardAnswers.count + gatePartPasses.count
+            + guitarOffReps.count + coveredReps.count + loopedReps.count + scaleColdRuns.count
+            + keyShiftedReps.count + runThroughs.count + canPlayEntries.count
+    }
+}
+
+/// The records, one kind of the journal's each.
+extension JournalArchive {
     /// A person.
     public struct PersonRecord: Codable, Equatable, Sendable {
         let id: UUID, name: String, role: String, color: String, createdAt: Date
@@ -187,182 +366,6 @@ public struct JournalArchive: Codable, Equatable, Sendable {
     /// What a person lets PracticeKit look up online.
     public struct OnlineLookupsRecord: Codable, Equatable, Sendable {
         let id: UUID, personID: UUID, coverArt: Bool, lyrics: Bool, chosenAt: Date
-    }
-
-    /// An empty archive of the current version.
-    public init() {}
-
-    private enum CodingKeys: String, CodingKey {
-        case version, people, sessions, goals, songProgress, playTimes, scales, drills, lessons
-        case help, songRatings, stepTimes, cards
-        case savedHelpShown = "helpShown"
-        case savedQuizDays = "quizDays"
-        case savedQuizAnswers = "quizAnswers"
-        case savedSetlists = "setlists"
-        case savedOnlineLookups = "onlineLookups"
-        case savedSessionEndings = "sessionEndings"
-        case savedStepDetails = "stepDetails"
-        case savedTheoryLessonsDone = "theoryLessonsDone"
-        case savedCardAnswers = "cardAnswers"
-        case savedGatePartPasses = "gatePartPasses"
-        case savedGuitarOffReps = "guitarOffReps"
-        case savedCoveredReps = "coveredReps"
-        case savedScaleColdRuns = "scaleColdRuns"
-        case savedLoopedReps = "loopedReps"
-        case savedKeyShiftedReps = "keyShiftedReps"
-        case savedRunThroughs = "runThroughs"
-        case savedCanPlayEntries = "canPlayEntries"
-    }
-
-    /// The format's version.
-    public var version = currentVersion
-    /// The people.
-    public var people: [PersonRecord] = []
-    /// Their sessions.
-    public var sessions: [SessionRecord] = []
-    /// Their goals.
-    public var goals: [GoalRecord] = []
-    /// Where each is with each song.
-    public var songProgress: [SongProgressRecord] = []
-    /// Their time just playing.
-    public var playTimes: [PlayTimeRecord] = []
-    /// Their scale progress.
-    public var scales: [ScaleRecord] = []
-    /// Their chord change minutes.
-    public var drills: [DrillRecord] = []
-    /// Their lesson days.
-    public var lessons: [LessonRecord] = []
-    /// The coach suggestions they took.
-    public var help: [HelpRecord] = []
-    /// Why help appeared. Empty in a backup made before it was kept.
-    public var helpShown: [HelpShownRecord] {
-        get { savedHelpShown ?? [] }
-        set { savedHelpShown = newValue }
-    }
-    private var savedHelpShown: [HelpShownRecord]?
-    /// How songs felt in sessions.
-    public var songRatings: [SongRatingRecord] = []
-    /// Steps' planned and actual times.
-    public var stepTimes: [StepTimeRecord] = []
-    /// Their flash cards.
-    public var cards: [CardRecord] = []
-    /// Their Daily Quiz days. Empty in a backup made before the quiz.
-    public var quizDays: [QuizDayRecord] {
-        get { savedQuizDays ?? [] }
-        set { savedQuizDays = newValue }
-    }
-    private var savedQuizDays: [QuizDayRecord]?
-    /// Their Daily Quiz answers. Empty in a backup made before the quiz.
-    public var quizAnswers: [QuizAnswerRecord] {
-        get { savedQuizAnswers ?? [] }
-        set { savedQuizAnswers = newValue }
-    }
-    private var savedQuizAnswers: [QuizAnswerRecord]?
-    /// Their setlists. Empty in a backup made before setlists.
-    public var setlists: [SetlistRecord] {
-        get { savedSetlists ?? [] }
-        set { savedSetlists = newValue }
-    }
-    private var savedSetlists: [SetlistRecord]?
-    /// What each lets PracticeKit look up online. Empty in a backup made
-    /// before it was asked.
-    public var onlineLookups: [OnlineLookupsRecord] {
-        get { savedOnlineLookups ?? [] }
-        set { savedOnlineLookups = newValue }
-    }
-    private var savedOnlineLookups: [OnlineLookupsRecord]?
-    /// How sessions ended. Empty in a backup made before it was kept.
-    public var sessionEndings: [SessionEndingRecord] {
-        get { savedSessionEndings ?? [] }
-        set { savedSessionEndings = newValue }
-    }
-    private var savedSessionEndings: [SessionEndingRecord]?
-    /// What steps were, in words. Empty in a backup made before it was kept.
-    public var stepDetails: [StepDetailRecord] {
-        get { savedStepDetails ?? [] }
-        set { savedStepDetails = newValue }
-    }
-    private var savedStepDetails: [StepDetailRecord]?
-    /// The Theory lessons marked done. Empty in a backup made before they
-    /// were kept.
-    public var theoryLessonsDone: [TheoryLessonDoneRecord] {
-        get { savedTheoryLessonsDone ?? [] }
-        set { savedTheoryLessonsDone = newValue }
-    }
-    private var savedTheoryLessonsDone: [TheoryLessonDoneRecord]?
-    /// Every flash card answer. Empty in a backup made before they were
-    /// kept.
-    public var cardAnswers: [CardAnswerRecord] {
-        get { savedCardAnswers ?? [] }
-        set { savedCardAnswers = newValue }
-    }
-    private var savedCardAnswers: [CardAnswerRecord]?
-    /// When each gate part was first passed. Empty in a backup made before
-    /// they were kept.
-    public var gatePartPasses: [GatePartPassRecord] {
-        get { savedGatePartPasses ?? [] }
-        set { savedGatePartPasses = newValue }
-    }
-    private var savedGatePartPasses: [GatePartPassRecord]?
-    /// The reps played with the guitar off. Empty in a backup made before
-    /// they were kept.
-    public var guitarOffReps: [GuitarOffRepRecord] {
-        get { savedGuitarOffReps ?? [] }
-        set { savedGuitarOffReps = newValue }
-    }
-    private var savedGuitarOffReps: [GuitarOffRepRecord]?
-    /// What each rep covered. Empty in a backup made before it was kept.
-    public var coveredReps: [CoveredRepRecord] {
-        get { savedCoveredReps ?? [] }
-        set { savedCoveredReps = newValue }
-    }
-    private var savedCoveredReps: [CoveredRepRecord]?
-    /// The loops reps were played over. Empty in a backup made before
-    /// they were kept.
-    public var loopedReps: [LoopedRepRecord] {
-        get { savedLoopedReps ?? [] }
-        set { savedLoopedReps = newValue }
-    }
-    private var savedLoopedReps: [LoopedRepRecord]?
-    /// How far Key moved the song for each rep played with it moved. Empty
-    /// in a backup made before it was kept.
-    public var keyShiftedReps: [KeyShiftedRepRecord] {
-        get { savedKeyShiftedReps ?? [] }
-        set { savedKeyShiftedReps = newValue }
-    }
-    private var savedKeyShiftedReps: [KeyShiftedRepRecord]?
-    /// Each review's run through its song. Empty in a backup made before
-    /// they were kept.
-    public var runThroughs: [RunThroughRecord] {
-        get { savedRunThroughs ?? [] }
-        set { savedRunThroughs = newValue }
-    }
-    private var savedRunThroughs: [RunThroughRecord]?
-    /// When each song last came into Can play. Empty in a backup made
-    /// before it was kept.
-    public var canPlayEntries: [CanPlayEntryRecord] {
-        get { savedCanPlayEntries ?? [] }
-        set { savedCanPlayEntries = newValue }
-    }
-    private var savedCanPlayEntries: [CanPlayEntryRecord]?
-    /// The runs of passed scales from memory. Empty in a backup made
-    /// before they were kept.
-    public var scaleColdRuns: [ScaleColdRunRecord] {
-        get { savedScaleColdRuns ?? [] }
-        set { savedScaleColdRuns = newValue }
-    }
-    private var savedScaleColdRuns: [ScaleColdRunRecord]?
-
-    /// How many records of each kind, for a summary.
-    public var recordCount: Int {
-        people.count + sessions.count + goals.count + songProgress.count + playTimes.count
-            + scales.count + drills.count + lessons.count + help.count + helpShown.count
-            + songRatings.count
-            + stepTimes.count + cards.count + quizDays.count + quizAnswers.count
-            + setlists.count + onlineLookups.count + sessionEndings.count + stepDetails.count
-            + theoryLessonsDone.count + cardAnswers.count + gatePartPasses.count
-            + guitarOffReps.count + coveredReps.count + loopedReps.count + scaleColdRuns.count
-            + keyShiftedReps.count + runThroughs.count + canPlayEntries.count
     }
 }
 
