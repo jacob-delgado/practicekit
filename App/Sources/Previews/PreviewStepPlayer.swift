@@ -24,6 +24,7 @@ final class PreviewStepPlayer: StepPlayer {
     func loop(_ part: SongFocus.Part?) {}
     func setUpForTheTest(looping part: SongFocus.Part?) {}
     func runMarked() {}
+    func keyBackAfterTheTest() {}
     func endTheRun() {}
 }
 

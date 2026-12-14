@@ -41,6 +41,15 @@ extension PlayerModel {
         turnGuitarOffForTheBand()
     }
 
+    /// Moves Key back to where the person had it before the song was set
+    /// up for a run that tests it, once that run is played, unless they
+    /// moved it since.
+    func keyBackAfterTheTest() {
+        guard let key = keyBeforeTheTest, keyShift == .none else { return }
+        keyBeforeTheTest = nil
+        keyShift = key
+    }
+
     /// Turns the guitar part off with the rest of the band heard: no part
     /// soloed, and drums, bass and vocals unmuted and up, so a run counts
     /// as one with the guitar off (``guitarIsLeftOutAlone``).

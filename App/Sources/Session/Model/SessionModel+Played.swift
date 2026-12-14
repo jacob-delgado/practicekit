@@ -115,6 +115,10 @@ protocol StepPlayer: AnyObject {
     func setUpForTheTest(looping part: SongFocus.Part?)
     /// The run was marked: a take recorded of it stops and is kept.
     func runMarked()
+    /// The cold run was played: Key goes back where the person had it
+    /// before the song was set up for the test, unless they moved it
+    /// since.
+    func keyBackAfterTheTest()
     /// The run's take can no longer be the run's, as another step begins
     /// or the song is set up otherwise: a take recorded of it stops and is
     /// kept, and one arming or armed is not made.

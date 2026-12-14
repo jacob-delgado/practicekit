@@ -355,6 +355,7 @@ final class SessionModel {
             return Self.nothingToDo(error)
         }
         stepPlayer?.runMarked()
+        if recorded.wasColdRun { stepPlayer?.keyBackAfterTheTest() }
         if played.covering != .wholeSong { hasPlayedALoop = true }
         let tempo = run.step.kind.repTempo(songBPM: played.tempoBPM, clickBPM: clickBPM)
         tempoHeard.repMarked()
