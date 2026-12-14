@@ -15,7 +15,7 @@ struct ExportPlanTests {
     /// A song named `name` in `workspace`'s library, with `mixesMade` of
     /// its practice mixes already exported.
     private static func song(
-        _ name: String, in workspace: Workspace, mixesMade: Int = 0
+        _ name: String, in workspace: Workspace, mixesMade: Int = 0, tuningOffset: Double? = nil
     ) throws -> Song {
         let folder = workspace.library.folder.appending(path: name, directoryHint: .isDirectory)
         let mixes = folder.appending(path: "mixes")
@@ -27,8 +27,61 @@ struct ExportPlanTests {
             try Data().write(to: mixes.appending(path: file))
         }
         return Song(
-            name: name, relativePath: name, folder: folder, stems: nil, info: SongInfo(),
-            coverArt: nil)
+            name: name, relativePath: name, folder: folder, stems: nil,
+            info: SongInfo(tuningOffset: tuningOffset.map(Semitones.init)), coverArt: nil)
+    }
+
+    /// A recording off A = 440 Hz is put in tune in its mixes, as it is
+    /// as it plays, and the sheet says so: the files aren't at the
+    /// record's pitch.
+    @Test func aSongRecordedOffPitchSaysItsMixesArePutInTune() async throws {
+        // Arrange: 18 cents flat
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try Self.song("Harbor Road", in: workspace, tuningOffset: -0.18)
+
+        // Act
+        let plan = await SongExporter.plan(
+            .chosen(song), in: workspace.library, options: SongExporter.Options())
+
+        // Assert
+        #expect(
+            plan.sentence.contains(
+                " Harbor Road was recorded 18 cents flat, so its mixes are put in tune with "
+                    + "A\u{00A0}=\u{00A0}440\u{00A0}Hz, for a guitar tuned by a tuner. "))
+    }
+
+    @Test func songsRecordedOffPitchAreCountedAmongEverySong() async throws {
+        // Arrange: two of three off pitch, one within what a tuner calls
+        // in tune
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = try [("Harbor Road", -0.18), ("Morning Tone", 0.12), ("Night Drive", 0.02)]
+            .map { try Self.song($0.0, in: workspace, tuningOffset: $0.1) }
+
+        // Act
+        let plan = await SongExporter.plan(
+            .every(songs), in: workspace.library, options: SongExporter.Options())
+
+        // Assert
+        #expect(
+            plan.sentence.contains(
+                " The 2 songs recorded off A\u{00A0}=\u{00A0}440\u{00A0}Hz have their mixes put in "
+                    + "tune with it, for a guitar tuned by a tuner. "))
+    }
+
+    @Test func aSongInTuneSaysNothingOfPitch() async throws {
+        // Arrange: 2 cents sharp, in tune to a tuner
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try Self.song("Harbor Road", in: workspace, tuningOffset: 0.02)
+
+        // Act
+        let plan = await SongExporter.plan(
+            .chosen(song), in: workspace.library, options: SongExporter.Options())
+
+        // Assert
+        #expect(!plan.sentence.contains("440"))
     }
 
     @Test func aSongWithNoMixesYetSaysHowManyItMakesAndWhere() async throws {

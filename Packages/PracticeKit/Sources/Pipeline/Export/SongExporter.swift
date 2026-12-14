@@ -251,7 +251,10 @@ extension SongExporter {
                 let toMake = try SongExporter(options: songOptions).pending(for: song).count
                 plan.add(
                     toMake: toMake, kept: every.count - toMake,
-                    retuning: ExportPlan.Retuning(tuning, of: song.name))
+                    retuning: ExportPlan.Retuning(tuning, of: song.name),
+                    offPitch: song.info.tuningOffset.flatMap {
+                        ExportPlan.OffPitch(song.name, recordedAt: RecordingPitch(offset: $0))
+                    })
             } catch {
                 // Not counted, and said so: its export says what to do.
                 plan.addUncounted()

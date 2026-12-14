@@ -265,7 +265,8 @@ final class PlayerModel {
     /// person changes a control that ends part of it.
     @ObservationIgnored var testSetUpChanged: ((TestSetUp) -> Void)?
 
-    /// Whether a recording that is off A440 is pulled back to it.
+    /// Whether a recording that is off the tuner's pitch of A is pulled to
+    /// it.
     var correctsTuning = true {
         didSet {
             applyPitch()
@@ -428,13 +429,17 @@ extension PlayerModel {
     }
 
     /// The Key shift, and with Match Your Tuner on, the recording pulled
-    /// to the pitch of A the tuner tunes to (A440 unless changed): again
-    /// when that changes. A recording not yet measured isn't moved, as
-    /// the mixer says.
+    /// to the pitch of A this Mac's tuner tunes to (A = 440 Hz unless
+    /// changed in Settings › Advanced), the person's own guitar's, where
+    /// export retunes mixes to A = 440 Hz for other players: again when
+    /// that changes. A recording not yet measured isn't moved, as the
+    /// mixer says.
     func applyPitch() {
-        let tuner = AppSettings.tuningPitchOfA.semitonesFromStandard
-        let measured = song.info.tuningOffset.map { tuner - $0.value } ?? 0
-        let correction = correctsTuning ? measured : 0
+        let tuner = Semitones(AppSettings.tuningPitchOfA.semitonesFromStandard)
+        let measured = song.info.tuningOffset.map {
+            RecordingPitch(offset: $0).correction(toTunerAt: tuner).value
+        }
+        let correction = correctsTuning ? measured ?? 0 : 0
         player?.transpose = Semitones(Double(keyShift.semitones) + correction)
     }
 }

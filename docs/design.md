@@ -2113,11 +2113,18 @@ suggestion the user takes is recorded.
   player says so ("Lows only: bass, kick drum and low strings.") with
   *Hear the Whole Song*; its first choice is *Everything*, not "Whole
   Song", which View › Whole Song already names for the zoom. *Match Your
-  Tuner* says how far the recording is from A440 as a tuner would ("It was
-  recorded 23 cents sharp of A440"), and pulls it to the pitch of A the
-  tuner tunes to, saying so when that isn't A440 ("On, it plays in tune
-  with your tuner, at A = 442 Hz."); VoiceOver hears the sentence as the
-  switch's hint. Speed and key; metronome.
+  Tuner* says how far the recording is from A = 440 Hz as a tuner would
+  ("It was recorded 23 cents sharp of A = 440 Hz."; within a tuner's 3
+  cents, "in tune with A = 440 Hz", never "A440" or "standard pitch",
+  which reads as standard tuning), and pulls it to the pitch of A the
+  tuner tunes to, saying so when that isn't 440 Hz ("On, it plays in
+  tune with your tuner, at A = 442 Hz."). In tune is judged everywhere
+  by the tuner's ±3 cents, a recording within it never moved toward a
+  pitch; past it, the player moves it to the A this Mac's tuner tunes
+  to, the person's own guitar's, while export retunes its mixes to A =
+  440 Hz, the pitch other players tune to, whatever this Mac's tuner is
+  set to. VoiceOver hears the sentence as the switch's hint. Speed and key;
+  metronome.
 - A banner says what is being recorded: *Practicing*, *Just playing*,
   *Revisiting a mastered song*, or *In today's session*.
 
@@ -2175,9 +2182,10 @@ suggestion the user takes is recorded.
   play sound. In Sound settings, choose your speakers or headphones,
   then press Listen again.", beside Open Sound Settings…, VoiceOver
   hearing it as it appears); found so far (tempo,
-  key, tuning, sections), "A = 440 Hz" never broken across lines, and a
-  tempo as "about 92 BPM", as one found can be half or double the one
-  played. The
+  key, tuning, sections), the recording's pitch said as the player says
+  it ("18 cents flat of A = 440 Hz", "in tune with A = 440 Hz"), "A =
+  440 Hz" never broken across lines, and a tempo as "about 92 BPM", as
+  one found can be half or double the one played. The
   progress bar sits beside the words, or under them in a row narrower
   than 600 points (the smallest window's), where beside them it
   squeezed the words to one or two a line.
@@ -2288,7 +2296,12 @@ suggestion the user takes is recorded.
   such song the same way ("…so every mix of it except…") and counts
   several ("For the 2 songs recorded in another tuning or with a capo,
   every mix except…"), says "your 3 songs that can play" when some
-  can't, and "Each song's mixes go in “mixes” in its folder". Below it,
+  can't, and "Each song's mixes go in “mixes” in its folder". A song
+  recorded off A = 440 Hz has its mixes put in tune, as it plays, and
+  the sheet says so, as the files aren't at the record's pitch: "Harbor
+  Road was recorded 18 cents flat, so its mixes are put in tune with A =
+  440 Hz, for a guitar tuned by a tuner." ("The 2 songs recorded off A =
+  440 Hz have their mixes put in tune with it, …"). Below it,
   apart and closed, *What the file names mean* (its words open it, as
   its triangle does) opens on what the files' names say that isn't
   plain words (the names stay the script's), a sentence a line, in

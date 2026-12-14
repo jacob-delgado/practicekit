@@ -18,12 +18,13 @@ final class ImportUITests: UITestCase {
         let song = app.outlines["Songs"].staticTexts["New Song"]
         XCTAssertTrue(song.appears(within: 10), "New Song in the sidebar")
 
-        // Assert: found, not "so far", once imported; pitch, not tuning,
-        // "A = 440 Hz" held together by spaces that don't break
+        // Assert: found, not "so far", once imported; its pitch as the
+        // player says it, never "standard pitch", which reads as standard
+        // tuning; "A = 440 Hz" held together by spaces that don't break
         let found = queue.staticTexts.matching(
             NSPredicate(
-                format: "value BEGINSWITH 'Found: ' AND value CONTAINS %@",
-                "standard pitch (A\u{00A0}=\u{00A0}440\u{00A0}Hz)"))
+                format: "value BEGINSWITH 'Found: ' AND value ENDSWITH %@",
+                "in tune with A\u{00A0}=\u{00A0}440\u{00A0}Hz"))
         XCTAssertTrue(found.firstMatch.appears(within: 5), "what analysis found, A = 440 Hz")
         XCTAssertFalse(
             queue.buttons["Import Again"].exists || queue.buttons["Separate Again"].exists,

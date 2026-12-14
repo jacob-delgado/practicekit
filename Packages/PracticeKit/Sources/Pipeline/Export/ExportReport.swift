@@ -82,6 +82,25 @@ public struct ExportPlan: Equatable, Sendable {
     /// standard tuning without a capo.
     public var songsRetuned: Int { retunings.count }
 
+    /// Each song counted recorded off A = 440 Hz, whose mixes are put in
+    /// tune with it, as it plays.
+    public private(set) var offPitch: [OffPitch] = []
+
+    /// A song recorded off A = 440 Hz, whose mixes are put in tune with it.
+    public struct OffPitch: Equatable, Sendable {
+        /// The song's name.
+        public let song: String
+        /// How far off it was recorded.
+        public let pitch: RecordingPitch
+
+        /// `song`, recorded at `pitch`; nil when that is in tune.
+        public init?(_ song: String, recordedAt pitch: RecordingPitch) {
+            guard !pitch.isInTune else { return nil }
+            self.song = song
+            self.pitch = pitch
+        }
+    }
+
     /// Why a song's mixes are made again for a guitar in standard tuning
     /// without a capo, and how far they move: a song recorded in another
     /// tuning, or played with a capo.
@@ -127,21 +146,24 @@ public struct ExportPlan: Equatable, Sendable {
     /// nothing on disk.
     public init(
         songs: Songs, slowerSpeeds: [Double], toMake: Int, kept: Int = 0,
-        retuned: [Retuning] = [], uncounted: Int = 0
+        retuned: [Retuning] = [], offPitch: [OffPitch] = [], uncounted: Int = 0
     ) {
         self.init(songs: songs, slowerSpeeds: slowerSpeeds)
         filesToMake = toMake
         filesKept = kept
         retunings = retuned
+        self.offPitch = offPitch
         songsUncounted = uncounted
     }
 
     /// Counts a song that will make `toMake` mixes and keep `kept`, made
-    /// again as `retuning` says when it has one.
-    mutating func add(toMake: Int, kept: Int, retuning: Retuning?) {
+    /// again as `retuning` says when it has one, and put in tune when it
+    /// is `offPitch`.
+    mutating func add(toMake: Int, kept: Int, retuning: Retuning?, offPitch song: OffPitch?) {
         filesToMake += toMake
         filesKept += kept
         if let retuning { retunings.append(retuning) }
+        if let song { offPitch.append(song) }
     }
 
     /// Notes a song whose files couldn't be read to count them.
@@ -162,6 +184,7 @@ public struct ExportPlan: Equatable, Sendable {
         if filesToMake > 0 {
             sentences.append("Makes \(Self.mixes(filesToMake)) of \(what): \(made).")
             if songsRetuned > 0 { sentences.append(inStandardTuning) }
+            if !offPitch.isEmpty { sentences.append(inTuneWithA440) }
             if filesKept > 0 { sentences.append("Keeps the \(filesKept) already made.") }
             sentences.append(place)
         } else if filesKept > 0 {
@@ -247,6 +270,19 @@ public struct ExportPlan: Equatable, Sendable {
         }
         return "For the \(songsRetuned) songs recorded in another tuning or with a capo, every "
             + "mix \(made)."
+    }
+
+    /// What songs recorded off A = 440 Hz add: that their mixes are put in
+    /// tune, as the files aren't at the record's pitch, naming one song
+    /// and how far off it was.
+    private var inTuneWithA440: String {
+        let tuned = "for a guitar tuned by a tuner"
+        guard offPitch.count > 1 else {
+            return "\(offPitch[0].song) was recorded \(offPitch[0].pitch.off), so its mixes are "
+                + "put in tune with \(RecordingPitch.a440), \(tuned)."
+        }
+        return "The \(offPitch.count) songs recorded off \(RecordingPitch.a440) have their "
+            + "mixes put in tune with it, \(tuned)."
     }
 
     /// Who a song's mixes made again are for.
