@@ -111,10 +111,12 @@ public final class ExportRunner {
         }
     }
 
-    /// The folder Show in Finder opens: one song's mixes, or many songs'
-    /// library.
+    /// The folder Show in Finder opens: one song's mixes, none when it
+    /// has none, or many songs' library.
     private func folder(showing songs: [Song]) -> URL? {
         guard songs.count == 1, let song = songs.first else { return library.folder }
-        return song.folder.appending(path: "mixes")
+        let mixes = song.folder.appending(path: "mixes")
+        return FileManager.default.fileExists(atPath: mixes.path(percentEncoded: false))
+            ? mixes : nil
     }
 }

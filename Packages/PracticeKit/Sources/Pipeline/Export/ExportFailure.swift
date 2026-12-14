@@ -11,18 +11,59 @@ public enum ExportFailure: Error, Equatable, Sendable {
     case tuningUnread
     /// Its mixes folder couldn't be read, so what is in it is unknown.
     case mixesNotRead
+    /// Its folder is gone: moved to the Trash as the export ran, or on a
+    /// drive since disconnected.
+    case songGone
+    /// The library's disk filled up.
+    case diskFull
+    /// Its folder can't be written in: locked, or on a read-only drive.
+    case notAllowed
     /// Anything else, as its stems gone or damaged: importing it again
     /// makes them again.
     case unexpected
 
-    /// Why an export that threw `error` failed.
+    /// Why an export that threw `error` failed: the file system's cause
+    /// where there is one, under whatever wraps it.
     public init(_ error: any Error) {
         switch error {
         case let failure as ExportFailure: self = failure
         case SongExporter.Failure.mixesNotRead: self = .mixesNotRead
-        default: self = .unexpected
+        case SongExporter.Failure.songGone: self = .songGone
+        case let error as CocoaError where error.code == .fileWriteOutOfSpace: self = .diskFull
+        case let error as POSIXError where error.code == .ENOSPC: self = .diskFull
+        case let error as CocoaError
+        where [.fileWriteNoPermission, .fileWriteVolumeReadOnly].contains(error.code):
+            self = .notAllowed
+        case let error as POSIXError where [.EACCES, .EPERM, .EROFS].contains(error.code):
+            self = .notAllowed
+        default: self = Self.named(by: error as NSError)
         }
     }
+
+    /// Why a file system or Core Audio error, or the error under it,
+    /// failed an export.
+    private static func named(by error: NSError) -> ExportFailure {
+        if coreAudioDomains.contains(error.domain), let failure = coreAudioFailures[error.code] {
+            return failure
+        }
+        guard let underlying = error.userInfo[NSUnderlyingErrorKey] as? any Error else {
+            return .unexpected
+        }
+        return ExportFailure(underlying)
+    }
+
+    /// Where Core Audio says why a file couldn't be written: AVFoundation's
+    /// wrapper, and the status codes it passes on.
+    private static let coreAudioDomains: Set = [
+        "com.apple.coreaudio.avfaudio", NSOSStatusErrorDomain,
+    ]
+
+    /// Core Audio's file errors are Carbon's: the permission error (-54),
+    /// which a locked mixes folder throws, the write permission error
+    /// (-61), a locked volume's (-46), and a full disk's (-34).
+    private static let coreAudioFailures: [Int: ExportFailure] = [
+        -34: .diskFull, -54: .notAllowed, -61: .notAllowed, -46: .notAllowed,
+    ]
 
     /// Why a song whose tuning couldn't be read, throwing `error`, wasn't
     /// exported.
@@ -46,6 +87,16 @@ public enum ExportFailure: Error, Equatable, Sendable {
         case .mixesNotRead:
             "\(song)'s mixes folder couldn't be read, so it wasn't exported. Check that your "
                 + "library's drive is connected, then export again."
+        case .songGone:
+            "\(song) is no longer in your library, so it wasn't exported. If your library is "
+                + "on a drive that was disconnected, connect it, then export again."
+        case .diskFull:
+            "\(song) couldn't be exported because your Mac is out of space. The mixes already "
+                + "made are kept: free up some space, then export again."
+        case .notAllowed:
+            "\(song)'s mixes couldn't be written, as its folder can't be changed. Check in "
+                + "Finder that the song's folder isn't locked and its drive isn't read-only, "
+                + "then export again."
         case .unexpected:
             "\(song) couldn't be exported. Import it again, then export."
         }
