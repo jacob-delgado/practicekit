@@ -37,6 +37,37 @@ struct CardDealTests {
         #expect(deal.face == .question(Cards.inDailyOrder(Self.intervals, on: Self.monday)[0]))
     }
 
+    @Test(arguments: [
+        (CardDeck.modes, [Card.Deck.modesByEar, .modeColors]),
+        (.fretboard, [.fretboard]),
+        (.chordNotes, [.majorChordNotes, .minorChordNotes]),
+        (.intervals, [.intervalsByEar, .intervalSizes]),
+    ])
+    func eachDeckDealsEveryCardOfItsOwnAndNoOther(_ deck: CardDeck, holding: [Card.Deck]) {
+        // Act
+        let cards = deck.cards(
+            beside: Self.gMajor, dealtOn: Self.monday, dealt: [:], standings: [:],
+            now: Self.monday)
+
+        // Assert
+        let its = Cards.all.filter { holding.contains($0.deck) }
+        #expect(Set(cards.map(\.id)) == Set(its.map(\.id)))
+        #expect(cards.count == its.count)
+    }
+
+    @Test func theChordNotesDeckAsksItsOpenChordsFirst() {
+        // Act
+        let cards = CardDeck.chordNotes.cards(
+            beside: Self.gMajor, dealtOn: Self.monday, dealt: [:], standings: [:],
+            now: Self.monday)
+
+        // Assert: the eight chords a beginner plays first, before the rest
+        let open = ["E", "Em", "A", "Am", "D", "Dm", "G", "C"].map {
+            "Which notes are in the \($0) chord?"
+        }
+        #expect(Set(cards.prefix(8).map(\.prompt)) == Set(open))
+    }
+
     @Test func aDueDeckWithNothingDueShowsNoCard() {
         // Act: one card answered today, due again tomorrow
         let deal = Self.deal(.due, standings: [Self.intervals[0].id: Self.answered(0, box: 1)])
