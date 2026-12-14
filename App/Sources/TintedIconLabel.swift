@@ -31,6 +31,15 @@ extension TintedIconLabel {
     {
         TintedIconLabel(title: sentence, systemImage: systemImage, tint: .green)
     }
+
+    /// The sentence across the width its row leaves it, as beside a
+    /// button, and never narrower than a few words. Its words wrap to
+    /// their own height, so with no least width a window working out its
+    /// smallest size found them a word a line, taller than the window,
+    /// and the row's button went out of reach.
+    func acrossTheRow() -> some View {
+        frame(minWidth: 160, maxWidth: .infinity, alignment: .leading)
+    }
 }
 
 #Preview("A problem, and something done right") {
