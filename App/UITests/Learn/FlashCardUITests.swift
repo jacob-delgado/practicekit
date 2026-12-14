@@ -59,24 +59,51 @@ final class FlashCardUITests: UITestCase {
             neck("Fretboard: the place the card asks about").disappears(within: 5))
     }
 
+    /// The Cards menu shows a card's answer and answers it; and the Chord
+    /// Notes and Intervals buttons each open their own deck. Which cards a
+    /// deck deals is CardDealTests'; the buttons' names are the app's.
     @MainActor
-    func testTheCardsMenuShowsTheAnswerAndAnswersIt() throws {
+    func testTheCardsMenuAnswersACardAndEachDeckButtonOpensItsDeck() throws {
         // Arrange
         let app = openLearn()
         app.radioButtons["Fretboard"].click()
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
         let cards = app.menuBars.menuBarItems["Cards"]
 
-        // Act: Cards › Show Answer, then Cards › Not Yet
+        // Act: Cards › Show Answer
         cards.click()
         app.menuItems["Show Answer"].click()
-        let answered = app.buttons["Not Yet"].appears(within: 5)
+
+        // Assert: the answer shown
+        XCTAssertTrue(app.buttons["Not Yet"].appears(within: 5))
+
+        // Act: Cards › Not Yet
         cards.click()
         app.menuItems["Not Yet"].click()
 
-        // Assert: the answer shown, then on to the next card
-        XCTAssertTrue(answered)
+        // Assert: on to the next card
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
+
+        // Act: the Chord Notes deck
+        app.radioButtons["Chord Notes"].click()
+
+        // Assert: an open chord's notes asked
+        let chordNotes = app.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Which notes are in",
+                "Which notes are in"))
+        XCTAssertTrue(chordNotes.firstMatch.appears(within: 5))
+
+        // Act: the Intervals deck
+        app.radioButtons["Intervals"].click()
+
+        // Assert: an interval asked, by ear or by size
+        let interval = app.staticTexts.matching(
+            NSPredicate(
+                format: "label == %@ OR value == %@ OR label BEGINSWITH %@ OR value BEGINSWITH %@",
+                "Which interval do you hear?", "Which interval do you hear?", "How many semitones",
+                "How many semitones"))
+        XCTAssertTrue(interval.firstMatch.appears(within: 5))
     }
 
     @MainActor
