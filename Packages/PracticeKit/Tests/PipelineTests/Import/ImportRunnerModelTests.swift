@@ -47,7 +47,7 @@ struct ImportRunnerModelTests {
             runner.queue.items.map(\.status.foundLeftOut) == [.imported(as: "Song", found: nil)])
     }
 
-    @Test func aModelThatWontLoadIsPutAsideAndTheSongFails() async throws {
+    @Test func aDamagedModelIsPutAsideAndTheSongFails() async throws {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
@@ -56,6 +56,7 @@ struct ImportRunnerModelTests {
             asset: TestModel.asset,
             makeSeparator: SeparatorLoads(failing: StemSeparator.Failure.modelUnavailable).load)
         await separation.download()
+        try TestModel.damage(in: workspace)
         let runner = ImportRunner(library: workspace.library, separation: separation) { false }
         let endings = Endings(of: runner)
 
@@ -69,7 +70,7 @@ struct ImportRunnerModelTests {
         #expect(separation.state == .missing)
     }
 
-    @Test func aModelThatWontLoadLeavesTheSongsAfterWaitingAndAsks() async throws {
+    @Test func aDamagedModelLeavesTheSongsAfterWaitingAndAsks() async throws {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
@@ -78,6 +79,7 @@ struct ImportRunnerModelTests {
             asset: TestModel.asset,
             makeSeparator: SeparatorLoads(failing: StemSeparator.Failure.modelUnavailable).load)
         await separation.download()
+        try TestModel.damage(in: workspace)
         let runner = ImportRunner(library: workspace.library, separation: separation) { false }
         let endings = Endings(of: runner)
 

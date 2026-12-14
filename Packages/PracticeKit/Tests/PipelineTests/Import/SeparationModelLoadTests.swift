@@ -137,6 +137,7 @@ struct SeparationModelLoadTests {
             store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset,
             makeSeparator: loads.load)
         await model.download()
+        try TestModel.damage(in: workspace)
         await #expect(throws: StemSeparator.Failure.modelUnavailable) {
             try await Self.separate(with: model)
         }
@@ -150,7 +151,7 @@ struct SeparationModelLoadTests {
         #expect(loads.loads == 2)
     }
 
-    @Test func aModelThatWontLoadIsPutAsideByItself() async throws {
+    @Test func aDamagedModelThatWontLoadIsPutAsideByItself() async throws {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
@@ -159,6 +160,7 @@ struct SeparationModelLoadTests {
             asset: TestModel.asset,
             makeSeparator: SeparatorLoads(failing: StemSeparator.Failure.modelUnavailable).load)
         await model.download()
+        try TestModel.damage(in: workspace)
 
         // Act
         let failure = await #expect(throws: StemSeparator.Failure.self) {
@@ -168,6 +170,29 @@ struct SeparationModelLoadTests {
         // Assert
         #expect(failure == .modelUnavailable)
         #expect(model.state == .missing)
+    }
+
+    @Test func aModelWhoseFilesCheckOutIsKeptWhenItWontLoad() async throws {
+        // Arrange: whole, but it won't load, as when the Mac is short of memory
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let transport = ModelTransport(.file)
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset,
+            makeSeparator: SeparatorLoads(failing: StemSeparator.Failure.modelUnavailable).load)
+        await model.download()
+        let ready = model.state
+
+        // Act
+        let failure = await #expect(throws: SeparationModel.Failure.self) {
+            try await Self.separate(with: model)
+        }
+
+        // Assert: said so, and kept, not downloaded again
+        #expect(failure == .couldNotStart)
+        #expect(model.state == ready)
+        await model.download()
+        #expect(transport.downloads == 1)
     }
 
     @Test func aLoadStoppedLeavesTheModelReady() async throws {
