@@ -132,6 +132,11 @@ final class TempoChoiceUITests: UITestCase {
 
     /// The own row, before there is a tempo of the person's own, opens
     /// the field for one, the tempo found still chosen until it's typed.
+    ///
+    /// The only check that a request with no digits opens the field
+    /// (`TempoField`, `onChange(of: opening)`);
+    /// TempoChoiceTests.theOwnRowWithNoOwnTempoAsksForOneKeepingWhatIsChosen
+    /// pins the rule.
     @MainActor
     func testTheOwnRowOpensTheFieldForATabsTempoAndReturnUsesIt() throws {
         // Arrange

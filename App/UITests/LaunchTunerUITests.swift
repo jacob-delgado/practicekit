@@ -10,6 +10,12 @@ final class LaunchTunerUITests: UITestCase {
             .firstMatch
     }
 
+    /// The only check that "I'm in Tune" plays with the rig on and
+    /// records the guitar tuned (`MainWindow.moveLaunchTuner`,
+    /// `.toPlay(recordsTheGuitarTuned: true)`);
+    /// LaunchTunerScreenTests.inTuneGoesOnToPlayRecordingTheGuitarTuned
+    /// and SessionPlanTests.tuningAtLaunchCountsForAnHour pin the
+    /// rules.
     @MainActor
     func testTheAppOpensOnTheTunerAndReturnStartsPlayingTuned() throws {
         // Arrange: the A string heard 8 cents sharp
@@ -35,6 +41,11 @@ final class LaunchTunerUITests: UITestCase {
         XCTAssertFalse(tile("Tune", in: app).exists)
     }
 
+    /// The only check that Skip plays with the rig off and records
+    /// nothing (`MainWindow.moveLaunchTuner`, where one test of
+    /// `recordsTheGuitarTuned` decides both);
+    /// LaunchTunerScreenTests.skipGoesOnToPlayWithoutRecordingTheGuitarTuned
+    /// pins the rule.
     @MainActor
     func testEscapeSkipsTheLaunchTunerAndLeavesTuningInThePlan() throws {
         // Arrange
@@ -58,6 +69,12 @@ final class LaunchTunerUITests: UITestCase {
         XCTAssertTrue(tile("Tune", in: app).exists)
     }
 
+    /// One of the two checks, with the heard-in-tune test below, that
+    /// leaving for a screen records what was heard
+    /// (`MainWindow.moveLaunchTuner`, `.forAScreen`, calling
+    /// `TunerModel.leftLaunchTuner`);
+    /// LaunchTuningTests.leavingAfterAStringHeardOutOfTuneDoesnt pins
+    /// the rule.
     @MainActor
     func testStartingASessionLeavesTheLaunchTunerAndASharpStringStillTunes() throws {
         // Arrange: Today, where a session is planned, is under the tuner,
@@ -106,6 +123,11 @@ final class LaunchTunerUITests: UITestCase {
 
     /// The tuner the app opened on and the Tuner window hear through one
     /// input: closing the window leaves the other hearing.
+    ///
+    /// The only check that the Tuner window's close reaches the input
+    /// it shares (`TunerView`, `TunerModel.close`);
+    /// TunerListeningTests.aScreenClosingWhileAnotherIsOpenKeepsTheInput
+    /// pins the rule.
     @MainActor
     func testClosingTheTunerWindowLeavesTheLaunchTunerHearing() throws {
         // Arrange: the Tuner window opened over the tuner the app opened on
@@ -173,6 +195,11 @@ final class LaunchTunerUITests: UITestCase {
         XCTAssertTrue(tile("Tune", in: app).exists)
     }
 
+    /// One of the two checks, with Start a Session's above, that leaving
+    /// for a screen records what was heard
+    /// (`TunerModel.leftLaunchTuner`);
+    /// LaunchTuningTests.leavingAfterAStringHeardInTuneCountsAsTuned
+    /// pins the rule.
     @MainActor
     func testAGuitarHeardInTuneAndLeftForTodayIsntPlannedToTuneAgain() throws {
         // Arrange: the string heard in tune, never said so

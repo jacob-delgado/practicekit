@@ -29,6 +29,10 @@ final class TunerUITests: UITestCase {
     /// A string chosen is measured from until Auto, or until another
     /// tuning is chosen from the list, which goes back to Auto and names
     /// its strings.
+    ///
+    /// The only check that the string buttons, Auto and the list of
+    /// tunings reach the tuner (`TunerModel.pick`, `chooseAuto` and
+    /// `tuning`); TuningTargetTests pins the rules.
     @MainActor
     func testAStringIsTunedUntilAutoOrAnotherTuning() throws {
         // Arrange: the test input plays the A string

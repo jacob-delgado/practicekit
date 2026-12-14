@@ -19,6 +19,14 @@ final class SongClickUITests: UITestCase {
     /// A screen wide enough for the bar to show the click in full.
     private static let wide = "1600x1000"
 
+    /// The accent moved to the last of 4 clicks stays in a bar of 3, on
+    /// its first click.
+    ///
+    /// The only check of the player's Click row (`PlayerControls`): its
+    /// Beats in a bar, bound to `PlayerModel.beatsPerBar`, its Move
+    /// Accent (`PlayerModel.moveAccent`) and the place it shows;
+    /// ClickBarTests.theAccentStaysInAShorterBarAndReturnsWithTheLongerOne
+    /// pins the rule.
     @MainActor
     func testTheAccentStaysInTheBarWhenTheBarIsShorter() throws {
         // Arrange: the long song's click on, its accent moved to the last
@@ -70,6 +78,10 @@ final class SongClickUITests: UITestCase {
 
     /// − and + beside a song's click are the Playback menu's Slower and
     /// Faster, which can't go past the speed's limits.
+    ///
+    /// The only check that the bar's + is dimmed where the speed can't
+    /// go faster (`ClickControls`, through `PlayerModel.canNudgeSpeed`);
+    /// SpeedNudgeTests.aPressStopsAtTheSlidersEnds pins the limits.
     @MainActor
     func testAtTheFastestSpeedPlusBesideASongsClickIsDisabled() throws {
         // Arrange: the song open, its beats found, its click's tempo shown

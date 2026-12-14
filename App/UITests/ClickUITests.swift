@@ -156,6 +156,18 @@ final class ClickUITests: UITestCase {
         XCTAssertTrue(bar(app).buttons["Click: 120 BPM"].exists)
     }
 
+    /// The only check of three app calls into the click's hand-off.
+    /// Play tells the metronome the song plays on its beats
+    /// (`PlayerModel.onPlaysOnItsBeats`, set in `MetronomeModel.open`):
+    /// without that call the metronome keeps clicking, which is why it
+    /// starts first here;
+    /// ClickHandOffSequenceTests.playBesideTheMetronomeHandsOverInPlaysOwnCall
+    /// pins the rule. The bar reads a paused song's click as the song's
+    /// (`ClickControls.songWhoseClickShows`;
+    /// ClickHandOffTests.aPausedSongShowsItsClick). And Play hands a
+    /// click played on to the song's own (`songClick.songPlays()` in
+    /// `PlayerModel.startPlaying`;
+    /// SongClickStateTests.playThenPauseTheHandOverIsDone).
     @MainActor
     func testTheClickFollowsASongsBeatsPlayingAndPaused() throws {
         // Arrange: the metronome clicking, then a song with found beats
@@ -246,6 +258,12 @@ final class ClickUITests: UITestCase {
     /// Two clicks are never heard at once: a step's click gives way to the
     /// song's own while a song with found beats plays, and comes back at
     /// pause.
+    ///
+    /// The only check of a step's click beside a song playing on its
+    /// beats as the bar says it (`ClickControls`, "Step's click at
+    /// pause");
+    /// ClickHandOffSequenceTests.aStepsClickGivesWayToTheSongsWhileItPlaysAndComesBackAtPause
+    /// pins the rule.
     @MainActor
     func testAStepsClickGivesWayWhileASongPlaysAndComesBackAtPause() throws {
         // Arrange: the scale step clicking at 80, then a song with found

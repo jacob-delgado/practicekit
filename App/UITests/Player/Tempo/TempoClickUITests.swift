@@ -15,6 +15,11 @@ final class TempoClickUITests: UITestCase {
     /// Song Tempo's Click switch is the player's: turned on beside the
     /// metronome over found beats, the song's own click takes over from
     /// it, as two clicks would fight.
+    ///
+    /// The only check of the sheet's Click switch
+    /// (`TempoSheet.clickIsOn`, through `Click.setSongsClick`);
+    /// SongClickTryoutTests.besideTheMetronomeTheSongsClickTakesOverAndClosingPutsTheMetronomeBack
+    /// pins the rule.
     @MainActor
     func testSongTemposClickSwitchTakesOverFromTheMetronome() throws {
         // Arrange: Song Long's own click on, then the metronome started
@@ -51,6 +56,12 @@ final class TempoClickUITests: UITestCase {
     /// Song Tempo lends the song's own click to hear the tempo chosen by;
     /// closed with nothing changed, it gives back the metronome it took
     /// over from.
+    ///
+    /// The only check that the sheet lends the click and gives it back
+    /// (`TempoSheet`, calling `Click.tryOutSongsClick` as the song's beats
+    /// are there and `Click.endTryout` as it closes);
+    /// SongClickTryoutTests.besideTheMetronomeTheSongsClickTakesOverAndClosingPutsTheMetronomeBack
+    /// pins the rule.
     @MainActor
     func testSongTempoClosedUnchangedPutsTheMetronomeBack() throws {
         // Arrange: the metronome clicking beside Song Long, its own click

@@ -54,6 +54,11 @@ final class MetronomeUITests: UITestCase {
     /// row of their own, accent each group; a meter without them offers
     /// the presets alone, which set every beat; and a compound meter's
     /// lights are its dotted quarters, three eighths clicked in each.
+    ///
+    /// The only check of what the window draws for a meter: its lights
+    /// and the gaps between groups (`BeatLightRow`), and what its
+    /// pickers show; MetronomeSettingsTests pins each meter's beats,
+    /// groupings, accents and clicks.
     @MainActor
     func testMetersGroupingsAndPresetsSetTheBeatLightsAndClicks() throws {
         // Act: open the Metronome
@@ -227,6 +232,9 @@ final class MetronomeUITests: UITestCase {
     /// song's click doesn't play, and its − and + step the song's speed,
     /// never behind Song Tempo, which reads the song at the speed it was
     /// opened at.
+    ///
+    /// The window decides what it dims (`MetronomeView`, `.disabled`),
+    /// so this is the only check of it.
     @MainActor
     func testBesideASongsClickOnlyItsSpeedChangesHereAndNotBehindSongTempo() throws {
         // Arrange: Song Long open, its beats found
