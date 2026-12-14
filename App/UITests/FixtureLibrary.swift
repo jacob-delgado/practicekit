@@ -36,6 +36,10 @@ struct FixtureLibrary {
     /// never below the main window's minimum (760 by 560), so a small
     /// screen gives the smallest window a 13-inch laptop could show.
     var screen = "1024x743"
+    /// The click's tempo, as a person sets it, if not 100 BPM. Its
+    /// Faster and Slower keep a test of their own
+    /// (`ClickUITests.testFasterSlowerAndTheMetronomeWindow`).
+    var clickBPM: Int?
     /// Whether the library's journal can't be opened: a file stands where
     /// its folder would go.
     var journalWontOpen = false
@@ -124,6 +128,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_LIBRARY": songs.joined(separator: ";") + "|"
                 + songsWithoutStems.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_PEOPLE": people.isEmpty ? nil : people.joined(separator: ";"),
+            "PRACTICEKIT_UI_TEST_CLICK_BPM": clickBPM.map(String.init),
             "PRACTICEKIT_UI_TEST_LYRICS": lookedUpLyrics,
             "PRACTICEKIT_UI_TEST_JOURNAL": journalWontOpen ? "unopenable" : nil,
             "PRACTICEKIT_UI_TEST_LOCKED_FOLDER": lockedFolder,

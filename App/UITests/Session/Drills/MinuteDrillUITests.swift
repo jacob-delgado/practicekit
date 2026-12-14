@@ -5,20 +5,21 @@ import XCTest
 /// started over while it runs; its count stepped or typed.
 final class MinuteDrillUITests: UITestCase {
     /// A five-minute session on A to D, chosen without a song, at its
-    /// drill, with the click at `clickBPM`: at 30 BPM a one-bar count-in
-    /// lasts 8 seconds, long enough to act in. A minute lasts 2 seconds
-    /// under UI test, or `minuteSeconds`, long enough to act in.
+    /// drill, with the click at `clickBPM`, or 100: at 30 BPM a one-bar
+    /// count-in lasts 8 seconds, long enough to act in. A minute lasts 2
+    /// seconds under UI test, or `minuteSeconds`, long enough to act in.
     @MainActor
-    private func drillAToD(clickBPM: Int = 100, minuteSeconds: Int? = nil) -> XCUIApplication {
+    private func drillAToD(clickBPM: Int? = nil, minuteSeconds: Int? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         if let minuteSeconds {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_DRILL_MINUTE"] = "\(minuteSeconds)"
         }
-        _ = FixtureLibrary(songs: ["Song A"], screen: "1600x1000").launch(app)
+        _ = FixtureLibrary(songs: ["Song A"], screen: "1600x1000", clickBPM: clickBPM).launch(app)
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].appears(within: 10))
-        let bar = app.groups["PlayerBar"]
-        for _ in stride(from: 100, to: clickBPM, by: -5) { bar.buttons["Click Slower"].click() }
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Click off: \(clickBPM ?? 100) BPM"].appears(within: 5),
+            "the click starts at \(clickBPM ?? 100) BPM")
         app.chooseDrill("Chord changes")
         let from = app.sheets.radioGroups.matching(identifier: "From").firstMatch
         XCTAssertTrue(from.appears(within: 5))

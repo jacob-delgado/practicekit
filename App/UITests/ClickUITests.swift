@@ -50,6 +50,9 @@ final class ClickUITests: UITestCase {
         XCTAssertTrue(bar(app).buttons["Start the Click"].appears(within: 5))
     }
 
+    /// The flow test of the bar's Faster and Slower: other tests start
+    /// with the click at their tempo (`FixtureLibrary.clickBPM`), set as
+    /// the Metronome window's slider and Tap Tempo set it.
     @MainActor
     func testFasterSlowerAndTheMetronomeWindow() throws {
         // Arrange
