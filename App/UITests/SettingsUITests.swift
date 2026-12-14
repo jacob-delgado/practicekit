@@ -125,6 +125,20 @@ final class SettingsUITests: UITestCase {
                 .appears(within: 10))
     }
 
+    /// What nothing takes yet, the mixes of a library never exported, says
+    /// so in words, not "Zero kB".
+    @MainActor
+    func testSpaceNothingTakesYetSaysSo() throws {
+        // Arrange
+        let app = openSettings()
+
+        // Act
+        app.toolbars.buttons["Library"].click()
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["None yet"].firstMatch.appears(within: 10))
+    }
+
     @MainActor
     func testDeletingStemsAsksFirstThenTheSongCannotPlay() throws {
         // Arrange

@@ -42,10 +42,18 @@ struct StorageSettingsView: View {
             }
             Section("Space Used") {
                 // Plain words for what import and export make, where
-                // "stems" and "separation model" were audio jargon.
-                LabeledContent("Separated tracks", value: songBytes(model.stemBytes))
-                LabeledContent("Exported mixes", value: songBytes(model.mixBytes))
-                LabeledContent("Instrument separator", value: modelSize)
+                // "stems" and "separation model" were audio jargon; each
+                // primary, as a value drawn gray falls short of the
+                // contrast audit at this size.
+                LabeledContent("Separated tracks") {
+                    Text(songBytes(model.stemBytes)).foregroundStyle(.primary)
+                }
+                LabeledContent("Exported mixes") {
+                    Text(songBytes(model.mixBytes)).foregroundStyle(.primary)
+                }
+                LabeledContent("Instrument separator") {
+                    Text(modelSize).foregroundStyle(.primary)
+                }
             }
             Section {
                 songs
@@ -128,11 +136,12 @@ struct StorageSettingsView: View {
         }
     }
 
-    /// What the songs' files take, once they are read.
+    /// What the songs' files take, once they are read: "None yet" for
+    /// nothing, as nothing was imported or exported.
     private func songBytes(_ count: Int64) -> String {
         switch model.reading {
         case .pending: "Measuring…"
-        case .read: Self.bytes(count)
+        case .read: count == 0 ? "None yet" : Self.bytes(count)
         case .failed: "Unknown"
         }
     }
