@@ -328,6 +328,14 @@ The root's binding references apply; these are the decisions already made:
   test runner, or ran past its time allowance, isn't retried, and failed
   once. One that passed only on its retry is named in a warning on the
   run, which keeps its bundle. Local runs never retry.
+- A part that ends saying "the window server stopped answering" froze on
+  its runner, and no test could reach the screen again; it stops within
+  two minutes, and its result bundle is left unfinished, unreadable. The
+  freezes of 2026-12-14 were the virtual machine's GPU driver: two of the
+  window server's threads deadlocked in `AppleParavirtGPU`. The window
+  server's spindump in `ui-hang-samples-<shard>` shows whether this one
+  was too; if so, run the failed parts again (`gh run rerun <run>
+  --failed`).
 - A crashed app, or test runner, leaves a crash report (`.ips`) in the
   bundle: read it first. A hung test leaves no picture of its window:
   the hang sampler ends the app, and `ui-hang-samples-<shard>` keeps

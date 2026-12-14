@@ -150,12 +150,16 @@ jobs:
           SHARDS: ${{ strategy.job-total }}
       # xcodebuild -quiet hides why a UI test failed; print each failure and
       # keep the result bundle (each failed test's windows, or the screen
-      # when the app had none) for a week.
+      # when the app had none) for a week. A part stopped before its tests
+      # ended (its window server froze, or the step's limit) leaves the
+      # bundle unfinished: say so, under the error that stopped it.
       - name: Show UI test failures
         if: failure()
         run: |
+          set -o pipefail
           result="$(find tmp/DerivedData.noindex/Logs/Test -name '*.xcresult' -maxdepth 1 | head -1)"
-          xcrun xcresulttool get test-results summary --path "${result}" | jq '.testFailures'
+          xcrun xcresulttool get test-results summary --path "${result}" | jq '.testFailures' \
+            || echo "::warning::The result bundle couldn't be read: the part stopped before its tests ended."
       # A retry can pass a test that failed on its first run, or whose app
       # hung (just's ui_test_retry says what isn't retried), and the run is
       # green: say so on the run, and keep its result bundle, so a race in
