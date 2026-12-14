@@ -211,4 +211,21 @@ struct SongTuningTests {
         #expect(needed.tuning == guitar)
         #expect(needed.capo == capo)
     }
+
+    @Test(arguments: [
+        (SongTuning(tuning: .halfStepDown), GuitarTuning.standard, 0, KeyShift.up(1)),
+        (SongTuning(recordedCapo: 2), .standard, 0, .down(2)),
+        (SongTuning(recordedCapo: 2), .standard, 2, .none),
+        (SongTuning(tuning: .halfStepDown), .halfStepDown, 0, .none),
+        (SongTuning(tuning: .dropD), .standard, 0, .none),
+    ])
+    func theBandsKeyIsTheShiftThatMatchesTheGuitar(
+        song: SongTuning, guitar: GuitarTuning, capo: Int, shift: KeyShift
+    ) {
+        // Act
+        let bandsKey = song.bandsKeyShift(playedIn: guitar, capo: capo)
+
+        // Assert
+        #expect(bandsKey == shift)
+    }
 }

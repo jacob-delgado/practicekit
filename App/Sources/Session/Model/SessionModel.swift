@@ -371,7 +371,7 @@ final class SessionModel {
             let saved = corrector.tempo(tempo, ofSong: songPath, playedAt: date)
             try journal.recordRep(
                 clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: saved,
-                guitar: played.guitar, keyShiftSemitones: played.keyShift.semitones,
+                guitar: played.guitar, keyShiftSemitones: played.keyOffTheBands.semitones,
                 covering: played.coverage,
                 over: played.covering.loop, in: step, at: date)
         }
@@ -389,7 +389,8 @@ final class SessionModel {
         firstRuns[run.index] = FirstRun(
             played: HowPlayed(
                 tempoBPM: tempo, fullSpeedBPM: played.fullSpeedBPM, guitar: played.guitar,
-                keyShift: played.keyShift, covering: played.covering, backing: played.backing),
+                keyShift: played.keyShift, bandsKey: played.bandsKey, covering: played.covering,
+                backing: played.backing),
             at: date)
     }
 }

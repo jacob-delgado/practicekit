@@ -255,6 +255,45 @@ struct PlayedSinceLastRunTests {
         #expect(played.sound?.keyShift == .up(2))
     }
 
+    /// A song in E♭ standard, whose band's key is Key up a fret on a
+    /// standard-tuned guitar: a pass up 3 frets for a while isn't in the
+    /// band's key, wherever Key was as it began or ended.
+    @Test(arguments: [[3, 1], [1, 3], [0, 3, 1]])
+    func aPassPartlyOffTheBandsKeyIsOffItHoweverItEnds(keyFrets: [Int]) {
+        // Arrange
+        var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+
+        // Act: ten seconds at each of Key's places, in turn
+        for (index, frets) in keyFrets.enumerated() {
+            played.played(
+                from: Double(index) * 10, to: Double(index + 1) * 10, over: .wholeSong,
+                sounding: PlayedSound(
+                    tempoBPM: 80, guitarHeard: false, keyShift: KeyShift(semitones: frets),
+                    bandsKey: .up(1)))
+        }
+
+        // Assert: up 3, off the band's key
+        #expect(played.sound?.keyShift == .up(3))
+    }
+
+    @Test(arguments: [[0, 1], [1, 0]])
+    func aPassInTheBandsKeyAllThroughIsInIt(keyFrets: [Int]) {
+        // Arrange
+        var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)
+
+        // Act
+        for (index, frets) in keyFrets.enumerated() {
+            played.played(
+                from: Double(index) * 10, to: Double(index + 1) * 10, over: .wholeSong,
+                sounding: PlayedSound(
+                    tempoBPM: 80, guitarHeard: false, keyShift: KeyShift(semitones: frets),
+                    bandsKey: .up(1)))
+        }
+
+        // Assert
+        #expect(played.sound?.keyShift.isTheBandsKey(matching: .up(1)) == true)
+    }
+
     @Test func theSongStartedAgainInItsOwnKeyForgetsTheKeyTried() {
         // Arrange: the opening a whole step up, to try it
         var played = PlayedSinceLastRun(songSeconds: 200, leeway: 2)

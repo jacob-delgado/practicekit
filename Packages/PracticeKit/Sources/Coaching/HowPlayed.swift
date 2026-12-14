@@ -23,6 +23,10 @@ public struct HowPlayed: Equatable, Sendable {
     public var guitar: GuitarPart
     /// How far Key moves the song from its recorded key.
     public var keyShift: KeyShift
+    /// Where Key plays the band's key on the person's guitar: the move
+    /// that makes up for the song's tuning or capo
+    /// (`SongTuning.bandsKeyShift`), or none.
+    public var bandsKey: KeyShift
     /// What of the song it covers.
     public var covering: PlayedStretch
     /// What it is played along to.
@@ -39,13 +43,15 @@ public struct HowPlayed: Equatable, Sendable {
     /// its tracks, its guitar heard, in its own key.
     public init(
         tempoBPM: Int? = nil, fullSpeedBPM: Int? = nil, guitar: GuitarPart = .heard,
-        keyShift: KeyShift = .none, covering: PlayedStretch = .wholeSong,
+        keyShift: KeyShift = .none, bandsKey: KeyShift = .none,
+        covering: PlayedStretch = .wholeSong,
         backing: Backing = .song, wholeRunSeconds: Double? = nil, songSeconds: Double? = nil
     ) {
         self.tempoBPM = tempoBPM
         self.fullSpeedBPM = fullSpeedBPM
         self.guitar = guitar
         self.keyShift = keyShift
+        self.bandsKey = bandsKey
         self.covering = covering
         self.backing = backing
         self.wholeRunSeconds = wholeRunSeconds
@@ -56,22 +62,32 @@ public struct HowPlayed: Equatable, Sendable {
     /// the song's guitar off": the song's, not the one in the person's
     /// hands, which they'd otherwise turn down; "clean at 80 BPM, to the
     /// click alone". Played with Key moved, how far: "clean at 72 of 92
-    /// BPM, with Key a half step up", which isn't the song in the band's key.
+    /// BPM, with Key a half step up", which isn't the song in the band's
+    /// key; nothing of Key where it makes up for the song's tuning.
     public func said(_ rep: Rep) -> String {
         let tempo = rep.said(atBPM: tempoBPM, fullSpeedBPM: fullSpeedBPM)
         switch backing {
         case .clickAlone: return tempo + ", to the click alone"
         case .song:
-            return tempo + (keyShift.said.map { ", with Key \($0)" } ?? "")
+            return tempo + (keyOffTheBands.said.map { ", with Key \($0)" } ?? "")
                 + (guitar == .silent ? ", with the song's guitar off" : "")
         }
     }
 
+    /// Whether Key played the band's key on the person's guitar.
+    public var isInTheBandsKey: Bool { keyShift.isTheBandsKey(matching: bandsKey) }
+
+    /// How far Key moved the song off the band's key, as the journal
+    /// keeps a run's Key: none in the band's key on the person's guitar,
+    /// so a run moved only to make up for the song's tuning counts.
+    public var keyOffTheBands: KeyShift { isInTheBandsKey ? .none : keyShift }
+
     /// Whether it was played as a day toward playing the song alone: the
     /// whole song, to its tracks, not a loop, at its full speed then or
-    /// past it, with its guitar off, in the band's key.
+    /// past it, with its guitar off, in the band's key on the person's
+    /// guitar (``isInTheBandsKey``).
     public var triesAlone: Bool {
-        guard backing == .song, covering == .wholeSong, guitar == .silent, keyShift == .none,
+        guard backing == .song, covering == .wholeSong, guitar == .silent, isInTheBandsKey,
             let tempoBPM, let fullSpeedBPM
         else { return false }
         return tempoBPM >= fullSpeedBPM
