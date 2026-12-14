@@ -328,8 +328,8 @@ private func editPlanPreview(
                     songs: PreviewLibrary.songs),
                 title: model.planTitle, selected: draft.steps.first { $0.kind == kind }?.id,
                 done: { _ in })
-        } else if case .waiting(let sentence) = model.planState {
-            Text(sentence).padding()
+        } else if case .waiting(let why) = model.plan {
+            Text(why.sentence).padding()
         }
     }
     .frame(height: height)

@@ -7,7 +7,7 @@ import SwiftUI
 /// step's share of the time, changes it in Edit Plan, and approves it by
 /// starting.
 struct PlanSummary: View {
-    let state: TodayModel.PlanState
+    let plan: TodayPlan
     /// What the open steps stand for, to name the scale and the review.
     let targets: PlanTargets
     /// The heading for a plan of so many minutes.
@@ -24,10 +24,10 @@ struct PlanSummary: View {
     let reset: () -> Void
 
     var body: some View {
-        switch state {
-        case .waiting(let sentence):
-            Text(sentence)
-        case .ready(let draft):
+        switch plan {
+        case .waiting(let why):
+            Text(why.sentence)
+        case .shown(let draft, _, _):
             VStack(alignment: .leading, spacing: 10) {
                 // The way a long day is planned beside Edit Plan…, or on
                 // the line under the heading when the row can't hold it.
@@ -133,7 +133,7 @@ struct PlanSummary: View {
 @MainActor
 private func planSummaryPreview(_ model: TodayModel) -> some View {
     PlanSummary(
-        state: model.planState, targets: model.targets(songs: PreviewLibrary.songs),
+        plan: model.plan, targets: model.targets(songs: PreviewLibrary.songs),
         title: model.planTitle, sittingNote: model.sittingNote,
         sittings: model.daySittings, chooseSittings: { model.daySittings = $0 },
         songs: PreviewLibrary.songs,
