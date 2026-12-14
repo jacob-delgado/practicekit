@@ -137,6 +137,15 @@ public struct ImportQueue: Equatable, Sendable {
             }
         }
 
+        /// Whether Stop can stop it: while it imports, before it is saved.
+        /// Saving takes seconds and isn't stopped partway, so a library
+        /// never keeps half a song.
+        public var canStop: Bool {
+            guard case .importing(let progress) = self else { return false }
+            if case .saving = progress.stage { return false }
+            return true
+        }
+
         /// Whether it was imported here, not found in the library.
         public var isImported: Bool {
             if case .imported = self { true } else { false }
@@ -185,6 +194,8 @@ public struct ImportQueue: Equatable, Sendable {
         case noSuchSong
         /// Stop, for a song not importing, or already stopping.
         case notImporting
+        /// Stop, for a song being saved, which saving can't stop partway.
+        case saving
         /// Don't Import or Remove from List, for the song importing.
         case importing
         /// Import Again, where it can't help (``Status/canImportAgain``).
@@ -270,6 +281,7 @@ public struct ImportQueue: Equatable, Sendable {
     public mutating func askToStop(_ id: Item.ID) throws(Refusal) {
         let index = try existing(id)
         guard case .importing(let progress) = items[index].status else { throw .notImporting }
+        if case .saving = progress.stage { throw .saving }
         items[index].status = .stopping(progress)
     }
 
