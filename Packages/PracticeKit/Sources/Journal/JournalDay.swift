@@ -47,6 +47,40 @@ public struct JournalDay: Identifiable {
     }
 }
 
+/// A day on the journal's calendar as it stands at a moment: gone by,
+/// today, or still to come, which can't have been practiced yet; and what
+/// its practice mark says.
+public struct CalendarDay: Equatable, Sendable {
+    /// Where a day falls against the day it is.
+    public enum When: Equatable, Sendable {
+        case past, today, toCome
+    }
+
+    /// Where it falls.
+    public let when: When
+    /// What its mark says: "practiced" or "short practice"; with none,
+    /// "still to come" after today, where an empty mark read as a day
+    /// missed, else "no practice".
+    public let meaning: String
+
+    /// `date`, practiced as `practice`, seen at `now` on `calendar`.
+    public init(on date: Date, practice: JournalDay.Kind?, at now: Date, calendar: Calendar) {
+        if calendar.isDate(date, inSameDayAs: now) {
+            when = .today
+        } else if date > calendar.startOfDay(for: now) {
+            when = .toCome
+        } else {
+            when = .past
+        }
+        meaning =
+            switch practice {
+            case .full: "practiced"
+            case .short: "short practice"
+            case nil: when == .toCome ? "still to come" : "no practice"
+            }
+    }
+}
+
 /// Where a date falls in the practice blocks, counted from the first day
 /// practiced.
 public struct BlockPosition: Equatable, Sendable {
