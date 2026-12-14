@@ -126,7 +126,7 @@ struct ReviewView: View {
                 let sessions = sessions(of: report, on: day)
                 ForEach(sessions) { session in
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(heading(session)).fontWeight(.medium)
+                        Text(report.heading(of: session)).fontWeight(.medium)
                         ForEach(Array(session.namedSteps.enumerated()), id: \.offset) { _, step in
                             Text(
                                 step.line(cleanInARow: report.cleanInARow).map {
@@ -160,7 +160,7 @@ struct ReviewView: View {
                             )
                             // A grouped form shows no title for these, so
                             // name them for VoiceOver
-                            .accessibilityLabel("Comment on \(heading(session))")
+                            .accessibilityLabel("Comment on \(report.heading(of: session))")
                         }
                     }
                 }
@@ -212,25 +212,6 @@ struct ReviewView: View {
                 }
             }
         }
-    }
-
-    /// "Monday, December 7: 22 of 30 min, Basket Case (full speed 92
-    /// BPM), stopped early, felt about right".
-    private func heading(_ session: PracticeReport.Session) -> String {
-        let ended =
-            switch session.ending {
-            case .stopped: ", stopped early"
-            case .interrupted: ", cut short"
-            case .finished, nil: ""
-            }
-        let song = session.song.map { name in
-            ", \(name)" + (session.fullSpeedBPM.map { " (full speed \($0) BPM)" } ?? "")
-        }
-        let felt = session.feeling.flatMap(PracticeSession.Feeling.init).map {
-            ", felt \($0.wordInSentence)"
-        }
-        return
-            "\(session.startedAt.formatted(dates.weekday(.wide).month().day())): \(session.practicedMinutes) of \(session.plannedMinutes) min\(song ?? "")\(ended)\(felt ?? "")"
     }
 
     /// "Scale, F major, position 3": the step's kind, and what it worked on.
