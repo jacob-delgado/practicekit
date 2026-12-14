@@ -127,12 +127,17 @@ final class ColdRunUITests: UITestCase {
         // Act: the cold run
         app.buttons["Clean"].click()
 
-        // Assert: played as one that counts, in the band's key
+        // Assert: played as one that counts, in the band's key; then Key
+        // back where the person had it
         let said = "Cold run: clean at full speed (120 BPM), with the song's guitar off"
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", said, said)
             ).firstMatch.appears(within: 5))
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == 'Key' AND value ENDSWITH[c] 'up 1 fret'")
+            ).firstMatch.appears(within: 5), "Key back up a half step")
     }
 
     @MainActor
