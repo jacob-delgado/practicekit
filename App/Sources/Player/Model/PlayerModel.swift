@@ -250,17 +250,17 @@ final class PlayerModel {
     /// The stems' fader strips.
     var mix = MixSettings() {
         didSet {
-            guitarIsOff = false
+            runMix = .saved
             player?.mix = mix
             saveSettings()
         }
     }
-    /// Whether the guitar part is muted for playing along, this time only:
-    /// the song's saved mix is unchanged, and any mixer change brings it back.
-    var guitarIsOff = false
-    /// Where Key was before the song was set up for a run that tests it,
-    /// in the song's own key; nil when it was there already.
-    var keyBeforeTheTest: KeyShift?
+    /// The guitar part off over the mix for playing along, alone or with
+    /// the rest of the band brought back, this time only: the song's saved
+    /// mix is unchanged, and any mixer change ends it.
+    var runMix = RunMix.saved {
+        didSet { player?.mix = heardMix }
+    }
     /// The register heard on its own, this time only; nil is the whole song.
     var focus: FocusBand? {
         didSet { player?.focus = focus }

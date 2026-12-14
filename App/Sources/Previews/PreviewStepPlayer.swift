@@ -1,5 +1,6 @@
 import Coaching
 import Practice
+import Theory
 
 /// A player in a session's previews, which loads no song: it shows the
 /// sample song with `songParts` marked, and has played nothing.
@@ -25,9 +26,10 @@ final class PreviewStepPlayer: StepPlayer {
     func partLoop(over part: SongFocus.Part) -> PartLoop {
         PartLoop(over: part, barSeconds: 2, songSeconds: nil)
     }
-    func setUpForTheTest(looping part: SongFocus.Part?) {}
+    let keyShift = KeyShift.none
+    func setUpForTheTest(looping part: SongFocus.Part?) -> KeyShift { .none }
     func runMarked() {}
-    func keyBackAfterTheTest() {}
+    func testEnded(keyBack key: KeyShift?) {}
     func endTheRun() {}
 }
 

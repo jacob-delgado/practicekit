@@ -61,9 +61,9 @@ struct CoachView: View {
         // it, then why.
         if model.coldRunDay != nil {
             if let player {
-                ColdRunSetUp(player: player, day: model.coldRunDaySaid) {
-                    model.forgetPlayed(on: $0)
-                }
+                ColdRunSetUp(
+                    player: player, day: model.coldRunDaySaid, keyBefore: model.keyBeforeTheTest
+                ) { model.setUpForTheTest(on: $0, looping: $1) }
             }
             recordForTheTeacher
             if let why = model.coldRunWhy {

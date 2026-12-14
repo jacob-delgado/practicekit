@@ -22,7 +22,7 @@ struct RunThroughCoach: View {
             if let player {
                 if model.review?.kind == .review {
                     FullSpeedGuitarOff(player: player, part: model.reviewPart) {
-                        model.forgetPlayed(on: $0)
+                        model.setUpForTheTest(on: $0, looping: $1)
                     }
                 } else if let part = model.reviewPart {
                     LoopPart(player: player, part: part, bpm: model.runThroughLeftOffBPM) {

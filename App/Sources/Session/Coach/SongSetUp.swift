@@ -1,17 +1,18 @@
 import Practice
 import SwiftUI
+import Theory
 
 /// Sets the song up for a run that tests it, as a cold run that can count
 /// or a review: full speed, in the band's key, and the song's guitar off
 /// for the person to play, and for a review of one part, `part`, that
 /// part looped as ``LoopPart`` loops it; gone once it is, however it was
-/// set, a line in its place saying what is off. What was played before
-/// is forgotten (`forgetPlayed`): a few bars heard slower, with the
-/// guitar, are none of the run.
+/// set, a line in its place saying what is off. The session sets it up
+/// (`setUp`), keeping where Key was and forgetting what was played
+/// before: a few bars heard slower, with the guitar, are none of the run.
 struct FullSpeedGuitarOff: View {
     let player: PlayerModel
     var part: SongFocus.Part?
-    let forgetPlayed: (PlayerModel) -> Void
+    let setUp: (PlayerModel, SongFocus.Part?) -> Void
 
     /// What is off once it is set, said, not only in the help, as the
     /// person hears less of the song: the "other" stem holds everything
@@ -27,8 +28,7 @@ struct FullSpeedGuitarOff: View {
                 part.map { "Set Up the \($0.name)" }
                     ?? "Set Full Speed, Guitar Off"
             ) {
-                player.setUpForTheTest(looping: part)
-                forgetPlayed(player)
+                setUp(player, part)
             }
             .help(
                 (part.map { "Loop the \($0.name) from a bar before it to a bar after, and play it" }
@@ -53,18 +53,22 @@ struct ColdRunSetUp: View {
     /// (``ColdRunDay``); nil before the song's first, whose reason says
     /// it.
     let day: String?
-    /// Forgets what was played before the song is set up again.
-    let forgetPlayed: (PlayerModel) -> Void
+    /// Where Key was before the step moved it back to the song's own.
+    var keyBefore: KeyShift?
+    /// Sets the song up again, through the session.
+    let setUp: (PlayerModel, SongFocus.Part?) -> Void
 
     /// What the step set, the tempo said once with full speed, the guitar
-    /// part named, as the "other" stem holds more than guitar; Key, when
-    /// the step moved it back.
-    var setUp: String {
+    /// part named, as the "other" stem holds more than guitar; what of the
+    /// person's mix the run changes, for this run only; Key, when the step
+    /// moved it back.
+    var setUpSaid: String {
         let tempo = player.song.info.fullSpeedBPM.map { " (\($0) BPM)" } ?? ""
-        let set =
+        var set =
             "Set for today's cold run: full speed\(tempo), the song's own key, guitar off. "
             + "Play the guitar part yourself."
-        guard let moved = player.keyBeforeTheTest?.said else { return set }
+        if let band = player.bandBroughtBack { set += " For this run only: \(band)." }
+        guard let moved = keyBefore?.said else { return set }
         return set + " Key was \(moved): retune first if your guitar was tuned to match it."
     }
 
@@ -81,7 +85,7 @@ struct ColdRunSetUp: View {
         let isSet = player.isSetUpForTheTest && player.guitarIsOff
         VStack(alignment: .leading, spacing: 10) {
             if isSet {
-                Text(setUp).fixedSize(horizontal: false, vertical: true)
+                Text(setUpSaid).fixedSize(horizontal: false, vertical: true)
                 if let day { Text(day).fixedSize(horizontal: false, vertical: true) }
                 Text(Self.practiceWithIt).fixedSize(horizontal: false, vertical: true)
             } else if player.isSetUpForTheTestWithTheGuitar, !player.guitarIsLeftOutAlone {
@@ -89,7 +93,7 @@ struct ColdRunSetUp: View {
                 Button("Turn the Guitar Off") { player.turnGuitarOffForTheBand() }
                     .help("Turn the song's guitar off again, so this run can count")
             } else {
-                FullSpeedGuitarOff(player: player, forgetPlayed: forgetPlayed)
+                FullSpeedGuitarOff(player: player, setUp: setUp)
             }
         }
         // The step changed the player as it began, before a note: said to
@@ -214,26 +218,27 @@ struct SetUpOnceMore: View {
 }
 
 #Preview("Full speed, guitar off: to set") {
-    FullSpeedGuitarOff(player: PlayerModel.preview()) { $0.forgetPlayed() }
+    FullSpeedGuitarOff(player: PlayerModel.preview()) { $0.setUpForTheTest(looping: $1) }
         .frame(width: 244, alignment: .leading)
         .padding()
 }
 
 #Preview("Full speed, guitar off: set") {
     let player = PlayerModel.preview()
-    player.mix[.other].isMuted = true
-    return FullSpeedGuitarOff(player: player) { $0.forgetPlayed() }
+    player.turnGuitarOff()
+    return FullSpeedGuitarOff(player: player) { $0.setUpForTheTest(looping: $1) }
         .frame(width: 244, alignment: .leading)
         .padding()
 }
 
-#Preview("Today's cold run, set up") {
+#Preview("Today's cold run, set up over a mix without vocals") {
     let player = PlayerModel.preview()
-    player.turnGuitarOff()
+    player.mix[.vocals].isMuted = true
+    player.turnGuitarOffForTheBand()
     return ColdRunSetUp(
         player: player,
         day: "Day 1 of 2: clean today and on another day, and you can play Morning Light."
-    ) { $0.forgetPlayed() }
+    ) { $0.setUpForTheTest(looping: $1) }
     .frame(width: 244, alignment: .leading)
     .padding()
 }
@@ -242,7 +247,7 @@ struct SetUpOnceMore: View {
     ColdRunSetUp(
         player: PlayerModel.preview(),
         day: "Day 2 of 2: clean today and you can play Morning Light. Day 1 was Dec 9."
-    ) { $0.forgetPlayed() }
+    ) { $0.setUpForTheTest(looping: $1) }
     .frame(width: 244, alignment: .leading)
     .padding()
 }

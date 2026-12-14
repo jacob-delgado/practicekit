@@ -1,6 +1,7 @@
 import AudioEngine
 import Foundation
 import Practice
+import Theory
 
 /// What the coach's help does to the song when the person takes it (#50).
 extension PlayerModel {
@@ -31,32 +32,39 @@ extension PlayerModel {
 
     /// Sets the song up for a run that tests it: full speed, in the band's
     /// key, all of it heard, its guitar off, and for one part, `part`
-    /// looped as ``LoopPart`` loops it. Where Key was is kept, to be said.
-    func setUpForTheTest(looping part: SongFocus.Part? = nil) {
+    /// looped as ``LoopPart`` loops it. Gives where Key was when it moved
+    /// it, or the song's own key when it didn't, for the session to keep.
+    @discardableResult
+    func setUpForTheTest(looping part: SongFocus.Part? = nil) -> KeyShift {
         if let part { setLoop(LoopPart.loop(of: part, on: self)) }
-        keyBeforeTheTest = keyShift == .none ? nil : keyShift
+        let before = keyShift
         speed = 1
         keyShift = .none
         focus = nil
         turnGuitarOffForTheBand()
+        return before
     }
 
-    /// Moves Key back to where the person had it before the song was set
-    /// up for a run that tests it, once that run is played, unless they
-    /// moved it since.
-    func keyBackAfterTheTest() {
-        guard let key = keyBeforeTheTest, keyShift == .none else { return }
-        keyBeforeTheTest = nil
-        keyShift = key
+    /// The run that tests the song was played, or its step left: Key back
+    /// at `key`, where the person had it, when given, and their own mix
+    /// back with the guitar still off.
+    func testEnded(keyBack key: KeyShift?) {
+        if let key { keyShift = key }
+        if runMix == .guitarOffForTheBand { runMix = .guitarOff }
     }
 
-    /// Turns the guitar part off with the rest of the band heard: no part
-    /// soloed, and drums, bass and vocals unmuted and up, so a run counts
-    /// as one with the guitar off (``guitarIsLeftOutAlone``).
+    /// Turns the guitar part off with the rest of the band heard, for
+    /// this run only: no part soloed, and drums, bass and vocals unmuted
+    /// and up, so a run counts as one with the guitar off
+    /// (``guitarIsLeftOutAlone``). The song's saved mix stays as it is.
     func turnGuitarOffForTheBand() {
-        let heard = mix.hearingEvery(but: .other)
-        if heard != mix { mix = heard }
-        turnGuitarOff()
+        runMix = .guitarOffForTheBand
+    }
+
+    /// What the run's mix changes of the song's own to bring the band
+    /// back, said: "vocals on, no part soloed"; nil when nothing.
+    var bandBroughtBack: String? {
+        runMix == .guitarOffForTheBand ? mix.changesHearingEvery(but: .other) : nil
     }
 
     /// Plays the song at `bpm`, within the speeds the player offers;

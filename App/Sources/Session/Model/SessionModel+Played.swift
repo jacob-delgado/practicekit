@@ -1,5 +1,6 @@
 import Coaching
 import Practice
+import Theory
 
 extension SessionModel {
     /// How the run being marked `rep` was played since the last run: over
@@ -112,15 +113,19 @@ protocol StepPlayer: AnyObject {
     func loop(_ part: SongFocus.Part?)
     /// The loop over `part` that ``loop(_:)`` sets.
     func partLoop(over part: SongFocus.Part) -> PartLoop
+    /// How far Key moves the song from its recorded key.
+    var keyShift: KeyShift { get }
     /// Sets the song up for a run that tests it: full speed, in the band's
-    /// key, its guitar off, and `part`, when given, looped.
-    func setUpForTheTest(looping part: SongFocus.Part?)
+    /// key, its guitar off, and `part`, when given, looped. Gives where
+    /// Key was when it moved it, or the song's own key.
+    @discardableResult
+    func setUpForTheTest(looping part: SongFocus.Part?) -> KeyShift
     /// The run was marked: a take recorded of it stops and is kept.
     func runMarked()
-    /// The cold run was played: Key goes back where the person had it
-    /// before the song was set up for the test, unless they moved it
-    /// since.
-    func keyBackAfterTheTest()
+    /// The run that tests the song was played, or its step left: Key back
+    /// at `key` when given, and the person's own mix, the guitar still
+    /// off.
+    func testEnded(keyBack key: KeyShift?)
     /// The run's take can no longer be the run's, as another step begins
     /// or the song is set up otherwise: a take recorded of it stops and is
     /// kept, and one arming or armed is not made.
