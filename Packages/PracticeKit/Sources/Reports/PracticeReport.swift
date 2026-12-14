@@ -31,8 +31,11 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         public let song: String?
         /// Its steps.
         public let steps: [Step]
-        /// How it felt, and the person's note (empty if left out).
-        public let feeling: String?, note: String
+        /// How it felt, as written: kept as text, so a report from a newer
+        /// version, rated a way this one has no name for, still opens.
+        fileprivate let savedFeeling: String?
+        /// The person's note (empty if left out).
+        public let note: String
         /// How it ended, as written: kept as text, so a report from a
         /// newer version, its session ended a way this one has no name
         /// for, still opens.
@@ -60,6 +63,12 @@ public struct PracticeReport: Codable, Equatable, Sendable {
             steps.filter { $0.title != nil || $0.tally.line != nil }
         }
 
+        /// How it felt; nil when not rated, or rated a way this version
+        /// has no name for.
+        public var feeling: PracticeSession.Feeling? {
+            savedFeeling.flatMap(PracticeSession.Feeling.init(rawValue:))
+        }
+
         /// How it ended; nil in a report from before endings were kept,
         /// or ended a way this version has no name for.
         public var ending: PracticeSession.Ending? {
@@ -68,7 +77,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
 
         private enum CodingKeys: String, CodingKey {
             case id, startedAt, plannedMinutes, practicedMinutes, practicedSeconds, song, steps
-            case feeling, note, fullSpeedBPM, help, heldBPM, sections
+            case note, fullSpeedBPM, help, heldBPM, sections
+            case savedFeeling = "feeling"
             case savedEnding = "ending"
         }
     }
@@ -158,8 +168,23 @@ public struct PracticeReport: Codable, Equatable, Sendable {
 
     /// A lesson day in the report.
     public struct Lesson: Codable, Equatable, Sendable {
-        /// The day, and how the lesson felt.
-        public let day: Date, feeling: String?
+        /// The day.
+        public let day: Date
+        /// How the lesson felt, as written: kept as text, so a report from
+        /// a newer version, rated a way this one has no name for, still
+        /// opens.
+        fileprivate let savedFeeling: String?
+
+        /// How the lesson felt; nil when not rated, or rated a way this
+        /// version has no name for.
+        public var feeling: PracticeSession.Feeling? {
+            savedFeeling.flatMap(PracticeSession.Feeling.init(rawValue:))
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case day
+            case savedFeeling = "feeling"
+        }
     }
 
     /// A song's status in the report, or one a reply suggests.
@@ -351,7 +376,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                     if step.playsTheSessionsSong { shared.lastHeldBPM = lastHeld[session.id] }
                     return shared
                 },
-                feeling: session.feelingValue,
+                savedFeeling: session.feelingValue,
                 note: privateDays.contains(calendar.startOfDay(for: session.startedAt))
                     ? "" : session.note,
                 savedEnding: endings[session.id]?.rawValue,
@@ -367,17 +392,25 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                     $0.isEmpty ? nil : $0
                 })
         }
-        report.lessons = try journal.lessonDays(for: person, in: interval).sorted().map { day in
-            Lesson(
-                day: day,
-                feeling: try journal.lesson(on: day, for: person, calendar: calendar)?.feelingValue)
-        }
+        report.lessons = try lessons(of: person, in: interval, from: journal, calendar: calendar)
         report.songs = try journal.statuses(for: person).map { path, status in
             SongStatus(
                 id: UUID(), song: URL(filePath: path).lastPathComponent, status: status.rawValue)
         }
         .sorted { $0.song < $1.song }
         return report
+    }
+
+    /// `person`'s lesson days in `interval`, oldest first, with how each
+    /// felt.
+    @MainActor
+    private static func lessons(
+        of person: Person, in interval: DateInterval, from journal: Journal, calendar: Calendar
+    ) throws -> [Lesson] {
+        try journal.lessonDays(for: person, in: interval).sorted().map { day in
+            let lesson = try journal.lesson(on: day, for: person, calendar: calendar)
+            return Lesson(day: day, savedFeeling: lesson?.feelingValue)
+        }
     }
 
     /// The calendar its days are named by: the person's, in their time
