@@ -185,11 +185,11 @@ struct ShareReportSheet: View {
         }
     }
 
-    /// The days chosen, up to now, from the last lesson read for Since the
-    /// Last Lesson.
-    private var interval: DateInterval {
+    /// The days chosen, up to `now`, from the last lesson read for Since
+    /// the Last Lesson.
+    private func interval(at now: Date) -> DateInterval {
         let lastLesson: Date? = if case .read(let read, _) = days { read.lastLesson } else { nil }
-        return reportDays(lastLesson: lastLesson).interval(at: .now)
+        return reportDays(lastLesson: lastLesson).interval(at: now)
     }
 
     /// The days chosen, from `lastLesson` for Since the Last Lesson.
@@ -202,9 +202,9 @@ struct ShareReportSheet: View {
         }
     }
 
-    /// The file name a report is saved or shared under.
-    private var fileName: String {
-        PracticeReport.fileName(for: person.name, madeAt: .now, in: .current)
+    /// The file name a report made at `now` is saved or shared under.
+    private func fileName(madeAt now: Date) -> String {
+        PracticeReport.fileName(for: person.name, madeAt: now, in: .current)
     }
 
     /// Writes the report to a temporary folder and offers it to AirDrop,
@@ -212,13 +212,14 @@ struct ShareReportSheet: View {
     private func share() {
         // Said of this try alone: a share that works says nothing.
         problem = nil
+        let now = Date.now
         let folder = FileManager.default.temporaryDirectory.appending(
             path: "Shared Reports/\(UUID().uuidString)")
-        let url = folder.appending(path: fileName)
+        let url = folder.appending(path: fileName(madeAt: now))
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try ReportDraft(
-                journal: journal, person: person, songs: songs, interval: interval,
+                journal: journal, person: person, songs: songs, interval: interval(at: now),
                 privateDays: privateDays, includesRecordings: includesRecordings
             ).write(to: url)
         } catch {
@@ -232,12 +233,15 @@ struct ShareReportSheet: View {
 
     private func save() {
         problem = nil
+        // The name and the days both as of the click: the panel can stay
+        // open past midnight, and a report named for one day held the next.
+        let now = Date.now
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = fileName
+        panel.nameFieldStringValue = fileName(madeAt: now)
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try ReportDraft(
-                journal: journal, person: person, songs: songs, interval: interval,
+                journal: journal, person: person, songs: songs, interval: interval(at: now),
                 privateDays: privateDays, includesRecordings: includesRecordings
             ).write(to: url)
             dismiss()
