@@ -27,6 +27,21 @@ struct ReportFileTests {
         #expect(fileName == name)
     }
 
+    /// A slash would make a folder of the name's start, and a colon shows
+    /// as a slash in the Finder.
+    @Test(arguments: ["Sam/Alex", "Sam:Alex"])
+    func aNameSavesAsOneFileWhateverThePersonsNameHoldsIt(person: String) throws {
+        // Arrange: 6:49 PM on December 13 in Denver
+        let denver = try #require(TimeZone(identifier: "America/Denver"))
+
+        // Act
+        let fileName = PracticeReport.fileName(
+            for: person, madeAt: Date(timeIntervalSince1970: 1_797_212_940), in: denver)
+
+        // Assert
+        #expect(fileName == "Sam-Alex 2026-12-13.practicekit")
+    }
+
     @Test func savingOverAReportLeavesNothingOfIt() throws {
         // Arrange: a report saved with a take, then one without
         let folder = FileManager.default.temporaryDirectory.appending(
