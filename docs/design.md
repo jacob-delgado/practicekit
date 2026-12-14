@@ -2224,8 +2224,9 @@ suggestion the user takes is recorded.
 ### Export
 
 - *File › Export Practice Mixes…* (⌘E): this song or all songs, the
-  format, copies at 75%, equal loudness, and making again mixes that
-  exist. *This song* is dimmed with no song chosen. As the choices
+  format (AAC "plays almost anywhere", never "everywhere"), the first
+  four mixes also at 75% (so named, as only those four are slowed),
+  equal loudness, and making again mixes that exist. *This song* is dimmed with no song chosen. As the choices
   change, the sheet counts and says what they make, each mix named in
   plain words: "Makes 4 mixes of Harbor Road: no guitar, guitar quiet,
   guitar left with the band right, guitar only, drums and bass, guitar

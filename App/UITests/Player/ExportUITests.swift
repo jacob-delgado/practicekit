@@ -15,7 +15,7 @@ final class ExportUITests: UITestCase {
     func testExportingASongMakesItsPracticeMixes() throws {
         // Arrange
         let app = openExportSheet()
-        app.checkBoxes["Also make copies at 75% speed"].click()
+        app.checkBoxes["Also make the first four mixes at 75% speed"].click()
 
         // Act
         app.buttons["Export"].click()
@@ -38,7 +38,7 @@ final class ExportUITests: UITestCase {
             said("Makes 12 mixes of Song A: no guitar,").appears(within: 10))
 
         // Act
-        app.checkBoxes["Also make copies at 75% speed"].click()
+        app.checkBoxes["Also make the first four mixes at 75% speed"].click()
 
         // Assert: counted again, with where they go
         let counted = said("Makes 8 mixes of Song A: no guitar,")
@@ -113,7 +113,7 @@ final class ExportUITests: UITestCase {
         // the copies were on, and passed each time they were off
         // (2026-12-12). macOS 27.2's audit doesn't.
         let app = openExportSheet()
-        let slowerCopies = app.checkBoxes["Also make copies at 75% speed"]
+        let slowerCopies = app.checkBoxes["Also make the first four mixes at 75% speed"]
         if slowerCopies.value as? Int == 1 { slowerCopies.click() }
         let counted = app.staticTexts.matching(
             NSPredicate(
