@@ -112,7 +112,9 @@ Two strips stay visible on every screen, and the bar holds the click:
    speaker at the slider's ends, as the system's volume has), *Tuner*,
    *Rig on/off*.
 2. **Player and session bar** (iTunes-style): back to loop start, play/pause,
-   stop; a display with the song or current step, a progress strip, BPM, key
+   stop; a display with the song or current step ("Step 2 of 7: Cold run",
+   just "Cold run" where that doesn't fit, and the session's time and the
+   step's, or the step's alone, never cut mid-word), a progress strip, BPM, key
    and the step's count of clean in a row, "0 of 5" over "in a row" (not
    "0 clean", which read just after a clean cold run as the Clean not
    taken), which VoiceOver hears as the dots say it; until the day's cold
