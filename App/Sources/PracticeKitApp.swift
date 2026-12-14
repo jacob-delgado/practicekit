@@ -38,7 +38,10 @@ struct PracticeKitApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
+        // Named, so the frame and column widths SwiftUI keeps under the
+        // scene's name outlast a change to the window's modifiers: unnamed,
+        // the name is the content's type.
+        WindowGroup(id: "main") {
             // A new library folder chosen in Settings gives the window new
             // models: its songs, journal, people and imports belong to the
             // library. Who's practicing is the library's, one for every
