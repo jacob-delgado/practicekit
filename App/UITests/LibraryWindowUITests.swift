@@ -86,6 +86,33 @@ final class LibraryWindowUITests: UITestCase {
         XCTAssertTrue(app.buttons["Play"].exists)
     }
 
+    /// Songs still importing are asked about before Quit stops them, and
+    /// Keep Importing, Return's, keeps them going.
+    @MainActor
+    func testQuittingWhileSongsImportAsksFirst() throws {
+        // Arrange: Song One holds separating, so Song Two waits
+        let app = FixtureLibrary(
+            songs: [], imports: ["Song One", "Song Two"], importHolds: .separation
+        ).launch()
+        XCTAssertTrue(app.buttons["Don't Import"].appears(within: 10), "Song Two waiting")
+
+        // Act
+        app.typeKey("q", modifierFlags: .command)
+
+        // Assert: asked, naming both, and Keep Importing keeps them
+        let alert = app.dialogs.firstMatch
+        XCTAssertTrue(alert.buttons["Keep Importing"].appears(within: 5))
+        XCTAssertTrue(alert.buttons["Quit Anyway"].exists)
+        let both = "2 songs are still importing."
+        XCTAssertTrue(
+            alert.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", both, both)
+            ).firstMatch.exists)
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(alert.disappears(within: 5))
+        XCTAssertTrue(app.buttons["Don't Import"].exists, "Song Two still waiting")
+    }
+
     /// A sheet asked for from the menu bar while another shows on the
     /// window waits: Share Practice Report… chosen under the export sheet
     /// kept the export sheet from closing on Cancel (2026-12-14).
