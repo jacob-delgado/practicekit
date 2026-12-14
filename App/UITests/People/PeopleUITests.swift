@@ -10,6 +10,10 @@ import XCTest
 final class PeopleUITests: UITestCase {
     /// The person added last practices in the window, as each one added
     /// in Settings is chosen.
+    ///
+    /// Settings' Add (`PeopleSettingsView` calling `PeopleModel.add`) is
+    /// needed by every Settings test that adds someone too; this one reads
+    /// what it adds in an open window.
     @MainActor
     func testAPersonAddedInSettingsIsInAnOpenWindowsMenu() throws {
         // Arrange
