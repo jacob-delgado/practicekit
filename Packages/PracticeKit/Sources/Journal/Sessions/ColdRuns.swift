@@ -11,7 +11,8 @@ public struct ColdRunPoint: Equatable, Sendable {
     public let isClean: Bool
     /// Whether the song's guitar part was heard or left for the person.
     public let guitar: GuitarPart
-    /// Whether Key moved the song from the key it was recorded in.
+    /// Whether Key moved the song off the band's key: a move that made up
+    /// for the song's tuning isn't kept as one.
     public let keyShifted: Bool
 
     /// A cold run on `day` at `bpm`, clean or not, with the guitar `guitar`,
@@ -24,11 +25,26 @@ public struct ColdRunPoint: Equatable, Sendable {
         self.keyShifted = keyShifted
     }
 
-    /// Whether it tried what makes a song ready at `fullSpeed`, clean or
-    /// not: at full speed or past it, with the guitar off so the person
-    /// played its part, in the band's key.
+    /// Whether it tried playing the song alone at `fullSpeed`
+    /// (``PlayingAlone``).
     func triesAlone(atFullSpeed fullSpeed: Int) -> Bool {
-        bpm >= fullSpeed && guitar == .silent && !keyShifted
+        PlayingAlone.isTried(
+            atBPM: bpm, fullSpeedBPM: fullSpeed, guitar: guitar, offTheBandsKey: keyShifted)
+    }
+}
+
+/// What playing a song alone asks of a run of the whole song to its
+/// tracks, clean or not (docs/design.md, *The method*): the one rule for a
+/// cold run the journal keeps (``ColdRunPoint``) and for the run just
+/// played, which the coach says before the journal has it.
+public enum PlayingAlone {
+    /// Whether a run at `bpm` of a song at `fullSpeedBPM` tried it: at
+    /// full speed or past it, with the song's guitar off so the person
+    /// played its part, and not `offTheBandsKey`.
+    public static func isTried(
+        atBPM bpm: Int, fullSpeedBPM: Int, guitar: GuitarPart, offTheBandsKey: Bool
+    ) -> Bool {
+        bpm >= fullSpeedBPM && guitar == .silent && !offTheBandsKey
     }
 }
 
@@ -70,9 +86,8 @@ public enum FullSpeedStage: Equatable, Sendable {
     }
 }
 
-/// A song's cold runs that try it alone (at full speed or faster, the
-/// guitar off, in its own key) after the day it first held full speed, as
-/// ``FullSpeedStage`` counts them.
+/// A song's cold runs that try it alone (``PlayingAlone``) after the day
+/// it first held full speed, as ``FullSpeedStage`` counts them.
 public struct ColdRunDays: Equatable, Sendable {
     /// The start of the day the song first held full speed.
     public let heldSince: Date

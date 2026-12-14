@@ -83,14 +83,16 @@ public struct HowPlayed: Equatable, Sendable {
     public var keyOffTheBands: KeyShift { isInTheBandsKey ? .none : keyShift }
 
     /// Whether it was played as a day toward playing the song alone: the
-    /// whole song, to its tracks, not a loop, at its full speed then or
-    /// past it, with its guitar off, in the band's key on the person's
+    /// whole song, to its tracks, not a loop, as the journal's rule asks
+    /// of a cold run (`PlayingAlone`), in the band's key on the person's
     /// guitar (``isInTheBandsKey``).
     public var triesAlone: Bool {
-        guard backing == .song, covering == .wholeSong, guitar == .silent, isInTheBandsKey,
-            let tempoBPM, let fullSpeedBPM
-        else { return false }
-        return tempoBPM >= fullSpeedBPM
+        guard backing == .song, covering == .wholeSong, let tempoBPM, let fullSpeedBPM else {
+            return false
+        }
+        return PlayingAlone.isTried(
+            atBPM: tempoBPM, fullSpeedBPM: fullSpeedBPM, guitar: guitar,
+            offTheBandsKey: !isInTheBandsKey)
     }
 
     /// What a run played so covered, as the journal keeps it: the click
