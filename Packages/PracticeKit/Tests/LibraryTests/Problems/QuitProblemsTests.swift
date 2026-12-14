@@ -35,6 +35,55 @@ struct QuitProblemsTests {
         #expect(problems.lostAtQuit == nil)
     }
 
+    @Test func aSaveThatFailedAndWasDismissedIsStillLostAtQuit() {
+        // Arrange
+        problems.attempt(.notSaved("Harbor Road's mix and speed")) { throw Failure() }
+
+        // Act
+        problems.dismiss()
+
+        // Assert: put away, but not forgotten
+        #expect(problems.message == nil)
+        #expect(problems.wouldLoseSaves)
+        #expect(
+            problems.lostAtQuit?.hasPrefix("Couldn't save Harbor Road's mix and speed.") == true)
+    }
+
+    @Test func savingBeforeQuittingSavesWhatWasDismissed() {
+        // Arrange
+        var isDriveBack = false
+        var saved = 0
+        problems.attempt(.notSaved("Harbor Road's mix and speed")) {
+            guard isDriveBack else { throw Failure() }
+            saved += 1
+        }
+        problems.dismiss()
+        isDriveBack = true
+
+        // Act
+        let isSaved = problems.saveBeforeQuitting()
+
+        // Assert
+        #expect(isSaved)
+        #expect(saved == 1)
+        #expect(!problems.wouldLoseSaves)
+    }
+
+    @Test func aDismissedSaveStaysUnsaidAsPeopleSwitch() {
+        // Arrange: Alex's own goal not saved, put away by Alex
+        problems.personSwitched(to: alex)
+        problems.owned(by: alex).attempt(.notSaved("your goal")) { throw Failure() }
+        problems.dismiss()
+
+        // Act: Sam practices, then Alex again
+        problems.personSwitched(to: sam)
+        problems.personSwitched(to: alex)
+
+        // Assert
+        #expect(problems.message == nil)
+        #expect(problems.wouldLoseSaves)
+    }
+
     @Test func aSaveWaitingForSomeoneElseIsLostAtQuitToo() {
         // Arrange: Alex's goal not saved, put away while Sam practices
         problems.personSwitched(to: alex)
