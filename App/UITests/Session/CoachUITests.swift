@@ -2,52 +2,36 @@ import XCTest
 
 /// The coach's help does what it says when the person takes it (#50).
 final class CoachUITests: UITestCase {
-    /// A session on its song step, asking for help.
+    /// The only check of a suggestion taken reading Trying It: that it is
+    /// taken once, and only while offered, is pinned by
+    /// `SessionRunTests.aSuggestionIsTakenOnceAndOnlyWhenOffered`. Along
+    /// the way, taking a smaller loop, offered beside it, loops around
+    /// here.
     @MainActor
-    private func stuckInASession() -> XCUIApplication {
+    func testTakingSlowDownSlowsTheSong() throws {
+        // Arrange: a session on Song A's step, its cold run played at full
+        // speed, then help asked for
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
-        // Song A as today's song, so the session's step plays it.
-        app.buttons["Song to work on today: none chosen"].click()
-        app.sheets.staticTexts["Song A"].click()
-        app.sheets.buttons["Done"].click()
-        app.descendants(matching: .any)["5 min"].firstMatch.click()
-        app.toolbars.buttons["Start Session"].click()
+        app.startSession(song: "Song A")
         XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
         XCTAssertTrue(
             app.staticTexts["100%"].appears(within: 10), "the song at full speed")
         app.buttons["I'm Stuck"].click()
-        return app
-    }
-
-    /// The only check of a suggestion taken reading Trying It: that it is
-    /// taken once, and only while offered, is pinned by
-    /// `SessionRunTests.aSuggestionIsTakenOnceAndOnlyWhenOffered`.
-    @MainActor
-    func testTakingSlowDownSlowsTheSong() throws {
-        // Arrange
-        let app = stuckInASession()
         let slowDown = app.buttons["Try: Slow down 10 BPM."]
         XCTAssertTrue(slowDown.appears(within: 5))
 
-        // Act
+        // Act: Slow Down
         slowDown.click()
 
         // Assert: slower than it was, and the suggestion is being tried
         XCTAssertTrue(app.staticTexts["Trying It"].appears(within: 5))
         XCTAssertFalse(app.staticTexts["100%"].exists)
-    }
 
-    @MainActor
-    func testTakingASmallerLoopLoopsAroundHere() throws {
-        // Arrange
-        let app = stuckInASession()
+        // Act: the smaller loop, still offered, with no loop yet
         let smaller = app.buttons["Try: Make the loop smaller: two bars around the change."]
         XCTAssertTrue(smaller.appears(within: 5))
-
-        // Act
+        XCTAssertFalse(app.buttons["Clear Loop"].exists, "no loop before the smaller one")
         smaller.click()
 
         // Assert: a loop now, which can be cleared
