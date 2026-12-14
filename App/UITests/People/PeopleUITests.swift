@@ -39,4 +39,36 @@ final class PeopleUITests: UITestCase {
         menu.click()
         XCTAssertTrue(app.popovers.buttons["Alex"].appears(within: 5))
     }
+
+    /// The person sheet says what changing a role keeps only where there
+    /// is a role to change.
+    @MainActor
+    func testTheRoleChangesNothingElseInThePersonSheet() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Alex"]).launch()
+        XCTAssertTrue(personMenu(in: app).appears(within: 10))
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.toolbars.buttons["People"].appears(within: 10))
+        app.toolbars.buttons["People"].click()
+        app.buttons["Add Person…"].click()
+        let name = app.sheets.textFields.firstMatch
+        XCTAssertTrue(name.appears(within: 5))
+        let keeps = NSPredicate(
+            format: "label CONTAINS %@ OR value CONTAINS %@", "Changing the role",
+            "Changing the role")
+
+        // Act: Add, as a teacher
+        app.sheets.radioButtons["Teacher"].click()
+
+        // Assert: no role to change
+        XCTAssertFalse(app.sheets.staticTexts.matching(keeps).firstMatch.exists)
+
+        // Act: Edit Alex instead
+        app.sheets.buttons["Cancel"].click()
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
+        app.buttons["Edit Alex"].click()
+
+        // Assert: what a new role keeps is said
+        XCTAssertTrue(app.sheets.staticTexts.matching(keeps).firstMatch.appears(within: 5))
+    }
 }
