@@ -152,6 +152,8 @@ final class CoachCountUITests: UITestCase {
         XCTAssertTrue(clear.disappears(within: 5))
     }
 
+    /// Along the way, the coach's Clear Loop, beside its warning, clears
+    /// the loop.
     @MainActor
     func testAColdRunDueWithALoopOnSaysToClearIt() throws {
         // Arrange: Song Parts 120's cold run due
@@ -159,24 +161,13 @@ final class CoachCountUITests: UITestCase {
         app.startSession(song: "Song Parts 120")
         XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
 
-        // Act
+        // Act: the chorus looped
         app.loopSection("Chorus")
 
-        // Assert
+        // Assert: warned, audited
         let warning = "Today's cold run is the whole song: clear the loop first."
         XCTAssertTrue(app.staticTexts[warning].appears(within: 5))
         try app.auditAccessibility()
-    }
-
-    @MainActor
-    func testTheColdRunsLoopWarningClearsTheLoop() throws {
-        // Arrange: Song Parts 120's cold run due, its chorus looped
-        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
-        app.startSession(song: "Song Parts 120")
-        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
-        app.loopSection("Chorus")
-        let warning = "Today's cold run is the whole song: clear the loop first."
-        XCTAssertTrue(app.staticTexts[warning].appears(within: 5))
 
         // Act: the coach's Clear Loop, beside its warning
         app.groups["Steps"].buttons["Clear Loop"].click()
