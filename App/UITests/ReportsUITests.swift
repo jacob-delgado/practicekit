@@ -1,6 +1,10 @@
 import XCTest
 
 final class ReportsUITests: UITestCase {
+    /// The sheet opens from File, asking which days. Days with no
+    /// practice make no report, and the sheet says so, where it used to
+    /// save an empty one: when days can be shared is DaysToShareTests';
+    /// the sheet saying so and turning Share and Save off is the glue.
     @MainActor
     func testSharingAReportAsksWhichDaysAndPassesTheAudit() throws {
         // Arrange
@@ -11,27 +15,9 @@ final class ReportsUITests: UITestCase {
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Share Practice Report…"].click()
 
-        // Assert
+        // Assert: which days, and with no practice in them nothing to share
         XCTAssertTrue(app.sheets.staticTexts["Share Practice Report"].appears(within: 5))
         XCTAssertTrue(app.sheets.radioButtons["This Week"].exists)
-        try app.auditAccessibility()
-        app.sheets.buttons["Cancel"].click()
-        XCTAssertTrue(app.menuBars.menuBarItems["File"].exists)
-    }
-
-    /// Days with no practice make no report, and the sheet says so, where
-    /// it used to save an empty one.
-    @MainActor
-    func testDaysWithNoPracticeMakeNoReport() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(app.windows.firstMatch.appears(within: 10))
-
-        // Act
-        app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Share Practice Report…"].click()
-
-        // Assert
         let note = "No practice or recordings in these days yet, so there's nothing to share."
         XCTAssertTrue(
             app.sheets.staticTexts.matching(
@@ -39,7 +25,9 @@ final class ReportsUITests: UITestCase {
             ).firstMatch.appears(within: 5))
         XCTAssertFalse(app.sheets.buttons["Save Report…"].isEnabled)
         XCTAssertFalse(app.sheets.buttons["Share…"].isEnabled)
+        try app.auditAccessibility()
         app.sheets.buttons["Cancel"].click()
+        XCTAssertTrue(app.menuBars.menuBarItems["File"].exists)
     }
 
     @MainActor
