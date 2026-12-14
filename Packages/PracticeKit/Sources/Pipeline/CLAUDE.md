@@ -50,7 +50,9 @@ through the Import screen.
   turn, first come, first served, and the model loads within a turn, so
   once. Stopped while it waits, an import leaves the line at once; a
   load stopped passes the turn on. `State`'s transitions are
-  declared beside it: a look on disk leaves a download going or paused; a
+  declared beside it: the model is looked for on disk once, as the app
+  starts, and the look leaves a download begun meanwhile going, and one
+  paused or failed so; a
   load that fails puts the model aside only when its files fail the
   store's check (`ModelStore.isIntact`), as a download would bring a
   whole one's bytes again, and a whole one is kept, the song saying the
