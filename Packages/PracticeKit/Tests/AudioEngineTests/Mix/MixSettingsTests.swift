@@ -105,6 +105,22 @@ struct RunMixTests {
         #expect(heard == saved)
     }
 
+    @Test(arguments: [RunMix.guitarOff, .guitarOffForTheTest(bandHeard: false)])
+    func theGuitarOffSilencesTheGuitarSavedSoloed(run: RunMix) {
+        // Arrange: Guitar & Other soloed, which a solo would keep heard
+        // though muted
+        var saved = MixSettings()
+        saved[.other].isSoloed = true
+
+        // Act
+        let heard = run.heard(saved)
+
+        // Assert: the guitar silent, and the band heard, as nothing else
+        // was soloed
+        #expect(heard.effectiveGain(of: .other) == 0)
+        #expect(heard.leavesOut(only: .other))
+    }
+
     @Test func theGuitarOffMutesOnlyTheGuitarOverTheSavedMix() {
         // Arrange
         let saved = Self.practiceMix
@@ -222,6 +238,55 @@ struct RunMixTests {
         // Assert
         #expect(changed[.bass] == bass)
         #expect(changed[.vocals] == saved[.vocals])
+    }
+
+    @Test(arguments: [
+        RunMix.guitarOff, .guitarOffForTheTest(bandHeard: false),
+        .guitarOffForTheTest(bandHeard: true),
+    ])
+    func theMixerShowsTheGuitarsSavedSoloWithTheGuitarOff(_ run: RunMix) {
+        // Arrange: Guitar & Other soloed
+        var saved = MixSettings()
+        saved[.other].isSoloed = true
+
+        // Act
+        let shown = run.shown(saved)
+
+        // Assert: the person's solo, to take off, though the band plays
+        #expect(shown[.other].isSoloed)
+    }
+
+    @Test(arguments: [
+        RunMix.guitarOff, .guitarOffForTheTest(bandHeard: false),
+        .guitarOffForTheTest(bandHeard: true),
+    ])
+    func theGuitarsSavedSoloComesOffWithTheGuitarOff(_ run: RunMix) {
+        // Arrange: Guitar & Other soloed, as the mixer shows it
+        var saved = MixSettings()
+        saved[.other].isSoloed = true
+        var guitar = run.shown(saved)[.other]
+
+        // Act: its Solo turned off
+        guitar.isSoloed = false
+        let changed = run.savedMix(saved, changing: .other, to: guitar)
+
+        // Assert
+        #expect(!changed[.other].isSoloed)
+    }
+
+    @Test func aStripChangedWithTheGuitarOffKeepsItsSavedSolo() {
+        // Arrange: Guitar & Other soloed, with No guitar
+        var saved = MixSettings()
+        saved[.other].isSoloed = true
+        var guitar = RunMix.guitarOff.shown(saved)[.other]
+
+        // Act: its fader moved
+        guitar.volume = 0.5
+        let changed = RunMix.guitarOff.savedMix(saved, changing: .other, to: guitar)
+
+        // Assert
+        #expect(changed[.other].volume == 0.5)
+        #expect(changed[.other].isSoloed)
     }
 
     @Test func aMixerChangeEndsNoGuitar() {
