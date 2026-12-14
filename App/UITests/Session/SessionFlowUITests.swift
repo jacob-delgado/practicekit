@@ -198,24 +198,25 @@ final class SessionFlowUITests: UITestCase {
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Pause Session"].isEnabled)
     }
 
-    /// Starts a session on Song 120, `length` long with `drills`, on to
-    /// its cold run `after` steps in, set to 110 of 120 BPM where it was
-    /// left off, then made faster, to the next of the method's 6 BPM steps
-    /// down from full speed: 114.
+    /// Starts five minutes on Song 120, its cold run set to 110 of 120 BPM
+    /// where it was left off, then made faster, to the next of the
+    /// method's 6 BPM steps down from full speed: 114.
     @MainActor
-    private func startAColdRunMadeFaster(
-        _ length: String = "5 min", drills: [String] = [], after: Int = 0
-    ) -> XCUIApplication {
+    private func startAColdRunMadeFaster() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song 120"], heldUnderFullSpeed: ("Song 120", 110))
             .launch()
-        app.startSession(length, song: "Song 120", drills: drills)
-        for _ in 0..<after { app.typeKey(.rightArrow, modifierFlags: .command) }
+        app.startSession(song: "Song 120")
         XCTAssertTrue(app.staticTexts["92%"].appears(within: 10))
         app.typeKey("=", modifierFlags: [])
         XCTAssertTrue(app.staticTexts["95%"].appears(within: 5))
         return app
     }
 
+    /// The only check that the window takes the left-off tempo through
+    /// the session's step set-ups (`LoadsTheLeftOffTempo`), not again for
+    /// each player made: coming back to the song keeps the tempo chosen.
+    /// That each step sets it once, so stepping back to the cold run
+    /// keeps it too, is pinned by `StepSetUpsTests.eachStepSetsItsOwnTempoOnce`.
     @MainActor
     func testATempoChosenAfterTheLeftOffTempoStaysOnComingBack() throws {
         // Arrange
@@ -224,24 +225,6 @@ final class SessionFlowUITests: UITestCase {
         // Act: over to Play, and back
         goToPlay(app)
         app.outlines["Songs"].staticTexts["Today"].click()
-
-        // Assert: the tempo chosen, not set back to where it was left off,
-        // which the step offers instead
-        XCTAssertTrue(app.staticTexts["95%"].appears(within: 10))
-        XCTAssertTrue(app.buttons["Set 110 BPM"].appears(within: 5))
-        XCTAssertFalse(app.staticTexts["92%"].exists)
-    }
-
-    @MainActor
-    func testATempoChosenAfterTheLeftOffTempoStaysOnStepsBackToIt() throws {
-        // Arrange: the cold run after tuning and hearing the song, then its
-        // chord changes
-        let app = startAColdRunMadeFaster("15 min", drills: ["Chord changes"], after: 2)
-
-        // Act: on to the changes, and back
-        app.typeKey(.rightArrow, modifierFlags: .command)
-        XCTAssertTrue(app.buttons["Add Chords…"].appears(within: 5))
-        app.typeKey(.leftArrow, modifierFlags: .command)
 
         // Assert: the tempo chosen, not set back to where it was left off,
         // which the step offers instead
