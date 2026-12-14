@@ -248,8 +248,42 @@ The root's binding references apply; these are the decisions already made:
 
 ## UI tests
 
-- XCTest with `XCUIApplication`; one behavior per test, marked
-  `// Arrange`, `// Act`, `// Assert` like every other test.
+### What a UI test is for
+
+A rule the package decides gets a unit test there: it runs in seconds,
+before every push and on every pull request, while the UI suite takes
+over half an hour on four of CI's five macOS runners, and only a pull
+request onto `main` runs it (`.claude/rules/ci-cd.md`). A rule only a UI
+test checks is found broken late, and at that price. A UI test checks
+what only the running app shows:
+
+- a flow a person does, and what a screen shows of its machine's state;
+  each screen keeps at least one test that shows its state reaches it;
+- keyboard and VoiceOver reach, and Apple's accessibility audit;
+- a decision a view makes itself, such as what it dims;
+- the app's glue into a rule: the callback, binding or menu command that
+  calls it. A unit test whose double copies that glue, as
+  `ClickOwnersTwoWindowsTests`' `Owners` copies the player's Play, pins
+  only the package's side; the app's own call needs its UI test.
+
+A UI test that is the only check of a piece of glue says so in its doc
+comment, naming the app call and the unit test that pins the rule
+behind it, as `ClickUITests.testTheClickFollowsASongsBeatsPlayingAndPaused`
+does. A UI test goes for a unit test only once that unit test has been
+watched failing with its rule broken, and only while a UI test kept
+still checks the glue.
+
+Every UI test costs a launch, seconds each in an hour-long suite, so
+checks along one flow make one test: a check that needs the same launch
+and path is a labeled step of the test already walking it (`// Act:
+12/8`, `// Assert: four lights`), not a test of its own. Its name tells
+the flow, and its doc comment lists what else it checks along the way.
+
+### Writing one
+
+- XCTest with `XCUIApplication`; one flow per test (above), marked
+  `// Arrange`, `// Act`, `// Assert` like every other test, with a
+  labeled step for each check along it.
 - Launch with `FixtureLibrary(songs: […]).launch()`, never
   `XCUIApplication().launch()`: it gives the app a library it
   synthesizes in its own temporary folder instead of the person's
@@ -306,8 +340,7 @@ The root's binding references apply; these are the decisions already made:
   (pause, stop, or step by key) and then read it. A clock reading that shows
   for one bar, or a sheet that closes itself, is missed on a slow runner.
 - `just test-ui` runs them all, and `just test-ui-only <Suite>` the named
-  suites; they drive the real app, so they stay few and focused on flows a
-  unit test cannot see.
+  suites, or `<Suite>/<test>` one test.
 
 ### When a UI test fails
 
