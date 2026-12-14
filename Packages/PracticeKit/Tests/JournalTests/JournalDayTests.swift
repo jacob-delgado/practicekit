@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct JournalDayTests {
-    private static let start = Date(timeIntervalSince1970: 1_796_342_400)  // a Monday, 00:00 UTC
+    private static let start = Date(timeIntervalSince1970: 1_796_342_400)  // a Friday, 00:00 UTC
     private static let day = 86_400.0
 
     private static var calendar: Calendar {
