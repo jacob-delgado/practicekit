@@ -52,14 +52,24 @@ extension PracticeReport {
     /// The name `personName`'s report made at `date` is saved or shared
     /// under: their name and the day it is where they are, as "Sam
     /// 2026-12-13.practicekit". ISO 8601 alone says the day in UTC,
-    /// already tomorrow on an evening in the Americas. A slash or colon
-    /// in the name becomes a hyphen: a slash would make a folder of the
-    /// name's start, and the Finder shows a colon as a slash.
+    /// already tomorrow on an evening in the Americas.
     public static func fileName(
         for personName: String, madeAt date: Date, in timeZone: TimeZone
     ) -> String {
         let day = date.formatted(Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day())
-        let name = personName.replacing(/[\/:]/, with: "-")
-        return "\(name) \(day).\(fileExtension)"
+        return "\(inFileName(personName)) \(day).\(fileExtension)"
+    }
+
+    /// The name a reply to `personName`'s report is saved under, as
+    /// "Reply to Sam.practicekit".
+    public static func replyFileName(to personName: String) -> String {
+        "Reply to \(inFileName(personName)).\(fileExtension)"
+    }
+
+    /// `personName` as a file name holds it: a slash or colon becomes a
+    /// hyphen, since a slash would make a folder of the name's start and
+    /// the Finder shows a colon as a slash.
+    private static func inFileName(_ personName: String) -> String {
+        personName.replacing(/[\/:]/, with: "-")
     }
 }
