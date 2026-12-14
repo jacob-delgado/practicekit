@@ -180,7 +180,13 @@ private struct Display: View {
                 "\(WaveformView.clock(player.positionSeconds)) of \(WaveformView.clock(player.durationSeconds))"
             )
         } else {
-            Text("Choose a song in the sidebar to play it here.")
+            // Fewer whole words where it doesn't fit, not "Choose a song in
+            // the sidebar to…".
+            ViewThatFits(in: .horizontal) {
+                Text("Choose a song in the sidebar to play it here.")
+                Text("Choose a song in the sidebar.")
+                Text("Choose a song.")
+            }
         }
     }
 
@@ -398,6 +404,16 @@ private struct RigOn: View {
     )
     .environment(MetronomeModel(offline: true))
     .frame(width: 1000)
+}
+
+#Preview("Nothing playing, the narrowest window") {
+    PlayerBar(
+        player: nil, session: nil,
+        rig: PlayModel(journal: nil, problems: LibraryProblems(), offline: true),
+        startSession: {}, showPlay: {}
+    )
+    .environment(MetronomeModel(offline: true))
+    .frame(width: 760)
 }
 
 #Preview("A song open") {
