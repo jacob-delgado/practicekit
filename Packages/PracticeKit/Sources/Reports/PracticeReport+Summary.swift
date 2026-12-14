@@ -36,7 +36,7 @@ extension PracticeReport {
             case .interrupted: ", cut short"
             case .finished, nil: ""
             }
-        let felt = session.feeling.flatMap(PracticeSession.Feeling.init).map {
+        let felt = session.feeling.map {
             ", felt \($0.wordInSentence)"
         }
         return
@@ -98,7 +98,7 @@ extension PracticeReport {
     /// "Felt: 1 too hard, 3 about right", hardest first; nil with none
     /// rated.
     private var feelingsLine: String? {
-        let felt = sessions.compactMap { $0.feeling.flatMap(PracticeSession.Feeling.init) }
+        let felt = sessions.compactMap(\.feeling)
         guard !felt.isEmpty else { return nil }
         let counts = PracticeSession.Feeling.allCases.compactMap { feeling -> String? in
             let count = felt.filter { $0 == feeling }.count
