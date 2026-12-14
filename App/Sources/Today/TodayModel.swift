@@ -38,13 +38,8 @@ final class TodayModel {
     /// The plan as it stands (``TodayPlan``): what's still missing, or the
     /// suggestion as the person edits it.
     private(set) var plan = TodayPlan.waiting(.chooseFirst)
-    /// Whether the Edit Plan sheet is open.
-    var isEditingPlan = false
-    /// Whether the two-chord chooser is open: asked for, or chord changes
-    /// turned on with no song to take them from.
-    var isChoosingChords = false
-    /// Whether Choose Scale is open, from its button or the Session menu.
-    var isChoosingScale = false
+    /// The sheet showing, if any (``TodaySheet``).
+    var sheet: TodaySheet?
     /// Whether the song was played in an earlier sitting today, so the
     /// plan doesn't open by hearing it again.
     private(set) var songToday = SessionPlan.SongToday.notYetPlayed {
@@ -156,7 +151,7 @@ final class TodayModel {
     /// stands now, opening by tuning if the hour after tuning has passed.
     func editPlan() {
         replan()
-        isEditingPlan = draft != nil
+        if draft != nil { sheet = .editPlan }
     }
 
     /// Waits for the hour after tuning to pass, then suggests a plan the
@@ -196,10 +191,10 @@ final class TodayModel {
         let fit = PlanFit(
             tuning: SessionPlan.Tuning(launchTunedAt: launchTunedAt, now: .now),
             reviewLengths: reviewLengths)
-        let next = plan.replanned(for: planInputs, fit: fit, isEditing: isEditingPlan)
+        let next = plan.replanned(for: planInputs, fit: fit, isEditing: sheet == .editPlan)
         guard next != plan else { return }
         plan = next
-        isEditingPlan = false
+        if sheet == .editPlan { sheet = nil }
     }
 
     /// What a plan is suggested from now: nil until something to work on
@@ -249,7 +244,7 @@ final class TodayModel {
             try focus.choose(drill)
         } catch {
             switch error {
-            case .needsSong: isChoosingChords = true
+            case .needsSong: sheet = .chooseChords
             }
         }
     }

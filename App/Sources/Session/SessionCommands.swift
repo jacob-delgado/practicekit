@@ -33,39 +33,48 @@ struct SessionCommands: Commands {
     @FocusedValue(\.metronome) private var metronome
     @FocusedValue(\.lessonToday) private var lessonToday
 
+    /// Whether Today shows a sheet, which a command opening another waits
+    /// for.
+    private var todayShowsASheet: Bool { today?.sheet != nil }
+
     var body: some Commands {
         CommandMenu("Session") {
-            // Before a session: change the plan before approving it.
+            // Before a session: change the plan before approving it. Today
+            // shows one sheet at a time, so these wait for an open one.
             Button("Edit Plan…") { today?.editPlan() }
-                .disabled(today?.draft == nil || session != nil)
+                .disabled(today?.draft == nil || todayShowsASheet || session != nil)
             // A long day: as one sitting, or as two again.
             Button("Plan as \((today?.daySittings?.other ?? .one).label)") {
                 today?.daySittings = today?.daySittings?.other
             }
-            .disabled(today?.daySittings == nil || today?.draft == nil || session != nil)
+            .disabled(
+                today?.daySittings == nil || today?.draft == nil || todayShowsASheet
+                    || session != nil)
             Button(
                 lessonToday?.isLesson == true
                     ? "Unmark Today as a Lesson Day" : "Mark Today as a Lesson Day"
             ) { lessonToday?.toggle() }
-            .disabled(lessonToday == nil)
+            // It changes Today's week, which a sheet on Today hides.
+            .disabled(lessonToday == nil || todayShowsASheet)
             Divider()
             // The step's own, in a session; else Today's.
             Button("Choose Scale…") {
                 if let session {
                     session.stepScales?.isChoosing = true
                 } else {
-                    today?.isChoosingScale = true
+                    today?.sheet = .chooseScale
                 }
             }
-            .disabled(session.map { !$0.canChooseScale } ?? (today == nil))
+            .disabled(session.map { !$0.canChooseScale } ?? (today == nil || todayShowsASheet))
             Button("Choose Changes…") {
                 if let session {
                     session.isChoosingChanges = true
                 } else {
-                    today?.isChoosingChords = true
+                    today?.sheet = .chooseChords
                 }
             }
-            .disabled(session.map { !$0.canChooseChanges } ?? (today == nil))
+            .disabled(
+                session.map { !$0.canChooseChanges } ?? (today == nil || todayShowsASheet))
             // A long day's step on the part missed most.
             Button("Choose Part…") { session?.openChoosePart() }
                 .disabled(session?.canChoosePart != true)

@@ -13,7 +13,6 @@ struct TodayView: View {
     let importSongs: () -> Void
     /// Read so the planned steps redraw when Settings turns the break on or off.
     @AppStorage(AppSettings.breakReminder, store: AppSettings.store) private var plansBreaks = true
-    @State private var isPickingSong = false
     @State private var isAddingGoal = false
 
     var body: some View {
@@ -71,7 +70,7 @@ struct TodayView: View {
         )
         // Closed, the plan catches up with the hour after tuning, which
         // waits while it is being edited.
-        .sheet(isPresented: $model.isEditingPlan, onDismiss: model.replan) {
+        .sheet(isPresented: model.showing(.editPlan), onDismiss: model.replan) {
             if let draft = model.draft {
                 EditPlanSheet(
                     draft: draft, offered: model.offeredSteps,
@@ -79,7 +78,7 @@ struct TodayView: View {
                     title: model.planTitle, done: edited)
             }
         }
-        .sheet(isPresented: $isPickingSong) {
+        .sheet(isPresented: model.showing(.pickSong)) {
             SongPickerSheet(songs: songs.filter(\.isPlayable)) { path, part in
                 model.chooseSong(path, part: part)
             }
@@ -89,7 +88,7 @@ struct TodayView: View {
     /// Edit Plan's answer: the plan as edited, or nil when cancelled.
     private func edited(_ draft: PlanDraft?) {
         if let draft { model.keep(draft) }
-        model.isEditingPlan = false
+        model.sheet = nil
     }
 
     /// What to work on: a song or a section, drills, or both.
@@ -101,7 +100,7 @@ struct TodayView: View {
             Text("What do you want to work on?").font(.headline)
             Text("A song, drills, or both.")
             SongToWorkOn(
-                model: model, songs: songs, choose: { isPickingSong = true },
+                model: model, songs: songs, choose: { model.sheet = .pickSong },
                 importSongs: importSongs)
             DrillRows(model: model)
         }
