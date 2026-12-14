@@ -150,6 +150,24 @@ struct ClickHandOffTests {
         #expect(handOff.pressed() == changes)
     }
 
+    /// The song's own click switched off where the song shows it: one
+    /// played on over the paused song stops too, so none is left heard
+    /// with its switch off.
+    @Test(arguments: [
+        (
+            ClickHandOff.songPaused(.playsOn),
+            [ClickHandOff.Change.stopSongClickWhilePaused, .turnSongClickOff]
+        ),
+        (.songPaused(.on), [.turnSongClickOff]),
+        (.songPlaying(clickIsOn: true), [.turnSongClickOff]),
+    ])
+    func switchedOffASongsClickStopsPlayingOnToo(
+        handOff: ClickHandOff, changes: [ClickHandOff.Change]
+    ) {
+        // Act & Assert
+        #expect(handOff.songClickSet(on: false) == changes)
+    }
+
     @Test(arguments: [
         (
             ClickHandOff.stepsClick(bpm: 80, isRunning: false),
