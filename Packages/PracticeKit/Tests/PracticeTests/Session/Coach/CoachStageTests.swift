@@ -172,7 +172,7 @@ struct CoachStageTests {
 
         // Assert: the bridge looped
         let looping = Self.stage(run)
-        #expect(looping == .loopingTheSlip(slippedIn: Self.bridge))
+        #expect(looping == .loopingTheSlip(slippedIn: Self.bridge, after: .runThrough))
         #expect(looping.keys == .markARun && looping.offersHelp)
 
         // Act: it holds
@@ -186,7 +186,7 @@ struct CoachStageTests {
 
         // Assert: reviewed
         let done = Self.stage(run)
-        #expect(done == .done(.reviewed))
+        #expect(done == .done(.reviewed(.cleanOnceMore)))
         #expect(done.keys == .nothingLeft && !done.offersHelp)
     }
 
@@ -200,8 +200,8 @@ struct CoachStageTests {
         // Act
         try run.record(.miss)
 
-        // Assert
-        #expect(Self.stage(run) == .loopingTheSlip(slippedIn: Self.bridge))
+        // Assert: looped again, after the run once more
+        #expect(Self.stage(run) == .loopingTheSlip(slippedIn: Self.bridge, after: .onceMoreMissed))
     }
 
     @Test func aCleanRunThroughIsAllTheReviewTakes() throws {
@@ -213,7 +213,7 @@ struct CoachStageTests {
             .clean, runningThrough: RunThrough.Played(.song(parts: []), atFullSpeed: 92))
 
         // Assert
-        #expect(Self.stage(run) == .done(.reviewed))
+        #expect(Self.stage(run) == .done(.reviewed(.cleanThrough)))
     }
 
     @Test func aMissOverASongWithNoPartsMarkedLoopsWithNoPlaceSaid() throws {
@@ -225,7 +225,7 @@ struct CoachStageTests {
         try run.answerRunThrough(.keptGoing)
 
         // Assert
-        #expect(Self.stage(run) == .loopingTheSlip(slippedIn: nil))
+        #expect(Self.stage(run) == .loopingTheSlip(slippedIn: nil, after: .runThrough))
     }
 
     @Test(arguments: [

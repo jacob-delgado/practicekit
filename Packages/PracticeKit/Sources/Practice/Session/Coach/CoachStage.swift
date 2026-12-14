@@ -17,20 +17,36 @@ public enum CoachStage: Equatable, Sendable {
 
     /// Which first run a step asks for alone.
     public enum FirstRun: Equatable, Sendable {
-        /// The day's cold run, which counts toward nothing.
+        /// The day's cold run: not one of the clean in a row, but a day
+        /// toward playing the song alone once it holds full speed.
         case cold
         /// A first run after the day's cold run came earlier: warm, and
         /// the first of the count.
         case warm
     }
 
+    /// What a review's loop over where its run slipped comes after.
+    public enum SlipLoop: Equatable, Sendable {
+        /// The run through, rated: the first loop.
+        case runThrough
+        /// The run once more, missed: looping it again.
+        case onceMoreMissed
+    }
+
+    /// How a review's clean run went.
+    public enum Reviewed: Equatable, Sendable {
+        /// Clean through, the first time.
+        case cleanThrough
+        /// Clean once more, after the place it slipped held.
+        case cleanOnceMore
+    }
+
     /// What a step taking no more runs took.
     public enum Done: Equatable, Sendable {
         /// The day's cold run alone, played in this step or earlier.
         case coldRunAlone
-        /// A review's run: clean through, or clean once more after the
-        /// place it slipped held.
-        case reviewed
+        /// A review's run, clean through or clean once more.
+        case reviewed(Reviewed)
     }
 
     /// The scale step's run from memory: one run, judged on its own,
@@ -43,9 +59,10 @@ public enum CoachStage: Equatable, Sendable {
     case firstRun(FirstRun)
     /// Counting clean runs in a row toward the step's pass.
     case counting
-    /// A review's missed run through: where it slipped, `slippedIn` when
-    /// said, looped to clean in a row.
-    case loopingTheSlip(slippedIn: SongFocus.Part?)
+    /// A review's missed run: where it slipped, `slippedIn` when said,
+    /// looped to clean in a row, after the run through or a missed run
+    /// once more.
+    case loopingTheSlip(slippedIn: SongFocus.Part?, after: SlipLoop)
     /// A review's slip held: the next run plays what the run through
     /// played, once more.
     case awaitingOnceMore(slippedIn: SongFocus.Part?)
@@ -60,28 +77,28 @@ public enum CoachStage: Equatable, Sendable {
         if run.step.kind == .scale, scaleAwaitsRunFromMemory {
             self = .scaleFromMemory
         } else if let runThrough = run.runThrough {
-            self = Self.review(runThrough, coach: run.coach.phase)
+            self = Self.review(runThrough, coach: run.coach)
         } else {
             self = Self.coach(at: run.coach.phase)
         }
     }
 
-    /// A review's stage, by its run through and its coach at `phase`: the
-    /// run and the questions about it first, then the runs after it.
-    private static func review(
-        _ runThrough: RunThrough, coach phase: RepCoach.Phase
-    )
-        -> CoachStage
-    {
-        switch (runThrough.phase, phase) {
+    /// A review's stage, by its run through and its `coach`: the run and
+    /// the questions about it first, then the runs after it, which the
+    /// run once more, when played, tells apart.
+    private static func review(_ runThrough: RunThrough, coach: RepCoach) -> CoachStage {
+        switch (runThrough.phase, coach.phase) {
         case (.awaitingRun, _): .runThrough(.run)
         case (.askingIfItKeptGoing, _): .runThrough(.ifItKeptGoing)
         case (.askingWhereItSlipped(_, let parts), _): .runThrough(.whereItSlipped(among: parts))
-        case (.rated(_, let part), .counting): .loopingTheSlip(slippedIn: part)
+        case (.rated(_, let part), .counting):
+            .loopingTheSlip(
+                slippedIn: part, after: coach.onceMore == .miss ? .onceMoreMissed : .runThrough)
         case (.rated(_, let part), .awaitingOnceMore): .awaitingOnceMore(slippedIn: part)
-        case (.rated, .done): .done(.reviewed)
+        case (.rated, .done):
+            .done(.reviewed(coach.onceMore == .clean ? .cleanOnceMore : .cleanThrough))
         case (.rated, .awaitingColdRun), (.rated, .awaitingFirstRun), (.rated, .awaitingRunThrough):
-            coach(at: phase)
+            Self.coach(at: coach.phase)
         }
     }
 

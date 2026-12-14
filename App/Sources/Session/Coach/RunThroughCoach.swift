@@ -105,7 +105,7 @@ struct RunThroughOutcome: View {
             if let onceMore = model.onceMoreSaid {
                 Text(onceMore).fixedSize(horizontal: false, vertical: true)
             }
-            if let player, case .loopingTheSlip(let slippedIn) = model.coachStage {
+            if let player, case .loopingTheSlip(let slippedIn, _) = model.coachStage {
                 if let part = slippedIn {
                     LoopPart(player: player, part: part, bpm: model.slipLoopBPM) {
                         model.forgetPlayed(on: $0)

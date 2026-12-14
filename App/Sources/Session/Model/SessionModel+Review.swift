@@ -328,7 +328,7 @@ extension SessionModel {
     /// clean, then the song through once more. Nil before it is rated,
     /// and for a clean run.
     var runThroughNext: String? {
-        guard case .loopingTheSlip(let part) = coachStage, coach.onceMore == nil else { return nil }
+        guard case .loopingTheSlip(let part, after: .runThrough) = coachStage else { return nil }
         let then =
             "to \(coach.target) clean in a row; then play \(playedOnceMore) once more. Finish "
             + "it even past the step's time."
@@ -384,9 +384,9 @@ extension SessionModel {
     /// How the last run once more went: missed, back to the loop; clean,
     /// on to the next step. Nil before one.
     var onceMoreSaid: String? {
-        switch (coach.onceMore, coachStage) {
-        case (.clean, .done): return "Once more: clean. Go on with Next Step (⌘→)."
-        case (.miss, .loopingTheSlip(let slippedIn)):
+        switch coachStage {
+        case .done(.reviewed(.cleanOnceMore)): return "Once more: clean. Go on with Next Step (⌘→)."
+        case .loopingTheSlip(let slippedIn, after: .onceMoreMissed):
             let place = slippedIn.map { "the \($0.name)" } ?? "where it slipped"
             return "Once more: miss. Loop \(place) again to \(coach.target) clean in a row, then "
                 + "play \(playedOnceMore) once more."

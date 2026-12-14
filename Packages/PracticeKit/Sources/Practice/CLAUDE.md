@@ -95,8 +95,10 @@ model holds and replaces (`QuestionGate`).
   the step's coach is, derived from the session run (its step's run
   through and rep coach) and whether the step's scale awaits a run from
   memory: `scaleFromMemory`, `runThrough(...)` waiting on the run or an
-  answer, `firstRun(cold | warm)`, `counting`, `loopingTheSlip`,
-  `awaitingOnceMore` and `done`. It says what Return and Delete do there
+  answer, `firstRun(cold | warm)`, `counting`, `loopingTheSlip` (after
+  the run through, or after a missed run once more), `awaitingOnceMore`
+  and `done` (the cold run alone, or a review clean through or once
+  more), so a reader switches over the stage alone. It says what Return and Delete do there
   (`MarkKeys`: mark a run, answer Kept Going or Stopped, skip saying
   where, or nothing left) and whether help is offered. The app's
   `SessionModel.coachStage` builds it; `CoachView` switches over it, and
