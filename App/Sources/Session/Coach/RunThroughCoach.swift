@@ -1,3 +1,4 @@
+import Coaching
 import Journal
 import Library
 import Practice

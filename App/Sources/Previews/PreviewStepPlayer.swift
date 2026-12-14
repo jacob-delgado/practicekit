@@ -1,3 +1,4 @@
+import Coaching
 import Practice
 
 /// A player in a session's previews, which loads no song: it shows the
