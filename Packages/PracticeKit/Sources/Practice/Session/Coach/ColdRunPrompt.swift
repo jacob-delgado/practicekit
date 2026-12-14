@@ -24,13 +24,28 @@ public enum ColdRunPrompt {
             + " A miss is normal: it shows what to work on today."
     }
 
-    /// What to do on losing your place in a cold run, which can't be
-    /// played again.
-    public static let lostYourPlace =
-        "Lost your place? Keep going: come back in at the next section, then mark it a miss."
+    /// What to do on losing your place in a cold run of `part`, or of the
+    /// whole song, which can't be played again.
+    public static func lostYourPlace(over part: SongFocus.Part?) -> String {
+        "Lost your place? Keep going: \(LostYourPlace.comeBackIn(over: part)), then mark it a miss."
+    }
 
     /// What the run plays: "Harbor Road", or "the Chorus of Harbor Road".
     private static func played(song: String, part: SongFocus.Part?) -> String {
         part.map { "the \($0.name) of \(song)" } ?? song
+    }
+}
+
+/// Where a run that can't stop picks up again once the person loses
+/// their place: one phrase for the cold run and the review, which teach
+/// the same skill, and what a novice listens for, not a chord they can't
+/// yet hear coming.
+public enum LostYourPlace {
+    /// Where a run over `part`, or the whole song, picks up again: "come
+    /// back in at the next verse or chorus", or over one part, where no
+    /// other comes round, "come back in at the next line of the Chorus".
+    public static func comeBackIn(over part: SongFocus.Part?) -> String {
+        part.map { "come back in at the next line of the \($0.name)" }
+            ?? "come back in at the next verse or chorus"
     }
 }

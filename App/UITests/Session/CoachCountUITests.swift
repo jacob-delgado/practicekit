@@ -273,8 +273,9 @@ final class CoachCountUITests: UITestCase {
     /// `TempoForNextTimeTests.aPartsStepPassedOnTheWholeSongStepsFromTheWholeSongsLine`,
     /// and the words along the way by `ColdRunPromptTests` and
     /// `CountHeadingTests`. Along the way: the cold run asks for the
-    /// chorus, the count comes next after it, and, the loop cleared,
-    /// counts for the whole song.
+    /// chorus, and says to come back in within it on losing your place,
+    /// the count comes next after it, and, the loop cleared, counts for
+    /// the whole song.
     @MainActor
     func testAPartsStepPassedOnTheWholeSongSaysTheTempoForNextTime() throws {
         // Act: a session started on Song Parts 120's chorus, looped
@@ -284,7 +285,8 @@ final class CoachCountUITests: UITestCase {
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["Clear Loop"].appears(within: 15), "the chorus looped")
 
-        // Assert: the cold run asked of the chorus
+        // Assert: the cold run asked of the chorus, and where to come back
+        // in within it
         let prompt =
             "Cold run first: play the Chorus of Song Parts 120 once, before practicing it. "
             + "A miss is normal: it shows what to work on today."
@@ -292,6 +294,12 @@ final class CoachCountUITests: UITestCase {
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", prompt, prompt)
             ).firstMatch.exists, "the cold run asked of the chorus")
+        let lost =
+            "Lost your place? Keep going: come back in at the next line of the Chorus, then mark "
+            + "it a miss."
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", lost, lost))
+                .firstMatch.exists, "where to come back in, within the chorus")
 
         // Act: the cold run
         app.buttons["Clean"].click()

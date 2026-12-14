@@ -106,7 +106,8 @@ final class ColdRunUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
         XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
         let lostYourPlace =
-            "Lost your place? Keep going: come back in at the next section, then mark it a miss."
+            "Lost your place? Keep going: come back in at the next verse or chorus, then mark it "
+            + "a miss."
         XCTAssertTrue(Self.text(lostYourPlace, in: app).exists, "what to do on losing your place")
         app.buttons["Raise Key"].click()
         let off = Self.text(
