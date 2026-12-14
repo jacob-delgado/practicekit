@@ -238,7 +238,7 @@ struct PlayerView: View {
             if model.guitarIsOff {
                 HStack {
                     Label(
-                        "The guitar part is off, with anything else that isn't drums, bass or vocals: play it yourself.",
+                        "The guitar part is off: play it yourself. " + Stem.noGuitarSaid,
                         systemImage: "guitars")
                     Button("Bring the Guitar Back") { model.bringGuitarBack() }
                 }

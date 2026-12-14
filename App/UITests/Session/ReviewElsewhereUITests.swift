@@ -90,7 +90,8 @@ final class ReviewElsewhereUITests: UITestCase {
         app.buttons["Set Full Speed, Guitar Off"].click()
         XCTAssertTrue(
             app.staticTexts[
-                "The song's guitar is off, and everything but drums, bass and vocals with it."
+                "The song's guitar is off. Only the drums, bass and vocals play: any piano, synths "
+                    + "or strings are off too."
             ]
             .appears(within: 5))
         app.outlines["Songs"].staticTexts["Song 120"].click()

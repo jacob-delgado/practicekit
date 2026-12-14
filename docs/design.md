@@ -795,10 +795,12 @@ capo on to match, undo that first.", an octave asking nothing of it); after the 
 cold run that can count, which day today can be, what's left, and the
 last day counted: "Day 2 of 2: clean today and you can play Harbor
 Road. Day 1 was Dec 9."; then what else goes and
-what the player's **Bring the Guitar Back** costs, before it is
-pressed, as the "other" stem holds everything but drums, bass and
-vocals: "Everything but drums, bass and vocals is off too. Bring the
-Guitar Back makes this run practice, which won't count." Before the
+what bringing the guitar back costs, before it is, in words rather
+than by the player's button, which can sit out of view below the song
+(the coach never names a button out of view), as the "other" stem holds
+everything but drums, bass and vocals: "Only the drums, bass and vocals
+play: any piano, synths or strings are off too. With the song's guitar
+back on, this run is practice, and won't count." Before the
 song's first cold run that can count, and only then, why: "You've
 played Harbor Road 5 clean in a row at full speed, so the cold run is
 the test: clean at full speed, in the song's own key, with its guitar
@@ -845,8 +847,8 @@ up otherwise (Key or speed moved), it says what is off, Key first, and
 what the run then won't count toward ("Key is up 1 fret (B♭ minor), so
 this run won't count toward the 2 days.", "The song plays at 96 of 120
 BPM, …"), and **Set Up for the Cold Run** sets it all up again, and
-says "The song's guitar is off, and everything but drums, bass and
-vocals with it." once it has. Set
+says "The song's guitar is off. Only the drums, bass and vocals play:
+any piano, synths or strings are off too." once it has. Set
 up so, *Record this run for your
 teacher*, a checkbox (and **Record This Run for Your Teacher** in the
 Session menu), arms a take of it, asking for the microphone then rather
@@ -893,7 +895,8 @@ apart from the count, which it isn't one of ("Cold run: clean at 72 of 92 BPM", 
 BPM)", or "at 96 BPM, past full speed (92)", adding ", with the song's guitar off" when the
 guitar part was silent (the song's, always: "the guitar" alone reads as the
 one in the person's hands, which a novice would turn down instead): off for playing along, muted or turned all the way
-down in the mixer, or other parts soloed; the journal keeps that with the
+down in the mixer, or drums, bass and vocals soloed, all three heard;
+the journal keeps that with the
 rep, and how far Key moved the song at any moment of the run's last
 pass, said before it: ", with Key a half step up", as a run in another key isn't
 the song in the band's key; Key moved just for the song's tuning is the
@@ -1954,9 +1957,14 @@ suggestion the user takes is recorded.
   the time playing its first; instruments on/off ("Off: you play
   this"), with *No guitar* first in the mixer (and Playback › No Guitar,
   on G, where a pedal reaches it), which turns off Guitar &
-  Other for playing the part yourself, saying it takes keys and anything
-  else that isn't drums, bass or vocals with it, as the player's "The
-  guitar part is off" line, Play's button and the strip's Mute say too.
+  Other for playing the part yourself, saying what it leaves in the one
+  sentence used wherever the guitar goes (the player's "The guitar part
+  is off" line, the coach's set-up, Play's button, Progress's last step;
+  the strip's Mute says "Silences every guitar part, and any
+  piano, synths or strings with it"): "Only the drums, bass and vocals play: any piano, synths or
+  strings are off too.", in plain words, as "keys" reads as the Key
+  control and "goes" as "plays", and short, as it sits beside Bring the
+  Guitar Back.
   Each strip shows its level beside its fader, "Off" at zero (a part at
   3% still sounds), and places it Left, Center or Right. *Pick Out a
   Range* (not "Hear Only", as Solo already means hearing only a part)
@@ -2271,9 +2279,9 @@ suggestion the user takes is recorded.
   the chart says so, then the step left, which only another day's first
   play can take: "Full speed, 5 clean in a row since Dec 6." and "Last
   step: on 2 later days, make your cold run (the day's first play) clean
-  at full speed with the song's guitar off: turn on No guitar in the
-  mixer, which turns off everything but drums, bass and vocals too. A
-  miss starts the 2 days over." A cold
+  at full speed with the song's guitar off (No guitar in the mixer).
+  Only the drums, bass and vocals play: every guitar part goes, and keys
+  and pads with it. A miss starts the 2 days over." A cold
   run counts after the day full speed was first held, never that day's,
   which came before it, so the line names that day. A missed cold run at
   full speed with the guitar off starts the days again, so the latest
@@ -3026,7 +3034,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `StepDetail` | what a step was in words ("F major, position 3"), and its item's identity | `Step` |
 | `PlayTime` | song or rig, minutes, counted as practice or not, revisit flag | `Person` |
 | `Rep` | clean or miss, cold run flag, tempo, timestamp | `Step` or `PlayTime` |
-| `GuitarOffRep` | the rep was played with the guitar part silent (off for playing along, muted, its fader all the way down, or other parts soloed); none means it was heard | `Rep` |
+| `GuitarOffRep` | the rep was played with the guitar part silent and drums, bass and vocals all heard (off for playing along, muted, its fader all the way down, or the other three soloed; only the drums soloed isn't one); none means it was heard | `Rep` |
 | `CoveredRep` | what a rep of a step on the session's song covered: the whole song, a section (its identity, and its name then) or a plain loop; a rep from before version 19 has none, and covered the whole song, or in a step on one part, that part | `Rep` |
 | `LoopedRep` | the loop a rep over a section or a plain loop was played over: its start and end in seconds of the song, and how far an edge can move and still be that loop (a bar); a section's edges can move later, and a plain loop has no other record of where it was. A rep from before version 21 has none | `Rep` |
 | `KeptRunThrough` | a review step's first rep, its run through: what it played (the item; a review of a learned song, or a play-through of one not learned yet; the whole song, or one part, by identity and its name then), the song's full speed then, and how it went: clean, a miss not said further, kept going or stopped, and the section it slipped in, if said. Kept as soon as the run is marked, and again as each question is answered. A review from before version 24 has none, and its reps are all reps | `Rep` |

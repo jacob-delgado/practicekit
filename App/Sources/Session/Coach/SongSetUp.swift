@@ -1,3 +1,4 @@
+import Library
 import Practice
 import SwiftUI
 import Theory
@@ -18,10 +19,8 @@ struct FullSpeedGuitarOff: View {
     let setUp: (PlayerModel, SongFocus.Part?) -> Void
 
     /// What is off once it is set, said, not only in the help, as the
-    /// person hears less of the song: the "other" stem holds everything
-    /// but drums, bass and vocals.
-    static let guitarOff =
-        "The song's guitar is off, and everything but drums, bass and vocals with it."
+    /// person hears less of the song (``Stem/noGuitarSaid``).
+    static let guitarOff = "The song's guitar is off. " + Stem.noGuitarSaid
 
     var body: some View {
         let loop = part.map { LoopPart.loop(of: $0, on: player) }
@@ -30,17 +29,21 @@ struct FullSpeedGuitarOff: View {
             Button(title ?? part.map { "Set Up the \($0.name)" } ?? "Set Full Speed, Guitar Off") {
                 setUp(player, part)
             }
-            .help(
-                (part.map {
-                    "Loop the \($0.name) \(player.partLoop(over: $0).comesInSaid) to a bar after "
-                        + "it, and play it"
-                }
-                    ?? "Play")
-                    + " at full speed, in the song's own key, with the song's guitar off (No guitar in the mixer, which turns off everything but drums, bass and vocals too)"
-            )
+            .help(help)
         } else {
             Text(Self.guitarOff).fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// What the button sets, with what No guitar leaves.
+    private var help: String {
+        let play: String =
+            part.map {
+                "Loop the \($0.name) \(player.partLoop(over: $0).comesInSaid) to a bar after it, "
+                    + "and play it"
+            } ?? "Play"
+        return play + " at full speed, in the song's own key, with the song's guitar off. "
+            + Stem.noGuitarSaid
     }
 }
 
@@ -83,10 +86,12 @@ struct ColdRunSetUp: View {
         return set + " " + KeysBeforeTheTest.movedSaid(from: keyBefore, recorded: player.likelyKey)
     }
 
-    /// What Bring the Guitar Back costs, said before it is pressed.
+    /// What bringing the guitar back costs, said before it is: in words,
+    /// not by the player's button, which can sit out of view below the
+    /// song.
     static let practiceWithIt =
-        "Everything but drums, bass and vocals is off too. "
-        + "Bring the Guitar Back makes this run practice, which won't count."
+        Stem.noGuitarSaid
+        + " With the song's guitar back on, this run is practice, and won't count."
 
     /// The guitar brought back: what the run is now.
     static let keptOn =

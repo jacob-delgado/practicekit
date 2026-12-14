@@ -1,4 +1,5 @@
 import Journal
+import Library
 import SwiftUI
 
 /// Under the tempo chart once its song holds full speed (docs/design.md,
@@ -58,8 +59,8 @@ struct FullSpeedLine: View {
         let left = coldRunDaysNeeded - days
         let when = left == 1 ? "on another day" : "on \(left) later days"
         return "Last step: \(when), make your cold run (the day's first play) clean at full "
-            + "speed with the song's guitar off: turn on No guitar in the mixer, which turns off "
-            + "everything but drums, bass and vocals too. "
+            + "speed with the song's guitar off (No guitar in the mixer). " + Stem.noGuitarSaid
+            + " "
             + "A miss starts the \(coldRunDaysNeeded) days over."
     }
 }
