@@ -53,7 +53,7 @@ final class OpenLibrary {
     /// What opening the journal puts right from earlier versions and runs.
     private func tidy(_ journal: Journal) {
         // Chord changes drilled before chords were respelled keep counting.
-        problems.attempt(.notSaved("your chord changes' new spellings")) {
+        problems.attempt(.notTidied("your chord changes' new spellings")) {
             try journal.renameChanges(ChordChange.respelled)
         }
         // A session left open when the app quit or crashed ends as
@@ -61,7 +61,7 @@ final class OpenLibrary {
         // before this opening, even when tried again later: no window has
         // started one yet.
         let opened = Date.now
-        problems.attempt(.notSaved("the session left open when PracticeKit last quit")) {
+        problems.attempt(.notTidied("the session left open when PracticeKit last quit")) {
             try journal.endUnfinishedSessions(startedBefore: opened)
         }
     }

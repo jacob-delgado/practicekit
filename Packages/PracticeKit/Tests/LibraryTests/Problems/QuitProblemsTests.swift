@@ -35,6 +35,22 @@ struct QuitProblemsTests {
         #expect(problems.lostAtQuit == nil)
     }
 
+    @Test func workTheNextOpeningRedoesIsntLostAtQuit() {
+        // Act
+        problems.attempt(.notTidied("the session left open when PracticeKit last quit")) {
+            throw Failure()
+        }
+
+        // Assert
+        #expect(!problems.wouldLoseSaves)
+        #expect(
+            problems.message
+                == "Couldn't save the session left open when PracticeKit last quit. Check that "
+                + "your Mac has free space and, if your library is on an external drive, that "
+                + "it's connected, then click Try Again. Otherwise, PracticeKit tries again the "
+                + "next time it opens.")
+    }
+
     @Test func aSaveThatFailedAndWasDismissedIsStillLostAtQuit() {
         // Arrange
         problems.attempt(.notSaved("Harbor Road's mix and speed")) { throw Failure() }
