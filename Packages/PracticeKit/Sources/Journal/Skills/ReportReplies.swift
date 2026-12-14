@@ -92,6 +92,22 @@ public final class ReportSuggestion {
         songPath.isEmpty ? "" : URL(filePath: songPath).lastPathComponent
     }
 
+    /// Takes what `later`, its copy from a reply sent later, says, as
+    /// taking in that reply would: edited, it is taken with the answer
+    /// given to it; sent again unchanged, the answer here stands, unless
+    /// this one still waits and that one was answered. Returns whether
+    /// anything changed.
+    func takes(_ later: ReportSuggestion) -> Bool {
+        guard says(the: later) else {
+            offerAgain(as: later)
+            answerValue = later.answerValue
+            return true
+        }
+        guard answer == .pending, later.answerValue != answerValue else { return false }
+        answerValue = later.answerValue
+        return true
+    }
+
     /// Suggests what `edited` does instead, waiting for an answer again.
     func offerAgain(as edited: ReportSuggestion) {
         kindValue = edited.kindValue
@@ -370,11 +386,19 @@ extension Journal {
     /// unless all of it does.
     @discardableResult
     public func takeBack(_ itemID: UUID, sentAt: Date, for personID: UUID) throws -> Bool {
-        try atomically { try takeBackUnsaved(itemID, sentAt: sentAt, for: personID) }
+        try atomically {
+            guard try noteSent(sentAt, of: itemID, for: personID) else { return false }
+            let tookBack = try removeTakenBack(itemID, for: personID)
+            try commit()
+            return tookBack
+        }
     }
 
-    /// ``takeBack(_:sentAt:for:)``'s work, unsaved where it throws.
-    private func takeBackUnsaved(_ itemID: UUID, sentAt: Date, for personID: UUID) throws -> Bool {
+    /// Removes the comment `itemID` of `personID`'s journal, with its
+    /// days, or the suggestion while it waits for an answer, with its
+    /// number, unsaved: a reply sent later took it back. Returns whether
+    /// anything went.
+    func removeTakenBack(_ itemID: UUID, for personID: UUID) throws -> Bool {
         let comment = try context.fetch(
             FetchDescriptor<ReportComment>(
                 predicate: #Predicate { $0.id == itemID && $0.personID == personID })
@@ -383,7 +407,6 @@ extension Journal {
             FetchDescriptor<ReportSuggestion>(
                 predicate: #Predicate { $0.id == itemID && $0.personID == personID })
         ).first
-        guard try noteSent(sentAt, of: itemID, for: personID) else { return false }
         if let comment {
             context.delete(comment)
             try context.delete(
@@ -397,7 +420,6 @@ extension Journal {
                 model: SuggestedGoalTarget.self,
                 where: #Predicate { $0.suggestionID == itemID && $0.personID == personID })
         }
-        try commit()
         return comment != nil || waits
     }
 

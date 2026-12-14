@@ -69,7 +69,7 @@ enum BackupActions {
             UTType(filenameExtension: LibraryBackup.fileExtension) ?? .json
         ]
         panel.message =
-            "Adds what the backup has that this Mac doesn't. A song in another group there goes where it was moved last; nothing else here is replaced."
+            "Adds what the backup has that this Mac doesn't. A song in another group there goes where it was moved last, and a reviewer's reply stands as last sent; nothing else here is replaced."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let backup = try LibraryBackup.read(from: url)
@@ -78,10 +78,23 @@ enum BackupActions {
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
             open.people.reload()
             report(
-                "Restored \(summary.records) journal records, \(summary.songFiles) song files and \(rigs) people's rigs. Songs without stems can play again once you import them.",
+                "Restored \(summary.records) journal records, \(summary.songFiles) song files and \(rigs) people's rigs."
+                    + takenBackSentence(summary.takenBack)
+                    + " Songs without stems can play again once you import them.",
                 title: "Backup Restored")
         } catch {
             report("This file isn't a PracticeKit backup this version can read.")
+        }
+    }
+
+    /// What a restore removed, as a later reply in the backup took it
+    /// back: " 2 comments or suggestions a reviewer took back are gone.",
+    /// or nothing.
+    private static func takenBackSentence(_ count: Int) -> String {
+        switch count {
+        case 0: ""
+        case 1: " 1 comment or suggestion a reviewer took back is gone."
+        default: " \(count) comments or suggestions a reviewer took back are gone."
         }
     }
 

@@ -82,7 +82,7 @@ struct JournalArchiveTests {
         // Act: through JSON, into a new journal
         let decoded = try JSONDecoder().decode(JournalArchive.self, from: file)
         let restored = try Journal(url: nil)
-        let added = try restored.restore(decoded)
+        let added = try restored.restore(decoded).records
 
         // Assert: the same records, one of each kind (finishing the session
         // keeps how it ended, reviewing a card keeps the answer, passing a
@@ -101,7 +101,7 @@ struct JournalArchiveTests {
         let archive = try journal.archive()
 
         // Act
-        let added = try journal.restore(archive)
+        let added = try journal.restore(archive).records
 
         // Assert
         #expect(added == 0)

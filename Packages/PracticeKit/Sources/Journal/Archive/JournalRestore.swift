@@ -8,15 +8,29 @@ extension Journal {
         case newerVersion(Int)
     }
 
+    /// What a restore did.
+    public struct Restored: Equatable, Sendable {
+        /// The records added, or that moved a song or changed a reply's
+        /// item.
+        public let records: Int
+        /// The reviewers' comments and suggestions removed here, as a
+        /// later reply in the backup took them back.
+        public let takenBack: Int
+    }
+
     /// Adds what `archive` holds and this journal does not: records are
     /// matched by identity, so restoring the same backup twice, or onto the
     /// journal it came from, adds nothing. A song both have placed goes
     /// where it was moved later, with its date in Can play. A backup from
     /// before the seven-note scales' numbered positions were rebuilt brings
-    /// no progress on them, as the journal forgot its own. Returns how many
-    /// records were added, or moved a song.
+    /// no progress on them, as the journal forgot its own. A reviewer's
+    /// comment or suggestion both have stands as its later copy, as a
+    /// reply taken in does (``restoreReplies(_:)``), and one a later reply
+    /// took back is removed. Returns how many records were added, or
+    /// moved a song or changed a reply's item, and how many items were
+    /// taken back.
     @discardableResult
-    public func restore(_ backup: JournalArchive) throws -> Int {
+    public func restore(_ backup: JournalArchive) throws -> Restored {
         guard backup.version <= JournalArchive.currentVersion else {
             throw RestoreFailure.newerVersion(backup.version)
         }
@@ -63,9 +77,9 @@ extension Journal {
         }
         added += try restoreSongs(archive, people: people)
         added += try restoreSkills(archive)
-        added += try restoreReplies(archive)
+        let replies = try restoreReplies(archive)
         try commit()
-        return added
+        return Restored(records: added + replies.records, takenBack: replies.takenBack)
     }
 
     private func restoreSessions(

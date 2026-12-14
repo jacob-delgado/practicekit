@@ -31,6 +31,9 @@ public struct LibraryBackup: Codable, Sendable {
         public let songFiles: Int
         /// Journal records added because they were missing.
         public let records: Int
+        /// Reviewers' comments and suggestions removed, as a later reply
+        /// in the backup took them back.
+        public let takenBack: Int
         /// Replies sent, kept again because they were missing.
         public let replies: Int
     }
@@ -169,8 +172,10 @@ public struct LibraryBackup: Codable, Sendable {
                 written += 1
             }
         }
-        let records = try journal.restore(self.journal)
+        let restored = try journal.restore(self.journal)
         let replies = try ReplyDrafts(inLibrary: library.folder).restore(self.replies)
-        return Summary(songFiles: written, records: records, replies: replies)
+        return Summary(
+            songFiles: written, records: restored.records, takenBack: restored.takenBack,
+            replies: replies)
     }
 }

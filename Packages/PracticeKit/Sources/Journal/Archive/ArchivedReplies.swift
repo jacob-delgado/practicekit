@@ -93,47 +93,142 @@ extension Journal {
         }
     }
 
-    /// Adds the reviewers' comments and suggestions the journal doesn't
-    /// have, each noted as sent when its reply was, and notes when a reply
-    /// took back an item no longer kept. Returns how many were added.
-    func restoreReplies(_ archive: JournalArchive) throws -> Int {
-        let comments = Set(
-            try context.fetch(FetchDescriptor<ReportComment>()).map(\.id))
-        let suggestions = Set(
-            try context.fetch(FetchDescriptor<ReportSuggestion>()).map(\.id))
-        var added = 0
-        for record in archive.reportComments where !comments.contains(record.id) {
-            context.insert(record.comment)
-            if let days = record.days {
-                context.insert(
-                    ReportCommentPeriod(
-                        commentID: record.id, personID: record.personID,
-                        days: DateInterval(start: days.from, end: max(days.from, days.to))))
-            }
-            if let sentAt = record.sentAt {
-                _ = try noteSent(sentAt, of: record.id, for: record.personID)
-            }
-            added += 1
+    /// Takes the reviewers' comments and suggestions in from `archive` as
+    /// a reply brings them: of an item both have, the later copy stands,
+    /// the one from the reply sent later, so a backup brings an edit and
+    /// a take-back made after the journal's copy, and never brings back
+    /// what a later reply took out here; of the same reply's, an answer
+    /// stands over one still waiting. Returns how many records were taken
+    /// in, and how many items here a take-back removed.
+    func restoreReplies(_ archive: JournalArchive) throws -> Restored {
+        let sends = Dictionary(
+            try context.fetch(FetchDescriptor<ReplyItemSent>()).map {
+                (ReplyItem(id: $0.itemID, personID: $0.personID), $0.sentAt)
+            },
+            uniquingKeysWith: max)
+        let comments = Dictionary(
+            try context.fetch(FetchDescriptor<ReportComment>()).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first })
+        let suggestions = Dictionary(
+            try context.fetch(FetchDescriptor<ReportSuggestion>()).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first })
+        var restored = 0
+        for record in archive.reportComments {
+            let item = ReplyItem(id: record.id, personID: record.personID)
+            let kept = comments[record.id]
+            if try restore(record, over: kept, sentHere: sends[item]) { restored += 1 }
         }
-        for record in archive.reportSuggestions where !suggestions.contains(record.id) {
-            context.insert(record.suggestion)
-            if let target = record.target {
-                context.insert(
-                    SuggestedGoalTarget(
-                        suggestionID: record.id, personID: record.personID,
-                        kind: Goal.Kind(rawValue: target.kind) ?? .text, value: target.value,
-                        item: target.item))
-            }
-            if let sentAt = record.sentAt {
-                _ = try noteSent(sentAt, of: record.id, for: record.personID)
-            }
-            added += 1
+        for record in archive.reportSuggestions {
+            let item = ReplyItem(id: record.id, personID: record.personID)
+            let kept = suggestions[record.id]
+            if try restore(record, over: kept, sentHere: sends[item]) { restored += 1 }
         }
-        for record in archive.repliesTakenBack
-        where try noteSent(record.sentAt, of: record.itemID, for: record.personID) {
-            added += 1
+        var takenBack = 0
+        for record in archive.repliesTakenBack {
+            // The take-back's send, noted, is a record restored; the item
+            // it removes here is said apart, as gone.
+            guard try noteSent(record.sentAt, of: record.itemID, for: record.personID) else {
+                continue
+            }
+            restored += 1
+            if try removeTakenBack(record.itemID, for: record.personID) { takenBack += 1 }
         }
-        return added
+        return Restored(records: restored, takenBack: takenBack)
+    }
+
+    /// Whether `sentAt`, when the reply a backup's copy of the item `item`
+    /// came in was sent, is later than the copy here, `isKept` or not,
+    /// whose reply was sent at `sentHere`; it is noted as the item's send
+    /// when it is. A copy from before sends were kept is the earlier of
+    /// two, though one with no send here stands where nothing else does.
+    private func isLater(
+        _ sentAt: Date?, of item: ReplyItem, isKept: Bool, sentHere: Date?
+    ) throws -> Bool {
+        guard let sentAt else { return !isKept && sentHere == nil }
+        return try noteSent(sentAt, of: item.id, for: item.personID)
+    }
+
+    /// Takes in a backup's `record` of a comment, over the one `kept`
+    /// here, if any, whose reply was sent at `sentHere`. Returns whether
+    /// anything changed.
+    private func restore(
+        _ record: JournalArchive.ReportCommentRecord, over kept: ReportComment?, sentHere: Date?
+    ) throws -> Bool {
+        // Another person's comment has the identity: theirs, left alone.
+        if let kept, kept.personID != record.personID { return false }
+        let item = ReplyItem(id: record.id, personID: record.personID)
+        var isChanged = false
+        if try isLater(record.sentAt, of: item, isKept: kept != nil, sentHere: sentHere) {
+            if let kept {
+                isChanged = kept.text != record.text
+                kept.text = record.text
+            } else {
+                context.insert(record.comment)
+                isChanged = true
+            }
+        } else if kept == nil {
+            return false
+        }
+        return try addDays(of: record) || isChanged
+    }
+
+    /// Adds the days `record`'s comment is about, unless it has them.
+    private func addDays(of record: JournalArchive.ReportCommentRecord) throws -> Bool {
+        let (id, personID) = (record.id, record.personID)
+        guard let days = record.days,
+            try context.fetchCount(
+                FetchDescriptor<ReportCommentPeriod>(
+                    predicate: #Predicate { $0.commentID == id && $0.personID == personID })) == 0
+        else { return false }
+        context.insert(
+            ReportCommentPeriod(
+                commentID: id, personID: personID,
+                days: DateInterval(start: days.from, end: max(days.from, days.to))))
+        return true
+    }
+
+    /// Takes in a backup's `record` of a suggestion, over the one `kept`
+    /// here, if any, whose reply was sent at `sentHere`: the later copy
+    /// with its answer, or the answer to the same reply's copy waiting
+    /// here. Returns whether anything changed.
+    private func restore(
+        _ record: JournalArchive.ReportSuggestionRecord, over kept: ReportSuggestion?,
+        sentHere: Date?
+    ) throws -> Bool {
+        if let kept, kept.personID != record.personID { return false }
+        let item = ReplyItem(id: record.id, personID: record.personID)
+        var isChanged = false
+        if try isLater(record.sentAt, of: item, isKept: kept != nil, sentHere: sentHere) {
+            if let kept {
+                isChanged = kept.takes(record.suggestion)
+            } else {
+                context.insert(record.suggestion)
+                isChanged = true
+            }
+        } else if let kept, sentHere == record.sentAt, kept.answer == .pending {
+            kept.answerValue = record.answer
+            isChanged = kept.answer != .pending
+        } else if kept == nil {
+            return false
+        }
+        return try addTarget(of: record) || isChanged
+    }
+
+    /// Adds `record`'s suggested goal's number, unless it has one.
+    private func addTarget(of record: JournalArchive.ReportSuggestionRecord) throws -> Bool {
+        let (id, personID) = (record.id, record.personID)
+        guard let target = record.target,
+            try context.fetchCount(
+                FetchDescriptor<SuggestedGoalTarget>(
+                    predicate: #Predicate { $0.suggestionID == id && $0.personID == personID }))
+                == 0
+        else { return false }
+        context.insert(
+            SuggestedGoalTarget(
+                suggestionID: id, personID: personID,
+                kind: Goal.Kind(rawValue: target.kind) ?? .text, value: target.value,
+                item: target.item))
+        return true
     }
 }
 

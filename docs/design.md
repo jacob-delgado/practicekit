@@ -3241,8 +3241,14 @@ suggestions a person took in from replies, with a comment's days, a
 goal's number and the person's answer, and when the reply each last
 came in was sent, and of an item a later reply took back, when that
 was sent: a restore on a new Mac keeps them, and a reply opened again
-there is taken in as it would have been here. A backup in an older
-format has none.
+there is taken in as it would have been here. Of an item both the
+backup and the journal have, the later copy stands, as when a reply is
+taken in: the one from the reply sent later, with its edit, or gone if
+that reply took it back (a suggestion the person had answered stays as
+they answered it, and one sent again unchanged keeps the answer given
+here); of the same reply's, the one the person answered. The restore's
+alert says apart what went: "2 comments or suggestions a reviewer took
+back are gone." A backup in an older format has none.
 
 ## Report file
 

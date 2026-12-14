@@ -245,7 +245,7 @@ struct SessionEndingTests {
         // Assert
         #expect(archive.sessionEndings.isEmpty)
         #expect(archive.stepDetails.isEmpty)
-        #expect(try Journal(url: nil).restore(archive) >= 1)
+        #expect(try Journal(url: nil).restore(archive).records >= 1)
     }
 
     @Test func endingsAndDetailsGoWithThePerson() throws {
