@@ -93,7 +93,8 @@ struct CoachView: View {
         // before I'm Stuck and Feeling Tense: it pushes nothing of the
         // set-up out of view.
         if first == .cold {
-            Text(ColdRunPrompt.lostYourPlace).fixedSize(horizontal: false, vertical: true)
+            Text(ColdRunPrompt.lostYourPlace(over: model.stepSong?.part))
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

@@ -259,23 +259,28 @@ extension SessionModel {
     /// play-through of another song where it was left off; today's song
     /// as the session left it.
     var runThroughPrompt: String {
+        let chosen = reviewPartChosen
+        return runThroughAsked(onePart: chosen) + " If you lose your place, "
+            + "\(LostYourPlace.comeBackIn(over: chosen?.part)): the band doesn't stop."
+    }
+
+    /// The run through asked for, `onePart` of the song when one is
+    /// chosen (``runThroughPrompt``).
+    private func runThroughAsked(onePart chosen: ReviewPart?) -> String {
         let song = reviewSongName
-        let comeBack =
-            " If you lose your place, come back in at the next chord: the band doesn't stop."
         guard review != nil else {
-            return "Play a song you know once with the band, start to finish." + comeBack
+            return "Play a song you know once with the band, start to finish."
         }
-        if let chosen = reviewPartChosen { return onePartPrompt(chosen) + comeBack }
+        if let chosen { return onePartPrompt(chosen) }
         if review?.kind == .review {
             let fullSpeed = songPlaying.fullSpeedBPM.map { " (\($0) BPM)" } ?? ""
             return "Play \(song) once with the band, its guitar off, at full speed\(fullSpeed): "
-                + "start to finish." + comeBack
+                + "start to finish."
         }
         if let bpm = runThroughLeftOffBPM {
             return "Play \(song) once, start to finish, at \(bpm) BPM, where you left off."
-                + comeBack
         }
-        return "Play \(song) once, start to finish." + comeBack
+        return "Play \(song) once, start to finish."
     }
 
     /// The run through one part asked for: "This step has time for one

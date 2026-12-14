@@ -818,7 +818,11 @@ question decided it. Every cold run says what to do on losing your place, as it 
 be played again, the last of its own lines, after the set-up and why and before
 I'm Stuck and Feeling Tense, so it pushes nothing of the set-up out of view: "Lost
 your place? Keep going: come back in at the
-next section, then mark it a miss." Once the cold run is marked, Key goes back where the person
+next verse or chorus, then mark it a miss.", the review's run through
+saying the same ("…come back in at the next verse or chorus: the band
+doesn't stop."), one phrase for one skill, and what a novice listens
+for; over one part, where no other comes round, "come back in at the
+next line of the Chorus". Once the cold run is marked, Key goes back where the person
 had it, unless they moved it since, and the coach says so under the
 run's line, and to VoiceOver as it happens: "Key is back up 1 fret (B♭
 minor), as you had it: tune or move your capo back to match."; so it
@@ -928,7 +932,7 @@ it on them.
 The review is one run through its song, start to finish, played as a
 performance is: with the band, "Play Harbor Road once
 with the band, its guitar off, at full speed (92 BPM): start to finish.
-If you lose your place, come back in at the next chord: the band
+If you lose your place, come back in at the next verse or chorus: the band
 doesn't stop.", with **Set Full Speed, Guitar Off** as a cold run that
 can count has it. A play-through of another song plays where that song
 was left off, the tempo it last held clean in a row, or else last
@@ -943,7 +947,7 @@ two keys, as a page-turner pedal sends no others: "Did you keep going to
 the end?", **Kept Going** (Return) or **Stopped** (Delete), with what
 each means ("Kept going: wrong notes or chords, but you stayed with the
 band. Stopped: you stopped, or lost your place and sat out. Came back in
-at the next chord? That's Kept Going.", which the run's prompt asks
+at the next verse or chorus? That's Kept Going.", which the run's prompt asks
 for), and no help buttons under it, which would read as answers; the
 Session menu's Clean and Miss take those names while it asks, and
 neither is a default button, as both are the person's call. Then "Where

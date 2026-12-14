@@ -33,4 +33,20 @@ struct ColdRunPromptTests {
         // Assert
         #expect(prompt == "Cold run first: play Harbor Road once, before practicing it.")
     }
+
+    /// Losing your place in the whole song, the next section comes
+    /// round; in a part's loop, only the part does.
+    @Test(arguments: [
+        (nil, "come back in at the next verse or chorus"),
+        (chorus, "come back in at the next line of the Chorus"),
+    ])
+    func aColdRunSaysWhereToComeBackInOnLosingYourPlace(
+        part: SongFocus.Part?, comeBackIn: String
+    ) {
+        // Act
+        let said = ColdRunPrompt.lostYourPlace(over: part)
+
+        // Assert
+        #expect(said == "Lost your place? Keep going: \(comeBackIn), then mark it a miss.")
+    }
 }
