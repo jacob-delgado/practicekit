@@ -25,10 +25,9 @@ struct MixerInspector: View {
                 // otherwise leaves its title in a text beside it.
                 .accessibilityLabel("No guitar")
             } footer: {
-                // Guitar & Other holds keys, horns and strings too; saying
-                // so keeps a missing piano from reading as a fault.
                 Text(
-                    "Turns off Guitar & Other, so you can play the part yourself: the guitar, and keys or anything else that isn't drums, bass or vocals."
+                    "Turns off Guitar & Other, so you can play the part yourself. "
+                        + Stem.noGuitarSaid
                 )
                 .foregroundStyle(.primary)
             }
@@ -140,6 +139,14 @@ private struct StemStrip: View {
 }
 
 extension Stem {
+    /// What No guitar leaves, said in one sentence wherever the guitar is
+    /// turned off: Guitar & Other holds piano, synths and strings too, and
+    /// saying so keeps a missing piano from reading as a fault. In plain
+    /// words, and short, as it follows "the guitar is off" beside a button:
+    /// not "keys", which reads as the Key control, nor "pads".
+    static let noGuitarSaid =
+        "Only the drums, bass and vocals play: any piano, synths or strings are off too."
+
     /// The name a guitarist recognizes; the guitar lives in "other".
     var displayName: String {
         switch self {
@@ -151,12 +158,12 @@ extension Stem {
     }
 
     /// What its track holds, said where turning it off would surprise:
-    /// Guitar & Other takes keys and the rest with the guitar.
+    /// Guitar & Other takes any piano, synths or strings with the guitar.
     var holds: String {
         switch self {
         case .drums: "the drums"
         case .bass: "the bass"
-        case .other: "the guitar, and keys or anything else that isn't drums, bass or vocals"
+        case .other: "every guitar part, and any piano, synths or strings with it"
         case .vocals: "the singing"
         }
     }
