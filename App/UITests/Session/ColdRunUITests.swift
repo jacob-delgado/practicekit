@@ -12,27 +12,10 @@ final class ColdRunUITests: UITestCase {
         return app
     }
 
-    @MainActor
-    func testTheSongsOwnChangesComeBetweenItsColdRunAndItsReps() throws {
-        // Arrange: Song A and its chord changes, a quarter of an hour
-        let app = launchToday()
-        app.chooseSong("Song A")
-        app.chooseDrill("Chord changes")
-        app.descendants(matching: .any)["15 min"].firstMatch.click()
-        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].appears(within: 5))
-
-        // Act
-        app.buttons["Edit Plan…"].click()
-
-        // Assert: the cold run, before the drill warms the song up, then the
-        // changes, then the song; each a step of its own
-        let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.staticTexts["Edit Plan"].appears(within: 5))
-        let tops = ["Cold run", "Chord changes", "Song"].map { sheet.staticTexts[$0].frame.minY }
-        XCTAssertEqual(tops, tops.sorted())
-        XCTAssertEqual(Set(tops).count, tops.count, "each in a row of its own")
-    }
-
+    /// The session runs the plan's cold run, the song's chord changes and
+    /// the song in that order, the song's step asking for a first run, not
+    /// another cold run. The order the plan makes them in is pinned by
+    /// `ColdRunPlanTests.theSongsColdRunComesBeforeItsOwnChangesAndItsRepsAfter`.
     @MainActor
     func testTheColdRunComesBeforeTheSongsChangesAndItsRepsAfter() throws {
         // Arrange: a quarter of an hour on Song A and its chord changes, on
