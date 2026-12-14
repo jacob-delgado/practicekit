@@ -72,15 +72,15 @@ final class SeparatorUITests: UITestCase {
     }
 
     /// A download that failed offers Try Again, in reach at the window's
-    /// first size.
+    /// first size. The question names the download's size on its button.
     @MainActor
     func testAFailedDownloadOffersTryAgainInReach() throws {
         // Arrange: a song to import, the model missing, and no connection
         let app = FixtureLibrary(
             songs: ["Song A"], imports: ["Song One"], importHolds: .modelDownloadFails
         ).launch()
-        let download = app.buttons["Download"].firstMatch
-        XCTAssertTrue(download.appears(within: 10), "asked to download the separator")
+        let download = app.buttons["Download 1 MB"]
+        XCTAssertTrue(download.appears(within: 10), "asked, the size on the button")
 
         // Act
         download.click()
