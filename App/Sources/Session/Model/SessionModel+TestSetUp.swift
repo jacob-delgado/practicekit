@@ -30,6 +30,10 @@ extension SessionModel {
     /// test, still to give back; nil when the set-up didn't move it.
     var keyBeforeTheTest: KeyShift? { keysBeforeTheTest.before(onStep: run.index) }
 
+    /// Where Key went back to after the current step's cold run, to say
+    /// so; nil when it didn't move.
+    var keyGivenBack: KeyShift? { keysBeforeTheTest.givenBack(onStep: run.index) }
+
     /// The run that tests the song on `step` was played, or the step is
     /// left: Key goes back where the person had it, unless they moved it
     /// since, and their own mix comes back, on the player showing the

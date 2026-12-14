@@ -73,8 +73,8 @@ struct ColdRunSetUp: View {
             "Set for today's cold run: full speed\(tempo), \(key), guitar off. "
             + "Play the guitar part yourself."
         if let band = player.bandBroughtBack { set += " For this run only: \(band)." }
-        guard let moved = keyBefore?.said else { return set }
-        return set + " Key was \(moved): retune first if your guitar was tuned to match it."
+        guard let keyBefore else { return set }
+        return set + " " + KeysBeforeTheTest.movedSaid(from: keyBefore, recorded: player.likelyKey)
     }
 
     /// What Bring the Guitar Back costs, said before it is pressed.
@@ -110,12 +110,11 @@ struct ColdRunSetUp: View {
             }
         }
         // The step changed the player as it began, before a note: said to
-        // VoiceOver too, which hears nothing else change.
+        // VoiceOver too, which hears nothing else change, Key's move with
+        // it.
         .onChange(of: isSet, initial: true) { _, set in
             guard set else { return }
-            AccessibilityNotification.Announcement(
-                "Set for the cold run: full speed, the song's own key, guitar off."
-            ).post()
+            AccessibilityNotification.Announcement(setUpSaid).post()
         }
     }
 }

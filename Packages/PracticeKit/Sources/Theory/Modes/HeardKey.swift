@@ -71,6 +71,10 @@ public struct HeardKey: Equatable, Sendable {
         Self.spell(midi, in: recorded)
     }
 
+    /// The key heard, named as a guitarist names it: "A", "F minor"; nil
+    /// when the recording's isn't known.
+    public var heardName: String? { heard.map(Self.name(of:)) }
+
     /// The key for the Key control, its shift counted in frets as a
     /// guitarist moves a shape: "Original", "A (up 2 frets)" for a song in
     /// G, "F minor (up 1 fret)" for one in E minor, or "Up 2 frets" when

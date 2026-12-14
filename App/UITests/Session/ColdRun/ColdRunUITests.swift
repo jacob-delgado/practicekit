@@ -119,10 +119,15 @@ final class ColdRunUITests: UITestCase {
         // Assert: set up, so the button goes, saying what is off and where
         // Key was
         XCTAssertTrue(app.buttons["Set Full Speed, Guitar Off"].disappears(within: 5))
-        let movedBack =
-            Self.setUpLine + " Key was a half step up: retune first if your guitar was tuned "
-            + "to match it."
-        XCTAssertTrue(Self.text(movedBack, in: app).exists)
+        let movedBack = Self.setUpLine + " Key was up 1 fret"
+        let undo = "If you tuned or put a capo on to match, undo that first."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(
+                    format: "(label BEGINSWITH %@ AND label ENDSWITH %@) OR "
+                        + "(value BEGINSWITH %@ AND value ENDSWITH %@)",
+                    movedBack, undo, movedBack, undo)
+            ).firstMatch.exists, "where Key was, and what to undo")
 
         // Act: the cold run
         app.buttons["Clean"].click()
@@ -134,10 +139,12 @@ final class ColdRunUITests: UITestCase {
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", said, said)
             ).firstMatch.appears(within: 5))
+        XCTAssertTrue(Self.keyUpOneFret(in: app).appears(within: 5), "Key back up a fret")
+        let back = "Key is back up 1 fret"
         XCTAssertTrue(
             app.staticTexts.matching(
-                NSPredicate(format: "label == 'Key' AND value ENDSWITH[c] 'up 1 fret'")
-            ).firstMatch.appears(within: 5), "Key back up a half step")
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", back, back)
+            ).firstMatch.exists, "Key's return said")
     }
 
     @MainActor

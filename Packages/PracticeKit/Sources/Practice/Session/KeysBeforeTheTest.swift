@@ -37,3 +37,38 @@ public struct KeysBeforeTheTest: Equatable, Sendable {
     /// The Key given back on `step`, to say so; nil when none was.
     public func givenBack(onStep step: Int) -> KeyShift? { given[step] }
 }
+
+extension KeysBeforeTheTest {
+    /// What the set-up says of Key moved back from `before` to the song's
+    /// own, `recorded` when known, in frets as the Key control counts:
+    /// "Key was up 1 fret (B♭ minor): the band plays in its own key, A
+    /// minor, for the cold run.", then what to undo on the guitar. An
+    /// octave changes no key, so asks nothing of the guitar.
+    public static func movedSaid(from before: KeyShift, recorded: ModalScale?) -> String {
+        let own = HeardKey(recorded: recorded, shift: .none).heardName.map { ", \($0)," } ?? ""
+        let plays = "the band plays in its own key\(own) for the cold run."
+        guard !before.isAnOctave else { return "Key was \(moved(before, recorded)): \(plays)" }
+        return "Key was \(moved(before, recorded)): \(plays) "
+            + "If you tuned or put a capo on to match, undo that first."
+    }
+
+    /// What the coach says of Key given back at `key` after the cold run:
+    /// "Key is back up 1 fret (B♭ minor), as you had it: tune or move your
+    /// capo back to match."; an octave asks nothing of the guitar.
+    public static func backSaid(_ key: KeyShift, recorded: ModalScale?) -> String {
+        let back = "Key is back \(moved(key, recorded)), as you had it"
+        return key.isAnOctave ? back + "." : back + ": tune or move your capo back to match."
+    }
+
+    /// "up 1 fret (B♭ minor)", "down 2 frets", "an octave up".
+    private static func moved(_ key: KeyShift, _ recorded: ModalScale?) -> String {
+        guard !key.isAnOctave else { return key.said ?? "" }
+        let heard = HeardKey(recorded: recorded, shift: key)
+        return heard.move + (heard.heardName.map { " (\($0))" } ?? "")
+    }
+}
+
+extension KeyShift {
+    /// Whether it moves the song a whole octave, which keeps its key.
+    fileprivate var isAnOctave: Bool { semitones.magnitude == 12 }
+}
