@@ -179,4 +179,62 @@ struct ImportRunnerModelTests {
         separation.pauseDownload()
         await download.value
     }
+
+    @Test func twoWindowsSongsSeparateOneAtATime() async throws {
+        // Arrange: a song separating in one window
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let separator = OverlapCountingSeparator()
+        let separation = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset
+        ) { _ in separator }
+        await separation.download()
+        let first = ImportRunner(library: workspace.library, separation: separation) { false }
+        let second = ImportRunner(library: workspace.library, separation: separation) { false }
+        first.add([try workspace.writeSong(named: "First.wav")])
+        await separator.untilStarted()
+
+        // Act: another window's song reaches separating
+        second.add([try workspace.writeSong(named: "Second.wav")])
+        await until { second.queue.items.first?.status.progress?.stage == .separating(0) }
+        try await Task.sleep(for: .milliseconds(200))
+        separator.letGo()
+        await first.start()?.value
+        await second.start()?.value
+
+        // Assert
+        #expect(separator.mostAtOnce == 1)
+        #expect(separator.begun == 2)
+    }
+
+    @Test func aSongWaitingForAnotherWindowsSeparationSaysSoAndCanStop() async throws {
+        // Arrange: a song separating in one window, another's waiting its turn
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let separator = OverlapCountingSeparator()
+        let separation = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset
+        ) { _ in separator }
+        await separation.download()
+        let first = ImportRunner(library: workspace.library, separation: separation) { false }
+        let second = ImportRunner(library: workspace.library, separation: separation) { false }
+        first.add([try workspace.writeSong(named: "First.wav")])
+        await separator.untilStarted()
+        second.add([try workspace.writeSong(named: "Second.wav")])
+        await until { second.waitsForAnotherImport }
+        let waiting = try #require(second.queue.items.first)
+        try #require(waiting.status.canStop)
+
+        // Act
+        second.stop(waiting.id)
+        await second.start()?.value
+
+        // Assert: stopped at once, the first still separating
+        #expect(second.queue.items.map(\.status) == [.stopped])
+        #expect(separator.begun == 1)
+        separator.letGo()
+        await first.start()?.value
+    }
 }

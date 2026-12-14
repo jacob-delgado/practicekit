@@ -83,12 +83,62 @@ public final class SeparationModel {
         case failed
     }
 
+    /// Whose separation runs, one at a time for the whole app, and the
+    /// imports waiting their turn, first come, first served: two at once
+    /// would hold the model's working memory twice, and Core AI running
+    /// one separator twice at once isn't known to be safe. A turn covers
+    /// loading the model too, so it loads once.
+    enum Turns {
+        /// None separates.
+        case free
+        /// One separates; these wait, in order.
+        case taken(waiting: [Waiter])
+
+        /// An import waiting its turn: whose, and how to wake it.
+        struct Waiter {
+            let id: UUID
+            let importer: UUID
+            let turnCame: CheckedContinuation<Void, any Error>
+        }
+
+        /// `waiter` joins the line behind the turn taken; with none
+        /// taken, it has the turn, and is to be woken at once.
+        func joined(by waiter: Waiter) -> (turns: Turns, hasTurn: Bool) {
+            guard case .taken(let waiting) = self else { return (.taken(waiting: []), true) }
+            return (.taken(waiting: waiting + [waiter]), false)
+        }
+
+        /// The separation running ended: the first waiting has the turn,
+        /// or none does.
+        func passed() -> (turns: Turns, next: Waiter?) {
+            guard case .taken(var waiting) = self, !waiting.isEmpty else { return (.free, nil) }
+            let next = waiting.removeFirst()
+            return (.taken(waiting: waiting), next)
+        }
+
+        /// The import waiting as `id` was stopped: it leaves the line.
+        func left(by id: UUID) -> (turns: Turns, leaving: Waiter?) {
+            guard case .taken(var waiting) = self,
+                let index = waiting.firstIndex(where: { $0.id == id })
+            else { return (self, nil) }
+            let leaving = waiting.remove(at: index)
+            return (.taken(waiting: waiting), leaving)
+        }
+
+        /// Whether `importer` waits its turn.
+        func isWaiting(_ importer: UUID) -> Bool {
+            guard case .taken(let waiting) = self else { return false }
+            return waiting.contains { $0.importer == importer }
+        }
+    }
+
     /// Where the model is now.
     public private(set) var state: State = .checking
     private let store: ModelStore?
     private let asset: ModelAsset
     private let makeSeparator: @Sendable (URL) async throws -> any StemSeparating
     private var separator: (any StemSeparating)?
+    private var turns = Turns.free
     /// The download running, if one is.
     private var downloading: Task<URL, any Error>?
 
@@ -160,11 +210,74 @@ public final class SeparationModel {
         downloading?.cancel()
     }
 
+    /// Separates `audio` for `importer`'s import, reporting progress from 0
+    /// to 1, once no other import is separating: one at a time for the
+    /// whole app, in turn. The model loads the first time. Stopped while it
+    /// waits, it leaves the line at once.
+    public func separate(
+        _ audio: AudioSamples, for importer: UUID,
+        progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> [Stem: AudioSamples] {
+        try await takeTurn(for: importer)
+        defer { passTurn() }
+        let separator = try await loadedSeparator()
+        return try await separator.separate(audio, progress: progress)
+    }
+
+    /// Whether `importer`'s import waits for another to finish separating.
+    public func isWaiting(_ importer: UUID) -> Bool {
+        turns.isWaiting(importer)
+    }
+
+    /// Returns once `importer` has the turn: at once if none separates,
+    /// else as the imports before it finish.
+    private func takeTurn(for importer: UUID) async throws {
+        guard case .taken = turns else {
+            turns = .taken(waiting: [])
+            return
+        }
+        let id = UUID()
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { turnCame in
+                joinLine(Turns.Waiter(id: id, importer: importer, turnCame: turnCame))
+            }
+        } onCancel: {
+            // Called where the import was stopped; the line is the main actor's.
+            Task { @MainActor in self.leaveLine(id) }
+        }
+    }
+
+    /// Puts `waiter` in line for the turn, unless its import was stopped
+    /// already.
+    private func joinLine(_ waiter: Turns.Waiter) {
+        guard !Task.isCancelled else {
+            waiter.turnCame.resume(throwing: CancellationError())
+            return
+        }
+        let (turns, hasTurn) = turns.joined(by: waiter)
+        self.turns = turns
+        if hasTurn { waiter.turnCame.resume() }
+    }
+
+    /// Gives the turn to the first import waiting, if one is.
+    private func passTurn() {
+        let (turns, next) = turns.passed()
+        self.turns = turns
+        next?.turnCame.resume()
+    }
+
+    /// Takes the import waiting as `id`, stopped, out of the line.
+    private func leaveLine(_ id: UUID) {
+        let (turns, leaving) = turns.left(by: id)
+        self.turns = turns
+        leaving?.turnCame.resume(throwing: CancellationError())
+    }
+
     /// The loaded separator, loading the model the first time. A model
     /// that won't load is put aside, so the songs after wait for it to be
     /// downloaded again; a load stopped, as Stop is pressed, isn't the
     /// model's fault and leaves it ready.
-    public func loadedSeparator() async throws -> any StemSeparating {
+    private func loadedSeparator() async throws -> any StemSeparating {
         if let separator { return separator }
         guard case .ready(let folder) = state else { throw StemSeparator.Failure.modelUnavailable }
         do {
@@ -206,21 +319,22 @@ public final class SeparationModel {
     }
 }
 
-/// Hands the importer the separator only when a song reaches separation, so
-/// the model loads once, on first use.
-public struct LoadOnFirstUseSeparator: StemSeparating {
+/// Hands an import the model's separator only as its song reaches
+/// separation, so the model loads on first use, and in its turn
+/// (``SeparationModel/separate(_:for:progress:)``).
+struct LoadOnFirstUseSeparator: StemSeparating {
     private let model: SeparationModel
+    private let importer: UUID
 
-    /// A separator loading `model` as a song first reaches separation.
-    public init(model: SeparationModel) {
+    /// A separator separating with `model` for `importer`'s imports.
+    init(model: SeparationModel, importer: UUID) {
         self.model = model
+        self.importer = importer
     }
 
-    /// Separates `audio` with the model, loading it first if it isn't.
-    public func separate(
+    func separate(
         _ audio: AudioSamples, progress: @escaping @Sendable (Double) -> Void
     ) async throws -> [Stem: AudioSamples] {
-        let separator = try await model.loadedSeparator()
-        return try await separator.separate(audio, progress: progress)
+        try await model.separate(audio, for: importer, progress: progress)
     }
 }

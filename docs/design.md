@@ -2086,7 +2086,10 @@ suggestion the user takes is recorded.
   still looking for it wait, and start once it is found, or ask for it
   once it is found missing. A model that won't load is deleted: the song
   that met it says so, the songs after it wait, and the window asks to
-  download it again.
+  download it again. One song separates at a time for the whole app:
+  a song in another window waits its turn, its row saying "Waiting for
+  the song importing in another window to finish separating…", with
+  *Stop*, which stops it at once.
 - **Now importing:** cover art and tags from the file; stages (reading,
   separating, tempo/key/tuning/sections, saving); each instrument's waveform
   fills in as it is separated, with *Listen* when ready (*Stop* while it

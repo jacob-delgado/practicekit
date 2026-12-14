@@ -68,6 +68,8 @@ struct ImportView: View {
                         ImportRow(
                             item: item,
                             preview: item.status.isImported ? model.previews[item.id] : nil,
+                            waitsForAnotherImport: item.status.progress != nil
+                                && model.runner.waitsForAnotherImport,
                             stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
                             importAgain: { model.importAgain(item.id) })
                     }
@@ -122,6 +124,9 @@ struct ImportView: View {
 private struct ImportRow: View {
     let item: ImportQueue.Item
     let preview: StemPreviewModel?
+    /// Whether, importing, it waits for another window's song to finish
+    /// separating: one song separates at a time.
+    let waitsForAnotherImport: Bool
     let stop: () -> Void
     let remove: () -> Void
     let importAgain: () -> Void
@@ -197,7 +202,7 @@ private struct ImportRow: View {
     /// otherwise, and as it stops.
     @ViewBuilder
     private var progress: some View {
-        if case .separating(let fraction) = stage {
+        if case .separating(let fraction) = stage, !waitsForAnotherImport {
             ProgressView(value: fraction).accessibilityLabel("Separating")
         } else if stage == .saving {
             ProgressView(value: Double(savedStems.count), total: Double(Stem.allCases.count))
@@ -317,6 +322,8 @@ private struct ImportRow: View {
         case .reading:
             SongImporter.isVideo(item.file)
                 ? "Taking the sound from the video…" : "Reading the file…"
+        case .separating where waitsForAnotherImport:
+            "Waiting for the song importing in another window to finish separating…"
         case .separating(let fraction):
             "Separating the instruments… \(fraction.formatted(.percent.precision(.fractionLength(0))))"
         case .analyzing: "Finding the tempo and pitch…"

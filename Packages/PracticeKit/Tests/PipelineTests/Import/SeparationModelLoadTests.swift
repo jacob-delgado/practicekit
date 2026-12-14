@@ -1,11 +1,21 @@
+import Audio
 import Foundation
+import Library
 import Pipeline
 import Separation
 import Testing
 
+/// The model loaded and run for imports: one separation at a time for
+/// the whole app, in turn, the model loaded once, and put aside only as
+/// a load fails.
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct SeparationModelLoadTests {
+    /// A tenth of a second of quiet stereo, for a separation.
+    private static let audio = AudioSamples(
+        channels: Array(repeating: Array(repeating: 0.1, count: 4_410), count: 2),
+        sampleRate: 44_100)
+
     @Test func noSeparatorLoadsUntilTheModelIsReady() async throws {
         // Arrange
         let workspace = try Workspace()
@@ -18,7 +28,7 @@ struct SeparationModelLoadTests {
 
         // Act & Assert
         await #expect(throws: StemSeparator.Failure.modelUnavailable) {
-            try await model.loadedSeparator()
+            try await Self.separate(with: model)
         }
         #expect(loads.loads == 0)
     }
@@ -34,11 +44,87 @@ struct SeparationModelLoadTests {
         await model.download()
 
         // Act
-        _ = try await model.loadedSeparator()
-        _ = try await model.loadedSeparator()
+        _ = try await Self.separate(with: model)
+        _ = try await Self.separate(with: model)
 
         // Assert
         #expect(loads.loads == 1)
+    }
+
+    @Test func windowsSeparatingAtOnceLoadTheModelOnce() async throws {
+        // Arrange: one window's import loading the model
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let loads = HeldSeparatorLoads()
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset, makeSeparator: loads.load)
+        await model.download()
+        let first = Task { try await Self.separate(with: model) }
+        await loads.untilStarted()
+
+        // Act: another window's import reaches separating as it loads
+        let second = Task { try await Self.separate(with: model) }
+        await Task.yield()
+        loads.letGo()
+        _ = try await (first.value, second.value)
+
+        // Assert
+        #expect(loads.loads == 1)
+    }
+
+    @Test func anImportWaitingItsTurnSaysSoAndLeavesAtOnceWhenStopped() async throws {
+        // Arrange: one window's import loading the model, another's waiting
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let loads = HeldSeparatorLoads()
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset, makeSeparator: loads.load)
+        await model.download()
+        let first = Task { try await Self.separate(with: model) }
+        await loads.untilStarted()
+        let waiting = UUID()
+        let second = Task { try await Self.separate(with: model, for: waiting) }
+        await until { model.isWaiting(waiting) }
+
+        // Act: the waiting one stopped
+        second.cancel()
+        let stopped = await second.result
+
+        // Assert: gone at once, while the first still loads
+        #expect(throws: CancellationError.self) { try stopped.get() }
+        #expect(!model.isWaiting(waiting))
+        loads.letGo()
+        _ = try await first.value
+    }
+
+    @Test func anImportStoppedAsItLoadsPassesTheTurnToTheNext() async throws {
+        // Arrange: one window's import loading the model, another's waiting
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let loads = HeldSeparatorLoads()
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset, makeSeparator: loads.load)
+        await model.download()
+        let ready = model.state
+        let first = Task { try await Self.separate(with: model) }
+        await loads.untilStarted()
+        let waiting = UUID()
+        let second = Task { try await Self.separate(with: model, for: waiting) }
+        await until { model.isWaiting(waiting) }
+
+        // Act: the first stopped as its load runs
+        first.cancel()
+        let stopped = await first.result
+        loads.letGo()
+
+        // Assert: the next loads the model afresh, which stays ready
+        #expect(throws: CancellationError.self) { try stopped.get() }
+        await #expect(throws: Never.self) { try await second.value }
+        #expect(loads.loads == 2)
+        #expect(model.state == ready)
     }
 
     @Test func aDamagedModelIsDeletedAndDownloadedAgain() async throws {
@@ -52,12 +138,12 @@ struct SeparationModelLoadTests {
             makeSeparator: loads.load)
         await model.download()
         await #expect(throws: StemSeparator.Failure.modelUnavailable) {
-            try await model.loadedSeparator()
+            try await Self.separate(with: model)
         }
 
         // Act
         await model.download()
-        _ = try await model.loadedSeparator()
+        _ = try await Self.separate(with: model)
 
         // Assert
         #expect(transport.downloads == 2)
@@ -76,7 +162,7 @@ struct SeparationModelLoadTests {
 
         // Act
         let failure = await #expect(throws: StemSeparator.Failure.self) {
-            try await model.loadedSeparator()
+            try await Self.separate(with: model)
         }
 
         // Assert
@@ -85,23 +171,31 @@ struct SeparationModelLoadTests {
     }
 
     @Test func aLoadStoppedLeavesTheModelReady() async throws {
-        // Arrange: Stop pressed as the model loads
+        // Arrange: the model loading for an import
         let workspace = try Workspace()
         defer { workspace.remove() }
+        let loads = HeldSeparatorLoads()
         let model = SeparationModel(
             store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
-            asset: TestModel.asset, makeSeparator: SeparatorLoads(failing: CancellationError()).load
-        )
+            asset: TestModel.asset, makeSeparator: loads.load)
         await model.download()
         let ready = model.state
+        let separation = Task { try await Self.separate(with: model) }
+        await loads.untilStarted()
 
-        // Act
-        let stopped = await #expect(throws: CancellationError.self) {
-            try await model.loadedSeparator()
-        }
+        // Act: Stop pressed
+        separation.cancel()
+        let stopped = await separation.result
 
         // Assert
-        #expect(stopped != nil)
+        #expect(throws: CancellationError.self) { try stopped.get() }
         #expect(model.state == ready)
+    }
+
+    /// Separates ``audio`` with `model`, for the import `importer`.
+    private static func separate(
+        with model: SeparationModel, for importer: UUID = UUID()
+    ) async throws -> [Stem: AudioSamples] {
+        try await model.separate(audio, for: importer) { _ in }
     }
 }

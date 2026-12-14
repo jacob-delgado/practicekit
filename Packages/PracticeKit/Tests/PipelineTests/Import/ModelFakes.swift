@@ -1,5 +1,7 @@
+import Audio
 import CryptoKit
 import Foundation
+import Library
 import Observation
 import Pipeline
 import Separation
@@ -104,6 +106,78 @@ final class SeparatorLoads: Sendable {
         }
         if let failure, load <= failures { throw failure }
         return FakeSeparator()
+    }
+}
+
+/// Loads the model only once the test lets it go, counting each load
+/// begun; a load stopped before then throws, as the real one does.
+final class HeldSeparatorLoads: Sendable {
+    private let count = Mutex(0)
+    private let goneAhead = Mutex(false)
+    private let started = AsyncStream<Void>.makeStream()
+
+    /// How many times the model was loaded.
+    var loads: Int { count.withLock { $0 } }
+
+    /// Returns once a load has begun.
+    func untilStarted() async {
+        for await _ in started.stream { return }
+    }
+
+    /// Lets every load, held or to come, finish.
+    func letGo() {
+        goneAhead.withLock { $0 = true }
+    }
+
+    /// Loads the model at `folder`, once let go: a ``FakeSeparator``.
+    @Sendable
+    func load(_ folder: URL) async throws -> any StemSeparating {
+        count.withLock { $0 += 1 }
+        started.continuation.yield()
+        while !goneAhead.withLock({ $0 }) {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        return FakeSeparator()
+    }
+}
+
+/// Separates as ``FakeSeparator`` does once the test lets it go, counting
+/// the separations begun and the most running at once.
+final class OverlapCountingSeparator: StemSeparating {
+    private let counts = Mutex((begun: 0, running: 0, most: 0))
+    private let goneAhead = Mutex(false)
+    private let started = AsyncStream<Void>.makeStream()
+
+    /// The most separations that ran at once.
+    var mostAtOnce: Int { counts.withLock { $0.most } }
+
+    /// How many separations have begun.
+    var begun: Int { counts.withLock { $0.begun } }
+
+    /// Returns once a separation has begun.
+    func untilStarted() async {
+        for await _ in started.stream { return }
+    }
+
+    /// Lets every separation, held or to come, finish.
+    func letGo() {
+        goneAhead.withLock { $0 = true }
+    }
+
+    func separate(
+        _ audio: AudioSamples, progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> [Stem: AudioSamples] {
+        counts.withLock {
+            $0.begun += 1
+            $0.running += 1
+            $0.most = max($0.most, $0.running)
+        }
+        defer { counts.withLock { $0.running -= 1 } }
+        started.continuation.yield()
+        while !goneAhead.withLock({ $0 }) {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        return try await FakeSeparator().separate(audio, progress: progress)
     }
 }
 
