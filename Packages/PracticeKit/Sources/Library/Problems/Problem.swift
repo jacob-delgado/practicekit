@@ -7,8 +7,8 @@ extension LibraryProblems {
     public struct Problem: Hashable {
         enum Kind: Hashable {
             case notSaved, notRead, songFileNotRead, notListed, other
-            /// A save put right again as the library next opens.
-            case notTidied
+            /// A save done again, unasked, as `Redone` says.
+            case notTidied(Redone)
             /// A change to a song file that couldn't be read first.
             case songFileNotReadToChange
             /// A change refused over a song file that couldn't be read.
@@ -25,6 +25,14 @@ extension LibraryProblems {
         /// The song it is part of, when it is: said once for all of a
         /// song's parts that failed ("Harbor Road's key, mix and speed").
         var songPart: SongPart?
+
+        /// When a save that failed is done again, unasked.
+        enum Redone: Hashable {
+            /// As the library next opens: a session left open ending.
+            case asTheLibraryOpens
+            /// As the song next opens: the key heard in it.
+            case asTheSongOpens
+        }
 
         /// A part of a song: one of its files, or what the journal keeps
         /// of it.
@@ -60,7 +68,17 @@ extension LibraryProblems {
         /// session left open when PracticeKit last quit". The next opening
         /// puts it right again, so quitting loses nothing.
         public static func notTidied(_ what: String) -> Problem {
-            Problem(kind: .notTidied, what: what)
+            Problem(kind: .notTidied(.asTheLibraryOpens), what: what)
+        }
+
+        /// `part` of the song named `song`, worked out from it as it opens
+        /// (the key heard in it), couldn't be saved in `file`. The song's
+        /// next opening works it out again, so quitting loses nothing; a
+        /// later save of the file's replaces this one.
+        public static func notTidied(_ part: String, ofSong song: String, file: URL) -> Problem {
+            Problem(
+                kind: .notTidied(.asTheSongOpens), what: "\(song)'s \(part)",
+                subject: AnyHashable(file), songPart: SongPart(song: song, part: part))
         }
 
         /// `what` couldn't be read: "today's goals", "this week".
@@ -162,9 +180,12 @@ extension LibraryProblems {
             case .notSaved:
                 "\(Self.freeSpace), then click Try Again. Until then, PracticeKit keeps what "
                     + "wasn't saved while it's open."
-            case .notTidied:
+            case .notTidied(.asTheLibraryOpens):
                 "\(Self.freeSpace), then click Try Again. Otherwise, PracticeKit tries again the "
                     + "next time it opens."
+            case .notTidied(.asTheSongOpens):
+                "\(Self.freeSpace), then click Try Again. Otherwise, PracticeKit tries again the "
+                    + "next time you open the song."
             case .other: "\(Self.freeSpace), then try again."
             }
         }

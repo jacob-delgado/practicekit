@@ -80,6 +80,21 @@ struct QuitProblemsTests {
                 "Couldn't save Song A's chords and lyrics and your goal. If you quit") == true)
     }
 
+    @Test func whatASongWorksOutAsItOpensIsntLostAtQuit() {
+        // Act: the key heard in it
+        problems.attempt(
+            .notTidied("key", ofSong: "Song A", file: URL(filePath: "/Library/Song A/key.json"))
+        ) { throw Failure() }
+
+        // Assert
+        #expect(problems.lost(by: .quitting) == nil)
+        #expect(
+            problems.message
+                == "Couldn't save Song A's key. Check that your Mac has free space and, if your "
+                + "library is on an external drive, that it's connected, then click Try Again. "
+                + "Otherwise, PracticeKit tries again the next time you open the song.")
+    }
+
     @Test func whatIsntASaveIsntLostAtQuit() {
         // Act: a read, and work begun again by Try Again
         problems.attempt(.notRead("today's goals")) { throw Failure() }

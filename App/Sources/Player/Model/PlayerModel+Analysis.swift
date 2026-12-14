@@ -140,7 +140,7 @@ extension PlayerModel {
             var songKey = try SongKey.load(from: folder) ?? SongKey(heard: nil)
             songKey.heard = heard
             let changed = songKey
-            problems.attempt(.notSaved("\(name)'s key", of: file)) {
+            problems.attempt(.notTidied("key", ofSong: name, file: file)) {
                 try changed.save(to: folder)
             }
         }

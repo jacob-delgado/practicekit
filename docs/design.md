@@ -1718,9 +1718,10 @@ suggestion the user takes is recorded.
   part-way), so *Cancel* leaves them as they were; one of those that
   fails to save is asked about the same way. A read that failed asks
   nothing, as the next launch reads again, nor does a change refused,
-  work begun again by *Try Again*, or what opening the library puts
-  right (a session left open ending), which the next opening puts
-  right again: its banner says so.
+  work begun again by *Try Again*, what opening the library puts right
+  (a session left open ending), which the next opening puts right
+  again, or what a song works out as it opens (the key heard in it),
+  which its next opening works out again: their banner says so.
 - **A song's own file found damaged** is set aside beside the song (its
   sections as `sections.damaged.json`), and said once with *Show in
   Finder*, which selects it. The banner says each song's in a sentence of
