@@ -256,6 +256,36 @@ struct LibraryBackupTests {
         #expect(try Data(contentsOf: new.appending(path: "Song/tab.gp")) == tab)
     }
 
+    /// A property left out of an explicit `CodingKeys` compiles, and is
+    /// never written: a backup would lack it without a word. Every field of
+    /// a full backup is in its JSON, but what it says as it is made.
+    @Test func aFullBackupWritesEveryField() throws {
+        // Arrange: a song with its files and a tab, a rig, a reply sent
+        let library = Self.folder()
+        defer { try? FileManager.default.removeItem(at: library) }
+        try Self.write(#"{"bpm": 92}"#, "Song/info.json", in: library)
+        try Data([0x50, 0x4B]).write(to: library.appending(path: "Song/tab.gp"))
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: DateInterval(start: .now - 7 * 86_400, end: .now))
+        var sent = ReplyDraft()
+        sent[day: Calendar.current.startOfDay(for: .now)] = "Lovely tone"
+        try ReplyDrafts(inLibrary: library).keep(sent, for: report)
+        let backup = try LibraryBackup(
+            library: LibraryLocation(folder: library), journal: journal,
+            rigs: [sam.id.uuidString: "Les Paul"])
+
+        // Act
+        let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(backup))
+
+        // Assert: the journal's own fields are JournalArchiveTests'
+        let leftOut = Encoded.fieldsLeftOut(of: backup, from: json).filter {
+            !$0.hasPrefix("journal.")
+        }
+        #expect(leftOut == ["songsWithUnreadFiles", "unopenedFolders"])
+    }
+
     @Test func aBackupFromBeforeRigsStillOpens() throws {
         // Arrange: a backup written without the rigs field
         let root = Self.folder()
