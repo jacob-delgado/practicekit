@@ -39,44 +39,52 @@ rules are about never leaving it half-written.
 ## Import's machines (`Import/`)
 
 Each declared, as the root `CLAUDE.md` asks, and tested here rather than
-through the Import screen.
+through the Import screen, in the suites each names; `ImportUITests`
+checks only the screen's glue.
 
-- **`ImportQueue`: a song's modes.** `Status` (waiting, importing,
-  stopping, imported, already in the library, stopped, failed) moves only
-  by the queue's transitions, and what a mode needs travels in it: the
-  progress while it imports, what was found once it is in. The person's
-  commands (Stop, Don't Import, Import Again) throw `Refusal` where they
-  don't apply, as a row's button is pressed while its song moves on;
-  `ImportRunner` takes that as nothing to do, but for Don't Import on a
-  song begun as it was pressed, which it stops, as both say "not this
-  song". Import Again on a song the library has come to have since it
-  was listed (`noteInLibrary`) turns its row into Separate Again, which
-  asks first. What the import's work reports
-  concerns only the song importing. Stop applies until saving begins,
-  which is never stopped partway, and a song Stop was pressed for
-  settles stopped, whatever its work throws.
-- **`SeparationModel`: the app's one model.** One instance for every
-  window, so one download, which Pause in any window pauses, and one
-  separation at a time for the whole app (`Turns`): an import waits its
-  turn, first come, first served, and the model loads within a turn, so
-  once. Stopped while it waits, an import leaves the line at once; a
-  load stopped passes the turn on. `State`'s transitions are
-  declared beside it: the model is looked for on disk once, as the app
+- **`ImportQueue`: a song's modes** (`ImportQueueTests`,
+  `ImportQueueCommandTests`, `ImportFailureTests`). `Status` (waiting,
+  importing, stopping, imported, already in the library, stopped,
+  failed) moves only by the queue's transitions, and what a mode needs
+  travels in it: the progress while it imports, what was found once it
+  is in. The person's commands (Stop, Don't Import, Remove from List,
+  Import Again) throw `Refusal` where they don't apply, as a row's
+  button is pressed while its song moves on. What the import's work
+  reports concerns only the song importing. Stop applies until saving
+  begins, which is never stopped partway, and a song Stop was pressed
+  for settles stopped, whatever its work throws. `Item.again` names the
+  row's command: Import Again, or Separate Again for a song the library
+  has.
+- **`ImportRunner`: a window's run** (`ImportRunnerTests`,
+  `ImportRunnerModelTests`). Songs wait for the model, asking once to
+  download it when it is missing or its download failed, and import one
+  at a time while it stays ready, the Mac kept awake only while one
+  imports. A model put aside leaves the songs after it waiting, not
+  failing on it in turn. The run's modes are `Run`'s (idle, running,
+  closed), and it ends with its window (`close()`): songs waiting stay
+  unimported, and the song importing stops as Stop stops it, unless it
+  is being saved. It takes a command's `Refusal` as nothing to do, but
+  for Don't Import on a song begun as it was pressed, which it stops, as
+  both say "not this song"; and Import Again on a song the library has
+  come to have since it was listed (`noteInLibrary`) turns its row into
+  Separate Again, which asks first (`AgainAnswer`).
+- **`SeparationModel`: the app's one model** (`SeparationModelTests`,
+  `SeparationModelLoadTests`). One instance for every window, so one
+  download, which Pause in any window pauses. `State`'s transitions are
+  declared beside it. The model is looked for on disk once, as the app
   starts, and the look leaves a download begun meanwhile going, and one
-  paused or failed so; a
-  load that fails puts the model aside only when its files fail the
-  store's check (`ModelStore.isIntact`), as a download would bring a
-  whole one's bytes again, and a whole one is kept, the song saying the
-  separator couldn't start; the model isn't ready while it is checked
-  (`verifying`) or removed, so no song begins on it;
-  and a load stopped by Stop is no fault of the model's.
-- **`ImportRunner`: a window's run.** Songs wait for the model, asking
-  once to download it when it is missing, and import one at a time while
-  it stays ready, the Mac kept awake only while one imports. A model put
-  aside leaves the songs after it waiting, not failing on it in turn. The
-  run's modes are `Run`'s (idle, running, closed), and it ends with its
-  window (`close()`): songs waiting stay unimported, and the song
-  importing stops as Stop stops it, unless it is being saved.
+  paused or failed so. One separation runs at a time for the whole app
+  (`Turns`): an import waits its turn, first come, first served, and the
+  model loads within a turn, so once; stopped while it waits, an import
+  leaves the line at once, and a load stopped passes the turn on, no
+  fault of the model's. A load that fails checks the model's files
+  (`verifying`, not ready, so no song begins on it): damaged
+  (`ModelStore.isIntact`), it is put aside to be downloaded again;
+  whole, it is kept, as a download would bring the same bytes, and the
+  song says the separator couldn't start.
+- **`ImportStaging`: tracks into place** (`SongImporterTests`). Not a
+  machine, but the steps a replacement takes, in *Assemble out of
+  sight* above.
 
 To add an import failure:
 
