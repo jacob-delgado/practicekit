@@ -231,7 +231,7 @@ struct ShareReportSheet: View {
 
     /// The file name a report is saved or shared under.
     private var fileName: String {
-        "\(person.name) \(Date.now.formatted(.iso8601.year().month().day())).\(PracticeReport.fileExtension)"
+        PracticeReport.fileName(for: person.name, madeAt: .now, in: .current)
     }
 
     /// Writes the report to a temporary folder and offers it to AirDrop,

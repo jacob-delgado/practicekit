@@ -481,3 +481,16 @@ extension PracticeReport {
         }
     }
 }
+
+extension PracticeReport {
+    /// The name `personName`'s report made at `date` is saved or shared
+    /// under: their name and the day it is where they are, as "Sam
+    /// 2026-12-13.practicekit". ISO 8601 alone says the day in UTC,
+    /// already tomorrow on an evening in the Americas.
+    public static func fileName(
+        for personName: String, madeAt date: Date, in timeZone: TimeZone
+    ) -> String {
+        let day = date.formatted(Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day())
+        return "\(personName) \(day).\(fileExtension)"
+    }
+}
