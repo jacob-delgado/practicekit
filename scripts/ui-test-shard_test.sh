@@ -2,7 +2,8 @@
 #
 # Tests for ui-test-shard.sh: every UI test class lands in exactly one shard,
 # the split balances the seconds measured, or test counts where none are,
-# and a bad shard, a bad time or no classes fails.
+# and a bad shard, a bad time, no classes or tests it can't put in a class
+# fails.
 #
 # Usage:
 #   scripts/ui-test-shard_test.sh
@@ -14,13 +15,14 @@ readonly shard="${here}/ui-test-shard.sh"
 # shellcheck source=lib/testing.sh
 source "${here}/lib/testing.sh"
 
-# suite writes a UI test class with the given number of tests.
-#   suite <dir> <path> <class> <tests>
+# suite writes a UI test class with the given number of tests, of
+# XCTestCase or of the base class given.
+#   suite <dir> <path> <class> <tests> [base]
 suite() {
   local file="$1/App/UITests/$2"
   mkdir -p "$(dirname "${file}")"
   {
-    printf 'import XCTest\n\nfinal class %s: XCTestCase {\n' "$3"
+    printf 'import XCTest\n\nfinal class %s: %s {\n' "$3" "${5:-XCTestCase}"
     for ((i = 0; i < $4; i++)); do
       printf '    func testCase%d() {}\n' "${i}"
     done
@@ -105,6 +107,79 @@ seconds "about-a-minute TunerUITests"
 expect_output fail "a time that isn't a number" \
   "ui-test-seconds.txt: 'about-a-minute TunerUITests' is not '<seconds> <class>'" split 1 2
 rm "${repo}/scripts/ui-test-seconds.txt"
+
+# based makes a repository holding the suite's own base class, UITestCase,
+# which isn't final and holds no tests, and prints where it is.
+#   based <name>
+based() {
+  local dir="${workdir}/$1"
+  git init -q "${dir}"
+  mkdir -p "${dir}/App/UITests"
+  printf 'import XCTest\n\nclass UITestCase: XCTestCase {}\n' \
+    >"${dir}/App/UITests/UITestCase.swift"
+  printf '%s\n' "${dir}"
+}
+
+# expect_dealt wants exactly these classes from the only shard of a
+# repository: a class dealt that shouldn't be fails it, as a text found in
+# the output wouldn't.
+#   expect_dealt <name> <repository> <class>...
+expect_dealt() {
+  local name="$1" root="$2" got
+  shift 2
+  count_case
+  git -C "${root}" add -A
+  if ! got="$(UI_TEST_SHARD_ROOT="${root}" "${shard}" 1 1 2>&1)" \
+    || [[ "${got}" != "$(printf '%s\n' "$@")" ]]; then
+    fail_case "${name}" "want exactly '$*', got: ${got}"
+  fi
+}
+
+# expect_refused wants the only shard of a repository refused, saying why.
+#   expect_refused <name> <repository> <text>
+expect_refused() {
+  git -C "$2" add -A
+  expect_output fail "$1" "$3" env UI_TEST_SHARD_ROOT="$2" "${shard}" 1 1
+}
+
+fixture="$(based base)"
+suite "${fixture}" TunerUITests.swift TunerUITests 1 UITestCase
+expect_dealt "a class of the suite's base class, not the base" "${fixture}" TunerUITests
+
+fixture="$(based attribute)"
+printf '@MainActor final class TunerUITests: UITestCase {\n    func testTunes() {}\n}\n' \
+  >"${fixture}/App/UITests/TunerUITests.swift"
+expect_dealt "an attribute on the class's line" "${fixture}" TunerUITests
+
+fixture="$(based intermediate)"
+printf 'class SessionUITestCase: UITestCase {}\n' >"${fixture}/App/UITests/SessionUITestCase.swift"
+suite "${fixture}" TodayUITests.swift TodayUITests 2 SessionUITestCase
+expect_dealt "a class of a base between it and UITestCase" "${fixture}" TodayUITests
+
+fixture="$(based helper)"
+suite "${fixture}" TunerUITests.swift TunerUITests 1 UITestCase
+printf 'private final class Recorder: NSObject {}\n' >>"${fixture}/App/UITests/TunerUITests.swift"
+expect_dealt "a suite with a helper class beside it" "${fixture}" TunerUITests
+
+fixture="$(based open)"
+printf 'class TunerUITests: UITestCase {\n    func testTunes() {}\n}\n' \
+  >"${fixture}/App/UITests/TunerUITests.swift"
+expect_refused "a class that isn't final" "${fixture}" \
+  "App/UITests/TunerUITests.swift has tests but no final class of a test case"
+
+fixture="$(based two)"
+suite "${fixture}" Pair.swift PlayUITests 1 UITestCase
+printf 'final class TunerUITests: UITestCase {\n    func testTunes() {}\n}\n' \
+  >>"${fixture}/App/UITests/Pair.swift"
+expect_refused "two classes in one file" "${fixture}" \
+  "App/UITests/Pair.swift declares 2 classes"
+
+fixture="$(based extension)"
+suite "${fixture}" TunerUITests.swift TunerUITests 1 UITestCase
+printf 'extension TunerUITests {\n    func testMore() {}\n}\n' \
+  >"${fixture}/App/UITests/TunerMore.swift"
+expect_refused "tests outside a class" "${fixture}" \
+  "App/UITests/TunerMore.swift has tests but no final class of a test case"
 
 empty="${workdir}/empty"
 git init -q "${empty}"
