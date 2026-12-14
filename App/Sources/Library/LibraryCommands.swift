@@ -28,39 +28,56 @@ struct LibraryCommands: Commands {
     @FocusedValue(\.setlists) private var setlists
     @Environment(\.openWindow) private var openWindow
 
+    /// Whether the window in front shows a sheet: an export, a report
+    /// being shared, a person being added, a panel or an alert. A command
+    /// that would show another is dimmed by it (``SheetInFront``).
+    private var windowShowsASheet: Bool { SheetInFront.shared.isShowing }
+
+    /// Does `show` unless the window in front shows a sheet already, as a
+    /// key may reach a command before its menu redraws.
+    private func unlessASheetShows(_ show: () -> Void) {
+        guard !SheetInFront.isShowingNow else { return }
+        show()
+    }
+
     var body: some Commands {
         CommandGroup(after: .newItem) {
             // From any screen: on to Setlists, which asks for its name.
             Button("New Setlist…") {
-                library?.selection = .setlists
-                setlists?.isAskingForNewSetlist = true
+                unlessASheetShows {
+                    library?.selection = .setlists
+                    setlists?.isAskingForNewSetlist = true
+                }
             }
             .keyboardShortcut("n", modifiers: [.command, .option])
-            .disabled(library == nil || setlists == nil)
-            Button("Import Songs…") { importer?.chooseFiles() }
+            .disabled(library == nil || setlists == nil || windowShowsASheet)
+            Button("Import Songs…") { unlessASheetShows { importer?.chooseFiles() } }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
-                .disabled(importer == nil)
+                .disabled(importer == nil || windowShowsASheet)
             Button("Export Practice Mixes…") {
-                exporter?.present()
+                // While an export runs, its sheet shows it already.
+                unlessASheetShows { exporter?.present() }
             }
             .keyboardShortcut("e", modifiers: .command)
-            .disabled(exporter == nil)
+            .disabled(exporter == nil || windowShowsASheet)
             Divider()
             // The song the window shows; dimmed while a field types, as
             // ⌘⌫ there deletes to the start of the line.
             Button("Move to Trash…") {
-                if let song = library?.selectedSong { songRemoval?.ask(about: song) }
+                unlessASheetShows {
+                    if let song = library?.selectedSong { songRemoval?.ask(about: song) }
+                }
             }
             .keyboardShortcut(.delete, modifiers: .command)
             .disabled(
                 library?.selectedSong == nil || songRemoval == nil
-                    || TextFieldTyping.shared.isTyping)
+                    || TextFieldTyping.shared.isTyping || windowShowsASheet)
             Divider()
             Button("Back Up Library…") { BackupActions.backUp() }
             Button("Restore from Backup…") { BackupActions.restore() }
             Divider()
-            Button("Share Practice Report…") { reportSharing?.open() }
-                .disabled(reportSharing == nil)
+            Button("Share Practice Report…") { unlessASheetShows { reportSharing?.open() } }
+                .disabled(reportSharing == nil || windowShowsASheet)
             Button("Open Report or Reply…") {
                 ReportFiles.open { openWindow(id: "review", value: $0) }
             }

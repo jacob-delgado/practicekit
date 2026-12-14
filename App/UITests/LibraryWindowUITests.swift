@@ -86,6 +86,32 @@ final class LibraryWindowUITests: UITestCase {
         XCTAssertTrue(app.buttons["Play"].exists)
     }
 
+    /// A sheet asked for from the menu bar while another shows on the
+    /// window waits: Share Practice Report… chosen under the export sheet
+    /// kept the export sheet from closing on Cancel (2026-12-14).
+    @MainActor
+    func testASheetAskedForUnderAnotherDoesntOpenOnceItCloses() throws {
+        // Arrange: the export sheet showing, then Share Practice Report…
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.windows.firstMatch.appears(within: 10))
+        app.typeKey("e", modifierFlags: .command)
+        XCTAssertTrue(app.sheets.staticTexts["Export Practice Mixes"].appears(within: 10))
+        app.menuBars.menuBarItems["File"].click()
+        let share = app.menuItems["Share Practice Report…"]
+        XCTAssertTrue(share.appears(within: 5))
+        let isOffered = share.isEnabled
+        if isOffered { share.click() } else { app.typeKey(.escape, modifierFlags: []) }
+
+        // Act
+        app.sheets.buttons["Cancel"].click()
+
+        // Assert
+        XCTAssertTrue(app.sheets.staticTexts["Export Practice Mixes"].disappears(within: 5))
+        XCTAssertTrue(
+            app.sheets.staticTexts["Share Practice Report"].staysAway(for: 2),
+            isOffered ? "offered under the sheet" : "dimmed under the sheet")
+    }
+
     @MainActor
     func testMainWindowPassesTheAccessibilityAudit() throws {
         // Arrange

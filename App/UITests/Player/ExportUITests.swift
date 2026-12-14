@@ -47,6 +47,49 @@ final class ExportUITests: UITestCase {
         XCTAssertTrue(text.hasSuffix("They go in “mixes” in the song's folder in your library."))
     }
 
+    /// While the export sheet shows, the File menu's commands that would
+    /// show another sheet are dimmed, as one asked for meanwhile kept the
+    /// first from closing; Cancel brings them back, and ⌘E dims them
+    /// again.
+    @MainActor
+    func testTheFileMenusSheetsAreDimmedUnderTheExportSheet() throws {
+        // Arrange
+        let app = openExportSheet()
+        let sheets = [
+            "New Setlist…", "Import Songs…", "Export Practice Mixes…", "Move to Trash…",
+            "Share Practice Report…",
+        ]
+        let enabledInFile = { () -> [String] in
+            app.menuBars.menuBarItems["File"].click()
+            XCTAssertTrue(app.menuBars.menuItems["Import Songs…"].appears(within: 5))
+            let enabled = sheets.filter { app.menuBars.menuItems[$0].isEnabled }
+            app.typeKey(.escape, modifierFlags: [])
+            return enabled
+        }
+
+        // Act: the File menu, the sheet in front
+        let underTheSheet = enabledInFile()
+
+        // Assert
+        XCTAssertEqual(underTheSheet, [], "dimmed under the sheet")
+
+        // Act: Cancel
+        app.sheets.buttons["Cancel"].click()
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
+        let afterCancel = enabledInFile()
+
+        // Assert
+        XCTAssertEqual(afterCancel, sheets, "back once the sheet is gone")
+
+        // Act: the sheet again
+        app.typeKey("e", modifierFlags: .command)
+        XCTAssertTrue(app.sheets.staticTexts["Export Practice Mixes"].appears(within: 10))
+        let underItAgain = enabledInFile()
+
+        // Assert
+        XCTAssertEqual(underItAgain, [], "dimmed again under the sheet shown again")
+    }
+
     @MainActor
     func testWithNoSongChosenThisSongIsDimmed() throws {
         // Arrange: on Today, no song chosen
@@ -100,8 +143,10 @@ final class ExportUITests: UITestCase {
         XCTAssertFalse(app.staticTexts["Every mix was already there."].exists)
     }
 
+    /// ⌘E under the running export's sheet is dimmed: the export goes on,
+    /// shown, never a second one's choices.
     @MainActor
-    func testExportChosenAgainWhileExportingShowsTheExport() throws {
+    func testExportChosenUnderTheExportSheetLeavesTheExportAlone() throws {
         // Arrange: eight songs, so it's surely still going when chosen again
         let app = openExportSheet(songs: "ABCDEFGH".map { "Song \($0)" })
         app.radioButtons["All songs"].click()
@@ -119,6 +164,35 @@ final class ExportUITests: UITestCase {
         let stopped = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Stopped ' OR value BEGINSWITH 'Stopped '"))
         XCTAssertTrue(stopped.firstMatch.appears(within: 60))
+    }
+
+    /// The sheet closed by Cancel, or by Done once it exported, ⌘E opens it
+    /// again: the File menu follows the sheet as it goes, not only as it
+    /// comes.
+    @MainActor
+    func testExportOpensAgainAfterCancelAndAfterDone() throws {
+        // Arrange
+        let app = openExportSheet()
+        let title = app.staticTexts["Export Practice Mixes"]
+
+        // Act: Cancel, then ⌘E
+        app.buttons["Cancel"].click()
+        XCTAssertTrue(title.disappears(within: 10))
+        app.typeKey("e", modifierFlags: .command)
+
+        // Assert: open again, on its choices
+        XCTAssertTrue(app.buttons["Export"].appears(within: 10))
+
+        // Act: export, Done, then ⌘E
+        app.checkBoxes["Also make the first four mixes at 75% speed"].click()
+        app.buttons["Export"].click()
+        XCTAssertTrue(app.buttons["Done"].appears(within: 60))
+        app.buttons["Done"].click()
+        XCTAssertTrue(title.disappears(within: 10))
+        app.typeKey("e", modifierFlags: .command)
+
+        // Assert: open again, on its choices
+        XCTAssertTrue(app.buttons["Export"].appears(within: 10))
     }
 
     @MainActor
