@@ -1,4 +1,5 @@
 import Accessibility
+import AppKit
 import Foundation
 import Library
 import Observation
@@ -17,6 +18,8 @@ final class ImportModel {
 
     /// The songs, imported one at a time.
     let runner: ImportRunner
+    /// The window's closing, watched to end its importing.
+    @ObservationIgnored private var closing: (any NSObjectProtocol)?
     /// Each imported song's instruments, for hearing them.
     private(set) var previews: [ImportQueue.Item.ID: StemPreviewModel] = [:]
     /// Whether the panel to choose files to import is open; closed, it
@@ -96,15 +99,29 @@ final class ImportModel {
         await runner.sweepEarlierLaunches()
     }
 
-    /// Ends the window's importing as it closes: songs waiting stay
-    /// unimported, and the song importing stops, as no row is left to
-    /// show it or stop it.
-    func close() {
+    /// Ends the window's importing as `window` closes: songs waiting stay
+    /// unimported, and the song importing stops, as no row is left to show
+    /// it or stop it. Not as the window disappears, which SwiftUI doesn't
+    /// promise is only as it closes; nor only as the model goes: the last
+    /// window's model stays until another window opens.
+    func endImports(whenClosing window: NSWindow) {
+        if let closing { NotificationCenter.default.removeObserver(closing) }
+        closing = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification, object: window, queue: .main
+        ) { [runner] _ in
+            MainActor.assumeIsolated { runner.close() }
+        }
+    }
+
+    /// Ends the window's importing as the model goes: as the window is made
+    /// again for another library, or closes.
+    isolated deinit {
+        if let closing { NotificationCenter.default.removeObserver(closing) }
         runner.close()
     }
 
     func downloadModel() {
-        Task { await runner.downloadModel() }
+        Task { [runner] in await runner.downloadModel() }
     }
 
     func stop(_ id: ImportQueue.Item.ID) {

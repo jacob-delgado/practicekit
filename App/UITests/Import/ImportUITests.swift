@@ -155,6 +155,90 @@ final class ImportUITests: UITestCase {
         XCTAssertFalse(app.staticTexts["Can't Play This Song"].exists, "its tracks back")
     }
 
+    /// A song imports on while its window is minimized: the window's run
+    /// ends only as the window closes. It pins what a person sees, not
+    /// the fix: on macOS 27.2 minimizing doesn't call `onDisappear`, so
+    /// the run ended there would pass too, and no way to keep a window
+    /// open that does is known (a tab not chosen is untried). It fails
+    /// only on a macOS whose minimizing calls it.
+    @MainActor
+    func testASongImportsOnWhileItsWindowIsMinimized() throws {
+        // Arrange: Song One separating, for about six seconds
+        let app = FixtureLibrary(
+            songs: ["Song A"], imports: ["Song One"], importHolds: .slowSeparation
+        ).launch()
+        let stop = app.importQueue.buttons["Stop"]
+        XCTAssertTrue(stop.appears(within: 15), "Song One importing")
+
+        // Act: minimize the window, then bring it back
+        app.typeKey("m", modifierFlags: .command)
+        XCTAssertTrue(stop.satisfies(within: 5) { !$0.isHittable }, "the window minimized")
+        let windowMenu = app.menuBars.menuBarItems["Window"]
+        windowMenu.click()
+        windowMenu.menuItems["Import"].click()
+
+        // Assert: it went on, and finished
+        XCTAssertTrue(
+            app.importQueue.staticTexts["Imported"].appears(within: 30),
+            "Song One imported, not stopped")
+    }
+
+    /// Closing the last window stops its import: with no window to show
+    /// it, nothing is imported, so a window opened after the song would
+    /// have finished doesn't list it.
+    @MainActor
+    func testClosingTheLastWindowStopsItsImport() throws {
+        // Arrange: Song One separating, for about six seconds
+        let app = FixtureLibrary(
+            songs: ["Song A"], imports: ["Song One"], importHolds: .slowSeparation
+        ).launch()
+        XCTAssertTrue(app.importQueue.buttons["Stop"].appears(within: 15), "Song One importing")
+
+        // Act: close the window; open another once Song One would be in
+        app.typeKey("w", modifierFlags: .command)
+        let closed = ContinuousClock.now
+        XCTAssertTrue(app.windows.firstMatch.disappears(within: 5), "the last window closed")
+        XCTAssertTrue(
+            app.windows.firstMatch.staysAway(for: 10, since: closed), "none, as it would finish")
+        app.typeKey("n", modifierFlags: .command)
+
+        // Assert: the library as it was, its listing read afresh
+        let songs = app.outlines["Songs"]
+        XCTAssertTrue(songs.staticTexts["Song A"].appears(within: 15), "the library listed")
+        XCTAssertFalse(songs.staticTexts["Song One"].exists, "Song One not imported")
+    }
+
+    /// A window closed with songs in line imports none of them: its song
+    /// waiting its turn leaves the line, so the next song of the window
+    /// left separates at once. The window's row waiting its turn says so.
+    @MainActor
+    func testAWindowClosedWithSongsInLineImportsNone() throws {
+        // Arrange: the first window holding Song One separating; a second
+        // window's Song One in line behind it
+        let app = FixtureLibrary(
+            songs: ["Song A"], imports: ["Song One", "Song Two"], importHolds: .separation
+        ).launch()
+        XCTAssertTrue(app.importQueue.buttons["Stop"].appears(within: 15), "Song One separating")
+        let second = openAnotherWindow(in: app)
+        XCTAssertTrue(
+            second.staticTexts.matching(Self.waitingForAnotherWindow).firstMatch.appears(
+                within: 15),
+            "the second window's song waiting its turn")
+
+        // Act: close the second window, then stop the first's song
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(app.windows.element(boundBy: 1).disappears(within: 5), "one window left")
+        app.importQueue.buttons["Stop"].click()
+
+        // Assert: the first window's next song separates, none in line before it
+        XCTAssertTrue(
+            app.importQueue.staticTexts.matching(Self.separating).firstMatch.appears(within: 15),
+            "Song Two separating")
+        XCTAssertFalse(
+            app.staticTexts.matching(Self.waitingForAnotherWindow).firstMatch.exists,
+            "no song in line from the window closed")
+    }
+
     @MainActor
     func testTheEmptyImportScreenSaysWhatToDo() throws {
         // Arrange
@@ -236,7 +320,32 @@ final class ImportUITests: UITestCase {
     }
 }
 
-extension XCUIApplication {
+extension ImportUITests {
+    /// A row's words as its song waits for another window's to separate.
+    fileprivate static var waitingForAnotherWindow: NSPredicate {
+        beginning("Waiting for the song importing in another window")
+    }
+
+    /// A row's words as its song separates.
+    fileprivate static var separating: NSPredicate { beginning("Separating the instruments") }
+
+    /// Words beginning `start`, as a label or a value: macOS 27.2.1 moves
+    /// some labels to values.
+    private static func beginning(_ start: String) -> NSPredicate {
+        NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
+    }
+
+    /// Opens another window, in front, which queues its own copies of the
+    /// songs the test imports, and returns it.
+    @MainActor
+    fileprivate func openAnotherWindow(in app: XCUIApplication) -> XCUIElement {
+        app.typeKey("n", modifierFlags: .command)
+        XCTAssertTrue(app.windows.element(boundBy: 1).appears(within: 10), "a second window")
+        return app.windows.element(boundBy: 0)
+    }
+}
+
+extension XCUIElement {
     /// The import queue, whose name goes on to say how many songs it holds.
     fileprivate var importQueue: XCUIElement {
         descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Import Queue'"))

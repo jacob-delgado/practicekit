@@ -78,11 +78,13 @@ struct MainWindow: View {
             // Built for whoever practices as it joins, and for each one
             // chosen after, in any window, until it closes.
             .onAppear { people.join(models) }
-            .onDisappear {
-                people.leave(models)
-                imports.close()
-            }
-            .background(WindowReader { [models] in models.window = $0 })
+            .onDisappear { people.leave(models) }
+            .background(
+                WindowReader { [models, imports] window in
+                    models.window = window
+                    imports.endImports(whenClosing: window)
+                }
+            )
             .onChange(of: problems.retriesThatWorked) { models.personal.readAgain() }
             .environment(songStatus)
             .environment(models)
