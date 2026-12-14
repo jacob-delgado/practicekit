@@ -16,8 +16,15 @@ extension PracticeReport {
     /// volume, then put in place of what was at `url`, so a package saved
     /// over keeps nothing of the one before, such as the takes the person
     /// chose to leave out this time, and one that fails partway leaves the
-    /// one before as it was.
-    public func write(to url: URL, recordings files: [UUID: URL] = [:]) throws {
+    /// one before as it was. `replaceItem` puts the package written, its
+    /// second URL, in place of the one at its first: the system's replace,
+    /// unless a test stands in for a volume where that fails partway.
+    public func write(
+        to url: URL, recordings files: [UUID: URL] = [:],
+        replaceItem: (URL, URL) throws -> Void = {
+            _ = try FileManager.default.replaceItemAt($0, withItemAt: $1)
+        }
+    ) throws {
         let fileManager = FileManager.default
         let staging = try fileManager.url(
             for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
@@ -38,9 +45,36 @@ extension PracticeReport {
         }
         try FileCoding.encoder.encode(self).write(to: package.appending(path: "report.json"))
         if fileManager.fileExists(atPath: url.path(percentEncoded: false)) {
-            _ = try fileManager.replaceItemAt(url, withItemAt: package)
+            do {
+                try replaceItem(url, package)
+            } catch {
+                Self.putBack(after: error, at: url)
+                throw error
+            }
         } else {
             try fileManager.moveItem(at: package, to: url)
+        }
+    }
+
+    /// Puts the package a failed replace moved aside back at `url`, where
+    /// the person saved it. On a volume that can't swap two items at once
+    /// (FAT, exFAT), the system replaces in two moves, and a failure
+    /// between them leaves the earlier package in a temporary folder,
+    /// named in the error.
+    private static func putBack(after error: Error, at url: URL) {
+        let fileManager = FileManager.default
+        // The key's name as NSFileManager.h documents it; the SDK has no
+        // constant for it.
+        let movedAside = "NSFileOriginalItemLocationKey"
+        guard
+            let aside = (error as NSError).userInfo[movedAside] as? URL,
+            !fileManager.fileExists(atPath: url.path(percentEncoded: false))
+        else { return }
+        do {
+            try fileManager.moveItem(at: aside, to: url)
+        } catch {
+            // The save's own failure is what the caller is told: the
+            // volume that refused the replace refused this move too.
         }
     }
 
