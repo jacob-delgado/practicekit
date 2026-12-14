@@ -128,7 +128,7 @@ struct ExportSheet: View {
             Spacer()
             switch model.run.mode {
             case .choosing:
-                Button("Cancel", role: .cancel) { model.cancel() }
+                Button("Cancel", role: .cancel) { model.close() }
                     .keyboardShortcut(.cancelAction)
                 if let importSongs, !songs.contains(where: \.isPlayable) {
                     // What to do next, where there's nothing to export.
@@ -140,7 +140,7 @@ struct ExportSheet: View {
                         .disabled(makesNothing)
                 }
             case .exporting:
-                Button("Stop", role: .cancel) { model.cancel() }
+                Button("Stop", role: .cancel) { model.stop() }
                     .keyboardShortcut(.cancelAction)
             case .finished(_, let folder):
                 if let folder {
@@ -148,7 +148,7 @@ struct ExportSheet: View {
                         NSWorkspace.shared.activateFileViewerSelecting([folder])
                     }
                 }
-                Button("Done") { model.cancel() }
+                Button("Done") { model.close() }
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -230,11 +230,8 @@ struct ExportSheet: View {
                 .preview(
                     made: 16,
                     problems: [
-                        ExportModel.describe(
-                            ExportModel.TuningUnread(
-                                underlying: SongFile.Failure.damaged(
-                                    setAside: "transpose.damaged.txt")),
-                            exporting: PreviewLibrary.typicalSong)
+                        ExportFailure.tuningDamaged(setAside: "transpose.damaged.txt")
+                            .explanation(for: PreviewLibrary.typicalSong.name)
                     ]), folder: PreviewLibrary.folder)),
         selected: nil, songs: PreviewLibrary.songs)
 }

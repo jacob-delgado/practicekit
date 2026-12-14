@@ -16,7 +16,7 @@ struct PresentsExport: ViewModifier {
         content.sheet(isPresented: $exports.isPresented, onDismiss: chooseFilesIfAsked) {
             ExportSheet(model: exports, selected: selected, songs: songs) {
                 choosesFilesOnceClosed = true
-                exports.cancel()
+                exports.close()
             }
         }
     }

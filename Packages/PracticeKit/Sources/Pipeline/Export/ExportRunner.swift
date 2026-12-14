@@ -1,0 +1,119 @@
+import Foundation
+import Library
+import Observation
+
+/// One window's export of practice mixes, and the sheet showing it: the
+/// songs chosen, one after another, each with its options adapted to its
+/// tuning, a song's failure listed while the rest go on, until the last
+/// or Stop. It moves only by ``ExportRun``'s transitions.
+@MainActor
+@Observable
+public final class ExportRunner {
+    /// Exports one song with the options given, telling how many of its
+    /// mixes are made of how many as it goes, and returns how many it
+    /// made. Stopped, it returns those made, which stay.
+    public typealias ExportSong =
+        @Sendable (Song, SongExporter.Options, @escaping @Sendable (Int, Int) -> Void)
+        async throws -> Int
+
+    /// The sheet, and the export it runs.
+    public private(set) var run = ExportRun()
+
+    @ObservationIgnored private let library: LibraryLocation
+    @ObservationIgnored private let exportSong: ExportSong
+    /// The export running, which Stop cancels.
+    @ObservationIgnored private var work: Task<Void, Never>?
+
+    /// Exports from `library` with `exportSong`: ``SongExporter``'s, or a
+    /// test's.
+    public init(
+        library: LibraryLocation,
+        exportSong: @escaping ExportSong = { song, options, progress in
+            try await SongExporter(options: options).export(song, progress: progress).count
+        }
+    ) {
+        self.library = library
+        self.exportSong = exportSong
+    }
+
+    /// A runner whose sheet is open on `mode`, which exports nothing: a
+    /// preview's.
+    public static func showing(_ mode: ExportRun.Mode, library: LibraryLocation) -> ExportRunner {
+        let runner = ExportRunner(library: library) { _, _, _ in 0 }
+        runner.run = ExportRun(openOn: mode)
+        return runner
+    }
+
+    /// Opens the sheet on its choices, or on the export running.
+    public func open() {
+        run.open()
+    }
+
+    /// Exports `songs`, in order, with `options`. Returns the export's
+    /// work, for a caller that waits for it to end. Refused off the
+    /// sheet's choices.
+    @discardableResult
+    public func start(
+        _ songs: [Song], options: SongExporter.Options
+    ) throws(ExportRun.Refusal)
+        -> Task<Void, Never>
+    {
+        try run.start(songs: songs.map(\.name))
+        let work = Task { await export(songs, options: options) }
+        self.work = work
+        return work
+    }
+
+    /// Stops the export once the mix in hand is made; the mixes made
+    /// stay.
+    public func stop() {
+        work?.cancel()
+    }
+
+    /// Closes the sheet, by Cancel or Done; refused while an export runs
+    /// or stops.
+    public func close() throws(ExportRun.Refusal) {
+        try run.close()
+    }
+
+    private func export(_ songs: [Song], options: SongExporter.Options) async {
+        var report = ExportReport()
+        for (index, song) in songs.enumerated() {
+            guard !Task.isCancelled else { break }
+            run.reach(song.name, number: index + 1)
+            do {
+                report.add(filesMade: try await export(song, options))
+            } catch is CancellationError {
+                break
+            } catch {
+                report.add(problem: ExportFailure(error).explanation(for: song.name))
+            }
+        }
+        if Task.isCancelled { report.stop() }
+        run.end(with: report, folder: folder(showing: songs))
+        work = nil
+    }
+
+    /// Exports `song`'s mixes, in standard tuning too if it was recorded
+    /// down-tuned or with a capo, and returns how many were made.
+    private func export(_ song: Song, _ base: SongExporter.Options) async throws -> Int {
+        let options: SongExporter.Options
+        do {
+            options = try base.adapted(to: song, in: library)
+        } catch {
+            throw ExportFailure(tuningUnread: error)
+        }
+        // The export's work holds the runner until it ends, so its
+        // progress can too.
+        return try await exportSong(song, options) { done, total in
+            Task { @MainActor in self.run.count(made: done, of: total) }
+        }
+    }
+
+    /// The folder Show in Finder opens: one song's mixes, or many songs'
+    /// library.
+    private func folder(showing songs: [Song]) -> URL? {
+        guard songs.count == 1, let song = songs.first else { return library.folder }
+        return song.folder.appending(path: "mixes")
+    }
+}
