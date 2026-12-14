@@ -36,8 +36,10 @@ public final class SeparationModel {
         }
 
         /// The look on disk ended, finding the model in `folder`, or none.
+        /// A download begun meanwhile goes on: its own end decides.
         func looked(finding folder: URL?) -> State {
-            folder.map(State.ready) ?? .missing
+            if case .downloading = self { return self }
+            return folder.map(State.ready) ?? .missing
         }
 
         /// `fraction` of the download has come.

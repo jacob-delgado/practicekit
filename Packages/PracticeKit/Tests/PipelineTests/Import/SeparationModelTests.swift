@@ -88,6 +88,26 @@ struct SeparationModelTests {
         #expect(model.state == .missing)
     }
 
+    @Test func aLookOnDiskLeavesADownloadGoing() async throws {
+        // Arrange: downloading, as a new window opens
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let transport = ModelTransport(.holdUntilCancelled)
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset)
+        await model.refresh()
+        let download = Task { await model.download() }
+        await transport.untilStarted()
+
+        // Act
+        await model.refresh()
+
+        // Assert
+        #expect(model.state == .downloading(0))
+        model.cancelDownload()
+        await download.value
+    }
+
     @Test func aSecondDownloadWhileOneRunsDownloadsNothingMore() async throws {
         // Arrange: downloading
         let workspace = try Workspace()
