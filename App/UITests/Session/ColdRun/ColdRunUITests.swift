@@ -129,6 +129,15 @@ final class ColdRunUITests: UITestCase {
                     movedBack, undo, movedBack, undo)
             ).firstMatch.exists, "where Key was, and what to undo")
 
+        // Assert: the bar's count waits for the cold run, none of it
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(
+                    format: "(label BEGINSWITH 'Step ' AND label CONTAINS 'Cold run' "
+                        + "AND NOT label CONTAINS 'in a row') OR (value BEGINSWITH 'Step ' "
+                        + "AND value CONTAINS 'Cold run' AND NOT value CONTAINS 'in a row')")
+            ).firstMatch.exists, "the bar's count slot says the cold run, not 0 in a row")
+
         // Act: the cold run
         app.buttons["Clean"].click()
 
@@ -139,6 +148,16 @@ final class ColdRunUITests: UITestCase {
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", said, said)
             ).firstMatch.appears(within: 5))
+        let counted =
+            "Day 1 of 2 counted. A clean cold run on another day, the first time you play it "
+            + "that day, and you can play Song 120."
+        XCTAssertTrue(Self.text(counted, in: app).exists, "the day counted, said")
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(
+                    format: "(label BEGINSWITH 'Step ' AND label CONTAINS 'in a row') OR "
+                        + "(value BEGINSWITH 'Step ' AND value CONTAINS 'in a row')")
+            ).firstMatch.exists, "the bar's count, of clean in a row")
         XCTAssertTrue(Self.keyUpOneFret(in: app).appears(within: 5), "Key back up a fret")
         let back = "Key is back up 1 fret"
         XCTAssertTrue(

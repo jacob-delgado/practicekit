@@ -159,8 +159,8 @@ public enum ColdRunMilestone: Equatable, Sendable {
     /// A day of the cold run played alone at full speed: `day` of
     /// `needed`.
     case day(Int, of: Int)
-    /// The last of those days: the person can play the song.
-    case songLearned
+    /// The last of those `days`: the person can play the song.
+    case songLearned(days: Int)
 
     /// What a clean cold run of the whole song, played as `played`, did
     /// for a song at `stage`, of the `needed` days it takes: played alone
@@ -169,6 +169,39 @@ public enum ColdRunMilestone: Equatable, Sendable {
     /// held full speed.
     public init?(cleanColdRun played: HowPlayed, at stage: FullSpeedStage?, needed: Int) {
         guard case .atFullSpeed(_, let days) = stage, played.triesAlone else { return nil }
-        self = days + 1 >= needed ? .songLearned : .day(days + 1, of: needed)
+        self = days + 1 >= needed ? .songLearned(days: needed) : .day(days + 1, of: needed)
+    }
+
+    /// What the coach says of it right after the clean cold run of
+    /// `song`, as the count after it starts at none: "Day 1 of 2 counted.
+    /// A clean cold run on another day, the first time you play it that
+    /// day, and you can play Harbor Road.", "Day 2 of 2: you can play
+    /// Harbor Road now."
+    public func said(playing song: String) -> String {
+        switch self {
+        case .day(let day, let needed):
+            let left = Self.stillToPlay(days: needed - day)
+            return Self.counted(day: day, of: needed) + " "
+                + left.prefix(1).uppercased() + left.dropFirst()
+                + ", and you can play \(song)."
+        case .songLearned(let days): return "Day \(days) of \(days): you can play \(song) now."
+        }
+    }
+
+    /// A day counted, as both the coach and Progress say it: "Day 1 of 2
+    /// counted."
+    public static func counted(day: Int, of needed: Int) -> String {
+        "Day \(day) of \(needed) counted."
+    }
+
+    /// The `days` of a clean cold run still to play, as both the coach and
+    /// Progress say them, each with what makes it the cold run, which
+    /// praise for the last day otherwise drops: a clean run after a warm-up
+    /// on Play counts for nothing. "a clean cold run on another day, the
+    /// first time you play it that day".
+    public static func stillToPlay(days: Int) -> String {
+        days == 1
+            ? "a clean cold run on another day, the first time you play it that day"
+            : "clean cold runs on \(days) more days, each the first time you play it that day"
     }
 }

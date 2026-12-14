@@ -134,7 +134,8 @@ struct TempoForNextTimeTests {
     @Test func theLastColdRunNeededLeavesOnlyKeepingIt() {
         // Act
         let said = Self.session(
-            at: 120, stage: .atFullSpeed(since: Self.today, coldRunDays: 1), coldRun: .songLearned
+            at: 120, stage: .atFullSpeed(since: Self.today, coldRunDays: 1),
+            coldRun: .songLearned(days: 2)
         ).said(after: .aboutRight)
 
         // Assert

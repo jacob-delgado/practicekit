@@ -113,7 +113,11 @@ Two strips stay visible on every screen, and the bar holds the click:
    *Rig on/off*.
 2. **Player and session bar** (iTunes-style): back to loop start, play/pause,
    stop; a display with the song or current step, a progress strip, BPM, key
-   and clean count. The key reads as the Key control says it: the key
+   and the step's count of clean in a row, "0 of 5" over "in a row" (not
+   "0 clean", which read just after a clean cold run as the Clean not
+   taken), which VoiceOver hears as the dots say it; until the day's cold
+   run is marked, "Cold" over "run" in its place, as wide, as the cold
+   run is none of the count. The key reads as the Key control says it: the key
    heard, or with the recording's key unknown "Original", "Up 2" or "Down
    1", never a bare "+2". With no song open it says "Choose a song in the
    sidebar to play it here." During a session it adds *Pause/Resume* for the session
@@ -890,7 +894,15 @@ rep, and how far Key moved the song at any moment of the run's last
 pass, said before it: ", with Key a half step up", as a run in another key isn't
 the song in the band's key; Key moved just for the song's tuning is the
 band's key, kept and said as the song's own, for a pass in it all
-through: one partly in another key is in that key, however it ends). Until the first run after it, the heading over the dots says the
+through: one partly in another key is in that key, however it ends). Under a clean cold run that counted toward playing the song alone, the
+coach says so as it is marked, and to VoiceOver: "Day 1 of 2 counted.
+A clean cold run on another day, the first time you play it that day,
+and you can play Harbor Road.", what makes it the cold run said again,
+as the praise is the line remembered and a clean run after a warm-up
+on Play counts for nothing (Progress says the days left in the same
+words), or on
+the last day, behind a seal, "Day 2 of 2: you can play Harbor Road now.",
+as Session Saved will. Until the first run after it, the heading over the dots says the
 count comes next, "Next: 5 clean in a row", as five empty dots under a
 clean cold run read as if it didn't count. A cold run of one part of the song (a session on its chorus) is
 that part's, never the whole song's: it counts toward neither the chart's
