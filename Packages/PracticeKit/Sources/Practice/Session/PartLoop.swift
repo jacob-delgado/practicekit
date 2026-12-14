@@ -17,6 +17,8 @@ public struct PartLoop: Equatable, Sendable {
     /// known yet.
     public static let typicalBarSeconds = 2.0
 
+    /// The part it loops.
+    public let part: SongFocus.Part
     /// Where the loop starts and ends in the song, in seconds.
     public let seconds: ClosedRange<Double>
     /// Where a run over it comes into the part.
@@ -26,6 +28,7 @@ public struct PartLoop: Equatable, Sendable {
     /// `songSeconds` (nil until known). A part marked past the song's end
     /// (stems separated again from a shorter file) loops nothing past it.
     public init(over part: SongFocus.Part, barSeconds: Double, songSeconds: Double?) {
+        self.part = part
         let partStart = part.seconds.lowerBound
         let start = max(0, partStart - barSeconds)
         let end = part.seconds.upperBound + barSeconds

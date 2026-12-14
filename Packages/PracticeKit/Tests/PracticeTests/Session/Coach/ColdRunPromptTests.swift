@@ -5,20 +5,31 @@ import Testing
 struct ColdRunPromptTests {
     private static let chorus = SongFocus.Part(id: "chorus", name: "Chorus", seconds: 30...45)
 
-    @Test func aColdRunOfAPartNamesThePart() {
+    /// A part's cold run comes into it where its loop starts, as the
+    /// part's first run does.
+    @Test(arguments: [
+        (30.0...45.0, "from the bar before"), (1.0...12.0, "from the song's start"),
+        (0.0...12.0, "from the start"),
+    ])
+    func aColdRunOfAPartNamesThePartAndWhereToComeIn(
+        seconds: ClosedRange<Double>, comesIn: String
+    ) {
+        // Arrange
+        let chorus = SongFocus.Part(id: "chorus", name: "Chorus", seconds: seconds)
+        let loop = PartLoop(over: chorus, barSeconds: 2, songSeconds: 180)
+
         // Act
-        let prompt = ColdRunPrompt.toPractice(
-            song: "Song Parts", part: Self.chorus, leftOffBPM: nil)
+        let prompt = ColdRunPrompt.toPractice(song: "Song Parts", over: loop, leftOffBPM: nil)
 
         // Assert
         #expect(
-            prompt == "Cold run first: play the Chorus of Song Parts once, before practicing it. "
-                + "A miss is normal: it shows what to work on today.")
+            prompt == "Cold run first: before practicing the Chorus of Song Parts, play it once, "
+                + "\(comesIn). A miss is normal: it shows what to work on today.")
     }
 
     @Test func aColdRunOfTheWholeSongAsksForWhereItWasLeftOff() {
         // Act
-        let prompt = ColdRunPrompt.toPractice(song: "Harbor Road", part: nil, leftOffBPM: 72)
+        let prompt = ColdRunPrompt.toPractice(song: "Harbor Road", over: nil, leftOffBPM: 72)
 
         // Assert
         #expect(
@@ -28,7 +39,7 @@ struct ColdRunPromptTests {
 
     @Test func aColdRunThatCanCountLeavesTheRestToItsSetUp() {
         // Act
-        let prompt = ColdRunPrompt.toCount(song: "Harbor Road", part: nil)
+        let prompt = ColdRunPrompt.toCount(song: "Harbor Road", over: nil)
 
         // Assert
         #expect(prompt == "Cold run first: play Harbor Road once, before practicing it.")

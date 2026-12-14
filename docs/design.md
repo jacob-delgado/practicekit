@@ -772,9 +772,12 @@ shift every later layer; tempo and length lock once a loop exists.
 The cold run is the day's first play of a song: what stuck from the last
 day, which is what a teacher reads it for. The coach asks for it by the
 song: "Cold run first: play Harbor Road once, before practicing it. A miss
-is normal: it shows what to work on today.", or "the Chorus of Harbor
-Road" when the session is on the chorus, whose cold run is the
-chorus's. Not "before warming up on it": it comes right after the
+is normal: it shows what to work on today.", or when the session is on
+the chorus, whose cold run is the chorus's, the chorus and where to
+come in, as its first run says: "Cold run first: before practicing the
+Chorus of Harbor Road, play it once, from the bar before." A step on
+one part opens with the part looped from a bar before it to a bar
+after, the playhead at the loop's start, as the part missed most is. Not "before warming up on it": it comes right after the
 warm-up, which warms the hands, not the song. Held before under full
 speed, it asks for the tempo it was left off at, which is what a cold
 run tests: "Play it at 80 BPM, where you left off.", the song set to

@@ -16,14 +16,15 @@ extension SessionModel {
     var firstRunSaid: String? { run.namedFirstRunStep.flatMap { firstRunSaid(inStep: $0)?.said } }
 
     /// What the cold run asks for (``ColdRunPrompt``): "Cold run first:
-    /// play Harbor Road once, before practicing it.", or "the Chorus of
-    /// Harbor Road" on a step on the chorus, whose cold run is the
-    /// chorus's; where it can't count toward playing the song alone, the
-    /// tempo it was left off at, and that a miss is normal.
+    /// play Harbor Road once, before practicing it.", or on a step on the
+    /// chorus, whose cold run is the chorus's, the chorus and where its
+    /// loop comes into it; where it can't count toward playing the song
+    /// alone, the tempo it was left off at, and that a miss is normal.
     var coldRunPrompt: String {
-        let (song, part) = (songName ?? "the song", stepSong?.part)
-        guard coldRunDay == nil else { return ColdRunPrompt.toCount(song: song, part: part) }
-        return ColdRunPrompt.toPractice(song: song, part: part, leftOffBPM: coldRunLeftOffBPM)
+        let song = songName ?? "the song"
+        let loop = stepSong?.part.map(partLoop(over:))
+        guard coldRunDay == nil else { return ColdRunPrompt.toCount(song: song, over: loop) }
+        return ColdRunPrompt.toPractice(song: song, over: loop, leftOffBPM: coldRunLeftOffBPM)
     }
 
     /// Where the song was left off, for its cold run of the whole song to
@@ -142,16 +143,12 @@ extension SessionModel {
 /// count toward playing the song alone.
 extension SessionModel {
     /// What a first run after the day's cold run asks for: a step on a
-    /// part plays the part, and on the part missed most from where the
-    /// loop it sets starts (``PartLoop``): the bar before it, or the
-    /// song's start.
+    /// part plays the part from where the loop it sets starts
+    /// (``PartLoop``): the bar before it, or the song's start.
     var firstRunPrompt: String {
         let counts = "It counts toward \(coach.target) clean in a row."
         guard let part = run.step.step.song?.part else {
             return "First run: play it once, straight through. \(counts)"
-        }
-        guard case .partMissedMost = run.step.step else {
-            return "First run: play the \(part.name) once. \(counts)"
         }
         return
             "First run: play the \(part.name) once, \(partLoop(over: part).comesInSaid). \(counts)"

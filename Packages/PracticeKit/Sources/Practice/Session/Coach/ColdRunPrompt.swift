@@ -1,26 +1,29 @@
 /// What a step's cold run asks for: the song named, not warming up, as
 /// it comes right after the warm-up, which warms the hands and not the
-/// song; on a step on one part, the part.
+/// song; on a step on one part, the part, and where its loop comes into
+/// it, as the part's first run says.
 public enum ColdRunPrompt {
-    /// The cold run of `part` of the song called `song`, or of the whole
-    /// song, where it can count toward playing the song alone: what that
-    /// asks is said apart, with how the song is set up for it, and what a
-    /// miss does after one.
-    public static func toCount(song: String, part: SongFocus.Part?) -> String {
-        "Cold run first: play \(played(song: song, part: part)) once, before practicing it."
+    /// The cold run of the song called `song`, or over `loop` of one of
+    /// its parts, where it can count toward playing the song alone: what
+    /// that asks is said apart, with how the song is set up for it, and
+    /// what a miss does after one.
+    public static func toCount(song: String, over loop: PartLoop?) -> String {
+        guard let loop else { return "Cold run first: play \(song) once, before practicing it." }
+        return "Cold run first: before practicing the \(loop.part.name) of \(song), play it once, "
+            + "\(loop.comesInSaid)."
     }
 
-    /// The cold run of `part` of the song called `song`, or of the whole
-    /// song, where it can't count: at `leftOffBPM`, where the song was
+    /// The cold run of the song called `song`, or over `loop` of one of
+    /// its parts, where it can't count: at `leftOffBPM`, where the song was
     /// left off, when that is known, which is what a cold run tests; and
     /// that a miss is normal, before one can feel like failing.
     public static func toPractice(
-        song: String, part: SongFocus.Part?, leftOffBPM: Int?
+        song: String, over loop: PartLoop?, leftOffBPM: Int?
     )
         -> String
     {
         let tempo = leftOffBPM.map { " Play it at \($0) BPM, where you left off." } ?? ""
-        return toCount(song: song, part: part) + tempo
+        return toCount(song: song, over: loop) + tempo
             + " A miss is normal: it shows what to work on today."
     }
 
@@ -28,11 +31,6 @@ public enum ColdRunPrompt {
     /// whole song, which can't be played again.
     public static func lostYourPlace(over part: SongFocus.Part?) -> String {
         "Lost your place? Keep going: \(LostYourPlace.comeBackIn(over: part)), then mark it a miss."
-    }
-
-    /// What the run plays: "Harbor Road", or "the Chorus of Harbor Road".
-    private static func played(song: String, part: SongFocus.Part?) -> String {
-        part.map { "the \($0.name) of \(song)" } ?? song
     }
 }
 

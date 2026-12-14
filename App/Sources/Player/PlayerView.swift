@@ -1,6 +1,7 @@
 import AudioEngine
 import Journal
 import Library
+import Practice
 import SongTempo
 import SwiftUI
 import Theory
@@ -30,10 +31,12 @@ struct PlayerView: View {
     /// The player for `song`, from its separated tracks, `stems`. Outside
     /// a session, playing it is recorded as just playing and `practice`
     /// (when given) plans a session with it; in a session it is practice,
-    /// recorded by the session.
+    /// recorded by the session, and a step on one part, `part`, loops it
+    /// once the song is ready, as every part's loop is set
+    /// (``PlayerModel/loop(_:)``).
     init(
         song: Song, stems: StemFiles, problems: LibraryProblems, recordsPlaying: Bool = true,
-        guitarOff: Bool = false, loop: ClosedRange<Double>? = nil,
+        guitarOff: Bool = false, part: SongFocus.Part? = nil,
         importAgain: ((_ songName: String) -> Void)? = nil,
         loaded: ((PlayerModel.Phase) -> Void)? = nil,
         closing: ((PlayerModel) -> Void)? = nil,
@@ -42,7 +45,7 @@ struct PlayerView: View {
         self.init(
             model: PlayerModel(song: song, stems: stems, problems: problems),
             recordsPlaying: recordsPlaying,
-            guitarOff: guitarOff, loop: loop, importAgain: importAgain, loaded: loaded,
+            guitarOff: guitarOff, part: part, importAgain: importAgain, loaded: loaded,
             closing: closing, learn: learn, practice: practice)
         librarySong = song
     }
@@ -51,7 +54,7 @@ struct PlayerView: View {
     /// preview's sample) is shown as it is.
     init(
         model: PlayerModel, recordsPlaying: Bool = true, guitarOff: Bool = false,
-        loop: ClosedRange<Double>? = nil, importAgain: ((_ songName: String) -> Void)? = nil,
+        part: SongFocus.Part? = nil, importAgain: ((_ songName: String) -> Void)? = nil,
         loaded: ((PlayerModel.Phase) -> Void)? = nil,
         closing: ((PlayerModel) -> Void)? = nil,
         learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
@@ -61,7 +64,7 @@ struct PlayerView: View {
         self.closing = closing
         self.recordsPlaying = recordsPlaying
         self.guitarOff = guitarOff
-        startLoop = loop
+        loopedPart = part
         self.importAgain = importAgain
         self.learn = learn
         self.practice = practice
@@ -82,8 +85,9 @@ struct PlayerView: View {
 
     /// Opened from Play to play along: the guitar part off once it loads.
     private let guitarOff: Bool
-    /// A section to loop once the song loads: today's chosen part.
-    private let startLoop: ClosedRange<Double>?
+    /// The part to loop once the song loads, as its step loops it: the
+    /// session step's part.
+    private let loopedPart: SongFocus.Part?
     /// The song as the library last read it, which the player takes when it
     /// changes: its tempo corrected in another window, say.
     private var librarySong: Song?
@@ -118,7 +122,7 @@ struct PlayerView: View {
             }
             .onChange(of: model.phase.isReady) { _, ready in
                 if ready, guitarOff { model.playWithGuitarOff() }
-                if ready, let startLoop { model.setLoop(startLoop) }
+                if ready, let loopedPart { model.loop(loopedPart) }
             }
             .onChange(of: model.phase, initial: true) { loaded?(model.phase) }
             .modifier(FollowsPitchOfA(model: model))
