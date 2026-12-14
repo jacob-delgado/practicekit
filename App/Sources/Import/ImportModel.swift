@@ -90,6 +90,13 @@ final class ImportModel {
         runner.add(files)
     }
 
+    /// Ends the window's importing as it closes: songs waiting stay
+    /// unimported, and the song importing stops, as no row is left to
+    /// show it or stop it.
+    func close() {
+        runner.close()
+    }
+
     func downloadModel() {
         Task { await runner.downloadModel() }
     }

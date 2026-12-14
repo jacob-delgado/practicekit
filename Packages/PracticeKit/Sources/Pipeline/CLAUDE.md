@@ -59,4 +59,7 @@ through the Import screen.
 - **`ImportRunner`: a window's run.** Songs wait for the model, asking
   once to download it when it is missing, and import one at a time while
   it stays ready, the Mac kept awake only while one imports. A model put
-  aside leaves the songs after it waiting, not failing on it in turn.
+  aside leaves the songs after it waiting, not failing on it in turn. The
+  run's modes are `Run`'s (idle, running, closed), and it ends with its
+  window (`close()`): songs waiting stay unimported, and the song
+  importing stops as Stop stops it, unless it is being saved.
