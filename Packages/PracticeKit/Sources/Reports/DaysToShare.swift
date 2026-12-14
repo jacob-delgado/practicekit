@@ -19,6 +19,8 @@ public struct DaysToShare: Equatable, Sendable {
     public let hasSessions: Bool
     /// The days with notes, in order.
     public let notes: [DayNotes]
+    /// The days read, from the first's start up to the moment read.
+    let interval: DateInterval
 
     /// `person`'s `days` as of `now`, read from `journal`: Since the Last
     /// Lesson from the last lesson day read with them.
@@ -32,8 +34,8 @@ public struct DaysToShare: Equatable, Sendable {
         ).max()
         let resolved: ReportDays =
             if case .sinceLesson = days { .sinceLesson(lastLesson) } else { days }
-        let sessions = try journal.sessions(
-            for: person, in: resolved.interval(at: now, calendar: calendar))
+        let interval = resolved.interval(at: now, calendar: calendar)
+        let sessions = try journal.sessions(for: person, in: interval)
         let byDay = Dictionary(
             grouping: sessions.filter { !$0.note.isEmpty },
             by: { calendar.startOfDay(for: $0.startedAt) })
@@ -44,37 +46,60 @@ public struct DaysToShare: Equatable, Sendable {
                     day: day,
                     text: (byDay[day] ?? []).sorted { $0.startedAt < $1.startedAt }.map(\.note)
                         .joined(separator: " "))
-            })
+            }, interval: interval)
     }
 }
 
 /// The days a report would share as the share sheet reads them, each time
-/// the person chooses others: being read, read, or unreadable, when
-/// nothing is shared until the person can choose which notes to keep
-/// private.
+/// the person chooses others: being read, read with the takes recorded in
+/// them, or unreadable, when nothing is shared until the person can
+/// choose which notes to keep private.
 public enum DaysRead: Equatable, Sendable {
     /// Until read: the sheet doesn't open saying there's nothing.
     case reading
-    /// Read: their notes to choose from, and whether there's anything.
-    case read(DaysToShare)
+    /// Read: their notes to choose from, whether there's a session, and
+    /// how many takes were recorded in them.
+    case read(DaysToShare, takeCount: Int)
     /// They couldn't be read.
     case unreadable
 
-    /// Whether there's nothing to send: the days are read and hold no
-    /// session, and none of the person's `takes` recorded in them.
-    public func hasNothingToSend(takes: Int) -> Bool {
-        guard case .read(let days) = self else { return false }
-        return !days.hasSessions && takes == 0
+    /// `person`'s `days` as of `now`, read from `journal`, Since the Last
+    /// Lesson from the last lesson read with them, and the takes
+    /// `countTakes` counts in the days read; unreadable when the journal
+    /// can't be read.
+    ///
+    /// The takes are every take of the library's songs recorded in those
+    /// days, whoever played it: a take keeps no person yet (#406).
+    @MainActor
+    public static func read(
+        _ days: ReportDays, for person: Person, from journal: Journal, at now: Date,
+        calendar: Calendar = .current, countingTakes countTakes: (DateInterval) -> Int
+    ) -> DaysRead {
+        do {
+            let read = try DaysToShare.read(
+                days, for: person, from: journal, at: now, calendar: calendar)
+            return .read(read, takeCount: countTakes(read.interval))
+        } catch {
+            // Not thrown on: the sheet says the days couldn't be read and
+            // offers Try Again, and shares nothing until they are.
+            return .unreadable
+        }
     }
 
-    /// Whether Share and Save are on, with `takes` of the person's
-    /// recorded in the days: once the days are read, when there is
-    /// something to send, and never when they couldn't be read. While
-    /// they are read, a frame's work, they stay on.
-    public func canShare(takes: Int) -> Bool {
+    /// Whether there's nothing to send: the days are read and hold no
+    /// session and no take.
+    public var hasNothingToSend: Bool {
+        guard case .read(let days, let takeCount) = self else { return false }
+        return !days.hasSessions && takeCount == 0
+    }
+
+    /// Whether Share and Save are on: once the days are read, when there
+    /// is something to send, and never when they couldn't be read. While
+    /// they are being read, a frame's work, they stay on.
+    public var canShare: Bool {
         switch self {
         case .reading: true
-        case .read: !hasNothingToSend(takes: takes)
+        case .read: !hasNothingToSend
         case .unreadable: false
         }
     }
