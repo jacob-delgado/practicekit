@@ -76,3 +76,47 @@ extension RepCoach {
             + " whole song once."
     }
 }
+
+extension PlayedStretch {
+    /// What clean runs in a row over it count for, in a step of `kind`
+    /// on `song`, while it isn't the step's own stretch: "Chorus alone",
+    /// "the whole song" in a step on one part, or a loop's, said to be
+    /// left off Progress only in a step whose runs it charts. Nil for the
+    /// step's own, and in a step that plays no song.
+    public func countsFor(inStepOf kind: StepKind, on song: SongFocus?) -> String? {
+        guard kind.playsSong else { return nil }
+        switch self {
+        case .wholeSong:
+            if case .part = song { return "the whole song" }
+            return nil
+        case .section(let id, let name, _):
+            if case .part(_, let part) = song, part.id == id { return nil }
+            return "\(name) alone"
+        case .loop:
+            return kind.chartsRuns ? "a loop, which Progress doesn't show" : "a loop"
+        }
+    }
+
+    /// Whether it is a loop that isn't one of the song's sections, in a
+    /// step of `kind` whose runs are charted: its runs count there, but
+    /// aren't charted until it is saved as a section.
+    public func isUnchartedLoop(inStepOf kind: StepKind) -> Bool {
+        guard kind.chartsRuns, case .loop = self else { return false }
+        return true
+    }
+}
+
+extension RepCoach {
+    /// What its dots count: "Clean in a row", with what for while that
+    /// isn't the step's own stretch, `countsFor` ("Clean in a row: Chorus
+    /// alone"), and that the count comes next right after the cold run
+    /// ("Next: 5 clean in a row"), as empty dots under a clean cold run
+    /// read as if it didn't count. Once passed, nil, as the line saying
+    /// so is the heading.
+    public func countHeading(countsFor: String?) -> String? {
+        if let countsFor { return "Clean in a row: \(countsFor)" }
+        if hasPassed { return nil }
+        let countStarts = coldRun != nil && reps.isEmpty
+        return countStarts ? "Next: \(target) clean in a row" : "Clean in a row"
+    }
+}
