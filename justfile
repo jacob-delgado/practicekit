@@ -216,7 +216,7 @@ secrets:
 secrets-history:
     gitleaks git --redact --no-banner
 
-# The full gate CI runs (UI tests run separately as test-ui)
+# The full gate CI runs (CI runs the UI tests apart, in parts: test-ui-shard)
 check: lint test-cover test-scripts secrets build-release
     swift test --package-path Tools/TestShape --quiet
 
