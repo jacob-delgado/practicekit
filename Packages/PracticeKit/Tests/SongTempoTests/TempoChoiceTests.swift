@@ -37,6 +37,20 @@ struct TempoChoiceTests {
         #expect(choice.chosen == chosen)
     }
 
+    /// A tempo the song has, or a correction listed gives, isn't the
+    /// person's own as well: only one nothing listed gives is.
+    @Test(arguments: [(92, nil), (46, nil), (120, TempoCorrection.typed(bpm: 120))])
+    func aTempoTypedIsYourOwnOnlyWhereNothingListedGivesIt(bpm: Int, own: TempoCorrection?) {
+        // Arrange
+        var choice = TempoChoice()
+
+        // Act
+        choice.choose(bpm: bpm, in: Self.tempo)
+
+        // Assert
+        #expect(choice.own == own)
+    }
+
     @Test func aTempoTypedThatNothingListedGivesIsThePersonsOwn() {
         // Arrange
         var choice = TempoChoice()
