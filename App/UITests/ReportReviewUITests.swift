@@ -177,85 +177,10 @@ final class ReportReviewUITests: UITestCase {
         XCTAssertTrue(send.isEnabled)
     }
 
+    /// A session on Song 120 at full speed, the cold run and five clean,
+    /// which felt about right; then a take of it recorded.
     @MainActor
-    func testAReviewerSeesTheSessionsAndHearsTheTakes() throws {
-        // Arrange: a session finished and a take of Song A recorded today
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
-        app.chooseSong("Song A")
-        app.descendants(matching: .any)["5 min"].firstMatch.click()
-        app.toolbars.buttons["Start Session"].click()
-        app.finishSession()
-        app.sheets.buttons["Done"].click()
-        app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Record"].appears(within: 10))
-        app.typeKey("r", modifierFlags: [])
-        XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
-        // Recording a moment, so the take holds sound to keep.
-        sleep(2)
-        app.typeKey("r", modifierFlags: [])
-
-        // Act: this week's report, opened for review
-        app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
-
-        // Assert: the session, with the take to play under it
-        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
-            .firstMatch
-        XCTAssertTrue(review.appears(within: 10))
-        XCTAssertTrue(review.buttons["Play Song A take"].appears(within: 5))
-        XCTAssertTrue(
-            review.staticTexts.matching(
-                NSPredicate(format: "label BEGINSWITH 'Take, ' OR value BEGINSWITH 'Take, '")
-            ).firstMatch.exists)
-        XCTAssertFalse(review.staticTexts["Recordings"].exists)
-        review.buttons["Play Song A take"].click()
-        XCTAssertTrue(review.buttons["Stop Song A take"].appears(within: 5))
-        try app.auditAccessibility()
-
-        // Act: a comment on the moment playing
-        review.buttons["Comment on This Moment"].click()
-
-        // Assert: it starts today's comment, at the take's time
-        let today = Date.now.formatted(.dateTime.weekday(.wide).month().day())
-        let field = review.textFields["Comment on \(today)"]
-        XCTAssertTrue(field.appears(within: 5))
-        XCTAssertTrue(
-            (field.value as? String)?.hasPrefix("At 0:0") == true,
-            "\(field.value ?? "nil")")
-        XCTAssertTrue((field.value as? String)?.contains("in the Song A take: ") == true)
-    }
-
-    /// A day of one session asks for one comment: a field for the session
-    /// and another for the day asked the same thing twice.
-    @MainActor
-    func testADayOfOneSessionHasOneCommentField() throws {
-        // Arrange: one session today
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        app.startSession("5 min", song: "Song A")
-        app.finishSession()
-        app.sheets.buttons["Done"].click()
-
-        // Act: this week's report, opened for review
-        app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
-
-        // Assert
-        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
-            .firstMatch
-        XCTAssertTrue(review.appears(within: 10))
-        let today = Date.now.formatted(.dateTime.weekday(.wide).month().day())
-        XCTAssertTrue(review.textFields["Comment on \(today)"].appears(within: 5))
-        XCTAssertEqual(
-            review.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Comment on'")).count,
-            1)
-    }
-
-    @MainActor
-    func testAReviewerSeesEachRepsTempoAndTheSongsFullSpeed() throws {
-        // Arrange: a session on Song 120 at full speed, the cold run and
-        // five clean, which felt about right
+    private func practiceSong120ThenRecordATake() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession("5 min", song: "Song 120")
         XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
@@ -264,13 +189,32 @@ final class ReportReviewUITests: UITestCase {
         app.finishSession()
         app.sheets.radioButtons["About Right"].click()
         app.sheets.buttons["Done"].click()
+        app.outlines["Songs"].staticTexts["Song 120"].click()
+        XCTAssertTrue(app.buttons["Record"].appears(within: 10))
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
+        // Recording a moment, so the take holds sound to keep.
+        sleep(2)
+        app.typeKey("r", modifierFlags: [])
+        return app
+    }
+
+    /// What the reviewer reads of a session, and the take they hear under
+    /// it. A day of one session asks for one comment: a field for the
+    /// session and another for the day asked the same thing twice.
+    @MainActor
+    func testAReviewerSeesTheSessionsAndHearsTheTakes() throws {
+        // Arrange
+        let app = practiceSong120ThenRecordATake()
 
         // Act: this week's report, opened for review
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Review This Week’s Report"].click()
 
         // Assert: the session's song at full speed and how it felt, then
-        // the step's cold run, each rep's tempo and what they held
+        // the step's cold run, each rep's tempo and what they held. What a
+        // heading and a step's line say is ReportSessionHeadingTests' and
+        // ReportStepLineTests'; that the review shows them is this test's.
         let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
             .firstMatch
         XCTAssertTrue(review.appears(within: 10))
@@ -286,11 +230,44 @@ final class ReportReviewUITests: UITestCase {
                 NSPredicate(format: "label == %@ OR value == %@", line, line)
             ).firstMatch.exists)
         // and at the top, the tempo the song held that day
-        let today = Date.now.formatted(.dateTime.month(.abbreviated).day())
-        let held = "Song 120 (full speed 120 BPM): 120 BPM on \(today) (full speed)"
+        let day = Date.now.formatted(.dateTime.month(.abbreviated).day())
+        let held = "Song 120 (full speed 120 BPM): 120 BPM on \(day) (full speed)"
         XCTAssertTrue(
             review.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", held, held)
             ).firstMatch.exists)
+
+        // Assert: one comment field for the day, its session's own left out
+        let today = Date.now.formatted(.dateTime.weekday(.wide).month().day())
+        let field = review.textFields["Comment on \(today)"]
+        XCTAssertTrue(field.appears(within: 5))
+        XCTAssertEqual(
+            review.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Comment on'")).count,
+            1)
+
+        // Assert: the take to play under the session, none left over
+        XCTAssertTrue(review.buttons["Play Song 120 take"].appears(within: 5))
+        XCTAssertTrue(
+            review.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH 'Take, ' OR value BEGINSWITH 'Take, '")
+            ).firstMatch.exists)
+        XCTAssertFalse(review.staticTexts["Recordings"].exists)
+
+        // Act: play the take
+        review.buttons["Play Song 120 take"].click()
+
+        // Assert: playing, audited
+        XCTAssertTrue(review.buttons["Stop Song 120 take"].appears(within: 5))
+        try app.auditAccessibility()
+
+        // Act: a comment on the moment playing
+        review.buttons["Comment on This Moment"].click()
+
+        // Assert: it starts today's comment, at the take's time
+        let commented = field.satisfies(within: 5) {
+            let said = $0.value as? String ?? ""
+            return said.hasPrefix("At 0:0") && said.contains("in the Song 120 take: ")
+        }
+        XCTAssertTrue(commented, "\(field.value ?? "nil")")
     }
 }
