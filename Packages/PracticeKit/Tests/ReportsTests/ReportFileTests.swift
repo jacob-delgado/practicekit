@@ -127,6 +127,35 @@ struct ReportFileTests {
         #expect(Self.exists(PracticeReport.file(of: take, in: package)))
     }
 
+    /// On a volume that can't swap two items at once, FAT or exFAT, the
+    /// system replaces in two moves, and a failure between them leaves the
+    /// earlier package where the error says.
+    @Test func aReplaceThatFailsBetweenItsMovesPutsTheReportBeforeBack() throws {
+        // Arrange: a report saved with its take, and one saved over it
+        // whose replace moves the first aside, then fails
+        let folder = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let take = Self.take()
+        let package = folder.appending(path: "Sam.practicekit")
+        let first = try Self.report(carrying: [take])
+        try first.write(to: package, recordings: [take.id: folder.appending(path: "take.flac")])
+        let aside = folder.appending(path: "Moved aside.practicekit")
+        let second = try Self.report()
+
+        // Act & Assert
+        #expect(throws: CocoaError.self) {
+            try second.write(to: package) { original, _ in
+                try FileManager.default.moveItem(at: original, to: aside)
+                throw CocoaError(
+                    .fileWriteUnknown, userInfo: ["NSFileOriginalItemLocationKey": aside])
+            }
+        }
+
+        // Assert: the first back where the person saved it, with its take
+        #expect(try PracticeReport.read(from: package).id == first.id)
+        #expect(Self.exists(PracticeReport.file(of: take, in: package)))
+    }
+
     @Test func aSaveThatFailsPartwayLeavesNothingWhereNothingWas() throws {
         // Arrange: a report whose take's sound is gone
         let folder = try Self.folder()
