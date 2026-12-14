@@ -80,6 +80,23 @@ extension PlayerModel {
     /// Whether the guitar part is heard as the song plays.
     var guitarIsHeard: Bool { heardMix.effectiveGain(of: .other) > 0 }
 
+    /// What keeps the song from being set up for a run that tests it:
+    /// Key first, as it is what a person most often moves.
+    var offForTheTest: OffForTheTest {
+        var off: [OffForTheTest.Setting] = []
+        if !isInTheBandsKey { off.append(.key(keyShift, recorded: likelyKey)) }
+        if speed != 1 {
+            off.append(.speed(bpm: playingTempoBPM, fullSpeedBPM: song.info.fullSpeedBPM))
+        }
+        if let focus { off.append(.focus(band: focus.title)) }
+        if guitarIsHeard {
+            off.append(.guitarOn)
+        } else if !guitarIsLeftOutAlone {
+            off.append(.bandLeftOut)
+        }
+        return OffForTheTest(off)
+    }
+
     /// Plays the song at `bpm`, within the speeds the player offers;
     /// nothing while its tempo isn't known.
     func play(atBPM bpm: Int) {

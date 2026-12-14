@@ -61,7 +61,7 @@ extension KeysBeforeTheTest {
     }
 
     /// "up 1 fret (B♭ minor)", "down 2 frets", "an octave up".
-    private static func moved(_ key: KeyShift, _ recorded: ModalScale?) -> String {
+    static func moved(_ key: KeyShift, _ recorded: ModalScale?) -> String {
         guard !key.isAnOctave else { return key.said ?? "" }
         let heard = HeardKey(recorded: recorded, shift: key)
         return heard.move + (heard.heardName.map { " (\($0))" } ?? "")

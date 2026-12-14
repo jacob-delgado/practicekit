@@ -840,9 +840,12 @@ With the guitar silent but part of the band left out too (only the
 drums soloed in the mixer), it says what the run needs instead, "Drums,
 bass and vocals all need to be heard for this run to count.", with
 **Bring the Band Back**, for this run only too; set
-up otherwise (Key or speed moved), **Set Full Speed, Guitar Off** sets
-it all up again, and says "The song's guitar is off, and everything but
-drums, bass and vocals with it." once it has. Set
+up otherwise (Key or speed moved), it says what is off, Key first, and
+what the run then won't count toward ("Key is up 1 fret (B♭ minor), so
+this run won't count toward the 2 days.", "The song plays at 96 of 120
+BPM, …"), and **Set Up for the Cold Run** sets it all up again, and
+says "The song's guitar is off, and everything but drums, bass and
+vocals with it." once it has. Set
 up so, *Record this run for your
 teacher*, a checkbox (and **Record This Run for Your Teacher** in the
 Session menu), arms a take of it, asking for the microphone then rather
