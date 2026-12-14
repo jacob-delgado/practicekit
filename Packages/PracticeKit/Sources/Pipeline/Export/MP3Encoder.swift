@@ -43,10 +43,12 @@ public enum MP3Encoder {
     public static var isAvailable: Bool { LAME.shared != nil }
 
     /// Writes `audio` (mono or stereo) to `url` as MP3 with `tags`.
-    public static func write(_ audio: AudioSamples, to url: URL, tags: Tags) throws(Failure) {
-        guard let lame = LAME.shared else { throw .lameMissing }
-        let encoded = try lame.encode(audio, tags: tags)
-        do { try encoded.write(to: url, options: .atomic) } catch { throw .encodingFailed }
+    /// Throws ``Failure`` when LAME is missing or refuses the audio, and
+    /// the file system's own error, such as a full disk, when the file
+    /// can't be written.
+    public static func write(_ audio: AudioSamples, to url: URL, tags: Tags) throws {
+        guard let lame = LAME.shared else { throw Failure.lameMissing }
+        try lame.encode(audio, tags: tags).write(to: url, options: .atomic)
     }
 }
 

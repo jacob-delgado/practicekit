@@ -2261,8 +2261,12 @@ suggestion the user takes is recorded.
   end ("Made 12 mixes.") all count mixes, never files. While it
   exports, *Stop* is the sheet's way out: it finishes the mix in hand,
   saying "Stopping after this mix…" meanwhile, and keeps the mixes made,
-  so exporting again makes only the rest. While any sheet, panel or
-  alert shows on the window, the File menu's commands that would show
+  so exporting again makes only the rest. A song that couldn't be
+  exported is listed at the end with its cause and what to do (a full
+  disk, a folder that can't be written in, a song moved to the Trash
+  meanwhile, a tuning that can't be read), and the rest still export;
+  Show in Finder is offered only where there are mixes to show. While
+  any sheet, panel or alert shows on the window, the File menu's commands that would show
   another (*New Setlist…*, *Import Songs…*, *Export Practice Mixes…*,
   *Move to Trash…*, *Share Practice Report…*) are dimmed, as one asked
   for meanwhile kept the first from closing; an export the sheet were

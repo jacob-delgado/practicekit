@@ -130,6 +130,31 @@ struct ExportRunnerTests {
         #expect(manyFolder == workspace.library.folder)
     }
 
+    /// Moved to the Trash from another window or Settings as the export
+    /// reaches it, a song is said to be gone, its folder never made again
+    /// for the library to list, and none is offered to show.
+    @Test func aSongMovedToTheTrashMeanwhileIsSkippedNotBroughtBack() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try await Self.importedSong(in: workspace)
+        try FileManager.default.removeItem(at: song.folder)
+        let runner = ExportRunner(library: workspace.library)
+        runner.open()
+
+        // Act
+        try await runner.start([song], options: Self.options()).value
+
+        // Assert
+        guard case .finished(let report, let folder) = runner.run.mode else {
+            Issue.record("Not finished: \(runner.run.mode)")
+            return
+        }
+        #expect(report.problems == [ExportFailure.songGone.explanation(for: song.name)])
+        #expect(folder == nil)
+        #expect(!FileManager.default.fileExists(atPath: song.folder.path(percentEncoded: false)))
+    }
+
     /// Each window has its own export: two exporting the same song at
     /// once both finish, and each mix is there once.
     @Test func aSecondWindowExportingTheSameSongLeavesEachMixOnce() async throws {
@@ -159,6 +184,31 @@ struct ExportRunnerTests {
         #expect(reports.allSatisfy { $0.problems.isEmpty })
         #expect(left.count == MixRecipe.all.count)
         #expect(!left.contains { $0.hasPrefix(".") })
+    }
+
+    @Test func aMixesFolderThatCantBeWrittenIsSaidSo() async throws {
+        // Arrange: the song's mixes folder locked against writing
+        let workspace = try Workspace()
+        let song = try await Self.importedSong(in: workspace)
+        let mixes = song.folder.appending(path: "mixes").path(percentEncoded: false)
+        try FileManager.default.createDirectory(atPath: mixes, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: mixes)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: mixes)
+            workspace.remove()
+        }
+        let runner = ExportRunner(library: workspace.library)
+        runner.open()
+
+        // Act
+        try await runner.start([song], options: Self.options()).value
+
+        // Assert
+        guard case .finished(let report, _) = runner.run.mode else {
+            Issue.record("Not finished: \(runner.run.mode)")
+            return
+        }
+        #expect(report.problems == [ExportFailure.notAllowed.explanation(for: song.name)])
     }
 
     @Test func exportIsRefusedWithTheSheetClosed() throws {

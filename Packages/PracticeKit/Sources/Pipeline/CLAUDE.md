@@ -144,7 +144,29 @@ To add an import failure:
 5. Show it in the Import screen's "Finished, every outcome" preview,
    and say it in `docs/design.md`, *Import*.
 
-## Export's machine (`Export/`)
+## Export (`Export/`)
+
+The rules at the top are import's; export writes into each song's
+`mixes/` folder by these.
+
+- **Render out of sight, move in last.** Each mix is written to a hidden
+  working file in `mixes/` (`.<UUID>.<ext>`), tagged, then moved in as
+  the mix, replacing one there in one step; one another window's export
+  moved in meanwhile is replaced, not a failure. A crash leaves only a
+  hidden working file.
+- **Resumable means repeatable.** Stop ends the export once the mix in
+  hand is made; the mixes made stay, and exporting again makes only the
+  rest (`SongExporter.pending(for:)`), unless *Make mixes again* is
+  chosen.
+- **Never a song's folder.** An export makes only `mixes/`: a song moved
+  to the Trash as it exports stays gone (`SongExporter.Failure.songGone`),
+  never brought back for the library to list.
+- **A failure names its cause.** `ExportFailure` says a full disk, a
+  folder that can't be written in, a song gone or a tuning that can't be
+  read apart, each with what to do, from whatever Core Audio or the file
+  system threw; one song's failure doesn't stop the rest.
+
+The machines:
 
 - **The export sheet and its run** (`Export/ExportRun.swift`): whether the
   Export Practice Mixes sheet is open, and its mode: `choosing`,
@@ -152,14 +174,14 @@ To add an import failure:
   made, or `finished(report, folder:)`, kept as it was while closed, so
   the sheet doesn't change as it slides away. Each transition switches
   over every mode. Export is refused off the choices, and closing while
-  an export runs or stops, both ruled out by the sheet's buttons (the app reports a refusal with
-  `Mistake.report`); opening it while an export runs shows the export,
-  and a song reached, mixes counted or an end with none running change
-  nothing. Tests: `ExportRunTests`.
+  an export runs or stops, both ruled out by the sheet's buttons (the
+  app reports a refusal with `Mistake.report`); opening it while an
+  export runs shows the export, and a song reached, mixes counted or an
+  end with none running change nothing. Tests: `ExportRunTests`.
 - **`ExportRunner`: a window's export.** Holds the run and its task:
   the songs in order, each with its options adapted to its tuning, a
   song's failure listed while the rest go on, Stop, and the folder Show
-  in Finder opens (one song's mixes, or many songs' library). The app's
-  `ExportModel` keeps only the window's side: the choices, the count of
-  what they make, and the sheet's buttons. Tests: `ExportRunnerTests`,
-  `ExportFailureTests`; UI tests: `ExportUITests`.
+  in Finder opens (one song's mixes, none when it has none, or many
+  songs' library). The app's `ExportModel` keeps only the window's side: the
+  choices, the count of what they make, and the sheet's buttons. Tests:
+  `ExportRunnerTests`, `ExportFailureTests`; UI tests: `ExportUITests`.

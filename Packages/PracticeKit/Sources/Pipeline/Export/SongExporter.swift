@@ -32,6 +32,10 @@ public struct SongExporter: Sendable {
         /// The song's mixes folder couldn't be read, so what is in it is
         /// unknown: its drive is gone, or it can't be opened.
         case mixesNotRead
+        /// The song's folder is gone: moved to the Trash as the export
+        /// ran, or on a drive since disconnected. Nothing is made, so the
+        /// folder isn't brought back for the library to list.
+        case songGone
     }
 
     private let options: Options
@@ -55,10 +59,13 @@ public struct SongExporter: Sendable {
 
     /// Makes every pending variant of `song`, reporting how many are done of
     /// how many, and returns the files made. Cancelling stops between files
-    /// and returns those already made, which stay.
+    /// and returns those already made, which stay. Throws
+    /// ``Failure/songGone`` when the song's folder is gone.
     public func export(
         _ song: Song, progress: @escaping @Sendable (Int, Int) -> Void = { _, _ in }
     ) async throws -> [URL] {
+        guard FileManager.default.fileExists(atPath: song.folder.path(percentEncoded: false))
+        else { throw Failure.songGone }
         let variants = try pending(for: song)
         guard !variants.isEmpty else { return [] }
         guard let stemFiles = song.stems else { throw Failure.noStems }
@@ -66,8 +73,7 @@ public struct SongExporter: Sendable {
             uniqueKeysWithValues: Stem.allCases.map {
                 ($0, try AudioFile.load(stemFiles.url(for: $0)))
             })
-        let mixes = song.folder.appending(path: "mixes")
-        try FileManager.default.createDirectory(at: mixes, withIntermediateDirectories: true)
+        let mixes = try Self.mixesFolder(of: song)
         var made: [URL] = []
         for (index, variant) in variants.enumerated() {
             guard !Task.isCancelled else { break }
@@ -165,11 +171,27 @@ public struct SongExporter: Sendable {
         try await session.export(to: destination, as: .m4a)
     }
 
+    /// The song's mixes folder, made if it has none yet, but never the
+    /// song's folder: one gone meanwhile stays gone.
+    private static func mixesFolder(of song: Song) throws -> URL {
+        let mixes = song.folder.appending(path: "mixes")
+        do {
+            try FileManager.default.createDirectory(at: mixes, withIntermediateDirectories: false)
+        } catch let error as CocoaError where error.code == .fileWriteFileExists {
+            // Made by an earlier export.
+        } catch let error as CocoaError where error.code == .fileNoSuchFile {
+            throw Failure.songGone
+        }
+        return mixes
+    }
+
+    /// Moves `file` in as `final`, replacing a mix there: one made by
+    /// another window's export of the song since this one began too.
     private func replace(_ final: URL, with file: URL) throws {
-        if FileManager.default.fileExists(atPath: final.path(percentEncoded: false)) {
-            _ = try FileManager.default.replaceItemAt(final, withItemAt: file)
-        } else {
+        do {
             try FileManager.default.moveItem(at: file, to: final)
+        } catch let error as CocoaError where error.code == .fileWriteFileExists {
+            _ = try FileManager.default.replaceItemAt(final, withItemAt: file)
         }
     }
 

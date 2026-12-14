@@ -6,8 +6,17 @@ import Testing
 /// what to do.
 struct ExportFailureTests {
     @Test(arguments: [
-        (SongExporter.Failure.mixesNotRead as any Error, ExportFailure.mixesNotRead),
+        (CocoaError(.fileWriteOutOfSpace) as any Error, ExportFailure.diskFull),
+        (POSIXError(.ENOSPC), .diskFull),
+        (CocoaError(.fileWriteNoPermission), .notAllowed),
+        (CocoaError(.fileWriteVolumeReadOnly), .notAllowed),
+        (POSIXError(.EACCES), .notAllowed),
+        (POSIXError(.EROFS), .notAllowed),
+        (SongExporter.Failure.mixesNotRead, .mixesNotRead),
+        (SongExporter.Failure.songGone, .songGone),
         (SongExporter.Failure.noStems, .unexpected),
+        (NSError(domain: "com.apple.coreaudio.avfaudio", code: -54), .notAllowed),
+        (NSError(domain: NSOSStatusErrorDomain, code: -34), .diskFull),
     ])
     func aFailureIsNamedByWhatWasThrown(thrown: any Error, failure: ExportFailure) {
         // Act
@@ -17,11 +26,26 @@ struct ExportFailureTests {
         #expect(named == failure)
     }
 
+    /// Core Audio and AVFoundation wrap the file system's error in their
+    /// own: the cause underneath names it.
+    @Test func aFullDiskUnderAnotherErrorIsStillAFullDisk() {
+        // Arrange
+        let wrapped = NSError(
+            domain: "com.apple.coreaudio.avfaudio", code: 28,
+            userInfo: [NSUnderlyingErrorKey: POSIXError(.ENOSPC) as NSError])
+
+        // Act
+        let named = ExportFailure(wrapped)
+
+        // Assert
+        #expect(named == .diskFull)
+    }
+
     @Test func eachSentenceNamesTheSongAndWhatToDo() {
         // Arrange
         let failures: [ExportFailure] = [
             .tuningDamaged(setAside: "transpose.damaged.txt"), .tuningUnread, .mixesNotRead,
-            .unexpected,
+            .songGone, .diskFull, .notAllowed, .unexpected,
         ]
 
         // Act
