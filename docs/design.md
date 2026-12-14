@@ -2231,7 +2231,9 @@ suggestion the user takes is recorded.
   mix already made says how to make them again, and Export is dimmed,
   as it is when no song can play; a song whose files can't be read is
   said not counted. The sheet, its progress ("3 of 8 mixes") and its
-  end ("Made 12 mixes.") all count mixes, never files.
+  end ("Made 12 mixes.") all count mixes, never files. While it
+  exports, *Stop* is the sheet's way out, and choosing the command again
+  shows the export running, never a second one's choices.
 
 ### Journal
 

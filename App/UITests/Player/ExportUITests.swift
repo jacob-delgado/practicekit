@@ -83,6 +83,27 @@ final class ExportUITests: UITestCase {
     }
 
     @MainActor
+    func testExportChosenAgainWhileExportingShowsTheExport() throws {
+        // Arrange: eight songs, so it's surely still going when chosen again
+        let app = openExportSheet(songs: "ABCDEFGH".map { "Song \($0)" })
+        app.radioButtons["All songs"].click()
+        app.buttons["Export"].click()
+        let stop = app.buttons["Stop"]
+        XCTAssertTrue(stop.appears(within: 10))
+
+        // Act
+        app.typeKey("e", modifierFlags: .command)
+
+        // Assert: still exporting, not a second export's choices
+        XCTAssertTrue(app.buttons["Export"].staysAway(for: 2))
+        XCTAssertTrue(stop.exists)
+        stop.click()
+        let stopped = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Stopped ' OR value BEGINSWITH 'Stopped '"))
+        XCTAssertTrue(stopped.firstMatch.appears(within: 60))
+    }
+
+    @MainActor
     func testTheExportSheetPassesTheAccessibilityAudit() throws {
         // Arrange: with the 75% copies off, and audited once the mixes are
         // counted, as the count changes the sentence and Export. The audit
