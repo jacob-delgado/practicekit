@@ -146,13 +146,37 @@ struct ExportPlanTests {
         #expect(
             plan.sentence
                 == "Makes 23 mixes of Harbor Road: \(Self.mixes); the first four also at 75% "
-                + "speed. It isn't in standard tuning, so every mix except drums only is also "
-                + "made in standard tuning. They go in “mixes” in the song's folder in your "
-                + "library.")
+                + "speed. The song is in E♭ standard (half step down), so every mix except "
+                + "drums only is also made for a guitar in standard tuning without a capo. They "
+                + "go in “mixes” in the song's folder in your library.")
+    }
+
+    /// Played with a capo, a song is in standard tuning all along: its
+    /// copies are for a guitar without one, and say so.
+    @Test func aSongPlayedWithACapoAddsMixesForAGuitarWithoutOne() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try Self.song("Harbor Road", in: workspace)
+        try SongTuning(recordedCapo: 2).save(to: song.folder)
+
+        // Act
+        let plan = await SongExporter.plan(
+            .chosen(song), in: workspace.library, options: SongExporter.Options())
+
+        // Assert: the reason, and the bracket its copies' names carry
+        #expect(
+            plan.sentence.contains(
+                " The band's capo is at fret 2, so every mix except drums only is also made for "
+                    + "a guitar in standard tuning without a capo. "))
+        #expect(
+            plan.fileNames?.hasSuffix(
+                " Semitones in brackets, as in “[-2 semitones]”, mean the mix moved that far, "
+                    + "for a guitar in standard tuning without a capo.") == true)
     }
 
     @Test func songsNotInStandardTuningAreCountedAmongEverySong() async throws {
-        // Arrange: one of two songs recorded with a capo
+        // Arrange: one of two songs played with a capo
         let workspace = try Workspace()
         defer { workspace.remove() }
         let songs = try ["Harbor Road", "Morning Tone"].map { try Self.song($0, in: workspace) }
@@ -165,8 +189,8 @@ struct ExportPlanTests {
         // Assert
         #expect(
             plan.sentence.contains(
-                "For the song not in standard tuning, every mix except drums only is also made "
-                    + "in standard tuning."))
+                "For the song recorded in another tuning or with a capo, every mix except drums "
+                    + "only is also made for a guitar in standard tuning without a capo."))
     }
 
     @Test func aSongWhoseMixesCantBeReadIsSaidNotCounted() async throws {
@@ -243,7 +267,8 @@ struct ExportPlanTests {
         #expect(
             plan.fileNames?.hasSuffix(
                 " “@75%” means at 75% speed. Semitones in brackets, as in “[+1 semitone]”, mean "
-                    + "in standard tuning.") == true)
+                    + "the mix moved that far, for a guitar in standard tuning without a capo.")
+                == true)
     }
 
     @Test func noSongsToExportSaysToImportOne() async {

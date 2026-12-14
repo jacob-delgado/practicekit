@@ -242,13 +242,16 @@ extension SongExporter {
         for song in songs.all {
             guard !Task.isCancelled else { break }
             do {
-                let songOptions = try options.adapted(to: song, in: library)
+                let tuning = try SongTuning.resolve(
+                    songFolder: song.folder, relativePath: song.relativePath,
+                    libraryFolder: library.folder)
+                let songOptions = options.adapted(to: tuning)
                 let every = ExportVariant.all(
                     transpose: songOptions.transpose, speeds: songOptions.slowerSpeeds)
                 let toMake = try SongExporter(options: songOptions).pending(for: song).count
                 plan.add(
                     toMake: toMake, kept: every.count - toMake,
-                    isRetuned: songOptions.transpose.value != 0)
+                    retuning: ExportPlan.Retuning(tuning))
             } catch {
                 // Not counted, and said so: its export says what to do.
                 plan.addUncounted()
@@ -264,9 +267,14 @@ extension SongExporter.Options {
     /// as its tuning (read from its folder, or the library's
     /// `transpose.txt`) says. Throws when its tuning can't be read.
     public func adapted(to song: Song, in library: LibraryLocation) throws -> Self {
-        let tuning = try SongTuning.resolve(
-            songFolder: song.folder, relativePath: song.relativePath,
-            libraryFolder: library.folder)
+        adapted(
+            to: try SongTuning.resolve(
+                songFolder: song.folder, relativePath: song.relativePath,
+                libraryFolder: library.folder))
+    }
+
+    /// These options for a song recorded as `tuning` says.
+    func adapted(to tuning: SongTuning) -> Self {
         var options = self
         options.transpose = Semitones(Double((tuning.standardShift() ?? .none).semitones))
         return options
