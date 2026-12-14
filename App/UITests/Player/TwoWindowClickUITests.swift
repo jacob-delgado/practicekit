@@ -95,8 +95,10 @@ final class TwoWindowClickUITests: UITestCase {
         // Act
         bar(in: long).buttons["Stop the Click"].click()
 
-        // Assert: Song 120's stopped; Song Long's own on, heard again
+        // Assert: Song 120's stopped and turned off; Song Long's own on,
+        // heard again
         XCTAssertTrue(bar(in: other).buttons["Start the Click"].appears(within: 5))
+        XCTAssertEqual(songClick(in: other).value as? Int, 0)
         XCTAssertEqual(songClick(in: long).value as? Int, 1)
         XCTAssertTrue(bar(in: long).buttons["Stop the Click"].appears(within: 5))
     }
