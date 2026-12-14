@@ -222,60 +222,44 @@ final class CoachCountUITests: UITestCase {
         XCTAssertFalse(app.buttons["Clear Loop"].exists)
     }
 
+    /// The only check of the coach's Save Loop as Section… and of the
+    /// session carrying the loop's runs over as the section's, into the
+    /// journal (`SessionModel.carryRuns`). The count carried over is
+    /// pinned by `RepCoachTests.aLoopSavedAsASectionCarriesItsRunsOver`
+    /// and `SessionRunCountTests.aLoopSavedAsASectionCarriesTheStepsRunsOver`.
+    /// Along the way, the count is the new section's, its four kept, and
+    /// five on Riff alone don't pass the song.
     @MainActor
-    func testALoopThatIsntASectionCanBeSavedAsOneFromTheCoach() throws {
-        // Arrange: Song 120's cold run, then a loop over its opening
-        // second, paused
-        let app = loopingTheOpening(of: "Song 120")
-
-        // Act
-        app.buttons["Save Loop as Section…"].click()
-        saveTheLoop(as: "Riff", in: app)
-
-        // Assert: the count is the new section's, charted on its own line
-        XCTAssertTrue(app.staticTexts["Clean in a row: Riff alone"].appears(within: 5))
-        XCTAssertFalse(app.buttons["Save Loop as Section…"].exists)
-    }
-
-    @MainActor
-    func testALoopSavedAsASectionKeepsItsCount() throws {
-        // Arrange: four clean over a loop that isn't a section
+    func testRunsOverALoopSavedAsASectionAreChartedAsItsRuns() throws {
+        // Arrange: four clean at full speed over a loop that isn't a
+        // section, the coach offering to save it
         let app = loopingTheOpening(of: "Song 120")
         for _ in 0..<4 { app.typeKey(.return, modifierFlags: []) }
         XCTAssertTrue(dots(4, in: app).appears(within: 5))
+        let save = app.buttons["Save Loop as Section…"]
+        XCTAssertTrue(save.exists, "the coach offers to save a loop that isn't a section")
 
-        // Act: saved as Riff, by its key
-        app.typeKey("s", modifierFlags: [.command, .option])
+        // Act: saved as Riff, from the coach
+        save.click()
         saveTheLoop(as: "Riff", in: app)
 
-        // Assert: counted as Riff's, the loop's four kept
+        // Assert: counted as Riff's, the loop's four kept, and saved
         XCTAssertTrue(app.staticTexts["Clean in a row: Riff alone"].appears(within: 5))
-        XCTAssertTrue(dots(4, in: app).exists)
+        XCTAssertTrue(dots(4, in: app).exists, "the loop's four kept as Riff's")
+        XCTAssertFalse(save.exists, "no offer to save a loop that is a section now")
 
         // Act: one more clean
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: five in a row, though Riff alone doesn't pass the song
         XCTAssertTrue(dots(5, in: app).appears(within: 5))
-        XCTAssertFalse(app.staticTexts["Passed: 5 clean in a row."].exists)
-    }
+        XCTAssertFalse(
+            app.staticTexts["Passed: 5 clean in a row."].exists,
+            "five on Riff alone don't pass the song")
 
-    @MainActor
-    func testRunsOverALoopSavedAsASectionAreChartedAsItsRuns() throws {
-        // Arrange: four clean at full speed over a loop that isn't a
-        // section, saved as Riff, one more, and the session saved
-        let app = loopingTheOpening(of: "Song 120")
-        for _ in 0..<4 { app.typeKey(.return, modifierFlags: []) }
-        XCTAssertTrue(dots(4, in: app).appears(within: 5))
-        app.typeKey("s", modifierFlags: [.command, .option])
-        saveTheLoop(as: "Riff", in: app)
-        XCTAssertTrue(app.staticTexts["Clean in a row: Riff alone"].appears(within: 5))
-        app.typeKey(.return, modifierFlags: [])
-        XCTAssertTrue(dots(5, in: app).appears(within: 5))
+        // Act: the session saved, then Progress
         app.finishSession()
         app.sheets.buttons["Done"].click()
-
-        // Act
         app.outlines["Songs"].staticTexts["Progress"].click()
 
         // Assert: Riff's line, five in a row with the loop's four
