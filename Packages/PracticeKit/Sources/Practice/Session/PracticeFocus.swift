@@ -60,6 +60,18 @@ public enum SongFocus: Hashable, Sendable {
                 isTied: byName.values.count { $0 == most } > 1)
         }
 
+        /// What a step on the part missed most says with none missed
+        /// today, by its `coach`: never "no misses", as a miss over the
+        /// whole song says no part, and one may just have been played;
+        /// and while the step's cold run is due, that it comes first, as
+        /// a part chosen before it would make it the part's.
+        public static func noneMissedSaid(by coach: RepCoach) -> String {
+            let choose = "choose the part that gave you trouble, or play the whole song."
+            return coach.awaitsColdRun
+                ? "After the cold run, \(choose)"
+                : "Today's runs don't show which part slipped: \(choose)"
+        }
+
         /// The part to work on of those missed most today.
         public struct MostMissed: Equatable, Sendable {
             /// The part to loop.

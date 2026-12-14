@@ -13,10 +13,13 @@ struct PartMissedMostLine: View {
         if let line = model.partFoundLine {
             Text(line).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
                 // Found as the journal is read, after the step showed: said
-                // to VoiceOver, which hears nothing else change; as it
-                // changes only, not again on coming back to the step, where
-                // VoiceOver reads it as it reads the rest.
-                .onChange(of: line) { _, found in
+                // to VoiceOver, which hears nothing else change; as what the
+                // step found changes only, not as the cold run marked moves
+                // the line on, which would cut off what marking it says,
+                // nor again on coming back to the step, where VoiceOver
+                // reads it as it reads the rest.
+                .onChange(of: model.partFound) {
+                    guard let found = model.partFoundLine else { return }
                     AccessibilityNotification.Announcement(found).post()
                 }
         }
