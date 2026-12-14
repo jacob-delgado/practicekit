@@ -234,7 +234,7 @@ public final class ImportRunner {
             case .paused:
                 // Paused by the person, whose window offers Resume.
                 mayAsk = false
-            case .checking, .noFolder: break
+            case .checking, .verifying, .noFolder: break
             }
         }
         return false

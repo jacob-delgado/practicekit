@@ -194,3 +194,26 @@ final class OverlapCountingSeparator: StemSeparating {
 func until(_ condition: @escaping @MainActor () -> Bool) async {
     for await met in Observations({ condition() }) where met { return }
 }
+
+/// Every state a separation model is seen in, from now on, in order.
+@MainActor
+@Observable
+final class StatesSeen {
+    private(set) var seen: [SeparationModel.State] = []
+    @ObservationIgnored private var watching: Task<Void, Never>?
+
+    init(of model: SeparationModel) {
+        watching = Task { [weak self] in
+            for await state in Observations({ model.state }) { self?.seen.append(state) }
+        }
+    }
+
+    deinit {
+        watching?.cancel()
+    }
+
+    /// Returns once the state the model is in now has been seen.
+    func untilFirst() async {
+        await until { !self.seen.isEmpty }
+    }
+}
