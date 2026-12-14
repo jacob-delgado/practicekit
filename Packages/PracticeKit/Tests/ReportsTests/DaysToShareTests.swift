@@ -101,9 +101,14 @@ struct DaysToShareTests {
         #expect(takeCount == 3)
     }
 
-    @Test(arguments: [(false, 0, false), (false, 2, true), (true, 0, true)])
-    func readDaysAreSharedOnceTheyHoldASessionOrATake(
-        practiced: Bool, takes: Int, canShare: Bool
+    /// Takes alone, left out, would send an empty report.
+    @Test(arguments: [
+        (false, 0, true, DaysRead.NothingToSend.nothingInTheDays),
+        (false, 2, true, nil), (false, 2, false, .takesLeftOut), (true, 0, true, nil),
+        (true, 2, false, nil),
+    ])
+    func readDaysAreSharedWhenTheReportWouldHoldASessionOrATake(
+        practiced: Bool, takes: Int, includingRecordings: Bool, nothing: DaysRead.NothingToSend?
     ) throws {
         // Arrange: this week, with a session today or none
         let (journal, sam) = try Self.journal(sessions: practiced ? [(0, "")] : [])
@@ -114,8 +119,8 @@ struct DaysToShareTests {
         ) { _ in takes }
 
         // Assert
-        #expect(read.canShare == canShare)
-        #expect(read.hasNothingToSend == !canShare)
+        #expect(read.nothingToSend(includingRecordings: includingRecordings) == nothing)
+        #expect(read.canShare(includingRecordings: includingRecordings) == (nothing == nil))
     }
 
     @Test(arguments: [(DaysRead.reading, true), (.unreadable, false)])
@@ -123,10 +128,10 @@ struct DaysToShareTests {
         _ read: DaysRead, canShare: Bool
     ) {
         // Act
-        let shared = read.canShare
+        let shared = read.canShare(includingRecordings: true)
 
         // Assert: neither says there's nothing to send
         #expect(shared == canShare)
-        #expect(!read.hasNothingToSend)
+        #expect(read.nothingToSend(includingRecordings: true) == nil)
     }
 }
