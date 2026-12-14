@@ -2117,7 +2117,8 @@ suggestion the user takes is recorded.
 - **Queue:** order, song, file, status (importing, waiting, audio from video,
   already in library and skipped). *Stop* for the song importing until it
   is being saved, which takes seconds and is never stopped partway; once
-  pressed, the row says "Stopping…" until it has. *Don't Import* for one
+  pressed, the row says "Stopping…" until it has, *Stop* kept in place,
+  dimmed, so the row doesn't move under the pointer. *Don't Import* for one
   waiting its turn (pressed as the song begins, it stops it), and *Remove from List* for a finished one, which
   leaves the song in the library and says so (its help and VoiceOver
   hint). Import again only where it can help: never for a song just

@@ -135,6 +135,27 @@ final class ImportUITests: UITestCase {
             app.buttons["Clear Finished"].exists, "no Clear Finished for a song stopped")
     }
 
+    /// Stop stays in place, dimmed, as the song stops, so the row doesn't
+    /// jump under the pointer.
+    @MainActor
+    func testStopStaysDimmedWhileTheSongStops() throws {
+        // Arrange: Song One separating, slow to stop
+        let app = FixtureLibrary(
+            songs: [], imports: ["Song One"], importHolds: .slowToStop
+        ).launch()
+        let stop = app.importQueue.buttons["Stop"]
+        XCTAssertTrue(stop.appears(within: 15), "Song One importing")
+
+        // Act
+        stop.click()
+
+        // Assert
+        XCTAssertTrue(
+            app.importQueue.staticTexts["Stopping…"].appears(within: 5), "Song One stopping")
+        XCTAssertTrue(stop.exists, "Stop in place")
+        XCTAssertFalse(stop.isEnabled, "Stop dimmed")
+    }
+
     /// A song's tracks that a crash caught aside as an earlier run
     /// separated it again are put back as the window opens, so the song
     /// plays. The app's only check that a window sweeps what earlier runs

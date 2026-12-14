@@ -267,7 +267,9 @@ private struct ImportRow: View {
             }
         case .waiting: Button("Don't Import", action: remove)
         case .importing, .stopping:
-            if item.status.canStop { Button("Stop", action: stop) }
+            // Kept as the song stops, dimmed, so the row doesn't move under
+            // the pointer.
+            Button("Stop", action: stop).disabled(!item.status.canStop)
         }
     }
 

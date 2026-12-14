@@ -90,6 +90,8 @@ struct FixtureLibrary {
         case separation
         /// Each song's separation takes about six seconds.
         case slowSeparation = "separation-slow"
+        /// Each song's separation, which takes a minute to stop.
+        case slowToStop = "separation-slow-to-stop"
         /// A song's tracks, caught aside by a crash as an earlier run of the
         /// app separated it again, for the window to put back as it opens.
         case tracksCaughtAside = "tracks-caught-aside"
