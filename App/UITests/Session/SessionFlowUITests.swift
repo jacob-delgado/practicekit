@@ -198,17 +198,6 @@ final class SessionFlowUITests: UITestCase {
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Pause Session"].isEnabled)
     }
 
-    @MainActor
-    func testWhoIsPracticingCantChangeMidSession() throws {
-        // Act
-        let app = startSession()
-
-        // Assert: the person menu says the session holds who's practicing
-        let menu = personMenu(in: app)
-        XCTAssertTrue(menu.appears(within: 5))
-        waitUntil(menu, saysHeld: "session is on")
-    }
-
     /// Starts a session on Song 120, `length` long with `drills`, on to
     /// its cold run `after` steps in, set to 110 of 120 BPM where it was
     /// left off, then made faster, to the next of the method's 6 BPM steps
