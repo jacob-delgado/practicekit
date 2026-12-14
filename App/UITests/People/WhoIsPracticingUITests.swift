@@ -126,8 +126,10 @@ final class WhoIsPracticingUITests: UITestCase {
             front.groups["PlayerBar"].buttons["Stop Session"].appears(within: 5))
     }
 
+    /// Someone chosen from the menu bar, whose people then wait for the
+    /// session they start, dimmed under what's left to do.
     @MainActor
-    func testSomeoneCanBeChosenFromTheMenuBar() throws {
+    func testTheMenuBarChoosesSomeoneAndWaitsForTheirSession() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         addPerson("Alex", in: app)
@@ -139,30 +141,22 @@ final class WhoIsPracticingUITests: UITestCase {
         XCTAssertTrue(app.menuItems["Alex"].appears(within: 5))
         app.menuItems["Alex"].click()
 
-        // Assert
+        // Assert: Alex practices
         waitUntil(personMenu(in: app), reads: "Who's practicing: Alex")
-    }
 
-    @MainActor
-    func testTheMenuBarsPeopleWaitForTheSession() throws {
-        // Arrange: Sam's session running
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        addPerson("Alex", in: app)
-        addPerson("Sam", in: app)
+        // Act: Alex's session started, and the menu opened again
         app.startSession()
-
-        // Act
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Who's Practicing"].hover()
 
         // Assert: the people dimmed, under what's left to do
-        XCTAssertTrue(app.menuItems["Alex"].appears(within: 5))
-        XCTAssertFalse(app.menuItems["Alex"].isEnabled)
+        XCTAssertTrue(app.menuItems["Sam"].appears(within: 5), "the menu bar lists Sam")
+        XCTAssertFalse(app.menuItems["Sam"].isEnabled, "the menu bar's people are dimmed")
         XCTAssertTrue(
             app.menuItems.matching(
-                NSPredicate(format: "title BEGINSWITH %@", "Sam's session is on")
+                NSPredicate(format: "title BEGINSWITH %@", "Alex's session is on")
             )
-            .firstMatch.exists)
+            .firstMatch.exists, "the menu bar says what's left to do")
         app.typeKey(.escape, modifierFlags: [])
     }
 
