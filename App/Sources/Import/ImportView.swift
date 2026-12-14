@@ -95,7 +95,15 @@ struct ImportView: View {
                     Button("Open Notification Settings", action: openNotificationSettings)
                 }
             }
-            Text(model.spaceSummary)
+            // Not fixedSize: with it, the screen grew taller than the
+            // window, and the queue's rows went out of reach.
+            HStack(alignment: .firstTextBaseline) {
+                Text(model.spaceSummary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button("Show in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([model.libraryFolder])
+                }
+            }
         }
     }
 
