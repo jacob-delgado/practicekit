@@ -40,7 +40,6 @@ final class ChordStepModel {
     private(set) var scores: [String: ChangeScore] = [:]
     /// The minute: the change chosen and where its minute is.
     private(set) var drill = MinuteDrill.none
-    private(set) var problem: String?
     /// Why the chords typed can't be used, said under the field they were
     /// typed in.
     private(set) var chordsProblem: String?
@@ -195,7 +194,6 @@ final class ChordStepModel {
         guard mayChangeChords else { return false }
         chords.setProgression(parsed.compactMap { $0 })
         chordsProblem = nil
-        problem = nil
         save()
         return true
     }
@@ -323,13 +321,15 @@ final class ChordStepModel {
         drill.choose(change)
     }
 
+    /// Saves the chords, as the song's key has them, through the window's
+    /// notice, which says a save that failed, with Try Again, so Quit asks
+    /// before it is lost.
     private func save() {
         guard let song else { return }
-        do {
-            try chords.transposed(by: keyShift.reversed).save(to: song.folder)
-            problem = nil
-        } catch {
-            problem = "The chords could not be saved beside the song."
+        let chords = chords.transposed(by: keyShift.reversed)
+        let folder = song.folder
+        reads.save("\(song.name)'s chords", file: SongChords.url(in: folder)) {
+            try chords.save(to: folder)
         }
     }
 }
@@ -450,7 +450,6 @@ extension ChordStepModel {
     func useSuggestion() {
         guard let suggestion, mayChangeChords else { return }
         chords.setProgression(suggestion)
-        problem = nil
         save()
     }
 

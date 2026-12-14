@@ -13,13 +13,16 @@ import Theory
 final class ChordLane {
     /// The song's folder, where the chords are kept.
     let folder: URL
+    /// The song's name, as a save that failed is said.
+    private let name: String
     /// The chords, once found or loaded.
     private(set) var timeline: ChordTimeline?
     /// Whether the lane shows above the waveform (View › Show Chords).
     var isShown = false
     /// Whether a draft is being found now.
     private(set) var isFinding = false
-    /// What went wrong saving, while it says something.
+    /// What went wrong finding or removing the chords, while it says
+    /// something; a save that failed is said in the window's notice.
     private(set) var problem: String?
     /// The song's beats in seconds, once found, which a draft follows.
     @ObservationIgnored var beats: [Double] = []
@@ -27,8 +30,9 @@ final class ChordLane {
     /// never saved over or removed.
     private let reads: SongFileReads
 
-    init(folder: URL, reads: SongFileReads) {
+    init(folder: URL, name: String, reads: SongFileReads) {
         self.folder = folder
+        self.name = name
         self.reads = reads
     }
 
@@ -129,14 +133,16 @@ final class ChordLane {
         }
     }
 
+    /// Keeps `timeline`, saved beside the song through the window's
+    /// notice, which says a save that failed, with Try Again, so Quit asks
+    /// before it is lost.
     private func keep(_ timeline: ChordTimeline) {
         self.timeline = timeline
-        do {
+        let folder = folder
+        let saved = reads.save("\(name)'s chords", file: ChordTimeline.url(in: folder)) {
             try timeline.save(to: folder)
-            problem = nil
-        } catch {
-            problem = "The chords couldn't be saved beside the song."
         }
+        if saved { problem = nil }
     }
 
     private static func change(_ guess: ChordGuess) -> ChordTimeline.Change {
