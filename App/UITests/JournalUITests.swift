@@ -1,8 +1,8 @@
 import XCTest
 
 final class JournalUITests: UITestCase {
-    /// Practices one short session, rated Good with a note, and opens the
-    /// journal.
+    /// Practices one short session, rated About Right with a note, and
+    /// opens the journal.
     @MainActor
     private func practiceThenOpenJournal() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
