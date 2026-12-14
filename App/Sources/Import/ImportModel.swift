@@ -197,9 +197,7 @@ final class ImportModel {
                 await notifier.announce(folder.lastPathComponent)
             }
         case .stopped: break
-        case .failed(let failure):
-            let name = item.file.deletingPathExtension().lastPathComponent
-            say("\(name) couldn't be imported. \(failure.explanation)")
+        case .failed(let failure): say(item.announcement(of: failure))
         }
         await measureFreeSpace()
     }
