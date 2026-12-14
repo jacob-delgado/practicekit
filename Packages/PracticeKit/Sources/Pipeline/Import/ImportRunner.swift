@@ -308,14 +308,14 @@ public final class ImportRunner {
     {
         do {
             let folder = try await work.value
-            queue.finished(id, as: folder.lastPathComponent)
+            queue.noteImported(id, as: folder.lastPathComponent)
             return .imported(folder)
         } catch is CancellationError {
-            queue.stopped(id)
+            queue.noteStopped(id)
             return .stopped
         } catch {
             let failure = ImportFailure(error)
-            queue.failed(id, failure)
+            queue.noteFailed(id, because: failure)
             let stopped = queue.items.contains { $0.id == id && $0.status == .stopped }
             return stopped ? .stopped : .failed(failure)
         }

@@ -33,7 +33,7 @@ struct ImportFailureTests {
         _ = try queue.beginRequired()
 
         // Act
-        queue.failed(song.id, failure)
+        queue.noteFailed(song.id, because: failure)
 
         // Assert
         let failed = try #require(queue.items.first)
@@ -53,7 +53,7 @@ struct ImportFailureTests {
         let song = try queue.beginRequired()
 
         // Act
-        queue.failed(song.id, failure)
+        queue.noteFailed(song.id, because: failure)
 
         // Assert
         let failed = try #require(queue.items.first)
@@ -70,7 +70,7 @@ struct ImportFailureTests {
         _ = try queue.beginRequired()
 
         // Act
-        queue.failed(song.id, .diskFull)
+        queue.noteFailed(song.id, because: .diskFull)
 
         // Assert
         let failed = try #require(queue.items.first)
@@ -87,7 +87,7 @@ struct ImportFailureTests {
         let song = try queue.beginRequired()
 
         // Act
-        queue.failed(song.id, .diskFull)
+        queue.noteFailed(song.id, because: .diskFull)
 
         // Assert
         let failed = try #require(queue.items.first)

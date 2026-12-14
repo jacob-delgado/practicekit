@@ -272,7 +272,7 @@ public struct ImportQueue: Equatable, Sendable {
 
     /// The song `id`'s import ended with it in the library as `song`,
     /// whether or not Stop came too late to stop it.
-    public mutating func finished(_ id: Item.ID, as song: String) {
+    public mutating func noteImported(_ id: Item.ID, as song: String) {
         guard let index = index(of: id), let progress = items[index].status.progress else { return }
         items[index].status = .imported(as: song, found: progress.found)
         items[index].songInLibrary = song
@@ -280,7 +280,7 @@ public struct ImportQueue: Equatable, Sendable {
 
     /// The song `id`'s import stopped before it finished, leaving the
     /// library as it was.
-    public mutating func stopped(_ id: Item.ID) {
+    public mutating func noteStopped(_ id: Item.ID) {
         guard let index = index(of: id), items[index].status.progress != nil else { return }
         items[index].status = .stopped
     }
@@ -289,7 +289,7 @@ public struct ImportQueue: Equatable, Sendable {
     /// pressed for it, stopped: its work ended for the Stop, whatever it
     /// threw, as a separation stopped may end in an error of its own,
     /// and saved nothing, as saving is never stopped.
-    public mutating func failed(_ id: Item.ID, _ failure: ImportFailure) {
+    public mutating func noteFailed(_ id: Item.ID, because failure: ImportFailure) {
         guard let index = index(of: id) else { return }
         switch items[index].status {
         case .importing: items[index].status = .failed(failure)

@@ -68,7 +68,7 @@ struct ImportQueueCommandTests {
         try queue.askToStop(song.id)
 
         // Act
-        queue.finished(song.id, as: "First")
+        queue.noteImported(song.id, as: "First")
 
         // Assert
         #expect(queue.items.first?.status == .imported(as: "First", found: nil))
@@ -82,7 +82,7 @@ struct ImportQueueCommandTests {
         try queue.askToStop(song.id)
 
         // Act
-        queue.stopped(song.id)
+        queue.noteStopped(song.id)
 
         // Assert
         #expect(queue.items.first?.status == .stopped)
@@ -161,7 +161,7 @@ struct ImportQueueCommandTests {
         _ = try queue.beginRequired()
 
         // Act
-        queue.stopped(song.id)
+        queue.noteStopped(song.id)
 
         // Assert: Separate Again asks about it again
         #expect(queue.items.first?.songInLibrary == "First")
@@ -176,7 +176,7 @@ struct ImportQueueCommandTests {
         _ = try queue.beginRequired()
 
         // Act
-        queue.failed(song.id, .unexpected)
+        queue.noteFailed(song.id, because: .unexpected)
 
         // Assert
         #expect(queue.items.first?.songInLibrary == "First")
@@ -187,7 +187,7 @@ struct ImportQueueCommandTests {
         var queue = ImportQueue()
         queue.add([first]) { _ in nil }
         let item = try queue.beginRequired()
-        queue.failed(item.id, .silent)
+        queue.noteFailed(item.id, because: .silent)
 
         // Act & Assert
         #expect(throws: ImportQueue.Refusal.wouldNotHelp) { try queue.importAgain(item.id) }
@@ -200,7 +200,7 @@ struct ImportQueueCommandTests {
         var queue = ImportQueue()
         queue.add([first]) { _ in nil }
         let item = try queue.beginRequired()
-        queue.finished(item.id, as: "First")
+        queue.noteImported(item.id, as: "First")
 
         // Act & Assert: the same file would make the same tracks
         #expect(throws: ImportQueue.Refusal.wouldNotHelp) { try queue.importAgain(item.id) }
@@ -212,7 +212,7 @@ struct ImportQueueCommandTests {
         var queue = ImportQueue()
         queue.add([first]) { _ in nil }
         let item = try queue.beginRequired()
-        queue.failed(item.id, .modelUnavailable)
+        queue.noteFailed(item.id, because: .modelUnavailable)
 
         // Act
         try queue.importAgain(item.id)
@@ -253,7 +253,7 @@ struct ImportQueueCommandTests {
         let fourth = URL(fileURLWithPath: "/Music/Fourth.m4a")
         queue.add([first, second, third, fourth]) { $0 == first ? "First" : nil }
         let imported = try queue.beginRequired()
-        queue.finished(imported.id, as: "Second")
+        queue.noteImported(imported.id, as: "Second")
         _ = try queue.beginRequired()
 
         // Act

@@ -15,7 +15,7 @@ struct ImportQueueTests {
         let firstItem = try queue.beginRequired()
 
         // Act
-        queue.finished(firstItem.id, as: "First")
+        queue.noteImported(firstItem.id, as: "First")
 
         // Assert
         #expect(firstItem.file == first)
@@ -136,14 +136,14 @@ struct ImportQueueTests {
         var queue = ImportQueue()
         queue.add([first]) { _ in nil }
         let song = try queue.beginRequired()
-        queue.stopped(song.id)
+        queue.noteStopped(song.id)
 
         // Act
         queue.reach(.saving, for: song.id)
         queue.noteFound(SongInfo(tempoBPM: 92), for: song.id)
         queue.noteSaved(.drums, for: song.id)
-        queue.finished(song.id, as: "First")
-        queue.failed(song.id, .unexpected)
+        queue.noteImported(song.id, as: "First")
+        queue.noteFailed(song.id, because: .unexpected)
 
         // Assert
         #expect(queue.items.first?.status == .stopped)
@@ -157,7 +157,7 @@ struct ImportQueueTests {
 
         // Act
         queue.reach(.analyzing, for: song.id)
-        queue.finished(song.id, as: "First")
+        queue.noteImported(song.id, as: "First")
 
         // Assert
         #expect(queue.items.first?.status == .waiting)
@@ -172,7 +172,7 @@ struct ImportQueueTests {
         queue.noteFound(info, for: song.id)
 
         // Act
-        queue.finished(song.id, as: "First")
+        queue.noteImported(song.id, as: "First")
 
         // Assert
         #expect(queue.items.first?.status == .imported(as: "First", found: info))
@@ -185,7 +185,7 @@ struct ImportQueueTests {
         let song = try queue.beginRequired()
         queue.noteFound(SongInfo(tempoBPM: 92), for: song.id)
         queue.noteSaved(.drums, for: song.id)
-        queue.stopped(song.id)
+        queue.noteStopped(song.id)
         try queue.importAgain(song.id)
 
         // Act
@@ -229,7 +229,7 @@ struct ImportQueueTests {
         let song = try queue.beginRequired()
 
         // Act
-        queue.failed(song.id, .diskFull)
+        queue.noteFailed(song.id, because: .diskFull)
 
         // Assert
         #expect(queue.items.first?.status == .failed(.diskFull))
@@ -243,7 +243,7 @@ struct ImportQueueTests {
         try queue.askToStop(song.id)
 
         // Act: its work ends in an error, not a cancel
-        queue.failed(song.id, .unexpected)
+        queue.noteFailed(song.id, because: .unexpected)
 
         // Assert
         #expect(queue.items.first?.status == .stopped)
@@ -258,7 +258,7 @@ struct ImportQueueTests {
         let importing = queue.isBusy
 
         // Act
-        queue.finished(song.id, as: "First")
+        queue.noteImported(song.id, as: "First")
 
         // Assert
         #expect(waiting)
