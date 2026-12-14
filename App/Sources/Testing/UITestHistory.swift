@@ -25,8 +25,6 @@
                 case nothing
                 /// A clean cold run at full speed with the guitar off.
                 case playedAlone = "alone"
-                /// Held again, 10 BPM slower.
-                case heldSlower = "slower"
             }
 
             /// The song's folder in the library.
@@ -37,7 +35,6 @@
 
         /// What a test can ask for: "Song 120@120", held yesterday, or
         /// "Song 120@120@alone", held two days ago and played alone
-        /// yesterday, or "Song 120@120@slower", held 10 BPM slower
         /// yesterday.
         private static var asked: Held? {
             guard let spec = ProcessInfo.processInfo.environment[variable] else { return nil }
@@ -148,10 +145,9 @@
         }
 
         /// Records `person` holding the song `held` at its full speed the
-        /// day before `date`; or two days before, then the day before
-        /// either a clean cold run at full speed with the song's guitar
-        /// off, one day of the two that make it learned, or holding it 10
-        /// BPM slower.
+        /// day before `date`; or two days before, then the day before a
+        /// clean cold run at full speed with the song's guitar off, one
+        /// day of the two that make it learned.
         static func practice(
             _ held: Held, by person: Person, in journal: Journal, before date: Date
         ) throws {
@@ -171,7 +167,6 @@
                 try play(
                     next, reps: [(clean: true, coldRun: true)], at: held.bpm, guitar: .silent,
                     in: journal)
-            case .heldSlower: try play(next, reps: fiveClean, at: held.bpm - 10, in: journal)
             }
         }
 

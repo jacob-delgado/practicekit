@@ -71,9 +71,6 @@ struct FixtureLibrary {
     /// Whether that song was held two days ago instead, and played alone
     /// yesterday: a clean cold run at full speed with its guitar off.
     var playedAloneYesterday = false
-    /// Whether that song was held two days ago instead, and yesterday
-    /// held only 10 BPM slower: a lower day after full speed.
-    var heldSlowerYesterday = false
     /// A song held yesterday at `bpm`, 5 clean in a row, under its full
     /// speed, if any: where it was left off.
     var heldUnderFullSpeed: (song: String, bpm: Int)?
@@ -113,7 +110,7 @@ struct FixtureLibrary {
     private var held: String? {
         if let heldAtFullSpeed {
             return "\(heldAtFullSpeed.song)@\(heldAtFullSpeed.bpm)"
-                + (playedAloneYesterday ? "@alone" : heldSlowerYesterday ? "@slower" : "")
+                + (playedAloneYesterday ? "@alone" : "")
         }
         return heldUnderFullSpeed.map { "\($0.song)@\($0.bpm)" }
     }
