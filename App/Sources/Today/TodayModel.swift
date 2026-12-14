@@ -88,12 +88,15 @@ final class TodayModel {
     /// The song's own scale, offered beside the path when its key is
     /// confirmed: read with ``readSongScale(in:)``, or set by a preview.
     var songScale: SongScale?
-    /// Whether the chosen song has gone its last practice days without a
-    /// pass, so Today suggests dropping back and rebuilding.
-    private(set) var isSongStuck = false
+    /// Whether the chosen song has got better over its last practice days
+    /// (``SongMomentum``).
+    private(set) var momentum = SongMomentum.unread
+    /// Whether the chosen song has gone its last practice days without
+    /// getting better, so Today suggests dropping back and rebuilding.
+    var isSongStuck: Bool { momentum.isStuck }
     /// The clean tempo it is stuck at, when it was by its tempo (not
     /// faster in its last practice days) rather than by passes.
-    private(set) var stuckTempo: StuckTempo?
+    var stuckTempo: StuckTempo? { momentum.stuckTempo }
     private(set) var lessonDays: Set<Date> = []
     /// A reviewer's suggestions waiting for the person's answer.
     private(set) var suggestions: [ReportSuggestion] = []
@@ -352,8 +355,7 @@ extension TodayModel {
     /// whether it is stuck; not, when its practice can't be read.
     private func checkProgress() {
         guard let journal, let person, let songPath else {
-            isSongStuck = false
-            stuckTempo = nil
+            momentum = .unread
             if songToday != .notYetPlayed { songToday = .notYetPlayed }
             return
         }
@@ -369,10 +371,7 @@ extension TodayModel {
             guard self.songPath == songPath else { return }
             try checkProgress(of: songPath, for: person, in: journal, now: .now)
         }
-        if !read {
-            isSongStuck = false
-            stuckTempo = nil
-        }
+        if !read { momentum = .unread }
     }
 
     /// Works out whether `songPath` is stuck: each recent practice day
@@ -381,7 +380,7 @@ extension TodayModel {
         of songPath: String, for person: Person, in journal: Journal, now: Date
     ) throws {
         guard let start = calendar.date(byAdding: .day, value: -90, to: now) else {
-            isSongStuck = false
+            momentum = .unread
             return
         }
         let sessions = try journal.sessions(for: person, in: DateInterval(start: start, end: now))
@@ -419,17 +418,8 @@ extension TodayModel {
                 byID[section.key] = best(.section(id: section.key, name: section.value))
             },
             rules: rules)
-        stuckTempo = nil
-        switch verdict {
-        case .notMoving(let bpm, let section):
-            stuckTempo = StuckTempo(
-                bpm: bpm,
-                section: section.map { StuckTempo.Section(id: $0, name: sections[$0] ?? "") })
-            isSongStuck = true
-        case .moving: isSongStuck = false
-        case .unknown:
-            isSongStuck = PracticeProgress.isStuck(passedByDay: passedByDay, rules: rules)
-        }
+        momentum = SongMomentum(
+            verdict, passedByDay: passedByDay, sectionNames: sections, rules: rules)
     }
 }
 
@@ -555,18 +545,4 @@ extension TodayModel {
 struct SongScaleSource: Equatable {
     let path: String?
     let passed: Set<String>
-}
-
-/// The clean tempo a stuck song hasn't got past: the whole song's, or a
-/// section's played on its own.
-struct StuckTempo: Equatable {
-    /// A section of the song, by its id and its name.
-    struct Section: Equatable {
-        let id: String
-        let name: String
-    }
-
-    let bpm: Int
-    /// The section stuck, nil for the whole song.
-    let section: Section?
 }
