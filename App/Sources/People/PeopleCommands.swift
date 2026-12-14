@@ -4,7 +4,8 @@ import SwiftUI
 /// File › Who's Practicing: the people, the one practicing checked, to
 /// choose someone else from the menu bar as from any window's person menu,
 /// and with VoiceOver or the keyboard alone; dimmed under what's left to
-/// do while a session holds who's practicing. In File, beside New Window
+/// do while a session holds who's practicing, and while a sheet shows,
+/// as a switch can ask a question of its own (``SheetInFront``). In File, beside New Window
 /// and the library's commands, rather than a menu of its own: the HIG asks
 /// for the menus an app needs and no more, and who practices, like the
 /// library, is what every window opens on.
@@ -24,10 +25,10 @@ struct PeopleCommands: Commands {
                         isOn: Binding {
                             people.current?.id == person.id
                         } set: { chosen in
-                            if chosen { people.choose(person) }
+                            if chosen, !SheetInFront.isShowingNow { people.choose(person) }
                         }
                     )
-                    .disabled(people.hold != nil)
+                    .disabled(people.hold != nil || SheetInFront.shared.isShowing)
                 }
             }
             Divider()

@@ -73,6 +73,32 @@ final class SeparatorUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Imported"].appears(within: 30), "the song imported")
     }
 
+    /// A window's question goes, unanswered, once another window downloads
+    /// the separator. The app's only check that the question follows the
+    /// window's run (AsksToDownload); ImportRunnerModelTests'
+    /// aWindowStopsAskingOnceAnotherDownloadsTheModel pins the run's side.
+    @MainActor
+    func testTheQuestionGoesOnceAnotherWindowDownloadsTheSeparator() throws {
+        // Arrange: the first window asking; a second, in front, asking too
+        let app = FixtureLibrary(
+            songs: ["Song A"], imports: ["Song One"], importHolds: .modelMissing
+        ).launch()
+        XCTAssertTrue(app.buttons["Not Now"].appears(within: 10), "the first window asking")
+        app.typeKey("n", modifierFlags: .command)
+        let back = app.windows.element(boundBy: 1)
+        XCTAssertTrue(back.appears(within: 10), "a second window")
+        let front = app.windows.element(boundBy: 0)
+        XCTAssertTrue(front.buttons["Not Now"].appears(within: 10), "the second window asking")
+
+        // Act: Download, Return's, in the second window
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(front.buttons["Not Now"].disappears(within: 5), "answered in front")
+        XCTAssertTrue(
+            back.buttons["Not Now"].disappears(within: 10), "the first window's question gone")
+    }
+
     /// A download that failed offers Try Again, in reach at the window's
     /// first size. The question names the download's size on its button.
     @MainActor

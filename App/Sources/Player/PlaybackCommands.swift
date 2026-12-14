@@ -26,7 +26,7 @@ struct PlaybackCommands: Commands {
     /// has no use for passes on to this menu, which mustn't act on the
     /// song behind it: R beside Song Tempo's T mustn't start recording.
     private var playerWithoutASheet: PlayerModel? {
-        NSApp.keyWindow?.sheetParent == nil ? player : nil
+        SheetInFront.shared.isShowing ? nil : player
     }
 
     /// What Space plays and stops on the Theory page in front, with no
@@ -57,7 +57,7 @@ struct PlaybackCommands: Commands {
     private func space() {
         if let player {
             player.togglePlay()
-        } else if NSApp.keyWindow?.sheetParent == nil, let theorySound {
+        } else if !SheetInFront.isShowingNow, let theorySound {
             theorySound.listener.playOrStop(theorySound.scale, click: metronome)
         }
     }

@@ -41,8 +41,8 @@ struct SessionCommands: Commands {
         CommandMenu("Session") {
             // Before a session: change the plan before approving it. Today
             // shows one sheet at a time, so these wait for an open one.
-            Button("Edit Plan…") { today?.editPlan() }
-                .disabled(today?.draft == nil || todayShowsASheet || session != nil)
+            Button("Edit Plan…") { unlessASheetShows { today?.editPlan() } }
+                .disabled(today?.draft == nil || todayShowsASheet || session != nil || sheetShows)
             // A long day: as one sitting, or as two again.
             Button("Plan as \((today?.daySittings?.other ?? .one).label)") {
                 today?.daySittings = today?.daySittings?.other
@@ -59,25 +59,32 @@ struct SessionCommands: Commands {
             Divider()
             // The step's own, in a session; else Today's.
             Button("Choose Scale…") {
-                if let session {
-                    session.stepScales?.isChoosing = true
-                } else {
-                    today?.open(.chooseScale)
-                }
-            }
-            .disabled(session.map { !$0.canChooseScale } ?? (today == nil || todayShowsASheet))
-            Button("Choose Changes…") {
-                if let session {
-                    session.isChoosingChanges = true
-                } else {
-                    today?.open(.chooseChords)
+                unlessASheetShows {
+                    if let session {
+                        session.stepScales?.isChoosing = true
+                    } else {
+                        today?.open(.chooseScale)
+                    }
                 }
             }
             .disabled(
-                session.map { !$0.canChooseChanges } ?? (today == nil || todayShowsASheet))
+                (session.map { !$0.canChooseScale } ?? (today == nil || todayShowsASheet))
+                    || sheetShows)
+            Button("Choose Changes…") {
+                unlessASheetShows {
+                    if let session {
+                        session.isChoosingChanges = true
+                    } else {
+                        today?.open(.chooseChords)
+                    }
+                }
+            }
+            .disabled(
+                (session.map { !$0.canChooseChanges } ?? (today == nil || todayShowsASheet))
+                    || sheetShows)
             // A long day's step on the part missed most.
-            Button("Choose Part…") { session?.openChoosePart() }
-                .disabled(session?.canChoosePart != true)
+            Button("Choose Part…") { unlessASheetShows { session?.openChoosePart() } }
+                .disabled(session?.canChoosePart != true || sheetShows)
             Divider()
             Toggle(
                 "Record This Run for Your Teacher",
@@ -141,7 +148,18 @@ struct SessionCommands: Commands {
     /// Whether a sheet (Song Tempo, Tuning…) is in front. Its Return and
     /// Delete are its own: one with no use for Delete passes the key on to
     /// this menu, which mustn't count a miss behind it.
-    private static var isSheetInFront: Bool { NSApp.keyWindow?.sheetParent != nil }
+    private static var isSheetInFront: Bool { SheetInFront.isShowingNow }
+
+    /// Whether the window in front shows a sheet, which dims a command
+    /// that would show another (``SheetInFront``).
+    private var sheetShows: Bool { SheetInFront.shared.isShowing }
+
+    /// Does `show` unless the window in front shows a sheet already, as a
+    /// key may reach a command before its menu redraws.
+    private func unlessASheetShows(_ show: () -> Void) {
+        guard !Self.isSheetInFront else { return }
+        show()
+    }
 
     /// Whether the run in front can be recorded for the teacher.
     private var canRecordTheRun: Bool {

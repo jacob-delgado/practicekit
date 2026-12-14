@@ -6,9 +6,9 @@ import SwiftUI
 struct GuideCommands: Commands {
     @FocusedValue(\.player) private var player
 
-    /// The player in front, none while a sheet is.
+    /// The player in front, none while a sheet is (``SheetInFront``).
     private var playerWithoutASheet: PlayerModel? {
-        NSApp.keyWindow?.sheetParent == nil ? player : nil
+        SheetInFront.shared.isShowing ? nil : player
     }
 
     /// The player in front with its song ready: the panels an import
