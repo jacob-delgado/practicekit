@@ -89,24 +89,15 @@ struct PlayerControls: View {
 
     /// Its tempo, key, tuning and recording.
     @ViewBuilder private var songRows: some View {
+        // Tempo and Key across both columns, as the speed: in the first
+        // alone, their lines wrapped beside a session's steps.
         GridRow {
             Text("Tempo").fontWeight(.medium)
-            tempo
+            tempo.gridCellColumns(2)
         }
-        GridRow {
+        GridRow(alignment: .firstTextBaseline) {
             Text("Key").fontWeight(.medium)
-            HStack(spacing: 12) {
-                PlusMinus(
-                    "Key", value: $model.keyShift, in: KeyShift.playable,
-                    names: .init(fewer: "Lower Key", more: "Raise Key"),
-                    text: model.heardKey.shown, spoken: model.heardKey.spoken, minWidth: 80)
-                // A shift into a key of barre chords may be easier with a
-                // capo: said here, not only in the Tuning sheet.
-                if let capo = model.capoForTheKey {
-                    Text("Or capo \(capo.fret) and play \(capo.shapes) shapes")
-                    Button("Use Capo \(capo.fret)") { model.yourCapo = capo.fret }
-                }
-            }
+            key.gridCellColumns(2)
         }
         GridRow {
             Text("Tuning").fontWeight(.medium)
@@ -250,6 +241,36 @@ extension PlayerControls {
         return model.tempoCertainty.said(playing)
     }
 
+    /// Key, and after a shift into a key of barre chords, the capo that
+    /// may make it easier: said here, not only in the Tuning sheet. Beside
+    /// Key where they fit, else under it, as beside a session's steps,
+    /// where it squeezed to an empty button and stretched the row.
+    @ViewBuilder private var key: some View {
+        let shift = PlusMinus(
+            "Key", value: $model.keyShift, in: KeyShift.playable,
+            names: .init(fewer: "Lower Key", more: "Raise Key"),
+            text: model.heardKey.shown, spoken: model.heardKey.spoken, minWidth: 80)
+        if let capo = model.capoForTheKey {
+            let said = Text("Or capo \(capo.fret) and play \(capo.shapes) shapes")
+            let use = Button("Use Capo \(capo.fret)") { model.yourCapo = capo.fret }
+                .fixedSize()
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    shift
+                    said
+                    use
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    shift
+                    said.fixedSize(horizontal: false, vertical: true)
+                    use
+                }
+            }
+        } else {
+            shift
+        }
+    }
+
     /// The song's tempo, its full speed, and the way to Song Tempo: to
     /// check an estimate by ear, change a tempo, or set one never found.
     /// The button's title is never cut short: where the line and it don't
@@ -342,6 +363,15 @@ extension PlayerControls {
     model.speed = 0.85
     return PlayerControls(model: model)
         .frame(width: 720)
+        .padding()
+}
+
+#Preview("Key up into B♭, its capo under Key beside a session's steps") {
+    let model = PlayerModel.preview()
+    model.likelyKey = ModalScale(home: PitchClass(9), mode: .aeolian)
+    model.keyShift = .up(1)
+    return PlayerControls(model: model)
+        .frame(width: 340)
         .padding()
 }
 
