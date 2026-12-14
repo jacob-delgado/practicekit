@@ -217,6 +217,12 @@ final class SettingsUITests: UITestCase {
         XCTAssertTrue(app.buttons["Edit Sam"].disappears(within: 10))
     }
 
+    /// The only check that removing the person practicing ends a session
+    /// open in a window (`PeopleModel.remove` calling
+    /// `endSessionsForRemoval`, which reaches `SessionFlow.endForRemoval`),
+    /// whose rule
+    /// `PersonSwitcherTests.aRemovalEndsEverySessionAndHoldsWhoIsPracticingNoMore`
+    /// pins.
     @MainActor
     func testRemovingThePersonPracticingEndsTheirSessionSafely() throws {
         // Arrange: Sam practicing
@@ -253,6 +259,13 @@ final class SettingsUITests: UITestCase {
         waitUntil(personMenu(in: app), saysHeld: nil)
     }
 
+    /// The only check of the Add sheet's note while a session is on
+    /// (`PeopleModel.addingNote`, shown by Settings' sheet); that Alex
+    /// isn't chosen is pinned by
+    /// `PersonSwitchTests.aChoiceWhileASessionHoldsWhoIsPracticingIsRefused`.
+    /// The note's words are in `PeopleModel`, in the app target, which has
+    /// no unit tests; issue #327 moves them into the package to pin them
+    /// there.
     @MainActor
     func testAPersonAddedMidSessionIsAddedButNotChosen() throws {
         // Arrange: Sam practicing, mid-session

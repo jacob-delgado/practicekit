@@ -71,6 +71,10 @@ final class WhoIsPracticingUITests: UITestCase {
     /// same. The hold, and a choice refused meanwhile, are pinned by
     /// `PersonSwitcherTests.aSessionRunningAnywhereHoldsWhoIsPracticingAsRunning`
     /// and `PersonSwitchTests.aChoiceWhileASessionHoldsWhoIsPracticingIsRefused`.
+    ///
+    /// The only check that a session whose summary shows holds who's
+    /// practicing until Done (`WindowModels.hold`, an ended session read
+    /// as `.summaryShowing`), as the menu's words say.
     @MainActor
     func testThePersonMenuSaysWhatIsLeftUntilTheSessionsSummaryCloses() throws {
         // Arrange: a session in the new window holds the first's menu
@@ -93,6 +97,10 @@ final class WhoIsPracticingUITests: UITestCase {
         waitUntil(personMenu(in: back), saysHeld: nil)
     }
 
+    /// The only check that Show Session brings the session's window
+    /// forward (`WindowModels.showSession`, on the window `WindowReader`
+    /// hands it); which session is shown is pinned by
+    /// `PersonSwitcherTests.showingTheSessionShowsTheOneThatRuns`.
     @MainActor
     func testAHeldPersonMenuSaysWhyAndShowsTheSession() throws {
         // Arrange: Sam's session running in a second window
@@ -133,6 +141,12 @@ final class WhoIsPracticingUITests: UITestCase {
     /// what's left to do. On the way, Sam is added from the person menu
     /// and practices, and the Add a Person sheet passes the accessibility
     /// audit.
+    ///
+    /// The only check of File › Who's Practicing (`PeopleCommands`):
+    /// choosing from it, its people dimmed while a session holds who's
+    /// practicing, and its line saying what's left to do. A choice refused
+    /// meanwhile is pinned by
+    /// `PersonSwitchTests.aChoiceWhileASessionHoldsWhoIsPracticingIsRefused`.
     @MainActor
     func testTheMenuBarChoosesSomeoneAndWaitsForTheirSession() throws {
         // Arrange
@@ -181,6 +195,12 @@ final class WhoIsPracticingUITests: UITestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
+    /// The Review window stays open as someone else is chosen: its take
+    /// stops, and the reply is signed as the one chosen.
+    ///
+    /// The only check of the Review window's participant in a switch
+    /// (`ReviewTakes`, joined by `ReviewView`), which stops the take
+    /// playing; `PersonSwitcherTests` pins the stages' order.
     @MainActor
     func testChoosingSomeoneElseStopsTheTakeAndSignsAsThem() throws {
         // Arrange: Sam's take of Song A playing in the Review window

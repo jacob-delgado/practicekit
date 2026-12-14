@@ -2,6 +2,19 @@ import XCTest
 
 /// Choosing someone else, as one step in every window: what stops, and
 /// what is kept for whom.
+///
+/// Each test reads what the screen shows once someone else is chosen, so
+/// a sound stopped at a later stage than its own passes it too; the
+/// stages' order is pinned only by `PersonSwitcherTests`, over
+/// participants of its own. Where each participant in a switch
+/// (`PersonSwitchParticipant`) is shown at work: the window's
+/// (`WindowModels`) in the song, amp and groove, song played along with,
+/// setlist and report tests here; the metronome's and the pedals' in
+/// their tests here; the tuner's in
+/// `LaunchTunerUITests.testAGuitarTunedAtLaunchIsStillPlannedToTuneForSomeoneElse`;
+/// the Review window's in
+/// `WhoIsPracticingUITests.testChoosingSomeoneElseStopsTheTakeAndSignsAsThem`;
+/// the library problems' (`PeopleModel`'s `ProblemsPart`) in none.
 final class PersonSwitchUITests: UITestCase {
     /// Waits for the song playing to pass half a minute, and a second
     /// more: time shows in whole minutes, so that much counts as one.
@@ -270,6 +283,17 @@ final class PersonSwitchUITests: UITestCase {
         XCTAssertFalse(app.sheets.radioButtons["30 Days"].exists)
     }
 
+    /// Removing the person practicing while their song plays leaves the
+    /// first person practicing, the song stopped, none of the removed
+    /// person's time the first person's, and nothing said unsaved.
+    ///
+    /// It can't see the order `PeopleModel.remove` keeps, someone else
+    /// chosen before the removal: the time of someone removed is dropped
+    /// either way (`SongStatusModel.recordPlay`). Their sessions ending
+    /// first is
+    /// `SettingsUITests.testRemovingThePersonPracticingEndsTheirSessionSafely`'s.
+    /// The order is in `PeopleModel`, in the app target, which has no unit
+    /// tests; issue #327 moves it into the package to pin it there.
     @MainActor
     func testASongsTimeGoesWithItsPersonRemovedMidPlay() throws {
         // Arrange: Sam, added after the first person, plays a song a minute
