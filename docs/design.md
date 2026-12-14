@@ -2946,7 +2946,17 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   sent again is taken in once. When that reply can't be read, the
   window says "The reply you sent before couldn't be read, so what you
   send again may arrive twice." with *Try Again*, which goes on from
-  it once it reads, keeping what was written meanwhile; when a reply
+  it once it reads, keeping what was written meanwhile. A damaged one,
+  no reply at all, is set aside beside it, as
+  `<report>.damaged.json`, so the reply sent next never replaces it,
+  and a backup carries it as it is; the window says "The reply you sent
+  before was damaged, so what you send again may arrive twice. It's
+  kept, set aside, in case you need it." with *Show in Finder*. One a
+  newer PracticeKit kept is left as it is and never kept over, for
+  that version to go on from: "The reply you sent before was kept by a
+  newer PracticeKit, so it can't be changed here, and what you send
+  again may arrive twice. Update PracticeKit to go on from it." with
+  *Check for Updates…*. Neither has *Try Again*, which can't help; when a reply
   sent can't be kept, it says "Your reply was saved, but it couldn't
   be kept here to go on with when you open this report again." with
   *Try Again*, which keeps the reply as sent. Each session says its song's full speed and how it felt

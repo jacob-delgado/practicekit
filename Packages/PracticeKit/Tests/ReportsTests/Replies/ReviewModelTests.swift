@@ -49,6 +49,22 @@ struct ReviewModelTests {
             try "not a reply".write(to: keptFile, atomically: true, encoding: .utf8)
         }
 
+        /// Leaves a kept reply a newer version wrote.
+        func keepTheReplyAsANewerVersion() throws {
+            try FileManager.default.createDirectory(
+                at: drafts.folder, withIntermediateDirectories: true)
+            try #"{ "version" : 99, "written" : [] }"#.write(
+                to: keptFile, atomically: true, encoding: .utf8)
+        }
+
+        /// Lets no one read the kept reply, as on a drive that is gone,
+        /// or, `readable`, lets it be read again.
+        func lockTheKeptReply(readable: Bool = false) throws {
+            try FileManager.default.setAttributes(
+                [.posixPermissions: readable ? 0o644 : 0],
+                ofItemAtPath: keptFile.path(percentEncoded: false))
+        }
+
         /// The comments a send of `draft` would carry.
         func comments(of draft: ReplyDraft) throws -> [PracticeReport.Comment] {
             try draft.reply(to: report, by: "Ms. Lee", at: ReviewModelTests.monday).comments
@@ -96,14 +112,16 @@ struct ReviewModelTests {
         sent.onAllTheDays = "A steady week."
         sent[day: Self.monday] = "Lovely tone."
         let sentIDs = try opened.comments(of: sent).map(\.id)
-        try opened.damageTheKeptReply()
+        try opened.drafts.keep(sent, for: opened.report)
+        try opened.lockTheKeptReply()
         let model = opened.model()
         model.read()
         let problem = model.draftProblem
 
-        // Act: Monday's comment written again, the reply read again
+        // Act: Monday's comment written again, the reply read again once
+        // it can be
         model.draft[day: Self.monday] = "Lovely tone. Mind the bridge."
-        try opened.drafts.keep(sent, for: opened.report)
+        try opened.lockTheKeptReply(readable: true)
         model.retry()
 
         // Assert: what was written stays, under the identities sent before
@@ -112,6 +130,59 @@ struct ReviewModelTests {
         let comments = try opened.comments(of: model.draft)
         #expect(comments.map(\.text) == ["A steady week.", "Lovely tone. Mind the bridge."])
         #expect(comments.map(\.id) == sentIDs)
+    }
+
+    @Test func aKeptReplyNoVersionCanReadIsSaidUntilTheWindowCloses() throws {
+        // Arrange: the reply sent before can't be understood
+        let opened = try Opened()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.damageTheKeptReply()
+        let model = opened.model()
+        model.read()
+
+        // Act
+        model.retry()
+
+        // Assert: what is sent again may still arrive twice, and trying
+        // again can't change that
+        #expect(model.draftProblem != nil)
+        #expect(model.draftProblem?.canTryAgain == false)
+    }
+
+    @Test func aKeptReplySetAsideIsNamedWhereItIs() throws {
+        // Arrange: the reply sent before can't be understood
+        let opened = try Opened()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.damageTheKeptReply()
+        let model = opened.model()
+
+        // Act
+        model.read()
+
+        // Assert: where it was set aside, there for Show in Finder
+        let aside = opened.drafts.folder.appending(
+            path: "\(opened.report.id.uuidString).damaged.json")
+        #expect(model.draftProblem == .damaged(keptAs: aside))
+        #expect(FileManager.default.fileExists(atPath: aside.path(percentEncoded: false)))
+    }
+
+    @Test func aReplyKeptByANewerVersionIsSaidAndStillThereAfterASend() throws {
+        // Arrange: the reply sent before kept by a newer PracticeKit
+        let opened = try Opened()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.keepTheReplyAsANewerVersion()
+        let kept = try Data(contentsOf: opened.keptFile)
+        let model = opened.model()
+        model.read()
+        model.draft[day: Self.monday] = "Lovely tone."
+
+        // Act
+        try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+
+        // Assert: said, with no Try Again, and the newer version's reply kept as it was
+        #expect(model.draftProblem == .newerVersion)
+        #expect(model.draftProblem?.canTryAgain == false)
+        #expect(try Data(contentsOf: opened.keptFile) == kept)
     }
 
     @Test func tryingAgainKeepsTheReplyAsSentNotAsWrittenSince() throws {
