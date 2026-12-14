@@ -138,36 +138,13 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(app.windows["Library"].appears(within: 10))
     }
 
-    /// Today is marked, as a calendar marks it, and the days still to come
-    /// aren't drawn as days without practice.
-    @MainActor
-    func testTheCalendarMarksTodayAndLeavesTheDaysToComeBlank() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
-
-        // Act
-        app.outlines["Songs"].staticTexts["Journal"].click()
-
-        // Assert
-        let today = Date.now.formatted(.dateTime.month(.wide).day())
-        XCTAssertTrue(
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Today, \(today):"))
-                .firstMatch.appears(within: 10))
-        let calendar = Calendar.current
-        let isTheMonthsLastDay =
-            calendar.component(.day, from: .now)
-            == calendar.range(of: .day, in: .month, for: .now)?.count
-        XCTAssertTrue(
-            isTheMonthsLastDay
-                || app.buttons.matching(NSPredicate(format: "label ENDSWITH ': still to come'"))
-                    .firstMatch.exists
-        )
-    }
-
+    /// The calendar marks today's cell, and only today's, with its short
+    /// practice, and clicking a day with practice opens it. Which day is
+    /// today, gone or to come, and what its mark says, is JournalDayTests';
+    /// the cells showing it is the calendar's glue.
     @MainActor
     func testClickingADayWithPracticeOpensIt() throws {
-        // Arrange: one finished session today, its day collapsed
+        // Arrange: one finished session today
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].appears(within: 10))
@@ -176,15 +153,22 @@ final class JournalUITests: UITestCase {
         app.toolbars.buttons["Start Session"].click()
         app.finishSession()
         app.sheets.buttons["Done"].click()
+
+        // Act: open the journal
         app.outlines["Songs"].staticTexts["Journal"].click()
+
+        // Assert: today's cell says so, with its short practice, and no
+        // other cell is today
         let today = Date.now.formatted(.dateTime.month(.wide).day())
         let cell = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH %@", "Today, \(today):")
+            NSPredicate(format: "label BEGINSWITH %@", "Today, \(today): short practice")
         ).firstMatch
         XCTAssertTrue(cell.appears(within: 10))
-        if app.buttons["Collapse All"].exists { app.buttons["Collapse All"].click() }
+        XCTAssertEqual(
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Today, ")).count, 1)
 
-        // Act
+        // Act: click today, its day collapsed
+        if app.buttons["Collapse All"].exists { app.buttons["Collapse All"].click() }
         cell.click()
 
         // Assert: the day opens, and clicking did not mark a lesson
