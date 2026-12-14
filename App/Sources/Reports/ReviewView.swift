@@ -234,7 +234,7 @@ struct ReviewView: View {
 extension ReviewView {
     private func send(_ report: PracticeReport) {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "Reply to \(report.personName).\(PracticeReport.fileExtension)"
+        panel.nameFieldStringValue = PracticeReport.replyFileName(to: report.personName)
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try model.send(by: reviewer, to: url)
