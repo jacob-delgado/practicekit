@@ -1,7 +1,10 @@
 # Practice (`Sources/Practice/`)
 
 The practice method's rules: sessions and their steps, the rep coach,
-the drills, and the flash cards. The package's `CLAUDE.md` still
+the drills, and the flash cards. Practice imports only Theory: a coach
+rule that reads the journal's types (`GuitarPart`, a cold run kept)
+goes in Coaching, which imports Journal, Practice and Theory
+(ARCHITECTURE.md). The package's `CLAUDE.md` still
 applies; this names the flash cards' state machines, and Today's and
 the session's that the app's models hold, so a change to one starts
 from its type and its tests, not from the app's model.
@@ -20,11 +23,14 @@ effects around a transition, in the order it needs: an answer is saved
 and the cards read again before `answered(...)`, which deals the next
 card from them. Its views switch over them.
 
-Today's are the session's to come. The day plan is driven by events
-and never refuses (`DayPlan`); the plan shown and whether the song is
-stuck are derived, built afresh from what they read (`TodayPlan`,
-`SongMomentum`). The app's `TodayModel` holds each, and keeps or
-forgets the person's second sitting as the day plan says.
+Today's are the session's to come. The day plan and the plan shown are
+driven by events and never refuse (`DayPlan`, `TodayPlan`): each event
+takes the plan as it stands and returns the next, so the plan shown
+keeps the person's edits through a refresh. Whether the song is stuck
+is derived instead, built afresh from what it reads (`SongMomentum`).
+The app's `TodayModel` holds each, and keeps or forgets the person's
+second sitting as the day plan says. Today's sheet, one at a time, is
+the app's alone (`TodaySheet`, ARCHITECTURE.md).
 
 The session's are driven by events, with an answer to each in every
 state, so they never refuse: `StepPlaying`, `SongsPlayable` and
@@ -47,12 +53,14 @@ model holds and replaces (`QuestionGate`).
   asks nothing. Tests: `LeitnerTests`.
 - **The day plan** (`Plan/DayPlan.swift`): the planned length and the
   sitting it is for, `first`, `whole` (a long day as one) or
-  `second(ofDay:)`. Another length chosen leaves a waiting second
-  sitting; a session started moves to the second sitting, or after it
-  plans the day afresh; a false start leaves the second sitting it
-  moved to. Each event returns
-  `DayPlan.Kept` (`keep(dayMinutes:)` or `forget`) for the app to keep
-  the second sitting for the person's return. The app's `TodayModel`
+  `second(ofDay:)`. Another length chosen on the second sitting goes
+  back to the first and forgets the second; a session started moves to
+  the second sitting, or after it plans the day afresh; a false start
+  goes back to the first sitting and forgets the second it moved to.
+  `choose`, `sessionStarted` and `falseStart` return `DayPlan.Kept?`
+  (`keep(dayMinutes:)`, `forget`, or nil for nothing to do) for the app
+  to keep or forget the second sitting for the person's return;
+  `plan(as:)` and `restore(secondOfDay:)` return nothing. The app's `TodayModel`
   holds one `day`. Tests: `DayPlanTests`.
 - **Today's plan** (`Plan/TodayPlan.swift`): `waiting(chooseFirst |
   tooShort(minimum:))` or `shown(draft, for:, fit:)`, the draft as the
@@ -75,8 +83,8 @@ model holds and replaces (`QuestionGate`).
   (`PlayedSinceLastRun.followed(by:)`); the coach reads `playing`, by
   the same order; a run covers the stretch of the last pass played
   through, else the one played longest. Generic over how a song plays
-  because the app's `HowPlayed` holds Journal types (`GuitarPart`),
-  which Practice doesn't import. The app's `SessionModel` holds one
+  because Coaching's `HowPlayed` holds Journal types (`GuitarPart`),
+  which Practice doesn't import, and Coaching imports Practice. The app's `SessionModel` holds one
   `stepPlaying`, moved only by `changePlaying`. Tests:
   `StepPlayingTests`, `PlayedSinceLastRunTests`.
 - **The step's song playable** (`Session/SongsPlayable.swift`): the

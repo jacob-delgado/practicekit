@@ -54,9 +54,10 @@ public struct PlanFit: Equatable, Sendable {
 /// missing, or shown, as the person edits it, with what it was suggested
 /// for and fit to.
 ///
-/// Derived afresh as its inputs change: ``replanned(for:fit:isEditing:)``
-/// returns the plan for them, the same one, edits and all, when nothing
-/// calls for another.
+/// Driven by events, never refusing: ``replanned(for:fit:isEditing:)``
+/// takes the plan as it stands and returns the next for its inputs, the
+/// same one, edits and all, when nothing calls for another; never rebuilt
+/// from the inputs alone, which would drop the person's edits.
 public enum TodayPlan: Equatable, Sendable {
     /// Why there is no plan yet.
     public enum Waiting: Equatable, Sendable {
