@@ -153,6 +153,32 @@ struct ImportRunnerModelTests {
         #expect(
             runner.queue.items.map(\.status.foundLeftOut) == [.imported(as: "Song", found: nil)])
     }
+
+    @Test func aWindowStopsAskingOnceAnotherDownloadsTheModel() async throws {
+        // Arrange: both windows' songs waiting, both asking
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let transport = ModelTransport(.holdUntilCancelled)
+        let separation = SeparationModel(
+            store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset,
+            makeSeparator: SeparatorLoads().load)
+        await separation.refresh()
+        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
+        let other = ImportRunner(library: workspace.library, separation: separation) { false }
+        runner.add([try workspace.writeSong(named: "First.wav")])
+        other.add([try workspace.writeSong(named: "Second.wav")])
+        await until { runner.isAskingToDownload && other.isAskingToDownload }
+
+        // Act: the other window's Download
+        let download = Task { await other.downloadModel() }
+        await transport.untilStarted()
+
+        // Assert: this window shows the download instead
+        #expect(!runner.isAskingToDownload)
+        #expect(separation.state == .downloading(0))
+        separation.cancelDownload()
+        await download.value
+    }
 }
 
 /// Returns once `condition` holds, as observed.
