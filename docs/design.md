@@ -2084,7 +2084,9 @@ suggestion the user takes is recorded.
   window, which *Pause Download* in any of them pauses, and a window that
   asked to download it stops asking once another has begun. Songs added while PracticeKit is
   still looking for it wait, and start once it is found, or ask for it
-  once it is found missing. A model that won't load is checked: one
+  once it is found missing. A model that won't load is checked, the
+  song importing saying "Checking the instrument separator…" until it
+  is: one
   damaged (its files no longer match their checksums) is deleted, and
   the song that met it says so, and to choose Import Again to download
   it again; the songs after it wait, even one already in line for its
