@@ -105,6 +105,30 @@ struct JournalDayTests {
         #expect(position == BlockPosition(block: block, week: week))
     }
 
+    @Test(arguments: [
+        (0.0, JournalDay.Kind?.none, CalendarDay.When.today, "no practice"),
+        (0.0, .short, .today, "short practice"),
+        (1.0, nil, .toCome, "still to come"),
+        (6.0, nil, .toCome, "still to come"),
+        (-1.0, nil, .past, "no practice"),
+        (-1.0, .full, .past, "practiced"),
+    ])
+    func aCalendarDaySaysWhetherItIsTodayGoneOrToCome(
+        daysAway: Double, practice: JournalDay.Kind?, when: CalendarDay.When, meaning: String
+    ) {
+        // Arrange: Friday at 10 AM, its days at their start
+        let now = Self.start + 10 * 3_600
+
+        // Act
+        let day = CalendarDay(
+            on: Self.start + daysAway * Self.day, practice: practice, at: now,
+            calendar: Self.calendar)
+
+        // Assert
+        #expect(day.when == when)
+        #expect(day.meaning == meaning)
+    }
+
     @Test func beforeTheFirstPracticeThereIsNoBlock() throws {
         // Arrange
         let journal = try Journal(url: nil)
