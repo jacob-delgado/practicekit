@@ -239,6 +239,39 @@ final class ImportUITests: UITestCase {
             "no song in line from the window closed")
     }
 
+    /// Import Again, on a song another window has since imported, asks
+    /// first: the row turns into Separate Again, with its question.
+    @MainActor
+    func testImportAgainForASongAnotherWindowImportedAsksFirst() throws {
+        // Arrange: the first window separating Song One, slowly; the
+        // second's Song One stopped as it waited its turn
+        let app = FixtureLibrary(
+            songs: ["Song A"], imports: ["Song One"], importHolds: .slowSeparation
+        ).launch()
+        XCTAssertTrue(app.importQueue.buttons["Stop"].appears(within: 15), "Song One separating")
+        let second = openAnotherWindow(in: app)
+        XCTAssertTrue(
+            second.staticTexts.matching(Self.waitingForAnotherWindow).firstMatch.appears(
+                within: 15),
+            "the second window's song waiting its turn")
+        second.importQueue.buttons["Stop"].click()
+        let importAgain = second.importQueue.buttons["Import Again"]
+        XCTAssertTrue(importAgain.appears(within: 10), "stopped")
+        XCTAssertTrue(
+            app.windows.element(boundBy: 1).importQueue.staticTexts["Imported"].appears(
+                within: 30),
+            "the first window's Song One imported")
+
+        // Act
+        importAgain.click()
+
+        // Assert
+        XCTAssertTrue(
+            app.staticTexts["Separate “Song One” again?"].appears(within: 5), "asked first")
+        XCTAssertTrue(
+            second.importQueue.buttons["Separate Again"].exists, "the row now Separate Again")
+    }
+
     @MainActor
     func testTheEmptyImportScreenSaysWhatToDo() throws {
         // Arrange
