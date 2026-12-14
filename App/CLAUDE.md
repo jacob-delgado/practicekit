@@ -385,10 +385,19 @@ the flow, and its doc comment lists what else it checks along the way.
   its runner, and no test could reach the screen again; it stops within
   two minutes, and its result bundle is left unfinished, unreadable. The
   freezes of 2026-12-14 were the virtual machine's GPU driver: two of the
-  window server's threads deadlocked in `AppleParavirtGPU`. The window
+  window server's threads deadlocked in `AppleParavirtGPU`; the window
   server's spindump in `ui-hang-samples-<shard>` shows whether this one
-  was too; if so, run the failed parts again (`gh run rerun <run>
-  --failed`).
+  was too. When frozen parts are a run's only failures (`ci-gate` fails
+  with them), the *Rerun frozen UI parts* workflow reruns its failed
+  jobs on fresh runners by itself. It leaves the run for a person (`gh
+  run rerun <run> --failed`, after reading the spindump) when it is a
+  fork's run; when it is the run's third attempt, however the first two
+  were started; when something else failed beside the freeze; when the
+  watchdog didn't catch the freeze, in a step it doesn't watch or as a
+  part that ran to its time limit; and when the run's branch has a
+  newer commit since, or is gone. Its own run says what it decided and
+  why, except for a fork's run or a third attempt, where its `if:`
+  skips it and it says nothing.
 - A crashed app, or test runner, leaves a crash report (`.ips`) in the
   bundle: read it first. A hung test leaves no picture of its window:
   the hang sampler ends the app, and `ui-hang-samples-<shard>` keeps

@@ -1,0 +1,57 @@
+name: Rerun frozen UI parts
+
+# When a CI run fails only because the window server froze on a UI part's
+# runner (scripts/run-watching-window-server.sh stops the part and says
+# so), this reruns the run's failed jobs on fresh runners. Any other
+# failure, and a run whose branch has moved on, is left for a person:
+# scripts/rerun-frozen-parts.sh decides, from the jobs, their annotations
+# and the branch, and says what and why.
+#
+# workflow_run runs this file and the script as they are on main, with a
+# token that can rerun, whatever the run it reads came from. So it checks
+# out main alone, never the run's commit, and leaves a fork's run alone:
+# its annotations are text the fork's code wrote. zizmor would have a
+# reusable workflow instead, but one runs inside the CI run, and a run
+# can't be rerun until it has ended.
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] main's code only, and no fork's run; see above
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: rerun-frozen-parts-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  rerun:
+    name: Rerun frozen UI parts
+    # At most two reruns by itself, at a run's first and second attempts
+    # (the script holds the same cap): a freeze can strike a fresh runner
+    # too, but a third in a row is no longer chance, and each rerun holds a
+    # macOS runner for over half an hour. Without a cap, every rerun that
+    # froze would start this again. A fork's run is told apart by its
+    # head_repository: github.repository is always this one here.
+    if: >-
+      github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && github.event.workflow_run.run_attempt <= 2
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # rerun the failed jobs
+      checks: read # read the parts' annotations
+      contents: read # check out main, for the script
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rerun the failed jobs if only frozen parts failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: scripts/rerun-frozen-parts.sh "${RUN_ID}" "${ATTEMPT}"
