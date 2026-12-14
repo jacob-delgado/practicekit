@@ -2252,8 +2252,12 @@ suggestion the user takes is recorded.
   closing the sheet for the panel to choose songs; a song whose files can't be read is
   said not counted. The sheet, its progress ("3 of 8 mixes") and its
   end ("Made 12 mixes.") all count mixes, never files. While it
-  exports, *Stop* is the sheet's way out, and choosing the command again
-  shows the export running, never a second one's choices.
+  exports, *Stop* is the sheet's way out. While any sheet, panel or
+  alert shows on the window, the File menu's commands that would show
+  another (*New Setlist…*, *Import Songs…*, *Export Practice Mixes…*,
+  *Move to Trash…*, *Share Practice Report…*) are dimmed, as one asked
+  for meanwhile kept the first from closing; an export the sheet were
+  opened on again would show running, never a second one's choices.
 
 ### Journal
 
