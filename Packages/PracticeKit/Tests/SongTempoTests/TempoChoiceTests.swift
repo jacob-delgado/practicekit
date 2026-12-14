@@ -65,16 +65,21 @@ struct TempoChoiceTests {
         #expect(choice.field == .closed)
     }
 
-    @Test func theOwnRowWithNoOwnTempoOpensTheFieldEmpty() {
+    /// Before there is a tempo of their own, the own row asks the field
+    /// to open for one, and what was chosen, the tempo found or a
+    /// correction, stays chosen until it is typed.
+    @Test(arguments: [nil, TempoCorrection.halve] as [TempoCorrection?])
+    func theOwnRowWithNoOwnTempoAsksForOneKeepingWhatIsChosen(chosen: TempoCorrection?) throws {
         // Arrange
-        var choice = TempoChoice()
+        var choice = TempoChoice(chosen: chosen)
 
         // Act
         choice.chooseOwn()
 
         // Assert
-        #expect(choice.chosen == nil)
-        #expect(choice.opening?.digits == nil)
+        let opening = try #require(choice.opening, "the field is asked to open")
+        #expect(opening.digits == nil)
+        #expect(choice.chosen == chosen)
         #expect(!choice.isTyping)
     }
 
