@@ -262,10 +262,13 @@ The root's binding references apply; these are the decisions already made:
 - A suite is a `UITestCase`: a test stops at its first failure, a test
   that failed attaches a picture of each of the app's windows (XCTest's
   own screenshots are off, as they cost most of a second a test), and
-  the app quits itself, as XCTest takes two seconds to end it. Its
-  `setUp`, `tearDown` and tests stay synchronous: after a failure, an
-  `async` one ends the test runner, and CI's retry of the test never
-  runs (SwiftLint's `no_async_ui_test`).
+  the app quits itself, as XCTest takes two seconds to end it. Before
+  each test it connects the test runner to the window server, without
+  which a fresh runner crashed on its first picture or key, so a suite's
+  own `setUp` calls `super.setUp()` first. Its `setUp`, `tearDown` and
+  tests stay synchronous: after a failure, an `async` one ends the test
+  runner, and CI's retry of the test never runs (SwiftLint's
+  `no_async_ui_test`).
 - Wait with `Waits.swift`, never `waitForExistence`, a predicate
   expectation or a sleep (SwiftLint's `no_xctest_wait` refuses XCTest's
   waits): XCTest's first look comes a second in; these look at once,

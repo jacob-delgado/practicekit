@@ -1,3 +1,4 @@
+import CoreGraphics
 import UniformTypeIdentifiers
 import XCTest
 import notify
@@ -20,6 +21,7 @@ class UITestCase: XCTestCase {
     override func setUp() {
         super.setUp()
         continueAfterFailure = false
+        Self.connectToWindowServer()
     }
 
     /// Synchronous: after a failed test, an `async` tearDown has the test
@@ -38,6 +40,20 @@ class UITestCase: XCTestCase {
                 XCTIssue(type: .assertionFailure, compactDescription: warning, severity: .warning))
         }
         super.tearDown()
+    }
+
+    /// Connects the test runner to the window server, which XCTest leaves
+    /// to the runner's first look at the screen. A fresh runner aborted,
+    /// printing "Assertion failed: (did_initialize), function
+    /// CGS_REQUIRE_INIT", when that look was a picture (an audit's, or a
+    /// failed test's, before any click), in SkyLight's
+    /// SLSGetActiveDisplayList, or a key typed to the app, in
+    /// SLGetDisplaysWithRect. Asking for the main display connects it.
+    /// Run alone, JournalUITests' testAJournalThatCantOpenSaysNothingIsBeingSaved
+    /// and LaunchTunerUITests' testEscapeSkipsTheLaunchTuner crash without
+    /// it, so a later Xcode can be checked for whether it is still needed.
+    private static func connectToWindowServer() {
+        _ = CGMainDisplayID()
     }
 
     private struct Picture: Sendable {
