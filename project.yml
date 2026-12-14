@@ -26,12 +26,17 @@ targets:
   PracticeKit:
     type: application
     platform: macOS
+    # Markdown is for people, never the app: CI skips the UI suite for a
+    # change to documents alone (scripts/needs-ui-tests.sh).
     sources:
       - path: App/Sources
+        excludes:
+          - "**/*.md"
       # The asset catalog: the accent color from the approved design.
       - path: App/Resources
         excludes:
           - Info.plist
+          - "**/*.md"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.jacob-delgado.practicekit
