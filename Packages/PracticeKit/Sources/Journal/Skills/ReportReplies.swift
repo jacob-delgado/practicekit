@@ -288,7 +288,7 @@ extension Journal {
     /// sent at `sentAt`, unless one sent later is noted, and returns
     /// whether that reply is the latest, so what it says stands. An item
     /// kept before sends were noted counts as sent before any reply.
-    private func noteSent(_ sentAt: Date, of itemID: UUID, for personID: UUID) throws -> Bool {
+    func noteSent(_ sentAt: Date, of itemID: UUID, for personID: UUID) throws -> Bool {
         let noted = try context.fetch(
             FetchDescriptor<ReplyItemSent>(
                 predicate: #Predicate { $0.itemID == itemID && $0.personID == personID })

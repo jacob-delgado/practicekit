@@ -63,6 +63,7 @@ extension Journal {
         }
         added += try restoreSongs(archive, people: people)
         added += try restoreSkills(archive)
+        added += try restoreReplies(archive)
         try commit()
         return added
     }

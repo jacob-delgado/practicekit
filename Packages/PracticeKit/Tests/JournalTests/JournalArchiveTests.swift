@@ -48,7 +48,23 @@ struct JournalArchiveTests {
         }
         try journal.setSongs(
             ["Song", "Song"], of: try journal.addSetlist(named: "Gig", for: sam, at: noon))
+        try receiveReplies(for: sam, in: journal)
         return journal
+    }
+
+    /// A reviewer's comment and suggested mark taken in, and an item a
+    /// later reply took back.
+    private static func receiveReplies(for sam: Person, in journal: Journal) throws {
+        try journal.receive(
+            ReportComment(
+                id: UUID(), personID: sam.id, author: "Ms. Lee", text: "Even tone",
+                receivedAt: noon),
+            sentAt: noon)
+        let mark = ReportSuggestion(id: UUID(), personID: sam.id, author: "Ms. Lee", kind: .status)
+        mark.songPath = "Song"
+        mark.status = SongProgress.Status.ableToPlay.rawValue
+        try journal.receive(mark, sentAt: noon)
+        try journal.takeBack(UUID(), sentAt: noon + 86_400, for: sam.id)
     }
 
     private static func sorted(_ archive: JournalArchive) throws -> Data {
@@ -72,9 +88,10 @@ struct JournalArchiveTests {
         // keeps how it ended, reviewing a card keeps the answer, passing a
         // part keeps when, a rep with the guitar off and Key down over a
         // section's loop says all four, a run through says how it ended,
-        // and a song able to play says since when)
+        // a song able to play says since when, and a reviewer's comment,
+        // mark and take-back each say when they were sent)
         #expect(added == original.recordCount)
-        #expect(original.recordCount == 26)
+        #expect(original.recordCount == 29)
         #expect(try Self.sorted(restored.archive()) == Self.sorted(original))
     }
 
