@@ -229,7 +229,9 @@ The root's binding references apply; these are the decisions already made:
   Apple's audit and ignores only what the app cannot change:
   - the disabled layout groups SwiftUI creates, which have no label to
     give, and slider thumbs;
-  - Swift Charts' data points, whose role the audit doesn't know;
+  - Swift Charts' own elements (its data points, and the spans of days
+    it reads a long chart out in), whose role the audit doesn't know,
+    told by the chart's tree;
   - the system field editor behind a focused text field (a parent/child
     issue with no element);
   - a tooltip left showing, which is the system's;
