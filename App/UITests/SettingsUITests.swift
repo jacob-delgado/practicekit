@@ -285,8 +285,7 @@ final class SettingsUITests: UITestCase {
 
         // Assert: the sheet said so; Sam practices on, with Alex in the menu
         XCTAssertTrue(said, why)
-        let menu = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing: ")).firstMatch
+        let menu = personMenu(in: app)
         waitUntil(menu, saysHeld: nil)
         XCTAssertFalse(app.descendants(matching: .any)["Who's practicing: Alex"].exists)
         XCTAssertEqual(menu.label, "Who's practicing: Sam")
