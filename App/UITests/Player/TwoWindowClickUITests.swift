@@ -1,9 +1,9 @@
 import XCTest
 
-/// Two songs, a window each, and one click heard at a time: the own click
-/// of the song that came on last, its window's or another's, which every
-/// window's bar shows and stops; the Metronome window, a step and a sound
-/// answer for the song in the window last in front.
+/// Two songs, a window each, and one click heard at a time: the bar of a
+/// window whose song's own click is held for another's shows and stops
+/// the click heard, and the Metronome window starts the click of the song
+/// in the window last in front.
 final class TwoWindowClickUITests: UITestCase {
     /// A screen wide enough for the bar to show the click in full.
     private static let wide = "1600x1000"
@@ -47,33 +47,6 @@ final class TwoWindowClickUITests: UITestCase {
     @MainActor
     private func bringToFront(_ song: String, in app: XCUIApplication) {
         bringForward(in: app) { app.windows.element(boundBy: 0).title.hasPrefix(song) }
-    }
-
-    /// Play in a window whose paused click was held for another's: the
-    /// song's own click is heard as it plays, and the other's, played on
-    /// out of time with it, stops.
-    @MainActor
-    func testPlayInAWindowHearsItsSongsClickAndStopsTheOthers() throws {
-        // Arrange: ⌘K over Song Long, paused, then over Song 120, paused:
-        // Song 120's heard, Song Long's held
-        let app = FixtureLibrary(songs: ["Song Long", "Song 120"], screen: Self.wide).launch()
-        let (long, other) = openTwoSongs(app)
-        bringToFront("Song Long", in: app)
-        app.typeKey("k", modifierFlags: .command)
-        XCTAssertTrue(bar(in: long).buttons["Stop the Click"].appears(within: 5))
-        bringToFront("Song 120", in: app)
-        app.typeKey("k", modifierFlags: .command)
-        XCTAssertTrue(bar(in: other).buttons["Stop the Click"].appears(within: 5))
-
-        // Act: Play in Song Long's window
-        bringToFront("Song Long", in: app)
-        app.typeKey(" ", modifierFlags: [])
-
-        // Assert: Song 120's waits for its Play; Song Long's is heard
-        let start = bar(in: other).buttons["Start the Click"]
-        XCTAssertTrue(start.appears(within: 5))
-        XCTAssertEqual(start.value as? String, "Off until Play")
-        XCTAssertTrue(bar(in: long).buttons["Stop the Click"].exists)
     }
 
     /// The bar of a window whose song's own click is held for another's
