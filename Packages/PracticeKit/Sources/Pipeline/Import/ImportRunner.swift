@@ -156,16 +156,21 @@ public final class ImportRunner {
     /// Returns true once the model is ready; false if no longer followed.
     /// Songs come to wait for a model missing, or whose download failed,
     /// are asked once to download it; after a download, its own box says
-    /// what to do.
+    /// what to do. The question goes as the model comes, downloaded from
+    /// here or another window.
     private func untilModelReady() async -> Bool {
         var mayAsk = true
         for await state in Observations({ [separation] in separation.state }) {
             switch state {
-            case .ready: return true
+            case .ready:
+                isAskingToDownload = false
+                return true
             case .missing, .downloadFailed:
                 if mayAsk, queue.next != nil { isAskingToDownload = true }
                 mayAsk = false
-            case .downloading: mayAsk = false
+            case .downloading:
+                isAskingToDownload = false
+                mayAsk = false
             case .checking, .noFolder: break
             }
         }
