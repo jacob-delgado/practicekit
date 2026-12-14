@@ -26,16 +26,59 @@ final class TunerUITests: UITestCase {
         XCTAssertEqual(cents.count, 0)
     }
 
+    /// A string chosen is measured from until Auto, or until another
+    /// tuning is chosen from the list, which goes back to Auto and names
+    /// its strings.
     @MainActor
-    func testATuningIsChosenFromTheList() throws {
-        // Arrange
+    func testAStringIsTunedUntilAutoOrAnotherTuning() throws {
+        // Arrange: the test input plays the A string
         let app = openTuner()
         let tuner = app.windows["Tuner"]
-        let tuning = tuner.buttons["Tuning: Standard"]
-        XCTAssertTrue(tuning.appears(within: 5))
+        let auto = tuner.buttons["Auto"]
+        let lowE = tuner.buttons["6th string, E"]
+        XCTAssertTrue(auto.appears(within: 5))
+        XCTAssertTrue(auto.isSelected, "Auto is chosen at first")
+
+        // Act: choose the low E string
+        lowE.click()
+
+        // Assert: chosen, and the A heard is measured from E
+        XCTAssertTrue(lowE.satisfies(within: 5) { $0.isSelected })
+        XCTAssertFalse(auto.isSelected)
+        XCTAssertTrue(
+            tuner.staticTexts["This is A: loosen it down to E"].appears(within: 5))
+
+        // Act: back to Auto
+        auto.click()
+
+        // Assert: the A string found again
+        XCTAssertTrue(auto.satisfies(within: 5) { $0.isSelected })
+        XCTAssertFalse(lowE.isSelected)
+        XCTAssertTrue(
+            tuner.staticTexts["Sharp: loosen it a little below A, then tighten up to it"]
+                .appears(within: 5))
+
+        // Act: the low E string again, then, once its line has settled
+        // above the tunings, Drop D, whose 6th and 4th strings are both D
+        lowE.click()
+        XCTAssertTrue(lowE.satisfies(within: 5) { $0.isSelected })
+        XCTAssertTrue(
+            tuner.staticTexts["This is A: loosen it down to E"].appears(within: 5),
+            "the low E chosen again")
+        tuner.buttons["Tuning: Standard"].click()
+        let dropD = app.popovers.radioButtons["Drop D"]
+        XCTAssertTrue(dropD.appears(within: 5))
+        dropD.click()
+
+        // Assert: Auto again, and each D said apart by its string
+        XCTAssertTrue(tuner.buttons["Tuning: Drop D"].appears(within: 5))
+        XCTAssertTrue(auto.isSelected)
+        XCTAssertTrue(tuner.buttons["6th string, D"].exists)
+        XCTAssertTrue(tuner.buttons["4th string, D"].exists)
+        XCTAssertTrue(tuner.buttons["1st string, high E"].exists)
 
         // Act: open the list, and choose E♭ standard
-        tuning.click()
+        tuner.buttons["Tuning: Drop D"].click()
         let eFlat = app.popovers.radioButtons["E♭ standard (half step down)"]
         let listed = eFlat.appears(within: 5)
         eFlat.click()
@@ -48,75 +91,6 @@ final class TunerUITests: UITestCase {
         XCTAssertTrue(eFlat.disappears(within: 5))
         XCTAssertTrue(tuner.buttons["2nd string, B♭"].exists)
         XCTAssertTrue(tuner.buttons["1st string, high E♭"].exists)
-    }
-
-    @MainActor
-    func testEachStringHasANameOfItsOwnWhereTwoShareANote() throws {
-        // Arrange
-        let app = openTuner()
-        let tuner = app.windows["Tuner"]
-        let tuning = tuner.buttons["Tuning: Standard"]
-        XCTAssertTrue(tuning.appears(within: 5))
-
-        // Act: Drop D, whose 6th and 4th strings are both D
-        tuning.click()
-        let dropD = app.popovers.radioButtons["Drop D"]
-        XCTAssertTrue(dropD.appears(within: 5))
-        dropD.click()
-
-        // Assert: each D said apart by its string
-        XCTAssertTrue(tuner.buttons["Tuning: Drop D"].appears(within: 5))
-        XCTAssertTrue(tuner.buttons["6th string, D"].exists)
-        XCTAssertTrue(tuner.buttons["4th string, D"].exists)
-        XCTAssertTrue(tuner.buttons["1st string, high E"].exists)
-    }
-
-    @MainActor
-    func testAStringChosenIsTunedUntilAuto() throws {
-        // Arrange: the test input plays the A string
-        let app = openTuner()
-        let tuner = app.windows["Tuner"]
-        let auto = tuner.buttons["Auto"]
-        XCTAssertTrue(auto.appears(within: 5))
-        XCTAssertTrue(auto.isSelected, "Auto is chosen at first")
-
-        // Act: choose the low E string
-        tuner.buttons["6th string, E"].click()
-
-        // Assert: chosen, and the A heard is measured from E
-        XCTAssertTrue(tuner.buttons["6th string, E"].isSelected)
-        XCTAssertFalse(auto.isSelected)
-        XCTAssertTrue(
-            tuner.staticTexts["This is A: loosen it down to E"].appears(within: 5))
-
-        // Act: back to Auto
-        auto.click()
-
-        // Assert: the A string found again
-        XCTAssertTrue(auto.isSelected)
-        XCTAssertFalse(tuner.buttons["6th string, E"].isSelected)
-        XCTAssertTrue(
-            tuner.staticTexts["Sharp: loosen it a little below A, then tighten up to it"]
-                .appears(within: 5))
-    }
-
-    @MainActor
-    func testChoosingATuningGoesBackToAuto() throws {
-        // Arrange: the low E string chosen
-        let app = openTuner()
-        let tuner = app.windows["Tuner"]
-        XCTAssertTrue(tuner.buttons["6th string, E"].appears(within: 5))
-        tuner.buttons["6th string, E"].click()
-
-        // Act: choose Drop D
-        tuner.buttons["Tuning: Standard"].click()
-        let dropD = app.popovers.radioButtons["Drop D"]
-        XCTAssertTrue(dropD.appears(within: 5))
-        dropD.click()
-
-        // Assert
-        XCTAssertTrue(tuner.buttons["Tuning: Drop D"].appears(within: 5))
-        XCTAssertTrue(tuner.buttons["Auto"].isSelected)
     }
 
     @MainActor
