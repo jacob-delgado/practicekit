@@ -11,19 +11,28 @@ final class LaunchTunerUITests: UITestCase {
     }
 
     @MainActor
-    func testTheAppOpensOnTheTunerAndReturnStartsPlaying() throws {
-        // Arrange
+    func testTheAppOpensOnTheTunerAndReturnStartsPlayingTuned() throws {
+        // Arrange: the A string heard 8 cents sharp
         var library = FixtureLibrary(songs: ["Song A"])
         library.opensOnTuner = true
         let app = library.launch()
         XCTAssertTrue(app.staticTexts["Tune Up"].appears(within: 10))
         try app.auditAccessibility()
+        XCTAssertTrue(app.staticTexts["5th string, A"].appears(within: 10))
 
-        // Act
+        // Act: Return, for "I'm in Tune", whatever was heard
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: Play, with the rig on
         XCTAssertTrue(app.buttons["Turn Amp Off"].appears(within: 5))
+
+        // Act: a plan from Today
+        _ = planningFifteenMinutesFromToday(app)
+
+        // Assert: no Tune step, the rest given its minutes
+        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].appears(within: 5))
+        XCTAssertTrue(tile("Hear it first", in: app).exists)
+        XCTAssertFalse(tile("Tune", in: app).exists)
     }
 
     @MainActor
@@ -40,23 +49,6 @@ final class LaunchTunerUITests: UITestCase {
         // Assert: Play, with the rig off
         XCTAssertTrue(app.staticTexts["Tune Up"].disappears(within: 5))
         XCTAssertTrue(app.buttons["Turn Amp On"].exists)
-    }
-
-    @MainActor
-    func testChoosingTodayInTheSidebarLeavesTheLaunchTuner() throws {
-        // Arrange: Today is the screen the window shows without the tuner
-        var library = FixtureLibrary(songs: ["Song A"])
-        library.opensOnTuner = true
-        let app = library.launch()
-        XCTAssertTrue(app.staticTexts["Tune Up"].appears(within: 10))
-
-        // Act
-        app.outlines["Songs"].staticTexts["Today"].click()
-
-        // Assert: the click is the person's way past the tuner, not lost
-        XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].appears(within: 5))
-        XCTAssertTrue(app.staticTexts["Tune Up"].disappears(within: 5))
     }
 
     @MainActor
@@ -148,20 +140,15 @@ final class LaunchTunerUITests: UITestCase {
     @MainActor
     private func planningFifteenMinutesFromToday(_ app: XCUIApplication) -> XCUIApplication {
         app.outlines["Songs"].staticTexts["Today"].click()
-        app.chooseSong("Song A")
-        app.descendants(matching: .any)["15 min"].firstMatch.click()
+        planningFifteenMinutes(app)
         return app
     }
 
+    /// 15 minutes on Song A, on Today.
     @MainActor
-    func testAGuitarTunedAtLaunchIsntPlannedToTuneAgain() throws {
-        // Act: in tune at launch, then a plan
-        let app = planningAfterTheLaunchTuner(leftBy: .return)
-
-        // Assert: no Tune step, the rest given its minutes
-        XCTAssertTrue(app.staticTexts["Your 15-minute plan"].appears(within: 5))
-        XCTAssertTrue(tile("Hear it first", in: app).exists)
-        XCTAssertFalse(tile("Tune", in: app).exists)
+    private func planningFifteenMinutes(_ app: XCUIApplication) {
+        app.chooseSong("Song A")
+        app.descendants(matching: .any)["15 min"].firstMatch.click()
     }
 
     @MainActor
@@ -191,9 +178,17 @@ final class LaunchTunerUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["In tune"].appears(within: 5))
 
         // Act: Today, under the tuner, chosen in the sidebar
-        _ = planningFifteenMinutesFromToday(app)
+        app.outlines["Songs"].staticTexts["Today"].click()
 
-        // Assert
+        // Assert: the click is the person's way past the tuner, not lost
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].appears(within: 5))
+        XCTAssertTrue(app.staticTexts["Tune Up"].disappears(within: 5))
+
+        // Act: 15 minutes on Song A
+        planningFifteenMinutes(app)
+
+        // Assert: no Tune step
         XCTAssertTrue(app.staticTexts["Your 15-minute plan"].appears(within: 5))
         XCTAssertFalse(tile("Tune", in: app).exists)
     }
