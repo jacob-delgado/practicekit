@@ -1959,8 +1959,9 @@ suggestion the user takes is recorded.
   on G, where a pedal reaches it), which turns off Guitar &
   Other for playing the part yourself, saying what it leaves in the one
   sentence used wherever the guitar goes (the player's "The guitar part
-  is off" line, the coach's set-up, Play's button, Progress's last step;
-  the strip's Mute says "Silences every guitar part, and any
+  is off" line, the coach's set-up, Play's button, the mixer's footer;
+  Progress's last step names the song's guitar instead, as a session
+  sets it up; the strip's Mute says "Silences every guitar part, and any
   piano, synths or strings with it"): "Only the drums, bass and vocals play: any piano, synths or
   strings are off too.", in plain words, as "keys" reads as the Key
   control and "goes" as "plays", and short, as it sits beside Bring the
@@ -2278,20 +2279,22 @@ suggestion the user takes is recorded.
   BPM"), as its name in the plot sat on a gridline or a point. Once the whole song holds full speed
   the chart says so, then the step left, which only another day's first
   play can take: "Full speed, 5 clean in a row since Dec 6." and "Last
-  step: on 2 later days, make your cold run (the day's first play) clean
-  at full speed with the song's guitar off (No guitar in the mixer).
-  Only the drums, bass and vocals play: every guitar part goes, and keys
-  and pads with it. A miss starts the 2 days over." A cold
+  step: clean cold runs on 2 different days, each the first time you
+  play it that day. A session on the song sets the cold run up for you:
+  full speed, the band's key, the song's guitar off. A miss starts the 2
+  days over.", the days left said as the coach says them (the song's
+  guitar, not the mixer's No guitar, which leaves a solo or a muted part
+  as it is, and isn't the whole of it). A cold
   run counts after the day full speed was first held, never that day's,
   which came before it, so the line names that day. A missed cold run at
   full speed with the guitar off starts the days again, so the latest
   must be clean; one slower, with the guitar heard or with Key moved
   neither counts nor starts them again, as it isn't the song in the
-  band's key. One counted, it says
-  "…, and 1 of 2 cold runs with the song's guitar off." and asks for one more on
-  another day. Both done, it says so behind a seal, "You can play
-  Morning Light: full speed, 5 clean in a row, and clean cold runs with
-  the song's guitar off on 2 days.", with a **Mark as Able to Play** button
+  band's key. One counted, it says "Day 1 of 2 counted.", as the coach
+  does, and asks for "a clean cold run on another day, the first time you
+  play it that day". Both done, it says so behind a seal, "You can play
+  Morning Light: 5 clean in a row at full speed, then a clean cold run on
+  2 different days.", with a **Mark as Able to Play** button
   until the song is marked; the button reads the song's status as it
   is, so a song marked Mastered meanwhile is never moved back; minutes per day
   against the plan, a dash across each day's bar named "Planned" in the
