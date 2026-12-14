@@ -643,6 +643,11 @@ extension SessionModel {
         changesChosen[run.index].map { .drill(.changes($0)) } ?? run.step.step
     }
     var coach: RepCoach { run.coach }
+    /// Where the step's coach is, as its panel shows it, and what Return
+    /// and Delete do there (``CoachStage``).
+    var coachStage: CoachStage {
+        CoachStage(of: run, scaleAwaitsRunFromMemory: stepScales?.awaitsColdRun == true)
+    }
     var canGoBack: Bool { run.canGoBack }
     var canGoForward: Bool { run.canGoForward }
     /// Whether a rep can be counted now: running, on a step that counts
@@ -660,7 +665,7 @@ extension SessionModel {
         // A held key repeats far faster than anyone marks a run, or answers
         // a question: only a press counts.
         if let event = NSApp.currentEvent, event.type == .keyDown, event.isARepeat { return }
-        if run.runThrough?.isAsking == true { return answerRunThrough(with: rep) }
+        if coachStage.keys.answerAQuestion { return answerRunThrough(with: rep) }
         mark(rep)
         noteQuestion()
     }

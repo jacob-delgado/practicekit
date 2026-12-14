@@ -61,31 +61,26 @@ extension SessionModel {
     /// run through's question, once it takes answers. Asked where it
     /// slipped, only Miss does: it skips saying.
     func canMark(_ rep: Rep) -> Bool {
-        switch run.runThrough?.phase {
-        case .askingIfItKeptGoing: run.isRunning && takesAnswers
-        case .askingWhereItSlipped: run.isRunning && takesAnswers && rep == .miss
-        default: canRecordRep
+        let keys = coachStage.keys
+        return switch keys {
+        case .markARun: canRecordRep
+        case .answerKeptGoing, .skipSayingWhere: run.isRunning && takesAnswers && keys.takes(rep)
+        case .nothingLeft: false
         }
     }
 
     /// What Clean and Miss answer now, in the Session menu and on the
     /// buttons: a review's question names its answers.
-    func markTitle(_ rep: Rep) -> String {
-        switch run.runThrough?.phase {
-        case .askingIfItKeptGoing: rep == .clean ? "Kept Going" : "Stopped"
-        case .askingWhereItSlipped: rep == .clean ? "Clean" : "Skip"
-        default: rep == .clean ? "Clean" : "Miss"
-        }
-    }
+    func markTitle(_ rep: Rep) -> String { coachStage.keys.title(of: rep) }
 
     /// Answers the run through's question with a mark: Clean kept going
     /// and Miss stopped; asked where it slipped, Miss skips saying.
     func answerRunThrough(with rep: Rep) {
         guard takesAnswers else { return }
-        switch run.runThrough?.phase {
-        case .askingIfItKeptGoing: answer(.ended(rep == .clean ? .keptGoing : .stopped))
-        case .askingWhereItSlipped where rep == .miss: answer(.slipped(in: nil))
-        default: break
+        switch coachStage.keys {
+        case .answerKeptGoing: answer(.ended(rep == .clean ? .keptGoing : .stopped))
+        case .skipSayingWhere where rep == .miss: answer(.slipped(in: nil))
+        case .markARun, .skipSayingWhere, .nothingLeft: break
         }
     }
 
@@ -347,9 +342,7 @@ extension SessionModel {
     /// clean, then the song through once more. Nil before it is rated,
     /// and for a clean run.
     var runThroughNext: String? {
-        guard case .rated(let ending, let part) = run.runThrough?.phase, ending != .clean,
-            isRepairing, coach.onceMore == nil
-        else { return nil }
+        guard case .loopingTheSlip(let part) = coachStage, coach.onceMore == nil else { return nil }
         let then =
             "to \(coach.target) clean in a row; then play \(playedOnceMore) once more. Finish "
             + "it even past the step's time."
@@ -365,30 +358,32 @@ extension SessionModel {
     /// The parts the run through asks it slipped in, in the song's order,
     /// while it asks; none otherwise.
     var partsAsked: [SongFocus.Part] {
-        guard case .askingWhereItSlipped(_, let parts) = run.runThrough?.phase else { return [] }
+        guard case .runThrough(.whereItSlipped(let parts)) = coachStage else { return [] }
         return parts
     }
 
     /// Whether a missed run's part is still being looped: until it holds
     /// and the run once more after it is clean.
-    var isRepairing: Bool { !coach.awaitsOnceMore && !coach.isDone }
+    var isLoopingTheSlip: Bool {
+        if case .loopingTheSlip = coachStage { true } else { false }
+    }
 
     /// Whether the step is asked to finish past its time: a missed run
     /// through, its slip looped and the song played once more, which the
     /// step's minutes, planned for one run, don't hold.
     var stepMayRunOver: Bool {
-        guard case .rated(let ending, _) = run.runThrough?.phase, ending != .clean else {
-            return false
+        switch coachStage {
+        case .loopingTheSlip, .awaitingOnceMore: true
+        case .scaleFromMemory, .runThrough, .firstRun, .counting, .done: false
         }
-        return !coach.isDone
     }
 
     /// Once the part it slipped in holds: "3 clean in a row on the
     /// Bridge: it holds. Now play Harbor Road through once more, as you
     /// did the first time."; nil until then, and after.
     var onceMoreAsked: String? {
-        guard coach.awaitsOnceMore else { return nil }
-        let place = slippedPart.map { " on the \($0.name)" } ?? ""
+        guard case .awaitingOnceMore(let slippedIn) = coachStage else { return nil }
+        let place = slippedIn.map { " on the \($0.name)" } ?? ""
         return "\(coach.target) clean in a row\(place): it holds. Now play \(playedOnceMore) "
             + "once more, as you did the first time."
     }
@@ -402,10 +397,10 @@ extension SessionModel {
     /// How the last run once more went: missed, back to the loop; clean,
     /// on to the next step. Nil before one.
     var onceMoreSaid: String? {
-        switch coach.onceMore {
-        case .clean where coach.isDone: return "Once more: clean. Go on with Next Step (⌘→)."
-        case .miss where isRepairing:
-            let place = slippedPart.map { "the \($0.name)" } ?? "where it slipped"
+        switch (coach.onceMore, coachStage) {
+        case (.clean, .done): return "Once more: clean. Go on with Next Step (⌘→)."
+        case (.miss, .loopingTheSlip(let slippedIn)):
+            let place = slippedIn.map { "the \($0.name)" } ?? "where it slipped"
             return "Once more: miss. Loop \(place) again to \(coach.target) clean in a row, then "
                 + "play \(playedOnceMore) once more."
         default: return nil
@@ -415,14 +410,7 @@ extension SessionModel {
     /// What counts as clean in the runs after the run through: any run's
     /// standard in the loop, as a listener hears it once more.
     var repCleanMeans: String {
-        guard runThrough != nil, !coach.awaitsOnceMore else { return practiceStep.cleanMeans }
-        return PracticeStep.cleanMeansOfAnyRun
-    }
-
-    /// The part a missed run through slipped in, once said.
-    var slippedPart: SongFocus.Part? {
-        guard case .rated(_, let part) = run.runThrough?.phase else { return nil }
-        return part
+        isLoopingTheSlip ? PracticeStep.cleanMeansOfAnyRun : practiceStep.cleanMeans
     }
 
     /// The tempo to loop the part it slipped in at: a little slower than

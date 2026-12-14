@@ -8,12 +8,13 @@ import SwiftUI
 /// keys as Clean and Miss, which is all a pedal sends.
 struct RunThroughCoach: View {
     let model: SessionModel
-    let runThrough: RunThrough
+    /// What the run through waits for.
+    let wait: CoachStage.RunThroughWait
     @FocusedValue(\.player) private var player
 
     var body: some View {
-        switch runThrough.phase {
-        case .awaitingRun:
+        switch wait {
+        case .run:
             Text(model.runThroughPrompt).fixedSize(horizontal: false, vertical: true)
             // One button sets the run up: a part is looped as it sets the
             // tempo, not by a second button beside it.
@@ -37,7 +38,7 @@ struct RunThroughCoach: View {
             }
             MarkButtons { model.record($0) }
                 .disabled(!model.canRecordRep)
-        case .askingIfItKeptGoing:
+        case .ifItKeptGoing:
             if let line = model.stepFirstRunLine { Text(line) }
             Text("Did you keep going to the end?").fontWeight(.semibold)
                 .accessibilityAddTraits(.isHeader)
@@ -49,7 +50,7 @@ struct RunThroughCoach: View {
                 model.record($0)
             }
             .disabled(!model.canMark(.clean))
-        case .askingWhereItSlipped(_, let parts):
+        case .whereItSlipped(let parts):
             if let line = model.stepFirstRunLine { Text(line) }
             Text("Where did it slip?").fontWeight(.semibold)
                 .accessibilityAddTraits(.isHeader)
@@ -74,8 +75,6 @@ struct RunThroughCoach: View {
                 KeyCap(symbol: "⌫", key: "Delete")
             }
             .disabled(!model.canMark(.miss))
-        case .rated:
-            RunThroughOutcome(model: model)
         }
     }
 }
@@ -105,8 +104,8 @@ struct RunThroughOutcome: View {
             if let onceMore = model.onceMoreSaid {
                 Text(onceMore).fixedSize(horizontal: false, vertical: true)
             }
-            if let player, model.isRepairing {
-                if let part = model.slippedPart {
+            if let player, case .loopingTheSlip(let slippedIn) = model.coachStage {
+                if let part = slippedIn {
                     LoopPart(player: player, part: part, bpm: model.slipLoopBPM) {
                         model.forgetPlayed(on: $0)
                     }

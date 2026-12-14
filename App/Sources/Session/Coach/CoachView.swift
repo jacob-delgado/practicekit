@@ -11,112 +11,32 @@ struct CoachView: View {
     let model: SessionModel
 
     var body: some View {
+        let stage = model.coachStage
         VStack(alignment: .leading, spacing: 10) {
             PartMissedMostLine(model: model)
-            if model.awaitsScaleFromMemory {
+            switch stage {
+            case .scaleFromMemory:
                 // The step above says what Clean is from memory: the
                 // shape kept, not a song's every note.
                 Text("From memory: one run, judged on its own. It isn't one of the clean in a row.")
                 MarkButtons { model.record($0) }
                     .disabled(!model.canRecordRep)
-            } else if let runThrough = model.runThrough,
-                runThrough.phase == .awaitingRun || runThrough.isAsking
-            {
+            case .runThrough(let wait):
                 // A review's run, and how a missed one went: answers, not
                 // reps.
-                RunThroughCoach(model: model, runThrough: runThrough)
-            } else if model.coach.awaitsFirstRun {
-                Text(
-                    model.coach.awaitsColdRun ? model.coldRunPrompt : model.firstRunPrompt
-                )
-                .fixedSize(horizontal: false, vertical: true)
-                // How the song is set up first, before a Space or a pedal
-                // plays it, then why.
-                if let canCount = model.coldRunCanCount, let day = model.coldRunDay {
-                    if let player {
-                        ColdRunSetUp(
-                            player: player, day: day, days: model.rules.coldRunDaysToPass,
-                            forgetPlayed: { model.forgetPlayed(on: $0) })
-                    }
-                    recordForTheTeacher
-                    Text(canCount).fixedSize(horizontal: false, vertical: true)
-                }
-                if let player, let bpm = model.coldRunLeftOffBPM {
-                    LeftOffTempo(player: player, bpm: bpm) { model.forgetPlayed(on: $0) }
-                }
-                // Above the buttons it decides.
-                Text(model.practiceStep.cleanMeans).fixedSize(horizontal: false, vertical: true)
-                if let warning = model.wholeRunLoopWarning {
-                    ClearTheLoop(warning: warning, player: player)
-                }
-                MarkButtons { model.record($0) }
-                    .disabled(!model.canRecordRep)
-            } else if model.coach.isDone {
-                if model.runThrough != nil {
-                    RunThroughOutcome(model: model)
-                } else {
-                    ColdRunDone(model: model)
-                }
-            } else {
-                if model.runThrough != nil {
-                    RunThroughOutcome(model: model)
-                        .padding(.bottom, 16)
-                } else if let firstRun = model.stepFirstRunLine {
-                    FirstRunLine(line: firstRun, coldRun: model.coach.coldRun)
-                        // The cold run, apart from the count that starts
-                        // after it, which it isn't one of; a later sitting's
-                        // first run is the count's first.
-                        .padding(.bottom, model.coach.coldRun == nil ? 0 : 16)
-                }
-                if let missed = model.coldRunMissedLine {
-                    Text(missed).fixedSize(horizontal: false, vertical: true)
-                }
-                if let onceMore = model.onceMoreAsked {
-                    // A review's part held: no more to count, the song once
-                    // more to play.
-                    Text(onceMore).fontWeight(.semibold).fixedSize(
-                        horizontal: false, vertical: true)
-                    if let player, let review = model.review {
-                        SetUpOnceMore(
-                            player: player, part: model.runThrough?.played?.part,
-                            bpm: model.stepFirstRunBPM, kind: review.kind
-                        ) { model.forgetPlayed(on: $0) }
-                    }
-                } else if model.coach.hasPassed {
-                    Text("Passed: \(model.coach.target) clean in a row.")
-                    if let ladder = model.ladder {
-                        // Wrapped, never cut short: each is a sentence.
-                        Text(ladder.meaning).fixedSize(horizontal: false, vertical: true)
-                        Text(ladder.nextTime).fontWeight(.semibold)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(ladder.restOfStep).fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        Text(Rep.passedMeans)
-                    }
-                } else if let held = model.heldPassageLine {
-                    // A loop or another section doesn't pass a song step:
-                    // its runs are worth saying, with what comes next.
-                    Text(held).fontWeight(.semibold)
-                } else if let wholeRuns = model.wholeRunsLine {
-                    Text(wholeRuns)
-                }
-                if !model.coach.awaitsOnceMore {
-                    if let countHeading {
-                        Text(countHeading)
-                    }
-                    countDots
-                }
-                if model.playsAPlainLoop {
-                    Button("Save Loop as Section…") { player?.isNamingLoop = true }
-                        .help("Name the loop as a section, so Progress shows its runs (⌥⌘S)")
-                }
-                Text(model.repCleanMeans).fixedSize(horizontal: false, vertical: true)
-                MarkButtons { model.record($0) }
-                    .disabled(!model.canRecordRep)
+                RunThroughCoach(model: model, wait: wait)
+            case .firstRun(let first):
+                firstRun(first)
+            case .done(.coldRunAlone):
+                ColdRunDone(model: model)
+            case .done(.reviewed):
+                RunThroughOutcome(model: model)
+            case .counting, .loopingTheSlip, .awaitingOnceMore:
+                counting(stage)
             }
             // A step with nothing left to play has nothing to help with,
             // and under a question, help would read as its answers.
-            if !model.coach.isDone, model.runThrough?.isAsking != true {
+            if stage.offersHelp {
                 help
             }
         }
@@ -127,6 +47,106 @@ struct CoachView: View {
         // the one the teacher's take is for.
         .onChange(of: player.map(model.canRecordTheRun(on:)) ?? false) { _, canRecord in
             if !canRecord { player?.endTheRun() }
+        }
+    }
+
+    /// The step's first run, asked for alone: the day's cold run, set up
+    /// first where it can count, or a later sitting's warm one.
+    @ViewBuilder
+    private func firstRun(_ first: CoachStage.FirstRun) -> some View {
+        Text(first == .cold ? model.coldRunPrompt : model.firstRunPrompt)
+            .fixedSize(horizontal: false, vertical: true)
+        // How the song is set up first, before a Space or a pedal plays
+        // it, then why.
+        if let canCount = model.coldRunCanCount, let day = model.coldRunDay {
+            if let player {
+                ColdRunSetUp(
+                    player: player, day: day, days: model.rules.coldRunDaysToPass,
+                    forgetPlayed: { model.forgetPlayed(on: $0) })
+            }
+            recordForTheTeacher
+            Text(canCount).fixedSize(horizontal: false, vertical: true)
+        }
+        if let player, let bpm = model.coldRunLeftOffBPM {
+            LeftOffTempo(player: player, bpm: bpm) { model.forgetPlayed(on: $0) }
+        }
+        // Above the buttons it decides.
+        Text(model.practiceStep.cleanMeans).fixedSize(horizontal: false, vertical: true)
+        if let warning = model.wholeRunLoopWarning {
+            ClearTheLoop(warning: warning, player: player)
+        }
+        MarkButtons { model.record($0) }
+            .disabled(!model.canRecordRep)
+    }
+
+    /// Counting clean runs in a row, after how the first run went: on a
+    /// review, after how its run through went, looping where it slipped,
+    /// then playing it once more.
+    @ViewBuilder
+    private func counting(_ stage: CoachStage) -> some View {
+        if case .counting = stage {
+            if let firstRun = model.stepFirstRunLine {
+                FirstRunLine(line: firstRun, coldRun: model.coach.coldRun)
+                    // The cold run, apart from the count that starts after
+                    // it, which it isn't one of; a later sitting's first
+                    // run is the count's first.
+                    .padding(.bottom, model.coach.coldRun == nil ? 0 : 16)
+            }
+        } else {
+            RunThroughOutcome(model: model)
+                .padding(.bottom, 16)
+        }
+        if let missed = model.coldRunMissedLine {
+            Text(missed).fixedSize(horizontal: false, vertical: true)
+        }
+        if let onceMore = model.onceMoreAsked {
+            // A review's part held: no more to count, the song once more
+            // to play.
+            Text(onceMore).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
+            if let player, let review = model.review {
+                SetUpOnceMore(
+                    player: player, part: model.runThrough?.played?.part,
+                    bpm: model.stepFirstRunBPM, kind: review.kind
+                ) { model.forgetPlayed(on: $0) }
+            }
+        } else {
+            countSoFar
+            if let countHeading {
+                Text(countHeading)
+            }
+            countDots
+        }
+        if model.playsAPlainLoop {
+            Button("Save Loop as Section…") { player?.isNamingLoop = true }
+                .help("Name the loop as a section, so Progress shows its runs (⌥⌘S)")
+        }
+        Text(model.repCleanMeans).fixedSize(horizontal: false, vertical: true)
+        MarkButtons { model.record($0) }
+            .disabled(!model.canRecordRep)
+    }
+
+    /// What the runs counted so far come to: a pass and where it leaves
+    /// the tempo, clean in a row over a loop or another section, or whole
+    /// runs too long for the step.
+    @ViewBuilder
+    private var countSoFar: some View {
+        if model.coach.hasPassed {
+            Text("Passed: \(model.coach.target) clean in a row.")
+            if let ladder = model.ladder {
+                // Wrapped, never cut short: each is a sentence.
+                Text(ladder.meaning).fixedSize(horizontal: false, vertical: true)
+                Text(ladder.nextTime).fontWeight(.semibold)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(ladder.restOfStep).fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(Rep.passedMeans)
+            }
+        } else if let held = model.heldPassageLine {
+            // A loop or another section doesn't pass a song step: its runs
+            // are worth saying, with what comes next.
+            Text(held).fontWeight(.semibold)
+        } else if let wholeRuns = model.wholeRunsLine {
+            Text(wholeRuns)
         }
     }
 

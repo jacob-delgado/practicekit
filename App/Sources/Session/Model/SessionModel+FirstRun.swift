@@ -241,8 +241,9 @@ extension SessionModel {
     /// grades their own Clean generously, and the claim that the song is
     /// learned rests on it.
     func canRecordTheRun(on player: PlayerModel) -> Bool {
-        !awaitsScaleFromMemory && coach.awaitsFirstRun && coldRunCanCount != nil
-            && player.song.relativePath == stepSong?.path && player.isSetUpForTheTest
+        guard case .firstRun = coachStage else { return false }
+        return coldRunCanCount != nil && player.song.relativePath == stepSong?.path
+            && player.isSetUpForTheTest
     }
 
     /// Sets the song up for the day's cold run that can count, once the
