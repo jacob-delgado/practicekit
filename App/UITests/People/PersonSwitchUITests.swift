@@ -68,9 +68,16 @@ final class PersonSwitchUITests: UITestCase {
         XCTAssertTrue(time(reading: "1 min just playing", in: app), "Alex's minute is his own")
     }
 
+    /// Once Alex is chosen in another window, the first window's amp and
+    /// groove are off, on Alex's rig; both are playing when Alex is
+    /// chosen. The building stage stops them too (`PlayModel.follow`, and
+    /// the play-along's view going with the screen built anew for Alex),
+    /// so this passes without the stopping stage's own calls.
     @MainActor
-    func testChoosingSomeoneElseInAnotherWindowStopsTheAmpAndLoadsTheirRig() throws {
-        // Arrange: Sam plays through his rig, Drive on, in the first window
+    func testChoosingSomeoneElseInAnotherWindowStopsTheAmpAndGrooveAndLoadsTheirRig() throws {
+        // Arrange: Sam plays through his rig, Drive on, with a drum groove
+        // playing along, in the first window. The groove starts first, as
+        // `scrollPlay` finds Play's page by its Turn Amp On.
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         addPerson("Alex", in: app)
         addPerson("Sam", in: app)
@@ -78,41 +85,29 @@ final class PersonSwitchUITests: UITestCase {
         let drive = app.checkBoxes["Drive pedal"]
         XCTAssertTrue(drive.appears(within: 5))
         drive.click()
-        app.buttons["Turn Amp On"].click()
-        XCTAssertTrue(app.buttons["Turn Amp Off"].firstMatch.appears(within: 5))
-        let (front, back) = openSecondWindow(in: app)
-
-        // Act: Alex chosen in the new window
-        personMenu(in: front).click()
-        app.popovers.buttons["Alex"].click()
-
-        // Assert: the first window's amp is off, on Alex's own rig
-        XCTAssertTrue(back.buttons["Turn Amp On"].appears(within: 10))
-        XCTAssertEqual(back.checkBoxes["Drive pedal"].value as? Int, 0)
-    }
-
-    @MainActor
-    func testChoosingSomeoneElseInAnotherWindowStopsThePlayAlong() throws {
-        // Arrange: Sam's drum groove playing on Play, in the first window
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        addPerson("Alex", in: app)
-        addPerson("Sam", in: app)
-        app.outlines["Songs"].staticTexts["Play"].click()
         let groove = app.radioButtons["Groove"]
         app.scrollPlay(toShow: groove)
         groove.click()
         app.buttons["Start Groove"].click()
         XCTAssertTrue(app.buttons["Stop Groove"].appears(within: 5))
+        app.scrollPlay(toShow: app.buttons["Turn Amp On"])
+        app.buttons["Turn Amp On"].click()
+        XCTAssertTrue(app.buttons["Turn Amp Off"].firstMatch.appears(within: 5))
+        XCTAssertTrue(app.buttons["Stop Groove"].exists, "the groove plays on with the amp")
         let (front, back) = openSecondWindow(in: app)
 
         // Act: Alex chosen in the new window
         personMenu(in: front).click()
         app.popovers.buttons["Alex"].click()
 
-        // Assert: the groove has stopped in the first window
+        // Assert: the first window's amp and groove are off, on Alex's own
+        // rig
         waitUntil(personMenu(in: back), reads: "Who's practicing: Alex")
-        XCTAssertTrue(back.buttons["Start Groove"].appears(within: 10))
-        XCTAssertFalse(back.buttons["Stop Groove"].exists)
+        XCTAssertTrue(back.buttons["Turn Amp On"].appears(within: 10), "the amp is off")
+        XCTAssertEqual(
+            back.checkBoxes["Drive pedal"].value as? Int, 0, "Alex's rig has Drive off")
+        XCTAssertTrue(back.buttons["Start Groove"].appears(within: 10), "the groove can start")
+        XCTAssertFalse(back.buttons["Stop Groove"].exists, "the groove stopped")
     }
 
     @MainActor
