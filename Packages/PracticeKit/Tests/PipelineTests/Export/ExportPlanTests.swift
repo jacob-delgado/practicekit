@@ -94,7 +94,7 @@ struct ExportPlanTests {
         #expect(
             plan.sentence
                 == "Every mix of Harbor Road is already made. To make them again, turn on "
-                + "“Make mixes again that already exist”.")
+                + "“Replace mixes already made”.")
         #expect(plan.makesNothing)
     }
 

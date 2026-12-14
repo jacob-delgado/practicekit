@@ -156,8 +156,8 @@ The rules at the top are import's; export writes into each song's
   hidden working file.
 - **Resumable means repeatable.** Stop ends the export once the mix in
   hand is made; the mixes made stay, and exporting again makes only the
-  rest (`SongExporter.pending(for:)`), unless *Make mixes again* is
-  chosen.
+  rest (`SongExporter.pending(for:)`), unless *Replace mixes already
+  made* is chosen.
 - **Never a song's folder.** An export makes only `mixes/`: a song moved
   to the Trash as it exports stays gone (`SongExporter.Failure.songGone`),
   never brought back for the library to list.
