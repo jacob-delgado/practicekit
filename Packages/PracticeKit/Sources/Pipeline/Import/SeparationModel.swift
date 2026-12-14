@@ -357,8 +357,8 @@ public final class SeparationModel {
         do {
             try await store.remove(asset)
         } catch {
-            // One that can't be removed is found damaged again at its
-            // next load, and removing it is tried again.
+            // Its marker went first, so it isn't found installed: the
+            // download fetches it again, and replaces what is left.
         }
         return true
     }
