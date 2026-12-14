@@ -50,6 +50,30 @@ struct ExportRunTests {
         #expect(run.mode == .choosing)
     }
 
+    @Test func openingTheSheetDuringAnExportShowsIt() throws {
+        // Arrange
+        var run = try Self.exporting(["Harbor Road", "Night Drive"])
+        run.reach("Night Drive", number: 2)
+        let running = run
+
+        // Act: Export Practice Mixes chosen again
+        run.open()
+
+        // Assert: the export goes on, shown
+        #expect(run == running)
+    }
+
+    @Test func anEndWithNoExportShownChangesNothing() {
+        // Arrange
+        var run = Self.choosing()
+
+        // Act
+        run.end(with: ExportReport(), folder: Self.folder)
+
+        // Assert
+        #expect(run == Self.choosing())
+    }
+
     @Test func exportStartsOnTheFirstSongOfAll() throws {
         // Arrange
         var run = Self.choosing()

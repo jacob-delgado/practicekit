@@ -40,10 +40,11 @@ final class ExportModel {
     }
 
     /// Opens the sheet ready for a new export of the chosen song (the sheet
-    /// switches to all songs when none is chosen).
+    /// switches to all songs when none is chosen), or on the export
+    /// running.
     func present() {
-        scope = .song
         run.open()
+        if run.mode == .choosing { scope = .song }
     }
 
     /// Whether the sheet is open, for it to show by; closing it is Cancel.

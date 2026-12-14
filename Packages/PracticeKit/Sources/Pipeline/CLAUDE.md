@@ -152,6 +152,7 @@ To add an import failure:
   while closed, so the sheet doesn't change as it slides away. Export is
   refused off the choices and closing while an export runs, both ruled
   out by the sheet's buttons (the app reports a refusal with
-  `Mistake.report`); a song reached or mixes counted after the end
-  change nothing. The app's `ExportModel.run` holds it and runs the
+  `Mistake.report`); opening it while an export runs shows the export,
+  and a song reached, mixes counted or an end with none running change
+  nothing. The app's `ExportModel.run` holds it and runs the
   export's task. Tests: `ExportRunTests`; UI tests: `ExportUITests`.

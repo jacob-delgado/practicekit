@@ -66,8 +66,10 @@ public struct ExportRun: Equatable, Sendable {
         isOpen = true
     }
 
-    /// Opens the sheet on its choices, for a new export.
+    /// Opens the sheet on its choices, for a new export; an export
+    /// running goes on, shown.
     public mutating func open() {
+        if case .exporting = mode { return }
         mode = .choosing
         isOpen = true
     }
@@ -94,8 +96,10 @@ public struct ExportRun: Equatable, Sendable {
         mode = .exporting(progress)
     }
 
-    /// The export ended with `report`, its mixes in `folder`.
+    /// The export ended with `report`, its mixes in `folder`; with none
+    /// running, nothing changes.
     public mutating func end(with report: ExportReport, folder: URL?) {
+        guard case .exporting = mode else { return }
         mode = .finished(report, folder: folder)
     }
 
