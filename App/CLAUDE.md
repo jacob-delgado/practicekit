@@ -299,6 +299,11 @@ the flow, and its doc comment lists what else it checks along the way.
 - XCTest with `XCUIApplication`; one flow per test (above), marked
   `// Arrange`, `// Act`, `// Assert` like every other test, with a
   labeled step for each check along it.
+- Each check carries a message naming what it expects, and a helper
+  that asserts takes `file: StaticString = #filePath, line: UInt =
+  #line` and passes them on. CI reports a failure as its message and
+  line alone, so in a test of several steps a bare `XCTAssertTrue
+  failed`, or one at a helper's line, hides which step broke.
 - Launch with `FixtureLibrary(songs: […]).launch()`, never
   `XCUIApplication().launch()`: it gives the app a library it
   synthesizes in its own temporary folder instead of the person's
