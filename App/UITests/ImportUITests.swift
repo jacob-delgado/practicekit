@@ -7,7 +7,7 @@ final class ImportUITests: UITestCase {
         let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
 
         // Assert
-        let queue = app.descendants(matching: .any)["Import Queue"]
+        let queue = app.importQueue
         XCTAssertTrue(queue.appears(within: 10))
         XCTAssertTrue(queue.staticTexts["Imported"].appears(within: 30))
         XCTAssertTrue(app.outlines["Songs"].staticTexts["New Song"].appears(within: 10))
@@ -31,7 +31,7 @@ final class ImportUITests: UITestCase {
     func testTheImportScreenPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"], imports: ["New Song"]).launch()
-        let queue = app.descendants(matching: .any)["Import Queue"]
+        let queue = app.importQueue
         XCTAssertTrue(queue.staticTexts["Imported"].appears(within: 30))
 
         // Act & Assert
@@ -57,7 +57,7 @@ final class ImportUITests: UITestCase {
         let app = FixtureLibrary(songs: [], imports: ["Lo-fi Demo@22050"]).launch()
 
         // Assert
-        let queue = app.descendants(matching: .any)["Import Queue"]
+        let queue = app.importQueue
         XCTAssertTrue(queue.appears(within: 10))
         let note = queue.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH %@", "Recorded at 22.05 kHz"))
@@ -69,7 +69,7 @@ final class ImportUITests: UITestCase {
     func testASongInTheLibraryCanBeSeparatedAgainAndFinishedSongsCleared() throws {
         // Arrange: the file is as long as the song in the library, so it is it
         let app = FixtureLibrary(songs: ["New Song"], imports: ["New Song+4"]).launch()
-        let queue = app.descendants(matching: .any)["Import Queue"]
+        let queue = app.importQueue
         XCTAssertTrue(queue.staticTexts["Already in your library"].appears(within: 30))
 
         // Act: separate it again, as asked, then clear the finished songs
@@ -89,7 +89,7 @@ final class ImportUITests: UITestCase {
     func testImportingASongAgainAsksBeforeReplacingItsTracks() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["New Song"], imports: ["New Song+4"]).launch()
-        let queue = app.descendants(matching: .any)["Import Queue"]
+        let queue = app.importQueue
         XCTAssertTrue(queue.staticTexts["Already in your library"].appears(within: 30))
 
         // Act: asked, then cancelled
@@ -107,7 +107,7 @@ final class ImportUITests: UITestCase {
     func testAnImportedSongIsRemovedFromTheListNotTheLibrary() throws {
         // Arrange
         let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
-        let queue = app.descendants(matching: .any)["Import Queue"]
+        let queue = app.importQueue
         XCTAssertTrue(queue.staticTexts["Imported"].appears(within: 30))
         let offeredAgain =
             queue.buttons["Import Again"].exists || queue.buttons["Separate Again"].exists
@@ -128,7 +128,7 @@ final class ImportUITests: UITestCase {
         let app = FixtureLibrary(
             songs: [], imports: ["Song One", "Song Two"], importHolds: .separation
         ).launch()
-        let queue = app.descendants(matching: .any)["Import Queue"]
+        let queue = app.importQueue
         let leaveOut = queue.buttons["Don't Import"]
         XCTAssertTrue(leaveOut.appears(within: 10))
 
@@ -141,13 +141,34 @@ final class ImportUITests: UITestCase {
         XCTAssertTrue(queue.buttons["Stop"].exists)
     }
 
+    /// The queue's name says how many songs it holds, as VoiceOver said
+    /// of the list it was, and follows a song left out.
+    @MainActor
+    func testTheQueueSaysHowManySongsItHolds() throws {
+        // Arrange: Song One holds separating, so Song Two waits
+        let app = FixtureLibrary(
+            songs: [], imports: ["Song One", "Song Two"], importHolds: .separation
+        ).launch()
+        let queue = app.importQueue
+        let leaveOut = queue.buttons["Don't Import"]
+        XCTAssertTrue(leaveOut.appears(within: 10))
+        let named = queue.label
+
+        // Act
+        leaveOut.click()
+
+        // Assert
+        XCTAssertEqual(named, "Import Queue, 2 songs")
+        XCTAssertTrue(queue.satisfies(within: 5) { $0.label == "Import Queue, 1 song" })
+    }
+
     @MainActor
     func testAnotherRecordingOfASongsNameIsImportedBesideItAndNamed() throws {
         // Act: New Song in the library, and a shorter New Song to import
         let app = FixtureLibrary(songs: ["New Song"], imports: ["New Song"]).launch()
 
         // Assert: named where it went
-        let queue = app.descendants(matching: .any)["Import Queue"]
+        let queue = app.importQueue
         XCTAssertTrue(
             queue.staticTexts[
                 "Imported as “New Song 2”: a different recording from the New Song in your library"
@@ -160,7 +181,7 @@ final class ImportUITests: UITestCase {
         let app = FixtureLibrary(songs: [], imports: ["Notes.pdf"]).launch()
 
         // Assert: why, and no way to try what can't work
-        let queue = app.descendants(matching: .any)["Import Queue"]
+        let queue = app.importQueue
         XCTAssertTrue(
             queue.staticTexts["PracticeKit can't import this kind of file."]
                 .appears(within: 10))
@@ -186,7 +207,7 @@ final class ImportUITests: UITestCase {
     func testWhatAnalysisFoundIsShownWithTheSong() throws {
         // Arrange
         let app = FixtureLibrary(songs: [], imports: ["New Song"]).launch()
-        let queue = app.descendants(matching: .any)["Import Queue"]
+        let queue = app.importQueue
 
         // Act
         XCTAssertTrue(queue.staticTexts["Imported"].appears(within: 30))
@@ -217,5 +238,38 @@ final class ImportUITests: UITestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
         try app.auditAccessibility()
+    }
+
+    /// An instrument heard on its own stops as its song scrolls out of
+    /// view, where its Stop can't be pressed.
+    @MainActor
+    func testAnInstrumentStopsAsItsSongScrollsAway() throws {
+        // Arrange: three songs imported in the smallest window, the
+        // first's drums playing
+        let app = FixtureLibrary(
+            songs: [], imports: ["Song One", "Song Two", "Song Three"], screen: "800x600"
+        ).launch()
+        let queue = app.importQueue
+        XCTAssertTrue(queue.buttons["Listen to Drums of Song Three"].appears(within: 60))
+        queue.buttons["Listen to Drums of Song One"].click()
+        let stop = queue.buttons["Stop Drums"]
+        XCTAssertTrue(stop.appears(within: 5))
+
+        // Act: down to the last song, past the first's instruments
+        queue.scroll(byDeltaX: 0, deltaY: -20_000)
+        XCTAssertTrue(
+            queue.buttons["Listen to Bass of Song One"].satisfies(within: 5) { !$0.isHittable },
+            "the first song's instruments out of view")
+
+        // Assert
+        XCTAssertTrue(stop.disappears(within: 5))
+    }
+}
+
+extension XCUIApplication {
+    /// The import queue, whose name goes on to say how many songs it holds.
+    fileprivate var importQueue: XCUIElement {
+        descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Import Queue'"))
+            .firstMatch
     }
 }

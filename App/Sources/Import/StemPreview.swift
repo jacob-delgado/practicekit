@@ -111,6 +111,10 @@ extension StemPreviewModel {
 struct StemPreviewView: View {
     @State var model: StemPreviewModel
     let song: String
+    /// Whether the song has scrolled into view, which is when its stems
+    /// are read: the queue builds every row, and a long queue's songs,
+    /// shown at once, each read a stem at the same time.
+    @State private var hasBeenSeen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -142,7 +146,15 @@ struct StemPreviewView: View {
                 SoundNotStartedNote(pressAgain: "Listen").font(.callout)
             }
         }
-        .task { await model.load() }
+        // A stem playing stops as the instruments scroll out of view,
+        // where its Stop can't be pressed: the queue builds every row, so
+        // scrolling one away never makes it disappear.
+        .onScrollVisibilityChange(threshold: 0.01) { visible in
+            if visible { hasBeenSeen = true } else { model.stop() }
+        }
+        .task(id: hasBeenSeen) {
+            if hasBeenSeen { await model.load() }
+        }
         .onDisappear { model.stop() }
     }
 }
