@@ -209,8 +209,7 @@ public final class ImportRunner {
         self.work = nil
     }
 
-    /// Settles the song `id` as its `work` ended, and returns how: a model
-    /// that wouldn't load is put aside to be downloaded again.
+    /// Settles the song `id` as its `work` ended, and returns how.
     private func settle(
         _ id: ImportQueue.Item.ID, after work: Task<URL, any Error>
     ) async
@@ -225,7 +224,6 @@ public final class ImportRunner {
             return .stopped
         } catch {
             let failure = ImportFailure(error)
-            if failure == .modelUnavailable { await separation.discardDamagedModel() }
             queue.failed(id, failure)
             return .failed(failure)
         }

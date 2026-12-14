@@ -198,26 +198,66 @@ struct SeparationModelTests {
     }
 
     @Test func aDamagedModelIsDeletedAndDownloadedAgain() async throws {
-        // Arrange: loaded once
+        // Arrange: put aside as it wouldn't load
         let workspace = try Workspace()
         defer { workspace.remove() }
         let transport = ModelTransport(.file)
-        let loads = SeparatorLoads()
+        let loads = SeparatorLoads(failing: StemSeparator.Failure.modelUnavailable, times: 1)
         let model = SeparationModel(
             store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset,
             makeSeparator: loads.load)
         await model.download()
-        _ = try await model.loadedSeparator()
+        await #expect(throws: StemSeparator.Failure.modelUnavailable) {
+            try await model.loadedSeparator()
+        }
 
-        // Act: put aside, then downloaded and loaded again
-        await model.discardDamagedModel()
-        let afterDiscard = model.state
+        // Act
         await model.download()
         _ = try await model.loadedSeparator()
 
         // Assert
-        #expect(afterDiscard == .missing)
         #expect(transport.downloads == 2)
         #expect(loads.loads == 2)
+    }
+
+    @Test func aModelThatWontLoadIsPutAsideByItself() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset,
+            makeSeparator: SeparatorLoads(failing: StemSeparator.Failure.modelUnavailable).load)
+        await model.download()
+
+        // Act
+        let failure = await #expect(throws: StemSeparator.Failure.self) {
+            try await model.loadedSeparator()
+        }
+
+        // Assert
+        #expect(failure == .modelUnavailable)
+        #expect(model.state == .missing)
+    }
+
+    @Test func aLoadStoppedLeavesTheModelReady() async throws {
+        // Arrange: Stop pressed as the model loads
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset, makeSeparator: SeparatorLoads(failing: CancellationError()).load
+        )
+        await model.download()
+        let ready = model.state
+
+        // Act
+        let stopped = await #expect(throws: CancellationError.self) {
+            try await model.loadedSeparator()
+        }
+
+        // Assert
+        #expect(stopped != nil)
+        #expect(model.state == ready)
     }
 }

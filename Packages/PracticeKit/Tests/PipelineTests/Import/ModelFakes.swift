@@ -69,14 +69,16 @@ final class ModelTransport: DownloadTransport {
     }
 }
 
-/// Makes separators for a model, counting each load, and failing each as
-/// `failure` says.
+/// Makes separators for a model, counting each load, and failing the
+/// first `times` as `failure` says.
 final class SeparatorLoads: Sendable {
     private let count = Mutex(0)
     private let failure: (any Error)?
+    private let failures: Int
 
-    init(failing failure: (any Error)? = nil) {
+    init(failing failure: (any Error)? = nil, times failures: Int = .max) {
         self.failure = failure
+        self.failures = failures
     }
 
     /// How many times the model was loaded.
@@ -85,8 +87,11 @@ final class SeparatorLoads: Sendable {
     /// Loads the model at `folder`: a ``FakeSeparator``.
     @Sendable
     func load(_ folder: URL) async throws -> any StemSeparating {
-        count.withLock { $0 += 1 }
-        if let failure { throw failure }
+        let load = count.withLock {
+            $0 += 1
+            return $0
+        }
+        if let failure, load <= failures { throw failure }
         return FakeSeparator()
     }
 }
