@@ -151,6 +151,23 @@ extension PracticeReport.Step {
 }
 
 extension PracticeReport {
+    /// The days a review goes through: each with a session or a take, at
+    /// its start where the person lives, oldest first.
+    public var daysToReview: [Date] {
+        let calendar = calendar
+        return Set(
+            sessions.map { calendar.startOfDay(for: $0.startedAt) }
+                + recordings.map { calendar.startOfDay(for: $0.recordedAt) }
+        )
+        .sorted()
+    }
+
+    /// The sessions that began on `day` where the person lives, in order.
+    public func sessions(on day: Date) -> [Session] {
+        let calendar = calendar
+        return sessions.filter { calendar.isDate($0.startedAt, inSameDayAs: day) }
+    }
+
     /// The takes heard under `session`: those of its song recorded that
     /// day, at or after it began, and before the next session of that
     /// song began.
