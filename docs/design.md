@@ -2095,7 +2095,9 @@ suggestion the user takes is recorded.
   play sound. In Sound settings, choose your speakers or headphones,
   then press Listen again.", beside Open Sound Settings…, VoiceOver
   hearing it as it appears); found so far (tempo,
-  key, tuning, sections), "A = 440" never broken across lines. The
+  key, tuning, sections), "A = 440 Hz" never broken across lines, and a
+  tempo as "about 92 BPM", as one found can be half or double the one
+  played. The
   progress bar sits beside the words, or under them in a row narrower
   than 600 points (the smallest window's), where beside them it
   squeezed the words to one or two a line.
