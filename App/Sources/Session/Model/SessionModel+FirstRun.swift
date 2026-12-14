@@ -138,7 +138,8 @@ extension SessionModel {
     }
 }
 
-/// Whether the day's cold run can count toward playing the song alone.
+/// What the step's first run asks for, and whether the day's cold run can
+/// count toward playing the song alone.
 extension SessionModel {
     /// What a first run after the day's cold run asks for: a step on a
     /// part plays the part, and on the part missed most from where the
