@@ -25,6 +25,33 @@ final class LayoutUITests: UITestCase {
         return app
     }
 
+    /// A window opens at its first size, whatever the launch before left:
+    /// AppKit keeps a window's frame in the app's settings and opens the
+    /// next window at it, so each launch but a relaunch forgets it
+    /// (`UITestLayouts`). Without that, a test laid out for a small screen
+    /// checked a window a wider test had left.
+    @MainActor
+    func testAWindowOpensAtItsFirstSizeWhateverTheLaunchBeforeLeft() {
+        // Arrange: a launch laid out for a big screen leaves a wide window
+        let wide = FixtureLibrary(songs: ["Song A"], screen: "1600x1000").launch()
+        XCTAssertTrue(wide.outlines["Songs"].appears(within: 10), "the first launch's window opens")
+        XCTAssertGreaterThan(
+            wide.windows.firstMatch.frame.width, 900, "the first launch's window is wide")
+        wide.typeKey("q", modifierFlags: .command)
+        XCTAssertTrue(
+            eventually(within: 10, for: "the app to quit") { wide.state == .notRunning },
+            "the first launch quits")
+
+        // Act
+        let small = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch()
+
+        // Assert
+        XCTAssertTrue(small.outlines["Songs"].appears(within: 10), "the next launch's window opens")
+        XCTAssertLessThanOrEqual(
+            small.windows.firstMatch.frame.width, 800,
+            "the window opens at its first size for the small screen, not the last launch's")
+    }
+
     @MainActor
     func testEveryScreenFitsTheUsualWindow() throws {
         // Arrange
