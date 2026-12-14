@@ -243,30 +243,6 @@ final class ClickUITests: UITestCase {
         XCTAssertEqual(songClick.value as? Int, 1)
     }
 
-    @MainActor
-    func testBesideASongsClickTheMetronomesOwnSettingsAreDimmed() throws {
-        // Arrange: a song with found beats open
-        let app = FixtureLibrary(songs: ["Song Long"], screen: Self.wide).launch()
-        app.outlines["Songs"].staticTexts["Song Long"].click()
-        XCTAssertTrue(
-            app.checkBoxes["Click along with the band"].appears(within: 30))
-
-        // Act
-        app.typeKey("m", modifierFlags: [.command, .shift])
-
-        // Assert: the window says where the song's click is set, and the
-        // metronome's settings, which it doesn't play, are dimmed
-        let window = app.windows["Metronome"]
-        let set = "The song's click is set in the player"
-        let line = window.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", set, set))
-        XCTAssertTrue(line.firstMatch.appears(within: 5))
-        XCTAssertFalse(window.radioButtons["4/4"].isEnabled, "Rhythm")
-        XCTAssertFalse(window.radioButtons["Woodblock"].isEnabled, "Sound")
-        let trainer = window.toggle(named: "Speed trainer: faster after clean runs")
-        XCTAssertFalse(trainer.isEnabled, "Practice")
-    }
-
     /// Two clicks are never heard at once: a step's click gives way to the
     /// song's own while a song with found beats plays, and comes back at
     /// pause.

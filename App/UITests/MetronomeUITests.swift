@@ -311,27 +311,43 @@ final class MetronomeUITests: UITestCase {
         XCTAssertEqual(window.radioButtons["Spoken"].value as? Int, 1)
     }
 
-    /// The window's − and + step the song's speed, never behind Song
-    /// Tempo, which reads the song at the speed it was opened at.
+    /// Beside a song's click the window shows the song's: it says where
+    /// that click is set, dims the metronome's own settings, which the
+    /// song's click doesn't play, and its − and + step the song's speed,
+    /// never behind Song Tempo, which reads the song at the speed it was
+    /// opened at.
     @MainActor
-    func testTheSongsSpeedCantChangeHereBehindSongTempo() throws {
-        // Arrange: Song Long open, its beats found, and the window beside
-        // it
+    func testBesideASongsClickOnlyItsSpeedChangesHereAndNotBehindSongTempo() throws {
+        // Arrange: Song Long open, its beats found
         let app = FixtureLibrary(songs: ["Song Long"], screen: "1600x1000").launch()
         app.outlines["Songs"].staticTexts["Song Long"].click()
         XCTAssertTrue(
             app.checkBoxes["Click along with the band"].appears(within: 30))
+
+        // Act: the window beside it
         app.typeKey("m", modifierFlags: [.command, .shift])
+
+        // Assert: the window says where the song's click is set, and the
+        // metronome's settings, which it doesn't play, are dimmed; the
+        // song's speed can change here
         let window = app.windows["Metronome"]
+        let set = "The song's click is set in the player"
+        let line = window.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", set, set))
+        XCTAssertTrue(line.firstMatch.appears(within: 5))
+        XCTAssertFalse(window.radioButtons["4/4"].isEnabled, "Rhythm")
+        XCTAssertFalse(window.radioButtons["Woodblock"].isEnabled, "Sound")
+        let trainer = window.toggle(named: "Speed trainer: faster after clean runs")
+        XCTAssertFalse(trainer.isEnabled, "Practice")
         let slower = window.buttons["Slower"]
         XCTAssertTrue(slower.appears(within: 5))
         XCTAssertTrue(slower.isEnabled)
-        app.windows["Song Long"].outlines["Songs"].staticTexts["Song Long"].click()
 
-        // Act
+        // Act: Song Tempo over the song
+        app.windows["Song Long"].outlines["Songs"].staticTexts["Song Long"].click()
         app.typeKey("b", modifierFlags: [.command, .option])
 
-        // Assert
+        // Assert: its speed can't change here meanwhile
         XCTAssertTrue(app.sheets.firstMatch.appears(within: 10))
         XCTAssertFalse(slower.isEnabled)
         XCTAssertFalse(window.buttons["Faster"].isEnabled)
