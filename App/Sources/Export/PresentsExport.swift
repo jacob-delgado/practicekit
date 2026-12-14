@@ -7,14 +7,14 @@ import SwiftUI
 struct PresentsExport: ViewModifier {
     @Bindable var exports: ExportModel
     let selected: Song?
-    let songs: [Song]
+    let listing: SongListing
     /// Opens the panel to choose songs to import.
     let chooseFiles: () -> Void
     @State private var choosesFilesOnceClosed = false
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: $exports.isPresented, onDismiss: chooseFilesIfAsked) {
-            ExportSheet(model: exports, selected: selected, songs: songs) {
+            ExportSheet(model: exports, selected: selected, listing: listing) {
                 choosesFilesOnceClosed = true
                 exports.close()
             }

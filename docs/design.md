@@ -2258,7 +2258,9 @@ suggestion the user takes is recorded.
   "Semitones in brackets, as in “[-2 semitones]”, mean the mix moved
   that far, for a guitar in standard tuning without a capo." Every mix already made says how to make them again, and Export is dimmed;
   with no song that can play, *Import Songs…* takes Export's place,
-  closing the sheet for the panel to choose songs; a song whose files can't be read is
+  closing the sheet for the panel to choose songs, but only once the
+  songs are read: until then the sheet says "Reading your songs…" and
+  Export is dimmed, as not read isn't none; a song whose files can't be read is
   said not counted. The sheet, its progress ("3 of 8 mixes") and its
   end ("Made 12 mixes.") all count mixes, never files. While it
   exports, *Stop* is the sheet's way out: it finishes the mix in hand,

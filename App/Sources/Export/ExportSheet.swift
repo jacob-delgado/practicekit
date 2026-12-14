@@ -8,10 +8,15 @@ import SwiftUI
 struct ExportSheet: View {
     @Bindable var model: ExportModel
     let selected: Song?
-    let songs: [Song]
+    /// The library's songs, or that they aren't read yet: not read isn't
+    /// none, so nothing is counted or offered to import meanwhile.
+    let listing: SongListing
     /// Closes the sheet to import songs, offered when none can play;
     /// nil offers nothing.
     var importSongs: (() -> Void)?
+
+    private var songs: [Song] { listing.songs }
+    private var isRead: Bool { listing != .notYetRead }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -29,7 +34,8 @@ struct ExportSheet: View {
         .onAppear {
             if selected == nil { model.scope = .library }
         }
-        .task(id: Choices(model: model, selected: selected, songs: songs)) {
+        .task(id: Choices(model: model, selected: selected, listing: listing)) {
+            guard isRead else { return }
             await model.countFiles(selected: selected, all: songs)
         }
     }
@@ -41,16 +47,17 @@ struct ExportSheet: View {
         let makesSlowerCopies: Bool
         let replacesExisting: Bool
         let selected: Song.ID?
-        let songs: [Song.ID]
+        /// The songs, nil until they are read.
+        let songs: [Song.ID]?
 
         @MainActor
-        init(model: ExportModel, selected: Song?, songs: [Song]) {
+        init(model: ExportModel, selected: Song?, listing: SongListing) {
             scope = model.scope
             format = model.format
             makesSlowerCopies = model.makesSlowerCopies
             replacesExisting = model.replacesExisting
             self.selected = selected?.id
-            self.songs = songs.map(\.id)
+            songs = listing == .notYetRead ? nil : listing.songs.map(\.id)
         }
     }
 
@@ -77,9 +84,13 @@ struct ExportSheet: View {
             Toggle("Also make the first four mixes at 75% speed", isOn: $model.makesSlowerCopies)
             Toggle("Make every mix equally loud", isOn: $model.matchesLoudness)
             Toggle("Make mixes again that already exist", isOn: $model.replacesExisting)
-            Text(model.plan?.sentence ?? "Counting the mixes to make…")
-                .fixedSize(horizontal: false, vertical: true)
-            if let fileNames = model.plan?.fileNames {
+            Text(
+                isRead
+                    ? model.plan?.sentence ?? "Counting the mixes to make…"
+                    : "Reading your songs…"
+            )
+            .fixedSize(horizontal: false, vertical: true)
+            if isRead, let fileNames = model.plan?.fileNames {
                 Text(fileNames)
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
@@ -87,9 +98,11 @@ struct ExportSheet: View {
         }
     }
 
-    /// Whether Export would make nothing: no song chosen to export, no
-    /// song that can play, or every mix made already, as counted.
+    /// Whether Export would make nothing, or can't be known to: the songs
+    /// not read yet, no song chosen to export, no song that can play, or
+    /// every mix made already, as counted.
     private var makesNothing: Bool {
+        if !isRead { return true }
         if model.scope == .song, selected == nil { return true }
         if model.scope == .library, !songs.contains(where: \.isPlayable) { return true }
         return model.plan?.makesNothing ?? false
@@ -137,7 +150,7 @@ struct ExportSheet: View {
             case .choosing:
                 Button("Cancel", role: .cancel) { model.close() }
                     .keyboardShortcut(.cancelAction)
-                if let importSongs, !songs.contains(where: \.isPlayable) {
+                if let importSongs, isRead, !songs.contains(where: \.isPlayable) {
                     // What to do next, where there's nothing to export.
                     Button("Import Songs…", action: importSongs)
                         .keyboardShortcut(.defaultAction)
@@ -168,39 +181,42 @@ struct ExportSheet: View {
 
 #Preview("A song chosen") {
     ExportSheet(
-        model: .preview(), selected: PreviewLibrary.typicalSong, songs: PreviewLibrary.songs)
+        model: .preview(), selected: PreviewLibrary.typicalSong,
+        listing: .listed(PreviewLibrary.songs))
 }
 
 #Preview("A song chosen, dark") {
     ExportSheet(
-        model: .preview(), selected: PreviewLibrary.typicalSong, songs: PreviewLibrary.songs
+        model: .preview(), selected: PreviewLibrary.typicalSong,
+        listing: .listed(PreviewLibrary.songs)
     )
     .preferredColorScheme(.dark)
 }
 
 #Preview("No song chosen: all songs") {
-    ExportSheet(model: .preview(), selected: nil, songs: PreviewLibrary.songs)
+    ExportSheet(model: .preview(), selected: nil, listing: .listed(PreviewLibrary.songs))
 }
 
 #Preview("A song not in standard tuning chosen") {
     ExportSheet(
         model: .preview(retuned: 1), selected: PreviewLibrary.typicalSong,
-        songs: PreviewLibrary.songs)
+        listing: .listed(PreviewLibrary.songs))
 }
 
 #Preview("All songs, one not in standard tuning") {
-    ExportSheet(model: .preview(retuned: 1), selected: nil, songs: PreviewLibrary.songs)
+    ExportSheet(model: .preview(retuned: 1), selected: nil, listing: .listed(PreviewLibrary.songs))
 }
 
 #Preview("A long title chosen") {
     ExportSheet(
-        model: .preview(), selected: PreviewLibrary.longTitleSong, songs: PreviewLibrary.songs)
+        model: .preview(), selected: PreviewLibrary.longTitleSong,
+        listing: .listed(PreviewLibrary.songs))
 }
 
 #Preview("Exporting, before the mixes are counted") {
     ExportSheet(
         model: .preview(.exporting(.init(song: PreviewLibrary.typicalSong.name))),
-        selected: PreviewLibrary.typicalSong, songs: PreviewLibrary.songs)
+        selected: PreviewLibrary.typicalSong, listing: .listed(PreviewLibrary.songs))
 }
 
 #Preview("Exporting a long title, song 3 of 14, 3 of 8 mixes") {
@@ -210,7 +226,7 @@ struct ExportSheet: View {
                 .init(
                     song: PreviewLibrary.longTitleSong.name, songNumber: 3, songCount: 14, done: 3,
                     total: 8))),
-        selected: nil, songs: PreviewLibrary.songs)
+        selected: nil, listing: .listed(PreviewLibrary.songs))
 }
 
 #Preview("Stopping, the mix in hand being made") {
@@ -220,7 +236,7 @@ struct ExportSheet: View {
                 .init(
                     song: PreviewLibrary.typicalSong.name, songNumber: 2, songCount: 14, done: 3,
                     total: 8))),
-        selected: nil, songs: PreviewLibrary.songs)
+        selected: nil, listing: .listed(PreviewLibrary.songs))
 }
 
 #Preview("Finished") {
@@ -229,19 +245,19 @@ struct ExportSheet: View {
             .finished(
                 .preview(made: 8),
                 folder: PreviewLibrary.typicalSong.folder.appending(path: "mixes"))),
-        selected: PreviewLibrary.typicalSong, songs: PreviewLibrary.songs)
+        selected: PreviewLibrary.typicalSong, listing: .listed(PreviewLibrary.songs))
 }
 
 #Preview("Finished, every mix already there") {
     ExportSheet(
         model: .preview(.finished(.preview(made: 0), folder: PreviewLibrary.folder)),
-        selected: nil, songs: PreviewLibrary.songs)
+        selected: nil, listing: .listed(PreviewLibrary.songs))
 }
 
 #Preview("Stopped") {
     ExportSheet(
         model: .preview(.finished(.preview(made: 3, stopped: true), folder: PreviewLibrary.folder)),
-        selected: nil, songs: PreviewLibrary.songs)
+        selected: nil, listing: .listed(PreviewLibrary.songs))
 }
 
 #Preview("Finished, a song with a damaged tuning left out") {
@@ -254,11 +270,15 @@ struct ExportSheet: View {
                         ExportFailure.tuningDamaged(setAside: "transpose.damaged.txt")
                             .explanation(for: PreviewLibrary.typicalSong.name)
                     ]), folder: PreviewLibrary.folder)),
-        selected: nil, songs: PreviewLibrary.songs)
+        selected: nil, listing: .listed(PreviewLibrary.songs))
+}
+
+#Preview("The library not read yet") {
+    ExportSheet(model: .preview(), selected: nil, listing: .notYetRead, importSongs: {})
 }
 
 #Preview("An empty library") {
-    ExportSheet(model: .preview(), selected: nil, songs: [], importSongs: {})
+    ExportSheet(model: .preview(), selected: nil, listing: .listed([]), importSongs: {})
 }
 
 extension ExportReport {

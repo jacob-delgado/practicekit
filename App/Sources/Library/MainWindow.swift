@@ -187,7 +187,7 @@ struct MainWindow: View {
                 PresentsExport(
                     exports: exports,
                     selected: library.selectedSong.flatMap { $0.isPlayable ? $0 : nil },
-                    songs: library.songs, chooseFiles: imports.chooseFiles)
+                    listing: library.listing, chooseFiles: imports.chooseFiles)
             )
             .onReceive(NotificationCenter.default.publisher(for: .controlAction)) { note in
                 (note.object as? String).flatMap(ControlAction.init).map(perform)
