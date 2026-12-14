@@ -25,7 +25,10 @@ extension XCUIApplication {
     /// - "Unknown role" on a Swift Charts data point (inside an element
     ///   identified "Chart: …"): Apple's chart marks have no role the audit
     ///   knows, though VoiceOver reads them and plays the chart's audio
-    ///   graph; each chart also lists its values as text.
+    ///   graph; each chart also lists its values as text. Inside means in
+    ///   the chart's elements, not its frame: Swift Charts reads a long
+    ///   chart out a week at a time, and on a Sunday it reads out the whole
+    ///   week, running six days past the chart's edge.
     /// - "Parent/Child mismatch" with *no element*: while a text field is
     ///   being edited, AppKit's shared field editor (one system text view that
     ///   edits whichever field has focus) sits outside the app's view
@@ -59,12 +62,25 @@ extension XCUIApplication {
     /// The issues ``auditAccessibility()`` ignores, as its documentation
     /// lists them.
     private struct AuditFilter {
-        /// An element of a window as read, and whether a sheet holds it.
+        /// An element of a window as read, and whether a sheet or a chart
+        /// holds it.
         private struct Read {
             let element: any XCUIElementSnapshot
             let isOnSheet: Bool
+            let isInChart: Bool
             /// Every text an element's description could name it by.
             let texts: Set<String>
+
+            @MainActor
+            init(_ element: any XCUIElementSnapshot, isOnSheet: Bool, isInChart: Bool) {
+                self.element = element
+                self.isOnSheet = isOnSheet
+                self.isInChart = isInChart
+                let texts =
+                    [element.label, element.title, element.identifier]
+                    + [element.value.map { "\($0)" }, element.placeholderValue].compactMap { $0 }
+                self.texts = Set(texts.filter { !$0.isEmpty })
+            }
         }
 
         private let window: CGRect
@@ -72,32 +88,27 @@ extension XCUIApplication {
         /// The sheet's elements, when one is up.
         private let sheet: Set<Identity>?
         private let lowResolution: Bool
-        private let charts: [CGRect]
+        /// The charts' elements.
+        private let charts: Set<Identity>
         private let elements: [Read]
 
         /// The filter for `windows`, read front to back.
         @MainActor
         init(windows: [any XCUIElementSnapshot], lowResolution: Bool) {
             var elements: [Read] = []
-            func add(_ element: any XCUIElementSnapshot, isOnSheet: Bool) {
+            func add(_ element: any XCUIElementSnapshot, isOnSheet: Bool, isInChart: Bool) {
                 let isOnSheet = isOnSheet || element.elementType == .sheet
-                let texts =
-                    [element.label, element.title, element.identifier]
-                    + [element.value.map { "\($0)" }, element.placeholderValue].compactMap { $0 }
-                elements.append(
-                    Read(
-                        element: element, isOnSheet: isOnSheet,
-                        texts: Set(texts.filter { !$0.isEmpty })))
-                element.children.forEach { add($0, isOnSheet: isOnSheet) }
+                let isInChart = isInChart || element.identifier.hasPrefix("Chart: ")
+                elements.append(Read(element, isOnSheet: isOnSheet, isInChart: isInChart))
+                element.children.forEach { add($0, isOnSheet: isOnSheet, isInChart: isInChart) }
             }
-            for window in windows { add(window, isOnSheet: false) }
+            for window in windows { add(window, isOnSheet: false, isInChart: false) }
             window = windows.first?.frame ?? .null
             sidebar = elements.first { $0.element.elementType == .outline }?.element.frame ?? .null
             let onSheet = elements.filter(\.isOnSheet)
             sheet = onSheet.isEmpty ? nil : Set(onSheet.map { Identity($0.element) })
             self.lowResolution = lowResolution
-            charts = elements.map(\.element).filter { $0.identifier.hasPrefix("Chart: ") }.map(
-                \.frame)
+            charts = Set(elements.filter(\.isInChart).map { Identity($0.element) })
             self.elements = elements
         }
 
@@ -110,9 +121,7 @@ extension XCUIApplication {
             // name is one to ignore: an element's description is known
             // without looking the element up, as a property of it is not.
             let named = elements(describedAs: element.description)
-            if !named.isEmpty,
-                named.allSatisfy({ ignores(issue, on: $0.element, isOnSheet: $0.isOnSheet) })
-            {
+            if !named.isEmpty, named.allSatisfy({ ignores(issue, on: $0) }) {
                 return true
             }
             // Otherwise read once. Each property of an element looks it up
@@ -125,7 +134,10 @@ extension XCUIApplication {
                 throw AuditFailure.elementChanged(issue.compactDescription)
             }
             let ignored = ignores(
-                issue, on: snapshot, isOnSheet: sheet?.contains(Identity(snapshot)) ?? false)
+                issue,
+                on: Read(
+                    snapshot, isOnSheet: sheet?.contains(Identity(snapshot)) ?? false,
+                    isInChart: charts.contains(Identity(snapshot))))
             if !ignored { Self.name(issue, on: snapshot) }
             return ignored
         }
@@ -147,17 +159,14 @@ extension XCUIApplication {
             }
         }
 
-        /// Whether `issue` is to be ignored on `element`.
+        /// Whether `issue` is to be ignored on the element `read`.
         @MainActor
-        private func ignores(
-            _ issue: XCUIAccessibilityAuditIssue, on element: any XCUIElementSnapshot,
-            isOnSheet: Bool
-        ) -> Bool {
-            if sheet != nil, !isOnSheet { return true }
+        private func ignores(_ issue: XCUIAccessibilityAuditIssue, on read: Read) -> Bool {
+            if sheet != nil, !read.isOnSheet { return true }
             // A tooltip the pointer left showing (it stays where the last test
             // put it) is the system's, and its text is the control's help.
-            if element.elementType == .helpTag { return true }
-            return isExpected(issue, on: element)
+            if read.element.elementType == .helpTag { return true }
+            return isExpected(issue, on: read)
         }
 
         /// Names the element of an issue that fails the test, as text in the
@@ -176,16 +185,9 @@ extension XCUIApplication {
         /// The chart marks, unlabeled layout groups, slider thumbs and
         /// unmeasurable contrast the app cannot change.
         @MainActor
-        private func isExpected(
-            _ issue: XCUIAccessibilityAuditIssue, on element: any XCUIElementSnapshot
-        )
-            -> Bool
-        {
-            if issue.compactDescription == "Unknown role",
-                charts.contains(where: { $0.insetBy(dx: -1, dy: -1).contains(element.frame) })
-            {
-                return true
-            }
+        private func isExpected(_ issue: XCUIAccessibilityAuditIssue, on read: Read) -> Bool {
+            if issue.compactDescription == "Unknown role", read.isInChart { return true }
+            let element = read.element
             switch issue.auditType {
             case .sufficientElementDescription:
                 switch element.elementType {
@@ -232,8 +234,8 @@ extension XCUIApplication {
         _ = buttons[label].appears(within: 5)
     }
 
-    /// What tells an element of a sheet from one behind it: its type, frame
-    /// and label.
+    /// What tells an element of a sheet or a chart from one outside it: its
+    /// type, frame and label.
     private struct Identity: Hashable {
         let type: XCUIElement.ElementType
         let frame: String
