@@ -2082,8 +2082,12 @@ suggestion the user takes is recorded.
   with its size on the button ("Download 672.8 MB"); not where it comes
   from, nor a "queue". It shows its progress in sizes, as
   Finder and Safari show a download ("283 MB of 672.8 MB", in the
-  primary color, as the download's progress, not a note), and *Pause
-  Download*. A paused download
+  primary color, as the download's progress, not a note), once its pace
+  is steady about how long is left ("about 3 minutes left", from a rate
+  smoothed so one fast moment moves it only part way, each reading
+  weighted by the time it covers, so a slowdown is followed), and
+  *Pause Download*. Once nothing has come for five seconds, the time
+  gives way to "waiting for the connection…" until bytes come again. A paused download
   keeps what came, says so with its progress where it stopped, and
   *Resume Download* carries on from there ("Cancel" read as throwing it
   away). It is the app's, not a window's: one download, shown in every
