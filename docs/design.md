@@ -2666,9 +2666,14 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   the sheet says so as "the songs' own audio is never sent", beside the
   person's recordings, which go along when they choose. Days with no
   session and no recording make no report: the sheet says there's
-  nothing to share, and Save and Share are off. The sheet makes the
-  report of whoever was practicing as it opened, until it closes: a
-  switch made meanwhile in another window leaves it theirs.
+  nothing to share, and Save and Share are off. Days whose only
+  recordings are left out make none either: the sheet says "There's
+  no practice in these days, only your recordings. Select “Include my
+  recordings” above to share them.", and Save and Share are off until
+  the person includes them. The recordings offered are the ones sent,
+  listed as the days are read. The sheet makes the report of whoever
+  was practicing as it opened, until it closes: a switch made
+  meanwhile in another window leaves it theirs.
 - **Review** (a teacher or friend opens it): the person's week, comments on a
   day or a moment (a session has a field of its own only on a day of
   several, so a day of one asks once), a comment on all these days, which
