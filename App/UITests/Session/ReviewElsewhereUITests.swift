@@ -79,6 +79,11 @@ final class ReviewElsewhereUITests: UITestCase {
             ).firstMatch.appears(within: 5))
     }
 
+    /// The only check that a song's page only looked at reports nothing
+    /// played (`PlayerModel.takePlayed()`), so the step's set-up stands,
+    /// whose rule
+    /// `StepPlayingTests.theSongsPageHavingPlayedNothingLeavesTheStepsSetUp`
+    /// pins.
     @MainActor
     func testTheStepsSetUpStandsWhenTheSongsPageIsOnlyLookedAt() throws {
         // Arrange: on the review of a learned song whose tempo is known,
