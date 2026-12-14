@@ -16,6 +16,28 @@ extension PracticeReport {
             .compactMap { $0 }
     }
 
+    /// What a review says above `session`'s steps, its day named where
+    /// the person lives: "Monday, Dec 7: 22 of 30 min, Basket Case
+    /// (full speed 92 BPM), stopped early, felt about right".
+    public func heading(of session: Session) -> String {
+        let day = session.startedAt.formatted(
+            Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).month().day())
+        let song = session.song.map { name in
+            ", \(name)" + (session.fullSpeedBPM.map { " (full speed \($0) BPM)" } ?? "")
+        }
+        let ended =
+            switch session.ending {
+            case .stopped: ", stopped early"
+            case .interrupted: ", cut short"
+            case .finished, nil: ""
+            }
+        let felt = session.feeling.flatMap(PracticeSession.Feeling.init).map {
+            ", felt \($0.wordInSentence)"
+        }
+        return
+            "\(day): \(session.practicedMinutes) of \(session.plannedMinutes) min\(song ?? "")\(ended)\(felt ?? "")"
+    }
+
     /// "Practiced on 4 days: 95 of 120 min", the seconds added before
     /// they are rounded: four sittings of 7 min 30 s are 30 min, not 32.
     /// A session is never counted past a day, as a report from another
