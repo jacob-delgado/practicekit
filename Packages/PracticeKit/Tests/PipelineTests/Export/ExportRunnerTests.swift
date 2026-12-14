@@ -1,0 +1,175 @@
+import Foundation
+import Library
+import Pipeline
+import Testing
+
+/// One window's export: the songs chosen, one after another, a song's
+/// failure listed while the rest go on, until the last or Stop.
+@MainActor
+struct ExportRunnerTests {
+    /// What a fake export was asked for, in order.
+    private final class Exported: @unchecked Sendable {
+        // Written and read on the main actor only, by the runner's work
+        // and the test.
+        var songs: [String] = []
+    }
+
+    /// A song named `name` with a folder of its own in `workspace`'s
+    /// library, and no stems: what a fake export needs.
+    private static func song(_ name: String, in workspace: Workspace) throws -> Song {
+        let folder = workspace.library.folder.appending(path: name, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return Song(
+            name: name, relativePath: name, folder: folder, stems: nil, info: SongInfo(),
+            coverArt: nil)
+    }
+
+    /// A song imported from a synthesized recording, as the library holds it.
+    private static func importedSong(in workspace: Workspace) async throws -> Song {
+        let file = try workspace.writeSong(named: "Morning.wav")
+        _ = try await SongImporter(library: workspace.library, separator: FakeSeparator())
+            .importSong(from: file)
+        return try #require(try LibraryScanner.songs(in: workspace.library).first)
+    }
+
+    private static func options() -> SongExporter.Options {
+        var options = SongExporter.Options()
+        options.format = .flac
+        options.slowerSpeeds = []
+        return options
+    }
+
+    @Test func aSongsFailureIsListedAndTheRestStillExport() async throws {
+        // Arrange: the second of three songs' mixes folder can't be read
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = try ["Harbor Road", "Night Drive", "Low Tide"].map {
+            try Self.song($0, in: workspace)
+        }
+        let exported = Exported()
+        let runner = ExportRunner(library: workspace.library) { song, _, _ in
+            await MainActor.run { exported.songs.append(song.name) }
+            if song.name == "Night Drive" { throw SongExporter.Failure.mixesNotRead }
+            return 2
+        }
+        runner.open()
+
+        // Act
+        try await runner.start(songs, options: Self.options()).value
+
+        // Assert
+        guard case .finished(let report, _) = runner.run.mode else {
+            Issue.record("Not finished: \(runner.run.mode)")
+            return
+        }
+        #expect(exported.songs == ["Harbor Road", "Night Drive", "Low Tide"])
+        #expect(report.filesMade == 4)
+        #expect(report.problems == [ExportFailure.mixesNotRead.explanation(for: "Night Drive")])
+        #expect(!report.wasStopped)
+    }
+
+    @Test func stopEndsTheExportAsStoppedOnceTheMixInHandIsMade() async throws {
+        // Arrange: the first of two songs exporting, its mix in hand
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = try ["Harbor Road", "Night Drive"].map { try Self.song($0, in: workspace) }
+        let exported = Exported()
+        let started = AsyncStream.makeStream(of: Void.self)
+        let runner = ExportRunner(library: workspace.library) { song, _, _ in
+            await MainActor.run { exported.songs.append(song.name) }
+            started.continuation.yield()
+            while !Task.isCancelled { await Task.yield() }
+            return 1
+        }
+        runner.open()
+        let work = try runner.start(songs, options: Self.options())
+        for await _ in started.stream { break }
+
+        // Act: stop, then wait for the mix in hand
+        runner.stop()
+        await work.value
+
+        // Assert
+        guard case .finished(let report, _) = runner.run.mode else {
+            Issue.record("Not finished: \(runner.run.mode)")
+            return
+        }
+        #expect(exported.songs == ["Harbor Road"])
+        #expect(report.filesMade == 1)
+        #expect(report.wasStopped)
+    }
+
+    @Test func oneSongsExportShowsItsMixesAndManySongsTheLibrary() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = try ["Harbor Road", "Night Drive"].map { try Self.song($0, in: workspace) }
+        let makeMixes: ExportRunner.ExportSong = { song, _, _ in
+            try FileManager.default.createDirectory(
+                at: song.folder.appending(path: "mixes"), withIntermediateDirectories: true)
+            return 1
+        }
+        let one = ExportRunner(library: workspace.library, exportSong: makeMixes)
+        let many = ExportRunner(library: workspace.library, exportSong: makeMixes)
+        one.open()
+        many.open()
+
+        // Act
+        try await one.start([songs[0]], options: Self.options()).value
+        try await many.start(songs, options: Self.options()).value
+
+        // Assert
+        guard case .finished(_, let oneFolder) = one.run.mode,
+            case .finished(_, let manyFolder) = many.run.mode
+        else {
+            Issue.record("Not finished: \(one.run.mode), \(many.run.mode)")
+            return
+        }
+        #expect(oneFolder == songs[0].folder.appending(path: "mixes"))
+        #expect(manyFolder == workspace.library.folder)
+    }
+
+    /// Each window has its own export: two exporting the same song at
+    /// once both finish, and each mix is there once.
+    @Test func aSecondWindowExportingTheSameSongLeavesEachMixOnce() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try await Self.importedSong(in: workspace)
+        let first = ExportRunner(library: workspace.library)
+        let second = ExportRunner(library: workspace.library)
+        first.open()
+        second.open()
+
+        // Act
+        let firstWork = try first.start([song], options: Self.options())
+        let secondWork = try second.start([song], options: Self.options())
+        await firstWork.value
+        await secondWork.value
+
+        // Assert: no problem, every mix once, no working file left
+        let reports = [first.run.mode, second.run.mode].compactMap { mode in
+            if case .finished(let report, _) = mode { return report }
+            return nil
+        }
+        let left = try FileManager.default.contentsOfDirectory(
+            atPath: song.folder.appending(path: "mixes").path(percentEncoded: false))
+        #expect(reports.count == 2)
+        #expect(reports.allSatisfy { $0.problems.isEmpty })
+        #expect(left.count == MixRecipe.all.count)
+        #expect(!left.contains { $0.hasPrefix(".") })
+    }
+
+    @Test func exportIsRefusedWithTheSheetClosed() throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try Self.song("Harbor Road", in: workspace)
+        let runner = ExportRunner(library: workspace.library) { _, _, _ in 1 }
+
+        // Act & Assert
+        #expect(throws: ExportRun.Refusal.notChoosing) {
+            try runner.start([song], options: Self.options())
+        }
+    }
+}

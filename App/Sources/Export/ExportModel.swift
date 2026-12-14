@@ -5,8 +5,9 @@ import Library
 import Observation
 import Pipeline
 
-/// Exporting practice mixes for one song or the whole library, with the
-/// person's choices and progress.
+/// The window's side of exporting practice mixes for one song or the
+/// whole library: the person's choices, what they will make, and the
+/// sheet's commands. The export itself is ``ExportRunner``'s.
 @MainActor
 @Observable
 final class ExportModel {
@@ -20,12 +21,11 @@ final class ExportModel {
     var makesSlowerCopies = true
     var matchesLoudness = true
     var replacesExisting = false
-    /// The sheet, and the export it runs.
-    private(set) var run = ExportRun()
+    /// The export, and the sheet showing it.
+    let runner: ExportRunner
     /// What the export will make with the choices made; nil while it is
     /// being counted.
     private(set) var plan: ExportPlan?
-    private var work: Task<Void, Never>?
     private let library: LibraryLocation
     private let count: Count
 
@@ -34,23 +34,31 @@ final class ExportModel {
     typealias Count =
         @Sendable (ExportPlan.Songs, LibraryLocation, SongExporter.Options) async -> ExportPlan
 
-    init(library: LibraryLocation, count: @escaping Count = SongExporter.plan) {
+    init(
+        library: LibraryLocation, runner: ExportRunner? = nil,
+        count: @escaping Count = SongExporter.plan
+    ) {
         self.library = library
+        self.runner = runner ?? ExportRunner(library: library)
         self.count = count
     }
+
+    /// The sheet, and the export it runs.
+    var run: ExportRun { runner.run }
 
     /// Opens the sheet ready for a new export of the chosen song (the sheet
     /// switches to all songs when none is chosen), or on the export
     /// running.
     func present() {
-        run.open()
+        runner.open()
         if run.mode == .choosing { scope = .song }
     }
 
-    /// Whether the sheet is open, for it to show by; closing it is Cancel.
+    /// Whether the sheet is open, for it to show by; closing it is Cancel
+    /// or Done, which an export running rules out.
     var isPresented: Bool {
         get { run.isOpen }
-        set { if !newValue { cancel() } }
+        set { if !newValue { close() } }
     }
 
     /// The songs to export: the chosen one, or every song that can play,
@@ -74,70 +82,24 @@ final class ExportModel {
     /// Exports the songs chosen, from the sheet's choices: what its Export
     /// button rules out elsewhere is refused.
     func start(selected: Song?, all songs: [Song]) {
-        let targets = targets(selected: selected, all: songs).all
         do {
-            try run.start(songs: targets.map(\.name))
+            try runner.start(targets(selected: selected, all: songs).all, options: options())
         } catch {
             Mistake.report("Export was refused off the sheet's choices: \(error)")
-            return
-        }
-        let base = options()
-        work = Task {
-            var report = ExportReport()
-            for (index, song) in targets.enumerated() {
-                guard !Task.isCancelled else { break }
-                run.reach(song.name, number: index + 1)
-                do {
-                    report.add(filesMade: try await export(song, base))
-                } catch is CancellationError {
-                    break
-                } catch {
-                    // One song's failure is listed; the rest still export.
-                    report.add(problem: Self.describe(error, exporting: song))
-                }
-            }
-            if Task.isCancelled { report.stop() }
-            run.end(
-                with: report,
-                folder: targets.count == 1
-                    ? targets.first?.folder.appending(path: "mixes") : library.folder)
-            work = nil
         }
     }
 
-    /// Exports `song`'s mixes, in standard tuning if it was recorded
-    /// down-tuned or with a capo (transpose.txt is read once, into its
-    /// tuning), and returns how many mixes were made.
-    private func export(_ song: Song, _ base: SongExporter.Options) async throws -> Int {
-        let options: SongExporter.Options
+    /// The sheet's Stop: the export ends once the mix in hand is made.
+    func stop() {
+        runner.stop()
+    }
+
+    /// The sheet's Cancel and Done, which close it.
+    func close() {
         do {
-            options = try base.adapted(to: song, in: library)
+            try runner.close()
         } catch {
-            throw TuningUnread(underlying: error)
-        }
-        // The export's task holds the model until it ends, so its progress
-        // can too.
-        return try await SongExporter(options: options).export(song) { done, total in
-            Task { @MainActor in self.run.count(made: done, of: total) }
-        }.count
-    }
-
-    /// A song's tuning that couldn't be read, so it wasn't exported.
-    struct TuningUnread: Error {
-        let underlying: any Error
-    }
-
-    /// Stops the export running, or else closes the sheet: its Stop,
-    /// Cancel and Done.
-    func cancel() {
-        if case .exporting = run.mode {
-            work?.cancel()
-            return
-        }
-        do {
-            try run.close()
-        } catch {
-            Mistake.report("The sheet was refused its closing off an export: \(error)")
+            Mistake.report("The sheet was closed while its export ran: \(error)")
         }
     }
 
@@ -149,26 +111,6 @@ final class ExportModel {
         options.replacesExisting = replacesExisting
         return options
     }
-
-    /// What to say when `song` couldn't be exported, and what to do.
-    static func describe(_ error: any Error, exporting song: Song) -> String {
-        switch error {
-        case let unread as TuningUnread:
-            if case SongFile.Failure.damaged(let name) = unread.underlying {
-                return "\(song.name)'s tuning was damaged, so it wasn't exported. The damaged "
-                    + "file is kept beside the song as \(name). Open the song to set its tuning, "
-                    + "then export again."
-            }
-            return "\(song.name)'s tuning couldn't be read, so it wasn't exported. Check that "
-                + "your library's drive is connected, then export again."
-        case SongExporter.Failure.mixesNotRead:
-            return "\(song.name)'s mixes folder couldn't be read, so it wasn't exported. "
-                + "Check that your library's drive is connected, then export again."
-        default:
-            return "\(song.name) couldn't be exported. Import it again, then export."
-        }
-    }
-
 }
 
 extension ExportModel {
@@ -180,10 +122,9 @@ extension ExportModel {
         let count: Count = { songs, _, options in
             previewPlan(songs, options: options, retuned: retuned)
         }
-        let model = ExportModel(
-            library: LibraryLocation(folder: PreviewLibrary.folder), count: count)
-        model.run = ExportRun(openOn: mode)
-        return model
+        let library = LibraryLocation(folder: PreviewLibrary.folder)
+        return ExportModel(
+            library: library, runner: .showing(mode, library: library), count: count)
     }
 
     /// What exporting `songs` makes when none of their mixes is made yet,

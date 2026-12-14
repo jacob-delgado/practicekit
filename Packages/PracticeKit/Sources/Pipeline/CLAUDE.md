@@ -154,5 +154,11 @@ To add an import failure:
   out by the sheet's buttons (the app reports a refusal with
   `Mistake.report`); opening it while an export runs shows the export,
   and a song reached, mixes counted or an end with none running change
-  nothing. The app's `ExportModel.run` holds it and runs the
-  export's task. Tests: `ExportRunTests`; UI tests: `ExportUITests`.
+  nothing. Tests: `ExportRunTests`.
+- **`ExportRunner`: a window's export.** Holds the run and its task:
+  the songs in order, each with its options adapted to its tuning, a
+  song's failure listed while the rest go on, Stop, and the folder Show
+  in Finder opens (one song's mixes, or many songs' library). The app's
+  `ExportModel` keeps only the window's side: the choices, the count of
+  what they make, and the sheet's buttons. Tests: `ExportRunnerTests`,
+  `ExportFailureTests`; UI tests: `ExportUITests`.
