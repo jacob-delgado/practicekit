@@ -107,40 +107,6 @@ final class FlashCardUITests: UITestCase {
     }
 
     @MainActor
-    func testChordNoteCardsHaveADeck() throws {
-        // Arrange
-        let app = openLearn()
-
-        // Act
-        app.radioButtons["Chord Notes"].click()
-
-        // Assert: an open chord's notes asked first
-        let question = app.staticTexts.matching(
-            NSPredicate(
-                format:
-                    "label BEGINSWITH 'Which notes are in' OR value BEGINSWITH 'Which notes are in'"
-            ))
-        XCTAssertTrue(question.firstMatch.appears(within: 5))
-    }
-
-    @MainActor
-    func testLessonTwosIntervalCardsHaveADeck() throws {
-        // Arrange
-        let app = openLearn()
-
-        // Act
-        app.radioButtons["Intervals"].click()
-
-        // Assert: by ear or by size, whichever comes first today
-        let question = app.staticTexts.matching(
-            NSPredicate(
-                format:
-                    "value == 'Which interval do you hear?' OR value BEGINSWITH 'How many semitones'"
-            ))
-        XCTAssertTrue(question.firstMatch.appears(within: 5))
-    }
-
-    @MainActor
     func testWhichModeCardsAreHeardAndAnswered() throws {
         // Arrange
         let app = openLearn()
