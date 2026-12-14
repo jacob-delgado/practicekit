@@ -19,6 +19,13 @@
 # The CPU used is measured from the app's accumulated CPU time, not ps's
 # %cpu, which on macOS is a decaying average that stays high for a while
 # after a busy launch.
+#
+# First it refuses an app with the released app's bundle identifier, which
+# xcodebuild reads from the project's Release configuration: macOS keeps an
+# app's settings by its identifier, so a Debug build under it, this check's
+# or a UI test's, would read and write a person's own PracticeKit settings,
+# window frames included, which no API keeps out (App/CLAUDE.md, Settings).
+# XCODEBUILD names another xcodebuild to ask.
 set -euo pipefail
 
 if [[ $# -lt 1 || $# -gt 4 || ! -x "$1" ]]; then
@@ -29,6 +36,27 @@ fi
 app="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 readonly app seconds="${2:-8}" ceiling="${3:-30}" give_up="${4:-30}"
 readonly window=3
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly root xcodebuild="${XCODEBUILD:-xcodebuild}"
+
+info="$(dirname "${app}")/../Info.plist"
+if [[ ! -f "${info}" ]]; then
+  echo "check-app-settles: ${app} has no Info.plist beside it, so whose settings it uses can't be told" >&2
+  exit 2
+fi
+identifier="$(plutil -extract CFBundleIdentifier raw -o - "${info}")"
+released="$("${xcodebuild}" -showBuildSettings -project "${root}/PracticeKit.xcodeproj" \
+  -target PracticeKit -configuration Release 2>/dev/null \
+  | awk '$1 == "PRODUCT_BUNDLE_IDENTIFIER" { print $3; exit }')" || true
+if [[ -z "${released}" ]]; then
+  echo "check-app-settles: could not read the released app's bundle identifier from ${xcodebuild}" >&2
+  exit 2
+fi
+if [[ "${identifier}" == "${released}" ]]; then
+  echo "check-app-settles: ${app} has the released app's bundle identifier (${released}), so it would change a person's PracticeKit settings." >&2
+  echo "  Give the Debug configuration one of its own (project.yml, PRODUCT_BUNDLE_IDENTIFIER)." >&2
+  exit 1
+fi
 
 workdir="$(mktemp -d)"
 trap 'kill "${pid:-}" 2>/dev/null || true; rm -rf "${workdir}"' EXIT
