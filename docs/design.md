@@ -1715,8 +1715,8 @@ suggestion the user takes is recorded.
   and Key. If you quit now, those changes are lost.") with *Try Again* (Return), which
   tries again and asks again if one still fails, *Quit Anyway* and
   *Cancel*. A review window's reply is asked about in the same alert:
-  one sent but not kept ("…If you quit now, what you send Sam next may
-  arrive twice."), which *Try Again* keeps, and one written and not
+  one sent but not kept ("…If you quit now, comments you send Sam next
+  may show up twice for Sam."), which *Try Again* keeps, and one written and not
   sent ("Your reply to Sam's report isn't sent. If you quit now, what
   you wrote is lost."), alone under "Your reply isn't sent" with
   *Cancel* (Return) and *Quit Anyway*. Songs importing or waiting to
@@ -3031,23 +3031,27 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   *Able to play → Mastered*), *Send reply…*. Nothing they open changes their
   own journal. A report opened again goes on from the reply last sent
   to it, each item under the identity it was sent with, so a reply
-  sent again is taken in once. When that reply can't be read, the
-  window says "The reply you sent before couldn't be read, so what you
-  send again may arrive twice." with *Try Again*, which goes on from
-  it once it reads, keeping what was written meanwhile. A damaged one,
-  no reply at all, is set aside beside it, as
-  `<report>.damaged.json`, so the reply sent next never replaces it,
-  and a backup carries it as it is; the window says "The reply you sent
-  before was damaged, so what you send again may arrive twice. It's
-  kept, set aside, in case you need it." with *Show in Finder*. One a
-  newer PracticeKit kept is left as it is and never kept over, for
-  that version to go on from: "The reply you sent before was kept by a
-  newer PracticeKit, so it can't be changed here, and what you send
-  again may arrive twice. Update PracticeKit to go on from it." with
-  *Check for Updates…*. Neither has *Try Again*, which can't help; when a reply
-  sent can't be kept, it says "Your reply was saved, but it couldn't
-  be kept here to go on with when you open this report again." with
-  *Try Again*, which keeps the reply as sent. Each session says its song's full speed and how it felt
+  sent again is taken in once. What goes wrong with this Mac's copy of
+  it is said above *Send Reply…*, as a caution comes before what it's
+  about, naming the copy and saying the reply sent isn't affected, as
+  a teacher reads "the reply" as the one the student has. When the
+  copy can't be read, the window says "This Mac couldn't read its copy
+  of the reply you sent Sam before. The reply Sam has isn't affected,
+  but comments you send again may show up twice for Sam." with *Try
+  Again*, which goes on from it once it reads, keeping what was written
+  meanwhile. A damaged one, no reply at all, is set aside beside it,
+  as `<report>.damaged.json`, so the reply sent next never replaces it,
+  and a backup carries it as it is; the window says "This Mac's copy of
+  the reply you sent Sam before is damaged. …The damaged copy is kept,
+  set aside." with *Show in Finder*. One a newer PracticeKit kept is
+  left as it is and never kept over, for that version to go on from:
+  "This Mac's copy of the reply you sent Sam before was kept by a newer
+  PracticeKit, so it can't be changed here. … Update PracticeKit to go
+  on from it." with *Check for Updates…*. Neither has *Try Again*,
+  which can't help; when a reply sent can't be kept, it says "Your
+  reply was sent, but this Mac couldn't keep its copy to go on from
+  when you open Sam's report again." with *Try Again*, which keeps the
+  reply as sent. Each session says its song's full speed and how it felt
   ("Basket Case (full speed 92 BPM), felt OK"), and each step what a
   teacher judges readiness to move up by: its reps in the order played,
   each run of clean or missed reps by their tempos (three or more alike

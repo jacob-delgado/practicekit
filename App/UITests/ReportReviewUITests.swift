@@ -96,6 +96,32 @@ final class ReportReviewUITests: UITestCase {
         XCTAssertEqual(field.value as? String, "Lovely tone")
     }
 
+    /// A reply sent before that this Mac can't read is said above Send
+    /// Reply…, as a caution comes before what it's about, with Try Again.
+    @MainActor
+    func testAReplySentBeforeThatCantBeReadIsSaidAboveSendReply() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"], repliesUnreadable: true).launch()
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
+
+        // Act
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Review This Week’s Report"].click()
+
+        // Assert: said above Send Reply…, with Try Again
+        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
+            .firstMatch
+        let send = review.buttons["Send Reply…"]
+        XCTAssertTrue(send.appears(within: 10))
+        let copy = "This Mac couldn't read its copy"
+        let said = review.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", copy, copy)
+        ).firstMatch
+        XCTAssertTrue(said.appears(within: 5))
+        XCTAssertLessThan(said.frame.maxY, send.frame.minY, "the warning is above Send Reply…")
+        XCTAssertTrue(review.buttons["Try Again"].exists)
+    }
+
     /// A suggested goal has Today's kinds, so the person's Today can
     /// track it once accepted.
     @MainActor

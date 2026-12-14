@@ -194,6 +194,14 @@ struct ReviewView: View {
 
     private func sendSection(_ report: PracticeReport) -> some View {
         Section {
+            // Above Send Reply…, as a caution comes before what it's about.
+            if let draftProblem = model.draftProblem {
+                HStack(alignment: .firstTextBaseline) {
+                    TintedIconLabel.problem(draftProblem.sentence(sentTo: report.personName))
+                    Spacer()
+                    draftProblemAction(draftProblem)
+                }
+            }
             HStack {
                 Text(
                     peopleUnreadable
@@ -204,13 +212,6 @@ struct ReviewView: View {
                 Spacer()
                 Button("Send Reply…") { send(report) }
                     .keyboardShortcut(.defaultAction)
-            }
-            if let draftProblem = model.draftProblem {
-                HStack(alignment: .firstTextBaseline) {
-                    TintedIconLabel.problem(draftProblem.sentence)
-                    Spacer()
-                    draftProblemAction(draftProblem)
-                }
             }
         }
     }
