@@ -2194,8 +2194,8 @@ suggestion the user takes is recorded.
   play can take: "Full speed, 5 clean in a row since Dec 6." and "Last
   step: on 2 later days, make your cold run (the day's first play) clean
   at full speed with the song's guitar off: turn on No guitar in the
-  mixer, which turns off keys and pads too. A miss starts the 2 days
-  over." A cold
+  mixer, which turns off everything but drums, bass and vocals too. A
+  miss starts the 2 days over." A cold
   run counts after the day full speed was first held, never that day's,
   which came before it, so the line names that day. A missed cold run at
   full speed with the guitar off starts the days again, so the latest
