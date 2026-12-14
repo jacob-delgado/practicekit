@@ -2246,8 +2246,15 @@ suggestion the user takes is recorded.
   down) adds "It isn't in standard tuning, so every mix except drums
   only is also made in standard tuning."; all songs counts them ("For
   the 2 songs not in standard tuning, every mix except…"), says "your 3 songs that can play" when
-  some can't, and "Each song's mixes go in “mixes” in its folder". Every
-  mix already made says how to make them again, and Export is dimmed;
+  some can't, and "Each song's mixes go in “mixes” in its folder". Under
+  it, in smaller text, what the files' names say that isn't plain
+  words (the names stay the script's): "In the files' names, “-12dB”
+  means the guitar turned well down, still there to play over. “split -
+  guitar L, band R” means the guitar in the left speaker and the band in
+  the right, so the balance control fades the guitar in and out. “@75%”
+  means at 75% speed.", and, with a song not in standard tuning,
+  "Semitones in brackets, as in “[+1 semitone]”, mean in standard
+  tuning." Every mix already made says how to make them again, and Export is dimmed;
   with no song that can play, *Import Songs…* takes Export's place,
   closing the sheet for the panel to choose songs; a song whose files can't be read is
   said not counted. The sheet, its progress ("3 of 8 mixes") and its
