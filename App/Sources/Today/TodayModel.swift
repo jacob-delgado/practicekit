@@ -11,13 +11,6 @@ import Theory
 @MainActor
 @Observable
 final class TodayModel {
-    /// The plan, once there's enough to suggest one: what's still missing
-    /// in a sentence, or the suggestion (as the person edits it).
-    enum PlanState: Equatable {
-        case waiting(String)
-        case ready(PlanDraft)
-    }
-
     /// How the day is planned: its length, and the sitting the plan is
     /// for (``DayPlan``).
     private(set) var day = DayPlan() {
@@ -42,8 +35,9 @@ final class TodayModel {
             if focus.song?.path != oldValue.song?.path { checkProgress() }
         }
     }
-    /// The plan as it stands.
-    private(set) var planState = PlanState.waiting(TodayModel.choosePrompt)
+    /// The plan as it stands (``TodayPlan``): what's still missing, or the
+    /// suggestion as the person edits it.
+    private(set) var plan = TodayPlan.waiting(.chooseFirst)
     /// Whether the Edit Plan sheet is open.
     var isEditingPlan = false
     /// Whether the two-chord chooser is open: asked for, or chord changes
@@ -68,25 +62,6 @@ final class TodayModel {
     var reviewLengths: [RunThroughLength?] = [] {
         didSet { if reviewLengths != oldValue { replan() } }
     }
-    /// What a plan is suggested from; the same again keeps the plan as is.
-    /// It holds when the guitar was tuned, not whether that was within the
-    /// hour: the hour passing alone doesn't replace a plan and its edits.
-    private struct PlanInputs: Equatable {
-        let focus: PracticeFocus
-        let minutes: Int
-        let sitting: Sitting
-        let songToday: SessionPlan.SongToday
-        let launchTunedAt: Date?
-        let rules: PracticeRules
-    }
-    /// What the plan showing was suggested for.
-    @ObservationIgnored private var plannedFor: PlanInputs?
-    /// How long the reviews' runs through took when the plan showing was
-    /// suggested: read after it, from the songs' files.
-    @ObservationIgnored private var plannedReviewLengths: [RunThroughLength?] = []
-    /// Whether the plan showing was suggested with the guitar tuned within
-    /// the hour, or due a tune.
-    @ObservationIgnored private var plannedTuning: SessionPlan.Tuning?
     /// The path's scale for today's scale drill: on day 7 a passed scale
     /// due for review, else the next on the path; what the step will show.
     private(set) var pathScale: ScaleStep?
@@ -168,13 +143,8 @@ final class TodayModel {
         secondSittings = SecondSittings(defaults: defaults)
     }
 
-    private static let choosePrompt =
-        "Choose what to work on and how long, and your plan appears here."
-
     /// The plan to approve, once there is one.
-    var draft: PlanDraft? {
-        if case .ready(let draft) = planState { draft } else { nil }
-    }
+    var draft: PlanDraft? { plan.draft }
 
     /// What Edit Plan can add: the method's steps and what's chosen.
     var offeredSteps: [PracticeStep] { SessionPlan.steps(for: focus) }
@@ -206,60 +176,36 @@ final class TodayModel {
     /// Keeps the person's edits to the plan still showing; edits to one a
     /// new choice has since replaced are dropped.
     func keep(_ edited: PlanDraft) {
-        guard draft?.suggested == edited.suggested else { return }
-        planState = .ready(edited)
+        plan = plan.keeping(edited)
     }
 
     /// Goes back to the plan as suggested.
     func resetPlan() {
-        guard var draft else { return }
-        draft.reset()
-        planState = .ready(draft)
+        plan = plan.reset()
     }
 
-    /// Suggests the plan again for what's chosen now; the method's numbers
-    /// (a break or not) included. Edits to the old plan go with it.
+    /// The plan for what's chosen now (``TodayPlan/replanned(for:fit:isEditing:)``):
+    /// the same choices keep it and the person's edits to it; the hour
+    /// after tuning passing, or a review's song length read late, refits
+    /// it only as suggested and once Edit Plan closes. A new plan closes
+    /// Edit Plan, as its edits were to the plan this one replaces.
     func replan() {
-        guard focus.isChosen, let minutes else {
-            show(.waiting(Self.choosePrompt), for: nil)
-            return
-        }
-        // The same choices again (a refresh, a goal ticked, the same song
-        // chosen) keep the plan and the person's edits to it.
-        let inputs = PlanInputs(
+        let fit = PlanFit(
+            tuning: SessionPlan.Tuning(launchTunedAt: launchTunedAt, now: .now),
+            reviewLengths: reviewLengths)
+        let next = plan.replanned(for: planInputs, fit: fit, isEditing: isEditingPlan)
+        guard next != plan else { return }
+        plan = next
+        isEditingPlan = false
+    }
+
+    /// What a plan is suggested from now: nil until something to work on
+    /// and a length are chosen.
+    private var planInputs: PlanInputs? {
+        guard focus.isChosen, let minutes else { return nil }
+        return PlanInputs(
             focus: focus, minutes: minutes, sitting: sitting, songToday: songToday,
             launchTunedAt: launchTunedAt, rules: rules)
-        let tuning = SessionPlan.Tuning(launchTunedAt: launchTunedAt, now: .now)
-        // The hour after tuning passing, or a review's song length read
-        // late (from a sleeping disk, say), doesn't replace a plan the
-        // person edited, or is editing in Edit Plan, whose edits the plan
-        // as suggested doesn't show yet; one as suggested is suggested
-        // again, opening by tuning or fitting its reviews, once the sheet
-        // closes.
-        let canRefit = draft?.isEdited == false && !isEditingPlan
-        let refits =
-            canRefit && (tuning != plannedTuning || reviewLengths != plannedReviewLengths)
-        guard inputs != plannedFor || draft == nil || refits else { return }
-        do {
-            let steps = try SessionPlan.suggest(
-                minutes: sitting.plannedMinutes(ofDay: minutes), focus: focus, rules: rules,
-                songToday: songToday, tuning: tuning, reviewLengths: reviewLengths)
-            show(.ready(PlanDraft(suggested: steps)), for: inputs)
-            plannedTuning = tuning
-            plannedReviewLengths = reviewLengths
-        } catch SessionPlan.Failure.tooShort(let minimum) {
-            show(.waiting("A session is at least \(minimum) minutes."), for: nil)
-        } catch {
-            show(.waiting(Self.choosePrompt), for: nil)
-        }
-    }
-
-    /// Shows a new plan, or why there isn't one. Edit Plan closes: its
-    /// edits were to the plan this one replaces.
-    private func show(_ state: PlanState, for inputs: PlanInputs?) {
-        planState = state
-        plannedFor = inputs
-        isEditingPlan = false
     }
 
     /// Works on `path`, or one part of it.
