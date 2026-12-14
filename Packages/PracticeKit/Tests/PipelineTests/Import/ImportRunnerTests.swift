@@ -238,6 +238,34 @@ struct ImportRunnerTests {
         #expect(runner.queue.items.first?.again == .separateAgain(song: "Song"))
     }
 
+    @Test func aSongWaitingThatAnotherWindowImportsIsLeftAlone() async throws {
+        // Arrange: one window separating a song; another's same song waits
+        // behind a song of its own
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let separator = OverlapCountingSeparator()
+        let first = try await Self.runner(in: workspace, separator: separator)
+        let second = ImportRunner(library: workspace.library, separation: first.separation) {
+            false
+        }
+        let song = try workspace.writeSong(named: "Song.wav")
+        first.add([song])
+        await separator.untilStarted()
+        second.add([try workspace.writeSong(named: "Other.wav"), song])
+
+        // Act: the first window's import ends, then the second's own
+        separator.letGo()
+        await first.start()?.value
+        await second.start()?.value
+
+        // Assert: not separated again unasked; its row offers Separate Again
+        #expect(
+            second.queue.items.map(\.status.foundLeftOut) == [
+                .imported(as: "Other", found: nil), .alreadyInLibrary(as: "Song"),
+            ])
+        #expect(separator.begun == 2)
+    }
+
     /// A runner importing into `workspace`'s library, the model ready,
     /// separating with `separator`.
     private static func runner(

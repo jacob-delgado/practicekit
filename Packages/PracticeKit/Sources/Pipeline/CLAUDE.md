@@ -72,7 +72,9 @@ checks only the screen's glue.
   for Don't Import on a song begun as it was pressed, which it stops, as
   both say "not this song"; and Import Again on a song the library has
   come to have since it was listed (`noteInLibrary`) turns its row into
-  Separate Again, which asks first (`AgainAnswer`).
+  Separate Again, which asks first (`AgainAnswer`). A song waiting that
+  the library comes to have is left alone as its turn comes
+  (`beginNext(songInLibrary:)`), never separated again unasked.
 - **`SeparationModel`: the app's one model** (`SeparationModelTests`,
   `SeparationModelLoadTests`). One instance for every window, so one
   download, which Pause in any window pauses. `State`'s transitions are
