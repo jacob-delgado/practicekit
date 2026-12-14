@@ -79,9 +79,13 @@ public actor ModelStore {
         return try promote(asset, from: staging)
     }
 
-    /// Deletes an installed model.
+    /// Deletes an installed model: its marker first, so one that can't all
+    /// be deleted, a file locked, isn't found installed after, and is
+    /// downloaded again.
     public func remove(_ asset: ModelAsset) throws {
         let folder = root.appending(path: asset.name)
+        let marker = folder.appending(path: Self.marker)
+        if exists(marker) { try FileManager.default.removeItem(at: marker) }
         if exists(folder) { try FileManager.default.removeItem(at: folder) }
     }
 

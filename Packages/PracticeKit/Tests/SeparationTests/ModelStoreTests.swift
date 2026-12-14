@@ -200,6 +200,36 @@ struct ModelStoreTests {
         #expect(await store.installedURL(for: asset) == nil)
     }
 
+    @Test func aModelThatCantAllBeRemovedIsNoLongerInstalled() async throws {
+        // Arrange: its files locked, so it can't all be deleted
+        let root = Self.makeRoot()
+        let asset = Self.asset()
+        let store = ModelStore(root: root, transport: try Self.transport(for: asset))
+        let folder = try await store.install(asset)
+        let locked = folder.appending(path: "main.mlirb")
+        let lockedToo = folder.appending(path: "metadata.json")
+        try Self.lock(locked, true)
+        try Self.lock(lockedToo, true)
+        defer {
+            try? Self.lock(locked, false)
+            try? Self.lock(lockedToo, false)
+            try? FileManager.default.removeItem(at: root)
+        }
+
+        // Act
+        await #expect(throws: (any Error).self) { try await store.remove(asset) }
+
+        // Assert: to be downloaded again, not found installed as it was
+        #expect(await store.installedURL(for: asset) == nil)
+    }
+
+    /// Locks `file`, as Finder's Get Info does, so it can't be deleted;
+    /// or unlocks it.
+    private static func lock(_ file: URL, _ locked: Bool) throws {
+        try FileManager.default.setAttributes(
+            [.immutable: locked], ofItemAtPath: file.path(percentEncoded: false))
+    }
+
     @Test func thePinnedSeparationModelIsAbout673Megabytes() {
         // Arrange
         let asset = ModelAsset.htdemucsFT
