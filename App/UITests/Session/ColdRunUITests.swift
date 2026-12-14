@@ -376,6 +376,33 @@ final class ColdRunUITests: UITestCase {
         // Assert
         XCTAssertTrue(Self.keyUpOneFret(in: app).appears(within: 5), "Key back up 1 fret")
     }
+
+    /// Only the drums soloed leaves the band out with the guitar: the run
+    /// can't count, and the coach says that, not that the guitar is back.
+    @MainActor
+    func testADrumsSoloAfterTheSetUpSaysTheBandMustBeHeard() throws {
+        // Arrange: Song 120's cold run set up
+        let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 10), "set up")
+
+        // Act: the drums soloed
+        Self.showMixer(in: app)
+        app.switches["Solo Drums"].click()
+
+        // Assert: the band asked for, not the guitar said to be back
+        let band = "Drums, bass and vocals all need to be heard for this run to count."
+        XCTAssertTrue(Self.text(band, in: app).appears(within: 5), "the band asked for")
+        XCTAssertFalse(Self.text(Self.keptOnLine, in: app).exists, "the guitar isn't back")
+
+        // Act: the band brought back
+        app.buttons["Bring the Band Back"].click()
+
+        // Assert: set up again, for this run, the drums' solo kept in the mix
+        let again = Self.setUpLine + " For this run only: no part soloed."
+        XCTAssertTrue(Self.text(again, in: app).appears(within: 5), "set up again")
+        XCTAssertEqual(app.switches["Solo Drums"].value as? Int, 1, "the solo kept in the mix")
+    }
 }
 
 /// What the cold run tests share: finding what is said and shown, and

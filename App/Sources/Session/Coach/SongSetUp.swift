@@ -81,6 +81,10 @@ struct ColdRunSetUp: View {
     static let keptOn =
         "Guitar back on: this run is practice, and won't count toward playing the song alone."
 
+    /// The guitar off, but part of the band left out with it, as with
+    /// only the drums soloed: what the run needs to count.
+    static let bandLeftOut = "Drums, bass and vocals all need to be heard for this run to count."
+
     var body: some View {
         let isSet = player.isSetUpForTheTest && player.guitarIsOff
         VStack(alignment: .leading, spacing: 10) {
@@ -88,10 +92,14 @@ struct ColdRunSetUp: View {
                 Text(setUpSaid).fixedSize(horizontal: false, vertical: true)
                 if let day { Text(day).fixedSize(horizontal: false, vertical: true) }
                 Text(Self.practiceWithIt).fixedSize(horizontal: false, vertical: true)
-            } else if player.isSetUpForTheTestWithTheGuitar, !player.guitarIsLeftOutAlone {
+            } else if player.isSetUpForTheTestWithTheGuitar, player.guitarIsHeard {
                 Text(Self.keptOn).fixedSize(horizontal: false, vertical: true)
                 Button("Turn the Guitar Off") { player.turnGuitarOffForTheBand() }
                     .help("Turn the song's guitar off again, so this run can count")
+            } else if player.isSetUpForTheTestWithTheGuitar, !player.guitarIsLeftOutAlone {
+                Text(Self.bandLeftOut).fixedSize(horizontal: false, vertical: true)
+                Button("Bring the Band Back") { player.turnGuitarOffForTheBand() }
+                    .help("Hear drums, bass and vocals for this run, your mix kept as it is")
             } else {
                 FullSpeedGuitarOff(player: player, setUp: setUp)
             }
@@ -250,6 +258,14 @@ struct SetUpOnceMore: View {
     ) { $0.setUpForTheTest(looping: $1) }
     .frame(width: 244, alignment: .leading)
     .padding()
+}
+
+#Preview("Today's cold run, only the drums soloed") {
+    let player = PlayerModel.preview()
+    player.mix[.drums].isSoloed = true
+    return ColdRunSetUp(player: player, day: nil) { $0.setUpForTheTest(looping: $1) }
+        .frame(width: 244, alignment: .leading)
+        .padding()
 }
 
 #Preview("Left off at 80 BPM") {
