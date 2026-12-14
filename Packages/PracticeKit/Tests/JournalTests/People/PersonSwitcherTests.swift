@@ -97,11 +97,13 @@ struct PersonSwitcherTests {
     }
 
     @Test func aChoiceRefusedWhileASessionHoldsWhoIsPracticingTouchesNoPart() throws {
-        // Arrange: a session open in one part of two
+        // Arrange: a session open in the second part of two; each is kept
+        // here, as `PersonSwitcher` holds a part weakly
         let switcher = PersonSwitcher(practicing: alex)
+        let other = Part("other", log: log)
         let holding = Part("holding", log: log)
         holding.hold = .running
-        switcher.join(Part("other", log: log))
+        switcher.join(other)
         switcher.join(holding)
         log.entries.removeAll()
 
