@@ -65,10 +65,11 @@ struct ImportView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         if item.id != model.queue.items.first?.id { Divider() }
                         ImportRow(
-                            item: item, estimate: model.estimates[item.id],
-                            concerns: model.concerns[item.id] ?? [], found: model.found[item.id],
-                            savedStems: model.savedStems[item.id] ?? [],
-                            preview: item.status.isImported ? model.imported[item.id] : nil,
+                            item: item, estimate: model.runner.estimates[item.id],
+                            concerns: model.runner.concerns[item.id] ?? [],
+                            found: model.runner.found[item.id],
+                            savedStems: model.runner.savedStems[item.id] ?? [],
+                            preview: item.status.isImported ? model.previews[item.id] : nil,
                             stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
                             importAgain: { model.importAgain(item.id) })
                     }
