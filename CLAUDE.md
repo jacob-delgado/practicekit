@@ -188,12 +188,11 @@ docs, formatter passes, dependency bumps, config-only changes, scaffolding.
 
 **Before declaring any task done**, run `just check`, and for anything a user
 can see, the UI suites of the screens it touches (`just test-ui-only
-LearnUITests PlanUITests`). Those local runs are the pull request's UI
-gate: CI runs lint and unit tests on a pull request, never the UI suite,
-so name the suites that ran in its description. The whole UI suite takes
-an hour on one Mac and holds its screen for that hour, so CI runs it
+LearnUITests PlanUITests`). The whole UI suite takes over an hour and a
+half on one Mac and holds its screen throughout, so CI runs it, in parts,
+on every pull request onto `main` that changes more than documents, and
 nightly on `main` (`.claude/rules/ci-cd.md`); run `just test-ui` locally
-only to chase what the nightly found. Never present
+only to chase what CI found. Never present
 work as complete while the build is red; say what's broken and why.
 
 ## Working through Xcode
@@ -231,12 +230,12 @@ down.
 - **A view change is looked at, not assumed**: `RenderPreview` the view's
   previews (`App/CLAUDE.md`, *Previews*), open the image, and check it
   against the HIG before calling the change done.
-- **Never `RunAllTests`.** The scheme's test action is the whole UI suite: an
-  hour that holds the screen (*Testing*). Run the touched screens' suites
-  with `just test-ui-only`, which first checks the app settles after launch
-  and stops a hung test after three minutes; Xcode's `RunSomeTests` does
-  neither. Unit tests live in the package, outside the Xcode scheme: `just
-  test` and `just test-cover` run them.
+- **Never `RunAllTests`.** The scheme's test action is the whole UI suite:
+  over an hour and a half that holds the screen (*Testing*). Run the
+  touched screens' suites with `just test-ui-only`, which first checks the
+  app settles after launch and stops a hung test after three minutes;
+  Xcode's `RunSomeTests` does neither. Unit tests live in the package,
+  outside the Xcode scheme: `just test` and `just test-cover` run them.
 - **Done means what *Testing* says**: `just check`, and for a change a person
   can see, the touched screens' UI suites. Xcode builds into its own
   DerivedData, apart from `just`'s, and runs none of the lint gates. A
@@ -247,8 +246,8 @@ down.
   with `DocumentationSearch`; don't write one from memory.
 - **Unattended sessions**: builds, unit tests and previews run with the
   screen locked; UI tests do not, so don't start them unless told the Mac is
-  set up for it, and report a change whose UI suites didn't run as
-  unverified, not done. If a tool hangs or refuses as a session starts,
+  set up for it, and report a change whose UI suites didn't run, here or
+  on CI, as unverified, not done. If a tool hangs or refuses as a session starts,
   Xcode is waiting for the person to approve the agent: say so instead of
   retrying.
 
