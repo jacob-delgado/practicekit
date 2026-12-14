@@ -165,12 +165,10 @@ struct ReviewView: View {
                     }
                 }
                 TextField(
-                    "Comment on \(day.formatted(dates.weekday(.wide).month().day()))",
-                    text: $model.draft[day: day], prompt: Text("A comment on the whole day"),
-                    axis: .vertical
+                    "Comment on \(report.name(ofDay: day))", text: $model.draft[day: day],
+                    prompt: Text("A comment on the whole day"), axis: .vertical
                 )
-                .accessibilityLabel(
-                    "Comment on \(day.formatted(dates.weekday(.wide).month().day()))")
+                .accessibilityLabel("Comment on \(report.name(ofDay: day))")
             }
         }
     }
