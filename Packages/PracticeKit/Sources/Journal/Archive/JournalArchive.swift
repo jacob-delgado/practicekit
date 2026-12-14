@@ -16,6 +16,8 @@ public struct JournalArchive: Codable, Equatable, Sendable {
     /// An empty archive of the current version.
     public init() {}
 
+    // A property left out of the keys is never written, without a word:
+    // JournalArchiveTests' aFullJournalsArchiveWritesEveryField finds one.
     private enum CodingKeys: String, CodingKey {
         case version, people, sessions, goals, songProgress, playTimes, scales, drills, lessons
         case help, songRatings, stepTimes, cards

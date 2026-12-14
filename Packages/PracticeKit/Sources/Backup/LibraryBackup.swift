@@ -29,7 +29,7 @@ public struct LibraryBackup: Codable, Sendable {
         }
 
         // A property left out of the keys is never written, without a
-        // word: each one kept is listed.
+        // word: LibraryBackupTests' aFullBackupWritesEveryField finds one.
         private enum CodingKeys: String, CodingKey {
             case relativePath, files
             case savedData = "data"
@@ -121,6 +121,8 @@ public struct LibraryBackup: Codable, Sendable {
     /// when the backup is made; never written into it.
     public private(set) var unopenedFolders: [String] = []
 
+    // A property left out of the keys is never written, without a word:
+    // LibraryBackupTests' aFullBackupWritesEveryField finds one.
     private enum CodingKeys: String, CodingKey {
         case version, createdAt, songs, journal
         case savedRigs = "rigs"
