@@ -25,15 +25,18 @@ struct MixerInspector: View {
                 // otherwise leaves its title in a text beside it.
                 .accessibilityLabel("No guitar")
             } footer: {
-                Text(
-                    "Turns off Guitar & Other, so you can play the part yourself. "
-                        + Stem.noGuitarSaid
-                )
-                .foregroundStyle(.primary)
+                Text(noGuitarFooter).foregroundStyle(.primary)
             }
+            // While a session's step brings the band back for a test, the
+            // strips show the band as heard; a change ends that, for the
+            // person's own mix.
             ForEach(Stem.allCases, id: \.self) { stem in
                 Section(stem.displayName) {
-                    StemStrip(stem: stem, settings: $model.mix[stem])
+                    StemStrip(
+                        stem: stem,
+                        settings: Binding(
+                            get: { model.shownMix[stem] },
+                            set: { model.changeStrip(stem, to: $0) }))
                 }
             }
             // Radio buttons, not segments: five choices in words don't fit
@@ -75,6 +78,15 @@ struct MixerInspector: View {
         // Sized by its column, never by its rows, for the same reason as the
         // player beside it.
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+    }
+
+    /// What No guitar turns off, and while a session's step brings the
+    /// band back for a test, what of the person's own mix that changes.
+    private var noGuitarFooter: String {
+        let off =
+            "Turns off Guitar & Other, so you can play the part yourself. " + Stem.noGuitarSaid
+        guard let band = model.bandBroughtBack else { return off }
+        return off + " For this run only: \(band). Your own mix plays after it."
     }
 
     /// How far the recording is from A440, as a tuner says it: "23 cents

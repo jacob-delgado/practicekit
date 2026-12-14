@@ -124,18 +124,26 @@ extension SessionModel {
         return line.prefix(1).uppercased() + line.dropFirst()
     }
 
-    /// What VoiceOver says as the run through moves on, for someone who
-    /// can't see the question appear: the question and its keys, then
-    /// how it went. Nil before the run.
-    var runThroughAnnouncement: String? {
+    /// What VoiceOver hears as the run through moves on, said by the mark
+    /// or the answer that moves it, on whichever screen, for someone who
+    /// can't see the question appear: the question and its keys, then how
+    /// it went. `keyBack`, Key's return as the run is marked, is said with
+    /// what the mark brings, the question or a clean run's rating, as two
+    /// announcements in a row cut each other off. Nil before the run.
+    func runThroughSaid(keyBack: String?) -> String? {
         switch run.runThrough?.phase {
-        case .awaitingRun, nil: nil
+        case .awaitingRun, nil:
+            return nil
         case .askingIfItKeptGoing:
-            "Did you keep going to the end? Return: Kept Going. Delete: Stopped."
+            let asked = "Did you keep going to the end? Return: Kept Going. Delete: Stopped."
+            return [keyBack, asked].compactMap(\.self).joined(separator: " ")
         case .askingWhereItSlipped:
-            "Where did it slip? Choose the part, or press Delete to skip."
-        case .rated:
-            [runThroughLine, runThroughOutcome].compactMap { $0 }.joined(separator: ". ")
+            return "Where did it slip? Choose the part, or press Delete to skip."
+        case .rated(let ending, _):
+            let rated = [runThroughLine, runThroughOutcome].compactMap(\.self)
+                .joined(separator: ". ")
+            return [rated, ending == .clean ? keyBack : nil].compactMap(\.self)
+                .joined(separator: " ")
         }
     }
 

@@ -37,6 +37,7 @@ struct RunThroughCoach: View {
             }
         case .ifItKeptGoing:
             if let line = model.stepFirstRunLine { Text(line) }
+            KeyBackLine(model: model)
             Text("Did you keep going to the end?").fontWeight(.semibold)
                 .accessibilityAddTraits(.isHeader)
             Text(
@@ -45,6 +46,7 @@ struct RunThroughCoach: View {
             .fixedSize(horizontal: false, vertical: true)
         case .whereItSlipped(let parts):
             if let line = model.stepFirstRunLine { Text(line) }
+            KeyBackLine(model: model)
             Text("Where did it slip?").fontWeight(.semibold)
                 .accessibilityAddTraits(.isHeader)
             Text("More than one place? Pick the one that threw you off most.")
@@ -88,6 +90,7 @@ struct RunThroughOutcome: View {
                     Text(line).fixedSize(horizontal: false, vertical: true)
                 }
             }
+            KeyBackLine(model: model)
             if let outcome = model.runThroughOutcome {
                 Text(outcome).fixedSize(horizontal: false, vertical: true)
             }

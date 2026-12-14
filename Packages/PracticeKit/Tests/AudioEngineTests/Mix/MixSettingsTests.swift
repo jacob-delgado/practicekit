@@ -118,22 +118,130 @@ struct RunMixTests {
         #expect(!heard.leavesOut(only: .other))
     }
 
-    @Test func theGuitarOffForTheBandLeavesOutTheGuitarAloneAndKeepsTheSavedMix() {
+    @Test func theGuitarOffForTheTestLeavesOutTheGuitarAloneAndKeepsTheSavedMix() {
         // Arrange
         let saved = Self.practiceMix
 
         // Act
-        let heard = RunMix.guitarOffForTheBand.heard(saved)
+        let heard = RunMix.guitarOffForTheTest(bandHeard: true).heard(saved)
 
         // Assert: heard as a test is played; the saved mix as it was
         #expect(heard.leavesOut(only: .other))
         #expect(saved[.vocals].isMuted && saved[.bass].isSoloed)
     }
 
-    @Test(arguments: [RunMix.guitarOff, .guitarOffForTheBand])
-    func theGuitarIsOffInEitherOverride(_ run: RunMix) {
+    @Test func theGuitarHeldOffWithoutTheBandMutesOnlyTheGuitarOverTheSavedMix() {
+        // Arrange
+        let saved = Self.practiceMix
+
+        // Act
+        let heard = RunMix.guitarOffForTheTest(bandHeard: false).heard(saved)
+
+        // Assert: the guitar muted, the bass still soloed
+        #expect(heard[.other].isMuted)
+        #expect(heard[.bass].isSoloed)
+    }
+
+    @Test(arguments: [
+        RunMix.guitarOff, .guitarOffForTheTest(bandHeard: true),
+        .guitarOffForTheTest(bandHeard: false),
+    ])
+    func theGuitarIsOffInEveryOverride(_ run: RunMix) {
         // Act & Assert
         #expect(run.guitarIsOff)
+    }
+
+    @Test func theMixerShowsTheBandAsHeardForTheTest() {
+        // Arrange
+        let saved = Self.practiceMix
+
+        // Act
+        let shown = RunMix.guitarOffForTheTest(bandHeard: true).shown(saved)
+
+        // Assert: the vocals on and nothing soloed, as heard; the guitar's
+        // own strip as saved, its switch saying it's off
+        #expect(!shown[.vocals].isMuted)
+        #expect(!shown[.bass].isSoloed)
+        #expect(!shown[.other].isMuted)
+    }
+
+    @Test(arguments: [RunMix.saved, .guitarOff, .guitarOffForTheTest(bandHeard: false)])
+    func theMixerShowsTheSavedMixOtherwise(_ run: RunMix) {
+        // Arrange
+        let saved = Self.practiceMix
+
+        // Act & Assert
+        #expect(run.shown(saved) == saved)
+    }
+
+    @Test func aStripChangedOverTheBandForTheTestSavesOnlyItsChangedFader() {
+        // Arrange: the vocals muted and the bass soloed, the band heard
+        // over them for the test
+        let saved = Self.practiceMix
+        let run = RunMix.guitarOffForTheTest(bandHeard: true)
+        var vocals = run.shown(saved)[.vocals]
+
+        // Act: the vocals' fader, as the mixer shows them, moved
+        vocals.volume = 0.5
+        let changed = run.savedMix(saved, changing: .vocals, to: vocals)
+
+        // Assert: the fader saved, the vocals still muted, the bass still
+        // soloed
+        #expect(changed[.vocals].volume == 0.5)
+        #expect(changed[.vocals].isMuted)
+        #expect(changed[.bass].isSoloed)
+    }
+
+    @Test func aStripChangedOverTheBandForTheTestKeepsItsFaderDown() {
+        // Arrange: the drums faded out, shown up for the test
+        var saved = MixSettings()
+        saved[.drums].volume = 0
+        let run = RunMix.guitarOffForTheTest(bandHeard: true)
+        var drums = run.shown(saved)[.drums]
+
+        // Act: the drums muted, as the mixer shows them
+        drums.isMuted = true
+        let changed = run.savedMix(saved, changing: .drums, to: drums)
+
+        // Assert
+        #expect(changed[.drums].isMuted)
+        #expect(changed[.drums].volume == 0)
+    }
+
+    @Test(arguments: [RunMix.saved, .guitarOff])
+    func aStripChangedOverTheSavedMixSavesTheChange(_ run: RunMix) {
+        // Arrange
+        let saved = Self.practiceMix
+        var bass = run.shown(saved)[.bass]
+
+        // Act
+        bass.isSoloed = false
+        bass.placement = .left
+        let changed = run.savedMix(saved, changing: .bass, to: bass)
+
+        // Assert
+        #expect(changed[.bass] == bass)
+        #expect(changed[.vocals] == saved[.vocals])
+    }
+
+    @Test func aMixerChangeEndsNoGuitar() {
+        // Act & Assert
+        #expect(RunMix.guitarOff.afterAMixerChange == .saved)
+    }
+
+    @Test(arguments: [true, false])
+    func aMixerChangeEndsTheBandForTheTestButNeverItsGuitarOff(_ bandHeard: Bool) {
+        // Act
+        let after = RunMix.guitarOffForTheTest(bandHeard: bandHeard).afterAMixerChange
+
+        // Assert
+        #expect(after == .guitarOffForTheTest(bandHeard: false))
+    }
+
+    @Test func theTestsGuitarOffIsNoGuitarOnceTheTestIsOver() {
+        // Act & Assert
+        #expect(RunMix.guitarOffForTheTest(bandHeard: true).afterTheTest == .guitarOff)
+        #expect(RunMix.saved.afterTheTest == .saved)
     }
 
     @Test func theSavedMixHasTheGuitarOn() {
@@ -149,7 +257,7 @@ struct RunMixTests {
         let said = saved.changesHearingEvery(but: .other)
 
         // Assert
-        #expect(said == "vocals on, no part soloed")
+        #expect(said == "vocals on, nothing soloed")
     }
 
     @Test func aFaderDownIsSaidToComeUp() {
@@ -163,6 +271,40 @@ struct RunMixTests {
 
         // Assert
         #expect(said == "drums up, bass on")
+    }
+
+    @Test func whatTheMixLeavesOutOfTheBandIsSaid() {
+        // Arrange
+        let saved = Self.practiceMix
+
+        // Act
+        let said = saved.bandLeftOutSaid(but: .other)
+
+        // Assert
+        #expect(said == "the vocals off and the bass soloed")
+    }
+
+    @Test func aFaderDownAndTwoPartsSoloedAreSaid() {
+        // Arrange
+        var saved = MixSettings()
+        saved[.drums].isSoloed = true
+        saved[.bass].isSoloed = true
+        saved[.vocals].volume = 0
+
+        // Act
+        let said = saved.bandLeftOutSaid(but: .other)
+
+        // Assert
+        #expect(said == "the vocals down and the drums and bass soloed")
+    }
+
+    @Test func aMixWithTheBandHeardLeavesNothingOutToSay() {
+        // Arrange: only the guitar muted
+        var saved = MixSettings()
+        saved[.other].isMuted = true
+
+        // Act & Assert
+        #expect(saved.bandLeftOutSaid(but: .other) == nil)
     }
 
     @Test func aMixWithTheBandHeardChangesNothingToSay() {

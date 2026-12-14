@@ -7,9 +7,10 @@ import Theory
 /// or a review: full speed, in the band's key, and the song's guitar off
 /// for the person to play, and for a review of one part, `part`, that
 /// part looped as ``LoopPart`` loops it; gone once it is, however it was
-/// set, a line in its place saying what is off. The session sets it up
-/// (`setUp`), keeping where Key was and forgetting what was played
-/// before: a few bars heard slower, with the guitar, are none of the run.
+/// set, a line in its place saying what is off, and Key, where the set-up
+/// moved it, as the cold run's says it. The session sets it up (`setUp`),
+/// keeping where Key was and forgetting what was played before: a few
+/// bars heard slower, with the guitar, are none of the run.
 struct FullSpeedGuitarOff: View {
     let player: PlayerModel
     var part: SongFocus.Part?
@@ -32,6 +33,9 @@ struct FullSpeedGuitarOff: View {
             .help(help)
         } else {
             Text(Self.guitarOff).fixedSize(horizontal: false, vertical: true)
+            if let key = player.keyForTheTestSaid {
+                Text(key).fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -42,7 +46,7 @@ struct FullSpeedGuitarOff: View {
                 "Loop the \($0.name) \(player.partLoop(over: $0).comesInSaid) to a bar after it, "
                     + "and play it"
             } ?? "Play"
-        return play + " at full speed, in the song's own key, with the song's guitar off. "
+        return play + " at full speed, in the band's key, with the song's guitar off. "
             + Stem.noGuitarSaid
     }
 }
@@ -52,8 +56,9 @@ struct FullSpeedGuitarOff: View {
 /// practice, which doesn't count, said before it is pressed, as a cold run
 /// can't be taken again; once brought back, that the run won't count, with
 /// Turn the Guitar Off. A novice won't set it up before the first note.
-/// Set up otherwise, it says what is off, and ``FullSpeedGuitarOff`` sets
-/// it up again.
+/// With part of the band left out by a change in the mixer, what the mix
+/// leaves out, with Bring the Band Back. Set up otherwise, it says what is
+/// off, and ``FullSpeedGuitarOff`` sets it up again.
 struct ColdRunSetUp: View {
     let player: PlayerModel
     /// Which day this run can be of those that pass the song
@@ -62,30 +67,42 @@ struct ColdRunSetUp: View {
     let day: String?
     /// How many days of a clean cold run pass the song.
     let daysNeeded: Int
-    /// Where Key was before the step moved it back to the song's own.
-    var keyBefore: KeyShift?
+    /// What the step's set-up still holds: the person's own changes have
+    /// ended part of it; nil when there is none.
+    let held: TestSetUp?
     /// Sets the song up again, through the session.
     let setUp: (PlayerModel, SongFocus.Part?) -> Void
+    /// Turns the song's guitar off again with the band heard, through the
+    /// session, which holds it for the run.
+    let turnGuitarOff: (PlayerModel) -> Void
+
+    /// Which line shows: the run set up, the guitar the person brought
+    /// back, the band their mix leaves out, or what else is off.
+    private enum Shown: Equatable {
+        case set, guitarBack, bandLeftOut, off
+    }
+
+    private var shown: Shown {
+        if player.isSetUpForTheTest, player.guitarIsOff { return .set }
+        guard player.isSetUpForTheTestWithTheGuitar else { return .off }
+        // Back on only where the person brought it back: a player opened
+        // with the guitar heard says what is off, as any song would.
+        if player.guitarIsHeard { return held?.holdsTheGuitarOff == false ? .guitarBack : .off }
+        return player.guitarIsLeftOutAlone ? .off : .bandLeftOut
+    }
 
     /// What the step set, the tempo said once with full speed, "about"
     /// while it is estimated, as the Speed row says it; the song's guitar
     /// named, never the one in the person's hands; what of the person's
-    /// mix the run changes, for this run only; Key, when the step moved it
-    /// back.
+    /// mix the run changes, for this run only.
     var setUpSaid: String {
         let tempo =
             player.song.info.fullSpeedBPM.map { " (\(player.tempoCertainty.said($0)))" } ?? ""
-        // Key left where it makes up for the song's tuning: the band's key
-        // on the person's guitar.
-        let key =
-            player.keyShift == .none
-            ? "in the song's own key" : "with Key \(player.heardKey.move) for the song's tuning"
         var set =
-            "Set for today's cold run: full speed\(tempo), \(key), with the song's guitar off. "
-            + "Play the guitar part yourself."
+            "Set for today's cold run: full speed\(tempo), in the band's key, with the song's "
+            + "guitar off. Play the guitar part yourself."
         if let band = player.bandBroughtBack { set += " For this run only: \(band)." }
-        guard let keyBefore else { return set }
-        return set + " " + KeysBeforeTheTest.movedSaid(from: keyBefore, recorded: player.likelyKey)
+        return set
     }
 
     /// What bringing the guitar back costs, said before it is: in words,
@@ -100,37 +117,57 @@ struct ColdRunSetUp: View {
         "Guitar back on: this run is practice, and won't count toward playing the song alone."
 
     /// The guitar off, but part of the band left out with it, as with
-    /// only the drums soloed: what the run needs to count.
-    static let bandLeftOut = "Drums, bass and vocals all need to be heard for this run to count."
+    /// only the drums soloed or a change in the mixer that brought the
+    /// person's own mix back: what it leaves out, and what the run needs
+    /// to count.
+    var bandLeftOut: String {
+        let needed = "Drums, bass and vocals all need to be heard for this run to count."
+        guard let leftOut = player.heardMix.bandLeftOutSaid(but: .other) else { return needed }
+        return "Your mix has \(leftOut): " + needed.prefix(1).lowercased() + needed.dropFirst()
+    }
+
+    /// What is off for the run, said; nil with nothing off.
+    private var offSaid: String? { player.offForTheTest.said(daysNeeded: daysNeeded) }
+
+    /// The line `shown` puts in place of the set-up, as VoiceOver hears it.
+    private func said(_ shown: Shown) -> String? {
+        switch shown {
+        case .set: [setUpSaid, player.keyForTheTestSaid].compactMap(\.self).joined(separator: " ")
+        case .guitarBack: Self.keptOn
+        case .bandLeftOut: bandLeftOut
+        case .off: offSaid
+        }
+    }
 
     var body: some View {
-        let isSet = player.isSetUpForTheTest && player.guitarIsOff
         VStack(alignment: .leading, spacing: 10) {
-            if isSet {
+            switch shown {
+            case .set:
                 Text(setUpSaid).fixedSize(horizontal: false, vertical: true)
+                if let key = player.keyForTheTestSaid {
+                    Text(key).fixedSize(horizontal: false, vertical: true)
+                }
                 if let day { Text(day).fixedSize(horizontal: false, vertical: true) }
                 Text(Self.practiceWithIt).fixedSize(horizontal: false, vertical: true)
-            } else if player.isSetUpForTheTestWithTheGuitar, player.guitarIsHeard {
+            case .guitarBack:
                 Text(Self.keptOn).fixedSize(horizontal: false, vertical: true)
-                Button("Turn the Guitar Off") { player.turnGuitarOffForTheBand() }
+                Button("Turn the Guitar Off") { turnGuitarOff(player) }
                     .help("Turn the song's guitar off again, so this run can count")
-            } else if player.isSetUpForTheTestWithTheGuitar, !player.guitarIsLeftOutAlone {
-                Text(Self.bandLeftOut).fixedSize(horizontal: false, vertical: true)
-                Button("Bring the Band Back") { player.turnGuitarOffForTheBand() }
+            case .bandLeftOut:
+                Text(bandLeftOut).fixedSize(horizontal: false, vertical: true)
+                Button("Bring the Band Back") { turnGuitarOff(player) }
                     .help("Hear drums, bass and vocals for this run, your mix kept as it is")
-            } else {
-                if let off = player.offForTheTest.said(daysNeeded: daysNeeded) {
-                    Text(off).fixedSize(horizontal: false, vertical: true)
-                }
+            case .off:
+                if let offSaid { Text(offSaid).fixedSize(horizontal: false, vertical: true) }
                 FullSpeedGuitarOff(player: player, title: "Set Up for the Cold Run", setUp: setUp)
             }
         }
-        // The step changed the player as it began, before a note: said to
-        // VoiceOver too, which hears nothing else change, Key's move with
-        // it.
-        .onChange(of: isSet, initial: true) { _, set in
-            guard set else { return }
-            AccessibilityNotification.Announcement(setUpSaid).post()
+        // The step changed the player as it began, before a note, and a
+        // control the person changes can end the run's set-up: each said
+        // to VoiceOver too, which hears nothing else change.
+        .onChange(of: shown, initial: true) { before, now in
+            guard now != before || now == .set else { return }
+            if let said = said(now) { AccessibilityNotification.Announcement(said).post() }
         }
     }
 }
@@ -218,6 +255,9 @@ struct SetUpOnceMore: View {
     let part: SongFocus.Part?
     let bpm: Int?
     let kind: ReviewTarget.Kind
+    /// Turns the song's guitar off with the band heard, through the
+    /// session, which holds it for the run.
+    let turnGuitarOff: (PlayerModel) -> Void
     let forgetPlayed: (PlayerModel) -> Void
 
     private var guitarOff: Bool { kind == .review }
@@ -234,7 +274,7 @@ struct SetUpOnceMore: View {
             Button("Play \(what)\(tempo)") {
                 player.loop(part)
                 if let bpm { player.play(atBPM: bpm) }
-                if guitarOff { player.turnGuitarOffForTheBand() }
+                if guitarOff { turnGuitarOff(player) }
                 forgetPlayed(player)
             }
             .help(
@@ -247,15 +287,15 @@ struct SetUpOnceMore: View {
 }
 
 #Preview("Full speed, guitar off: to set") {
-    FullSpeedGuitarOff(player: PlayerModel.preview()) { $0.setUpForTheTest(looping: $1) }
+    FullSpeedGuitarOff(player: PlayerModel.preview(), setUp: PlayerModel.setUpAsAStep)
         .frame(width: 244, alignment: .leading)
         .padding()
 }
 
 #Preview("Full speed, guitar off: set") {
     let player = PlayerModel.preview()
-    player.turnGuitarOff()
-    return FullSpeedGuitarOff(player: player) { $0.setUpForTheTest(looping: $1) }
+    PlayerModel.setUpAsAStep(player, looping: nil)
+    return FullSpeedGuitarOff(player: player, setUp: PlayerModel.setUpAsAStep)
         .frame(width: 244, alignment: .leading)
         .padding()
 }
@@ -263,46 +303,85 @@ struct SetUpOnceMore: View {
 #Preview("Today's cold run, set up over a mix without vocals") {
     let player = PlayerModel.preview()
     player.mix[.vocals].isMuted = true
-    player.turnGuitarOffForTheBand()
+    PlayerModel.setUpAsAStep(player, looping: nil)
     return ColdRunSetUp(
         player: player,
         day: "Day 1 of 2: clean today and on another day, and you can play Morning Light.",
-        daysNeeded: 2
-    ) { $0.setUpForTheTest(looping: $1) }
+        daysNeeded: 2, held: .whole, setUp: PlayerModel.setUpAsAStep,
+        turnGuitarOff: PlayerModel.guitarOffAsAStep
+    )
+    .frame(width: 244, alignment: .leading)
+    .padding()
+}
+
+#Preview("Today's cold run, Key moved for it from up 2 frets") {
+    let player = PlayerModel.preview()
+    player.keyShift = .up(2)
+    PlayerModel.setUpAsAStep(player, looping: nil)
+    return ColdRunSetUp(
+        player: player, day: nil, daysNeeded: 2, held: .whole, setUp: PlayerModel.setUpAsAStep,
+        turnGuitarOff: PlayerModel.guitarOffAsAStep
+    )
     .frame(width: 244, alignment: .leading)
     .padding()
 }
 
 #Preview("Today's cold run, the guitar brought back") {
-    ColdRunSetUp(
-        player: PlayerModel.preview(),
+    let player = PlayerModel.preview()
+    PlayerModel.setUpAsAStep(player, looping: nil)
+    player.bringGuitarBack()
+    return ColdRunSetUp(
+        player: player,
         day: "Day 2 of 2: clean today and you can play Morning Light. Day 1 was Dec 9.",
-        daysNeeded: 2
-    ) { $0.setUpForTheTest(looping: $1) }
+        daysNeeded: 2, held: player.testSetUpHeld, setUp: PlayerModel.setUpAsAStep,
+        turnGuitarOff: PlayerModel.guitarOffAsAStep
+    )
     .frame(width: 244, alignment: .leading)
     .padding()
 }
 
-#Preview("Today's cold run, only the drums soloed") {
+#Preview("Today's cold run, the mix changed after it was set up") {
     let player = PlayerModel.preview()
-    player.mix[.drums].isSoloed = true
-    return ColdRunSetUp(player: player, day: nil, daysNeeded: 2) {
-        $0.setUpForTheTest(looping: $1)
-    }
+    player.mix[.vocals].isMuted = true
+    PlayerModel.setUpAsAStep(player, looping: nil)
+    player.changeStrip(.drums, to: player.shownMix[.drums])
+    return ColdRunSetUp(
+        player: player, day: nil, daysNeeded: 2, held: player.testSetUpHeld,
+        setUp: PlayerModel.setUpAsAStep,
+        turnGuitarOff: PlayerModel.guitarOffAsAStep
+    )
     .frame(width: 244, alignment: .leading)
     .padding()
 }
 
 #Preview("Today's cold run, Key raised and slower") {
     let player = PlayerModel.preview()
-    player.setUpForTheTest()
+    PlayerModel.setUpAsAStep(player, looping: nil)
     player.keyShift = .up(1)
     player.speed = 0.8
-    return ColdRunSetUp(player: player, day: nil, daysNeeded: 2) {
-        $0.setUpForTheTest(looping: $1)
-    }
+    return ColdRunSetUp(
+        player: player, day: nil, daysNeeded: 2, held: player.testSetUpHeld,
+        setUp: PlayerModel.setUpAsAStep,
+        turnGuitarOff: PlayerModel.guitarOffAsAStep
+    )
     .frame(width: 244, alignment: .leading)
     .padding()
+}
+
+extension PlayerModel {
+    /// Sets `player` up for a test as a session's step does, in a preview
+    /// with no session.
+    fileprivate static func setUpAsAStep(_ player: PlayerModel, looping part: SongFocus.Part?) {
+        player.setUpForTheTest(looping: part)
+        _ = player.hold(.whole, movedBefore: nil) { _ in }
+    }
+
+    /// Turns `player`'s guitar off with the band as a session's step does,
+    /// in a preview with no session.
+    fileprivate static func guitarOffAsAStep(_ player: PlayerModel) {
+        let guitarOff = TestSetUp(holdsTheGuitarOff: true, holdsTheBand: true)
+        _ = player.hold(guitarOff, movedBefore: nil) { _ in }
+    }
 }
 
 #Preview("Left off at 80 BPM") {
@@ -324,16 +403,18 @@ struct SetUpOnceMore: View {
     SetUpOnceMore(
         player: PlayerModel.preview(),
         part: SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120), bpm: 82,
-        kind: .review
-    ) { $0.forgetPlayed() }
+        kind: .review, turnGuitarOff: PlayerModel.guitarOffAsAStep,
+        forgetPlayed: { $0.forgetPlayed() }
+    )
     .frame(width: 244, alignment: .leading)
     .padding()
 }
 
 #Preview("Once more, the whole song") {
-    SetUpOnceMore(player: PlayerModel.preview(), part: nil, bpm: 70, kind: .playThrough) {
-        $0.forgetPlayed()
-    }
+    SetUpOnceMore(
+        player: PlayerModel.preview(), part: nil, bpm: 70, kind: .playThrough,
+        turnGuitarOff: PlayerModel.guitarOffAsAStep, forgetPlayed: { $0.forgetPlayed() }
+    )
     .frame(width: 244, alignment: .leading)
     .padding()
 }

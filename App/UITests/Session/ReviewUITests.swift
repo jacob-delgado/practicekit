@@ -59,6 +59,59 @@ final class ReviewUITests: UITestCase {
         XCTAssertFalse(app.staticTexts["Where did it slip?"].exists)
     }
 
+    /// A review's run through holds Key at the band's key with the rest of
+    /// its set-up: said under the set-up before the run, given back as the
+    /// run is marked, and said under its line until the step ends. The
+    /// only check of the run through saying Key's move and return
+    /// (`FullSpeedGuitarOff`, `RunThroughCoach`, `RunThroughOutcome`),
+    /// whose words `KeyMoveWordsTests` pins. Along the way, its prompt
+    /// and the run's line say "about" a tempo only estimated: the only
+    /// check of `runThroughLine` saying it (`HowPlayed.said(_:)`, whose
+    /// words `HowPlayedTests` pins).
+    @MainActor
+    func testAReviewsRunThroughSaysKeysMoveAndGivesItBack() throws {
+        // Arrange: on the review of a learned song kept with Key up 2
+        // frets, its tempo estimated
+        let app = launchToTheReviewOfALearnedSong("Shifted Song 120")
+        let prompt = ColdRunUITests.text(
+            beginning: "Play Shifted Song 120 once with the band, its guitar off, at full speed "
+                + "(about 120 BPM)", in: app)
+        XCTAssertTrue(prompt.appears(within: 10), "the tempo said as estimated")
+
+        // Act: set up as it asks
+        app.buttons["Set Full Speed, Guitar Off"].click()
+
+        // Assert: Key's move said under the set-up
+        let moved =
+            "Key was up 2 frets (B minor): the band plays in its own key, A minor, for this run. "
+            + "For this run, play Am shapes with no capo."
+        XCTAssertTrue(ColdRunUITests.text(moved, in: app).appears(within: 10), "Key's move said")
+
+        // Act: Miss
+        app.typeKey(.delete, modifierFlags: [])
+
+        // Assert: Key back, said under the run with its question
+        XCTAssertTrue(app.staticTexts["Did you keep going to the end?"].appears(within: 5))
+        XCTAssertTrue(ColdRunUITests.keyUp(frets: 2, in: app).appears(within: 5), "Key back")
+        let back = ColdRunUITests.text(
+            "Key is back up 2 frets (B minor), as you had it: if you took your capo off for the "
+                + "run, put it back on.", in: app)
+        XCTAssertTrue(back.exists, "Key's return said")
+
+        // Act: it kept going
+        waitToAnswer(app.buttons["Kept Going"])
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: still said, under how it went, said as its prompt said
+        // the tempo
+        XCTAssertTrue(app.staticTexts["You kept going: that's the skill."].appears(within: 5))
+        XCTAssertTrue(back.exists, "Key's return said until the step ends")
+        let line = ColdRunUITests.text(
+            "Once through at full speed (about 120 BPM), the song's guitar off: miss, kept going",
+            in: app)
+        XCTAssertTrue(line.exists, "the run's tempo said as estimated")
+    }
+
     @MainActor
     func testAMissedRunIsAskedIfItKeptGoingOnTheSameKeys() throws {
         // Arrange

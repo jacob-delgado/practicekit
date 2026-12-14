@@ -39,22 +39,6 @@ struct CoachView: View {
                 help
             }
         }
-        .onChange(of: model.runThroughAnnouncement) { _, said in
-            if let said { AccessibilityNotification.Announcement(said).post() }
-        }
-        // As it happens, not again on coming back to the step.
-        .onChange(of: model.coldRunMilestone) { _, milestone in
-            guard let milestone else { return }
-            AccessibilityNotification.Announcement(
-                milestone.said(playing: model.songName ?? "the song")
-            ).post()
-        }
-        .onChange(of: model.keyGivenBack) { _, key in
-            guard let key else { return }
-            AccessibilityNotification.Announcement(
-                KeysBeforeTheTest.backSaid(key, recorded: player?.likelyKey)
-            ).post()
-        }
         // Set up otherwise once armed (slower, say), the run is no longer
         // the one the teacher's take is for.
         .onChange(of: player.map(model.canRecordTheRun(on:)) ?? false) { _, canRecord in
@@ -75,8 +59,9 @@ struct CoachView: View {
             if let player {
                 ColdRunSetUp(
                     player: player, day: model.coldRunDaySaid,
-                    daysNeeded: model.rules.coldRunDaysToPass, keyBefore: model.keyBeforeTheTest
-                ) { model.setUpForTheTest(on: $0, looping: $1) }
+                    daysNeeded: model.rules.coldRunDaysToPass, held: model.testSetUpHeld,
+                    setUp: { model.setUpForTheTest(on: $0, looping: $1) },
+                    turnGuitarOff: { model.holdTheGuitarOff(on: $0) })
             }
             recordForTheTeacher
             if let why = model.coldRunWhy {
@@ -129,8 +114,9 @@ struct CoachView: View {
             if let player, let review = model.review {
                 SetUpOnceMore(
                     player: player, part: model.runThrough?.played?.part,
-                    bpm: model.stepFirstRunBPM, kind: review.kind
-                ) { model.forgetPlayed(on: $0) }
+                    bpm: model.stepFirstRunBPM, kind: review.kind,
+                    turnGuitarOff: { model.holdTheGuitarOff(on: $0) },
+                    forgetPlayed: { model.forgetPlayed(on: $0) })
             }
         } else {
             countSoFar

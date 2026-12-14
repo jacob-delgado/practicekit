@@ -793,16 +793,39 @@ the player up for it as it starts, before the first note, as a novice
 won't, and a cold run can't be taken again: full speed, the band's key, all of it heard (no register filtered out), its guitar off, what
 was played before forgotten. The coach says so first, in place of "A
 miss is normal", before a Space or a pedal plays it, and VoiceOver hears
-it: "Set for today's cold run: full speed (92 BPM), in the song's own
-key, with the song's guitar off. Play the guitar part yourself.", the
-tempo said once, "about 92 BPM" while it is estimated, as the Speed row
-says it, or "with Key up 1 fret for the song's tuning" in place of the
-song's own key
-when Key makes up for it, with
-where Key was when it moved it back, in frets as the Key control counts,
-and what to undo on the guitar (" Key was up 1 fret (B♭ minor): the band
-plays in its own key, A minor, for the cold run. If you tuned or put a
-capo on to match, undo that first.", an octave asking nothing of it); after the song's first
+it: "Set for today's cold run: full speed (92 BPM), in the band's key,
+with the song's guitar off. Play the guitar part yourself.", the tempo
+said once, "about 92 BPM" while it is estimated, as the Speed row says
+it. Key has a paragraph of its own where it isn't the recording's:
+where it was when the step moved it, in frets as the Key control
+counts, and the capo, which the step holds with Key for the run. What
+it asks of the capo is absolute: it names the shapes to play, as Key's
+row does, on the person's guitar as tuned, once the song's key is
+read, and never points at the chord lane, hidden by default. A capo
+Tuning and Capo know moves by the frets Key moved, keeping the shapes
+the person played ("Key was up 1 fret (B♭ minor): the band plays in
+its own key, A minor, for this run. Take your capo off and play Am
+shapes."), and the chord lane, its "Shapes for capo 1" and Tuning and
+Capo show the run's capo, so none of them disagrees with the coach;
+where no fret keeps the shapes, the capo comes off, Key at the band's
+key without one ("… Take your capo off and play C shapes."). The app
+knows a capo only for the visit it was set in, so with none known the
+coach names the shapes to play without one, right whatever capo is on
+("… For this run, play Am shapes with no capo."). Until the song's key
+is read it asks only the capo's move it knows ("… Take your capo off
+first."), and nothing with none known; an octave asks nothing of the
+capo. While the step holds Key, Key's row offers no capo: that Key is
+the run's. Set Up for the Cold Run works the band's key and the capo
+out again on every press, from the tuning as it is then and the
+person's own Key and capo as they were before the run; a capo the
+person set as the step held is theirs, left on, Key at the band's key
+with it, and Key's return says nothing of it; and where Key
+makes up for the band's tuning or capo, why, and what the guitar does,
+following the person's own tuning and capo as Tuning and Capo know
+them ("Key is up 1 fret, the band's key on your guitar. The band tuned
+to E♭ standard (half step down): keep your guitar in standard
+tuning.", "The band played with a capo on fret 2: play without a
+capo."). After the song's first
 cold run that can count, which day today can be, what's left, and the
 last day counted: "Day 2 of 2: clean today and you can play Harbor
 Road. Day 1 was Dec 9."; then what else goes and
@@ -821,10 +844,11 @@ song's tuning or capo asks of the person's guitar: Tuning and Capo's
 Shift the Song, or the shift the library's transpose rules set (a song
 in E♭ standard up a fret on a standard-tuned guitar, one recorded with
 capo 2 down two frets without it). The hands play the band's part fret
-for fret, so such a run counts as one in the band's key and the set-up
-leaves Key there; moving Key back would put a guitar that was never
-retuned a half step sharp, or two frets low, and ask for a retune or a
-capo before every day's cold run and after it. The four reviews of the
+for fret, so such a run counts as one in the band's key, and the set-up
+moves Key there, not to the recording's key; the recording's would put
+a guitar that was never retuned a half step sharp, or two frets low,
+and ask for a retune or a capo before every day's cold run and after
+it. The four reviews of the
 question decided it. Every cold run says what to do on losing your place, as it can't
 be played again, the last of its own lines, after the set-up and why and before
 I'm Stuck and Feeling Tense, so it pushes nothing of the set-up out of view: "Lost
@@ -833,31 +857,53 @@ next verse or chorus, then mark it a miss.", the review's run through
 saying the same ("…come back in at the next verse or chorus: the band
 doesn't stop."), one phrase for one skill, and what a novice listens
 for; over one part, where no other comes round, "come back in at the
-next line of the Chorus". Once the cold run is marked, Key goes back where the person
-had it, unless they moved it since, and the coach says so under the
-run's line, and to VoiceOver as it happens: "Key is back up 1 fret (B♭
-minor), as you had it: tune or move your capo back to match."; so it
-goes back as the step is left
-or the session ends: the session keeps where Key was for each step, so
-a player opened again on coming back from another screen, or the song
-set up again with Key already the song's own, doesn't lose it. A run with the guitar silent
-counts as one with the guitar off only with drums, bass and vocals all
-heard (only the drums soloed isn't one); the set-up, and its buttons
-that turn the guitar off, bring the band back too, for this run only:
-no part soloed, drums, bass and vocals unmuted and up, the song's saved
-mix left as it is, as No guitar leaves it. What that changes is said
-after the set-up's line: " For this run only: vocals on, no part
-soloed."; once the run is marked or the step left, the person's own mix
-plays again, the guitar still off, and any change in the mixer ends it
-sooner. Once a step: come back to
-it and the guitar
-brought back stays. Brought back, the coach says "Guitar back on: this
-run is practice, and won't count toward playing the song alone.", with
-**Turn the Guitar Off**, and the checkbox below stays, unavailable.
-With the guitar silent but part of the band left out too (only the
-drums soloed in the mixer), it says what the run needs instead, "Drums,
-bass and vocals all need to be heard for this run to count.", with
-**Bring the Band Back**, for this run only too; set
+next line of the Chorus". The set-up is the step's, for its run only,
+and never saved: Key
+at the band's key, the capo with it, the song's guitar off and the rest of the band heard
+with it (nothing soloed, drums, bass and vocals unmuted and up), the
+song's saved Key and mix left as they are. It holds on every player
+that shows the step's song, one opened again on coming back from
+another screen too, and drops as the step stops being current: the run
+marked, another step (⌘← to Tune too), the session ended, or the app
+quit. The person's own Key, capo and mix come back with nothing to write,
+the guitar still off; coming back to the step before its run holds it
+again, and says so once. While it holds, the mixer shows the band as
+heard, and says under No guitar what that changes: "For this run only:
+vocals on, nothing soloed. Your own mix plays after it."; so does the
+set-up's line: " For this run only: vocals on, nothing soloed." A
+control the person changes ends its part of the set-up: Key moved is
+theirs, and saved; a capo set is theirs, Key still held, and Key moved
+leaves the capo held; a strip changed in the mixer brings their own mix
+back with the change, the control changed alone, so what the run
+alone changed of the strip is never saved, the guitar still off; No
+guitar, G or Bring the Guitar Back brings the guitar back, and No
+guitar or G turns it off again for the run, as the step holds it. The coach then says what changed
+and that the run won't count, and VoiceOver hears it. As Key goes back
+it says so, under the run's line once the run is marked, and to
+VoiceOver as it happens, wherever the person is: "Key is back up 1
+fret (B♭ minor), as you had it: put your capo back on fret 1.", the
+key named once the song's is known. It gives back only what is still
+held, the person's own Key and capo as they were when the hold began,
+never worked out again: with no capo known, only if one came off, the
+one line that can't name a fret: "…: if you took your capo off for the
+run, put it back on."; the capo alone, Key the
+person's since, "Put your capo back on fret 1."; and nothing, where
+Set Up placed Key again at the person's own. It is said until the step
+ends, the reps after the run marked too; a clean cold run's day and
+Key's return are one announcement, as two cut each other off, and a
+review's run through says Key's return with its question, or with a
+clean run's rating, as the run is marked, on whichever screen. A run
+with the guitar silent counts as one with the guitar off only with
+drums, bass and vocals all heard (only the drums soloed isn't one).
+Brought back by the person, and only then, the coach says "Guitar back
+on: this run is practice, and won't count toward playing the song
+alone.", with **Turn the Guitar Off**, and the checkbox below stays,
+unavailable. With the guitar silent but part of the band left out too,
+by the person's own mix once a strip changed, or only the drums soloed,
+it says what the mix leaves out and what the run needs instead: "Your
+mix has the drums soloed: drums, bass and vocals all need to be heard
+for this run to count.", with **Bring the Band Back**, which holds the
+band for the run again; set
 up otherwise (Key or speed moved), it says what is off, Key first, and
 what the run then won't count toward ("Key is up 1 fret (B♭ minor), so
 this run won't count toward the 2 days.", "The song plays at 96 of 120
@@ -950,8 +996,12 @@ The review is one run through its song, start to finish, played as a
 performance is: with the band, "Play Harbor Road once
 with the band, its guitar off, at full speed (92 BPM): start to finish.
 If you lose your place, come back in at the next verse or chorus: the band
-doesn't stop.", with **Set Full Speed, Guitar Off** as a cold run that
-can count has it. A play-through of another song plays where that song
+doesn't stop.", the tempo "about 92 BPM" while it is estimated, with
+**Set Full Speed, Guitar Off** as a cold run that can count has it,
+Key's move said under it as the cold run's is, and given back as the
+run is marked, said under the run's line until the step ends, and to
+VoiceOver with what the mark brings, the question or a clean run's
+rating. A play-through of another song plays where that song
 was left off, the tempo it last held clean in a row, or else last
 played at ("Play Morning Light once, start to finish, at 80 BPM, where
 you left off. …"), the song set to it once as the step begins and

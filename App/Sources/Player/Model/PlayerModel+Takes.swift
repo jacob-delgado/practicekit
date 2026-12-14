@@ -415,14 +415,25 @@ extension PlayerModel {
 
     /// Mutes the guitar part (Guitar & Other) until it is brought back or
     /// the mix changes, leaving the song's saved mix as it is; before the
-    /// song has loaded, from when it does.
+    /// song has loaded, from when it does. While a session's step holds
+    /// its set-up here, the guitar is off for the step's run, as the step
+    /// holds it, and the step is told.
     func turnGuitarOff() {
-        if runMix == .saved { runMix = .guitarOff }
+        guard runMix == .saved else { return }
+        guard let stepChanged = testSetUpChanged else {
+            runMix = .guitarOff
+            return
+        }
+        runMix = .guitarOffForTheTest(bandHeard: false)
+        stepChanged(testSetUpHeld)
     }
 
-    /// Brings the guitar part back: the song's own mix.
+    /// Brings the guitar part back: the song's own mix. A session step's
+    /// guitar off for a test ends too, and the step is told.
     func bringGuitarBack() {
+        let before = testSetUpHeld
         runMix = .saved
+        if testSetUpHeld != before { testSetUpChanged?(testSetUpHeld) }
     }
 
     /// Whether the guitar part is off for playing along.

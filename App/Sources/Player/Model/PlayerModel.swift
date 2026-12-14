@@ -142,8 +142,15 @@ final class PlayerModel {
             }
         }
     }
-    /// The capo on the person's guitar; for this visit.
-    var yourCapo = 0
+    /// The capo on the person's guitar; for this visit. While a session's
+    /// step holds it with Key for a run that tests the song (``keptCapo``),
+    /// the run's: a capo the person sets is theirs, and ends that hold.
+    var yourCapo = 0 {
+        didSet {
+            guard yourCapo != oldValue, !isApplyingSavedSettings else { return }
+            personMovedCapo()
+        }
+    }
     /// The tuning of the person's guitar: the song's once they retune to
     /// it, standard again once they shift the song instead; for this visit.
     var yourTuning = GuitarTuning.standard
@@ -231,13 +238,32 @@ final class PlayerModel {
         }
     }
 
-    /// The user's key change in semitones; tuning correction is added on top.
+    /// The Key heard, in semitones; tuning correction is added on top. The
+    /// person's, saved, or the band's key while a session's step holds it
+    /// for a run that tests the song (``keptKey``): a Key the person sets
+    /// is theirs, and ends the hold.
     var keyShift = KeyShift.none {
         didSet {
             applyPitch()
+            guard !isApplyingSavedSettings else { return }
+            personMovedKey()
             saveSettings()
         }
     }
+    /// The person's own Key while a session's step holds Key at the band's
+    /// key for a run that tests the song, saved in place of the Key heard
+    /// (PlayerModel+TestSetUp.swift); nil while Key is theirs.
+    var keptKey: KeyShift?
+    /// The person's own capo while a session's step holds it with Key for
+    /// a run that tests the song, given back after it; nil while the capo
+    /// is theirs.
+    var keptCapo: Int?
+    /// What a session step's set-up moved of Key and the capo, as it was
+    /// made, until the person moves them; nil when it moved neither.
+    var keyMoveForTheTest: KeyMove?
+    /// Told what the player holds of a session step's set-up after the
+    /// person changes a control that ends part of it.
+    @ObservationIgnored var testSetUpChanged: ((TestSetUp) -> Void)?
 
     /// Whether a recording that is off A440 is pulled back to it.
     var correctsTuning = true {
@@ -247,17 +273,17 @@ final class PlayerModel {
         }
     }
 
-    /// The stems' fader strips.
+    /// The stems' fader strips, as saved; the person changes them through
+    /// ``changeStrip(_:to:)``.
     var mix = MixSettings() {
         didSet {
-            runMix = .saved
-            player?.mix = mix
+            player?.mix = heardMix
             saveSettings()
         }
     }
     /// The guitar part off over the mix for playing along, alone or with
     /// the rest of the band brought back, this time only: the song's saved
-    /// mix is unchanged, and any mixer change ends it.
+    /// mix is unchanged (``RunMix``).
     var runMix = RunMix.saved {
         didSet { player?.mix = heardMix }
     }
