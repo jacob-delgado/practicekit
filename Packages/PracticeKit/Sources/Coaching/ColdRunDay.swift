@@ -47,15 +47,16 @@ public struct ColdRunDay: Equatable, Sendable {
         return day + " Day \(counted.count) was \(last.formatted(dates))."
     }
 
-    /// Before the song's first cold run that can count, why it can:
-    /// "You've played Harbor Road 5 clean in a row at full speed, so the
-    /// cold run is the test: clean at full speed, in the song's own key,
-    /// with its guitar off, on 2 different days means you can play it."
-    /// Nil after, when the day said is enough.
+    /// Before the song's first cold run that can count, why it can, the
+    /// method said once: "You've played Harbor Road clean 5 times in a row
+    /// at full speed. Now the test: a clean cold run on 2 different days
+    /// means you can play it." How the run is set up to count is the
+    /// set-up's to say, right above it; the count after the song's name,
+    /// as "1979 5 clean" reads as one number. Nil after, when the day said
+    /// is enough.
     public func why(playing song: String, cleanToPass: Int) -> String? {
         guard isFirst else { return nil }
-        return "You've played \(song) \(cleanToPass) clean in a row at full speed, so the cold "
-            + "run is the test: clean at full speed, in the song's own key, with its guitar "
-            + "off, on \(needed) different days means you can play it."
+        return "You've played \(song) clean \(cleanToPass) times in a row at full speed. Now the "
+            + "test: a clean cold run on \(needed) different days means you can play it."
     }
 }

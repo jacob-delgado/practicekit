@@ -808,11 +808,11 @@ than by the player's button, which can sit out of view below the song
 everything but drums, bass and vocals: "Only the drums, bass and vocals
 play: any piano, synths or strings are off too. With the song's guitar
 back on, this run is practice, and won't count." Before the
-song's first cold run that can count, and only then, why: "You've
-played Harbor Road 5 clean in a row at full speed, so the cold run is
-the test: clean at full speed, in the song's own key, with its guitar
-off, on 2 different days means you can play it.", which says the day
-too. The band's key is the song's own, or Key moved by just what the
+song's first cold run that can count, and only then, why, the method
+said once, as the set-up above it says how the run counts: "You've
+played Harbor Road clean 5 times in a row at full speed. Now the test: a
+clean cold run on 2 different days means you can play it.", which says
+the day too. The band's key is the song's own, or Key moved by just what the
 song's tuning or capo asks of the person's guitar: Tuning and Capo's
 Shift the Song, or the shift the library's transpose rules set (a song
 in E♭ standard up a fret on a standard-tuned guitar, one recorded with
