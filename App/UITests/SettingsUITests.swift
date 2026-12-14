@@ -250,9 +250,7 @@ final class SettingsUITests: UITestCase {
         XCTAssertTrue(app.buttons["Turn Amp On"].appears(within: 5))
         XCTAssertFalse(app.buttons["Count This as Practice"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["Library problem"].exists)
-        let menu = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing: ")).firstMatch
-        XCTAssertTrue(menu.satisfies(within: 10) { $0.isEnabled })
+        waitUntil(personMenu(in: app), saysHeld: nil)
     }
 
     @MainActor
