@@ -116,23 +116,27 @@ final class ReportsUITests: UITestCase {
         app.sheets.buttons["Cancel"].click()
     }
 
+    /// Share… opens the system's share menu on the report. Not just a
+    /// menu: the menu bar's are always there.
     @MainActor
     func testAReportCanBeSharedThroughTheShareMenu() throws {
-        // Arrange
+        // Arrange: a session today, so there is a report to send
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(app.windows.firstMatch.appears(within: 10))
+        app.startSession()
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Share Practice Report…"].click()
-        XCTAssertTrue(app.sheets.buttons["Share…"].appears(within: 5))
+        let share = app.sheets.buttons["Share…"]
+        XCTAssertTrue(share.appears(within: 5))
+        XCTAssertTrue(share.isEnabled)
+        let shareMenu = app.sheets.popovers["ShareSheet.Popover"]
+        XCTAssertFalse(shareMenu.exists)
 
         // Act
-        app.sheets.buttons["Share…"].click()
+        share.click()
 
-        // Assert: the system's share menu opens on the report
-        let menu = app.menus.firstMatch
-        XCTAssertTrue(
-            menu.appears(within: 10),
-            app.descendants(matching: .any).allElementsBoundByIndex.prefix(40)
-                .map { "\($0.elementType.rawValue):\($0.label)" }.joined(separator: "; "))
+        // Assert: the system's share menu opens beside it
+        XCTAssertTrue(shareMenu.appears(within: 10))
     }
 }
