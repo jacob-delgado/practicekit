@@ -16,7 +16,8 @@ rules are about never leaving it half-written.
   back, and never touches this run's, or another Mac's: a library synced
   or shared may be importing there now. **Tracks set aside are never
   deleted** while their song lacks tracks: ones whose song can't be found
-  (renamed, or its name lost) go to the Trash, named for it.
+  (renamed, or its name lost) go to the Trash, named for it. A song's
+  mixes, made from its old tracks, go to the Trash as the new move in.
 - **Resumable means repeatable.** A song with all four stems is already
   imported (`SongImporter.songInLibrary(from:)`); running again skips it. A song with
   missing stems is redone whole.
