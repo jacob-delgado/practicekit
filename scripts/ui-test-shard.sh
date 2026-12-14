@@ -39,18 +39,37 @@ fi
 root="${UI_TEST_SHARD_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 readonly root
 
-# "<tests> <class>" for each tracked file that declares a UI test class.
+# "<tests> <class>" for each tracked file that declares a UI test class: a
+# final class of a test case (XCTestCase, the suite's own UITestCase, or a
+# base of its own whose name ends in TestCase), the file's only class of a
+# test case, so the file's tests are its. A file with tests it can't tell
+# the class of stops the script rather than guess: a class it missed would
+# run in no part, and tests in an extension would go unweighed.
 classes="$(
   cd "${root}"
   # shellcheck disable=SC2016 # fields for awk, passed through xargs
   git ls-files -z 'App/UITests/*.swift' | xargs -0 awk '
-    FNR == 1 { if (name != "") print count, name; name = ""; count = 0 }
-    match($0, /^final class [A-Za-z0-9_]+: XCTestCase/) {
-      split(substr($0, RSTART, RLENGTH), words, /[ :]+/)
-      name = words[3]
+    function settle() {
+      if (tests == 0) return
+      if (declared > 1) {
+        printf "ui-test-shard: %s declares %d classes of a test case, and the script reads one a file: give each its own file\n", file, declared >"/dev/stderr"
+        refused = 1
+      } else if (name == "") {
+        printf "ui-test-shard: %s has tests but no final class of a test case, so the script cannot tell whose they are: declare the suite \"final class <Name>: UITestCase\" (a base of its own ends in TestCase), with its tests in that file, not in an extension\n", file >"/dev/stderr"
+        refused = 1
+      } else {
+        print tests, name
+      }
     }
-    /func test[A-Za-z0-9_]*\(/ { count++ }
-    END { if (name != "") print count, name }
+    FNR == 1 { settle(); file = FILENAME; name = ""; declared = 0; tests = 0 }
+    /^[[:space:]]*(@[A-Za-z]+[[:space:]]+)*([a-z]+[[:space:]]+)*class[[:space:]]+[A-Za-z0-9_]+[[:space:]]*:[[:space:]]*[A-Za-z0-9_]*TestCase[[:space:]]*([,{]|$)/ { declared++ }
+    match($0, /^(@[A-Za-z]+[[:space:]]+)*final class [A-Za-z0-9_]+: [A-Za-z0-9_]*TestCase[[:space:]]*([,{]|$)/) {
+      split(substr($0, RSTART, RLENGTH), words, /[ :]+/)
+      for (i = 1; words[i] != "class"; i++) {}
+      name = words[i + 1]
+    }
+    /func test[A-Za-z0-9_]*\(/ { tests++ }
+    END { settle(); exit refused }
   ' /dev/null
 )"
 if [[ -z "${classes}" ]]; then
