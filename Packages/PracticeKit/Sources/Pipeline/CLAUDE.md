@@ -1,8 +1,8 @@
 # Pipeline (`Sources/Pipeline/`)
 
-Import (separate a song into the library) and, later, export (render
-practice mixes). Everything here writes into the user's library, so the
-rules are about never leaving it half-written.
+Import (separate a song into the library) and export (render practice
+mixes, in `Export/`). Everything here writes into the user's library, so
+the rules are about never leaving it half-written.
 
 - **Assemble out of sight, move in last.** Work happens in a hidden folder
   under the library (`.importing/<Mac>/<launch>/<import>`); the scanner
