@@ -252,15 +252,29 @@ final class ColdRunUITests: UITestCase {
     /// by `HowPlayedTests.aRunWithKeyMovedSaysHowFar`, and that such a run
     /// is no day of playing the song alone by
     /// `ColdRunTests.aColdRunWithKeyMovedIsntADayOfPlayingTheSongAlone`.
+    /// Along the way, the capo Key's row offers stays whole in the
+    /// session's narrow player column.
     @MainActor
     func testAColdRunWithKeyMovedSaysHowFar() throws {
-        // Arrange: a session on Song 120, loaded, its key raised a half step
+        // Arrange: a session on Song 120, loaded
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession(song: "Song 120")
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+
+        // Act: Key raised a half step, into B♭ minor, easier with a capo
         app.buttons["Raise Key"].click()
 
-        // Act
+        // Assert: the capo offered whole, under Key where the column is
+        // narrow, not squeezed to an empty button beside it
+        let capoSaid = Self.text(beginning: "Or capo 1 and play", in: app)
+        XCTAssertTrue(capoSaid.appears(within: 5), "the capo's shapes said")
+        XCTAssertGreaterThan(
+            capoSaid.frame.width, capoSaid.frame.height,
+            "the capo's line not squeezed to a column (\(capoSaid.frame))")
+        XCTAssertTrue(capoSaid.isHittable, "the capo's line in view, Key's row not stretched")
+        XCTAssertTrue(app.buttons["Use Capo 1"].isHittable, "Use Capo 1 in view")
+
+        // Act: the cold run
         app.buttons["Clean"].click()
 
         // Assert: not the song in the band's key, so it says so
