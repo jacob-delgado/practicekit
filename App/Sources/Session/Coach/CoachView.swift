@@ -59,14 +59,14 @@ struct CoachView: View {
             .fixedSize(horizontal: false, vertical: true)
         // How the song is set up first, before a Space or a pedal plays
         // it, then why.
-        if let canCount = model.coldRunCanCount, let day = model.coldRunDay {
+        if let day = model.coldRunDaySaid {
             if let player {
-                ColdRunSetUp(
-                    player: player, day: day, days: model.rules.coldRunDaysToPass,
-                    forgetPlayed: { model.forgetPlayed(on: $0) })
+                ColdRunSetUp(player: player, day: day) { model.forgetPlayed(on: $0) }
             }
             recordForTheTeacher
-            Text(canCount).fixedSize(horizontal: false, vertical: true)
+            if let why = model.coldRunWhy {
+                Text(why).fixedSize(horizontal: false, vertical: true)
+            }
         }
         if let player, let bpm = model.coldRunLeftOffBPM {
             LeftOffTempo(player: player, bpm: bpm) { model.forgetPlayed(on: $0) }

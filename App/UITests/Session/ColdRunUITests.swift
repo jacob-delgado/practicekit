@@ -63,6 +63,7 @@ final class ColdRunUITests: UITestCase {
         // Assert: set up as it counts before the first note, and said
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
         XCTAssertTrue(Self.text(Self.setUpLine, in: app).appears(within: 5))
+        XCTAssertTrue(Self.text(Self.dayLine, in: app).exists, "the day said")
         XCTAssertFalse(app.buttons["Set Full Speed, Guitar Off"].exists)
         try app.auditAccessibility()
 
@@ -73,14 +74,19 @@ final class ColdRunUITests: UITestCase {
         XCTAssertTrue(app.buttons["Turn the Guitar Off"].appears(within: 5))
         XCTAssertTrue(Self.text(Self.keptOnLine, in: app).exists)
         XCTAssertFalse(Self.text(Self.setUpLine, in: app).exists)
+        XCTAssertFalse(Self.text(Self.dayLine, in: app).exists, "no day with the guitar on")
         XCTAssertFalse(app.checkBoxes["Record this run for your teacher"].isEnabled)
     }
 
     /// What the coach says of a cold run that can count, set up as its
     /// step began.
     private static let setUpLine =
-        "Set for today's cold run, day 1 of 2: full speed, the song's own key, guitar off. "
+        "Set for today's cold run: full speed, the song's own key, guitar off. "
         + "Play the guitar part yourself."
+
+    /// Which day it can be, said with the set-up.
+    private static let dayLine =
+        "Day 1 of 2: clean today and on another day, and you can play Song 120."
 
     /// What it says with the guitar brought back.
     private static let keptOnLine =
