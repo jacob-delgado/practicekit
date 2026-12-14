@@ -813,8 +813,9 @@ leaves Key there; moving Key back would put a guitar that was never
 retuned a half step sharp, or two frets low, and ask for a retune or a
 capo before every day's cold run and after it. The four reviews of the
 question decided it. Every cold run says what to do on losing your place, as it can't
-be played again, under Clean and Miss so the first's reasons don't push
-them out of view: "Lost your place? Keep going: come back in at the
+be played again, the last of its own lines, after the set-up and why and before
+I'm Stuck and Feeling Tense, so it pushes nothing of the set-up out of view: "Lost
+your place? Keep going: come back in at the
 next section, then mark it a miss." Once the cold run is marked, Key goes back where the person
 had it, unless they moved it since, and the coach says so under the
 run's line, and to VoiceOver as it happens: "Key is back up 1 fret (B♭
@@ -1071,11 +1072,28 @@ cap ("↩ Return", "⌫ Delete"), not only in its help: a hand on the
 guitar reaches for a key, not the pointer. The cap is a faint fill, not
 an outline, which would read as a small button; VoiceOver skips it, and
 the button's hint says the key ("Or press Return."). The two sit in a
-row, or one under the other where a row doesn't fit. The cold run's are
-Clean and Miss too: one choice, one pair of words. Beside them, wherever
-they appear (the coach, above the buttons it decides, the cold run's
-included; the metronome's speed trainer), one line says what counts in
-what is played: for a song and anything else, "Clean: right notes, each
+row, or one under the other where a row doesn't fit, pinned at the foot
+of the steps' panel, out of its scroll, so no line the coach says above
+them (Key's move, a run for the teacher armed, a loop's warning) pushes
+them out of view as the person reaches for them; a question's answers
+on the same keys (Kept Going, Stopped) sit there too. What decides them
+is pinned with them, right above: what counts as clean, and nothing
+more, as each line pinned is one fewer of the steps above it: with the
+cold run's line on losing your place pinned too, its Record went under
+the row at the window's first size. That line ends the cold run's step
+instead (above). The buttons sit lowest, so they keep their place as
+the lines above them come and go: Clean and Miss stay where the hand
+found them as the cold run is marked. A divider
+sets the pinned row off from the steps above, so a line cut at the
+scroll's foot reads as scrolled under it, not as the coach's words cut
+short.
+As the coach moves on (where a review's run slipped answered, its loop
+held), the foot of the step is brought into view, so what it asks next
+(Loop the Chorus, Play the Whole Song) isn't left under the pinned row.
+The cold run's are Clean and Miss too: one choice, one pair of words.
+Beside them, wherever they appear (pinned right above them in a
+session's steps and in Focus, the cold run's included; the metronome's
+speed trainer), one line says what counts in what is played: for a song and anything else, "Clean: right notes, each
 clear, no stray strings, in time, no stops. Unsure? Call it a miss.";
 right notes, since a wrong chord played clearly isn't clean; no stray
 strings, the commonest fault of a strum. A scale's is "every note

@@ -357,6 +357,26 @@ extension ColdRunUITests {
         ).firstMatch
     }
 
+    /// Scrolls `page` until `element` is in sight, its middle brought to
+    /// the page's, as a person scrolls to it, and checks it is. A click
+    /// doesn't scroll, and `isHittable` says yes to a control the scroll
+    /// clips, so a click on one out of sight lands on what covers it: on
+    /// CI, whose scroll bars always show and narrow the steps' text, Record
+    /// went under the marks' row, and its click armed nothing.
+    @MainActor
+    static func scroll(
+        _ page: XCUIElement, toShow element: XCUIElement, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        XCTAssertTrue(element.appears(within: 5), "\(element) there", file: file, line: line)
+        for _ in 0..<4 where !page.frame.contains(element.frame) {
+            page.scroll(byDeltaX: 0, deltaY: page.frame.midY - element.frame.midY)
+        }
+        XCTAssertTrue(
+            page.frame.contains(element.frame) && element.isHittable, "\(element) in sight",
+            file: file, line: line)
+    }
+
     /// The text `said`, as its label or value.
     @MainActor
     static func text(_ said: String, in app: XCUIApplication) -> XCUIElement {

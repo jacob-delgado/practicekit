@@ -138,6 +138,21 @@ public enum CoachStage: Equatable, Sendable {
             true
         }
     }
+
+    /// What counts as a clean run of `step` here, said right above the
+    /// marks it decides: the step's own while its runs are marked, any
+    /// run's in a review's loop over where it slipped, as a listener
+    /// hears it once more. Nil where no run is marked: under a question,
+    /// once the step takes no more, and on a scale's run from memory,
+    /// whose own the scale's page says.
+    public func cleanMeans(of step: PracticeStep) -> String? {
+        switch self {
+        case .firstRun, .counting, .runThrough(.run), .awaitingOnceMore: step.cleanMeans
+        case .loopingTheSlip: PracticeStep.cleanMeansOfAnyRun
+        case .scaleFromMemory, .runThrough(.ifItKeptGoing), .runThrough(.whereItSlipped), .done:
+            nil
+        }
+    }
 }
 
 /// What Clean and Miss, on Return and Delete, do in a coach's stage: all

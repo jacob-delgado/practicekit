@@ -229,6 +229,43 @@ struct CoachStageTests {
     }
 
     @Test(arguments: [
+        CoachStage.firstRun(.cold), .firstRun(.warm), .counting, .runThrough(.run),
+        .awaitingOnceMore(slippedIn: nil),
+    ])
+    func aRunMarkedIsJudgedByItsStepsClean(_ stage: CoachStage) {
+        // Act
+        let said = stage.cleanMeans(of: .review)
+
+        // Assert
+        #expect(said == "Clean: nothing a listener would notice. Unsure? Call it a miss.")
+    }
+
+    @Test func aSlipLoopedIsJudgedAsAnyRunIs() {
+        // Arrange
+        let looping = CoachStage.loopingTheSlip(slippedIn: nil, after: .runThrough)
+
+        // Act
+        let said = looping.cleanMeans(of: .review)
+
+        // Assert
+        #expect(
+            said == "Clean: right notes, each clear, no stray strings, in time, no stops. "
+                + "Unsure? Call it a miss.")
+    }
+
+    @Test(arguments: [
+        CoachStage.runThrough(.ifItKeptGoing), .runThrough(.whereItSlipped(among: [])),
+        .done(.coldRunAlone), .done(.reviewed(.cleanThrough)), .scaleFromMemory,
+    ])
+    func noCleanIsSaidWhereNoRunIsMarked(_ stage: CoachStage) {
+        // Act
+        let said = stage.cleanMeans(of: .review)
+
+        // Assert
+        #expect(said == nil)
+    }
+
+    @Test(arguments: [
         (MarkKeys.markARun, "Clean", "Miss"), (.answerKeptGoing, "Kept Going", "Stopped"),
         (.skipSayingWhere, "Clean", "Skip"), (.nothingLeft, "Clean", "Miss"),
     ])

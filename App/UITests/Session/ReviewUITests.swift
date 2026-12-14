@@ -130,8 +130,13 @@ final class ReviewUITests: UITestCase {
         let loop = app.buttons.matching(NSPredicate.text(beginning: "Loop the Chorus")).firstMatch
         XCTAssertTrue(loop.exists)
 
-        // Act: the loop, held 3 clean in a row
+        // Act: the loop, brought into view under the steps above it
         loop.click()
+
+        // Assert: on
+        XCTAssertTrue(app.buttons["Clear Loop"].appears(within: 5), "the loop on")
+
+        // Act: held 3 clean in a row
         for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
 
         // Assert: the song once more, set up as the run was
@@ -140,7 +145,7 @@ final class ReviewUITests: UITestCase {
         XCTAssertTrue(onceMore.firstMatch.appears(within: 5))
         XCTAssertTrue(
             app.buttons.matching(NSPredicate.text(beginning: "Play the Whole Song")).firstMatch
-                .exists)
+                .exists, "the run's set-up offered, the loop still on")
         try app.auditAccessibility()
 
         // Act: clean once more

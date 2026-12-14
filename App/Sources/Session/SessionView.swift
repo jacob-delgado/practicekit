@@ -288,6 +288,8 @@ struct SessionView: View {
 
 /// The steps, with the session's time; the current step open with its coach.
 struct StepsPanel: View {
+    /// The open step's identity, to keep its foot in view.
+    static let currentStepID = "CurrentStep"
     let model: SessionModel
 
     var body: some View {
@@ -307,6 +309,21 @@ struct StepsPanel: View {
                 .onChange(of: model.help != nil) { _, isShown in
                     if isShown { proxy.scrollTo(CoachView.helpID, anchor: .bottom) }
                 }
+                // What the coach asks next (a review's Loop the Chorus, its
+                // run once more) comes in at the foot of the step, over the
+                // marks pinned under it: brought into view as it does.
+                .onChange(of: model.coachStage) {
+                    proxy.scrollTo(Self.currentStepID, anchor: .bottom)
+                }
+            }
+            if model.step.countsReps {
+                // An edge for the steps to scroll under: without it, a line
+                // cut at the scroll's foot read as the coach's text cut
+                // short. Not a safeAreaBar: over the scroll, its buttons
+                // weren't where accessibility looked for them (XCUI found
+                // Clean not hittable).
+                Divider()
+                CoachMarkRow(model: model)
             }
         }
         .padding(16)
@@ -319,7 +336,7 @@ struct StepsPanel: View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(model.steps.indices, id: \.self) { index in
                 if index == model.index {
-                    CurrentStep(model: model)
+                    CurrentStep(model: model).id(Self.currentStepID)
                 } else {
                     Button {
                         model.go(to: index)
@@ -443,9 +460,12 @@ private struct FocusedStep: View {
                 .font(.system(size: 64, weight: .light))
             PausedBanner(model: model)
             if model.step.countsReps {
-                CoachView(model: model)
-                    .font(.title3)
-                    .controlSize(.large)
+                Group {
+                    CoachView(model: model)
+                    CoachMarkRow(model: model)
+                }
+                .font(.title3)
+                .controlSize(.large)
             }
         }
         .padding(24)

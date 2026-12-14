@@ -349,12 +349,6 @@ extension SessionModel {
         return parts
     }
 
-    /// Whether a missed run's part is still being looped: until it holds
-    /// and the run once more after it is clean.
-    var isLoopingTheSlip: Bool {
-        if case .loopingTheSlip = coachStage { true } else { false }
-    }
-
     /// Whether the step is asked to finish past its time: a missed run
     /// through, its slip looped and the song played once more, which the
     /// step's minutes, planned for one run, don't hold.
@@ -392,12 +386,6 @@ extension SessionModel {
                 + "play \(playedOnceMore) once more."
         default: return nil
         }
-    }
-
-    /// What counts as clean in the runs after the run through: any run's
-    /// standard in the loop, as a listener hears it once more.
-    var repCleanMeans: String {
-        isLoopingTheSlip ? PracticeStep.cleanMeansOfAnyRun : practiceStep.cleanMeans
     }
 
     /// The tempo to loop the part it slipped in at: a little slower than
