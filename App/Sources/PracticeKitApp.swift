@@ -1,4 +1,5 @@
 import AudioEngine
+import Pipeline
 import Reports
 import SwiftUI
 import Tuner
@@ -15,6 +16,9 @@ struct PracticeKitApp: App {
         PitchOfA.standard.hertz
     @State private var pedals = PedalsModel()
     @State private var updates = AppUpdates(enabled: !Self.isUITest)
+    /// The separation model, one for every window: one download, which
+    /// Cancel in any window stops, and one model loaded.
+    @State private var separation = Self.makeSeparationModel()
 
     init() {
         #if DEBUG
@@ -46,7 +50,7 @@ struct PracticeKitApp: App {
             // models: its songs, journal, people and imports belong to the
             // library. Who's practicing is the library's, one for every
             // window.
-            MainWindow(open: .current())
+            MainWindow(open: .current(), separation: separation)
                 .id(libraryFolder)
                 .environment(tuner)
                 .environment(pedals)
@@ -122,6 +126,16 @@ struct PracticeKitApp: App {
             UITestClick.chooseTempoIfAsked(on: metronome)
         #endif
         return metronome
+    }
+
+    /// The separation model; under UI test, a stand-in that downloads and
+    /// separates without the network or the real model.
+    @MainActor
+    private static func makeSeparationModel() -> SeparationModel {
+        #if DEBUG
+            if isUITest { return UITestImport.separationModel() }
+        #endif
+        return SeparationModel()
     }
 
     /// The microphone or audio interface; a synthesized string under UI test.
