@@ -51,22 +51,6 @@ final class SetlistUITests: UITestCase {
     }
 
     @MainActor
-    func testARowSaysWhatToPlayItWithAndWhenToRetune() throws {
-        // Arrange: a song at 120 recorded in Drop D, after one in standard
-        let app = openSetlists(songs: ["Song A", "Song Dropped 120"])
-
-        // Act
-        makeSetlist(app, "Friday", songs: ["Song A", "Song Dropped 120"])
-
-        // Assert: its tempo and tuning, and the retune it needs
-        let row = text(app, containing: "2, Song Dropped 120")
-        XCTAssertTrue(row.appears(within: 5))
-        XCTAssertTrue(text(app, containing: "Retune to Drop D").appears(within: 5))
-        XCTAssertTrue(text(app, containing: "about 120 BPM").exists)
-        XCTAssertFalse(text(app, containing: "Retune to Standard").exists, "Song A needs none")
-    }
-
-    @MainActor
     func testAtFullSpeedASetlistKeepsEachSongsOwnSpeed() throws {
         // Arrange: a song saved at 75%
         let app = openSetlists(songs: ["Song Slowed", "Song B"])
@@ -219,16 +203,29 @@ final class SetlistUITests: UITestCase {
         XCTAssertTrue(app.buttons["Play Next"].exists)
     }
 
+    /// A row says what to play its song with and when to retune for it,
+    /// and Next Song into a retune pauses the song playing until Play.
     @MainActor
-    func testNextSongThatNeedsARetunePausesTheSongAndWaits() throws {
-        // Arrange: a 64-second song, then one recorded in Drop D, playing
+    func testARowSaysItsRetuneAndNextSongIntoItPausesAndWaits() throws {
+        // Arrange
         let app = openSetlists(songs: ["Song Long", "Song Dropped 120"])
+
+        // Act: a 64-second song in standard tuning, then one at 120
+        // recorded in Drop D
         makeSetlist(app, "Friday", songs: ["Song Long", "Song Dropped 120"])
-        XCTAssertTrue(text(app, containing: "2, Song Dropped 120").appears(within: 5))
+
+        // Assert: the second's row says its tempo and tuning, and the
+        // retune it needs
+        let row = text(app, containing: "2, Song Dropped 120")
+        XCTAssertTrue(row.appears(within: 5))
+        XCTAssertTrue(text(app, containing: "Retune to Drop D").appears(within: 5))
+        XCTAssertTrue(text(app, containing: "about 120 BPM").exists)
+        XCTAssertFalse(
+            text(app, containing: "Retune to Standard").exists, "Song Long needs none")
+
+        // Act: played, then on to the next song mid-song
         app.buttons["Play Setlist"].click()
         XCTAssertTrue(app.buttons["Pause"].appears(within: 10))
-
-        // Act: on to the next song mid-song
         app.buttons["Next Song"].click()
 
         // Assert: the song pauses while the guitar is retuned
