@@ -97,9 +97,7 @@ final class ImportModel {
     /// that the person doesn't want imported. A song in the library stays.
     func remove(_ id: ImportQueue.Item.ID) {
         runner.remove(id)
-        guard !queue.items.contains(where: { $0.id == id }) else { return }
-        previews[id]?.stop()
-        previews[id] = nil
+        letGoOfPreviewsOffTheList()
     }
 
     func importAgain(_ id: ImportQueue.Item.ID) {
@@ -108,6 +106,17 @@ final class ImportModel {
 
     func clearFinished() {
         runner.clearFinished()
+        letGoOfPreviewsOffTheList()
+    }
+
+    /// Stops and lets go of the instruments of each song no longer on the
+    /// list, which no row is left to play or stop.
+    private func letGoOfPreviewsOffTheList() {
+        let listed = Set(queue.items.map(\.id))
+        for (id, preview) in previews where !listed.contains(id) {
+            preview.stop()
+            previews[id] = nil
+        }
     }
 
     /// Whether "Tell me when each song is ready" can't work, as
