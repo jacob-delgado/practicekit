@@ -6,16 +6,40 @@ final class FlashCardUITests: UITestCase {
     func testAFlashCardIsAnsweredFromTheKeyboard() throws {
         // Arrange
         let app = openLearn()
+        let neck = { (text: String) in
+            app.images.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", text, text)
+            ).firstMatch
+        }
+        // The card's neck once answered; the page has a neck of its own,
+        // also "Fretboard: …".
+        let answered = app.images.matching(
+            NSPredicate(
+                format: "label ENDSWITH %@ OR value ENDSWITH %@",
+                ", at the place the card asked about", ", at the place the card asked about")
+        ).firstMatch
+
+        // Act: open the Fretboard deck
         app.radioButtons["Fretboard"].click()
+
+        // Assert: its question, its place alone on the neck, its note hidden
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
+        XCTAssertTrue(neck("Fretboard: the place the card asks about").appears(within: 5))
+        XCTAssertFalse(answered.exists)
 
-        // Act: Return shows the answer, then Return means I knew it
-        app.typeKey(.return, modifierFlags: [])
-        let answered = app.buttons["I Knew It"].appears(within: 5)
+        // Act: Return shows the answer
         app.typeKey(.return, modifierFlags: [])
 
-        // Assert: the answer shown, then on to the next card
-        XCTAssertTrue(answered)
+        // Assert: the answer, its note named at its place
+        XCTAssertTrue(app.buttons["I Knew It"].appears(within: 5))
+        XCTAssertTrue(
+            neck("Fretboard: the place the card asks about").disappears(within: 5))
+        XCTAssertTrue(answered.appears(within: 5))
+
+        // Act: Return means I knew it
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: on to the next card
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
     }
 
@@ -32,31 +56,6 @@ final class FlashCardUITests: UITestCase {
         // Assert: the Fretboard deck, its first card from the low E string
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
         XCTAssertTrue(app.radioButtons["Fretboard"].isSelected)
-    }
-
-    @MainActor
-    func testAFretboardCardShowsOnlyItsPlaceAndHidesItsNoteUntilItsAnswer() throws {
-        // Arrange
-        let app = openLearn()
-        let neck = { (text: String) in
-            app.images.matching(
-                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", text, text)
-            ).firstMatch
-        }
-
-        // Act: open the Fretboard deck
-        app.radioButtons["Fretboard"].click()
-
-        // Assert: its place alone, its note hidden
-        XCTAssertTrue(neck("Fretboard: the place the card asks about").appears(within: 5))
-
-        // Act: show the answer
-        app.buttons["Show Answer"].click()
-
-        // Assert: its note named at its place
-        XCTAssertTrue(neck("Fretboard: ").appears(within: 5))
-        XCTAssertTrue(
-            neck("Fretboard: the place the card asks about").disappears(within: 5))
     }
 
     /// The Cards menu shows a card's answer and answers it; and the Chord
