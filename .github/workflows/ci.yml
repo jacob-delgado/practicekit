@@ -99,17 +99,55 @@ jobs:
       - run: just test-scripts
       - run: just build-release
 
+  # CodeQL's Swift scan follows the lint and unit tests onto the runner
+  # they free, so the UI suite's parts and that job take the five macOS
+  # runners at once and nothing waits behind them. In a workflow of its
+  # own it took a runner the moment a pull request was pushed, and a UI
+  # part waited 10 minutes for it (2026-12-14). It still runs when the
+  # tests fail, so a broken pull request is scanned too.
+  codeql-swift:
+    name: Analyze (swift)
+    needs: [scope, test]
+    if: ${{ !cancelled() && needs.scope.outputs.full == 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-macos
+        with:
+          install_args: just
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: swift
+          build-mode: manual
+          queries: security-extended
+      # CodeQL's build tracer cannot start Xcode 27's arm64e helper binaries
+      # ("Bad CPU type in executable"): neither the sandbox SwiftPM loads
+      # manifests in nor the plugin server that expands macros (#Preview,
+      # @Observable). So analyze the PracticeKit package, where all the logic
+      # lives and which uses no macros, built without the manifest sandbox (the
+      # runner is discarded after the job). The thin SwiftUI app target is left
+      # out until CodeQL can trace those binaries.
+      - name: Build
+        run: swift build --package-path Packages/PracticeKit --disable-sandbox
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:swift
+
   # The UI suite runs in parts on runners side by side: its 540 tests take
   # two hours on one runner, almost all of it testing rather than
   # building. scripts/ui-test-shard.sh deals the suites out by the seconds
   # each took on CI (scripts/ui-test-seconds.txt), so the parts end together.
-  # Four parts of some 32 minutes take, with the lint and unit tests' job,
-  # the five macOS runners at once. Five parts of 25 would end no sooner:
-  # the fifth would wait the 16 minutes that job takes for a runner, then
-  # end at 48 minutes to four's 38, and would hold every runner throughout.
-  # Even four wait on a pull request: its CodeQL Swift scan (codeql.yml) is
-  # a sixth macOS job, and the lint and CodeQL of a merge just before hold
-  # two more for some 16 minutes. The first run here waited up to 13.
+  # Four parts of some 35 minutes take, with the lint and unit tests' job
+  # (CodeQL's Swift scan after it, on its runner), the five macOS runners
+  # at once. Five parts of 28 would end no sooner: the fifth would wait for
+  # a runner while the lint and the scan took one for some 30 minutes. A
+  # merge just before still holds a runner for its own lint and scan.
   ui-test:
     name: UI tests and accessibility audit (${{ matrix.shard }} of ${{ strategy.job-total }})
     needs: scope
@@ -309,7 +347,7 @@ jobs:
 
   ci-gate:
     name: ci-gate
-    needs: [scope, test, ui-test, ui-coverage, secrets, commit-lint, sbom]
+    needs: [scope, test, codeql-swift, ui-test, ui-coverage, secrets, commit-lint, sbom]
     # always(), so the gate reports a verdict even when a dependency fails; a
     # skipped required check never goes green.
     if: always()
@@ -323,8 +361,9 @@ jobs:
           set -euo pipefail
           echo "${RESULTS}" | jq -r 'to_entries[] | "  \(.key): \(.value.result)"'
           # `skipped` passes for commit-lint, which is pull-request-only by
-          # design; for the lint and unit tests only when Scope decided a light
-          # run (a pull request in the middle of a stack); and for the UI
+          # design; for the lint and unit tests and the Swift scan only when
+          # Scope decided a light run (a pull request in the middle of a
+          # stack); and for the UI
           # suite and its coverage only when Scope decided it needn't run (a
           # push, a pull request onto another branch, or a change to
           # documents alone). A skip anywhere else is a mistyped `if:` and
@@ -336,7 +375,8 @@ jobs:
             | map(select(.value.result != "success"
                 and (.value.result != "skipped"
                   or (.key != "commit-lint"
-                    and (.key != "test" or ($light | not))
+                    and ((.key != "test" and .key != "codeql-swift")
+                      or ($light | not))
                     and ((.key != "ui-test" and .key != "ui-coverage")
                       or ($noui | not))))))
             | length > 0' >/dev/null; then

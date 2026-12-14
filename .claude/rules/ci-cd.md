@@ -16,9 +16,9 @@ paths:
   the script (zizmor checks).
 - **`ci-gate` is the one required check.** A new job in `ci.yml` goes in its
   `needs:`; a job may be skipped only if `ci-gate` says so by name
-  (`commit-lint` is pull-request-only; the macOS `test` only when `scope`
-  decides a light run; `ui-test` and `ui-coverage` only when `scope` decides
-  the UI suite needn't run).
+  (`commit-lint` is pull-request-only; the macOS `test` and `codeql-swift`
+  only when `scope` decides a light run; `ui-test` and `ui-coverage` only
+  when `scope` decides the UI suite needn't run).
 - **The UI tests run in parts.** `ui-test` is a matrix of runners, each
   running the suites `scripts/ui-test-shard.sh` deals it, and `ui-coverage`
   checks the app's coverage across all the parts. To change how many,
@@ -51,10 +51,15 @@ paths:
   commit-lint, reports on the same commit as the pull request's own.
   Never on a push, since a run there held the macOS runners while the
   next pull request waited.
-- **CodeQL's Swift scan runs where the macOS jobs do:** on `main`, weekly,
-  and on a pull request onto `main` or labeled `full-ci` (a stack's ends), so
-  every change is scanned before it merges. The PRs between scan Actions
-  only.
+- **CodeQL's Swift scan is `ci.yml`'s `codeql-swift`,** after `test` on
+  the runner it frees, so it never holds a macOS runner a UI part is
+  waiting for. It runs wherever `test` does: `main`, nightly, and a pull
+  request onto `main` or labeled `full-ci` (a stack's ends), so every
+  change is scanned before it merges. `codeql.yml` scans the workflows on
+  every pull request and weekly. Moving a CodeQL job to another workflow
+  or job id starts a new code-scanning configuration: the old one stays on
+  `main` as stale until it is deleted in the repository's code scanning
+  settings.
 - **macOS jobs run on the `xcode-27` runner** (macOS 27; `macos-latest` is
   still macOS 26 with Xcode 26) and use `.github/actions/setup-macos`, which
   selects the Xcode `.xcode-version` pins and then installs mise tools; pass
