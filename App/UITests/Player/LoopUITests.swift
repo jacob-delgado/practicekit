@@ -12,99 +12,60 @@ final class LoopUITests: UITestCase {
         FixtureLibrary(songs: ["Song Long"]).launch()
     }
 
-    /// With no loop, the player says how to set one, which goes once one
-    /// is set.
+    /// With no loop, the player says how to set one. [ marks where the
+    /// loop starts, which the line under the waveform says; ] there makes
+    /// no loop, and says why and what to do, rather than nothing; and the
+    /// start marked by mistake has a way out on screen.
     @MainActor
-    func testWithNoLoopThePlayerSaysHowToLoop() throws {
-        // Arrange
+    func testMarkingALoopIsSaidAndCancelClearsTheStart() throws {
+        // Arrange: how to loop said, with no loop
         let app = launch()
         app.outlines["Songs"].staticTexts["Song Long"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
-        let words = "To loop a part, drag across it, or press [ and ] as it plays."
-        let hint = app.staticTexts.matching(
-            NSPredicate(format: "label == %@ OR value == %@", words, words)
-        ).firstMatch
+        let hint = Self.loopHint(in: app)
         let shown = hint.appears(within: 5)
 
-        // Act: end a loop a moment in
-        app.buttons["Play"].click()
-        XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
-        app.typeKey("]", modifierFlags: [])
-
-        // Assert
-        XCTAssertTrue(shown)
-        XCTAssertTrue(hint.disappears(within: 5))
-    }
-
-    /// [ marks where the loop starts, which the line under the waveform
-    /// says until ] ends the loop.
-    @MainActor
-    func testMarkingALoopsStartSaysWhereItStarts() throws {
-        // Arrange
-        let app = launch()
-        app.outlines["Songs"].staticTexts["Song Long"].click()
-        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
-        app.buttons["Play"].click()
-        XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
-
-        // Act
-        app.typeKey("[", modifierFlags: [])
-
-        // Assert
-        let marked = app.staticTexts.matching(
-            NSPredicate(
-                format: "label BEGINSWITH 'Loop starts at ' OR value BEGINSWITH 'Loop starts at '")
-        ).firstMatch
-        XCTAssertTrue(marked.appears(within: 5))
-    }
-
-    /// ] where [ marked the start makes no loop, and says why and what to
-    /// do, rather than nothing.
-    @MainActor
-    func testAnEndAtTheStartSaysItHasToComeAfter() throws {
-        // Arrange: paused a moment in, the start marked there
-        let app = launch()
-        app.outlines["Songs"].staticTexts["Song Long"].click()
-        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+        // Act: paused a moment in, the start marked there
         app.buttons["Play"].click()
         XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
         app.buttons["Pause"].click()
         app.typeKey("[", modifierFlags: [])
 
-        // Act
+        // Assert: how to loop was said; now where the loop starts
+        XCTAssertTrue(shown, "how to loop is said with no loop")
+        let marked = app.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH 'Loop starts at ' OR value BEGINSWITH 'Loop starts at '")
+        ).firstMatch
+        XCTAssertTrue(marked.appears(within: 5))
+
+        // Act: the end where it starts
         app.typeKey("]", modifierFlags: [])
 
-        // Assert
+        // Assert: refused, saying why
         let said = "The end has to come after "
         let refused = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said)
         ).firstMatch
         XCTAssertTrue(refused.appears(within: 5))
         XCTAssertFalse(app.buttons["Clear Loop"].exists, "no loop was made")
-    }
 
-    /// A start [ marked by mistake has a way out on screen.
-    @MainActor
-    func testCancelClearsAMarkedStart() throws {
-        // Arrange: a start marked a moment in
-        let app = launch()
-        app.outlines["Songs"].staticTexts["Song Long"].click()
-        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
-        app.buttons["Play"].click()
-        XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
-        app.typeKey("[", modifierFlags: [])
+        // Act: Cancel
         let cancel = app.buttons["Cancel"]
         XCTAssertTrue(cancel.appears(within: 5))
-
-        // Act
         cancel.click()
 
         // Assert: how to set a loop, again
+        XCTAssertTrue(hint.appears(within: 5))
+    }
+
+    /// What the line under the waveform says with no loop: how to set one.
+    @MainActor
+    private static func loopHint(in app: XCUIApplication) -> XCUIElement {
         let words = "To loop a part, drag across it, or press [ and ] as it plays."
-        let hint = app.staticTexts.matching(
+        return app.staticTexts.matching(
             NSPredicate(format: "label == %@ OR value == %@", words, words)
         ).firstMatch
-        XCTAssertTrue(hint.appears(within: 5))
     }
 
     /// A section's actions are on the player for the section playing, not
@@ -147,11 +108,12 @@ final class LoopUITests: UITestCase {
             "the stop-after choices appear")
         app.radioButtons["3 Times"].click()
 
-        // Assert
+        // Assert: the time through it, and how to loop said no more
         let time = "[0-9]+[a-z]{2} time"
         let timeThrough = app.staticTexts.matching(
             NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", time, time))
         XCTAssertTrue(timeThrough.firstMatch.exists, "the time through it is shown")
+        XCTAssertFalse(Self.loopHint(in: app).exists, "how to loop is said no more")
         // The loop ends where ] landed, a few seconds in: three passes end
         // it by itself.
         XCTAssertTrue(
