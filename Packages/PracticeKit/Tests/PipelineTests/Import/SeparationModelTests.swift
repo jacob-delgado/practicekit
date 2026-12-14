@@ -51,7 +51,7 @@ struct SeparationModelTests {
         #expect(transport.downloads == 1)
     }
 
-    @Test func aDownloadThatFailsSaysToCheckTheConnection() async throws {
+    @Test func aDownloadThatFailsSaysSo() async throws {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
@@ -64,11 +64,7 @@ struct SeparationModelTests {
         await model.download()
 
         // Assert
-        #expect(
-            model.state
-                == .failed(
-                    "The separation model couldn't be downloaded. Check your internet connection, then try again."
-                ))
+        #expect(model.state == .downloadFailed)
     }
 
     @Test func aCancelledDownloadLeavesItMissing() async throws {
@@ -110,6 +106,40 @@ struct SeparationModelTests {
 
         // Assert
         #expect(transport.downloads == 1)
+    }
+
+    @Test func aDownloadOfAModelHereDownloadsNothing() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let transport = ModelTransport(.file)
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset)
+        await model.download()
+        let ready = model.state
+
+        // Act
+        await model.download()
+
+        // Assert
+        #expect(model.state == ready)
+        #expect(transport.downloads == 1)
+    }
+
+    @Test func aDownloadFailedCanBeTriedAgain() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let transport = ModelTransport(.failure)
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset)
+        await model.download()
+
+        // Act
+        await model.download()
+
+        // Assert
+        #expect(transport.downloads == 2)
     }
 
     @Test func noSeparatorLoadsUntilTheModelIsReady() async throws {
