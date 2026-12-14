@@ -55,6 +55,24 @@ final class CoachCountUITests: UITestCase {
         return app.descendants(matching: .any)[read]
     }
 
+    /// Chooses each of `items` from the Playback menu in turn. By the
+    /// menu, not by key: a synthesized Option can stay down for the
+    /// Return after it, which then isn't Clean.
+    @MainActor
+    private func choose(_ items: [String], fromThePlaybackMenuIn app: XCUIApplication) {
+        for item in items {
+            app.menuBars.menuBarItems["Playback"].click()
+            app.menuBars.menuItems[item].click()
+        }
+    }
+
+    /// The text `element` shows: its value, or its label, as macOS reports
+    /// either.
+    @MainActor
+    private static func shownText(of element: XCUIElement) -> String {
+        (element.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? element.label
+    }
+
     @MainActor
     func testLoopingASectionStartsTheCountAgainAndSaysWhatItCountsFor() throws {
         // Arrange: Song Parts 120's cold run, then three clean of the whole
@@ -77,12 +95,23 @@ final class CoachCountUITests: UITestCase {
         XCTAssertTrue(dots(1, in: app).appears(within: 5))
     }
 
+    /// The only check that the player gives a loop a bar of the song as
+    /// leeway (`PlayerModel.loopCovers`, `barSeconds`): its end moved
+    /// three beats, under a bar, stays the same passage, and its edges
+    /// moved five, past a bar, start the count again. The rule is pinned by
+    /// `PlayedStretchTests.aLoopNudgedByABeatIsTheSamePassage`,
+    /// `PlayedStretchTests.aLoopMovedABarOrMoreIsAnotherPassage` and
+    /// `RepCoachTests.aLoopMovedToAnotherPassageStartsTheCountAgain`.
+    /// Along the way, five clean on the loop don't pass the song, and the
+    /// coach says what comes next, the line for a passage held five clean
+    /// in a row (`SessionModel.heldPassageLine`).
     @MainActor
-    func testFiveCleanOnALoopDontPassTheSongButSayWhatComesNext() throws {
-        // Arrange: the cold run, then a loop over the song's opening
+    func testMovingALoopToAnotherPassageStartsTheCountAgain() throws {
+        // Arrange: the cold run, then a loop over the opening of a long
+        // song at 120 BPM, whose bar is two seconds
         let app = loopingTheOpening(of: "Song Long 120")
 
-        // Act
+        // Act: five clean on the loop
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
 
         // Assert: the dots fill, but only the whole song passes the step;
@@ -98,36 +127,40 @@ final class CoachCountUITests: UITestCase {
             )
         ).firstMatch
         XCTAssertTrue(next.appears(within: 5))
-        XCTAssertFalse(app.staticTexts["Passed: 5 clean in a row."].exists)
-    }
+        XCTAssertFalse(
+            app.staticTexts["Passed: 5 clean in a row."].exists,
+            "five on a loop don't pass the song")
 
-    @MainActor
-    func testMovingALoopToAnotherPassageStartsTheCountAgain() throws {
-        // Arrange: three clean looping the opening of a long song at 120
-        // BPM, whose bar is two seconds
-        let app = loopingTheOpening(of: "Song Long 120")
-        for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
-        XCTAssertTrue(dots(3, in: app).appears(within: 5))
+        // Act: the loop's end three beats later, a second and a half, still
+        // within a bar
+        let range = app.staticTexts.matching(NSPredicate.text(beginning: "Loop 0:")).firstMatch
+        let before = Self.shownText(of: range)
+        choose(Array(repeating: "Loop End Later", count: 3), fromThePlaybackMenuIn: app)
 
-        // Act: the loop's end, then its start, five beats later: past a
-        // bar. By the menu: a synthesized Option can stay down for the
-        // Return after it, which then isn't Clean.
-        for item in Array(repeating: "Loop End Later", count: 5)
-            + Array(repeating: "Loop Start Later", count: 5)
-        {
-            app.menuBars.menuBarItems["Playback"].click()
-            app.menuBars.menuItems[item].click()
-        }
+        // Assert: the loop moved, and is the same passage: its five kept
+        XCTAssertTrue(
+            range.satisfies(within: 5) { Self.shownText(of: $0) != before },
+            "the loop's end three beats later")
+        XCTAssertTrue(dots(5, in: app).stays(for: 1), "a loop moved within a bar keeps its count")
+
+        // Act: its end two beats later still, then its start five: past a
+        // bar from where it was counted
+        choose(
+            Array(repeating: "Loop End Later", count: 2)
+                + Array(repeating: "Loop Start Later", count: 5),
+            fromThePlaybackMenuIn: app)
         let startsAgain = dots(0, in: app).appears(within: 5)
         app.typeKey(.return, modifierFlags: [])
         let first = dots(1, in: app).appears(within: 10)
         app.typeKey(.return, modifierFlags: [])
 
-        // Assert: two in a row over the passage it moved to, not five
+        // Assert: two in a row over the passage it moved to, not seven
         XCTAssertTrue(startsAgain)
         XCTAssertTrue(first)
         XCTAssertTrue(dots(2, in: app).appears(within: 10))
-        XCTAssertFalse(app.staticTexts["Passed: 5 clean in a row."].exists)
+        XCTAssertFalse(
+            app.staticTexts["Passed: 5 clean in a row."].exists,
+            "two on another passage don't pass the song")
     }
 
     /// Beside the Steps column the player is narrow; its loop row once
