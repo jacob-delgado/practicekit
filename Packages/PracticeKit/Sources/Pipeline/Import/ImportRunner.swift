@@ -31,6 +31,9 @@ public final class ImportRunner {
     public var onEnded: (ImportQueue.Item, ImportEnding) async -> Void = { _, _ in }
 
     @ObservationIgnored private let importer: SongImporter
+    /// Who this window's imports are to the separation model, which
+    /// separates one import at a time for the whole app.
+    @ObservationIgnored private let importerID: UUID
     @ObservationIgnored private let keepsMacAwake: @MainActor () -> Bool
     /// The run importing the songs waiting, one after another, while one
     /// goes.
@@ -47,8 +50,11 @@ public final class ImportRunner {
     ) {
         self.separation = separation
         self.keepsMacAwake = keepsMacAwake
+        let importerID = UUID()
+        self.importerID = importerID
         importer = SongImporter(
-            library: library, separator: LoadOnFirstUseSeparator(model: separation))
+            library: library,
+            separator: LoadOnFirstUseSeparator(model: separation, importer: importerID))
     }
 
     /// A runner showing `queue` as it is, which imports nothing: a
@@ -63,6 +69,10 @@ public final class ImportRunner {
 
     /// Whether any song is waiting or importing.
     public var isBusy: Bool { queue.isBusy }
+
+    /// Whether the song importing waits for another window's import to
+    /// finish separating: one separates at a time.
+    public var waitsForAnotherImport: Bool { separation.isWaiting(importerID) }
 
     /// Queues `files` and starts importing. Files that are not audio are
     /// listed as failed so the person sees why nothing happened.
