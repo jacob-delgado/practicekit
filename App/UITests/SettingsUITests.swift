@@ -2,8 +2,10 @@ import XCTest
 
 final class SettingsUITests: UITestCase {
     @MainActor
-    private func openSettings(songs: [String] = ["Song A", "Song B"]) -> XCUIApplication {
-        let app = FixtureLibrary(songs: songs).launch()
+    private func openSettings(
+        songs: [String] = ["Song A", "Song B"], people: [String] = []
+    ) -> XCUIApplication {
+        let app = FixtureLibrary(songs: songs, people: people).launch()
         XCTAssertTrue(app.windows.firstMatch.appears(within: 10))
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(app.toolbars.buttons["Library"].appears(within: 10))
@@ -169,17 +171,6 @@ final class SettingsUITests: UITestCase {
         XCTAssertFalse(tile("Break").exists)
     }
 
-    /// Adds a person called `name` in the People tab.
-    @MainActor
-    private static func addPerson(_ name: String, in app: XCUIApplication) {
-        app.toolbars.buttons["People"].click()
-        app.buttons["Add Person…"].click()
-        XCTAssertTrue(app.sheets.textFields.firstMatch.appears(within: 5))
-        app.sheets.textFields.firstMatch.click()
-        app.typeText(name)
-        app.sheets.buttons["Add"].click()
-    }
-
     @MainActor
     func testAJournalThatDidNotOpenLeadsFromPeopleToTheLibraryFolder() throws {
         // Arrange
@@ -203,8 +194,8 @@ final class SettingsUITests: UITestCase {
     @MainActor
     func testRemovingAPersonAsksFirst() throws {
         // Arrange
-        let app = openSettings(songs: ["Song A"])
-        Self.addPerson("Sam", in: app)
+        let app = openSettings(songs: ["Song A"], people: ["Sam"])
+        app.toolbars.buttons["People"].click()
         XCTAssertTrue(app.buttons["Remove Sam"].appears(within: 5))
 
         // Act
@@ -226,10 +217,8 @@ final class SettingsUITests: UITestCase {
     @MainActor
     func testRemovingThePersonPracticingEndsTheirSessionSafely() throws {
         // Arrange: Sam practicing
-        let app = openSettings(songs: ["Song A"])
-        Self.addPerson("Sam", in: app)
-        Self.closeSettings(in: app)
-        app.outlines["Songs"].staticTexts["Today"].click()
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Sam"]).launch()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Sam")
         app.chooseSong("Song A")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
@@ -269,10 +258,8 @@ final class SettingsUITests: UITestCase {
     @MainActor
     func testAPersonAddedMidSessionIsAddedButNotChosen() throws {
         // Arrange: Sam practicing, mid-session
-        let app = openSettings(songs: ["Song A"])
-        Self.addPerson("Sam", in: app)
-        Self.closeSettings(in: app)
-        app.outlines["Songs"].staticTexts["Today"].click()
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Sam"]).launch()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Sam")
         app.chooseSong("Song A")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()

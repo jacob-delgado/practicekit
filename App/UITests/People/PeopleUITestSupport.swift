@@ -9,27 +9,6 @@ extension XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing")).firstMatch
     }
 
-    /// Adds `name` from the person menu of the app's only window; waits
-    /// until they are practicing. A failure is reported at the caller's
-    /// `file` and `line`.
-    @MainActor
-    func addPerson(
-        _ name: String, in app: XCUIApplication, file: StaticString = #filePath,
-        line: UInt = #line
-    ) {
-        let menu = personMenu(in: app)
-        XCTAssertTrue(menu.appears(within: 10), "the person menu shows", file: file, line: line)
-        menu.click()
-        app.popovers.buttons["Add a Person…"].click()
-        XCTAssertTrue(
-            app.sheets.textFields.firstMatch.appears(within: 10),
-            "Add a Person asks for a name", file: file, line: line)
-        app.sheets.textFields.firstMatch.click()
-        app.typeText(name)
-        app.sheets.buttons["Add"].click()
-        waitUntil(menu, reads: "Who's practicing: \(name)", file: file, line: line)
-    }
-
     /// The speed trainer's count of clean runs in a row, read as `start`.
     @MainActor
     func count(beginning start: String, in window: XCUIElement) -> XCUIElement {

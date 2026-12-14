@@ -7,6 +7,13 @@ struct FixtureLibrary {
     /// name. Other words in a name ask for more (`UITestLibrary`).
     let songs: [String]
     var songsWithoutStems: [String] = []
+    /// People added after the first, in order, each a student, as the
+    /// person menu's Add adds them: the last practices. The flows keep
+    /// tests of their own: adding in Settings
+    /// (`PeopleUITests.testAPersonAddedInSettingsIsInAnOpenWindowsMenu`)
+    /// and from the person menu
+    /// (`WhoIsPracticingUITests.testTheMenuBarChoosesSomeoneAndWaitsForTheirSession`).
+    var people: [String] = []
     /// Songs the app writes and queues for import at launch: "Name" a
     /// two-second tone, "Name+4" one as long as a fixture song, and
     /// "Notes.pdf" a file that isn't a song.
@@ -116,6 +123,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_SCREEN": screen,
             "PRACTICEKIT_UI_TEST_LIBRARY": songs.joined(separator: ";") + "|"
                 + songsWithoutStems.joined(separator: ";"),
+            "PRACTICEKIT_UI_TEST_PEOPLE": people.isEmpty ? nil : people.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_LYRICS": lookedUpLyrics,
             "PRACTICEKIT_UI_TEST_JOURNAL": journalWontOpen ? "unopenable" : nil,
             "PRACTICEKIT_UI_TEST_LOCKED_FOLDER": lockedFolder,
