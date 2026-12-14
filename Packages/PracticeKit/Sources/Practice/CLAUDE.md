@@ -23,7 +23,10 @@ card from them. Its views switch over them.
 The session's are driven by events, with an answer to each in every
 state, so they never refuse: `StepPlaying`, `SongsPlayable` and
 `StepSetUps`. The app's `SessionModel` holds each, tells it each event,
-and carries out what follows a change.
+and carries out what follows a change. The coach panel's stage is
+derived instead, built afresh from the session run each time it is
+read (`CoachStage`); and the run through's question gate is a value the
+model holds and replaces (`QuestionGate`).
 
 - **Flash card deal** (`Cards/CardDeal.swift`): the deck dealt, its
   day and the standings it was dealt with, the position, the Which
@@ -61,3 +64,21 @@ and carries out what follows a change.
   its left-off tempo, the cold run set up), kept for the session. It
   holds that each was done, never the tempo, which the app works out
   (`SessionModel.leftOffBPM`). Tests: `StepSetUpsTests`.
+- **The coach panel's stage** (`Session/Coach/CoachStage.swift`): where
+  the step's coach is, derived from the session run (its step's run
+  through and rep coach) and whether the step's scale awaits a run from
+  memory: `scaleFromMemory`, `runThrough(...)` waiting on the run or an
+  answer, `firstRun(cold | warm)`, `counting`, `loopingTheSlip`,
+  `awaitingOnceMore` and `done`. It says what Return and Delete do there
+  (`MarkKeys`: mark a run, answer Kept Going or Stopped, skip saying
+  where, or nothing left) and whether help is offered. The app's
+  `SessionModel.coachStage` builds it; `CoachView` switches over it, and
+  `record`, `canMark` and `markTitle` read its keys. Tests:
+  `CoachStageTests`.
+- **The question gate** (`Session/Coach/QuestionGate.swift`):
+  `noQuestion`, `opening(askedAt:)` or `open`. A run through's question
+  takes answers only once it has shown for `QuestionGate.delay`, so a
+  Return pressed for the run doesn't answer the question it brings up.
+  The app's `SessionModel.questionGate` is set as a question is asked
+  and opened by the player bar's task after the delay. Tests:
+  `QuestionGateTests`.
