@@ -82,7 +82,8 @@ struct SetlistsView: View {
             EmptyStateView(
                 title: "No Setlists Yet", symbol: "music.note.list",
                 message:
-                    "A setlist plays songs one after another, each with its own mix and speed.",
+                    "A setlist plays songs one after another, each at its own speed and "
+                    + "instrument volumes.",
                 actions: [.init(title: "New Setlist…") { naming = .new }]
             )
         }

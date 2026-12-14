@@ -2836,7 +2836,9 @@ The Playback menu has *Next Song in Setlist* and *Stop Setlist* too,
 Escape left to the banner so it still closes a popover. Going anywhere
 else ends the run. Each song's time is kept as playing time, as playing it
 from the library is. With none yet, the screen says
-*No Setlists Yet* with *New Setlist…*, which sits under the list once
+*No Setlists Yet* ("A setlist plays songs one after another, each at its
+own speed and instrument volumes.", never "mix", which reads as a DJ's)
+with *New Setlist…*, which sits under the list once
 there is one. *File › New Setlist…* (⌥⌘N) does the same from any screen:
 it goes to Setlists and asks for the name, so the key is in the menu bar
 as every key is.
