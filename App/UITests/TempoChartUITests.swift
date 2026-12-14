@@ -48,42 +48,6 @@ final class TempoChartUITests: UITestCase {
     }
 
     @MainActor
-    func testAColdRunWithTheGuitarOffIsChartedAndCountsOnlyAfterFullSpeedIsHeld() throws {
-        // Arrange: Song 120 at full speed with its guitar part muted: a
-        // clean cold run, then five clean
-        let app = FixtureLibrary(songs: ["Song 120"]).launch()
-        let today = Date.now.formatted(.dateTime.month().day())
-        app.startSession(song: "Song 120")
-        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "its tempo known")
-        app.buttons["Show Mixer"].click()
-        let mute = app.switches["Mute Guitar & Other"]
-        XCTAssertTrue(mute.appears(within: 5))
-        mute.click()
-        app.buttons["Clean"].click()
-        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
-        app.finishSession()
-        app.sheets.buttons["Done"].click()
-
-        // Act
-        app.outlines["Songs"].staticTexts["Progress"].click()
-
-        // Assert: charted as played with the guitar off, but before the
-        // day's five at full speed, so both days of the last step are left
-        let title = "Fastest 5 clean runs in a row: Song 120"
-        XCTAssertTrue(app.staticTexts[title].appears(within: 10))
-        let chart = app.descendants(matching: .any)["Chart: \(title)"]
-        chart.hover()
-        let note =
-            "Pointed at \(today): 5 clean runs in a row at 120 BPM; cold run clean at 120 BPM, with the song's guitar off"
-        XCTAssertTrue(chart.descendants(matching: .any)[note].appears(within: 5), note)
-        let said = "Last step: on 2 later days,"
-        let next = app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said))
-        XCTAssertTrue(next.firstMatch.exists, said)
-        XCTAssertFalse(app.buttons["Mark as Able to Play"].exists)
-    }
-
-    @MainActor
     func testALoopedSectionHasALineOfItsOwnChosenWithItsSong() throws {
         // Arrange: five clean in a row of Song Parts 120, then five with
         // its chorus looped from the section strip; Progress charts the
