@@ -299,11 +299,13 @@ final class LoopUITests: UITestCase {
     }
 
     /// The end of the loop a "Loop 0:00.0–0:01.2" label shows, in seconds.
+    @MainActor
     private static func loopEnd(of label: XCUIElement) -> Double {
         loopTimes(of: label).last ?? -1
     }
 
     /// The start and end a "Loop 0:00.0–0:01.2" label shows, in seconds.
+    @MainActor
     private static func loopTimes(of label: XCUIElement) -> [Double] {
         let text = (label.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? label.label
         return text.dropFirst("Loop ".count).split(separator: "–").compactMap { time in
