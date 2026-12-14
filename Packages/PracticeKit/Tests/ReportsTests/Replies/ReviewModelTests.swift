@@ -208,4 +208,90 @@ struct ReviewModelTests {
         #expect(try opened.drafts.draft(for: opened.report)[day: Self.monday] == "Lovely tone.")
         #expect(model.draft[day: Self.monday] == "Lovely tone. Not sent yet.")
     }
+
+    @Test func aReplyOpenedLosesNothingAtQuit() throws {
+        // Arrange
+        let opened = try Opened()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        let model = opened.model()
+
+        // Act
+        model.read()
+
+        // Assert
+        #expect(model.lostAtQuit == nil)
+    }
+
+    @Test func aReplyWrittenAndNotSentIsLostAtQuit() throws {
+        // Arrange
+        let opened = try Opened()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        let model = opened.model()
+        model.read()
+
+        // Act
+        model.draft[day: Self.monday] = "Lovely tone."
+
+        // Assert
+        #expect(
+            model.lostAtQuit
+                == "Your reply to Sam's report isn't sent. If you quit now, what you wrote is lost."
+        )
+    }
+
+    @Test func aReplySentLosesNothingAtQuit() throws {
+        // Arrange
+        let opened = try Opened()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        let model = opened.model()
+        model.read()
+        model.draft[day: Self.monday] = "Lovely tone."
+
+        // Act
+        try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+
+        // Assert
+        #expect(model.lostAtQuit == nil)
+    }
+
+    @Test func whatIsWrittenSinceTheReplySentIsLostAtQuit() throws {
+        // Arrange: a reply sent, and the report opened again
+        let opened = try Opened()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        var sent = ReplyDraft()
+        sent[day: Self.monday] = "Lovely tone."
+        try opened.drafts.keep(sent, for: opened.report)
+        let model = opened.model()
+        model.read()
+        let lostAsOpened = model.lostAtQuit
+
+        // Act
+        model.draft[day: Self.monday] = "Lovely tone. Mind the bridge."
+
+        // Assert
+        #expect(lostAsOpened == nil)
+        #expect(
+            model.lostAtQuit
+                == "Your latest changes to your reply to Sam's report aren't sent. If you quit "
+                + "now, they're lost.")
+    }
+
+    @Test func aReplySentButNotKeptIsLostAtQuit() throws {
+        // Arrange: the replies' folder can't be made
+        let opened = try Opened()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        let model = opened.model()
+        model.read()
+        model.draft[day: Self.monday] = "Lovely tone."
+        try "in the way".write(to: opened.drafts.folder, atomically: true, encoding: .utf8)
+
+        // Act
+        try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+
+        // Assert
+        #expect(
+            model.lostAtQuit
+                == "Your reply to Sam's report was saved, but couldn't be kept here to go on "
+                + "with. If you quit now, what you send Sam next may arrive twice.")
+    }
 }

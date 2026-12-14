@@ -70,6 +70,9 @@ public final class ReviewModel {
     /// The reply kept from an earlier send that couldn't be read, or the
     /// one just sent that couldn't be kept.
     public private(set) var draftProblem: DraftProblem?
+    /// The reply as last sent, or as kept from a send before: what is
+    /// written beyond it isn't sent.
+    private var sent = ReplyDraft()
     @ObservationIgnored private let url: URL
     @ObservationIgnored private let readReport: (URL) throws -> PracticeReport
     @ObservationIgnored private let drafts: ReplyDrafts?
@@ -101,6 +104,30 @@ public final class ReviewModel {
         }
     }
 
+    /// What quitting now would lose of the reply, said for Quit's
+    /// question: one sent that couldn't be kept, whose next send would
+    /// then arrive twice, and what is written and not sent. Nil with
+    /// nothing to lose.
+    public var lostAtQuit: String? {
+        guard let report else { return nil }
+        let name = report.personName
+        var lost: [String] = []
+        if case .notKept = draftProblem {
+            lost.append(
+                "Your reply to \(name)'s report was saved, but couldn't be kept here to go on "
+                    + "with. If you quit now, what you send \(name) next may arrive twice.")
+        }
+        if draft != sent {
+            lost.append(
+                sent == ReplyDraft()
+                    ? "Your reply to \(name)'s report isn't sent. If you quit now, what you "
+                        + "wrote is lost."
+                    : "Your latest changes to your reply to \(name)'s report aren't sent. If "
+                        + "you quit now, they're lost.")
+        }
+        return lost.isEmpty ? nil : lost.joined(separator: " ")
+    }
+
     /// Reads the report, then the reply sent to it before, if one was:
     /// once, as the window opens, so its showing again never replaces
     /// what is being written.
@@ -120,6 +147,7 @@ public final class ReviewModel {
     public func send(by reviewer: String, to file: URL) throws {
         guard case .reviewing(let report, let draft) = state else { return }
         try draft.reply(to: report, by: reviewer).write(to: file)
+        sent = draft
         keep(draft, of: report)
     }
 
@@ -138,7 +166,9 @@ public final class ReviewModel {
     private func readDraft(of report: PracticeReport) {
         guard let drafts else { return }
         do {
-            draft = draft.goingOn(from: try drafts.draft(for: report))
+            let kept = try drafts.draft(for: report)
+            draft = draft.goingOn(from: kept)
+            sent = kept
             draftProblem = nil
         } catch {
             switch error {
