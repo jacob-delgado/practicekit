@@ -1,31 +1,13 @@
 import XCTest
 
-/// People added, in the person menu and in Settings.
+/// People added in Settings, as an open window's person menu shows them;
+/// one added mid-session is
+/// `SettingsUITests.testAPersonAddedMidSessionIsAddedButNotChosen`'s.
+/// Adding from the person menu, and its sheet's audit, are steps of
+/// `WhoIsPracticingUITests.testTheMenuBarChoosesSomeoneAndWaitsForTheirSession`,
+/// and every test that adds someone with `addPerson` checks that they
+/// then practice.
 final class PeopleUITests: UITestCase {
-    @MainActor
-    func testAddingAPersonSwitchesToThem() throws {
-        // Arrange
-        let app = openAddPerson()
-        app.sheets.textFields.firstMatch.click()
-        app.typeText("Sam")
-
-        // Act
-        app.buttons["Add"].click()
-
-        // Assert
-        XCTAssertTrue(
-            personMenu(in: app).satisfies(within: 10) { $0.label == "Who's practicing: Sam" })
-    }
-
-    @MainActor
-    func testTheAddPersonSheetPassesTheAccessibilityAudit() throws {
-        // Arrange
-        let app = openAddPerson()
-
-        // Act & Assert
-        try app.auditAccessibility()
-    }
-
     @MainActor
     func testAPersonAddedInSettingsIsInAnOpenWindowsMenu() throws {
         // Arrange

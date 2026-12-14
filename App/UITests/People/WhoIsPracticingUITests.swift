@@ -1,7 +1,9 @@
 import XCTest
 
-/// Who's practicing, one for every window, and a session that holds them
-/// until it closes.
+/// Who's practicing, one for every window: someone chosen in one window
+/// or from File › Who's Practicing, someone added from the person menu, a
+/// session that holds who's practicing until it closes, and the Review
+/// window's take as someone else is chosen.
 final class WhoIsPracticingUITests: UITestCase {
     @MainActor
     func testAPersonChosenInOneWindowPracticesInEveryWindow() throws {
@@ -126,14 +128,33 @@ final class WhoIsPracticingUITests: UITestCase {
             front.groups["PlayerBar"].buttons["Stop Session"].appears(within: 5))
     }
 
-    /// Someone chosen from the menu bar, whose people then wait for the
-    /// session they start, dimmed under what's left to do.
+    /// Someone chosen from File › Who's Practicing practices, and the
+    /// menu's people then wait for the session they start, dimmed under
+    /// what's left to do. On the way, Sam is added from the person menu
+    /// and practices, and the Add a Person sheet passes the accessibility
+    /// audit.
     @MainActor
     func testTheMenuBarChoosesSomeoneAndWaitsForTheirSession() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         addPerson("Alex", in: app)
-        addPerson("Sam", in: app)
+        let menu = personMenu(in: app)
+
+        // Act: Add a Person… from the person menu
+        menu.click()
+        app.popovers.buttons["Add a Person…"].click()
+
+        // Assert: the sheet passes the audit
+        XCTAssertTrue(app.sheets.staticTexts["Add a Person"].appears(within: 10))
+        try app.auditAccessibility()
+
+        // Act: Sam added
+        app.sheets.textFields.firstMatch.click()
+        app.typeText("Sam")
+        app.sheets.buttons["Add"].click()
+
+        // Assert: Sam practices
+        waitUntil(menu, reads: "Who's practicing: Sam")
 
         // Act: File › Who's Practicing › Alex
         app.menuBars.menuBarItems["File"].click()
@@ -142,7 +163,7 @@ final class WhoIsPracticingUITests: UITestCase {
         app.menuItems["Alex"].click()
 
         // Assert: Alex practices
-        waitUntil(personMenu(in: app), reads: "Who's practicing: Alex")
+        waitUntil(menu, reads: "Who's practicing: Alex")
 
         // Act: Alex's session started, and the menu opened again
         app.startSession()
