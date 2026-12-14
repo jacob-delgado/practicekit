@@ -48,21 +48,39 @@ struct ImportView: View {
         }
     }
 
+    /// The songs, in a stack rather than a `List`: a list's row could keep
+    /// the accessibility of what it showed before, and VoiceOver read a
+    /// song as "Separating the instruments… 100%" once the screen said it
+    /// was imported. Not a lazy stack, which builds only the rows in view:
+    /// VoiceOver, Tab and a UI test couldn't reach the songs below them
+    /// until the queue was scrolled. Each song's preview reads its stems
+    /// only as it comes into view, so a long queue doesn't read them all
+    /// at once, and stops a stem it plays as it leaves view, as the list
+    /// did.
     private var queue: some View {
-        List(model.queue.items) { item in
-            // In a stack of its own: a row of this file's type crashes the
-            // list in a preview (App/CLAUDE.md, *Previews*).
-            HStack {
-                ImportRow(
-                    item: item, estimate: model.estimates[item.id],
-                    concerns: model.concerns[item.id] ?? [], found: model.found[item.id],
-                    savedStems: model.savedStems[item.id] ?? [],
-                    preview: item.status.isImported ? model.imported[item.id] : nil,
-                    stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
-                    importAgain: { model.importAgain(item.id) })
+        ScrollView {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(model.queue.items) { item in
+                    VStack(alignment: .leading, spacing: 4) {
+                        if item.id != model.queue.items.first?.id { Divider() }
+                        ImportRow(
+                            item: item, estimate: model.estimates[item.id],
+                            concerns: model.concerns[item.id] ?? [], found: model.found[item.id],
+                            savedStems: model.savedStems[item.id] ?? [],
+                            preview: item.status.isImported ? model.imported[item.id] : nil,
+                            stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
+                            importAgain: { model.importAgain(item.id) })
+                    }
+                }
             }
+            // Named on the stack: named on the scroll view, it left the
+            // stack inside an unnamed group, which the audit refuses. The
+            // name says how many songs, as VoiceOver said of the list: a
+            // value set on the group never reached accessibility.
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(
+                Text("Import Queue, ^[\(model.queue.items.count) song](inflect: true)"))
         }
-        .accessibilityLabel("Import Queue")
     }
 
     private var settings: some View {
@@ -161,7 +179,7 @@ private struct ImportRow: View {
     @State private var isNarrow = false
 
     /// The narrowest row with the progress bar beside the words: the
-    /// smallest window's list is 520.
+    /// smallest window's queue is 480.
     private nonisolated static let narrowestBesideBar = 600.0
 
     private var name: String { item.file.deletingPathExtension().lastPathComponent }
