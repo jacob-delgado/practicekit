@@ -2074,11 +2074,12 @@ suggestion the user takes is recorded.
   *Drop Songs Here* with *Import Songs…*, which sits above the list once
   it holds a song: one name for it everywhere, the File menu's too.
 - **The separation model** downloads once, when the first song is
-  imported, with its progress and *Cancel Download*. A cancelled download
-  keeps what came, and the next carries on from there. It is the app's,
-  not a window's: one download, shown in every window, which *Cancel
-  Download* in any of them stops, and a window that asked to download it
-  stops asking once another has begun. Songs added while PracticeKit is
+  imported, with its progress and *Pause Download*. A paused download
+  keeps what came, says so with its progress where it stopped, and
+  *Resume Download* carries on from there ("Cancel" read as throwing it
+  away). It is the app's, not a window's: one download, shown in every
+  window, which *Pause Download* in any of them pauses, and a window that
+  asked to download it stops asking once another has begun. Songs added while PracticeKit is
   still looking for it wait, and start once it is found, or ask for it
   once it is found missing. A model that won't load is deleted: the song
   that met it says so, the songs after it wait, and the window asks to

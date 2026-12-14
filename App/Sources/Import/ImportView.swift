@@ -120,11 +120,22 @@ private struct ModelStatusView: View {
                     ProgressView(value: fraction) {
                         Text("Downloading the separation model")
                     } currentValueLabel: {
-                        Text(
-                            "\(fraction.formatted(.percent.precision(.fractionLength(0)))) of \(model.separation.downloadSize)"
-                        )
+                        Text(came(fraction))
                     }
-                    Button("Cancel Download") { model.separation.cancelDownload() }
+                    Button("Pause Download") { model.separation.pauseDownload() }
+                }
+            }
+        case .paused(let fraction):
+            // As it was while it downloaded, so the box doesn't jump: what
+            // came is kept, and Resume carries on from there.
+            GroupBox {
+                HStack(spacing: 12) {
+                    ProgressView(value: fraction) {
+                        Text("Download paused")
+                    } currentValueLabel: {
+                        Text(came(fraction))
+                    }
+                    Button("Resume Download") { model.downloadModel() }
                 }
             }
         case .missing where model.isBusy:
@@ -158,6 +169,11 @@ private struct ModelStatusView: View {
         default:
             EmptyView()
         }
+    }
+
+    /// How much of the model has come: `fraction` of it.
+    private func came(_ fraction: Double) -> String {
+        "\(fraction.formatted(.percent.precision(.fractionLength(0)))) of \(model.separation.downloadSize)"
     }
 }
 
@@ -418,6 +434,10 @@ private let previewSeparating = ImportModel.PreviewSong(
 
 #Preview("Downloading the model") {
     importPreview(.preview(previewWaiting, separation: .downloading(0.42)))
+}
+
+#Preview("The model's download paused") {
+    importPreview(.preview(previewWaiting, separation: .paused(0.42)))
 }
 
 #Preview("The model's download failed") {

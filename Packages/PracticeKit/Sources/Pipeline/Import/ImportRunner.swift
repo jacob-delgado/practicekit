@@ -171,6 +171,9 @@ public final class ImportRunner {
             case .downloading:
                 isAskingToDownload = false
                 mayAsk = false
+            case .paused:
+                // Paused by the person, whose window offers Resume.
+                mayAsk = false
             case .checking, .noFolder: break
             }
         }

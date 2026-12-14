@@ -45,10 +45,10 @@ through the Import screen.
   concerns only the song importing. Stop applies until saving begins,
   which is never stopped partway.
 - **`SeparationModel`: the app's one model.** One instance for every
-  window, so one download and one Cancel. `State`'s transitions are
-  declared beside it: a look on disk leaves a download going, a load that
-  fails puts aside only the model that was loading, and a load stopped by
-  Stop is no fault of the model's.
+  window, so one download, which Pause in any window pauses. `State`'s
+  transitions are declared beside it: a look on disk leaves a download
+  going or paused, a load that fails puts aside only the model that was
+  loading, and a load stopped by Stop is no fault of the model's.
 - **`ImportRunner`: a window's run.** Songs wait for the model, asking
   once to download it when it is missing, and import one at a time while
   it stays ready, the Mac kept awake only while one imports. A model put

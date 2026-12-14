@@ -18,6 +18,9 @@ public final class SeparationModel {
         case missing
         /// Downloading: this fraction of it, 0 to 1, has come.
         case downloading(Double)
+        /// Paused by the person when this fraction had come, which is
+        /// kept: the download carries on from there.
+        case paused(Double)
         /// Installed and checked, in this folder.
         case ready(URL)
         /// The download failed: the connection, most likely.
@@ -30,16 +33,26 @@ public final class SeparationModel {
         /// coming, and there is a folder to keep it in.
         var canBeginDownload: Bool {
             switch self {
-            case .checking, .missing, .downloadFailed: true
+            case .checking, .missing, .paused, .downloadFailed: true
             case .downloading, .ready, .noFolder: false
             }
         }
 
+        /// A download began: from the start, or from where it was paused.
+        func downloadBegan() -> State {
+            if case .paused(let fraction) = self { .downloading(fraction) } else { .downloading(0) }
+        }
+
         /// The look on disk ended, finding the model in `folder`, or none.
-        /// A download begun meanwhile goes on: its own end decides.
+        /// A download begun meanwhile goes on: its own end decides. One
+        /// paused stays paused, unless the model is found.
         func looked(finding folder: URL?) -> State {
-            if case .downloading = self { return self }
-            return folder.map(State.ready) ?? .missing
+            switch self {
+            case .downloading: self
+            case .paused: folder.map(State.ready) ?? self
+            case .checking, .missing, .ready, .downloadFailed, .noFolder:
+                folder.map(State.ready) ?? .missing
+            }
         }
 
         /// `fraction` of the download has come.
@@ -47,11 +60,12 @@ public final class SeparationModel {
             if case .downloading = self { .downloading(fraction) } else { self }
         }
 
-        /// The download ended: installed in `folder`, cancelled, or failed.
+        /// The download ended: installed in `folder`, paused, or failed.
         func downloadEnded(_ ending: DownloadEnding) -> State {
             switch ending {
             case .installed(let folder): .ready(folder)
-            case .cancelled: .missing
+            case .paused:
+                if case .downloading(let fraction) = self { .paused(fraction) } else { .missing }
             case .failed: .downloadFailed
             }
         }
@@ -65,7 +79,7 @@ public final class SeparationModel {
     /// How a download ended.
     enum DownloadEnding {
         case installed(URL)
-        case cancelled
+        case paused
         case failed
     }
 
@@ -118,10 +132,10 @@ public final class SeparationModel {
     }
 
     /// Downloads and verifies the model, unless it is here or downloading
-    /// already. A download cancelled leaves it missing, as it was.
+    /// already: from the start, or from where it was paused.
     public func download() async {
         guard let store, state.canBeginDownload else { return }
-        state = .downloading(0)
+        state = state.downloadBegan()
         let asset = asset
         let work = Task {
             try await store.install(asset) { fraction in
@@ -133,13 +147,13 @@ public final class SeparationModel {
         do {
             state = state.downloadEnded(.installed(try await work.value))
         } catch {
-            state = state.downloadEnded(work.isCancelled ? .cancelled : .failed)
+            state = state.downloadEnded(work.isCancelled ? .paused : .failed)
         }
     }
 
-    /// Stops the download. What came is kept, so the next download
+    /// Pauses the download. What came is kept, so the next download
     /// carries on from there.
-    public func cancelDownload() {
+    public func pauseDownload() {
         downloading?.cancel()
     }
 
