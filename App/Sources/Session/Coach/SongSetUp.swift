@@ -67,19 +67,21 @@ struct ColdRunSetUp: View {
     /// Sets the song up again, through the session.
     let setUp: (PlayerModel, SongFocus.Part?) -> Void
 
-    /// What the step set, the tempo said once with full speed, the guitar
-    /// part named, as the "other" stem holds more than guitar; what of the
-    /// person's mix the run changes, for this run only; Key, when the step
-    /// moved it back.
+    /// What the step set, the tempo said once with full speed, "about"
+    /// while it is estimated, as the Speed row says it; the song's guitar
+    /// named, never the one in the person's hands; what of the person's
+    /// mix the run changes, for this run only; Key, when the step moved it
+    /// back.
     var setUpSaid: String {
-        let tempo = player.song.info.fullSpeedBPM.map { " (\($0) BPM)" } ?? ""
+        let about = player.isTempoEstimated ? "about " : ""
+        let tempo = player.song.info.fullSpeedBPM.map { " (\(about)\($0) BPM)" } ?? ""
         // Key left where it makes up for the song's tuning: the band's key
         // on the person's guitar.
         let key =
             player.keyShift == .none
-            ? "the song's own key" : "Key \(player.heardKey.move) for the song's tuning"
+            ? "in the song's own key" : "with Key \(player.heardKey.move) for the song's tuning"
         var set =
-            "Set for today's cold run: full speed\(tempo), \(key), guitar off. "
+            "Set for today's cold run: full speed\(tempo), \(key), with the song's guitar off. "
             + "Play the guitar part yourself."
         if let band = player.bandBroughtBack { set += " For this run only: \(band)." }
         guard let keyBefore else { return set }
