@@ -107,6 +107,28 @@ custom_rules:
     excluded_match_kinds: *not_code
     message: "Keep a UI test's setUp, tearDown and tests synchronous: an async one loses CI's retry of a failed test (App/CLAUDE.md, UI tests)."
     severity: error
+  # Settings go in AppSettings.store: under UI test it starts empty at
+  # every launch, and in previews it is the previews' own. In .standard a
+  # setting one UI test changed would start the next, and a click in a
+  # live preview would change the Debug app's (App/CLAUDE.md, Settings).
+  # The package keeps settings in the defaults the app hands it. Only
+  # UITestLayouts reaches .standard, to forget the window layouts AppKit
+  # keeps there.
+  settings_in_store:
+    name: Settings outside AppSettings.store
+    regex: '\bUserDefaults(\.standard\b|\(\))|:\s*UserDefaults\??\s*=\s*\.standard\b|\b(defaults|store|in):\s*\.standard\b|\bdefaultAppStorage\(\s*\.standard\b'
+    included: '/(App/Sources|Packages/PracticeKit/Sources)/'
+    excluded: '/App/Sources/Testing/UITestLayouts\.swift$'
+    excluded_match_kinds: *not_code
+    message: "Keep the setting in AppSettings.store, or in the package in the defaults the app hands in: .standard carries one UI test's settings into the next and a live preview's into the Debug app (App/CLAUDE.md, Settings)."
+    severity: error
+  app_storage_store:
+    name: "@AppStorage without a store"
+    regex: '@AppStorage\((?![^)]*\bstore:)'
+    included: '/App/Sources/'
+    excluded_match_kinds: *not_code
+    message: "Add store: AppSettings.store to the @AppStorage: the default store carries one UI test's settings into the next and a live preview's into the Debug app (App/CLAUDE.md, Settings)."
+    severity: error
   no_testable_import:
     name: Black-box tests only
     regex: '@testable\s+import'
