@@ -140,7 +140,7 @@ extension LibraryProblems {
                 "\(LibraryLocation.connectTheDrive), then try again."
             case .notSaved:
                 "\(Self.freeSpace), then click Try Again. Until then, PracticeKit keeps what "
-                    + "wasn't saved."
+                    + "wasn't saved while it's open."
             case .notTidied:
                 "\(Self.freeSpace), then click Try Again. Otherwise, PracticeKit tries again the "
                     + "next time it opens."
