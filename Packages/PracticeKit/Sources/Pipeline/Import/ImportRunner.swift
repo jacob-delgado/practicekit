@@ -175,26 +175,50 @@ public final class ImportRunner {
 
     /// Takes the song `id` off the list: a finished one, or one waiting
     /// that the person doesn't want imported. A song in the library stays.
-    /// The song importing stays, as when the run begins it as its row's
-    /// button is pressed.
+    /// One the run began as Don't Import was pressed is stopped: both say
+    /// "not this song".
     public func remove(_ id: ImportQueue.Item.ID) {
         do {
             try queue.leaveOut(id)
+        } catch .importing {
+            stop(id)
         } catch {
-            // Begun or gone as the button was pressed: it stays as it is.
+            // Gone as the button was pressed: nothing to take off.
         }
     }
 
-    /// Puts the song `id` back in line, where importing it again can help.
-    public func importAgain(_ id: ImportQueue.Item.ID) {
+    /// What Import Again came to.
+    public enum AgainAnswer: Equatable, Sendable {
+        /// The song is back in line.
+        case queued
+        /// The library has come to have the song since it was listed:
+        /// its row now offers Separate Again, which asks first.
+        case asksFirst
+        /// Nothing: the song moved on as the button was pressed.
+        case nothing
+    }
+
+    /// Puts the song `id` back in line, where importing it again can help,
+    /// unless the library has come to have it since it was listed,
+    /// imported by another row or window: then importing it again would
+    /// replace that song's tracks, which is asked first.
+    @discardableResult
+    public func importAgain(_ id: ImportQueue.Item.ID) -> AgainAnswer {
+        if let item = queue.items.first(where: { $0.id == id }), item.songInLibrary == nil,
+            item.status.canImportAgain, let song = importer.songInLibrary(from: item.file)
+        {
+            queue.noteInLibrary(song, for: id)
+            return .asksFirst
+        }
         do {
             try queue.importAgain(id)
         } catch {
             // Its button shows only where it can help; gone as it was
             // pressed, there's nothing to import.
-            return
+            return .nothing
         }
         start()
+        return .queued
     }
 
     /// Takes every song finished with off the list, and returns them.

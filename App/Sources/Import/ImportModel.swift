@@ -118,7 +118,7 @@ final class ImportModel {
         letGoOfPreviewsOffTheList()
     }
 
-    func importAgain(_ id: ImportQueue.Item.ID) {
+    func importAgain(_ id: ImportQueue.Item.ID) -> ImportRunner.AgainAnswer {
         runner.importAgain(id)
     }
 

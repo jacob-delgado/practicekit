@@ -2112,7 +2112,7 @@ suggestion the user takes is recorded.
   already in library and skipped). *Stop* for the song importing until it
   is being saved, which takes seconds and is never stopped partway; once
   pressed, the row says "Stopping…" until it has. *Don't Import* for one
-  waiting its turn, and *Remove from List* for a finished one, which
+  waiting its turn (pressed as the song begins, it stops it), and *Remove from List* for a finished one, which
   leaves the song in the library and says so (its help and VoiceOver
   hint). Import again only where it can help: never for a song just
   imported, which would be made the same again, nor a file that isn't
@@ -2121,7 +2121,10 @@ suggestion the user takes is recorded.
   happen twice says what to do, naming the row's command: *Import
   Again*, or, for a song the library already has, *Separate Again*,
   asked first, as "Import Again" there read as making a second copy,
-  and asked again after a *Separate Again* stopped or failed. VoiceOver
+  and asked again after a *Separate Again* stopped or failed, or when
+  *Import Again* finds the library has come to have the song since it
+  was listed (from another row or window), which turns the row into
+  *Separate Again*. VoiceOver
   says such a song "couldn't be separated again", as the library still
   has it, not "couldn't be imported". *Clear Finished* takes off
   the songs in the library and those that failed for good; a song

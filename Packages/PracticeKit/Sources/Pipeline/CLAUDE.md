@@ -46,8 +46,12 @@ through the Import screen.
   by the queue's transitions, and what a mode needs travels in it: the
   progress while it imports, what was found once it is in. The person's
   commands (Stop, Don't Import, Import Again) throw `Refusal` where they
-  don't apply, as a row's button is pressed while its song moves on; the
-  window takes that as nothing to do. What the import's work reports
+  don't apply, as a row's button is pressed while its song moves on;
+  `ImportRunner` takes that as nothing to do, but for Don't Import on a
+  song begun as it was pressed, which it stops, as both say "not this
+  song". Import Again on a song the library has come to have since it
+  was listed (`noteInLibrary`) turns its row into Separate Again, which
+  asks first. What the import's work reports
   concerns only the song importing. Stop applies until saving begins,
   which is never stopped partway, and a song Stop was pressed for
   settles stopped, whatever its work throws.
