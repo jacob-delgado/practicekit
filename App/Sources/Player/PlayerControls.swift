@@ -71,8 +71,11 @@ struct PlayerControls: View {
             case .besideTheSlider:
                 speedSlider
                 // Room for "100% · about 184 BPM", so the slider keeps
-                // its length as the numbers change.
-                speedNow.frame(minWidth: 150, alignment: .leading)
+                // its length as the numbers change. Free to widen, as the
+                // click's row below, spanning both columns, makes it: the
+                // grid shares out its width the same before the song's
+                // beats are found as after, so nothing below moves then.
+                speedNow.frame(minWidth: 150, maxWidth: .infinity, alignment: .leading)
             case .underTheSlider:
                 VStack(alignment: .leading, spacing: 4) {
                     speedSlider
