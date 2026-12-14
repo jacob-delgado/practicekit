@@ -156,6 +156,12 @@ final class ClickUITests: UITestCase {
         XCTAssertTrue(bar(app).buttons["Click: 120 BPM"].exists)
     }
 
+    /// A song's beats take the click over from the metronome as it plays,
+    /// and paused, its click waits for Play; with its own click off, the
+    /// bar shows the song's tempo and none of the metronome's controls;
+    /// and ⌘K over the paused song plays its own click on, which Play
+    /// hands to the song's own.
+    ///
     /// The only check of three app calls into the click's hand-off.
     /// Play tells the metronome the song plays on its beats
     /// (`PlayerModel.onPlaysOnItsBeats`, set in `MetronomeModel.open`):

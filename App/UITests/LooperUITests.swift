@@ -29,6 +29,9 @@ final class LooperUITests: UITestCase {
             .firstMatch
     }
 
+    /// A recording waits for the next bar, then loops it as one layer; an
+    /// overdub adds a layer, Undo takes it off, and Clear leaves the looper
+    /// ready to record again.
     @MainActor
     func testARecordingLoopsAndOverdubUndoAndClearChangeIt() throws {
         // Arrange: one bar at 90 BPM, under three seconds

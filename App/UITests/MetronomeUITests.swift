@@ -51,9 +51,11 @@ final class MetronomeUITests: UITestCase {
     }
 
     /// A new metronome counts in one bar. An odd meter's groupings, in a
-    /// row of their own, accent each group; a meter without them offers
-    /// the presets alone, which set every beat; and a compound meter's
-    /// lights are its dotted quarters, three eighths clicked in each.
+    /// row of their own, accent each group, the bar's first beat ringed
+    /// larger and a gap between groups; a meter without them offers the
+    /// presets alone, which set every beat; and a compound meter's lights
+    /// are its dotted quarters, beat 1 accented and three eighths clicked
+    /// in each.
     ///
     /// The only check of what the window draws for a meter: its lights
     /// and the gaps between groups (`BeatLightRow`), and what its
@@ -159,6 +161,9 @@ final class MetronomeUITests: UITestCase {
         try app.auditAccessibility()
     }
 
+    /// Tap Tempo sets a tempo, Faster nudges it, and a light clicked sets
+    /// its beat by hand, which leaves no emphasis preset chosen and offers
+    /// no Custom one.
     @MainActor
     func testTapTempoNudgesAndBeatLightsSetTheRhythm() throws {
         // Arrange
