@@ -203,6 +203,27 @@ final class ImportUITests: UITestCase {
         XCTAssertTrue(cancel.disappears(within: 5))
     }
 
+    /// The model is the app's, not a window's: one download, which Cancel
+    /// in any window stops. SeparationModelTests and
+    /// ImportRunnerModelTests pin how windows share it.
+    @MainActor
+    func testCancellingTheModelDownloadInOneWindowStopsItInEvery() throws {
+        // Arrange: downloading, shown in the first window, then a second
+        let app = FixtureLibrary(songs: ["Song A"], importHolds: .modelDownload).launch()
+        app.outlines["Songs"].staticTexts["Import"].click()
+        XCTAssertTrue(app.buttons["Cancel Download"].appears(within: 10))
+        let (front, back) = openSecondWindow(in: app)
+        front.outlines["Songs"].staticTexts["Import"].click()
+        let cancel = front.buttons["Cancel Download"]
+        XCTAssertTrue(cancel.appears(within: 10))
+
+        // Act
+        cancel.click()
+
+        // Assert
+        XCTAssertTrue(back.buttons["Cancel Download"].disappears(within: 5))
+    }
+
     @MainActor
     func testWhatAnalysisFoundIsShownWithTheSong() throws {
         // Arrange

@@ -36,9 +36,9 @@ struct MainWindow: View {
     private let problems: LibraryProblems
     @FocusedValue(\.player) private var player
 
-    /// The window on `open`, showing `start` first: Today, unless a
-    /// preview shows another screen.
-    init(open: OpenLibrary, showing start: SidebarItem? = .today) {
+    /// The window on `open`, importing with the app's `separation` model,
+    /// showing `start` first: Today, unless a preview shows another screen.
+    init(open: OpenLibrary, separation: SeparationModel, showing start: SidebarItem? = .today) {
         _launchTuner = State(
             initialValue: LaunchTunerScreen(
                 firstWindowThisLaunch: !Self.tunedThisLaunch,
@@ -56,8 +56,7 @@ struct MainWindow: View {
         people = open.people
         _models = State(initialValue: WindowModels(on: open, offline: Self.isOffline))
         _imports = State(
-            initialValue: ImportModel(library: library.location, separation: Self.separationModel())
-        )
+            initialValue: ImportModel(library: library.location, separation: separation))
     }
 
     // In three parts, `columnsAndBar`, `presenting` and this, cut where the
@@ -255,9 +254,12 @@ struct MainWindow: View {
             }
         }
         setUp(open.problems)
-        return MainWindow(open: open, showing: start)
-            .environment(MetronomeModel(offline: true))
-            .frame(width: width, height: height)
+        return MainWindow(
+            open: open, separation: SeparationModel(showing: .ready(PreviewLibrary.folder)),
+            showing: start
+        )
+        .environment(MetronomeModel(offline: true))
+        .frame(width: width, height: height)
     }
 
     /// Folders for `songs` as an import leaves them: a playable song's
@@ -684,13 +686,6 @@ extension MainWindow {
             }
         #endif
         await imports.separation.refresh()
-    }
-
-    private static func separationModel() -> SeparationModel {
-        #if DEBUG
-            if UITestLibrary.isActive { return UITestImport.separationModel() }
-        #endif
-        return SeparationModel()
     }
 }
 
