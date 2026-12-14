@@ -116,6 +116,25 @@ struct ModelStoreTests {
         #expect(transport.requests.count == asset.files.count)
     }
 
+    @Test(arguments: [false, true])
+    func anInstalledModelIsIntactUntilAFileChanges(changed: Bool) async throws {
+        // Arrange: installed, then maybe a byte changed, its size kept
+        let root = Self.makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let asset = Self.asset()
+        let store = ModelStore(root: root, transport: try Self.transport(for: asset))
+        let folder = try await store.install(asset)
+        if changed {
+            try Data(Self.weights.reversed()).write(to: folder.appending(path: "main.mlirb"))
+        }
+
+        // Act
+        let intact = await store.isIntact(asset)
+
+        // Assert
+        #expect(intact == !changed)
+    }
+
     @Test func aPartialDownloadResumesWhereItStopped() async throws {
         // Arrange
         let root = Self.makeRoot()

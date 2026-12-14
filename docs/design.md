@@ -2084,9 +2084,12 @@ suggestion the user takes is recorded.
   window, which *Pause Download* in any of them pauses, and a window that
   asked to download it stops asking once another has begun. Songs added while PracticeKit is
   still looking for it wait, and start once it is found, or ask for it
-  once it is found missing. A model that won't load is deleted: the song
-  that met it says so, the songs after it wait, and the window asks to
-  download it again. One song separates at a time for the whole app:
+  once it is found missing. A model that won't load is checked: one
+  damaged (its files no longer match their checksums) is deleted, the
+  song that met it says so, the songs after it wait, and the window asks
+  to download it again. One whole is kept, as a download would bring the
+  same 672.8 MB again: the song says the separator couldn't start, which
+  can happen when the Mac is short of memory, and can be tried again. One song separates at a time for the whole app:
   a song in another window waits its turn, its row saying "Waiting for
   the song importing in another window to finish separating…", with
   *Stop*, which stops it at once.

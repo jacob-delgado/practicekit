@@ -23,6 +23,13 @@ enum TestModel {
     static func store(in workspace: Workspace, transport: ModelTransport) -> ModelStore {
         ModelStore(root: workspace.url.appending(path: "Models"), transport: transport)
     }
+
+    /// Damages the model installed in `workspace`: its file keeps its
+    /// size, so only its checksum can tell.
+    static func damage(in workspace: Workspace) throws {
+        try Data(bytes.reversed()).write(
+            to: workspace.url.appending(path: "Models/\(asset.name)/main.bin"))
+    }
 }
 
 /// Downloads the test model's file as `serving` says, counting each

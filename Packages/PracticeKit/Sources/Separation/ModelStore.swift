@@ -40,6 +40,21 @@ public actor ModelStore {
         return complete ? folder : nil
     }
 
+    /// Whether the model installed for `asset` is whole: installed, and
+    /// each file its published size and checksum, as when it was
+    /// installed. Reads every byte, so it takes seconds for a large model.
+    public func isIntact(_ asset: ModelAsset) -> Bool {
+        guard let folder = installedURL(for: asset) else { return false }
+        return asset.files.allSatisfy { file in
+            do {
+                return try Self.sha256(of: folder.appending(path: file.path)) == file.sha256
+            } catch {
+                // A file that can't be read isn't whole.
+                return false
+            }
+        }
+    }
+
     /// Installs `asset` if it is not already, reporting progress from 0 to 1,
     /// and returns its folder. Cancelling stops it before the next file and
     /// installs nothing; what was downloaded is kept, so the next install

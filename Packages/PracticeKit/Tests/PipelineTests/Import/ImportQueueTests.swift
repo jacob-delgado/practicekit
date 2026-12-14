@@ -239,6 +239,7 @@ struct ImportQueueTests {
         (SongImporter.Failure.unreadable as any Error, ImportFailure.unreadable),
         (StemSeparator.Failure.emptyAudio, .silent),
         (StemSeparator.Failure.modelUnavailable, .modelUnavailable),
+        (SeparationModel.Failure.couldNotStart, .separatorCouldNotStart),
         (SongImporter.Failure.missing, .missing),
         (StemSeparator.Failure.separationFailed, .unexpected),
         (CocoaError(.fileWriteOutOfSpace), .diskFull), (POSIXError(.ENOSPC), .diskFull),

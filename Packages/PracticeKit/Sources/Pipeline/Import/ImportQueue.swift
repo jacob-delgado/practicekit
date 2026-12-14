@@ -17,9 +17,12 @@ public enum ImportFailure: Error, Equatable, Sendable {
     case missing
     /// The library's disk filled up.
     case diskFull
-    /// The separation model wouldn't load, and was put aside to be
+    /// The separation model was damaged, and was put aside to be
     /// downloaded again.
     case modelUnavailable
+    /// The separation model is whole but wouldn't start: short of memory,
+    /// most likely. It is kept.
+    case separatorCouldNotStart
     /// Anything else, which may not happen a second time.
     case unexpected
 
@@ -32,6 +35,7 @@ public enum ImportFailure: Error, Equatable, Sendable {
         case let error as POSIXError where error.code == .ENOSPC: self = .diskFull
         case StemSeparator.Failure.emptyAudio: self = .silent
         case StemSeparator.Failure.modelUnavailable: self = .modelUnavailable
+        case SeparationModel.Failure.couldNotStart: self = .separatorCouldNotStart
         default: self = .unexpected
         }
     }
@@ -49,7 +53,9 @@ public enum ImportFailure: Error, Equatable, Sendable {
         case .diskFull:
             "There isn't enough free space on the disk for this song. Make room, then choose Import Again."
         case .modelUnavailable:
-            "The instrument separator couldn't be loaded. Once it's downloaded again, choose Import Again."
+            "The instrument separator was damaged, so PracticeKit deleted it. Choose Import Again to download it again."
+        case .separatorCouldNotStart:
+            "The instrument separator couldn't start, which can happen when the Mac is short of memory. Quit apps you aren't using, then choose Import Again."
         case .unexpected:
             "Something went wrong while importing. Choose Import Again to try once more."
         }
@@ -59,7 +65,7 @@ public enum ImportFailure: Error, Equatable, Sendable {
     public var canTryAgain: Bool {
         switch self {
         case .notAudio, .unreadable, .silent: false
-        case .missing, .diskFull, .modelUnavailable, .unexpected: true
+        case .missing, .diskFull, .modelUnavailable, .separatorCouldNotStart, .unexpected: true
         }
     }
 }

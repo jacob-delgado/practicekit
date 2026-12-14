@@ -50,9 +50,12 @@ through the Import screen.
   turn, first come, first served, and the model loads within a turn, so
   once. Stopped while it waits, an import leaves the line at once; a
   load stopped passes the turn on. `State`'s transitions are
-  declared beside it: a look on disk leaves a download going or paused, a
-  load that fails puts aside only the model that was loading, and a load
-  stopped by Stop is no fault of the model's.
+  declared beside it: a look on disk leaves a download going or paused; a
+  load that fails puts the model aside only when its files fail the
+  store's check (`ModelStore.isIntact`), as a download would bring a
+  whole one's bytes again, and a whole one is kept, the song saying the
+  separator couldn't start; the model isn't ready while it is removed;
+  and a load stopped by Stop is no fault of the model's.
 - **`ImportRunner`: a window's run.** Songs wait for the model, asking
   once to download it when it is missing, and import one at a time while
   it stays ready, the Mac kept awake only while one imports. A model put

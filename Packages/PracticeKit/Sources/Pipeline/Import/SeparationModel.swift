@@ -70,10 +70,17 @@ public final class SeparationModel {
             }
         }
 
-        /// The model would not load, and was put aside.
+        /// The model would not load, and was found damaged: put aside.
         func putAside() -> State {
             if case .ready = self { .missing } else { self }
         }
+    }
+
+    /// Why the model couldn't separate, other than being missing.
+    public enum Failure: Error, Equatable, Sendable {
+        /// Its files check out, but it wouldn't load: short of memory,
+        /// most likely. It is kept.
+        case couldNotStart
     }
 
     /// How a download ended.
@@ -274,8 +281,9 @@ public final class SeparationModel {
     }
 
     /// The loaded separator, loading the model the first time. A model
-    /// that won't load is put aside, so the songs after wait for it to be
-    /// downloaded again; a load stopped, as Stop is pressed, isn't the
+    /// that won't load is put aside if it is damaged, so the songs after
+    /// wait for it to be downloaded again; one whole is kept, and said
+    /// not to start. A load stopped, as Stop is pressed, isn't the
     /// model's fault and leaves it ready.
     private func loadedSeparator() async throws -> any StemSeparating {
         if let separator { return separator }
@@ -285,23 +293,27 @@ public final class SeparationModel {
             separator = loaded
             return loaded
         } catch StemSeparator.Failure.modelUnavailable {
-            await putAside(folder)
+            guard await putAsideIfDamaged() else { throw Failure.couldNotStart }
             throw StemSeparator.Failure.modelUnavailable
         }
     }
 
-    /// Deletes the model in `folder`, which would not load, so it is
-    /// downloaded again: unless it was put aside, or downloaded again,
-    /// while it loaded.
-    private func putAside(_ folder: URL) async {
-        guard state == .ready(folder) else { return }
+    /// Deletes the model, which would not load, so it is downloaded
+    /// again, if its files fail the store's check: damaged. One whose
+    /// files check out is kept, as a download would bring the same bytes.
+    /// It isn't ready while it is removed, so no song begins on it.
+    /// Returns whether it was put aside.
+    private func putAsideIfDamaged() async -> Bool {
+        guard let store, await !store.isIntact(asset) else { return false }
         separator = nil
-        do {
-            try await store?.remove(asset)
-        } catch {
-            // A model that cannot be removed is downloaded over.
-        }
         state = state.putAside()
+        do {
+            try await store.remove(asset)
+        } catch {
+            // One that can't be removed is found damaged again at its
+            // next load, and removing it is tried again.
+        }
+        return true
     }
 
     /// The standard model store, or nil when there is no Application
