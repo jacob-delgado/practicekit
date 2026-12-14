@@ -158,16 +158,13 @@ private struct SessionQuestions: ViewModifier {
     }
 }
 
-/// Quitting, closing the window, removing the person or the Mac sleeping
-/// never loses what was practiced.
+/// Closing the window, removing the person or the Mac sleeping never
+/// loses what was practiced; nor does quitting (``QuitSaves``).
 private struct KeepsWhatWasPracticed: ViewModifier {
     let flow: SessionFlow
 
     func body(content: Content) -> some View {
         content
-            .onReceive(
-                NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
-            ) { _ in flow.interrupt() }
             .onReceive(
                 NSWorkspace.shared.notificationCenter.publisher(
                     for: NSWorkspace.willSleepNotification)

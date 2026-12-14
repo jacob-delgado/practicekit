@@ -40,6 +40,25 @@ final class WindowModels: PersonSwitchParticipant {
         looper = LooperModel(play: play, offline: offline)
         playAlong = PlayAlongModel(offline: offline)
         scaleListener = ScaleListener(offline: offline)
+        QuitSaves.shared.join(self)
+    }
+
+    /// Saves for Quit what waits to be saved (``QuitSaves``): the song
+    /// open's change waiting its half second. Nothing the person sees
+    /// changes, as Quit may yet be cancelled.
+    func saveForQuit() {
+        player?.saveNow()
+    }
+
+    /// Ends for Quit what quitting ends, saving it: the take being
+    /// recorded, returned as its save off the main actor for Quit to wait
+    /// for, the playing so far, the session and a quiz left part-way.
+    func endForQuit() -> Task<Void, Never>? {
+        let take = player?.finishRecordingForQuit()
+        player?.reportPlaying()
+        sessions.interrupt()
+        personal.quiz.leave()
+        return take
     }
 
     /// The song open in the window, for a pedal to play, while it is.

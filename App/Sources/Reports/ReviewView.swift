@@ -49,7 +49,10 @@ struct ReviewView: View {
         }
         .frame(minWidth: 620, minHeight: 520)
         .task { model.read() }
-        .onAppear { people.join(takes) }
+        .onAppear {
+            people.join(takes)
+            QuitSaves.shared.join(model)
+        }
         // A take playing as the window closes stops with it.
         .onDisappear {
             people.leave(takes)
