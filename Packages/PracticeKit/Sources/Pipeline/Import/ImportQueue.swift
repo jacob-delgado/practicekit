@@ -17,8 +17,8 @@ public enum ImportFailure: Error, Equatable, Sendable {
     case missing
     /// The library's disk filled up.
     case diskFull
-    /// The separation model wouldn't load; importing again downloads it
-    /// again.
+    /// The separation model wouldn't load, and was put aside to be
+    /// downloaded again.
     case modelUnavailable
     /// Anything else, which may not happen a second time.
     case unexpected
@@ -36,19 +36,22 @@ public enum ImportFailure: Error, Equatable, Sendable {
         }
     }
 
-    /// The sentence the import screen shows, and VoiceOver says.
+    /// The sentence the import screen shows, and VoiceOver says: what
+    /// happened, then what to do, naming the button that does it.
     public var explanation: String {
         switch self {
-        case .notAudio: "PracticeKit can't import this kind of file."
+        case .notAudio:
+            "PracticeKit can't import this kind of file. Choose a song file (M4A, MP3, WAV, FLAC or AIFF) or a video (MOV or MP4)."
         case .unreadable: "This file isn't audio PracticeKit can read."
         case .silent: "This file has no sound in it."
         case .missing:
-            "PracticeKit can't find this file. If it's on a disk that was disconnected, connect it, then import it again."
+            "PracticeKit can't find this file. If it's on a disk that was disconnected, connect it, then choose Import Again."
         case .diskFull:
-            "There isn't enough free space on the disk for this song. Make room, then import it again."
+            "There isn't enough free space on the disk for this song. Make room, then choose Import Again."
         case .modelUnavailable:
-            "The separation model could not be loaded. Import again to download it again."
-        case .unexpected: "Something went wrong while importing. Import it again to retry."
+            "The instrument separator couldn't be loaded. Once it's downloaded again, choose Import Again."
+        case .unexpected:
+            "Something went wrong while importing. Choose Import Again to try once more."
         }
     }
 

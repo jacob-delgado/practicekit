@@ -2107,7 +2107,9 @@ suggestion the user takes is recorded.
   leaves the song in the library and says so (its help and VoiceOver
   hint). Import again only where it can help: never for a song just
   imported, which would be made the same again, nor a file that isn't
-  audio, can't be read or has no sound, which says so instead. For a
+  audio, can't be read or has no sound, which says so instead (one that
+  isn't audio also names the kinds that are). A failure that may not
+  happen twice says what to do, naming *Import Again*. For a
   song the library already has it is *Separate Again*, asked first, as
   "Import Again" there read as making a second copy, and asked again
   after a *Separate Again* stopped or failed. *Clear Finished* takes off
