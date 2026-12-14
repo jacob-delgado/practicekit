@@ -2,10 +2,10 @@ import Controllers
 import Foundation
 
 extension UserDefaults {
-    /// Settings for previews, apart from the person's: emptied the first
-    /// time a preview uses them in a preview host, so a preview never shows
-    /// the person's pedals, and what a live preview changes stays out of
-    /// the app's settings. A preview that shows settings writes the ones it
+    /// Settings for previews, emptied the first time a preview uses them
+    /// in a preview host: a preview never shows the pedals assigned in the
+    /// Debug app `just run` opens, and what a live preview changes stays
+    /// out of that app's settings. A preview that shows settings writes the ones it
     /// shows, since another preview in the same host may have left some.
     @MainActor static let previews: UserDefaults = {
         let name = "PracticeKit.Previews"

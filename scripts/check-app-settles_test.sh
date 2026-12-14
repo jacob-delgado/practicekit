@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Tests for check-app-settles.sh, with stand-in apps that idle or spin.
+# Tests for check-app-settles.sh, with stand-in apps that idle or spin and a
+# stand-in xcodebuild that names the released app's bundle identifier.
 #
 # Usage:
 #   scripts/check-app-settles_test.sh
@@ -12,30 +13,59 @@ readonly check="${here}/check-app-settles.sh"
 # shellcheck source=lib/testing.sh
 source "${here}/lib/testing.sh"
 
-idle="${workdir}/idle"
-printf '#!/usr/bin/env bash\nsleep 30\n' >"${idle}"
-spin="${workdir}/spin"
-printf '#!/usr/bin/env bash\nwhile :; do :; done\n' >"${spin}"
-slow="${workdir}/slow"
-cat >"${slow}" <<'SLOW'
-#!/usr/bin/env bash
-end=$((SECONDS + 3))
-while ((SECONDS < end)); do :; done
-sleep 30
-SLOW
-quits="${workdir}/quits"
-printf '#!/usr/bin/env bash\nexit 0\n' >"${quits}"
-chmod +x "${idle}" "${spin}" "${slow}" "${quits}"
+readonly released="io.example.practice"
 
-expect_exit pass "an app at rest" "${check}" "${idle}" 1
+# The stand-in xcodebuild: the released configuration's build settings.
+xcodebuild="${workdir}/xcodebuild"
+printf '#!/usr/bin/env bash\nprintf "    PRODUCT_NAME = Practice\\n    PRODUCT_BUNDLE_IDENTIFIER = %s\\n"\n' \
+  "${released}" >"${xcodebuild}"
+chmod +x "${xcodebuild}"
+
+# stand_in writes an app bundle whose executable runs the script, under the
+# bundle identifier, and prints the executable's path.
+#   stand_in <name> <bundle-identifier> <script>
+stand_in() {
+  local contents="${workdir}/$1.app/Contents"
+  mkdir -p "${contents}/MacOS"
+  plutil -create xml1 "${contents}/Info.plist"
+  plutil -insert CFBundleIdentifier -string "$2" "${contents}/Info.plist"
+  printf '#!/usr/bin/env bash\n%s\n' "$3" >"${contents}/MacOS/$1"
+  chmod +x "${contents}/MacOS/$1"
+  printf '%s\n' "${contents}/MacOS/$1"
+}
+
+readonly debug="${released}.debug"
+idle="$(stand_in idle "${debug}" 'sleep 30')"
+spin="$(stand_in spin "${debug}" 'while :; do :; done')"
+# A slow machine's app: busy for its first seconds, then at rest.
+# shellcheck disable=SC2016 # expanded by the stand-in as it runs
+slow="$(stand_in slow "${debug}" 'end=$((SECONDS + 3))
+while ((SECONDS < end)); do :; done
+sleep 30')"
+quits="$(stand_in quits "${debug}" 'exit 0')"
+released_app="$(stand_in released "${released}" 'sleep 30')"
+bare="${workdir}/bare"
+printf '#!/usr/bin/env bash\nsleep 30\n' >"${bare}"
+chmod +x "${bare}"
+
+# settles runs the gate with the stand-in xcodebuild.
+#   settles <command-args>...
+settles() {
+  XCODEBUILD="${xcodebuild}" "${check}" "$@"
+}
+
+expect_exit pass "an app at rest" settles "${idle}" 1
 # The hooks pass a path relative to the repository, as just's recipe does.
-# shellcheck disable=SC2016 # expanded by the inner bash, from its arguments
 expect_exit pass "an app named by a relative path" \
-  bash -c 'cd "$1" && "$2" idle 1' _ "${workdir}" "${check}"
-expect_exit fail "an app that keeps working" "${check}" "${spin}" 1 30 6
-# A slow machine: still finishing its launch at first, then at rest.
-expect_exit pass "an app slow to settle" "${check}" "${slow}" 1
-expect_exit fail "an app that quits at launch" "${check}" "${quits}" 1
-expect_exit fail "no app" "${check}" "${workdir}/missing"
+  run_in "${workdir}" settles idle.app/Contents/MacOS/idle 1
+expect_exit fail "an app that keeps working" settles "${spin}" 1 30 6
+expect_exit pass "an app slow to settle" settles "${slow}" 1
+expect_exit fail "an app that quits at launch" settles "${quits}" 1
+expect_exit fail "no app" settles "${workdir}/missing"
+expect_output fail "an app with the released app's identifier" \
+  "has the released app's bundle identifier (${released})" settles "${released_app}" 1
+expect_output fail "an executable outside an app" "no Info.plist" settles "${bare}" 1
+expect_output fail "xcodebuild cannot run" "could not read the released app's" \
+  env XCODEBUILD="${workdir}/missing-xcodebuild" "${check}" "${idle}" 1
 
 finish_tests

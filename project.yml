@@ -53,6 +53,14 @@ targets:
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
         INFOPLIST_KEY_NSMicrophoneUsageDescription: PracticeKit listens to your guitar to tune it and to play it through your rig.
         INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 Jacob Delgado. MIT License."
+      configs:
+        # macOS keeps an app's settings, and the window frames AppKit and
+        # SwiftUI save, by its identifier: a Debug build of its own (UI
+        # tests, previews, just run) leaves a person's PracticeKit settings
+        # alone. scripts/check-app-settles.sh refuses a Debug build that
+        # shares the released app's.
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: io.github.jacob-delgado.practicekit.debug
     dependencies:
       - package: PracticeKit
         product: Library

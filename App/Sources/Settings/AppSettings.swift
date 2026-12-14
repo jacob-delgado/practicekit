@@ -35,8 +35,8 @@ enum AppSettings {
 
     /// Where the settings kept here are: the app's own, or a UI test's or
     /// a preview's own (``UserDefaults/uiTests``, ``UserDefaults/previews``),
-    /// so neither a test nor a click in a live preview changes the
-    /// person's.
+    /// so each test starts from the defaults and a click in a live preview
+    /// stays in the preview.
     @MainActor static let store: UserDefaults = {
         #if DEBUG
             if UITestLibrary.isActive { return .uiTests }
