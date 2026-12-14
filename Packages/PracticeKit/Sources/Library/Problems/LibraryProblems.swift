@@ -135,9 +135,10 @@ public final class LibraryProblems {
                 "\(canOpen), then click Try Again to put back what was saved."
             case .notRead, .notListed:
                 "\(LibraryLocation.connectTheDrive), then try again."
-            case .notSaved, .other:
-                "Check that your Mac has free space and your library's drive is connected, "
-                    + "then try again."
+            case .notSaved:
+                "\(Self.freeSpace), then click Try Again. Until then, PracticeKit keeps what "
+                    + "wasn't saved."
+            case .other: "\(Self.freeSpace), then try again."
             }
         }
     }
@@ -536,6 +537,12 @@ extension LibraryProblems {
 
 /// A failure said as its owner's.
 extension LibraryProblems.Problem {
+    /// What to check when work that writes fails: a drive named only as an
+    /// if, as most libraries are on the Mac itself.
+    fileprivate static let freeSpace =
+        "Check that your Mac has free space and, if your library is on an external drive, "
+        + "that it's connected"
+
     /// What it was, said as its owner's: "your goal" as "Alex's goal",
     /// "start today's quiz" as "start today's quiz for Alex".
     fileprivate var whose: String {
@@ -628,7 +635,6 @@ extension LibraryProblems {
         }
         let lost = whats.count == 1 ? "the change is lost" : "those changes are lost"
         return "\(couldnt) save \(whats.formatted(.list(type: .and))). If you quit now, \(lost). "
-            + "Check that your Mac has free space and your library's drive is connected, then "
-            + "click Try Again."
+            + "\(Problem.freeSpace), then click Try Again."
     }
 }
