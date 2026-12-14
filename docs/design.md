@@ -683,7 +683,8 @@ shift every later layer; tempo and length lock once a loop exists.
   where it's charted ("Harbor Road: clean cold run at full speed with the
   song's guitar off, day 1 of 2."), and the last of them that the song is
   learned, "That was the last cold run needed: you can play Harbor Road.
-  Play it now and then so it stays.", with **Mark as Able to Play** while
+  Play it every so often so it stays." ("now and then" read as "play it
+  now", then a next step), with **Mark as Able to Play** while
   it's neither that nor Mastered, which once pressed says "Marked as Able
   to Play"; whether it stopped early ("Stopped after 7 of 15 minutes", or
   "after less than a minute of the 15 planned"), total time ("Under a

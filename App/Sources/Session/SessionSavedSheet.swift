@@ -209,7 +209,7 @@ private struct ColdRunMilestoneLine: View {
         case .songLearned:
             VStack(alignment: .leading, spacing: 8) {
                 TintedIconLabel.success(
-                    "That was the last cold run needed: you can play \(songName). Play it now and then so it stays.",
+                    "That was the last cold run needed: you can play \(songName). Play it every so often so it stays.",
                     systemImage: "checkmark.seal.fill")
                 if isMarked {
                     TintedIconLabel.success("Marked as Able to Play")
