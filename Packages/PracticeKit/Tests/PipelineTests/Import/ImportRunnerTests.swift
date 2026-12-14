@@ -191,6 +191,31 @@ struct ImportRunnerTests {
         #expect(separation.state == .missing)
     }
 
+    @Test func aModelThatWontLoadLeavesTheSongsAfterWaitingAndAsks() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let separation = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset,
+            makeSeparator: SeparatorLoads(failing: StemSeparator.Failure.modelUnavailable).load)
+        await separation.download()
+        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
+        let endings = Endings(of: runner)
+
+        // Act
+        runner.add([
+            try workspace.writeSong(named: "First.wav"),
+            try workspace.writeSong(named: "Second.wav"),
+        ])
+        await runner.start()?.value
+
+        // Assert: the song that met it says why; the next waits for a new one
+        #expect(runner.queue.items.map(\.status) == [.failed(.modelUnavailable), .waiting])
+        #expect(endings.names == ["First: failed"])
+        #expect(runner.isAskingToDownload)
+    }
+
     @Test func aSongInTheLibraryIsSeparatedAgainOnlyWhenAsked() async throws {
         // Arrange: the song imported once, then added again
         let workspace = try Workspace()
