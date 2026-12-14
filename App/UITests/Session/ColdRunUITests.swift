@@ -81,7 +81,7 @@ final class ColdRunUITests: UITestCase {
     /// What the coach says of a cold run that can count, set up as its
     /// step began.
     private static let setUpLine =
-        "Set for today's cold run: full speed, the song's own key, guitar off. "
+        "Set for today's cold run: full speed (120 BPM), the song's own key, guitar off. "
         + "Play the guitar part yourself."
 
     /// Which day it can be, said with the set-up.
