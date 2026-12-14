@@ -38,9 +38,8 @@ final class PersonSwitchUITests: UITestCase {
     func testChoosingSomeoneElseStopsTheSongAndStartsTheirOwnTime() throws {
         // Arrange: Alex plays a song a minute long for half of it, long
         // enough to count as a minute: time shows in whole minutes
-        let app = FixtureLibrary(songs: ["Long Song"]).launch()
-        addPerson("Sam", in: app)
-        addPerson("Alex", in: app)
+        let app = FixtureLibrary(songs: ["Long Song"], people: ["Sam", "Alex"]).launch()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Alex")
         app.outlines["Songs"].staticTexts["Long Song"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
@@ -91,9 +90,8 @@ final class PersonSwitchUITests: UITestCase {
         // Arrange: Sam plays through his rig, Drive on, with a drum groove
         // playing along, in the first window. The groove starts first, as
         // `scrollPlay` finds Play's page by its Turn Amp On.
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        addPerson("Alex", in: app)
-        addPerson("Sam", in: app)
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Alex", "Sam"]).launch()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Sam")
         app.outlines["Songs"].staticTexts["Play"].click()
         let drive = app.checkBoxes["Drive pedal"]
         XCTAssertTrue(drive.appears(within: 5))
@@ -126,9 +124,8 @@ final class PersonSwitchUITests: UITestCase {
     @MainActor
     func testChoosingSomeoneElseLeavesTheSongPlayedAlongWithStopped() throws {
         // Arrange: Sam playing along with a song from Play, guitar part off
-        let app = FixtureLibrary(songs: ["Long Song"]).launch()
-        addPerson("Alex", in: app)
-        addPerson("Sam", in: app)
+        let app = FixtureLibrary(songs: ["Long Song"], people: ["Alex", "Sam"]).launch()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Sam")
         app.outlines["Songs"].staticTexts["Play"].click()
         app.scrollPlay(toShow: app.radioButtons["Song"])
         app.radioButtons["Song"].click()
@@ -160,9 +157,8 @@ final class PersonSwitchUITests: UITestCase {
     @MainActor
     func testChoosingSomeoneElseStartsTheSpeedTrainersCountAgain() throws {
         // Arrange: Sam one clean run toward a step of two, the click running
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        addPerson("Alex", in: app)
-        addPerson("Sam", in: app)
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Alex", "Sam"]).launch()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Sam")
         app.typeKey("m", modifierFlags: [.command, .shift])
         let metronome = app.windows["Metronome"]
         XCTAssertTrue(metronome.appears(within: 10))
@@ -184,9 +180,8 @@ final class PersonSwitchUITests: UITestCase {
     @MainActor
     func testChoosingSomeoneElseLeavesTheirPedalsUnblamed() throws {
         // Arrange: Sam's pedal assigned with nothing pressed, said so
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        addPerson("Alex", in: app)
-        addPerson("Sam", in: app)
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Alex", "Sam"]).launch()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Sam")
         app.outlines["Songs"].staticTexts["Play"].click()
         XCTAssertTrue(app.buttons["Pedals…"].appears(within: 5))
         app.buttons["Pedals…"].click()
@@ -218,9 +213,8 @@ final class PersonSwitchUITests: UITestCase {
     func testChoosingSomeoneElseInAnotherWindowStopsTheSetlist() throws {
         // Arrange: Sam's setlist playing its first song, a minute long, in
         // the first window
-        let app = FixtureLibrary(songs: ["Song Long", "Song B"]).launch()
-        addPerson("Alex", in: app)
-        addPerson("Sam", in: app)
+        let app = FixtureLibrary(songs: ["Song Long", "Song B"], people: ["Alex", "Sam"]).launch()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Sam")
         app.outlines["Songs"].staticTexts["Setlists"].click()
         app.buttons["New Setlist…"].click()
         let name = app.sheets.textFields.firstMatch
@@ -256,9 +250,8 @@ final class PersonSwitchUITests: UITestCase {
     func testChoosingSomeoneElseInAnotherWindowClosesTheReportBeingMade() throws {
         // Arrange: Sam's session today has a note, offered to keep private
         // in his report, opened in a second window
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        addPerson("Alex", in: app)
-        addPerson("Sam", in: app)
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Alex", "Sam"]).launch()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Sam")
         app.startSession()
         app.finishSession()
         app.sheets.buttons["Add a Note…"].click()
@@ -296,13 +289,13 @@ final class PersonSwitchUITests: UITestCase {
     /// tests; issue #327 moves it into the package to pin it there.
     @MainActor
     func testASongsTimeGoesWithItsPersonRemovedMidPlay() throws {
-        // Arrange: Sam, added after the first person, plays a song a minute
-        // long for half of it, long enough to count as a minute
-        let app = FixtureLibrary(songs: ["Long Song"]).launch()
+        // Arrange: Sam, added after the first person, who is named for the
+        // Mac's user, plays a song a minute long for half of it, long
+        // enough to count as a minute
+        let first = NSFullUserName().split(separator: " ").first.map(String.init) ?? "Me"
+        let app = FixtureLibrary(songs: ["Long Song"], people: ["Sam"]).launch()
         let menu = personMenu(in: app)
-        XCTAssertTrue(menu.appears(within: 10))
-        let first = menu.label
-        addPerson("Sam", in: app)
+        waitUntil(menu, reads: "Who's practicing: Sam")
         app.outlines["Songs"].staticTexts["Long Song"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
@@ -317,9 +310,10 @@ final class PersonSwitchUITests: UITestCase {
         app.sheets.buttons["Remove Sam"].firstMatch.click()
         app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
 
-        // Assert: the first person practices, the song paused, none of
-        // Sam's time theirs, and nothing said it couldn't be saved
-        waitUntil(menu, reads: first)
+        // Assert: the first person, the only one left, practices, the song
+        // paused, none of Sam's time theirs, and nothing said it couldn't
+        // be saved
+        waitUntil(menu, reads: "Who's practicing: \(first)")
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.outlines["Songs"].staticTexts["Today"].click()
         app.outlines["Songs"].staticTexts["Long Song"].click()

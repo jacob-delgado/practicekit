@@ -7,17 +7,20 @@ import XCTest
 final class WhoIsPracticingUITests: UITestCase {
     @MainActor
     func testAPersonChosenInOneWindowPracticesInEveryWindow() throws {
-        // Arrange: Alex has a goal today; Sam, added after, practices in
+        // Arrange: Alex has a goal today; Sam, chosen after, practices in
         // two windows
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        addPerson("Alex", in: app)
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Sam", "Alex"]).launch()
+        let menu = personMenu(in: app)
+        waitUntil(menu, reads: "Who's practicing: Alex")
         app.buttons["Add a Goal…"].click()
         XCTAssertTrue(app.popovers.textFields.firstMatch.appears(within: 5))
         app.popovers.textFields.firstMatch.click()
         app.typeText("Memorize the verse")
         app.popovers.buttons["Add"].click()
         XCTAssertTrue(app.checkBoxes["Memorize the verse"].appears(within: 5))
-        addPerson("Sam", in: app)
+        menu.click()
+        app.popovers.buttons["Sam"].click()
+        waitUntil(menu, reads: "Who's practicing: Sam")
         let (front, back) = openSecondWindow(in: app)
 
         // Act: Alex chosen in the new window
@@ -104,9 +107,8 @@ final class WhoIsPracticingUITests: UITestCase {
     @MainActor
     func testAHeldPersonMenuSaysWhyAndShowsTheSession() throws {
         // Arrange: Sam's session running in a second window
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        addPerson("Alex", in: app)
-        addPerson("Sam", in: app)
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Alex", "Sam"]).launch()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Sam")
         _ = openSessionWindow(in: app)
         app.startSession()
         bringForward(in: app) {
@@ -147,12 +149,16 @@ final class WhoIsPracticingUITests: UITestCase {
     /// practicing, and its line saying what's left to do. A choice refused
     /// meanwhile is pinned by
     /// `PersonSwitchTests.aChoiceWhileASessionHoldsWhoIsPracticingIsRefused`.
+    ///
+    /// The flow test of adding from the person menu: other tests start
+    /// with people added (`FixtureLibrary.people`), through the same
+    /// `PeopleModel.add` its sheet calls.
     @MainActor
     func testTheMenuBarChoosesSomeoneAndWaitsForTheirSession() throws {
         // Arrange
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        addPerson("Alex", in: app)
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Alex"]).launch()
         let menu = personMenu(in: app)
+        waitUntil(menu, reads: "Who's practicing: Alex")
 
         // Act: Add a Person… from the person menu
         menu.click()
@@ -204,9 +210,8 @@ final class WhoIsPracticingUITests: UITestCase {
     @MainActor
     func testChoosingSomeoneElseStopsTheTakeAndSignsAsThem() throws {
         // Arrange: Sam's take of Song A playing in the Review window
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        addPerson("Alex", in: app)
-        addPerson("Sam", in: app)
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Alex", "Sam"]).launch()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Sam")
         app.outlines["Songs"].staticTexts["Today"].click()
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].appears(within: 10))

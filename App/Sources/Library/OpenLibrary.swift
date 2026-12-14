@@ -46,6 +46,7 @@ final class OpenLibrary {
                     try UITestHistory.practiceIfAsked(in: journal, on: .now)
                 }
             }
+            UITestPeople.addIfAsked(to: people)
         #endif
     }
 

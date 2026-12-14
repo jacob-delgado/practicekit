@@ -153,10 +153,12 @@ final class LaunchTunerUITests: UITestCase {
     }
 
     /// The app opened on the tuner, hearing the A string in tune or 8
-    /// cents sharp, and showing what it hears.
+    /// cents sharp, and showing what it hears, with `people` added.
     @MainActor
-    private func launchOnTheTuner(hearingInTune: Bool) -> XCUIApplication {
-        var library = FixtureLibrary(songs: ["Song A"])
+    private func launchOnTheTuner(
+        hearingInTune: Bool, people: [String] = []
+    ) -> XCUIApplication {
+        var library = FixtureLibrary(songs: ["Song A"], people: people)
         library.opensOnTuner = true
         library.tunerHearsInTune = hearingInTune
         let app = library.launch()
@@ -181,10 +183,14 @@ final class LaunchTunerUITests: UITestCase {
 
     @MainActor
     func testAGuitarTunedAtLaunchIsStillPlannedToTuneForSomeoneElse() throws {
-        // Arrange: in tune at launch, then Alex added and chosen
-        let app = launchOnTheTuner(hearingInTune: false)
+        // Arrange: in tune at launch, as Sam, then Alex chosen
+        let app = launchOnTheTuner(hearingInTune: false, people: ["Alex", "Sam"])
+        let menu = personMenu(in: app)
+        waitUntil(menu, reads: "Who's practicing: Sam")
         app.typeKey(.return, modifierFlags: [])
-        addPerson("Alex", in: app)
+        menu.click()
+        app.popovers.buttons["Alex"].click()
+        waitUntil(menu, reads: "Who's practicing: Alex")
 
         // Act
         planningFifteenMinutesFromToday(app)

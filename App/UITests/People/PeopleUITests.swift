@@ -4,16 +4,15 @@ import XCTest
 /// one added mid-session is
 /// `SettingsUITests.testAPersonAddedMidSessionIsAddedButNotChosen`'s.
 /// Adding from the person menu, and its sheet's audit, are steps of
-/// `WhoIsPracticingUITests.testTheMenuBarChoosesSomeoneAndWaitsForTheirSession`,
-/// and every test that adds someone with `addPerson` checks that they
-/// then practice.
+/// `WhoIsPracticingUITests.testTheMenuBarChoosesSomeoneAndWaitsForTheirSession`.
+/// Every other test that needs people starts with them added
+/// (`FixtureLibrary.people`), through the `PeopleModel.add` both call.
 final class PeopleUITests: UITestCase {
     /// The person added last practices in the window, as each one added
     /// in Settings is chosen.
     ///
-    /// Settings' Add (`PeopleSettingsView` calling `PeopleModel.add`) is
-    /// needed by every Settings test that adds someone too; this one reads
-    /// what it adds in an open window.
+    /// The flow test of adding in Settings (`PeopleSettingsView` calling
+    /// `PeopleModel.add`), read in an open window.
     @MainActor
     func testAPersonAddedInSettingsIsInAnOpenWindowsMenu() throws {
         // Arrange
