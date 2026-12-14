@@ -50,8 +50,9 @@ struct FullSpeedGuitarOff: View {
 struct ColdRunSetUp: View {
     let player: PlayerModel
     /// Which day this run can be of those that pass the song
-    /// (``ColdRunDay``).
-    let day: String
+    /// (``ColdRunDay``); nil before the song's first, whose reason says
+    /// it.
+    let day: String?
     /// Forgets what was played before the song is set up again.
     let forgetPlayed: (PlayerModel) -> Void
 
@@ -81,7 +82,7 @@ struct ColdRunSetUp: View {
         VStack(alignment: .leading, spacing: 10) {
             if isSet {
                 Text(setUp).fixedSize(horizontal: false, vertical: true)
-                Text(day).fixedSize(horizontal: false, vertical: true)
+                if let day { Text(day).fixedSize(horizontal: false, vertical: true) }
                 Text(Self.practiceWithIt).fixedSize(horizontal: false, vertical: true)
             } else if player.isSetUpForTheTestWithTheGuitar, !player.guitarIsLeftOutAlone {
                 Text(Self.keptOn).fixedSize(horizontal: false, vertical: true)

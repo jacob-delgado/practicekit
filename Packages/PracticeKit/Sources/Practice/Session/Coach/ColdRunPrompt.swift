@@ -24,6 +24,11 @@ public enum ColdRunPrompt {
             + " A miss is normal: it shows what to work on today."
     }
 
+    /// What to do on losing your place in a cold run, which can't be
+    /// played again.
+    public static let lostYourPlace =
+        "Lost your place? Keep going: come back in at the next section, then mark it a miss."
+
     /// What the run plays: "Harbor Road", or "the Chorus of Harbor Road".
     private static func played(song: String, part: SongFocus.Part?) -> String {
         part.map { "the \($0.name) of \(song)" } ?? song

@@ -63,7 +63,7 @@ final class ColdRunUITests: UITestCase {
         // Assert: set up as it counts before the first note, and said
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
         XCTAssertTrue(Self.text(Self.setUpLine, in: app).appears(within: 5))
-        XCTAssertTrue(Self.text(Self.dayLine, in: app).exists, "the day said")
+        XCTAssertFalse(Self.text(Self.dayLine, in: app).exists, "the day in the first's reason")
         XCTAssertFalse(app.buttons["Set Full Speed, Guitar Off"].exists)
         try app.auditAccessibility()
 
@@ -74,7 +74,6 @@ final class ColdRunUITests: UITestCase {
         XCTAssertTrue(app.buttons["Turn the Guitar Off"].appears(within: 5))
         XCTAssertTrue(Self.text(Self.keptOnLine, in: app).exists)
         XCTAssertFalse(Self.text(Self.setUpLine, in: app).exists)
-        XCTAssertFalse(Self.text(Self.dayLine, in: app).exists, "no day with the guitar on")
         XCTAssertFalse(app.checkBoxes["Record this run for your teacher"].isEnabled)
     }
 
@@ -84,7 +83,8 @@ final class ColdRunUITests: UITestCase {
         "Set for today's cold run: full speed (120 BPM), the song's own key, guitar off. "
         + "Play the guitar part yourself."
 
-    /// Which day it can be, said with the set-up.
+    /// Which day it can be, said with the set-up after the song's first
+    /// cold run, whose reason says it.
     private static let dayLine =
         "Day 1 of 2: clean today and on another day, and you can play Song 120."
 
@@ -108,6 +108,9 @@ final class ColdRunUITests: UITestCase {
             ).firstMatch.appears(within: 10))
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
         XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
+        let lostYourPlace =
+            "Lost your place? Keep going: come back in at the next section, then mark it a miss."
+        XCTAssertTrue(Self.text(lostYourPlace, in: app).exists, "what to do on losing your place")
         app.buttons["Raise Key"].click()
 
         // Act: set up again, as it says
