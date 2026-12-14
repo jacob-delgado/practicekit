@@ -8,6 +8,16 @@ maps the rest.
 
 ## State machines
 
+- **A song past full speed** (`Sessions/ColdRuns.swift`):
+  `FullSpeedStage`, `belowFullSpeed`, `atFullSpeed(since:,
+  coldRunDays:)` or `ready`, built afresh from each day's held tempo and
+  its cold runs (`ColdRunPoint`). `ColdRunDays` counts the clean cold
+  runs since the last missed one, after the day full speed was first
+  held, of those that try the song alone; `PlayingAlone` is that one
+  rule (full speed, the guitar off, the band's key), which Coaching's
+  `HowPlayed` asks too, so the coach and Progress never disagree.
+  Coaching's `ColdRunDay` and `ColdRunMilestone` read them. Tests:
+  `FullSpeedStageTests`, `PlayingAloneTests`.
 - **Progress's tempo chart** (`Sessions/TempoChart.swift`): the lines
   with a day in the range and the one charted, with all it shows,
   worked out from one `TempoChart.Read`. The line charted is the one
