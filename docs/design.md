@@ -308,7 +308,8 @@ Two strips stay visible on every screen, and the bar holds the click:
   practices and keeps a journal, which a teacher here can read and
   comment on."). Only Edit adds "Changing the role keeps every journal
   entry and comment already written.", as someone new has written
-  nothing.
+  nothing. The line is as wide as the form, so nothing moves as the
+  role changes.
 - **Online lookups** (#39, #10): each person chooses whether PracticeKit may
   look up missing cover art (Apple's iTunes Search, itunes.apple.com) and
   lyrics (LRCLIB, lrclib.net). They're asked the first time they're chosen,
