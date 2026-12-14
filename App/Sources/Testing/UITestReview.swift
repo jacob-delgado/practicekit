@@ -39,9 +39,10 @@ struct ReviewsThisWeek: ViewModifier {
             guard let week = calendar.dateInterval(of: .weekOfYear, for: .now) else { return nil }
             let url = FileManager.default.temporaryDirectory.appending(
                 path: "UITestReview-\(UUID().uuidString).practicekit")
+            let interval = DateInterval(start: week.start, end: .now)
             let draft = ReportDraft(
-                journal: journal, person: person, songs: songs,
-                interval: DateInterval(start: week.start, end: .now))
+                journal: journal, person: person, songs: songs, interval: interval,
+                takes: ReportDraft.takes(of: songs, in: interval))
             return (try? draft.write(to: url)) == nil ? nil : url
         }
     }
