@@ -45,6 +45,12 @@ struct CoachView: View {
             if let said { AccessibilityNotification.Announcement(said).post() }
         }
         // As it happens, not again on coming back to the step.
+        .onChange(of: model.coldRunMilestone) { _, milestone in
+            guard let milestone else { return }
+            AccessibilityNotification.Announcement(
+                milestone.said(playing: model.songName ?? "the song")
+            ).post()
+        }
         .onChange(of: model.keyGivenBack) { _, key in
             guard let key else { return }
             AccessibilityNotification.Announcement(
@@ -104,6 +110,7 @@ struct CoachView: View {
             if let firstRun = model.stepFirstRunLine {
                 VStack(alignment: .leading, spacing: 10) {
                     FirstRunLine(line: firstRun, coldRun: model.coach.coldRun)
+                    ColdRunCountedLine(model: model)
                     KeyBackLine(model: model)
                 }
                 // The cold run, apart from the count that starts after it,
@@ -251,10 +258,34 @@ private struct ColdRunDone: View {
     var body: some View {
         if let coldRun = model.stepFirstRunLine {
             FirstRunLine(line: coldRun, coldRun: model.coach.coldRun)
+            ColdRunCountedLine(model: model)
             KeyBackLine(model: model)
             Text("That's today's cold run. Go on with Next Step (⌘→).")
         } else {
             Text("Today's cold run came earlier. Go on with Next Step (⌘→).")
+        }
+    }
+}
+
+/// A clean cold run that counted toward playing the song alone, said
+/// under it as it is marked (``CoachView`` says it to VoiceOver as it
+/// happens): the count of clean in a row starts after it, at none, and
+/// would otherwise be all the screen says of the day the person earned.
+private struct ColdRunCountedLine: View {
+    let model: SessionModel
+
+    var body: some View {
+        if model.coach.coldRun == .clean, let milestone = model.coldRunMilestone {
+            let said = milestone.said(playing: model.songName ?? "the song")
+            Group {
+                switch milestone {
+                case .day: Text(said).fixedSize(horizontal: false, vertical: true)
+                case .songLearned: TintedIconLabel.success(said, systemImage: "checkmark.seal.fill")
+                }
+            }
+            // The last day as weighty as the first: its seal is hidden from
+            // VoiceOver, and the weight carries it above the run's line.
+            .fontWeight(.semibold)
         }
     }
 }

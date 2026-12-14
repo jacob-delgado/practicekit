@@ -55,7 +55,7 @@ public struct TempoForNextTime: Sendable {
         self.fullSpeedBPM = fullSpeedBPM
         // Today's last cold run needed leaves nothing but keeping it, as
         // the summary says above.
-        self.stage = coldRun == .songLearned ? .ready : stage
+        self.stage = if case .songLearned = coldRun { .ready } else { stage }
         self.rules = rules
     }
 

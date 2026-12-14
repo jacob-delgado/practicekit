@@ -122,7 +122,43 @@ struct ColdRunTests {
 
         // Assert
         #expect(first == .day(1, of: 2))
-        #expect(last == .songLearned)
+        #expect(last == .songLearned(days: 2))
+    }
+
+    @Test(arguments: [
+        (
+            ColdRunMilestone.day(1, of: 2),
+            "Day 1 of 2 counted. A clean cold run on another day, the first time you play it that "
+                + "day, and you can play Harbor Road."
+        ),
+        (
+            .day(1, of: 3),
+            "Day 1 of 3 counted. Clean cold runs on 2 more days, each the first time you play it "
+                + "that day, and you can play Harbor Road."
+        ),
+        (.songLearned(days: 2), "Day 2 of 2: you can play Harbor Road now."),
+    ])
+    func aCleanColdRunThatCountedSaysTheDayAndWhatIsLeft(milestone: ColdRunMilestone, said: String)
+    {
+        // Act
+        let words = milestone.said(playing: "Harbor Road")
+
+        // Assert
+        #expect(words == said)
+    }
+
+    @Test(arguments: [
+        (1, "a clean cold run on another day, the first time you play it that day"),
+        (2, "clean cold runs on 2 more days, each the first time you play it that day"),
+    ])
+    func theDaysLeftAreSaidWithTheDaysFirstPlay(days: Int, said: String) {
+        // Act & Assert: as both the coach and Progress say them
+        #expect(ColdRunMilestone.stillToPlay(days: days) == said)
+    }
+
+    @Test func aDayCountedIsSaidAsTheCoachSaysIt() {
+        // Act & Assert: as both the coach and Progress say it
+        #expect(ColdRunMilestone.counted(day: 1, of: 2) == "Day 1 of 2 counted.")
     }
 
     @Test func aColdRunWithKeyMovedIsntADayOfPlayingTheSongAlone() {

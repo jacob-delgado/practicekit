@@ -111,13 +111,33 @@ private struct Display: View {
             Figure(value: tempo, unit: "BPM")
             Figure(value: key, unit: "key")
             if let session {
-                Figure(value: "\(session.streak)", unit: "clean")
+                count(session)
             }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 8))
         .accessibilityElement(children: .combine)
+    }
+
+    /// The step's count of clean in a row: "0 clean" after a clean cold
+    /// run read as the Clean not taken, so it says "0 of 5" over "in a
+    /// row", which VoiceOver hears as the dots say it. Before the day's
+    /// cold run is marked, the cold run in its place, as wide, as "0 of
+    /// 5" read as the cold run one of the five.
+    @ViewBuilder
+    private func count(_ session: SessionModel) -> some View {
+        let inARow = Figure(
+            value: "\(session.streak) of \(session.coach.target)", unit: "in a row",
+            spoken: GateCoach.count(clean: session.streak, of: session.coach.target))
+        if session.coachStage == .firstRun(.cold) {
+            ZStack {
+                inARow.hidden().accessibilityHidden(true)
+                Figure(value: "Cold", unit: "run", spoken: "Cold run")
+            }
+        } else {
+            inARow
+        }
     }
 
     private var title: String {
@@ -171,14 +191,21 @@ private struct Display: View {
 private struct Figure: View {
     let value: String
     let unit: String
+    /// What VoiceOver hears, where the value and unit read otherwise.
+    var spoken: String?
 
     var body: some View {
-        VStack(spacing: 0) {
+        let figure = VStack(spacing: 0) {
             Text(value).font(.callout.weight(.bold)).monospacedDigit()
             Text(unit).font(.caption2)
         }
         .frame(minWidth: 34)
         .accessibilityElement(children: .combine)
+        if let spoken {
+            figure.accessibilityLabel(spoken)
+        } else {
+            figure
+        }
     }
 }
 

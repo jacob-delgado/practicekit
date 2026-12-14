@@ -67,6 +67,11 @@ final class SessionSummaryUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
         XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
         app.buttons["Clean"].click()
+        let lastDay = "Day 2 of 2: you can play Song 120 now."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", lastDay, lastDay)
+            ).firstMatch.appears(within: 5), "the last day said as it is marked")
 
         // Act: over to the Play screen, and the session stopped there
         app.goToPlay()
