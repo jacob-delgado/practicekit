@@ -884,8 +884,10 @@ song up otherwise (slower, say). Nothing else says to set that up before
 the first note, and a cold run can't be taken again. What a miss does is
 said after one, where a day had counted: "That starts the 2 days over:
 next time can be day 1.", and, a day counted or not, how to play the
-reps, as the next cold run will be: "Play your reps at full speed (92
-BPM) with the song's guitar still off, as the next cold run will be." A run to the click alone, the song's tracks
+reps: "Play your reps at full speed with the song's guitar still off.",
+the tempo said once, in the run's line above it, and nothing of the
+next cold run's set-up, as Key and the person's mix come back once this
+one is marked. A run to the click alone, the song's tracks
 gone, is none of this: it counts for the day, but not toward holding
 full speed or playing the song alone. A *Cold run* step (*The method*) takes that one run and no other: then Clean and Miss, I'm Stuck
 and Feeling Tense wait for the next step, as there's nothing left to play

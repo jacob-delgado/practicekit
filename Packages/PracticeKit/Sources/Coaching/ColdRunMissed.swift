@@ -2,11 +2,8 @@ import Journal
 
 /// A missed cold run that tried the song alone, once it held full speed:
 /// the days it starts over, when any had counted since the last miss
-/// (``ColdRunDays``), and how to play the reps, as the next cold run will
-/// be played.
+/// (``ColdRunDays``), and how to play the reps.
 public struct ColdRunMissed: Equatable, Sendable {
-    /// The song's full speed.
-    public let fullSpeedBPM: Int
     /// How many days of a clean one the song needs.
     public let needed: Int
     /// Whether days had counted since the last miss, which this one
@@ -18,22 +15,19 @@ public struct ColdRunMissed: Equatable, Sendable {
     /// that didn't try alone (``HowPlayed/triesAlone``), and before the
     /// song held full speed or once it is ready.
     public init?(missedColdRun played: HowPlayed, at stage: FullSpeedStage?, needed: Int) {
-        guard case .atFullSpeed(_, let days) = stage, played.triesAlone,
-            let fullSpeed = played.fullSpeedBPM
-        else { return nil }
-        fullSpeedBPM = fullSpeed
+        guard case .atFullSpeed(_, let days) = stage, played.triesAlone else { return nil }
         self.needed = needed
         startedTheDaysOver = days > 0
     }
 
     /// "That starts the 2 days over: next time can be day 1. Play your
-    /// reps at full speed (120 BPM) with the song's guitar still off, as
-    /// the next cold run will be."; the first sentence only where days had
-    /// counted.
+    /// reps at full speed with the song's guitar still off."; the first
+    /// sentence only where days had counted. Only what holds once the
+    /// step's set-up drops after the cold run: Key and the person's mix
+    /// come back, so not "as the next cold run will be"; and the tempo
+    /// not again, as the run's line just said it.
     public var said: String {
-        let reps =
-            "Play your reps at full speed (\(fullSpeedBPM) BPM) with the song's guitar still off, "
-            + "as the next cold run will be."
+        let reps = "Play your reps at full speed with the song's guitar still off."
         guard startedTheDaysOver else { return reps }
         return "That \(Self.startsOver(needed: needed)): next time can be day 1. " + reps
     }
