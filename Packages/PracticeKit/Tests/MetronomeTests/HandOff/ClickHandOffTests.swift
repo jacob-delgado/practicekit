@@ -29,8 +29,9 @@ struct ClickHandOffTests {
         // Act
         let read = ClickHandOff(song: song, metronomeIsRunning: isRunning)
 
-        // Assert
+        // Assert: its tempo and controls shown, not the song's
         #expect(read == .metronomeBesideASongWithoutBeats(isRunning: isRunning))
+        #expect(!read.showsTheSongsClick)
     }
 
     @Test(arguments: [Song.Click.off, .on])
@@ -39,8 +40,9 @@ struct ClickHandOffTests {
         let read = ClickHandOff(
             song: Self.song(playing: true, click: click), metronomeIsRunning: false)
 
-        // Assert
+        // Assert: its tempo shown, which its speed sets, not the metronome's
         #expect(read == .songPlaying(clickIsOn: click == .on))
+        #expect(read.showsTheSongsClick)
     }
 
     @Test(arguments: [Song.Click.off, .on, .playsOn])
@@ -49,8 +51,9 @@ struct ClickHandOffTests {
         let read = ClickHandOff(
             song: Self.song(playing: false, click: click), metronomeIsRunning: false)
 
-        // Assert
+        // Assert: its tempo shown, which its speed sets, not the metronome's
         #expect(read == .songPaused(click))
+        #expect(read.showsTheSongsClick)
     }
 
     @Test(arguments: [false, true])
@@ -58,8 +61,9 @@ struct ClickHandOffTests {
         // Act
         let read = ClickHandOff(song: Self.song(playing: isPlaying), metronomeIsRunning: true)
 
-        // Assert
+        // Assert: its tempo and controls shown, not the song's
         #expect(read == .metronomeBesideASongWithBeats)
+        #expect(!read.showsTheSongsClick)
     }
 
     @Test(arguments: [(false, true), (true, true), (true, false)])
