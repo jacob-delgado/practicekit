@@ -51,6 +51,11 @@ final class SessionSummaryUITests: UITestCase {
         XCTAssertTrue(app.sheets.buttons["Done"].disappears(within: 5))
     }
 
+    /// Session Saved finds the session's song to mark in the library,
+    /// not in the player (`SessionPresentation`): here the session stops
+    /// on the Play screen, the rig, which shows no song. Along the way,
+    /// the rating says only to keep the song, its last cold run needed
+    /// played.
     @MainActor
     func testTheColdRunThatMakesTheSongLearnedOffersToMarkIt() throws {
         // Arrange: Song 120 held at full speed, then played alone once;
@@ -62,40 +67,24 @@ final class SessionSummaryUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
         XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
         app.buttons["Clean"].click()
-        app.finishSession()
+
+        // Act: over to the Play screen, and the session stopped there
+        app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
+        app.stopSession()
+
+        // Assert: the song learned, and still the summary's to mark
         let learned =
             "That was the last cold run needed: you can play Song 120. Play it now and then so it stays."
         XCTAssertTrue(
             app.sheets.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", learned, learned)
             ).firstMatch.appears(within: 5))
+        XCTAssertTrue(
+            app.sheets.buttons["Mark as Able to Play"].exists,
+            "Mark offered, though the session stopped away from its song")
 
-        // Act
-        app.sheets.buttons["Mark as Able to Play"].click()
-
-        // Assert: marked, and said so in place of the button
-        XCTAssertTrue(app.sheets.buttons["Mark as Able to Play"].disappears(within: 5))
-        let marked = app.sheets.staticTexts.matching(
-            NSPredicate(
-                format: "label == %@ OR value == %@", "Marked as Able to Play",
-                "Marked as Able to Play"))
-        XCTAssertTrue(marked.firstMatch.exists)
-    }
-
-    @MainActor
-    func testTheRatingAfterTheLastColdRunNeededSaysOnlyToKeepIt() throws {
-        // Arrange: the cold run that makes Song 120 learned, played alone at
-        // full speed, and the session finished
-        let app = FixtureLibrary(
-            songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120), playedAloneYesterday: true
-        ).launch()
-        app.startSession("5 min", song: "Song 120")
-        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
-        app.buttons["Clean"].click()
-        app.finishSession()
-
-        // Act
+        // Act: rated About Right
         app.sheets.radioButtons["About Right"].click()
 
         // Assert: keeping it is what's left, not the cold run just played
@@ -104,29 +93,17 @@ final class SessionSummaryUITests: UITestCase {
             app.sheets.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", next, next)
             ).firstMatch.appears(within: 5))
-    }
 
-    @MainActor
-    func testASessionEndedAwayFromItsSongStillOffersToMarkIt() throws {
-        // Arrange: Song 120 played alone once already, today's cold run
-        // played alone at full speed, then Today shown
-        let app = FixtureLibrary(
-            songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120), playedAloneYesterday: true
-        ).launch()
-        app.startSession("5 min", song: "Song 120")
-        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
-        app.buttons["Clean"].click()
-        app.outlines["Songs"].staticTexts["Today"].click()
+        // Act: marked
+        app.sheets.buttons["Mark as Able to Play"].click()
 
-        // Act: stopped there
-        app.groups["PlayerBar"].buttons["Stop Session"].click()
-        let stop = app.sheets.buttons["Stop"]
-        XCTAssertTrue(stop.appears(within: 5))
-        stop.click()
-
-        // Assert: the song is still the summary's to mark
-        XCTAssertTrue(app.sheets.buttons["Mark as Able to Play"].appears(within: 5))
+        // Assert: marked, and said so in place of the button
+        XCTAssertTrue(app.sheets.buttons["Mark as Able to Play"].disappears(within: 5))
+        let marked = app.sheets.staticTexts.matching(
+            NSPredicate(
+                format: "label == %@ OR value == %@", "Marked as Able to Play",
+                "Marked as Able to Play"))
+        XCTAssertTrue(marked.firstMatch.exists, "said marked, in place of the button")
     }
 
     @MainActor
