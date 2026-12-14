@@ -781,17 +781,30 @@ won't, and a cold run can't be taken again: full speed, the song's own
 key, all of it heard (no register filtered out), its guitar off, what
 was played before forgotten. The coach says so first, in place of "A
 miss is normal", before a Space or a pedal plays it, and VoiceOver hears
-it: "Set for today's cold run, day 1 of 2: full speed, the song's own
-key, guitar off. Play the guitar part yourself.", with where Key was
-when it moved it back (" Key was a half step up: retune first if your
-guitar was tuned to match it."), then what else goes and what the
-player's **Bring the Guitar Back** costs, before it is pressed, as the
-"other" stem holds everything but drums, bass and vocals: "Everything
-but drums, bass and vocals is off too. Bring the Guitar Back makes this
-run practice, which won't count." Then why: "You've played Harbor Road 5
-clean in a row at full speed, so the cold run is the test: clean at full
-speed, in the song's own key, with its guitar off, on 2 different days
-means you can play it." Once a step: come back to it and the guitar
+it: "Set for today's cold run: full speed (92 BPM), the song's own key,
+guitar off. Play the guitar part yourself.", the tempo said once, with
+where Key was when it moved it back (" Key was a half step up: retune
+first if your guitar was tuned to match it."); after the song's first
+cold run that can count, which day today can be, what's left, and the
+last day counted: "Day 2 of 2: clean today and you can play Harbor
+Road. Day 1 was Dec 9."; then what else goes and
+what the player's **Bring the Guitar Back** costs, before it is
+pressed, as the "other" stem holds everything but drums, bass and
+vocals: "Everything but drums, bass and vocals is off too. Bring the
+Guitar Back makes this run practice, which won't count." Before the
+song's first cold run that can count, and only then, why: "You've
+played Harbor Road 5 clean in a row at full speed, so the cold run is
+the test: clean at full speed, in the song's own key, with its guitar
+off, on 2 different days means you can play it.", which says the day
+too. Every cold run says what to do on losing your place, as it can't
+be played again, under Clean and Miss so the first's reasons don't push
+them out of view: "Lost your place? Keep going: come back in at the
+next section, then mark it a miss." Once the cold run is marked, Key goes back where the person
+had it, unless they moved it since. A run with the guitar silent
+counts as one with the guitar off only with drums, bass and vocals all
+heard (only the drums soloed isn't one); the set-up's buttons that
+turn the guitar off bring the band back too. Once a step: come back to
+it and the guitar
 brought back stays. Brought back, the coach says "Guitar back on: this
 run is practice, and won't count toward playing the song alone.", with
 **Turn the Guitar Off**, and the checkbox below stays, unavailable; set
@@ -1876,7 +1889,8 @@ suggestion the user takes is recorded.
   or Record (] in the loop, a click on the waveform, a section), as the
   rest of it would play against the wrong place; fewer times chosen than the loop has played counts them again,
   the time playing its first; instruments on/off ("Off: you play
-  this"), with *No guitar* first in the mixer, which turns off Guitar &
+  this"), with *No guitar* first in the mixer (and Playback › No Guitar,
+  on G, where a pedal reaches it), which turns off Guitar &
   Other for playing the part yourself, saying it takes keys and anything
   else that isn't drums, bass or vocals with it, as the player's "The
   guitar part is off" line, Play's button and the strip's Mute say too.
@@ -2918,7 +2932,7 @@ marked plays whole, over its minutes.
 | 5 min | Only what was chosen: song 3, scale 2, chord changes 2, warm-up 1 |
 | 6–10 min | Tune 1, hear it first 1, warm-up 2, scale 3, chord changes 3, song 5, eyes closed 1 |
 | 11–30 min | Tune 2, hear it first 1, warm-up 3, scale 3, chord changes 4, song 6, review 4, eyes closed 2 |
-| Over 30 min | 5-minute breaks splitting practice into even stretches of up to 30 minutes (one break up to 60 minutes, two up to 90, and so on); tuning, hearing it and the warm-up open the first, eyes closed closes the last, so the session ends on the song; the song is in each, and so are the scale and chord changes, except that with a song a middle stretch gives their time to the song and the review, so the drills aren't repeated stretch after stretch; the review is in the middle stretches, or with none, in the last. A middle stretch's song step works on the part missed most today. As it starts, it counts the day's misses in each of the song's sections since the section last passed (five clean in a row over it, or over the whole song): misses over the section, over a loop inside it, and in run throughs that slipped there, in today's sessions and this one so far. Sections of one name (the choruses) count theirs together, as the same music, and the step works on the one of them missed most; a tie goes to the first in the song, and the step says it was a tie. The step loops the part from a bar before it to a bar after as it finds it, so its runs are the part's from the first ("First run: play the Bridge once, from the bar before."), with a *Loop* button to loop it so again; its tile says "the part missed most today", and the step names the part and its misses, a miss being what a run is, never "missed". A pass needs its clean runs in a row, one after another over the part or the whole song; a clean run of a loop inside the part isn't the part, and passes nothing. A miss over the whole song says no part, so with none in a part the step says so and plays the whole song; with no sections it says how to mark one, and once one is marked offers *Choose Part…*. *Choose Part…* in the step and the Session menu, each part's misses beside it as read again when it opens, works on another part, looped, or the whole song, unlooped, for the rest of the step: its runs so far and a pass stay, and the count toward one starts again. A day planned on one part keeps that part. The last stretch gives the scale and the song other jobs. Its scale step is *from memory, then phrases*: the scale the first stretch worked on, played once up and down with the neck hidden, then a minute of short phrases over a drone, each ending on home. The run from memory is the session's rep alone, never the scale's gate or its review, so a miss there can't send an unpassed scale back, and the scale isn't chosen again in it. Its song step is *Put it back together*: the whole song played through, start to finish, after the day's work on it and its parts, so the day ends on the whole song before eyes closed |
+| Over 30 min | 5-minute breaks splitting practice into even stretches of up to 30 minutes (one break up to 60 minutes, two up to 90, and so on); tuning, hearing it and the warm-up open the first, eyes closed closes the last, so the session ends on the song; the song is in each, and so are the scale and chord changes, except that with a song a middle stretch gives their time to the song and the review, so the drills aren't repeated stretch after stretch; the review is in the middle stretches, or with none, in the last. A middle stretch's song step works on the part missed most today. As it starts, it counts the day's misses in each of the song's sections since the section last passed (five clean in a row over it, or over the whole song): misses over the section, over a loop inside it, and in run throughs that slipped there, in today's sessions and this one so far. Sections of one name (the choruses) count theirs together, as the same music, and the step works on the one of them missed most; a tie goes to the first in the song, and the step says it was a tie. The step loops the part from a bar before it to a bar after as it finds it, so its runs are the part's from the first ("First run: play the Bridge once, from the bar before.", or "from the start" for a part at the song's start, which has no bar before), with a *Loop* button to loop it so again; its tile says "the part missed most today", and the step names the part and its misses, a miss being what a run is, never "missed", and VoiceOver hears that line as the journal's read brings it. A pass needs its clean runs in a row, one after another over the part or the whole song; a clean run of a loop inside the part isn't the part, and passes nothing. A miss over the whole song says no part, so with none in a part the step says so and plays the whole song; with no sections it says how to mark one, and once one is marked offers *Choose Part…*. *Choose Part…* in the step and the Session menu, each part's start and misses beside it as read again when it opens ("Chorus 2 (1:52): 1 miss today"), works on another part, looped, or the whole song, unlooped, for the rest of the step: its runs so far and a pass stay, and the count toward one starts again. A day planned on one part keeps that part. The last stretch gives the scale and the song other jobs. Its scale step is *from memory, then phrases*: the scale the first stretch worked on, played once up and down with the neck hidden, then a minute of short phrases over a drone, each ending on home. The run from memory is the session's rep alone, never the scale's gate or its review, so a miss there can't send an unpassed scale back, and the scale isn't chosen again in it. Its song step is *Put it back together*: the whole song played through, start to finish, after the day's work on it and its parts, so the day ends on the whole song before eyes closed |
 | Over 90 min | Two sittings: the plan is the first, the longer half; coming back, the second plans the other. *One Sitting* opts out, with a 20-minute break nearest an hour in |
 
 ## Data model
