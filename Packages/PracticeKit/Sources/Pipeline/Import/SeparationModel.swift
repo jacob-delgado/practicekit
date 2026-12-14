@@ -5,7 +5,8 @@ import Observation
 import Separation
 
 /// The separation model: whether it is installed, downloading it once the
-/// person agrees, and loading it for imports.
+/// person agrees, and loading it for imports. Its modes are ``State``'s,
+/// moved only by the transitions declared there.
 @MainActor
 @Observable
 public final class SeparationModel {
@@ -19,11 +20,49 @@ public final class SeparationModel {
         case downloading(Double)
         /// Installed and checked, in this folder.
         case ready(URL)
-        /// The download failed, and this sentence says why.
-        case failed(String)
+        /// The download failed: the connection, most likely.
+        case downloadFailed
         /// There is no Application Support folder to keep it in, so nothing
         /// can be downloaded until PracticeKit opens again.
         case noFolder
+
+        /// Whether a download can begin: the model is neither here nor
+        /// coming, and there is a folder to keep it in.
+        var canBeginDownload: Bool {
+            switch self {
+            case .checking, .missing, .downloadFailed: true
+            case .downloading, .ready, .noFolder: false
+            }
+        }
+
+        /// The look on disk ended, finding the model in `folder`, or none.
+        func looked(finding folder: URL?) -> State {
+            folder.map(State.ready) ?? .missing
+        }
+
+        /// `fraction` of the download has come.
+        func downloadCame(to fraction: Double) -> State {
+            if case .downloading = self { .downloading(fraction) } else { self }
+        }
+
+        /// The download ended: installed in `folder`, cancelled, or failed.
+        func downloadEnded(_ ending: DownloadEnding) -> State {
+            switch ending {
+            case .installed(let folder): .ready(folder)
+            case .cancelled: .missing
+            case .failed: .downloadFailed
+            }
+        }
+
+        /// The model would not load, and was put aside.
+        func putAside() -> State { .missing }
+    }
+
+    /// How a download ended.
+    enum DownloadEnding {
+        case installed(URL)
+        case cancelled
+        case failed
     }
 
     /// Where the model is now.
@@ -71,13 +110,13 @@ public final class SeparationModel {
             state = .noFolder
             return
         }
-        state = await store.installedURL(for: asset).map(State.ready) ?? .missing
+        state = state.looked(finding: await store.installedURL(for: asset))
     }
 
-    /// Downloads and verifies the model, unless it is downloading already.
-    /// A download cancelled leaves it missing, as it was.
+    /// Downloads and verifies the model, unless it is here or downloading
+    /// already. A download cancelled leaves it missing, as it was.
     public func download() async {
-        guard let store, downloading == nil else { return }
+        guard let store, downloading == nil, state.canBeginDownload else { return }
         state = .downloading(0)
         let asset = asset
         let work = Task {
@@ -88,14 +127,9 @@ public final class SeparationModel {
         downloading = work
         defer { downloading = nil }
         do {
-            state = .ready(try await work.value)
+            state = state.downloadEnded(.installed(try await work.value))
         } catch {
-            state =
-                work.isCancelled
-                ? .missing
-                : .failed(
-                    "The separation model couldn't be downloaded. Check your internet connection, then try again."
-                )
+            state = state.downloadEnded(work.isCancelled ? .cancelled : .failed)
         }
     }
 
@@ -123,7 +157,7 @@ public final class SeparationModel {
         } catch {
             // A model that cannot be removed is downloaded over.
         }
-        state = .missing
+        state = state.putAside()
     }
 
     /// The standard model store, or nil when there is no Application
@@ -137,7 +171,7 @@ public final class SeparationModel {
     }
 
     private func showDownload(_ fraction: Double) {
-        if case .downloading = state { state = .downloading(fraction) }
+        state = state.downloadCame(to: fraction)
     }
 }
 

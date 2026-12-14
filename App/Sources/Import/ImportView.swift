@@ -138,10 +138,12 @@ private struct ModelStatusView: View {
                     Button("Download Model") { model.downloadModel() }
                 }
             }
-        case .failed(let reason) where model.isBusy:
+        case .downloadFailed where model.isBusy:
             GroupBox {
                 HStack {
-                    TintedIconLabel.problem(reason)
+                    TintedIconLabel.problem(
+                        "The separation model couldn't be downloaded. Check your internet connection, then try again."
+                    )
                     Spacer()
                     Button("Try Again") { model.downloadModel() }
                 }
@@ -419,12 +421,7 @@ private let previewSeparating = ImportModel.PreviewSong(
 }
 
 #Preview("The model's download failed") {
-    importPreview(
-        .preview(
-            previewWaiting,
-            separation: .failed(
-                "The separation model couldn't be downloaded. Check your internet connection, then try again."
-            )))
+    importPreview(.preview(previewWaiting, separation: .downloadFailed))
 }
 
 #Preview("No folder for the model") {

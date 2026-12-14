@@ -162,7 +162,7 @@ public final class ImportRunner {
         for await state in Observations({ [separation] in separation.state }) {
             switch state {
             case .ready: return true
-            case .missing, .failed:
+            case .missing, .downloadFailed:
                 if mayAsk, queue.next != nil { isAskingToDownload = true }
                 mayAsk = false
             case .downloading: mayAsk = false
