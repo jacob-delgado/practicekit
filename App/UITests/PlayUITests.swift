@@ -329,8 +329,9 @@ final class PlayUITests: UITestCase {
 }
 
 extension XCUIApplication {
-    /// Scrolls Play until `element`, below the rig, is in sight, its
-    /// middle brought to the page's. One long scroll to the page's end
+    /// Scrolls Play until `element`, above or below the rig, is in sight,
+    /// its middle brought to the page's. The page is found by its Turn Amp
+    /// On, so the amp is off as it scrolls. One long scroll to the page's end
     /// left a control where a click straight after could miss it (CI's
     /// "Not hittable: RadioButton 'Song'"), whose place there depends on
     /// the window's height.
