@@ -41,23 +41,24 @@ public enum ImportFailure: Error, Equatable, Sendable {
     }
 
     /// The sentence the import screen shows, and VoiceOver says: what
-    /// happened, then what to do, naming the button that does it.
-    public var explanation: String {
-        switch self {
+    /// happened, then what to do, naming the row's command (`again`).
+    public func explanation(naming again: ImportQueue.Again) -> String {
+        let command = again.name
+        return switch self {
         case .notAudio:
             "PracticeKit can't import this kind of file. Choose a song file (M4A, MP3, WAV, FLAC or AIFF) or a video (MOV or MP4)."
         case .unreadable: "This file isn't audio PracticeKit can read."
         case .silent: "This file has no sound in it."
         case .missing:
-            "PracticeKit can't find this file. If it's on a disk that was disconnected, connect it, then choose Import Again."
+            "PracticeKit can't find this file. If it's on a disk that was disconnected, connect it, then choose \(command)."
         case .diskFull:
-            "There isn't enough free space on the disk for this song. Make room, then choose Import Again."
+            "There isn't enough free space on the disk for this song. Make room, then choose \(command)."
         case .modelUnavailable:
-            "The instrument separator was damaged, so PracticeKit deleted it. Choose Import Again to download it again."
+            "The instrument separator was damaged, so PracticeKit deleted it. Choose \(command) to download it again."
         case .separatorCouldNotStart:
-            "The instrument separator couldn't start, which can happen when the Mac is short of memory. Quit apps you aren't using, then choose Import Again."
+            "The instrument separator couldn't start, which can happen when the Mac is short of memory. Quit apps you aren't using, then choose \(command)."
         case .unexpected:
-            "Something went wrong while importing. Choose Import Again to try once more."
+            "Something went wrong while importing. Choose \(command) to try once more."
         }
     }
 
@@ -172,6 +173,23 @@ public struct ImportQueue: Equatable, Sendable {
         }
     }
 
+    /// The command that imports a song again, named for what it does.
+    public enum Again: Equatable, Sendable {
+        /// Imports the file, for a song the library doesn't have.
+        case importAgain
+        /// Makes again the separated tracks of `song`, which the library
+        /// has, asked first, as "Import Again" there read as a second copy.
+        case separateAgain(song: String)
+
+        /// Its button's name, as a sentence names it.
+        public var name: String {
+            switch self {
+            case .importAgain: "Import Again"
+            case .separateAgain: "Separate Again"
+            }
+        }
+    }
+
     /// One song file in the queue.
     public struct Item: Equatable, Identifiable, Sendable {
         /// The item's identity in the queue.
@@ -190,6 +208,23 @@ public struct ImportQueue: Equatable, Sendable {
         /// is separated again, and after, however that ends: the library
         /// still has it.
         public fileprivate(set) var songInLibrary: String?
+
+        /// The command that imports it again, where that can help
+        /// (``Status/canImportAgain``): for a song the library has, its
+        /// tracks separated again.
+        public var again: Again { songInLibrary.map(Again.separateAgain) ?? .importAgain }
+
+        /// What VoiceOver says as its import fails for `failure`: a song
+        /// the library has, and keeps, wasn't separated again, not "not
+        /// imported".
+        public func announcement(of failure: ImportFailure) -> String {
+            let sentence = failure.explanation(naming: again)
+            return switch again {
+            case .importAgain:
+                "\(file.deletingPathExtension().lastPathComponent) couldn't be imported. \(sentence)"
+            case .separateAgain(let song): "\(song) couldn't be separated again. \(sentence)"
+            }
+        }
 
         /// The song from `file`, come as far as `status` says: a preview's,
         /// as the queue's own come only through ``ImportQueue/add(_:songInLibrary:estimate:)``.

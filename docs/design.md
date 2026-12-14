@@ -2085,9 +2085,10 @@ suggestion the user takes is recorded.
   asked to download it stops asking once another has begun. Songs added while PracticeKit is
   still looking for it wait, and start once it is found, or ask for it
   once it is found missing. A model that won't load is checked: one
-  damaged (its files no longer match their checksums) is deleted, the
-  song that met it says so, the songs after it wait, and the window asks
-  to download it again. One whole is kept, as a download would bring the
+  damaged (its files no longer match their checksums) is deleted, and
+  the song that met it says so, and to choose Import Again to download
+  it again; the songs after it wait, and the window asks to download it
+  again at once. One whole is kept, as a download would bring the
   same 672.8 MB again: the song says the separator couldn't start, which
   can happen when the Mac is short of memory, and can be tried again. One song separates at a time for the whole app:
   a song in another window waits its turn, its row saying "Waiting for
@@ -2117,10 +2118,12 @@ suggestion the user takes is recorded.
   imported, which would be made the same again, nor a file that isn't
   audio, can't be read or has no sound, which says so instead (one that
   isn't audio also names the kinds that are). A failure that may not
-  happen twice says what to do, naming *Import Again*. For a
-  song the library already has it is *Separate Again*, asked first, as
-  "Import Again" there read as making a second copy, and asked again
-  after a *Separate Again* stopped or failed. *Clear Finished* takes off
+  happen twice says what to do, naming the row's command: *Import
+  Again*, or, for a song the library already has, *Separate Again*,
+  asked first, as "Import Again" there read as making a second copy,
+  and asked again after a *Separate Again* stopped or failed. VoiceOver
+  says such a song "couldn't be separated again", as the library still
+  has it, not "couldn't be imported". *Clear Finished* takes off
   the songs in the library and those that failed for good; a song
   stopped, or one importing again may mend, stays with its *Import
   Again*. A file that

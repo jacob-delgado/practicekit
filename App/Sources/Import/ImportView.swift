@@ -217,9 +217,9 @@ private struct ImportRow: View {
         // Only where it can help: a file that isn't audio stays so.
         if item.status.canImportAgain {
             // A song in the library has its separated tracks made again:
-            // minutes of work, and the tracks it has gone. Asked first,
-            // and named for that, as "Import Again" read as a second copy.
-            if let song = item.songInLibrary {
+            // minutes of work, and the tracks it has gone. Asked first.
+            switch item.again {
+            case .separateAgain(let song):
                 Button("Separate Again") { isAskingToReplace = true }
                     .help("Makes this song's instrument tracks again from this file")
                     .confirmationDialog(
@@ -232,7 +232,7 @@ private struct ImportRow: View {
                             "PracticeKit separates its instruments again from this file, which takes a few minutes. Everything you've added stays: sections, chords, tab, lyrics, recordings, mix and speed, Key and tuning, any tempo you set, and your practice. They stay at the same times in the song, so they line up only if this file is the same recording."
                         )
                     }
-            } else {
+            case .importAgain:
                 Button("Import Again", action: importAgain)
             }
         }
@@ -313,7 +313,7 @@ private struct ImportRow: View {
         case .alreadyInLibrary(let song) where song != name: "Already in your library as “\(song)”"
         case .alreadyInLibrary: "Already in your library"
         case .stopped: "Stopped"
-        case .failed(let failure): failure.explanation
+        case .failed(let failure): failure.explanation(naming: item.again)
         }
     }
 
