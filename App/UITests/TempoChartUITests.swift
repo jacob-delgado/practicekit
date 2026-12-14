@@ -83,67 +83,28 @@ final class TempoChartUITests: UITestCase {
             ].exists)
         XCTAssertFalse(app.staticTexts["Full speed, 5 clean in a row since today."].exists)
         try app.auditAccessibility()
-    }
 
-    @MainActor
-    func testShowWholeSongChartsTheSongASectionIsOf() throws {
-        // Arrange: five clean of Song Parts 120, then five over its chorus,
-        // charted
-        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
-        app.startSession("5 min", song: "Song Parts 120")
-        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
-        app.buttons["Clean"].click()
-        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
-        app.loopSection("Chorus")
-        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
-        app.finishSession()
-        app.sheets.buttons["Done"].click()
-        app.outlines["Songs"].staticTexts["Progress"].click()
-        let song = "Fastest 5 clean runs in a row: Song Parts 120"
-        XCTAssertTrue(app.staticTexts[song].appears(within: 10))
-        app.buttons["Choose Song or Section…"].click()
-        app.sheets.staticTexts["Song Parts 120, Chorus"].click()
-        app.sheets.buttons["Choose"].click()
-        XCTAssertTrue(app.staticTexts["\(song) – Chorus"].appears(within: 5))
-
-        // Act
+        // Act: back to the song
         app.buttons["Show Whole Song"].click()
 
-        // Assert
+        // Assert: the song charted, with its sections under it, each with
+        // the tempo it last held, in a grid built only as it scrolls into
+        // sight
         XCTAssertTrue(app.staticTexts[song].appears(within: 5))
         XCTAssertFalse(app.buttons["Show Whole Song"].exists)
-    }
-
-    @MainActor
-    func testASectionUnderItsSongsChartChartsItsOwnLine() throws {
-        // Arrange: five clean of Song Parts 120, then five over its chorus;
-        // Progress charts the song
-        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
-        app.startSession("5 min", song: "Song Parts 120")
-        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
-        app.buttons["Clean"].click()
-        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
-        app.loopSection("Chorus")
-        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
-        app.finishSession()
-        app.sheets.buttons["Done"].click()
-        app.outlines["Songs"].staticTexts["Progress"].click()
-        let song = "Fastest 5 clean runs in a row: Song Parts 120"
-        XCTAssertTrue(app.staticTexts[song].appears(within: 10))
-        let chorus = app.buttons.matching(
+        let listed = app.buttons.matching(
             NSPredicate(format: "label BEGINSWITH 'Chart Chorus, held at '"))
-        // Under the chart, in a grid built only as it scrolls into sight.
         let page = app.descendants(matching: .any)["Detail"].firstMatch
-        for _ in 0..<10 where !chorus.firstMatch.exists {
+        for _ in 0..<10 where !listed.firstMatch.exists {
             page.scroll(byDeltaX: 0, deltaY: -400)
         }
-        XCTAssertTrue(chorus.firstMatch.exists, "listed with the tempo it last held")
+        XCTAssertTrue(listed.firstMatch.exists, "listed with the tempo it last held")
 
-        // Act
-        chorus.firstMatch.click()
+        // Act: the chorus from under the song's chart
+        listed.firstMatch.click()
 
-        // Assert: its own line
-        XCTAssertTrue(app.staticTexts["\(song) – Chorus"].appears(within: 5))
+        // Assert: its own line again
+        XCTAssertTrue(app.staticTexts[title].appears(within: 5))
         XCTAssertTrue(app.buttons["Show Whole Song"].exists)
     }
 
@@ -172,17 +133,30 @@ final class TempoChartUITests: UITestCase {
 
     @MainActor
     func testTheSongToChartIsFoundBySearching() throws {
-        // Arrange
+        // Arrange: the chooser open, the list holding the keys
         let (app, chooser) = chartingTwoSongs()
-
-        // Act: search for 9
         chooser.click()
         let search = app.sheets.searchFields["Search songs and sections"]
         XCTAssertTrue(search.appears(within: 5))
+
+        // Act: Edit › Find…, then zz
+        app.typeKey("f", modifierFlags: .command)
+        app.typeText("zz")
+
+        // Assert: searched, and said to match nothing, with nothing to
+        // choose
+        XCTAssertEqual(search.value as? String, "zz")
+        XCTAssertTrue(app.sheets.staticTexts["Nothing matches “zz”."].appears(within: 5))
+        XCTAssertFalse(app.sheets.buttons["Choose"].isEnabled)
+        try app.auditAccessibility()
+
+        // Act: search for 9 instead
         search.click()
-        search.typeText("9")
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("9")
 
         // Assert: only Song 90 is left to choose
+        XCTAssertEqual(search.value as? String, "9")
         XCTAssertTrue(app.sheets.staticTexts["Song 90"].appears(within: 5))
         XCTAssertFalse(app.sheets.staticTexts["Song 120"].exists)
         try app.auditAccessibility()
@@ -197,26 +171,10 @@ final class TempoChartUITests: UITestCase {
         )
     }
 
+    /// The chooser's list takes the arrow keys and Return, not its search;
+    /// a double-click charts a song too; either closes the sheet.
     @MainActor
-    func testFindPutsTheKeysInTheSearch() throws {
-        // Arrange: the chooser open, the list holding the keys
-        let (app, chooser) = chartingTwoSongs()
-        chooser.click()
-        let search = app.sheets.searchFields["Search songs and sections"]
-        XCTAssertTrue(search.appears(within: 5))
-
-        // Act: Edit › Find…, then 9
-        app.typeKey("f", modifierFlags: .command)
-        app.typeText("9")
-
-        // Assert: searched, so only Song 90 is listed
-        XCTAssertEqual(search.value as? String, "9")
-        XCTAssertTrue(app.sheets.staticTexts["Song 90"].appears(within: 5))
-        XCTAssertFalse(app.sheets.staticTexts["Song 120"].exists)
-    }
-
-    @MainActor
-    func testTheSongToChartIsChosenByKeys() throws {
+    func testTheSongToChartIsChosenByKeysOrADoubleClick() throws {
         // Arrange
         let (app, chooser) = chartingTwoSongs()
         chooser.click()
@@ -231,42 +189,18 @@ final class TempoChartUITests: UITestCase {
         XCTAssertTrue(
             app.staticTexts["Fastest 5 clean runs in a row: Song 90"].appears(within: 5)
         )
-        XCTAssertFalse(app.sheets.firstMatch.exists)
-    }
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
 
-    @MainActor
-    func testTheSongToChartIsChosenByDoubleClick() throws {
-        // Arrange
-        let (app, chooser) = chartingTwoSongs()
+        // Act: the chooser again, Song 120 double-clicked
         chooser.click()
-        let song = app.sheets.staticTexts["Song 90"]
+        let song = app.sheets.staticTexts["Song 120"]
         XCTAssertTrue(song.appears(within: 5))
-
-        // Act
         song.doubleClick()
 
         // Assert: charted, and the sheet closed
         XCTAssertTrue(
-            app.staticTexts["Fastest 5 clean runs in a row: Song 90"].appears(within: 5)
+            app.staticTexts["Fastest 5 clean runs in a row: Song 120"].appears(within: 5)
         )
-        XCTAssertFalse(app.sheets.firstMatch.exists)
-    }
-
-    @MainActor
-    func testASearchMatchingNoSongSaysSo() throws {
-        // Arrange
-        let (app, chooser) = chartingTwoSongs()
-        chooser.click()
-        let search = app.sheets.searchFields["Search songs and sections"]
-        XCTAssertTrue(search.appears(within: 5))
-
-        // Act
-        search.click()
-        search.typeText("zz")
-
-        // Assert: said, and nothing to choose
-        XCTAssertTrue(app.sheets.staticTexts["Nothing matches “zz”."].appears(within: 5))
-        XCTAssertFalse(app.sheets.buttons["Choose"].isEnabled)
-        try app.auditAccessibility()
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
     }
 }
