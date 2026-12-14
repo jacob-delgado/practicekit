@@ -21,6 +21,13 @@ struct ExportRunTests {
         return run
     }
 
+    /// The sheet open on an export of one song stopping.
+    private static func stopping() throws -> ExportRun {
+        var run = try exporting()
+        run.stop()
+        return run
+    }
+
     /// The sheet open on what an export of one song came to.
     private static func finished() throws -> ExportRun {
         var run = try exporting()
@@ -63,6 +70,18 @@ struct ExportRunTests {
         #expect(run == running)
     }
 
+    @Test func openingTheSheetAsAnExportStopsShowsIt() throws {
+        // Arrange
+        var run = try Self.stopping()
+        let stopping = run
+
+        // Act
+        run.open()
+
+        // Assert
+        #expect(run == stopping)
+    }
+
     @Test func anEndWithNoExportShownChangesNothing() {
         // Arrange
         var run = Self.choosing()
@@ -96,10 +115,14 @@ struct ExportRunTests {
     @Test func exportIsRefusedOffTheChoices() throws {
         // Arrange
         var running = try Self.exporting()
+        var stopping = try Self.stopping()
         var ended = try Self.finished()
 
         // Act & Assert
         #expect(throws: ExportRun.Refusal.notChoosing) { try running.start(songs: ["Night Drive"]) }
+        #expect(throws: ExportRun.Refusal.notChoosing) {
+            try stopping.start(songs: ["Night Drive"])
+        }
         #expect(throws: ExportRun.Refusal.notChoosing) { try ended.start(songs: ["Night Drive"]) }
     }
 
@@ -172,12 +195,66 @@ struct ExportRunTests {
         #expect(run.mode == .finished(ExportReport(), folder: Self.folder))
     }
 
-    @Test func theSheetDoesntCloseWhileAnExportRuns() throws {
+    @Test func theSheetDoesntCloseWhileAnExportRunsOrStops() throws {
         // Arrange
-        var run = try Self.exporting()
+        var running = try Self.exporting()
+        var stopping = try Self.stopping()
 
         // Act & Assert
-        #expect(throws: ExportRun.Refusal.exporting) { try run.close() }
-        #expect(run.isOpen)
+        #expect(throws: ExportRun.Refusal.exporting) { try running.close() }
+        #expect(throws: ExportRun.Refusal.exporting) { try stopping.close() }
+        #expect(running.isOpen && stopping.isOpen)
+    }
+
+    /// Stop ends an export once the mix in hand is made, which takes a
+    /// moment: meanwhile the sheet says it is stopping, as import does.
+    @Test func stopShowsTheExportStoppingUntilItEnds() throws {
+        // Arrange
+        var run = try Self.exporting(["Harbor Road", "Night Drive"])
+        run.count(made: 3, of: 8)
+
+        // Act
+        run.stop()
+
+        // Assert
+        #expect(
+            run.mode
+                == .stopping(
+                    .init(song: "Harbor Road", songNumber: 1, songCount: 2, done: 3, total: 8)))
+    }
+
+    @Test func aStoppingExportGoesOnShowingItsLastMixAndEnds() throws {
+        // Arrange
+        var report = ExportReport()
+        report.add(filesMade: 4)
+        report.stop()
+        var run = try Self.stopping()
+
+        // Act: the mix in hand made, then the end
+        run.count(made: 4, of: 8)
+        let counted = run.mode
+        run.reach("Night Drive", number: 2)
+        let reached = run.mode
+        run.end(with: report, folder: Self.folder)
+
+        // Assert: still stopping, on the same song, until it ends
+        #expect(counted == .stopping(.init(song: "Harbor Road", done: 4, total: 8)))
+        #expect(reached == counted)
+        #expect(run.mode == .finished(report, folder: Self.folder))
+    }
+
+    @Test func stopOffAnExportChangesNothing() throws {
+        // Arrange
+        let runs = [ExportRun(), Self.choosing(), try Self.stopping(), try Self.finished()]
+
+        // Act
+        let stopped = runs.map { run in
+            var stopped = run
+            stopped.stop()
+            return stopped
+        }
+
+        // Assert
+        #expect(stopped == runs)
     }
 }

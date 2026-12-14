@@ -87,11 +87,12 @@ struct ExportRunnerTests {
 
         // Act: stop, then wait for the mix in hand
         runner.stop()
+        let stopping = runner.run.mode
         await work.value
 
         // Assert
-        guard case .finished(let report, _) = runner.run.mode else {
-            Issue.record("Not finished: \(runner.run.mode)")
+        guard case .stopping = stopping, case .finished(let report, _) = runner.run.mode else {
+            Issue.record("Not stopping, then finished: \(stopping), \(runner.run.mode)")
             return
         }
         #expect(exported.songs == ["Harbor Road"])

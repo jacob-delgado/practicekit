@@ -19,6 +19,7 @@ struct ExportSheet: View {
             switch model.run.mode {
             case .choosing: choices
             case .exporting(let progress): progressView(progress)
+            case .stopping(let progress): progressView(progress, stopping: true)
             case .finished(let report, _): finished(report)
             }
             buttons
@@ -104,12 +105,18 @@ struct ExportSheet: View {
         }
     }
 
-    private func progressView(_ progress: ExportRun.Progress) -> some View {
+    private func progressView(
+        _ progress: ExportRun.Progress, stopping: Bool = false
+    )
+        -> some View
+    {
         VStack(alignment: .leading, spacing: 8) {
             Text(
-                progress.songCount > 1
-                    ? "Exporting \(progress.song), song \(progress.songNumber) of \(progress.songCount)…"
-                    : "Exporting \(progress.song)…"
+                stopping
+                    ? "Stopping after this mix…"
+                    : progress.songCount > 1
+                        ? "Exporting \(progress.song), song \(progress.songNumber) of \(progress.songCount)…"
+                        : "Exporting \(progress.song)…"
             )
             .fixedSize(horizontal: false, vertical: true)
             if progress.total > 0 {
@@ -142,6 +149,10 @@ struct ExportSheet: View {
             case .exporting:
                 Button("Stop", role: .cancel) { model.stop() }
                     .keyboardShortcut(.cancelAction)
+            case .stopping:
+                Button("Stop", role: .cancel) {}
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(true)
             case .finished(_, let folder):
                 if let folder {
                     Button("Show in Finder") {
@@ -198,6 +209,16 @@ struct ExportSheet: View {
             .exporting(
                 .init(
                     song: PreviewLibrary.longTitleSong.name, songNumber: 3, songCount: 14, done: 3,
+                    total: 8))),
+        selected: nil, songs: PreviewLibrary.songs)
+}
+
+#Preview("Stopping, the mix in hand being made") {
+    ExportSheet(
+        model: .preview(
+            .stopping(
+                .init(
+                    song: PreviewLibrary.typicalSong.name, songNumber: 2, songCount: 14, done: 3,
                     total: 8))),
         selected: nil, songs: PreviewLibrary.songs)
 }
