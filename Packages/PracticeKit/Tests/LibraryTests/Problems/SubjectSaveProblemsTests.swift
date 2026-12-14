@@ -1,0 +1,104 @@
+import Foundation
+import Library
+import Testing
+
+/// A save of a song's settings file writes all of it, naming only what
+/// changed ("speed", then "mix and speed"): each save of it stands in for
+/// the one before, whatever it names, so Try Again never writes an older
+/// change over a newer one that saved. Saves of a journal record's
+/// different values (how a session felt, how its song felt) each keep
+/// their own failure, as only their own work redoes it.
+@MainActor
+struct SubjectSaveProblemsTests {
+    private struct DiskFull: Error {}
+
+    private static let settings = URL(filePath: "/Users/sam/Music/PracticeKit/Song A/practice.json")
+
+    @Test func aLaterSaveOfTheFileThatWorksEndsAnEarlierFailureNamedOtherwise() {
+        // Arrange: Slower moved while the disk was full
+        let problems = LibraryProblems()
+        var written: [String] = []
+        problems.attempt(.notSaved("speed", ofSong: "Song A", subject: Self.settings)) {
+            throw DiskFull()
+        }
+
+        // Act: space freed, the fader moved, and that save works
+        problems.attempt(.notSaved("mix and speed", ofSong: "Song A", subject: Self.settings)) {
+            written.append("mix and speed")
+        }
+
+        // Assert: nothing older is left to write over it
+        #expect(written == ["mix and speed"])
+        #expect(problems.message == nil)
+        #expect(!problems.canTryAgain)
+        #expect(!problems.wouldLoseSaves)
+    }
+
+    @Test func twoFailedSavesOfTheFileLeaveTheLaterOneSaidAndTriedAgain() {
+        // Arrange
+        let problems = LibraryProblems()
+        var tried: [String] = []
+        var isFull = true
+        problems.attempt(.notSaved("speed", ofSong: "Song A", subject: Self.settings)) {
+            tried.append("speed")
+            if isFull { throw DiskFull() }
+        }
+
+        // Act: a second change fails too, then space is freed
+        problems.attempt(.notSaved("mix and speed", ofSong: "Song A", subject: Self.settings)) {
+            tried.append("mix and speed")
+            if isFull { throw DiskFull() }
+        }
+        let said = problems.message
+        isFull = false
+        problems.tryAgain()
+
+        // Assert: said once, in the later words; only the later work redone
+        #expect(said?.hasPrefix("Couldn't save Song A's mix and speed. ") == true)
+        #expect(tried == ["speed", "mix and speed", "mix and speed"])
+        #expect(problems.message == nil)
+    }
+
+    private static let session = UUID()
+
+    @Test func twoValuesOfOneRecordThatFailAreBothSaidAndEachRedone() {
+        // Arrange: the disk full as the session's summary saves
+        let problems = LibraryProblems()
+        var tried: [String] = []
+        var isFull = true
+
+        // Act: how the session felt, then how its song felt, both fail
+        problems.attempt(.notSaved("how the session felt", of: Self.session)) {
+            tried.append("session")
+            if isFull { throw DiskFull() }
+        }
+        problems.attempt(.notSaved("how the song felt", of: Self.session)) {
+            tried.append("song")
+            if isFull { throw DiskFull() }
+        }
+        let said = problems.message
+        isFull = false
+        problems.tryAgain()
+
+        // Assert: both said, and Try Again redoes each
+        let both = "Couldn't save how the session felt and how the song felt."
+        #expect(said?.hasPrefix(both) == true)
+        #expect(tried == ["session", "song", "session", "song"])
+        #expect(problems.message == nil)
+    }
+
+    @Test func anotherValueOfTheRecordSavedLeavesTheFailedOneSaid() {
+        // Arrange
+        let problems = LibraryProblems()
+        problems.attempt(.notSaved("how the session felt", of: Self.session)) {
+            throw DiskFull()
+        }
+
+        // Act
+        problems.attempt(.notSaved("how the song felt", of: Self.session)) {}
+
+        // Assert
+        #expect(problems.message?.hasPrefix("Couldn't save how the session felt.") == true)
+        #expect(problems.wouldLoseSaves)
+    }
+}

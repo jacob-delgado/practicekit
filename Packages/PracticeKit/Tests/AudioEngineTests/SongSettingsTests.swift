@@ -172,4 +172,36 @@ struct SongSettingsTests {
             try SongSettings.load(from: song)
         }
     }
+
+    /// A save that fails names only what changed since the last one kept:
+    /// Slower alone is "speed", never "mix, speed and key setting".
+    @Test func aChangeNamesOnlyWhatChanged() {
+        // Arrange
+        let kept = SongSettings()
+        var slower = kept
+        slower.speed = 0.75
+
+        // Act
+        let changed = slower.changes(since: kept)
+
+        // Assert
+        #expect(changed == "speed")
+    }
+
+    @Test func everyChangeIsNamedInPlainWords() {
+        // Arrange
+        let kept = SongSettings()
+        var mix = MixSettings()
+        mix[.other].isMuted = true
+        var changed = SongSettings(
+            mix: mix, speed: 0.75, keyShift: .down(2), correctsTuning: false, beatsPerBar: 3)
+
+        // Act
+        let named = changed.changes(since: kept)
+        changed = kept
+
+        // Assert: lowercase mid-sentence, the last after "and"
+        #expect(named == "mix, speed, key setting, Match Your Tuner setting and click")
+        #expect(changed.changes(since: kept) == nil)
+    }
 }

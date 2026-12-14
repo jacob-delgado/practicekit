@@ -136,11 +136,11 @@ extension PlayerModel {
     private func keep(heard: ModalScale) {
         let (folder, problems, name) = (song.folder, problems, song.name)
         let file = SongKey.url(in: folder)
-        problems.readSongFile("\(name)'s key", file: file) {
+        problems.readSongFile("\(name)'s key name", file: file) {
             var songKey = try SongKey.load(from: folder) ?? SongKey(heard: nil)
             songKey.heard = heard
             let changed = songKey
-            problems.attempt(.notTidied("key", ofSong: name, file: file)) {
+            problems.attempt(.notTidied("key name", ofSong: name, file: file)) {
                 try changed.save(to: folder)
             }
         }

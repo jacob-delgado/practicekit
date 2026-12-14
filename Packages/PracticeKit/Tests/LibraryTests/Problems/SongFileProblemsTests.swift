@@ -101,7 +101,7 @@ struct SongFileProblemsTests {
             throw SongFile.Failure.damaged(setAside: "sections.damaged.json")
         }
         problems.readSongFile(
-            "Song B's key", file: URL(filePath: "/Users/sam/Music/PracticeKit/Song B/key.json")
+            "Song B's key name", file: URL(filePath: "/Users/sam/Music/PracticeKit/Song B/key.json")
         ) {
             throw SongFile.Failure.damaged(setAside: "key.damaged.json")
         }
@@ -110,8 +110,8 @@ struct SongFileProblemsTests {
         #expect(
             problems.message
                 == "Couldn't read Song A's sections, so they start empty. Mark them again in "
-                + "the song. Couldn't read Song B's key, so it starts empty. Set it again in the "
-                + "song.")
+                + "the song. Couldn't read Song B's key name, so it starts empty. Set it again in "
+                + "the song.")
         #expect(
             problems.help
                 == "Song A's damaged file is kept as sections.damaged.json. Song B's damaged "
@@ -119,7 +119,7 @@ struct SongFileProblemsTests {
     }
 
     @Test(arguments: [
-        ("mix and speed", "so they start empty. Set them again in the song."),
+        ("mix, speed and key setting", "so they start empty. Set them again in the song."),
         ("lyrics", "so they start empty. Add them again in the song."),
         ("tab", "so it starts empty. Add it again in the song."),
         ("takes", "so they start empty."),

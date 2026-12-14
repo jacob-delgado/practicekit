@@ -102,7 +102,7 @@ final class ChordStepModel {
             guard let self else { return }
             chords = try SongChords.load(from: folder).transposed(by: keyShift)
         }
-        reads.read("\(name)'s key", file: SongKey.url(in: folder)) { [weak self] in
+        reads.read("\(name)'s key name", file: SongKey.url(in: folder)) { [weak self] in
             let songKey = try SongKey.load(from: folder) ?? SongKey(heard: nil)
             self?.songKey = songKey
         }
@@ -461,7 +461,7 @@ extension ChordStepModel {
         guard reads.allowsChange(to: file, .isNotMade) else { return }
         songKey.chosen = scale.shifted(by: keyShift.reversed)
         let (chosen, folder) = (songKey, song.folder)
-        reads.save("key", ofSong: song.name, file: file) { try chosen.save(to: folder) }
+        reads.save("key name", ofSong: song.name, file: file) { try chosen.save(to: folder) }
     }
 }
 

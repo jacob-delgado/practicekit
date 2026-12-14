@@ -23,8 +23,19 @@ extension LibraryProblems {
         /// another person's work of the same never replaces it.
         var owner: Owner?
         /// The song it is part of, when it is: said once for all of a
-        /// song's parts that failed ("Harbor Road's key, mix and speed").
+        /// song's parts that failed ("Harbor Road's key name and speed").
         var songPart: SongPart?
+        /// How much of `subject` it sets.
+        var extent = Extent.part
+
+        /// How much of its subject a save sets: all of it, from what is
+        /// shown, so a later save stands in for an earlier one whatever
+        /// each names (a song's file); or one value of it, so only a later
+        /// save of that value does (a session's rating, apart from its
+        /// song's, both kept by the session).
+        enum Extent: Hashable {
+            case whole, part
+        }
 
         /// When a save that failed is done again, unasked.
         enum Redone: Hashable {
@@ -47,21 +58,23 @@ extension LibraryProblems {
         }
 
         /// `what`, a value of `subject`, couldn't be saved: "the change to
-        /// your goal" of that goal. A later save of the same subject
-        /// replaces this one, so trying again never undoes a newer change.
+        /// your goal" of that goal. A later save of the same value, named
+        /// alike, replaces this one, so trying again never undoes a newer
+        /// change; one of another of the subject's values never does.
         public static func notSaved(_ what: String, of subject: some Hashable) -> Problem {
             Problem(kind: .notSaved, what: what, subject: AnyHashable(subject))
         }
 
-        /// `part` of the song named `song`, a value of `subject`, couldn't
-        /// be saved: "mix and speed" of "Harbor Road", in its file. A later
-        /// save of the same subject replaces this one.
+        /// `part` of the song named `song` couldn't be saved in `subject`,
+        /// its file, which each save writes whole: "speed" of "Harbor
+        /// Road". A later save of the file replaces this one, whatever part
+        /// it names.
         public static func notSaved(
             _ part: String, ofSong song: String, subject: some Hashable
         ) -> Problem {
             Problem(
                 kind: .notSaved, what: "\(song)'s \(part)", subject: AnyHashable(subject),
-                songPart: SongPart(song: song, part: part))
+                songPart: SongPart(song: song, part: part), extent: .whole)
         }
 
         /// `what`, put right as the library opens, couldn't be saved: "the
@@ -124,6 +137,16 @@ extension LibraryProblems {
         /// rep, an answer), so every one is kept.
         var isReplacedByLater: Bool {
             kind == .notRead || kind == .notListed || subject != nil
+        }
+
+        /// Whether this stands in for `earlier`, a failure said before: a
+        /// read, a listing or a save of one value like it, or a save of the
+        /// whole of the same subject for the same owner, whatever either
+        /// names ("speed", then "mix and speed"), as each writes it anew.
+        func standsIn(for earlier: Problem) -> Bool {
+            guard isReplacedByLater else { return false }
+            guard extent == .whole, earlier.extent == .whole else { return self == earlier }
+            return kind == earlier.kind && subject == earlier.subject && owner == earlier.owner
         }
 
         /// The song file it couldn't read, or wouldn't save over.
@@ -223,7 +246,7 @@ extension LibraryProblems.Problem {
 
     /// Failed saves, `problems`, named in a list, as the person
     /// `practicing` reads it: each once, and each song once with what of
-    /// it wasn't saved, "Harbor Road's key, mix and speed".
+    /// it wasn't saved, "Harbor Road's key name, speed and key setting".
     static func names(of problems: [Self], practicing: LibraryProblems.Owner?) -> [String] {
         // Said as theirs only when someone else's, so a song's parts the
         // library's and the person's are said together.
@@ -249,10 +272,10 @@ extension LibraryProblems.Problem {
         }
     }
 
-    /// A song's parts in a list: "chords and lyrics"; "key, mix and
-    /// speed", where a part with an "and" of its own goes last and ends
-    /// the list.
-    private static func listed(_ parts: [String]) -> String {
+    /// A song's parts in a list: "chords and lyrics"; "key name, speed
+    /// and key setting", where a part with an "and" of its own goes last
+    /// and ends the list.
+    static func listed(_ parts: [String]) -> String {
         let withAnAnd = parts.filter { $0.contains(" and ") }
         guard withAnAnd.count == 1 else { return parts.formatted(.list(type: .and)) }
         return (parts.filter { !$0.contains(" and ") } + withAnAnd).joined(separator: ", ")

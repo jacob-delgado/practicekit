@@ -110,8 +110,8 @@ public final class SongFileReads {
 
     /// Saves `file` with `save` through the window's notice, unless it
     /// couldn't be read: then the change is refused, as `refused` says.
-    /// `part` names the file, of the song named `song`: "mix and speed"
-    /// of "Harbor Road". Returns whether it saved.
+    /// `part` names what changed in the file, of the song named `song`:
+    /// "speed" of "Harbor Road". Returns whether it saved.
     @discardableResult
     public func save(
         _ part: String, ofSong song: String, file: URL,

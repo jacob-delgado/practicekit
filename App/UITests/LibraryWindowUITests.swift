@@ -65,7 +65,8 @@ final class LibraryWindowUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.typeKey("-", modifierFlags: [])
-        // Its mix and speed, or the key heard in it, whichever failed last
+        // Its mix, speed and Key, or its key name as heard, whichever failed
+        // last
         let notSaved = "Couldn't save Song A's "
         let banner = app.descendants(matching: .any)["Library problem"]
         XCTAssertTrue(
