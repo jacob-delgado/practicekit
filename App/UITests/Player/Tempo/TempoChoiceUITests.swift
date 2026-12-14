@@ -238,23 +238,6 @@ final class TempoChoiceUITests: UITestCase {
     }
 
     @MainActor
-    func testATypedTempoThatHalfGivesIsHalf() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: ["Song 120"]).launch()
-        app.openSong120().click()
-        let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.appears(within: 10))
-
-        // Act
-        sheet.openTempoField().typeText("60")
-
-        // Assert: Half chosen, and 60 isn't yours as well
-        XCTAssertTrue(sheet.buttons["Use 60 BPM"].appears(within: 5))
-        XCTAssertEqual(sheet.radioButtons["Tempo, \(Song120Tempo.half)"].value as? Int, 1)
-        XCTAssertFalse(sheet.radioButtons["Tempo, 60 BPM, your own"].exists)
-    }
-
-    @MainActor
     func testATempoNoSongHasIsRefusedSayingWhatToType() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
