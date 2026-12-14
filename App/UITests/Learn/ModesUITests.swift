@@ -52,6 +52,10 @@ final class ModesUITests: UITestCase {
             app.buttons["Backing chords: G major, F major over G"].exists
                 || app.checkBoxes["Backing chords: G major, F major over G"].exists)
         XCTAssertTrue(app.buttons["Hear the Scale over a Drone"].exists)
+        // and A Fifth Up's deck named for D Mixolydian, which it asks
+        // about, so the answer isn't on the page (what it asks is
+        // CardDealTests')
+        XCTAssertTrue(app.radioButtons["D Mixolydian"].exists)
         try app.auditAccessibility()
     }
 
@@ -235,20 +239,6 @@ final class ModesUITests: UITestCase {
         XCTAssertTrue(board.appears(within: 5))
         XCTAssertTrue("\(board.label) \(board.value ?? "")".contains("showing notes"))
         XCTAssertFalse(app.radioButtons["Targets"].exists)
-    }
-
-    @MainActor
-    func testAModesOwnCardsAskAboutItOnAnotherHome() {
-        // Arrange: G Mixolydian on the page
-        let app = openMixolydian()
-
-        // Act
-        app.radioButtons["D Mixolydian"].click()
-
-        // Assert: D Mixolydian, a fifth up, so the answer isn't on the page
-        XCTAssertTrue(
-            app.staticTexts["Which note makes D Mixolydian different from D major?"]
-                .appears(within: 5))
     }
 
     @MainActor
