@@ -31,6 +31,75 @@ struct ImportStagingTests {
         #expect(workspace.leftovers.isEmpty)
     }
 
+    @Test func separatingAgainPutsTheSongsOldMixesInTheTrash() async throws {
+        // Arrange: a song with a mix made from its tracks
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
+            .importSong(from: source)
+        let mixes = song.appending(path: "mixes", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: mixes, withIntermediateDirectories: true)
+        try Data().write(to: mixes.appending(path: "Song - no guitar.m4a"))
+        let trash = FakeTrash(in: workspace)
+
+        // Act: separated again
+        _ = try await SongImporter(
+            library: workspace.library, separator: FakeSeparator(), trashItem: trash.trash
+        ).importSong(from: source)
+
+        // Assert: made from the old tracks, so in the Trash, not kept as made
+        #expect(trash.holds("Earlier mixes of Song/Song - no guitar.m4a"))
+        #expect(!FileManager.default.fileExists(atPath: mixes.path(percentEncoded: false)))
+    }
+
+    @Test func separatingAgainOnADiskWithoutATrashPutsTheOldMixesAside() async throws {
+        // Arrange: a song with a mix, on a disk without a Trash
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
+            .importSong(from: source)
+        let mixes = SongFolder.mixes(in: song)
+        try FileManager.default.createDirectory(at: mixes, withIntermediateDirectories: true)
+        try Data().write(to: mixes.appending(path: "Song - no guitar.m4a"))
+
+        // Act: separated again
+        _ = try await SongImporter(
+            library: workspace.library, separator: FakeSeparator(),
+            trashItem: { _ in throw CocoaError(.featureUnsupported) }
+        ).importSong(from: source)
+
+        // Assert: aside in the song's folder, where Export doesn't count
+        // them; nothing deleted
+        let aside = song.appending(path: "Earlier mixes/Song - no guitar.m4a")
+        #expect(FileManager.default.fileExists(atPath: aside.path(percentEncoded: false)))
+        #expect(!FileManager.default.fileExists(atPath: mixes.path(percentEncoded: false)))
+    }
+
+    @Test func aFailureAsTracksAreReplacedPutsTheMixesBack() async throws {
+        // Arrange: a song with a mix
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
+            .importSong(from: source)
+        let mix = SongFolder.mixes(in: song).appending(path: "Song - no guitar.m4a")
+        try FileManager.default.createDirectory(
+            at: mix.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: mix)
+        let importer = SongImporter(
+            library: workspace.library, separator: FakeSeparator(),
+            moveItem: FileMoves(failing: .only(3)).move)
+
+        // Act: separated again, the new tracks fail to move in
+        await #expect(throws: CocoaError.self) {
+            _ = try await importer.importSong(from: source)
+        }
+
+        // Assert: the mixes, as they were, still made from the tracks
+        #expect(FileManager.default.fileExists(atPath: mix.path(percentEncoded: false)))
+    }
     @Test func tracksCaughtAsideByACrashGoBackAtTheNextLaunch() async throws {
         // Arrange
         let workspace = try Workspace()

@@ -42,13 +42,21 @@ Python script wrote, so an existing library opens as-is:
 
 ```text
 <song>/
-  stems/    drums, bass, other, vocals (.flac, 24-bit) + headroom.json
-  mixes/    exported practice tracks
-  info.json cached tempo and tuning
+  stems/             drums, bass, other, vocals (.flac, 24-bit) + headroom.json
+  mixes/             exported practice tracks
+  Earlier mixes[ N]/ mixes from tracks since made again, on a disk with no Trash
+  info.json          cached tempo and tuning
 .practicekit/
   journal.store         the journal (SwiftData)
   replies/<report>.json each report's reply as last sent (`ReplyDrafts`)
 ```
+
+Import writes what isn't a song's own (`Sources/Pipeline/CLAUDE.md`,
+*Assemble out of sight*). `Earlier mixes` (`SongFolder.earlierMixes(in:)`)
+stays in its song's folder, where the scanner never looks: Export never
+reads it, Settings › Storage counts only `stems` and `mixes`, and a
+backup leaves it out; Remove Song measures it and moves it to the Trash
+with the song.
 
 A backup (`LibraryBackup`) carries each song's own files, the journal,
 the people's rigs and the replies sent; never the stems or mixes, which

@@ -2160,7 +2160,10 @@ suggestion the user takes is recorded.
   playable, put right as PracticeKit next opens; everything added to it stays
   (sections, chords, tab, lyrics, recordings, mix and speed, Key and
   tuning, a tempo set, practice), at the same times, so it lines up only
-  with the same recording, which the question says.
+  with the same recording, which the question says. Its practice mixes,
+  made from the old tracks, go to the Trash as the new tracks move in (a
+  disk without a Trash keeps them), so an export makes them again rather
+  than keep them as made; the question says so too.
 - **Source quality:** a file recorded below 44.1 kHz, an MP3 or AAC under
   192 kbps, or a mono recording gets a note saying the instruments may
   separate less cleanly, and imports anyway. 48 and 96 kHz files are fine:

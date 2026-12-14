@@ -239,7 +239,7 @@ private struct ImportRow: View {
                 Button("Separate Again") { _ = importAgain() }
             } message: {
                 Text(
-                    "PracticeKit separates its instruments again from this file, which takes a few minutes. Everything you've added stays: sections, chords, tab, lyrics, recordings, mix and speed, Key and tuning, any tempo you set, and your practice. They stay at the same times in the song, so they line up only if this file is the same recording."
+                    "PracticeKit makes its instrument tracks again from this file, which takes a few minutes. Everything you've added stays at the same times, so it lines up only if this file is the same recording, from the same moment. Any mixes of it go to the Trash, as they were made from the old tracks."
                 )
             }
         }

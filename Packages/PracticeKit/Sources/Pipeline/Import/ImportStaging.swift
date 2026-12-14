@@ -75,14 +75,42 @@ struct ImportStaging {
     var newStems: URL { folder.appending(path: "stems", directoryHint: .isDirectory) }
 
     /// Moves the new tracks into `song`, the song's own moved aside first.
+    /// The song's mixes, made from the old tracks, are put aside in its
+    /// folder before the new tracks come, so an export never counts them
+    /// as made, then go to the Trash; a disk without one keeps them aside.
+    /// A failure before the new tracks are in puts the mixes back.
     func moveStems(into song: URL) throws {
         let stems = song.appending(path: "stems", directoryHint: .isDirectory)
-        if Self.fileManager.fileExists(atPath: stems.path(percentEncoded: false)) {
-            try Data(song.lastPathComponent.utf8).write(
-                to: Self.nameFile(in: folder), options: .atomic)
-            try move(stems, Self.oldStems(in: folder))
+        guard Self.exists(stems) else {
+            try move(newStems, stems)
+            return
         }
-        try move(newStems, stems)
+        try Data(song.lastPathComponent.utf8).write(to: Self.nameFile(in: folder), options: .atomic)
+        try move(stems, Self.oldStems(in: folder))
+        let mixes = SongFolder.mixes(in: song)
+        let earlierMixes = Self.exists(mixes) ? SongFolder.earlierMixes(in: song) : nil
+        if let earlierMixes { try move(mixes, earlierMixes) }
+        do {
+            try move(newStems, stems)
+        } catch {
+            if let earlierMixes { putBack(earlierMixes, to: mixes) }
+            throw error
+        }
+        if let earlierMixes {
+            // A disk without a Trash keeps them aside: never deleted unasked.
+            _ = Self.putInTheTrash(
+                earlierMixes, named: "Earlier mixes of \(song.lastPathComponent)", trash: trash)
+        }
+    }
+
+    /// Puts the mixes put aside at `earlier` back at `mixes`, as the old
+    /// tracks they were made from go back.
+    private func putBack(_ earlier: URL, to mixes: URL) {
+        do {
+            try move(earlier, mixes)
+        } catch {
+            // Aside they stay: Export makes them again, and none is lost.
+        }
     }
 
     /// Ends the import's use of the folder, however it went: see
@@ -127,7 +155,11 @@ struct ImportStaging {
         let name = songName(in: folder)
         let song = name.map { library.folder.appending(path: $0, directoryHint: .isDirectory) }
         guard let song, fileManager.fileExists(atPath: song.path(percentEncoded: false))
-        else { return putInTheTrash(old, of: name, trash: trash) }
+        else {
+            return putInTheTrash(
+                old, named: name.map { "Earlier tracks of \($0)" } ?? "Earlier tracks of a song",
+                trash: trash)
+        }
         let stems = song.appending(path: "stems", directoryHint: .isDirectory)
         guard !fileManager.fileExists(atPath: stems.path(percentEncoded: false)) else {
             return true
@@ -141,23 +173,22 @@ struct ImportStaging {
         }
     }
 
-    /// Puts `old`, the tracks of the song `name` when it is known, in the
-    /// Trash, named for their song. Returns whether they went.
-    private static func putInTheTrash(_ old: URL, of name: String?, trash: Trash) -> Bool {
+    /// Puts `item` in the Trash, named `name` there, where the person can
+    /// find it. Returns whether it went: a disk without a Trash keeps it.
+    private static func putInTheTrash(_ item: URL, named name: String, trash: Trash) -> Bool {
         let trashed: URL
         do {
-            trashed = try trash(old)
+            trashed = try trash(item)
         } catch {
-            // A disk without a Trash: kept aside for a later launch.
+            // A disk without a Trash: kept where it is.
             return false
         }
         let named = trashed.deletingLastPathComponent().appending(
-            path: name.map { "Earlier tracks of \($0)" } ?? "Earlier tracks of a song",
-            directoryHint: .isDirectory)
+            path: name, directoryHint: .isDirectory)
         do {
             try fileManager.moveItem(at: trashed, to: named)
         } catch {
-            // In the Trash still, under the working folder's name.
+            // In the Trash still, under its own name.
         }
         return true
     }
@@ -188,6 +219,10 @@ struct ImportStaging {
 
     private static func nameFile(in folder: URL) -> URL {
         folder.appending(path: "song")
+    }
+
+    private static func exists(_ item: URL) -> Bool {
+        fileManager.fileExists(atPath: item.path(percentEncoded: false))
     }
 
     private static func contents(of folder: URL) -> [URL] {
