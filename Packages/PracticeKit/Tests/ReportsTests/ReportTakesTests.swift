@@ -47,7 +47,7 @@ struct ReportTakesTests {
         let sessions = report.sessions
 
         // Act
-        let heard = sessions.map { report.recordings(of: $0, calendar: Self.calendar) }
+        let heard = sessions.map { report.recordings(of: $0) }
 
         // Assert: 10:20 under the first, 14:30 under the second
         #expect(
@@ -59,7 +59,7 @@ struct ReportTakesTests {
         let report = try Self.report()
 
         // Act
-        let loose = report.recordingsOutsideSessions(calendar: Self.calendar)
+        let loose = report.recordingsOutsideSessions()
 
         // Assert: before the first session, another song, and another day
         #expect(loose.map(\.recordedAt) == [-600, 1_800, 86_400].map { Self.monday + $0 })
@@ -70,7 +70,7 @@ struct ReportTakesTests {
         let report = try Self.report()
 
         // Act
-        let days = report.daysToReview
+        let days = report.daysToReview()
 
         // Assert: Monday with its two sessions, then Tuesday's take alone
         let monday = Self.calendar.startOfDay(for: Self.monday)
@@ -89,7 +89,7 @@ struct ReportTakesTests {
         let report = try Self.report(calendar: auckland)
 
         // Act
-        let days = report.daysToReview
+        let days = report.daysToReview()
 
         // Assert: a session on each day
         #expect(

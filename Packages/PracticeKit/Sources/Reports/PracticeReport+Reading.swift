@@ -150,19 +150,25 @@ extension PracticeReport.Step {
     }
 }
 
+/// A review's days are the person's, named where they live by the
+/// report's calendar, never the reviewer's: a reviewer elsewhere would
+/// file a comment under a day the person's journal names differently.
 extension PracticeReport {
     /// The days a review goes through: each with a session or a take, at
-    /// its start where the person lives, oldest first.
-    public var daysToReview: [Date] {
+    /// its start, oldest first.
+    public func daysToReview() -> [Date] {
         let calendar = calendar
-        return Set(
-            sessions.map { calendar.startOfDay(for: $0.startedAt) }
-                + recordings.map { calendar.startOfDay(for: $0.recordedAt) }
-        )
-        .sorted()
+        let moments = sessions.map(\.startedAt) + recordings.map(\.recordedAt)
+        return Set(moments.map { calendar.startOfDay(for: $0) }).sorted()
     }
 
-    /// The sessions that began on `day` where the person lives, in order.
+    /// The day `recording` is reviewed under, and a comment on a moment of
+    /// it filed under: one of `daysToReview()`.
+    public func day(of recording: Recording) -> Date {
+        calendar.startOfDay(for: recording.recordedAt)
+    }
+
+    /// The sessions that began on `day`, in order.
     public func sessions(on day: Date) -> [Session] {
         let calendar = calendar
         return sessions.filter { calendar.isDate($0.startedAt, inSameDayAs: day) }
@@ -171,13 +177,15 @@ extension PracticeReport {
     /// The takes heard under `session`: those of its song recorded that
     /// day, at or after it began, and before the next session of that
     /// song began.
-    public func recordings(of session: Session, calendar: Calendar = .current) -> [Recording] {
-        recordings.filter { self.session(of: $0, calendar: calendar)?.id == session.id }
+    public func recordings(of session: Session) -> [Recording] {
+        let calendar = calendar
+        return recordings.filter { self.session(of: $0, calendar: calendar)?.id == session.id }
     }
 
     /// The takes no session claims, heard on their own.
-    public func recordingsOutsideSessions(calendar: Calendar = .current) -> [Recording] {
-        recordings.filter { session(of: $0, calendar: calendar) == nil }
+    public func recordingsOutsideSessions() -> [Recording] {
+        let calendar = calendar
+        return recordings.filter { session(of: $0, calendar: calendar) == nil }
     }
 
     /// The session `recording` is heard under: the last of its song that

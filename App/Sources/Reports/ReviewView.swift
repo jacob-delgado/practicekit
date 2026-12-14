@@ -122,7 +122,7 @@ struct ReviewView: View {
             if report.sessions.isEmpty {
                 Text("No sessions in these days.")
             }
-            ForEach(report.daysToReview, id: \.self) { day in
+            ForEach(report.daysToReview(), id: \.self) { day in
                 let sessions = report.sessions(on: day)
                 ForEach(sessions) { session in
                     VStack(alignment: .leading, spacing: 6) {
@@ -139,10 +139,10 @@ struct ReviewView: View {
                         ForEach(Array((session.help ?? []).enumerated()), id: \.offset) {
                             Label($0.element.line, systemImage: "lifepreserver")
                         }
-                        let takes = report.recordings(of: session, calendar: report.calendar)
+                        let takes = report.recordings(of: session)
                         ForEach(takes) { recording in
                             recordingRow(
-                                recording,
+                                recording, of: report,
                                 title:
                                     "Take, \(recording.recordedAt.formatted(dates.hour().minute()))"
                             )
@@ -254,12 +254,12 @@ extension ReviewView {
     /// under their sessions.
     @ViewBuilder
     private func recordings(_ report: PracticeReport) -> some View {
-        let loose = report.recordingsOutsideSessions(calendar: report.calendar)
+        let loose = report.recordingsOutsideSessions()
         if !loose.isEmpty {
             Section("Recordings") {
                 ForEach(loose) { recording in
                     recordingRow(
-                        recording,
+                        recording, of: report,
                         title:
                             "\(recording.song), \(recording.recordedAt.formatted(dates.month(.abbreviated).day().year().hour().minute()))"
                     )
@@ -268,10 +268,12 @@ extension ReviewView {
         }
     }
 
-    /// A take, named by `title`, to play, and comment on by moment while
-    /// it plays; heard here, never imported.
+    /// A take of `report`, named by `title`, to play, and comment on by
+    /// moment while it plays; heard here, never imported.
     @ViewBuilder
-    private func recordingRow(_ recording: PracticeReport.Recording, title: String) -> some View {
+    private func recordingRow(
+        _ recording: PracticeReport.Recording, of report: PracticeReport, title: String
+    ) -> some View {
         HStack {
             Text(
                 title
@@ -290,7 +292,7 @@ extension ReviewView {
             .accessibilityLabel("\(isPlaying ? "Stop" : "Play") \(recording.song) take")
             if isPlaying {
                 Button("Comment on This Moment", systemImage: "text.bubble") {
-                    commentOnMoment(of: recording)
+                    commentOnMoment(of: recording, on: report.day(of: recording))
                 }
             }
         }
@@ -304,13 +306,12 @@ extension ReviewView {
         }
     }
 
-    /// Starts a comment on where the take is playing, on the take's day:
-    /// "At 0:42 in the Song A take: ".
-    private func commentOnMoment(of recording: PracticeReport.Recording) {
+    /// Starts a comment on where the take is playing, on `day`, the
+    /// take's: "At 0:42 in the Song A take: ".
+    private func commentOnMoment(of recording: PracticeReport.Recording, on day: Date) {
         let seconds = Int(max(takes.currentTime, 0))
         let at = Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
         let moment = "At \(at) in the \(recording.song) take: "
-        let day = (model.report?.calendar ?? .current).startOfDay(for: recording.recordedAt)
         let earlier = model.draft[day: day]
         model.draft[day: day] = earlier.isEmpty ? moment : earlier + "\n" + moment
     }
