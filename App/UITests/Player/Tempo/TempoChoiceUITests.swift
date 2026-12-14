@@ -130,16 +130,26 @@ final class TempoChoiceUITests: UITestCase {
         XCTAssertNotEqual(use.label, "Use Tempo")
     }
 
+    /// The own row, before there is a tempo of the person's own, opens
+    /// the field for one, the tempo found still chosen until it's typed.
     @MainActor
-    func testATempoPrintedOnATabIsTypedAndReturnUsesIt() throws {
+    func testTheOwnRowOpensTheFieldForATabsTempoAndReturnUsesIt() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.openSong120().click()
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.appears(within: 10))
-        let field = sheet.openTempoField()
 
-        // Act: type 96
+        // Act: the own row, with no tempo of the person's own yet
+        sheet.chooseTempo("Your own: tap along, or type a tab's tempo below")
+
+        // Assert: the field open to type in, the tempo found still chosen
+        let field = sheet.textFields["Tempo chosen in beats a minute"]
+        XCTAssertTrue(field.appears(within: 5))
+        XCTAssertEqual(sheet.radioButtons["Tempo, \(Song120Tempo.found)"].value as? Int, 1)
+
+        // Act: type 96 over what the field opened on
+        field.typeKey("a", modifierFlags: .command)
         field.typeText("96")
 
         // Assert: chosen as it's typed
@@ -199,23 +209,6 @@ final class TempoChoiceUITests: UITestCase {
 
         // Assert: 96 replaced the 3 rather than typing after it
         XCTAssertEqual(field.value as? String, "96")
-    }
-
-    @MainActor
-    func testChoosingYourOwnTempoBeforeThereIsOneOpensTheField() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: ["Song 120"]).launch()
-        app.openSong120().click()
-        let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.appears(within: 10))
-
-        // Act
-        sheet.chooseTempo("Your own: tap along, or type a tab's tempo below")
-
-        // Assert: the field open to type in, the tempo found still chosen
-        XCTAssertTrue(
-            sheet.textFields["Tempo chosen in beats a minute"].appears(within: 5))
-        XCTAssertEqual(sheet.radioButtons["Tempo, \(Song120Tempo.found)"].value as? Int, 1)
     }
 
     @MainActor
