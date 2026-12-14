@@ -52,33 +52,96 @@ struct ReportFileTests {
         #expect(fileName == "Reply to Sam-Alex.practicekit")
     }
 
-    @Test func savingOverAReportLeavesNothingOfIt() throws {
-        // Arrange: a report saved with a take, then one without
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "ReportFile-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let take = folder.appending(path: "take.flac")
-        try Data("a take".utf8).write(to: take)
+    private static let day = DateInterval(
+        start: Date(timeIntervalSince1970: 1_796_040_000), duration: 86_400)
+
+    /// Sam's report on `day`, carrying `takes`.
+    private static func report(
+        carrying takes: [PracticeReport.Recording] = []
+    ) throws -> PracticeReport {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let week = DateInterval(start: Date(timeIntervalSince1970: 1_796_040_000), duration: 86_400)
-        var first = try PracticeReport.make(from: journal, for: sam, in: week)
-        let recording = PracticeReport.Recording(
-            song: "Song A", recordedAt: week.start + 3_600, speed: 1)
-        first.recordings = [recording]
+        var report = try PracticeReport.make(from: journal, for: sam, in: day)
+        report.recordings = takes
+        return report
+    }
+
+    /// A take of Song A, an hour into `day`.
+    private static func take() -> PracticeReport.Recording {
+        PracticeReport.Recording(song: "Song A", recordedAt: day.start + 3_600, speed: 1)
+    }
+
+    /// A new folder for one test, its take's sound in "take.flac".
+    private static func folder() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "ReportFile-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("a take".utf8).write(to: folder.appending(path: "take.flac"))
+        return folder
+    }
+
+    private static func exists(_ url: URL) -> Bool {
+        FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
+    }
+
+    @Test func savingOverAReportLeavesNothingOfIt() throws {
+        // Arrange: a report saved with a take, then one without
+        let folder = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let take = Self.take()
         let package = folder.appending(path: "Sam.practicekit")
-        try first.write(to: package, recordings: [recording.id: take])
-        let second = try PracticeReport.make(from: journal, for: sam, in: week)
+        try Self.report(carrying: [take]).write(
+            to: package, recordings: [take.id: folder.appending(path: "take.flac")])
+        let second = try Self.report()
 
         // Act
         try second.write(to: package)
 
         // Assert: the second alone, the first's take gone with it
         #expect(try PracticeReport.read(from: package).id == second.id)
-        #expect(
-            !FileManager.default.fileExists(
-                atPath: PracticeReport.file(of: recording, in: package).path(percentEncoded: false))
-        )
+        #expect(!Self.exists(PracticeReport.file(of: take, in: package)))
+    }
+
+    /// A take whose sound has gone fails the save partway, its other
+    /// files written.
+    @Test func aSaveThatFailsPartwayLeavesTheReportBeforeAsItWas() throws {
+        // Arrange: a report saved with its take, then one whose take's
+        // sound is gone
+        let folder = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let take = Self.take()
+        let package = folder.appending(path: "Sam.practicekit")
+        let first = try Self.report(carrying: [take])
+        try first.write(to: package, recordings: [take.id: folder.appending(path: "take.flac")])
+        let lost = Self.take()
+        let second = try Self.report(carrying: [lost])
+
+        // Act & Assert
+        #expect(throws: (any Error).self) {
+            try second.write(
+                to: package, recordings: [lost.id: folder.appending(path: "gone.flac")])
+        }
+
+        // Assert: the first, with its take
+        #expect(try PracticeReport.read(from: package).id == first.id)
+        #expect(Self.exists(PracticeReport.file(of: take, in: package)))
+    }
+
+    @Test func aSaveThatFailsPartwayLeavesNothingWhereNothingWas() throws {
+        // Arrange: a report whose take's sound is gone
+        let folder = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let package = folder.appending(path: "Sam.practicekit")
+        let lost = Self.take()
+        let report = try Self.report(carrying: [lost])
+
+        // Act & Assert
+        #expect(throws: (any Error).self) {
+            try report.write(
+                to: package, recordings: [lost.id: folder.appending(path: "gone.flac")])
+        }
+
+        // Assert: no half package
+        #expect(!Self.exists(package))
     }
 }
