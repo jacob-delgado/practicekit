@@ -8,9 +8,7 @@ import Testing
 struct ColdRunMissedTests {
     private static let since = Date(timeIntervalSince1970: 1_800_000_000)
     private static let alone = HowPlayed(tempoBPM: 120, fullSpeedBPM: 120, guitar: .silent)
-    private static let reps =
-        "Play your reps at full speed (120 BPM) with the song's guitar still off, as the next "
-        + "cold run will be."
+    private static let reps = "Play your reps at full speed with the song's guitar still off."
 
     @Test func aMissAfterADayCountedStartsTheDaysOver() throws {
         // Act

@@ -328,12 +328,10 @@ final class ColdRunUITests: UITestCase {
         app.buttons["Miss"].click()
 
         // Assert: what a missed cold run is for, under how it went; then
-        // the tempo and the guitar for the reps, named
+        // full speed and the guitar for the reps, the tempo not said again
         let normal = "That's normal for a cold run: it shows what to work on today."
         XCTAssertTrue(Self.text(normal, in: app).appears(within: 5))
-        let said =
-            "Play your reps at full speed (120 BPM) with the song's guitar still off, as the next "
-            + "cold run will be."
+        let said = "Play your reps at full speed with the song's guitar still off."
         XCTAssertTrue(Self.text(said, in: app).appears(within: 5))
     }
 }
