@@ -1,6 +1,7 @@
 import Controllers
 import Journal
 import Library
+import Pipeline
 import SongTempo
 import SwiftUI
 import Tuner

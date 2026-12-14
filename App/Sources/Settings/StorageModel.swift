@@ -96,9 +96,14 @@ final class StorageModel {
 
     /// What the installed separation model takes on disk.
     static func modelSizeOnDisk() async -> Int64? {
-        guard let store = SeparationModel.standardStore(),
-            let folder = await store.installedURL(for: .htdemucsFT)
-        else { return nil }
+        let store: ModelStore
+        do {
+            store = try ModelStore.standard()
+        } catch {
+            // No Application Support folder, so no model kept in it.
+            return nil
+        }
+        guard let folder = await store.installedURL(for: .htdemucsFT) else { return nil }
         return FolderSize.bytes(in: folder)
     }
 
