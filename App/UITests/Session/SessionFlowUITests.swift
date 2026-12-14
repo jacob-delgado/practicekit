@@ -233,29 +233,11 @@ final class SessionFlowUITests: UITestCase {
         XCTAssertFalse(app.staticTexts["92%"].exists)
     }
 
-    @MainActor
-    func testAPedalOnAnotherScreenMarksNoRunOfASongWhoseTracksWentThere() throws {
-        // Arrange: on Song A's step, then over to Play, where Song A's
-        // separated tracks are deleted in Settings
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        app.startSession(song: "Song A")
-        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
-        goToPlay(app)
-        app.deleteTracksInSettings(of: "Song A")
-
-        // Act: Clean, as a MIDI pedal sends it, then back to the session
-        app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Pedal: Clean"].click()
-        app.outlines["Songs"].staticTexts["Today"].click()
-
-        // Assert: the cold run is still to come, so nothing was recorded
-        XCTAssertTrue(app.buttons["Import Again…"].appears(within: 10))
-        XCTAssertTrue(
-            app.staticTexts[
-                "Cold run first: play Song A once, before practicing it. A miss is normal: it shows what to work on today."
-            ].exists)
-    }
-
+    /// The only check of the song's own page telling the session it
+    /// couldn't open the song (MainWindow's `loaded:`, to
+    /// `SessionModel.playerLoaded`). That such a song takes no runs until
+    /// a player opens it is pinned by
+    /// `SongsPlayableTests.aSongThePlayerCouldntOpenCantPlayUntilItDoes`.
     @MainActor
     func testAPedalOnTheSongsPageMarksNoRunOfASongItCouldntOpen() throws {
         // Arrange: on the Tune step, before any player opened the song,
