@@ -198,6 +198,10 @@ final class ColdRunUITests: UITestCase {
         XCTAssertTrue(take.firstMatch.appears(within: 10))
     }
 
+    /// The only check that the player pauses a run counting in as its
+    /// own (`PlayerModel` calling `SongPlayback.pauseCountingIn`), whose
+    /// rule `SongPlaybackRunTests.pausingInTheRunsCountInArmsItAgainUnmade`
+    /// pins.
     @MainActor
     func testPausingInTheRunsCountInLeavesItArmedForTheNextPlay() throws {
         // Arrange: the run for the teacher armed, Play counting it in

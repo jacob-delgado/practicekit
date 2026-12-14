@@ -79,6 +79,13 @@ final class SessionUITests: UITestCase {
             app.staticTexts["1 of the 5 practice days to aim for"].appears(within: 10))
     }
 
+    /// The only check of the coach asking a later sitting for its first
+    /// run, and of Session Saved naming it so (`startsWithDaysColdRun`),
+    /// both worded in the app. Which run is the day's cold run is pinned
+    /// by `SessionRunSittingTests.aSessionAfterTheDaysColdRunAsksForAWarmFirstRun`
+    /// and `RepCoachTests.theColdRunAndALaterSittingsFirstRunAreEachTheFirstRun`.
+    /// JournalUITests' later sitting walks the same two sittings to read
+    /// only the Journal.
     @MainActor
     func testALaterSittingAsksForItsFirstRunNotTheColdRun() throws {
         // Arrange: a first sitting on Song A, its cold run played
