@@ -2073,8 +2073,10 @@ suggestion the user takes is recorded.
 - Drop or choose M4A, MP3, WAV, FLAC, AIFF or video. An empty list says
   *Drop Songs Here* with *Import Songs…*, which sits above the list once
   it holds a song: one name for it everywhere, the File menu's too.
-- **The separation model** downloads once, when the first song is
-  imported, with its progress and *Pause Download*. A paused download
+- **The separation model**, called the *instrument separator* on screen
+  as in Settings › Storage ("separation model" was jargon), downloads
+  once, when the first song is imported, with its progress and *Pause
+  Download*. A paused download
   keeps what came, says so with its progress where it stopped, and
   *Resume Download* carries on from there ("Cancel" read as throwing it
   away). It is the app's, not a window's: one download, shown in every

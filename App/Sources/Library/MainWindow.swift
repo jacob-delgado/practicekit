@@ -204,12 +204,14 @@ struct MainWindow: View {
                 if case .success(let files) = result { queue(files) }
             }
             .fileDialogMessage(imports.panelMessage.map { Text($0) })
-            .alert("Download the separation model?", isPresented: $imports.isAskingToDownload) {
+            // Named as Settings › Storage names it: "separation model" was
+            // jargon.
+            .alert("Download the instrument separator?", isPresented: $imports.isAskingToDownload) {
                 Button("Download") { imports.downloadModel() }
                 Button("Not Now", role: .cancel) {}
             } message: {
                 Text(
-                    "PracticeKit separates each song into its instruments with a model it downloads once "
+                    "PracticeKit separates each song's instruments with a separator it downloads once "
                         + "(\(imports.separation.downloadSize)) from Hugging Face. Songs wait in the queue until it is ready."
                 )
             }
