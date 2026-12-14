@@ -37,6 +37,49 @@ struct QuitProblemsTests {
                 + "library is on an external drive, that it's connected, then click Try Again.")
     }
 
+    @Test func eachSongIsNamedOnceWithWhatOfItWasntSaved() {
+        // Arrange
+        let folder = URL(filePath: "/Library/Song A")
+        problems.attempt(
+            .notSaved("key", ofSong: "Song A", subject: folder.appending(path: "key.json"))
+        ) {
+            throw Failure()
+        }
+
+        // Act
+        problems.attempt(
+            .notSaved(
+                "mix and speed", ofSong: "Song A", subject: folder.appending(path: "practice.json"))
+        ) { throw Failure() }
+
+        // Assert: the notice names what Quit would lose, as Quit does
+        #expect(
+            problems.lost(by: .quitting)
+                == "Couldn't save Song A's key, mix and speed. If you quit now, those changes are "
+                + "lost. Check that your Mac has free space and, if your library is on an "
+                + "external drive, that it's connected, then click Try Again.")
+        #expect(
+            problems.message?.hasPrefix("Couldn't save Song A's key, mix and speed. Check") == true)
+    }
+
+    @Test func aSongsPartsWithoutAnAndAreListed() {
+        // Arrange
+        problems.attempt(.notSaved("chords", ofSong: "Song A", subject: "chords")) {
+            throw Failure()
+        }
+
+        // Act
+        problems.attempt(.notSaved("lyrics", ofSong: "Song A", subject: "lyrics")) {
+            throw Failure()
+        }
+        problems.attempt(.notSaved("your goal")) { throw Failure() }
+
+        // Assert
+        #expect(
+            problems.lost(by: .quitting)?.hasPrefix(
+                "Couldn't save Song A's chords and lyrics and your goal. If you quit") == true)
+    }
+
     @Test func whatIsntASaveIsntLostAtQuit() {
         // Act: a read, and work begun again by Try Again
         problems.attempt(.notRead("today's goals")) { throw Failure() }
@@ -184,7 +227,9 @@ struct QuitProblemsTests {
             problems.lost(by: .quitting)?.hasPrefix(
                 "Still couldn't save Harbor Road's mix and speed and your goal. If you quit "
                     + "now, those changes are lost.") == true)
-        #expect(problems.message?.hasPrefix("Still couldn't save your goal.") == true)
+        #expect(
+            problems.message?.hasPrefix(
+                "Still couldn't save Harbor Road's mix and speed and your goal. Check") == true)
     }
 
     @Test func aSaveWaitingForSomeoneElseThatFailsAgainWaitsOn() {

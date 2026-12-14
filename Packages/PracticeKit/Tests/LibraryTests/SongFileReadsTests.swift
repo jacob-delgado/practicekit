@@ -212,14 +212,14 @@ struct SongFileReadsTests {
         let problems = LibraryProblems()
         let reads = Self.unreadSections(problems)
         var saved = false
-        reads.save("Song A's sections", file: Self.sections, ifUnread: .lastsUntilLeft) {
+        reads.save("sections", ofSong: "Song A", file: Self.sections, ifUnread: .lastsUntilLeft) {
             saved = true
         }
         let said = problems.message
         problems.dismiss()
 
         // Act: moved again
-        reads.save("Song A's sections", file: Self.sections, ifUnread: .lastsUntilLeft) {
+        reads.save("sections", ofSong: "Song A", file: Self.sections, ifUnread: .lastsUntilLeft) {
             saved = true
         }
 
@@ -242,7 +242,7 @@ struct SongFileReadsTests {
         var saved = false
 
         // Act
-        let worked = reads.save("Song A's sections", file: Self.sections) { saved = true }
+        let worked = reads.save("sections", ofSong: "Song A", file: Self.sections) { saved = true }
 
         // Assert
         #expect(saved && worked)

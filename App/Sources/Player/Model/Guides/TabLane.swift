@@ -115,7 +115,7 @@ final class TabLane {
     private func change(_ edit: (inout SongTab?) -> Void) {
         edit(&setting)
         if let setting {
-            let saved = reads.save("\(name)'s tab", file: SongTab.url(in: folder)) { [folder] in
+            let saved = reads.save("tab", ofSong: name, file: SongTab.url(in: folder)) { [folder] in
                 try setting.save(to: folder)
             }
             if saved { problem = nil }

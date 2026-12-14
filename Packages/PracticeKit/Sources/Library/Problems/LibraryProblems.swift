@@ -51,6 +51,10 @@ public final class LibraryProblems {
 
         /// Whether leaving the library loses it: a save that failed.
         var isLostOnLeaving: Bool { problem.kind == .notSaved }
+
+        /// Whether it is a save that failed, and nothing more: none of it
+        /// saved, no folder named.
+        var isPlainSave: Bool { isLostOnLeaving && partly == nil && unopened == nil }
     }
 
     /// Work that failed, oldest first; a read, or a save of a subject, only
@@ -90,7 +94,11 @@ public final class LibraryProblems {
                 + "another library folder."
         }
         guard let latest = said.last else { return notes }
-        return latest.sentence(practicing: practicing) + " " + latest.advice
+        guard latest.isPlainSave else {
+            return latest.sentence(practicing: practicing) + " " + latest.advice
+        }
+        // Every save Try Again makes, as Quit names them.
+        return sentence(naming: said.filter(\.isPlainSave)) + " " + latest.advice
     }
 
     /// More on what's said, for its help: the names damaged files set
@@ -442,19 +450,24 @@ extension LibraryProblems {
     public func lost(by leaving: Leaving) -> String? {
         let unsaved = failed.filter(\.isLostOnLeaving)
         guard !unsaved.isEmpty else { return nil }
-        let couldnt = unsaved.allSatisfy(\.isAgain) ? "Still couldn't" : "Couldn't"
-        var whats: [String] = []
-        for item in unsaved {
-            let what = item.problem.owner == practicing ? item.problem.what : item.problem.whose
-            if !whats.contains(what) { whats.append(what) }
-        }
-        let lost = whats.count == 1 ? "the change is lost" : "those changes are lost"
+        let changes = Set(
+            unsaved.map { $0.problem.owner == practicing ? $0.problem.what : $0.problem.whose })
+        let lost = changes.count == 1 ? "the change is lost" : "those changes are lost"
         let ifLeft =
             switch leaving {
             case .quitting: "If you quit now"
             case .choosingAnotherLibrary: "If you choose another library now"
             }
-        return "\(couldnt) save \(whats.formatted(.list(type: .and))). \(ifLeft), \(lost). "
-            + "\(Problem.freeSpace), then click Try Again."
+        return "\(sentence(naming: unsaved)) \(ifLeft), \(lost). \(Problem.freeSpace), then click "
+            + "Try Again."
+    }
+
+    /// Failed `saves` in a sentence, beginning "Still" when each failed
+    /// again: "Still couldn't save Harbor Road's key, mix and speed and
+    /// your goal."
+    private func sentence(naming saves: [Failed]) -> String {
+        let couldnt = saves.allSatisfy(\.isAgain) ? "Still couldn't" : "Couldn't"
+        let names = Problem.names(of: saves.map(\.problem), practicing: practicing)
+        return "\(couldnt) save \(names.formatted(.list(type: .and)))."
     }
 }

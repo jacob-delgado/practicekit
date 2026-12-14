@@ -135,7 +135,7 @@ final class PlayerModel {
         didSet {
             let (tuning, folder) = (songTuning, song.folder)
             reads.save(
-                "\(song.name)'s tuning", file: SongTuning.url(in: folder),
+                "tuning", ofSong: song.name, file: SongTuning.url(in: folder),
                 ifUnread: .lastsUntilLeft
             ) {
                 try tuning.save(to: folder)
@@ -567,7 +567,7 @@ extension PlayerModel {
     /// Keeps the sections beside the song.
     private func saveSections() {
         let (sections, folder) = (sections, song.folder)
-        reads.save("\(song.name)'s sections", file: SongSections.url(in: folder)) {
+        reads.save("sections", ofSong: song.name, file: SongSections.url(in: folder)) {
             try sections.save(to: folder)
         }
     }
