@@ -2,19 +2,38 @@ import Foundation
 import Journal
 import Library
 import Reports
+import Tabs
 
 /// One file that holds what a person has made with their library: each
-/// song's info, practice setup, sections and chords, the whole journal,
-/// each person's rigs, and the replies sent from it.
-/// The stems are not in it (they can be separated again from the songs); it
-/// is for moving to a new Mac or recovering after a bad update.
+/// song's info, practice setup, sections, chords, lyrics and tab, the whole
+/// journal, each person's rigs, and the replies sent from it. The
+/// separated tracks are not in it (they can be separated again from the
+/// songs), nor the recordings, too large for it; it is for moving to a new
+/// Mac or recovering after a bad update.
 public struct LibraryBackup: Codable, Sendable {
-    /// One song's small files, by name, as their text.
+    /// One song's small files, by name, as their text, or as they came.
     public struct SongFiles: Codable, Equatable, Sendable {
         /// The song's folder relative to the library.
         public let relativePath: String
         /// Each file's text, by file name.
         public let files: [String: String]
+        /// Each file kept as it came, by file name: the tab. Empty in a
+        /// backup made before the tab was carried.
+        public var data: [String: Data] { savedData ?? [:] }
+        private let savedData: [String: Data]?
+
+        init(relativePath: String, files: [String: String], data: [String: Data]) {
+            self.relativePath = relativePath
+            self.files = files
+            savedData = data
+        }
+
+        // A property left out of the keys is never written, without a
+        // word: each one kept is listed.
+        private enum CodingKeys: String, CodingKey {
+            case relativePath, files
+            case savedData = "data"
+        }
     }
 
     /// Why a backup was not restored.
@@ -46,14 +65,21 @@ public struct LibraryBackup: Codable, Sendable {
         public let replies: Int
     }
 
-    /// This format's version; raised when a field changes meaning.
-    public static let currentVersion = 1
-    /// The song files a backup carries: the person's own work, never what
-    /// is worked out again from the stems. `key.json` carries the key the
-    /// person chose.
+    /// This format's version, raised when an older app would drop or
+    /// misread something in it. Version 2 carries the songs' lyrics and
+    /// tab, which version 1's app would drop.
+    public static let currentVersion = 2
+    /// The song files a backup carries as text: the person's own work,
+    /// never what is worked out again from the stems. `key.json` carries
+    /// the key the person chose, `lyrics.lrc` the lyrics as corrected, and
+    /// `tab.json` the tab's part and start.
     public static let songFileNames = [
-        "info.json", "practice.json", "sections.json", "chords.json", "key.json",
+        "info.json", "practice.json", "sections.json", "chords.json", "key.json", "lyrics.lrc",
+        "tab.json",
     ]
+    /// The song files a backup carries as they came: the tab file the
+    /// person added, in whichever of its formats.
+    public static let songDataFileNames = TabFile.extensions.map { "tab.\($0)" }
     /// The file extension, so the Finder and the app know the file.
     public static let fileExtension = "practicekitbackup"
 
@@ -113,14 +139,26 @@ public struct LibraryBackup: Codable, Sendable {
         var unread: [String] = []
         songs = scan.songs.compactMap { song in
             var files: [String: String] = [:]
+            var data: [String: Data] = [:]
+            let noteUnread = {
+                if unread.last != song.relativePath { unread.append(song.relativePath) }
+            }
             for name in Self.songFileNames {
                 do {
                     files[name] = try Self.text(of: song.folder.appending(path: name))
                 } catch {
-                    if unread.last != song.relativePath { unread.append(song.relativePath) }
+                    noteUnread()
                 }
             }
-            return files.isEmpty ? nil : SongFiles(relativePath: song.relativePath, files: files)
+            for name in Self.songDataFileNames {
+                do {
+                    data[name] = try Self.contents(of: song.folder.appending(path: name))
+                } catch {
+                    noteUnread()
+                }
+            }
+            guard !files.isEmpty || !data.isEmpty else { return nil }
+            return SongFiles(relativePath: song.relativePath, files: files, data: data)
         }
         songsWithUnreadFiles = unread
         unopenedFolders = scan.unopenedFolders
@@ -132,6 +170,15 @@ public struct LibraryBackup: Codable, Sendable {
     private static func text(of url: URL) throws -> String? {
         do {
             return try String(contentsOf: url, encoding: .utf8)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return nil
+        }
+    }
+
+    /// The contents of the song file at `url`, or nil when there is none.
+    private static func contents(of url: URL) throws -> Data? {
+        do {
+            return try Data(contentsOf: url)
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
             return nil
         }
@@ -207,11 +254,15 @@ public struct LibraryBackup: Codable, Sendable {
         var written = 0
         for (song, folder) in zip(songs, folders) {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            for (name, text) in song.files where Self.songFileNames.contains(name) {
+            let texts = song.files.filter { Self.songFileNames.contains($0.key) }
+                .mapValues { Data($0.utf8) }
+            let asTheyCame = song.data.filter { Self.songDataFileNames.contains($0.key) }
+            for (name, contents) in texts.merging(asTheyCame, uniquingKeysWith: { text, _ in text })
+            {
                 let file = folder.appending(path: name)
                 guard !FileManager.default.fileExists(atPath: file.path(percentEncoded: false))
                 else { continue }
-                try text.write(to: file, atomically: true, encoding: .utf8)
+                try contents.write(to: file, options: .atomic)
                 written += 1
             }
         }

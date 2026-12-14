@@ -3296,6 +3296,14 @@ here); of the same reply's, the one the person answered. The restore's
 alert says apart what went: "2 comments or suggestions a reviewer took
 back are gone." A backup in an older format has none.
 
+A backup carries each song's own files (info, practice setup,
+sections, chords, key, lyrics, and the tab with the file added, as it
+came), the whole journal, the replies sent and everyone's rigs; the
+save panel says so, and that it holds no separated tracks or
+recordings ("copy the library folder for those"), and so does the
+restore's alert. Carrying the lyrics and tab raised its own format to
+2.
+
 A restore is all of the journal or none of it: a backup a newer
 PracticeKit made (its own format or its journal's) is refused before
 anything is written ("This backup was made by a newer PracticeKit, so
