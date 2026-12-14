@@ -73,9 +73,10 @@ final class LoopUITests: UITestCase {
     }
 
     /// A section's actions are on the player for the section playing, not
-    /// only in its Control-click menu.
+    /// only in its Control-click menu; Rename… takes a name with a g, the
+    /// Playback menu's No Guitar key, typed whole.
     @MainActor
-    func testClickingASectionShowsItsActionsAndLoopsIt() throws {
+    func testClickingASectionShowsItsActionsWhichLoopAndRenameIt() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
         app.outlines["Songs"].staticTexts["Song Parts 120"].click()
@@ -93,6 +94,20 @@ final class LoopUITests: UITestCase {
         XCTAssertTrue(app.buttons["Clear Loop"].appears(within: 5))
         XCTAssertTrue(app.buttons["Rename…"].exists)
         try app.auditAccessibility()
+
+        // Act: renamed
+        app.buttons["Rename…"].click()
+        let name = app.sheets.textFields.firstMatch
+        XCTAssertTrue(name.appears(within: 5), "Rename open")
+        name.click()
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("Big Chorus")
+        app.sheets.buttons["Save"].click()
+
+        // Assert: named as typed
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Big Chorus, '"))
+                .firstMatch.appears(within: 5), "the g typed")
     }
 
     /// A loop's pass is shown in place of how to loop, and the loop stops
@@ -190,6 +205,8 @@ final class LoopUITests: UITestCase {
                 .exists)
     }
 
+    /// Its name typed whole: G (No Guitar) and R (Record), the Playback
+    /// menu's plain keys, go to the field while it has the keyboard.
     @MainActor
     func testALoopSavedAsASectionAppearsAboveTheWaveform() throws {
         // Arrange: loop the opening second
@@ -204,13 +221,19 @@ final class LoopUITests: UITestCase {
         app.typeKey("s", modifierFlags: [.command, .option])
         XCTAssertTrue(app.sheets.staticTexts["Save Loop as Section"].appears(within: 5))
         app.sheets.textFields.firstMatch.click()
-        app.typeText("Chorus")
+        app.typeText("Bridge")
         app.sheets.buttons["Save"].click()
 
-        // Assert
-        let chorus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chorus, '"))
+        // Assert: named as typed, the guitar still on
+        let bridge = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bridge, '"))
             .firstMatch
-        XCTAssertTrue(chorus.appears(within: 5))
+        XCTAssertTrue(bridge.appears(within: 5), "the g and the r typed")
+        XCTAssertFalse(
+            app.staticTexts.matching(
+                NSPredicate(
+                    format: "label BEGINSWITH 'The guitar part is off' "
+                        + "OR value BEGINSWITH 'The guitar part is off'")
+            ).firstMatch.exists, "G typed, not No Guitar")
         // Pause first: while the loop plays the clock and playhead change
         // every frame, and the audit can time out waiting for them to settle.
         // A click, not Space: a key pressed as the sheet closes can reach
