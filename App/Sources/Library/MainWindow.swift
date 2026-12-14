@@ -183,12 +183,12 @@ struct MainWindow: View {
             .sheet(isPresented: $isAddingPerson) {
                 PersonSheet(note: people.addingNote(for:)) { people.add(name: $0, role: $1) }
             }
-            .sheet(isPresented: $exports.isPresented) {
-                ExportSheet(
-                    model: exports,
+            .modifier(
+                PresentsExport(
+                    exports: exports,
                     selected: library.selectedSong.flatMap { $0.isPlayable ? $0 : nil },
-                    songs: library.songs)
-            }
+                    songs: library.songs, chooseFiles: imports.chooseFiles)
+            )
             .onReceive(NotificationCenter.default.publisher(for: .controlAction)) { note in
                 (note.object as? String).flatMap(ControlAction.init).map(perform)
             }

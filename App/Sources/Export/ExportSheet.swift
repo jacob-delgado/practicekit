@@ -9,6 +9,9 @@ struct ExportSheet: View {
     @Bindable var model: ExportModel
     let selected: Song?
     let songs: [Song]
+    /// Closes the sheet to import songs, offered when none can play;
+    /// nil offers nothing.
+    var importSongs: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -122,9 +125,15 @@ struct ExportSheet: View {
             case .choosing:
                 Button("Cancel", role: .cancel) { model.cancel() }
                     .keyboardShortcut(.cancelAction)
-                Button("Export") { model.start(selected: selected, all: songs) }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(makesNothing)
+                if let importSongs, !songs.contains(where: \.isPlayable) {
+                    // What to do next, where there's nothing to export.
+                    Button("Import Songs…", action: importSongs)
+                        .keyboardShortcut(.defaultAction)
+                } else {
+                    Button("Export") { model.start(selected: selected, all: songs) }
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(makesNothing)
+                }
             case .exporting:
                 Button("Stop", role: .cancel) { model.cancel() }
                     .keyboardShortcut(.cancelAction)
@@ -226,7 +235,7 @@ struct ExportSheet: View {
 }
 
 #Preview("An empty library") {
-    ExportSheet(model: .preview(), selected: nil, songs: [])
+    ExportSheet(model: .preview(), selected: nil, songs: [], importSongs: {})
 }
 
 extension ExportReport {

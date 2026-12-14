@@ -63,6 +63,24 @@ final class ExportUITests: UITestCase {
     }
 
     @MainActor
+    func testWithNoSongsTheSheetOffersAnImport() throws {
+        // Arrange: no songs
+        let app = FixtureLibrary(songs: []).launch()
+        XCTAssertTrue(app.staticTexts["Today"].appears(within: 10))
+        app.typeKey("e", modifierFlags: .command)
+        let sheet = app.sheets.staticTexts["Export Practice Mixes"]
+        XCTAssertTrue(sheet.appears(within: 10))
+        XCTAssertFalse(app.sheets.buttons["Export"].exists)
+
+        // Act
+        app.sheets.buttons["Import Songs…"].click()
+
+        // Assert: the sheet gone, and the panel to choose songs open
+        XCTAssertTrue(sheet.disappears(within: 5))
+        XCTAssertTrue(app.sheets.firstMatch.appears(within: 5))
+    }
+
+    @MainActor
     func testStoppingAnExportSaysItWasStopped() throws {
         // Arrange: eight songs, so it's surely still going when Stop is
         // clicked
