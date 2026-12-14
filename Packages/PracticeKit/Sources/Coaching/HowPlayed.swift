@@ -19,6 +19,9 @@ public struct HowPlayed: Equatable, Sendable {
     public var tempoBPM: Int?
     /// The song's own tempo.
     public var fullSpeedBPM: Int?
+    /// Whether the song's tempo is known or only estimated, which says
+    /// the tempos with "about".
+    public var tempoCertainty: TempoCertainty
     /// Whether the song's guitar part was heard, or left to the person.
     public var guitar: GuitarPart
     /// How far Key moves the song from its recorded key.
@@ -36,19 +39,22 @@ public struct HowPlayed: Equatable, Sendable {
     /// How long the whole song plays at full speed, once loaded.
     public var songSeconds: Double?
 
-    /// Played at `tempoBPM` of `fullSpeedBPM`, with the guitar `guitar`,
-    /// Key moved by `keyShift`, over `covering`, along to `backing`; the
-    /// whole song lasting `wholeRunSeconds` at that speed and
-    /// `songSeconds` at full speed. With nothing said, the whole song to
-    /// its tracks, its guitar heard, in its own key.
+    /// Played at `tempoBPM` of `fullSpeedBPM`, a song's tempo
+    /// `tempoCertainty`, with the guitar `guitar`, Key moved by
+    /// `keyShift`, over `covering`, along to `backing`; the whole song
+    /// lasting `wholeRunSeconds` at that speed and `songSeconds` at full
+    /// speed. With nothing said, the whole song to its tracks, its tempo
+    /// known, its guitar heard, in its own key.
     public init(
-        tempoBPM: Int? = nil, fullSpeedBPM: Int? = nil, guitar: GuitarPart = .heard,
+        tempoBPM: Int? = nil, fullSpeedBPM: Int? = nil, tempoCertainty: TempoCertainty = .known,
+        guitar: GuitarPart = .heard,
         keyShift: KeyShift = .none, bandsKey: KeyShift = .none,
         covering: PlayedStretch = .wholeSong,
         backing: Backing = .song, wholeRunSeconds: Double? = nil, songSeconds: Double? = nil
     ) {
         self.tempoBPM = tempoBPM
         self.fullSpeedBPM = fullSpeedBPM
+        self.tempoCertainty = tempoCertainty
         self.guitar = guitar
         self.keyShift = keyShift
         self.bandsKey = bandsKey
@@ -63,14 +69,28 @@ public struct HowPlayed: Equatable, Sendable {
     /// hands, which they'd otherwise turn down; "clean at 80 BPM, to the
     /// click alone". Played with Key moved, how far: "clean at 72 of 92
     /// BPM, with Key a half step up", which isn't the song in the band's
-    /// key; nothing of Key where it makes up for the song's tuning.
+    /// key; nothing of Key where it makes up for the song's tuning. Its
+    /// tempo "about" while the song's is estimated: "clean at about 72 of
+    /// 92 BPM".
     public func said(_ rep: Rep) -> String {
-        let tempo = rep.said(atBPM: tempoBPM, fullSpeedBPM: fullSpeedBPM)
+        let tempo = rep.said(atBPM: tempoBPM, fullSpeedBPM: fullSpeedBPM, certainty: tempoCertainty)
         switch backing {
         case .clickAlone: return tempo + ", to the click alone"
         case .song:
             return tempo + (keyOffTheBands.said.map { ", with Key \($0)" } ?? "")
                 + (guitar == .silent ? ", with the song's guitar off" : "")
+        }
+    }
+
+    /// A review's run through played so, rated `rating`, as the session
+    /// says it as it happens: the journal's words
+    /// (``StepTally/RunThrough/line``), its tempo said as a run's is
+    /// (``Rep/tempo(_:fullSpeedBPM:certainty:)``), "about" while the
+    /// song's is estimated, as its prompt says it: "once through at full
+    /// speed (about 92 BPM), the song's guitar off: miss, kept going".
+    public func said(_ rating: ReviewRun.Rating) -> String {
+        StepTally.RunThrough(rating, tempoBPM: tempoBPM, isGuitarOff: guitar == .silent).line {
+            Rep.tempo($0, fullSpeedBPM: $1, certainty: tempoCertainty)
         }
     }
 

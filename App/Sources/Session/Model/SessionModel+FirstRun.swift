@@ -73,7 +73,8 @@ extension SessionModel {
     /// How the first run of step `step` was played, at the tempo the
     /// journal keeps its rep at now: moved with its song's tempo since, as
     /// the journal moved the rep, so the coach and Session Saved say the
-    /// tempo that is kept.
+    /// tempo that is kept; and to the session's song, "about" it only
+    /// while its tempo is still estimated, not confirmed since.
     private func howFirstRunPlayed(inStep step: Int) -> HowPlayed {
         guard let first = firstRuns[step] else { return HowPlayed() }
         let path = song(ofStep: step)?.path
@@ -81,6 +82,9 @@ extension SessionModel {
         played.tempoBPM = corrector.tempo(played.tempoBPM, ofSong: path, playedAt: first.at)
         played.fullSpeedBPM = corrector.tempo(
             played.fullSpeedBPM, ofSong: path, playedAt: first.at)
+        if path == songPath, played.backing == .song {
+            played.tempoCertainty = sessionSongTempoCertainty
+        }
         return played
     }
 
@@ -236,11 +240,17 @@ extension SessionModel {
     }
 
     /// `bpm` in step `index`, against the full speed of the session's
-    /// song in a step on it: "80 of 92 BPM"; "80 BPM" in a step on
-    /// something else, another song's review among them.
+    /// song in a step on it: "80 of 92 BPM", "about 80 of 92 BPM" while its
+    /// tempo is estimated; "80 BPM" in a step on something else, another
+    /// song's review among them, "about" as its first run was played.
     func tempo(_ bpm: Int, ofStep index: Int) -> String {
         let onTheSong = kinds[index].chartsRuns && song(ofStep: index)?.path == songPath
-        return Rep.tempo(bpm, fullSpeedBPM: onTheSong ? sessionSongFullSpeedBPM : nil)
+        guard onTheSong else {
+            let certainty = howFirstRunPlayed(inStep: index).tempoCertainty
+            return Rep.tempo(bpm, fullSpeedBPM: nil, certainty: certainty)
+        }
+        return Rep.tempo(
+            bpm, fullSpeedBPM: sessionSongFullSpeedBPM, certainty: sessionSongTempoCertainty)
     }
 }
 

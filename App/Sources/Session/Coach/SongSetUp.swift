@@ -73,8 +73,8 @@ struct ColdRunSetUp: View {
     /// mix the run changes, for this run only; Key, when the step moved it
     /// back.
     var setUpSaid: String {
-        let about = player.isTempoEstimated ? "about " : ""
-        let tempo = player.song.info.fullSpeedBPM.map { " (\(about)\($0) BPM)" } ?? ""
+        let tempo =
+            player.song.info.fullSpeedBPM.map { " (\(player.tempoCertainty.said($0)))" } ?? ""
         // Key left where it makes up for the song's tuning: the band's key
         // on the person's guitar.
         let key =

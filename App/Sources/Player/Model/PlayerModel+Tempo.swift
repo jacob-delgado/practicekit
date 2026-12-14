@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import Practice
 import SongTempo
 
 /// The song's tempo, its full speed: found on import, an estimate until
@@ -17,6 +18,10 @@ extension PlayerModel {
     var isTempoEstimated: Bool {
         song.info.tempoBPM != nil && !song.info.isTempoConfirmed
     }
+
+    /// How sure the app is of the tempo, which says a tempo of the song
+    /// with "about" while it is estimated (``TempoCertainty``).
+    var tempoCertainty: TempoCertainty { isTempoEstimated ? .estimated : .known }
 
     /// Confirms the tempo as found, saving it with `corrector`, for
     /// `undoManager` to put back.

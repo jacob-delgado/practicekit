@@ -292,6 +292,10 @@ final class SessionModel {
     /// step, where ``songPlaying`` has the song showing now, another's in
     /// a review and none in a drill.
     private(set) var sessionSongFullSpeedBPM: Int?
+    /// Whether the session's song's tempo is known or only estimated, as
+    /// last shown with its full speed: the coach and Session Saved say its
+    /// tempos "about" while estimated, as the Speed row does.
+    private(set) var sessionSongTempoCertainty = TempoCertainty.known
     /// Whether a run was marked over a loop or a section: Session Saved
     /// then says the time on it counts, which a student who spent it on
     /// one lick doubts.
@@ -388,7 +392,8 @@ final class SessionModel {
     private func noteFirstRun(played: HowPlayed, at tempo: Int?, on date: Date) {
         firstRuns[run.index] = FirstRun(
             played: HowPlayed(
-                tempoBPM: tempo, fullSpeedBPM: played.fullSpeedBPM, guitar: played.guitar,
+                tempoBPM: tempo, fullSpeedBPM: played.fullSpeedBPM,
+                tempoCertainty: played.tempoCertainty, guitar: played.guitar,
                 keyShift: played.keyShift, bandsKey: played.bandsKey, covering: played.covering,
                 backing: played.backing),
             at: date)
@@ -449,6 +454,7 @@ extension SessionModel {
         guard songPlaying != before else { return }
         if stepSong?.path == songPath, let fullSpeed = songPlaying.fullSpeedBPM {
             sessionSongFullSpeedBPM = fullSpeed
+            sessionSongTempoCertainty = songPlaying.tempoCertainty
         }
         run.songPlays(atFullSpeed: songPlaying.fullSpeedBPM)
         carryRuns(from: before.covering)

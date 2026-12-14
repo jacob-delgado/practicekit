@@ -451,15 +451,43 @@ struct RepTempoTests {
     ])
     func aRunIsSaidWithItsTempoAgainstFullSpeed(rep: Rep, bpm: Int?, full: Int?, said: String) {
         // Act & Assert
-        #expect(rep.said(atBPM: bpm, fullSpeedBPM: full) == said)
+        #expect(rep.said(atBPM: bpm, fullSpeedBPM: full, certainty: .known) == said)
     }
 
     @Test(arguments: [
-        (72, Optional(92), "72 of 92 BPM"), (92, 92, "full speed (92 BPM)"),
-        (96, 92, "96 BPM, past full speed (92)"), (72, nil, "72 BPM"),
+        (Rep.clean, Optional(72), Optional(92), "clean at about 72 of 92 BPM"),
+        (.miss, 92, 92, "not clean, at full speed (about 92 BPM)"),
+        (.clean, 72, nil, "clean at about 72 BPM"), (.miss, nil, 92, "not clean"),
     ])
-    func aTempoIsSaidAgainstFullSpeed(bpm: Int, full: Int?, said: String) {
+    func aRunOfASongWhoseTempoIsEstimatedSaysAbout(
+        rep: Rep, bpm: Int?, full: Int?, said: String
+    ) {
+        // Act & Assert: as the Speed row says it, an estimate being off by
+        // as much as half or double
+        #expect(rep.said(atBPM: bpm, fullSpeedBPM: full, certainty: .estimated) == said)
+    }
+
+    @Test(arguments: [
+        (72, Optional(92), TempoCertainty.known, "72 of 92 BPM"),
+        (92, 92, .known, "full speed (92 BPM)"),
+        (96, 92, .known, "96 BPM, past full speed (92)"), (72, nil, .known, "72 BPM"),
+        (72, 92, .estimated, "about 72 of 92 BPM"),
+        (92, 92, .estimated, "full speed (about 92 BPM)"),
+        (96, 92, .estimated, "about 96 BPM, past full speed (92)"),
+        (72, nil, .estimated, "about 72 BPM"),
+    ])
+    func aTempoIsSaidAgainstFullSpeed(
+        bpm: Int, full: Int?, certainty: TempoCertainty, said: String
+    ) {
         // Act & Assert
-        #expect(Rep.tempo(bpm, fullSpeedBPM: full) == said)
+        #expect(Rep.tempo(bpm, fullSpeedBPM: full, certainty: certainty) == said)
+    }
+
+    @Test(arguments: [
+        (TempoCertainty.known, "120 BPM"), (.estimated, "about 120 BPM"),
+    ])
+    func aSongsTempoAloneSaysAboutWhileEstimated(certainty: TempoCertainty, said: String) {
+        // Act & Assert
+        #expect(certainty.said(120) == said)
     }
 }

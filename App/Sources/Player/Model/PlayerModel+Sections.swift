@@ -140,6 +140,7 @@ extension HowPlayed {
         self.init(
             tempoBPM: player.playingTempoBPM,
             fullSpeedBPM: player.song.info.fullSpeedBPM,
+            tempoCertainty: player.tempoCertainty,
             guitar: player.guitarIsLeftOutAlone ? .silent : .heard, keyShift: player.keyShift,
             bandsKey: player.bandsKey,
             covering: player.loopCovers,

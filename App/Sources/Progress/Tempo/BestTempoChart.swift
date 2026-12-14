@@ -38,7 +38,9 @@ struct BestTempoChart: View {
                     day.formatted(.dateTime.weekday(.wide).month().day()),
                     value: tempoDay(on: day).said)
             }
-            if let fullSpeed { LabeledContent(fullSpeedName, value: "\(fullSpeed) BPM") }
+            if let fullSpeed {
+                LabeledContent(fullSpeedName, value: fullSpeedCertainty.said(fullSpeed))
+            }
         } accessory: {
             // A sheet with a search, not radio buttons: the songs with a
             // line grow with the library. Not a pop-up, which fails the
@@ -136,7 +138,8 @@ struct BestTempoChart: View {
             }
             if let fullSpeed {
                 LegendEntry(
-                    name: "\(fullSpeedName), \(fullSpeed) BPM", symbol: "minus", color: .gray)
+                    name: "\(fullSpeedName), \(fullSpeedCertainty.said(fullSpeed))",
+                    symbol: "minus", color: .gray)
             }
         }
         .font(.callout)
@@ -232,8 +235,17 @@ struct BestTempoChart: View {
     }
 
     /// The song's own tempo: the goal.
-    private var fullSpeed: Int? {
-        songs.first { $0.relativePath == model.tempo.line?.songPath }?.info.fullSpeedBPM
+    private var fullSpeed: Int? { chartedSong?.info.fullSpeedBPM }
+
+    /// Whether the song's own tempo is known, or only estimated, which the
+    /// legend says "about", as the session does.
+    private var fullSpeedCertainty: TempoCertainty {
+        chartedSong?.info.isTempoConfirmed == false ? .estimated : .known
+    }
+
+    /// The song charted.
+    private var chartedSong: Song? {
+        songs.first { $0.relativePath == model.tempo.line?.songPath }
     }
 
     /// The dashed line's name: a section has no full speed of its own.

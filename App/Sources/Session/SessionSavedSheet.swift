@@ -48,10 +48,13 @@ struct SessionSavedSheet: View {
     }
 
     /// "How did Harbor Road feel at 80 BPM?", at the tempo it was last
-    /// played at; "How did the session feel?" without a song.
+    /// played at, "about 80 BPM" while the song's tempo is estimated, as
+    /// the coach says its runs; "How did the session feel?" without a song.
     private var question: String {
         guard let name = songName else { return "How did the session feel?" }
-        let tempo = model.record.songTempoBPM.map { " at \($0) BPM" } ?? ""
+        let tempo =
+            model.record.songTempoBPM.map { " at " + model.sessionSongTempoCertainty.said($0) }
+            ?? ""
         return "How did \(name) feel\(tempo)?"
     }
 

@@ -1,5 +1,6 @@
 import AudioEngine
 import Library
+import Practice
 import SwiftUI
 import Theory
 
@@ -246,7 +247,7 @@ extension PlayerControls {
     fileprivate var tempoAtSpeed: String? {
         guard let fullSpeed = model.song.info.fullSpeedBPM else { return nil }
         let playing = Int((Double(fullSpeed) * model.speed).rounded())
-        return "\(model.isTempoEstimated ? "about " : "")\(playing) BPM"
+        return model.tempoCertainty.said(playing)
     }
 
     /// The song's tempo, its full speed, and the way to Song Tempo: to

@@ -714,7 +714,8 @@ shift every later layer; tempo and length lock once a loop exists.
   count, so a chorus looped in a whole-song step is none of them),
   goals met; then one question, how hard it felt: "How did Harbor Road feel at 80
   BPM?", at the tempo the song was last played at in its own step (not
-  eyes closed, often played slower), or "How did the session feel?"
+  eyes closed, often played slower), "at about 80 BPM" while the song's
+  tempo is estimated, as the coach says its runs, or "How did the session feel?"
   without a song. Once answered, it says what that means for next time,
   from that tempo: a step down when too hard, as the method takes off
   when it falls apart ("Next time, start at 71 BPM.": 80 less a tenth of
@@ -906,7 +907,11 @@ a success line behind a green check when clean, and under a cold run that
 wasn't, "That's normal for a cold run: it shows what to work on today.",
 since a novice rarely plays it clean and Clean's bar stays where it is; a cold run's set
 apart from the count, which it isn't one of ("Cold run: clean at 72 of 92 BPM", "at full speed (92
-BPM)", or "at 96 BPM, past full speed (92)", adding ", with the song's guitar off" when the
+BPM)", or "at 96 BPM, past full speed (92)"; while the song's tempo is
+estimated, "about" it once, as the Speed row says it, an estimate being
+off by as much as half or double: "at about 72 of 92 BPM", "at full
+speed (about 92 BPM)", and so on Session Saved's lines too, its tempo
+the one known now, confirmed or not since the run; adding ", with the song's guitar off" when the
 guitar part was silent (the song's, always: "the guitar" alone reads as the
 one in the person's hands, which a novice would turn down instead): off for playing along, muted or turned all the way
 down in the mixer, or drums, bass and vocals soloed, all three heard;
@@ -1016,7 +1021,10 @@ what it played, its tempo against full speed, and the song's guitar off
 (or on, where a review asked it off), then how it went ("Once through
 at full speed (92 BPM), the song's guitar off: miss, stopped, slipped in
 the Bridge"; "the Verse once through at 75 of 92 BPM: clean"); a miss
-not answered further says "miss" alone. The journal and a report count
+not answered further says "miss" alone. The coach says its tempo as it
+says a run's, "about" while the song's is estimated, as the prompt did
+("Once through at full speed (about 92 BPM)…"); the journal keeps no
+estimate, so it and a report say the tempo plainly. The journal and a report count
 only the reps after it. VoiceOver says each question as it appears,
 with its keys ("Did you keep going to the end? Return: Kept Going.
 Delete: Stopped."), and the run's line and what it means once rated.
@@ -2295,7 +2303,8 @@ suggestion the user takes is recorded.
   clean at 80 BPM, with the song's guitar off"), and a whole song's day
   without a cold run says "no cold run"; the goal line, gray as a
   reference, is named with its tempo in the legend ("Full speed, 76
-  BPM"), as its name in the plot sat on a gridline or a point. Once the whole song holds full speed
+  BPM", "Full speed, about 76 BPM" while the song's tempo is estimated,
+  as the session says it), as its name in the plot sat on a gridline or a point. Once the whole song holds full speed
   the chart says so, then the step left, which only another day's first
   play can take: "Full speed, 5 clean in a row since Dec 6." and "Last
   step: clean cold runs on 2 different days, each the first time you

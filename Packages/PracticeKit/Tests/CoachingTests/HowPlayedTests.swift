@@ -1,4 +1,5 @@
 import Coaching
+import Journal
 import Practice
 import Testing
 import Theory
@@ -19,6 +20,51 @@ struct HowPlayedTests {
 
         // Assert
         #expect(said == "clean at full speed (120 BPM), with Key a half step up")
+    }
+
+    @Test func aRunOfASongWhoseTempoIsEstimatedSaysAbout() {
+        // Arrange
+        let played = HowPlayed(
+            tempoBPM: 120, fullSpeedBPM: 120, tempoCertainty: .estimated, guitar: .silent)
+
+        // Act
+        let said = played.said(.clean)
+
+        // Assert
+        #expect(said == "clean at full speed (about 120 BPM), with the song's guitar off")
+    }
+
+    @Test(arguments: [
+        (92, "once through at full speed (about 92 BPM), the song's guitar off: miss, kept going"),
+        (82, "once through at about 82 of 92 BPM, the song's guitar off: miss, kept going"),
+    ])
+    func aRunThroughOfASongWhoseTempoIsEstimatedSaysAboutAsItsPromptDoes(
+        tempoBPM: Int, expected: String
+    ) {
+        // Arrange
+        let played = HowPlayed(
+            tempoBPM: tempoBPM, fullSpeedBPM: 92, tempoCertainty: .estimated, guitar: .silent)
+        let rating = ReviewRun.Rating(kind: .review, fullSpeedBPM: 92, ending: .keptGoing)
+
+        // Act
+        let said = played.said(rating)
+
+        // Assert
+        #expect(said == expected)
+    }
+
+    @Test func aRunThroughOfASongWhoseTempoIsKnownSaysItAsTheJournalDoes() {
+        // Arrange
+        let played = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent)
+        let rating = ReviewRun.Rating(kind: .review, fullSpeedBPM: 92, ending: .keptGoing)
+
+        // Act
+        let said = played.said(rating)
+
+        // Assert
+        #expect(said == StepTally.RunThrough(rating, tempoBPM: 92, isGuitarOff: true).line)
+        #expect(
+            said == "once through at full speed (92 BPM), the song's guitar off: miss, kept going")
     }
 
     @Test func aRunWithTheGuitarOffSaysSo() {

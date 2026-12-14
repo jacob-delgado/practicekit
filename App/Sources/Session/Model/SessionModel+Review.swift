@@ -113,15 +113,14 @@ extension SessionModel {
     }
 
     /// The run through as the journal and a report say it, in the words
-    /// of the buttons that rated it: "Once through at full speed (92 BPM),
-    /// the song's guitar off: miss, stopped, slipped in the Bridge"; nil
-    /// before it is played, and on any other step.
+    /// of the buttons that rated it, its tempo "about" while the song's is
+    /// estimated, as the prompt said it (``HowPlayed/said(_:)``): "Once
+    /// through at full speed (about 92 BPM), the song's guitar off: miss,
+    /// stopped, slipped in the Bridge"; nil before it is played, and on
+    /// any other step.
     var runThroughLine: String? {
         guard let rating = runThroughRating else { return nil }
-        let line =
-            StepTally.RunThrough(
-                rating, tempoBPM: stepFirstRunBPM, isGuitarOff: stepFirstRunPlayed.guitar == .silent
-            ).line
+        let line = stepFirstRunPlayed.said(rating)
         return line.prefix(1).uppercased() + line.dropFirst()
     }
 
@@ -273,14 +272,20 @@ extension SessionModel {
         }
         if let chosen { return onePartPrompt(chosen) }
         if review?.kind == .review {
-            let fullSpeed = songPlaying.fullSpeedBPM.map { " (\($0) BPM)" } ?? ""
-            return "Play \(song) once with the band, its guitar off, at full speed\(fullSpeed): "
+            return
+                "Play \(song) once with the band, its guitar off, at full speed\(fullSpeedSaid): "
                 + "start to finish."
         }
         if let bpm = runThroughLeftOffBPM {
             return "Play \(song) once, start to finish, at \(bpm) BPM, where you left off."
         }
         return "Play \(song) once, start to finish."
+    }
+
+    /// The song's full speed as the run through asks for it, " (92 BPM)",
+    /// "about" it while its tempo is estimated; empty with none known.
+    private var fullSpeedSaid: String {
+        songPlaying.fullSpeedBPM.map { " (\(songPlaying.tempoCertainty.said($0)))" } ?? ""
     }
 
     /// The run through one part asked for: "This step has time for one
@@ -297,8 +302,7 @@ extension SessionModel {
             }
         let how: String
         if review?.kind == .review {
-            let fullSpeed = songPlaying.fullSpeedBPM.map { " (\($0) BPM)" } ?? ""
-            how = " with the band, its guitar off, at full speed\(fullSpeed)"
+            how = " with the band, its guitar off, at full speed\(fullSpeedSaid)"
         } else if let bpm = runThroughLeftOffBPM {
             how = ", at \(bpm) BPM, where you left off"
         } else {

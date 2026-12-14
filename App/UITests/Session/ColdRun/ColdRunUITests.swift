@@ -139,7 +139,7 @@ final class ColdRunUITests: UITestCase {
 
         // Assert: played as one that counts, in the band's key; then Key
         // back where the person had it
-        let said = "Cold run: clean at full speed (120 BPM), with the song's guitar off"
+        let said = "Cold run: clean at full speed (about 120 BPM), with the song's guitar off"
         XCTAssertTrue(Self.text(said, in: app).appears(within: 5))
         let counted =
             "Day 1 of 2 counted. A clean cold run on another day, the first time you play it "
@@ -264,7 +264,7 @@ final class ColdRunUITests: UITestCase {
         app.buttons["Clean"].click()
 
         // Assert: not the song in the band's key, so it says so
-        let said = "Cold run: clean at full speed (120 BPM), with Key a half step up"
+        let said = "Cold run: clean at full speed (about 120 BPM), with Key a half step up"
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", said, said)
@@ -291,8 +291,8 @@ final class ColdRunUITests: UITestCase {
         // Assert: clean, but under where it was left off, which it didn't
         // test; its guitar off, as the step set it up
         let said =
-            "Cold run: clean at 114 of 120 BPM, with the song's guitar off; you left off at "
-            + "120 BPM. It didn't test that tempo: start your reps at 114, then 120."
+            "Cold run: clean at about 114 of 120 BPM, with the song's guitar off; you left off "
+            + "at about 120 BPM. It didn't test that tempo: start your reps at 114, then 120."
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", said, said)

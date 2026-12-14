@@ -77,6 +77,19 @@ struct ColdRunTests {
         #expect(said.line == "Cold run: \(said.said). Work back up from 64.")
     }
 
+    @Test func aSlowerColdRunOfASongWhoseTempoIsEstimatedSaysAboutBothTempos() throws {
+        // Arrange
+        let song = SongPracticed(held: [DayTempo(day: Self.yesterday, bpm: 70)])
+        let played = HowPlayed(tempoBPM: 64, fullSpeedBPM: 92, tempoCertainty: .estimated)
+
+        // Act
+        let slower = try #require(song.slowerThanLeftOff(played))
+        let said = FirstRunSaid(.miss, played: played, as: .coldRun, slower: slower)
+
+        // Assert: one rule for both
+        #expect(said.said == "not clean, at about 64 of 92 BPM; you left off at about 70 BPM")
+    }
+
     @Test(arguments: [
         HowPlayed(tempoBPM: 120, fullSpeedBPM: 120),
         HowPlayed(tempoBPM: 100, fullSpeedBPM: 100),

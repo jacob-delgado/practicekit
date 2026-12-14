@@ -75,8 +75,20 @@ public struct StepTally: Codable, Equatable, Sendable {
         /// miss, kept going, slipped in the Bridge": the part it played
         /// first when one, its tempo against full speed, the guitar as a
         /// review asks it, then how it went in the buttons' words.
-        public var line: String {
-            var played = (rating.part.map { "the \($0.name) " } ?? "") + "once through" + tempo
+        public var line: String { line(sayingTempo: Self.tempo) }
+
+        /// The line with its tempo said by `saidTempo`, from the run's
+        /// tempo and the song's full speed (nil when unknown), as a
+        /// session says it as it happens, with "about" while the song's
+        /// tempo is estimated (Coaching's `HowPlayed.said(_:)`), which the
+        /// journal doesn't keep.
+        public func line(
+            sayingTempo saidTempo: (_ bpm: Int, _ fullSpeedBPM: Int?) -> String
+        ) -> String {
+            let fullSpeed = rating.fullSpeedBPM.flatMap { $0 > 0 ? $0 : nil }
+            var played =
+                (rating.part.map { "the \($0.name) " } ?? "") + "once through"
+                + (tempoBPM.map { " at " + saidTempo($0, fullSpeed) } ?? "")
             if isGuitarOff {
                 played += ", the song's guitar off"
             } else if rating.kind == .review {
@@ -85,15 +97,11 @@ public struct StepTally: Codable, Equatable, Sendable {
             return played + ": " + rated
         }
 
-        /// " at full speed (92 BPM)", " at 82 of 92 BPM", " at 92 BPM"
-        /// without a full speed, or nothing without a tempo.
-        private var tempo: String {
-            guard let tempoBPM else { return "" }
-            guard let fullSpeed = rating.fullSpeedBPM, fullSpeed > 0 else {
-                return " at \(tempoBPM) BPM"
-            }
-            return tempoBPM >= fullSpeed
-                ? " at full speed (\(fullSpeed) BPM)" : " at \(tempoBPM) of \(fullSpeed) BPM"
+        /// "full speed (92 BPM)", "82 of 92 BPM", or "92 BPM" without a
+        /// full speed.
+        private static func tempo(_ bpm: Int, fullSpeedBPM fullSpeed: Int?) -> String {
+            guard let fullSpeed else { return "\(bpm) BPM" }
+            return bpm >= fullSpeed ? "full speed (\(fullSpeed) BPM)" : "\(bpm) of \(fullSpeed) BPM"
         }
 
         /// "clean", "miss", "miss, stopped, slipped in the Bridge".
