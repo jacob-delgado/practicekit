@@ -154,18 +154,38 @@ final class CoachUITests: UITestCase {
             ].exists)
     }
 
+    /// The only check that the window tells the session which songs can
+    /// play as the library changes (`FollowsWhatCanPlay`) on every screen,
+    /// not only the session's own: the tracks go while the Play screen,
+    /// the rig, shows no player to turn Clean off, and a pedal's Clean
+    /// there marks no run. That a song whose tracks went takes no runs is
+    /// pinned by `SongsPlayableTests.aSongWhoseTracksWentCantPlay`.
     @MainActor
     func testASongThatCanNoLongerPlayTakesNoRunsAndOffersItsImport() throws {
-        // Arrange: a session on Song A's step
+        // Arrange: a session on Song A's step, then over to the Play screen
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession(song: "Song A")
         XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
+        app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
 
-        // Act: Song A's separated tracks deleted in Settings
+        // Act: Song A's separated tracks deleted in Settings, Clean there
+        // as a MIDI pedal sends it, then back to the session
         app.deleteTracksInSettings(of: "Song A")
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Pedal: Clean"].click()
+        app.outlines["Songs"].staticTexts["Today"].click()
 
-        // Assert: a way forward, and no run of a song that can't play
+        // Assert: a way forward; the cold run still to come, so the pedal
+        // marked no run; and no run of a song that can't play
         XCTAssertTrue(app.buttons["Import Again…"].appears(within: 10))
+        let coldRunFirst =
+            "Cold run first: play Song A once, before practicing it. A miss is normal: it shows "
+            + "what to work on today."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", coldRunFirst, coldRunFirst)
+            ).firstMatch.exists, "the pedal on the Play screen marked no run")
         XCTAssertFalse(app.buttons["Clean"].isEnabled)
         XCTAssertFalse(app.buttons["I'm Stuck"].isEnabled)
     }
