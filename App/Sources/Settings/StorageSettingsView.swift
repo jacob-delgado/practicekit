@@ -139,7 +139,7 @@ struct StorageSettingsView: View {
 
     private static func confirmation(of deletion: StorageModel.Deletion) -> String {
         switch deletion.part {
-        case .stems: "Delete Tracks"
+        case .stems: "Delete Separated Tracks"
         case .mixes: "Delete Mixes"
         }
     }
@@ -175,9 +175,9 @@ private struct SongStorageRow: View {
             // the contrast audit at this size.
             Text(Self.sizes(of: row.storage)).foregroundStyle(.primary)
             HStack {
-                Button("Delete Tracks…") { delete(.stems) }
+                Button("Delete Separated Tracks…") { delete(.stems) }
                     .disabled(row.storage.stems == 0)
-                    .accessibilityLabel("Delete Tracks of \(row.song.name)")
+                    .accessibilityLabel("Delete Separated Tracks of \(row.song.name)")
                 Button("Delete Mixes…") { delete(.mixes) }
                     .disabled(row.storage.mixes == 0)
                     .accessibilityLabel("Delete Mixes of \(row.song.name)")
