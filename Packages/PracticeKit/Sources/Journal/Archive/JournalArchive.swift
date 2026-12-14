@@ -4,13 +4,14 @@ import SwiftData
 /// Everything in a journal as plain values, for a backup file: people and
 /// all they did. Versioned, so a later app can read an older backup.
 public struct JournalArchive: Codable, Equatable, Sendable {
-    /// This format's version; raised when a field changes meaning. In
-    /// version 2 a seven-note scale's numbered position is a rebuilt
-    /// shape, so a version 1 backup's progress on one is on another. In
-    /// version 3 a review step's first rep is its run through, with how a
-    /// missed one ended beside it, which an older app would drop. Version 4
-    /// carries the reviewers' replies taken in, with when each was sent,
-    /// which an older app would drop too.
+    /// This format's version, raised when an older app would drop or
+    /// misread something in it (`Backup/CLAUDE.md`), so that app refuses
+    /// it instead. In version 2 a seven-note scale's numbered position is
+    /// a rebuilt shape, so a version 1 backup's progress on one is on
+    /// another. In version 3 a review step's first rep is its run through,
+    /// with how a missed one ended beside it, which an older app would
+    /// drop. Version 4 carries the reviewers' replies taken in, with when
+    /// each was sent, which an older app would drop too.
     public static let currentVersion = 4
 
     /// An empty archive of the current version.
