@@ -3342,7 +3342,10 @@ Each item below is planned work. None of it exists yet.
 - Single-series charts use the accent; text never takes a series color.
 - Avatars: a person's initial on a circle of their system color, in black
   or white, whichever reads better on that color as drawn (light or dark,
-  more contrast or not), so always at least 4.5:1.
+  more contrast or not), so always at least 4.5:1. On each of the six
+  system colors that is black, in light and dark alike, at standard
+  contrast; Increase Contrast darkens some colors (blue, purple, pink and
+  orange, in light), whose initial can then come out white.
 
 ## Open questions
 
