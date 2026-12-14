@@ -16,7 +16,7 @@ struct ImportRunnerModelTests {
         let separation = SeparationModel(
             store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
             asset: TestModel.asset, makeSeparator: SeparatorLoads().load)
-        await separation.refresh()
+        await separation.lookOnDisk()
         let runner = ImportRunner(library: workspace.library, separation: separation) { false }
 
         // Act
@@ -34,7 +34,7 @@ struct ImportRunnerModelTests {
         let separation = SeparationModel(
             store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
             asset: TestModel.asset, makeSeparator: SeparatorLoads().load)
-        await separation.refresh()
+        await separation.lookOnDisk()
         let runner = ImportRunner(library: workspace.library, separation: separation) { false }
         runner.add([try workspace.writeSong(named: "Song.wav")])
         await until { runner.isAskingToDownload }
@@ -59,7 +59,7 @@ struct ImportRunnerModelTests {
         let separation = SeparationModel(
             store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
             asset: TestModel.asset, makeSeparator: SeparatorLoads().load)
-        await separation.refresh()
+        await separation.lookOnDisk()
         let runner = ImportRunner(library: workspace.library, separation: separation) { false }
         runner.add([try workspace.writeSong(named: "Song.wav")])
 
@@ -133,7 +133,7 @@ struct ImportRunnerModelTests {
         let run = runner.start()
 
         // Act
-        await separation.refresh()
+        await separation.lookOnDisk()
         await run?.value
 
         // Assert
@@ -152,7 +152,7 @@ struct ImportRunnerModelTests {
         runner.add([try workspace.writeSong(named: "Song.wav")])
 
         // Act
-        await separation.refresh()
+        await separation.lookOnDisk()
         await until { runner.isAskingToDownload }
 
         // Assert
@@ -166,7 +166,7 @@ struct ImportRunnerModelTests {
         let separation = SeparationModel(
             store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
             asset: TestModel.asset, makeSeparator: SeparatorLoads().load)
-        await separation.refresh()
+        await separation.lookOnDisk()
         let runner = ImportRunner(library: workspace.library, separation: separation) { false }
         let other = ImportRunner(library: workspace.library, separation: separation) { false }
         runner.add([try workspace.writeSong(named: "Song.wav")])
@@ -189,7 +189,7 @@ struct ImportRunnerModelTests {
         let separation = SeparationModel(
             store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset,
             makeSeparator: SeparatorLoads().load)
-        await separation.refresh()
+        await separation.lookOnDisk()
         let runner = ImportRunner(library: workspace.library, separation: separation) { false }
         let other = ImportRunner(library: workspace.library, separation: separation) { false }
         runner.add([try workspace.writeSong(named: "First.wav")])

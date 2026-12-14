@@ -11,7 +11,7 @@ struct SeparationModelTests {
         let model = SeparationModel(store: nil, asset: TestModel.asset)
 
         // Act
-        await model.refresh()
+        await model.lookOnDisk()
 
         // Assert
         #expect(model.state == .noFolder)
@@ -26,7 +26,7 @@ struct SeparationModelTests {
             asset: TestModel.asset)
 
         // Act
-        await model.refresh()
+        await model.lookOnDisk()
 
         // Assert
         #expect(model.state == .missing)
@@ -44,7 +44,7 @@ struct SeparationModelTests {
             store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset)
 
         // Act
-        await later.refresh()
+        await later.lookOnDisk()
 
         // Assert
         #expect(downloaded.isReady)
@@ -59,7 +59,7 @@ struct SeparationModelTests {
         let model = SeparationModel(
             store: TestModel.store(in: workspace, transport: ModelTransport(.failure)),
             asset: TestModel.asset)
-        await model.refresh()
+        await model.lookOnDisk()
 
         // Act
         await model.download()
@@ -75,7 +75,7 @@ struct SeparationModelTests {
         let transport = ModelTransport(.holdUntilCancelled)
         let model = SeparationModel(
             store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset)
-        await model.refresh()
+        await model.lookOnDisk()
         let download = Task { await model.download() }
         await transport.untilStarted()
         let shown = model.state
@@ -96,7 +96,7 @@ struct SeparationModelTests {
         let transport = ModelTransport(.halfThenHold)
         let model = SeparationModel(
             store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset)
-        await model.refresh()
+        await model.lookOnDisk()
         let first = Task { await model.download() }
         await transport.untilStarted()
         await until { model.state == .downloading(0.5) }
@@ -122,14 +122,14 @@ struct SeparationModelTests {
         let transport = ModelTransport(.holdUntilCancelled)
         let model = SeparationModel(
             store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset)
-        await model.refresh()
+        await model.lookOnDisk()
         let download = Task { await model.download() }
         await transport.untilStarted()
         model.pauseDownload()
         await download.value
 
         // Act
-        await model.refresh()
+        await model.lookOnDisk()
 
         // Assert
         #expect(model.state == .paused(0))
@@ -142,17 +142,54 @@ struct SeparationModelTests {
         let transport = ModelTransport(.holdUntilCancelled)
         let model = SeparationModel(
             store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset)
-        await model.refresh()
+        await model.lookOnDisk()
         let download = Task { await model.download() }
         await transport.untilStarted()
 
         // Act
-        await model.refresh()
+        await model.lookOnDisk()
 
         // Assert
         #expect(model.state == .downloading(0))
         model.pauseDownload()
         await download.value
+    }
+
+    @Test func aDownloadBegunWhileTheModelIsLookedForGoesOn() async throws {
+        // Arrange: looking on disk, as the app starts
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let transport = ModelTransport(.holdUntilCancelled)
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset)
+        let look = Task { await model.lookOnDisk() }
+
+        // Act: Download pressed before the look ends
+        let download = Task { await model.download() }
+        await transport.untilStarted()
+        await look.value
+
+        // Assert
+        #expect(model.state == .downloading(0))
+        model.pauseDownload()
+        await download.value
+    }
+
+    @Test func aWindowOpeningAfterADownloadFailedLeavesItSaid() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let model = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.failure)),
+            asset: TestModel.asset)
+        await model.lookOnDisk()
+        await model.download()
+
+        // Act
+        await model.lookOnDisk()
+
+        // Assert
+        #expect(model.state == .downloadFailed)
     }
 
     @Test func aSecondDownloadWhileOneRunsDownloadsNothingMore() async throws {
@@ -162,7 +199,7 @@ struct SeparationModelTests {
         let transport = ModelTransport(.holdUntilCancelled)
         let model = SeparationModel(
             store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset)
-        await model.refresh()
+        await model.lookOnDisk()
         let download = Task { await model.download() }
         await transport.untilStarted()
 

@@ -24,7 +24,7 @@ struct SeparationModelLoadTests {
         let model = SeparationModel(
             store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
             asset: TestModel.asset, makeSeparator: loads.load)
-        await model.refresh()
+        await model.lookOnDisk()
 
         // Act & Assert
         await #expect(throws: StemSeparator.Failure.modelUnavailable) {

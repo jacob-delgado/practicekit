@@ -45,13 +45,12 @@ public final class SeparationModel {
 
         /// The look on disk ended, finding the model in `folder`, or none.
         /// A download begun meanwhile goes on: its own end decides. One
-        /// paused stays paused, unless the model is found.
+        /// paused, or failed, stays so, unless the model is found.
         func looked(finding folder: URL?) -> State {
             switch self {
             case .downloading: self
-            case .paused: folder.map(State.ready) ?? self
-            case .checking, .missing, .ready, .downloadFailed, .noFolder:
-                folder.map(State.ready) ?? .missing
+            case .paused, .downloadFailed: folder.map(State.ready) ?? self
+            case .checking, .missing, .ready, .noFolder: folder.map(State.ready) ?? .missing
             }
         }
 
@@ -182,13 +181,17 @@ public final class SeparationModel {
         if case .ready = state { true } else { false }
     }
 
-    /// Finds out whether the model is installed.
-    public func refresh() async {
+    /// Looks on disk for the model, once, as the app starts: a window
+    /// opening after changes nothing, as the model is every window's.
+    /// What happened during the look (a download begun or failed) stands.
+    public func lookOnDisk() async {
         guard let store else {
             state = .noFolder
             return
         }
-        state = state.looked(finding: await store.installedURL(for: asset))
+        guard state == .checking else { return }
+        let found = await store.installedURL(for: asset)
+        state = state.looked(finding: found)
     }
 
     /// Downloads and verifies the model, unless it is here or downloading
@@ -317,7 +320,7 @@ public final class SeparationModel {
     }
 
     /// The standard model store, or nil when there is no Application
-    /// Support folder, which ``refresh()`` says.
+    /// Support folder, which ``lookOnDisk()`` says.
     public static func standardStore() -> ModelStore? {
         do {
             return try ModelStore.standard()

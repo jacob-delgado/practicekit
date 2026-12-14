@@ -690,7 +690,7 @@ extension MainWindow {
                 return
             }
         #endif
-        await imports.separation.refresh()
+        await imports.separation.lookOnDisk()
     }
 }
 
