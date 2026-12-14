@@ -7,6 +7,7 @@ import Tuner
 /// The app. Not `@main`: `AppEntry` starts it, so that a preview can start
 /// a bare app instead.
 struct PracticeKitApp: App {
+    @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     @State private var metronome = Self.makeMetronome()
     @State private var tuner = TunerModel(
         source: Self.tunerInput(), pitchOfA: AppSettings.tuningPitchOfA,

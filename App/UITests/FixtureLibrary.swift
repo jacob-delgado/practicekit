@@ -48,6 +48,9 @@ struct FixtureLibrary {
     /// One of a song's files the app may not read, if any, by its path in
     /// the library: "Song Parts/sections.json".
     var lockedFile: String?
+    /// A song whose folder the app may read but not write to, if any, as
+    /// on a drive that went read-only: nothing of it saves.
+    var readOnlySong: String?
     /// Whether the app is refused the microphone, as System Settings'
     /// Privacy pane can refuse it.
     var microphoneRefused = false
@@ -145,6 +148,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_JOURNAL": journalWontOpen ? "unopenable" : nil,
             "PRACTICEKIT_UI_TEST_LOCKED_FOLDER": lockedFolder,
             "PRACTICEKIT_UI_TEST_LOCKED_FILE": lockedFile,
+            "PRACTICEKIT_UI_TEST_READ_ONLY_SONG": readOnlySong,
             "PRACTICEKIT_UI_TEST_MICROPHONE": microphoneRefused
                 ? "refused" : inputFailsToStart ? "no-input" : nil,
             "PRACTICEKIT_UI_TEST_SOUND": soundUnavailable ? "unavailable" : nil,

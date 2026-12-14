@@ -1685,6 +1685,14 @@ suggestion the user takes is recorded.
   as it is, never switching it back: one person's goals, cards,
   lessons, month, songs' groups, setlists, quizzes, progress or stuck
   song never show, or save, under another's name.
+- **Quit with a save that failed** (anyone's, waiting for *Try Again*)
+  tries each again first, and quits if they all save. If one doesn't,
+  an alert, "Some changes couldn't be saved", names what (as the
+  banner names it, "Still couldn't save Song A's mix and speed. If you
+  quit now, the change is lost.") with *Try Again* (Return), which
+  tries again and asks again if one still fails, *Quit Anyway* and
+  *Cancel*. A read that failed asks nothing, as the next launch reads
+  again, nor does a change refused or work begun again by *Try Again*.
 - **A song's own file found damaged** is set aside beside the song (its
   sections as `sections.damaged.json`), and said once with *Show in
   Finder*, which selects it. The banner says each song's in a sentence of

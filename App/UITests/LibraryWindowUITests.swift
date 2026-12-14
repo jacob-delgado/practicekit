@@ -55,6 +55,37 @@ final class LibraryWindowUITests: UITestCase {
         XCTAssertTrue(banner.buttons["Show in Finder"].exists)
     }
 
+    /// What quitting would lose is asked about first: a change that
+    /// couldn't be saved, waiting for Try Again.
+    @MainActor
+    func testQuittingWithAChangeNotSavedAsksFirst() throws {
+        // Arrange: a change to a song whose folder can't be written to,
+        // Playback › Slower
+        let app = FixtureLibrary(songs: ["Song A"], readOnlySong: "Song A").launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+        app.typeKey("-", modifierFlags: [])
+        // Its mix and speed, or the key heard in it, whichever failed last
+        let notSaved = "Couldn't save Song A's "
+        let banner = app.descendants(matching: .any)["Library problem"]
+        XCTAssertTrue(
+            banner.staticTexts.matching(
+                NSPredicate(
+                    format: "label BEGINSWITH %@ OR value BEGINSWITH %@", notSaved, notSaved)
+            ).firstMatch.appears(within: 10))
+
+        // Act
+        app.typeKey("q", modifierFlags: .command)
+
+        // Assert: asked, and Cancel keeps the app open
+        let alert = app.dialogs.firstMatch
+        XCTAssertTrue(alert.buttons["Quit Anyway"].appears(within: 5))
+        XCTAssertTrue(alert.buttons["Try Again"].exists)
+        alert.buttons["Cancel"].click()
+        XCTAssertTrue(alert.disappears(within: 5))
+        XCTAssertTrue(app.buttons["Play"].exists)
+    }
+
     @MainActor
     func testMainWindowPassesTheAccessibilityAudit() throws {
         // Arrange

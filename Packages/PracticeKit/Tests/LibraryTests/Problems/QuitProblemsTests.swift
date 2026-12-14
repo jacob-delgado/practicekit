@@ -1,0 +1,106 @@
+import Foundation
+import Library
+import Testing
+
+/// What quitting would lose: the saves that failed and wait for Try
+/// Again, anyone's, tried again before the app asks.
+@MainActor
+struct QuitProblemsTests {
+    private struct Failure: Error {}
+
+    private let problems = LibraryProblems()
+    private let alex = LibraryProblems.Owner(id: UUID(), name: "Alex")
+    private let sam = LibraryProblems.Owner(id: UUID(), name: "Sam")
+
+    @Test func aSaveThatFailedIsLostAtQuit() {
+        // Act
+        problems.attempt(.notSaved("Harbor Road's mix and speed")) { throw Failure() }
+
+        // Assert
+        #expect(problems.wouldLoseSaves)
+        #expect(
+            problems.lostAtQuit
+                == "Couldn't save Harbor Road's mix and speed. If you quit now, the change is "
+                + "lost. Check that your Mac has free space and your library's drive is "
+                + "connected, then click Try Again.")
+    }
+
+    @Test func whatIsntASaveIsntLostAtQuit() {
+        // Act: a read, and work begun again by Try Again
+        problems.attempt(.notRead("today's goals")) { throw Failure() }
+        problems.attempt(.couldNot("start today's quiz")) { throw Failure() }
+
+        // Assert
+        #expect(!problems.wouldLoseSaves)
+        #expect(problems.lostAtQuit == nil)
+    }
+
+    @Test func aSaveWaitingForSomeoneElseIsLostAtQuitToo() {
+        // Arrange: Alex's goal not saved, put away while Sam practices
+        problems.personSwitched(to: alex)
+        problems.owned(by: alex).attempt(.notSaved("your goal")) { throw Failure() }
+        problems.personSwitched(to: sam)
+        problems.dismiss()
+
+        // Act
+        let lost = problems.lostAtQuit
+
+        // Assert
+        #expect(problems.wouldLoseSaves)
+        #expect(lost?.hasPrefix("Couldn't save Alex's goal. If you quit now,") == true)
+    }
+
+    @Test func savingBeforeQuittingSavesWhatWaitsForSomeoneElse() {
+        // Arrange: Alex's goal not saved, put away while Sam practices
+        problems.personSwitched(to: alex)
+        var isDriveBack = false
+        var saved = 0
+        problems.owned(by: alex).attempt(.notSaved("your goal")) {
+            guard isDriveBack else { throw Failure() }
+            saved += 1
+        }
+        problems.personSwitched(to: sam)
+        problems.dismiss()
+        isDriveBack = true
+
+        // Act
+        let isSaved = problems.saveBeforeQuitting()
+
+        // Assert
+        #expect(isSaved)
+        #expect(saved == 1)
+        #expect(!problems.wouldLoseSaves)
+    }
+
+    @Test func aSaveThatFailsAgainBeforeQuittingIsSaidAsStillLost() {
+        // Arrange
+        problems.attempt(.notSaved("Harbor Road's mix and speed")) { throw Failure() }
+        problems.attempt(.notSaved("your goal")) { throw Failure() }
+
+        // Act
+        let isSaved = problems.saveBeforeQuitting()
+
+        // Assert
+        #expect(!isSaved)
+        #expect(
+            problems.lostAtQuit?.hasPrefix(
+                "Still couldn't save Harbor Road's mix and speed and your goal. If you quit "
+                    + "now, those changes are lost.") == true)
+        #expect(problems.message?.hasPrefix("Still couldn't save your goal.") == true)
+    }
+
+    @Test func aSaveWaitingForSomeoneElseThatFailsAgainWaitsOn() {
+        // Arrange: Alex's goal not saved, put away while Sam practices
+        problems.personSwitched(to: alex)
+        problems.owned(by: alex).attempt(.notSaved("your goal")) { throw Failure() }
+        problems.personSwitched(to: sam)
+        problems.dismiss()
+
+        // Act
+        _ = problems.saveBeforeQuitting()
+
+        // Assert: still Alex's to see, not said to Sam
+        #expect(problems.wouldLoseSaves)
+        #expect(problems.message == nil)
+    }
+}
