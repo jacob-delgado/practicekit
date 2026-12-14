@@ -67,6 +67,22 @@ struct ReportSessionHeadingTests {
         #expect(heading.hasPrefix("\(day): "), "\(heading)")
     }
 
+    /// The day each reviews starts at 11:00 UTC: Monday in Pago Pago,
+    /// Tuesday in Auckland, so a day named where the reader is would be
+    /// wrong for one of them wherever the reader is.
+    @Test(arguments: ["Pacific/Pago_Pago", "Pacific/Auckland"])
+    func aReviewedDayIsNamedWhereThePersonLives(zone: String) throws {
+        // Arrange
+        let report = try Self.report(in: zone)
+        let day = try #require(report.daysToReview().first)
+
+        // Act
+        let name = report.name(ofDay: day)
+
+        // Assert
+        #expect(name == (try Self.said(Self.monday, in: zone)))
+    }
+
     @Test(arguments: [
         (PracticeSession.Ending.finished, ""), (.stopped, ", stopped early"),
         (.interrupted, ", cut short"),
