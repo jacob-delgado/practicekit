@@ -260,10 +260,16 @@ final class CoachUITests: UITestCase {
         XCTAssertTrue(app.sheets.staticTexts["Clean at full speed (120 BPM)"].exists)
     }
 
+    /// The coach and Session Saved say a cold run was played with the
+    /// song's guitar off, and the journal keeps it so: Progress, which reads
+    /// it back, says it too. The rules of what such a run counts for are
+    /// GuitarOffTests' and FullSpeedStageTests'; this is the only check that
+    /// the session saves how the run was played.
     @MainActor
     func testAColdRunWithTheGuitarMutedSaysSo() throws {
         // Arrange: Song 120's cold run due, its guitar part muted
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        let today = Date.now.formatted(.dateTime.month().day())
         app.startSession(song: "Song 120")
         XCTAssertTrue(
             app.staticTexts["100%"].appears(within: 10), "the song at full speed")
@@ -272,16 +278,33 @@ final class CoachUITests: UITestCase {
         XCTAssertTrue(mute.appears(within: 5))
         mute.click()
 
-        // Act
+        // Act: the cold run, clean
         app.buttons["Clean"].click()
+
+        // Assert: the coach says how it was played
         let said = "Cold run: clean at full speed (120 BPM), with the song's guitar off"
-        let coachSaysIt = app.staticTexts[said].appears(within: 5)
+        XCTAssertTrue(app.staticTexts[said].appears(within: 5), said)
+
+        // Act: five clean in a row, then stop
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
         app.stopSession()
 
-        // Assert: the coach says it, then Session Saved
-        XCTAssertTrue(coachSaysIt, said)
+        // Assert: Session Saved says it too
         XCTAssertTrue(
             app.sheets.staticTexts["Clean at full speed (120 BPM), with the song's guitar off"]
                 .exists)
+
+        // Act: point at today on Progress's chart of the song
+        app.sheets.buttons["Done"].click()
+        app.outlines["Songs"].staticTexts["Progress"].click()
+        let title = "Fastest 5 clean runs in a row: Song 120"
+        XCTAssertTrue(app.staticTexts[title].appears(within: 10))
+        let chart = app.descendants(matching: .any)["Chart: \(title)"]
+        chart.hover()
+
+        // Assert: the journal kept the run as played with the guitar off
+        let note =
+            "Pointed at \(today): 5 clean runs in a row at 120 BPM; cold run clean at 120 BPM, with the song's guitar off"
+        XCTAssertTrue(chart.descendants(matching: .any)[note].appears(within: 5), note)
     }
 }
