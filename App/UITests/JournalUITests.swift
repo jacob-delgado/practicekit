@@ -26,15 +26,18 @@ final class JournalUITests: UITestCase {
         return app
     }
 
+    /// A practiced day opens to its session: its steps, note, block and
+    /// how it felt, audited; at the top, the block's weeks, this one with
+    /// its short day and its song, audited.
     @MainActor
     func testAPracticedDayOpensToItsSession() throws {
         // Arrange
         let app = practiceThenOpenJournal()
 
-        // Act
+        // Act: open every day
         app.buttons["Expand All"].click()
 
-        // Assert
+        // Assert: the day's session, its note and how it felt, audited
         // The clean rep's tempo, when the song's is known, sits between.
         let step = app.staticTexts.matching(
             NSPredicate(
@@ -58,6 +61,26 @@ final class JournalUITests: UITestCase {
                 format:
                     "label CONTAINS ' · felt about right' OR value CONTAINS ' · felt about right'"))
         XCTAssertTrue(felt.firstMatch.exists)
+        try app.auditAccessibility()
+
+        // Act: to the top of the journal, where the block is
+        app.typeKey(.home, modifierFlags: [])
+
+        // Assert: week 1 of 12 is this week, with one short day and six to
+        // come, its song new; week 12 all to come
+        let block = app.descendants(matching: .any)["Block"]
+        XCTAssertTrue(block.appears(within: 5))
+        let week = { (text: String) in
+            block.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", text, text)
+            ).firstMatch
+        }
+        XCTAssertTrue(
+            week(
+                "Week 1, this week: 0 full days, 1 short day, 6 days to come, song Song A, new this week"
+            ).exists)
+        XCTAssertTrue(week("Week 12: to come").exists)
+        try app.auditAccessibility()
     }
 
     @MainActor
@@ -143,16 +166,6 @@ final class JournalUITests: UITestCase {
     }
 
     @MainActor
-    func testTheJournalPassesTheAccessibilityAudit() throws {
-        // Arrange
-        let app = practiceThenOpenJournal()
-        app.buttons["Expand All"].click()
-
-        // Act & Assert
-        try app.auditAccessibility()
-    }
-
-    @MainActor
     func testClickingADayWithPracticeOpensIt() throws {
         // Arrange: one finished session today, its day collapsed
         let app = FixtureLibrary(songs: ["Song A"]).launch()
@@ -213,30 +226,5 @@ final class JournalUITests: UITestCase {
             app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label == %@ OR value == %@", line, line))
                 .firstMatch.appears(within: 5), line)
-    }
-
-    @MainActor
-    func testTheBlockShowsThisWeeksPractice() throws {
-        // Arrange: a short session today
-        let app = practiceThenOpenJournal()
-
-        // Act: to the top of the journal, where the block is
-        app.typeKey(.home, modifierFlags: [])
-
-        // Assert: week 1 of 12 is this week, with one short day and six to
-        // come, its song new; week 12 all to come
-        let block = app.descendants(matching: .any)["Block"]
-        XCTAssertTrue(block.appears(within: 5))
-        let week = { (text: String) in
-            block.staticTexts.matching(
-                NSPredicate(format: "label == %@ OR value == %@", text, text)
-            ).firstMatch
-        }
-        XCTAssertTrue(
-            week(
-                "Week 1, this week: 0 full days, 1 short day, 6 days to come, song Song A, new this week"
-            ).exists)
-        XCTAssertTrue(week("Week 12: to come").exists)
-        try app.auditAccessibility()
     }
 }
