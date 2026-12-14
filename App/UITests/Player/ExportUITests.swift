@@ -36,20 +36,35 @@ final class ExportUITests: UITestCase {
         }
         XCTAssertTrue(
             said("Makes 12 mixes of Song A: no guitar,").appears(within: 10))
-        let names = said("In the files' names, “-12dB” means")
-        let namesText = { (names.value as? String) ?? names.label }
-        XCTAssertTrue(names.exists)
-        XCTAssertTrue(namesText().hasSuffix("“@75%” means at 75% speed."))
+        let slower = said("“@75%” means at 75% speed")
+        let quieter = said("“-12dB” means")
+        XCTAssertFalse(quieter.exists, "the file names' key starts closed")
+
+        // Act: what the file names mean, opened at its words
+        app.disclosureTriangles["What the file names mean"].click()
+
+        // Assert
+        XCTAssertTrue(quieter.appears(within: 5))
+        XCTAssertTrue(slower.exists)
+        // The sheet grows to fit the key, centered, so it moves up: a
+        // click while it moves lands where the box was.
+        let alsoSlower = app.checkBoxes["Also make the first four mixes at 75% speed"]
+        var lastFrame = CGRect.null
+        XCTAssertTrue(
+            alsoSlower.satisfies(within: 5) { checkBox in
+                defer { lastFrame = checkBox.frame }
+                return checkBox.frame == lastFrame
+            })
 
         // Act
-        app.checkBoxes["Also make the first four mixes at 75% speed"].click()
+        alsoSlower.click()
 
         // Assert: counted again, with where they go, and no speed named
         let counted = said("Makes 8 mixes of Song A: no guitar,")
         XCTAssertTrue(counted.appears(within: 10))
         let text = (counted.value as? String) ?? counted.label
         XCTAssertTrue(text.hasSuffix("They go in “mixes” in the song's folder in your library."))
-        XCTAssertFalse(namesText().contains("@75%"))
+        XCTAssertTrue(slower.disappears(within: 5))
     }
 
     /// While the export sheet shows, the File menu's commands that would

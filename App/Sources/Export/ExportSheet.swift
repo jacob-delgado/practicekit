@@ -14,6 +14,8 @@ struct ExportSheet: View {
     /// Closes the sheet to import songs, offered when none can play;
     /// nil offers nothing.
     var importSongs: (() -> Void)?
+    /// Whether what the file names mean is shown, closed as the sheet opens.
+    @State private var showsFileNames = false
 
     private var songs: [Song] { listing.songs }
     private var isRead: Bool { listing != .notYetRead }
@@ -90,10 +92,26 @@ struct ExportSheet: View {
                     : "Reading your songs…"
             )
             .fixedSize(horizontal: false, vertical: true)
-            if isRead, let fileNames = model.plan?.fileNames {
-                Text(fileNames)
+            if isRead, let fileNames = model.plan?.fileNames, !fileNames.isEmpty {
+                // Closed, apart from what the choices make: the people
+                // who read the names mostly never see this sheet.
+                DisclosureGroup(isExpanded: $showsFileNames) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(fileNames, id: \.self) { sentence in
+                            Text(sentence).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                     .font(.callout)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 4)
+                } label: {
+                    // The words open it too, as in Finder's Get Info, not
+                    // only the small triangle beside them.
+                    Button("What the file names mean") {
+                        withAnimation { showsFileNames.toggle() }
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.top, 8)
             }
         }
     }

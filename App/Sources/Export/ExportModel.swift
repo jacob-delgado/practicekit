@@ -140,9 +140,10 @@ extension ExportModel {
         let toMake =
             perSong(MixRecipe.all) * songs.all.count
             + perSong(MixRecipe.all.filter(\.isTransposed)) * retunedSongs
-        let halfStepDown = ExportPlan.Retuning(SongTuning(tuning: .halfStepDown))
+        let halfStepDown = songs.all.prefix(retunedSongs).compactMap {
+            ExportPlan.Retuning(SongTuning(tuning: .halfStepDown), of: $0.name)
+        }
         return ExportPlan(
-            songs: songs, slowerSpeeds: options.slowerSpeeds, toMake: toMake,
-            retuned: Array(repeating: halfStepDown, count: retunedSongs).compactMap(\.self))
+            songs: songs, slowerSpeeds: options.slowerSpeeds, toMake: toMake, retuned: halfStepDown)
     }
 }
