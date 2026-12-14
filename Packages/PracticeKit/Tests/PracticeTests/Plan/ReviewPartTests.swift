@@ -112,3 +112,58 @@ struct ReviewPartTests {
         #expect(tempo == tempoBPM)
     }
 }
+
+/// A review plays one part only when its step can't hold the whole song.
+struct ReviewPartInTimeTests {
+    private static let verse = SongFocus.Part(id: "verse", name: "Verse", seconds: 0...30)
+    private static let chorus = SongFocus.Part(id: "chorus", name: "Chorus", seconds: 30...70)
+
+    /// A song 70 seconds long at its full speed of 120 BPM, left off at
+    /// `leftOffBPM`, never reviewed.
+    private static func song(leftOffAt leftOffBPM: Int? = nil) -> ReviewSong {
+        ReviewSong(
+            seconds: 70, fullSpeedBPM: 120, leftOffBPM: leftOffBPM, lastSlippedPartID: nil,
+            lastPlayedPartID: nil)
+    }
+
+    @Test func aStepShorterThanTheSongAndItsSetUpPlaysItsFirstPart() {
+        // Act: two minutes, where the song and its set-up take three
+        let review = ReviewPart(
+            of: Self.song(), among: [Self.verse, Self.chorus], reviewedAs: .review, inMinutes: 2)
+
+        // Assert
+        #expect(review == ReviewPart(part: Self.verse, reason: .first))
+    }
+
+    @Test func aStepWithTheMinutesTheSongTakesPlaysItWhole() {
+        // Act
+        let review = ReviewPart(
+            of: Self.song(), among: [Self.verse, Self.chorus], reviewedAs: .review, inMinutes: 3)
+
+        // Assert
+        #expect(review == nil)
+    }
+
+    @Test func aPlayThroughWhereItWasLeftOffTakesLongerThanAtFullSpeed() {
+        // Act: at half speed, the song takes three minutes, and four with
+        // its set-up
+        let playThrough = ReviewPart(
+            of: Self.song(leftOffAt: 60), among: [Self.verse, Self.chorus],
+            reviewedAs: .playThrough, inMinutes: 3)
+        let review = ReviewPart(
+            of: Self.song(leftOffAt: 60), among: [Self.verse, Self.chorus],
+            reviewedAs: .review, inMinutes: 3)
+
+        // Assert: a review plays at full speed, wherever it was left off
+        #expect(playThrough == ReviewPart(part: Self.verse, reason: .first))
+        #expect(review == nil)
+    }
+
+    @Test func aSongWithNoPartsMarkedPlaysWholeHoweverShortTheStep() {
+        // Act
+        let review = ReviewPart(of: Self.song(), among: [], reviewedAs: .review, inMinutes: 1)
+
+        // Assert
+        #expect(review == nil)
+    }
+}
