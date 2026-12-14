@@ -49,16 +49,17 @@ public final class ExportRunner {
         run.open()
     }
 
-    /// Exports `songs`, in order, with `options`. Returns the export's
-    /// work, for a caller that waits for it to end. Refused off the
-    /// sheet's choices.
+    /// Exports `songs`, in order, with `options`: `mixes` of them, as
+    /// counted for the sheet, or 0 when they weren't yet. Returns the
+    /// export's work, for a caller that waits for it to end. Refused off
+    /// the sheet's choices.
     @discardableResult
     public func start(
-        _ songs: [Song], options: SongExporter.Options
+        _ songs: [Song], options: SongExporter.Options, mixes: Int = 0
     ) throws(ExportRun.Refusal)
         -> Task<Void, Never>
     {
-        try run.start(songs: songs.map(\.name))
+        try run.start(songs: songs.map(\.name), mixes: mixes)
         let work = Task { await export(songs, options: options) }
         self.work = work
         return work
@@ -79,11 +80,14 @@ public final class ExportRunner {
 
     private func export(_ songs: [Song], options: SongExporter.Options) async {
         var report = ExportReport()
+        var made = 0
         for (index, song) in songs.enumerated() {
             guard !Task.isCancelled else { break }
-            run.reach(song.name, number: index + 1)
+            run.reach(song.name, number: index + 1, madeBefore: made)
             do {
-                report.add(filesMade: try await export(song, options))
+                let songMade = try await export(song, options, number: index + 1)
+                made += songMade
+                report.add(filesMade: songMade)
             } catch is CancellationError {
                 break
             } catch {
@@ -95,9 +99,12 @@ public final class ExportRunner {
         work = nil
     }
 
-    /// Exports `song`'s mixes, in standard tuning too if it was recorded
-    /// down-tuned or with a capo, and returns how many were made.
-    private func export(_ song: Song, _ base: SongExporter.Options) async throws -> Int {
+    /// Exports `song`, number `number`, its mixes in standard tuning too
+    /// if it was recorded down-tuned or with a capo, and returns how many
+    /// were made.
+    private func export(
+        _ song: Song, _ base: SongExporter.Options, number: Int
+    ) async throws -> Int {
         let options: SongExporter.Options
         do {
             options = try base.adapted(to: song, in: library)
@@ -107,7 +114,7 @@ public final class ExportRunner {
         // The export's work holds the runner until it ends, so its
         // progress can too.
         return try await exportSong(song, options) { done, total in
-            Task { @MainActor in self.run.count(made: done, of: total) }
+            Task { @MainActor in self.run.count(made: done, of: total, onSong: number) }
         }
     }
 

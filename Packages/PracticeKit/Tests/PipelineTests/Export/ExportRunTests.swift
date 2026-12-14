@@ -60,7 +60,7 @@ struct ExportRunTests {
     @Test func openingTheSheetDuringAnExportShowsIt() throws {
         // Arrange
         var run = try Self.exporting(["Harbor Road", "Night Drive"])
-        run.reach("Night Drive", number: 2)
+        run.reach("Night Drive", number: 2, madeBefore: 8)
         let running = run
 
         // Act: Export Practice Mixes chosen again
@@ -131,15 +131,74 @@ struct ExportRunTests {
         var run = try Self.exporting(["Harbor Road", "Night Drive"])
 
         // Act
-        run.count(made: 8, of: 8)
-        run.reach("Night Drive", number: 2)
-        run.count(made: 3, of: 12)
+        run.count(made: 8, of: 8, onSong: 1)
+        run.reach("Night Drive", number: 2, madeBefore: 8)
+        run.count(made: 3, of: 12, onSong: 2)
 
-        // Assert: the second song, its own mixes counted
+        // Assert: the second song, its own mixes counted, after the first's
         #expect(
             run.mode
                 == .exporting(
-                    .init(song: "Night Drive", songNumber: 2, songCount: 2, done: 3, total: 12)))
+                    .init(
+                        song: "Night Drive", songNumber: 2, songCount: 2, done: 3, total: 12,
+                        madeBefore: 8)))
+    }
+
+    /// One bar for the whole export: the mixes counted before it began,
+    /// those the songs before made, and the song's own.
+    @Test func theWholeExportsMixesAreCountedAcrossItsSongs() throws {
+        // Arrange: 20 mixes counted, 8 of them the first song's
+        var run = Self.choosing()
+        try run.start(songs: ["Harbor Road", "Night Drive"], mixes: 20)
+        run.count(made: 8, of: 8, onSong: 1)
+        run.reach("Night Drive", number: 2, madeBefore: 8)
+
+        // Act
+        run.count(made: 3, of: 12, onSong: 2)
+
+        // Assert
+        guard case .exporting(let progress) = run.mode else {
+            Issue.record("Not exporting: \(run.mode)")
+            return
+        }
+        #expect(progress.mixesMade == 11)
+        #expect(progress.mixesToMake == 20)
+        #expect(progress.counted == "Song 2 of 2 · 11 of 20 mixes")
+    }
+
+    /// A song's last count can come in after the next song began: it is
+    /// the song before's, so the bar never jumps ahead and back.
+    @Test func aCountOfTheSongBeforeIsIgnored() throws {
+        // Arrange
+        var run = Self.choosing()
+        try run.start(songs: ["Harbor Road", "Night Drive"], mixes: 20)
+        run.reach("Night Drive", number: 2, madeBefore: 8)
+        let reached = run
+
+        // Act
+        run.count(made: 8, of: 8, onSong: 1)
+
+        // Assert
+        #expect(run == reached)
+    }
+
+    /// Songs that make more than was counted, as when a song's mixes were
+    /// deleted after the count, stretch the bar rather than overfill it.
+    @Test func mixesPastTheCountStretchIt() throws {
+        // Arrange
+        var run = Self.choosing()
+        try run.start(songs: ["Harbor Road"], mixes: 4)
+
+        // Act
+        run.count(made: 6, of: 8, onSong: 1)
+
+        // Assert
+        guard case .exporting(let progress) = run.mode else {
+            Issue.record("Not exporting: \(run.mode)")
+            return
+        }
+        #expect(progress.mixesToMake == 8)
+        #expect(progress.counted == "6 of 8 mixes")
     }
 
     @Test func progressOffAnExportChangesNothing() throws {
@@ -149,8 +208,8 @@ struct ExportRunTests {
         // Act
         let moved = runs.map { run in
             var moved = run
-            moved.reach("Night Drive", number: 2)
-            moved.count(made: 3, of: 12)
+            moved.reach("Night Drive", number: 2, madeBefore: 8)
+            moved.count(made: 3, of: 12, onSong: 2)
             return moved
         }
 
@@ -211,7 +270,7 @@ struct ExportRunTests {
     @Test func stopShowsTheExportStoppingUntilItEnds() throws {
         // Arrange
         var run = try Self.exporting(["Harbor Road", "Night Drive"])
-        run.count(made: 3, of: 8)
+        run.count(made: 3, of: 8, onSong: 1)
 
         // Act
         run.stop()
@@ -231,9 +290,9 @@ struct ExportRunTests {
         var run = try Self.stopping()
 
         // Act: the mix in hand made, then the end
-        run.count(made: 4, of: 8)
+        run.count(made: 4, of: 8, onSong: 1)
         let counted = run.mode
-        run.reach("Night Drive", number: 2)
+        run.reach("Night Drive", number: 2, madeBefore: 4)
         let reached = run.mode
         run.end(with: report, folder: Self.folder)
 

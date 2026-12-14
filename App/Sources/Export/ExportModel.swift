@@ -83,7 +83,9 @@ final class ExportModel {
     /// button rules out elsewhere is refused.
     func start(selected: Song?, all songs: [Song]) {
         do {
-            try runner.start(targets(selected: selected, all: songs).all, options: options())
+            try runner.start(
+                targets(selected: selected, all: songs).all, options: options(),
+                mixes: plan?.filesToMake ?? 0)
         } catch {
             Mistake.report("Export was refused off the sheet's choices: \(error)")
         }

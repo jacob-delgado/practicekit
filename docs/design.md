@@ -2308,8 +2308,11 @@ suggestion the user takes is recorded.
   closing the sheet for the panel to choose songs, but only once the
   songs are read: until then the sheet says "Reading your songs…" and
   Export is dimmed, as not read isn't none; a song whose files can't be read is
-  said not counted. The sheet, its progress ("3 of 8 mixes") and its
-  end ("Made 12 mixes.") all count mixes, never files. While it
+  said not counted. The sheet, its progress and its end ("Made 12
+  mixes.") all count mixes, never files; the progress is one bar for
+  the whole export, from the mixes counted before it began ("Song 3 of
+  14 · 21 of 112 mixes" under "Exporting Harbor Road…"), never a bar
+  that refills for each song and so seems to go backwards. While it
   exports, *Stop* is the sheet's way out: it finishes the mix in hand,
   saying "Stopping after this mix…" meanwhile, and keeps the mixes made,
   so exporting again makes only the rest. A song that couldn't be

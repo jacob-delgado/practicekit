@@ -32,17 +32,43 @@ public struct ExportRun: Equatable, Sendable {
         public var done: Int
         /// The song's mixes to make; 0 until they are counted.
         public var total: Int
+        /// The mixes the songs before this one made.
+        public var madeBefore: Int
+        /// The whole export's mixes, as counted before it began; 0 when it
+        /// began before they were counted.
+        public var mixCount: Int
+
+        /// The whole export's mixes made so far.
+        public var mixesMade: Int { madeBefore + done }
+
+        /// The whole export's mixes to make, one bar's worth: as counted,
+        /// or more once the songs make more than was, so the bar stretches
+        /// rather than overfills. 0 when uncounted.
+        public var mixesToMake: Int {
+            mixCount == 0 ? 0 : max(mixCount, madeBefore + total)
+        }
+
+        /// What the bar has come to: "Song 3 of 14 · 21 of 112 mixes",
+        /// or "21 of 112 mixes" for one song.
+        public var counted: String {
+            let mixes = "\(mixesMade) of \(mixesToMake) mixes"
+            return songCount > 1 ? "Song \(songNumber) of \(songCount) · \(mixes)" : mixes
+        }
 
         /// Song `songNumber` of `songCount`, named `song`, with `done` of
-        /// its `total` mixes made.
+        /// its `total` mixes made, after the `madeBefore` of the songs
+        /// before, of the whole export's `mixCount`.
         public init(
-            song: String, songNumber: Int = 1, songCount: Int = 1, done: Int = 0, total: Int = 0
+            song: String, songNumber: Int = 1, songCount: Int = 1, done: Int = 0, total: Int = 0,
+            madeBefore: Int = 0, mixCount: Int = 0
         ) {
             self.song = song
             self.songNumber = songNumber
             self.songCount = songCount
             self.done = done
             self.total = total
+            self.madeBefore = madeBefore
+            self.mixCount = mixCount
         }
     }
 
@@ -81,34 +107,42 @@ public struct ExportRun: Equatable, Sendable {
         isOpen = true
     }
 
-    /// Begins the export of `songs`, in order, from the choices.
-    public mutating func start(songs: [String]) throws(Refusal) {
+    /// Begins the export of `songs`, in order, from the choices: `mixes`
+    /// of them, as counted, or 0 when they weren't yet.
+    public mutating func start(songs: [String], mixes: Int = 0) throws(Refusal) {
         switch mode {
         case .choosing where isOpen:
-            mode = .exporting(Progress(song: songs.first ?? "", songCount: songs.count))
+            mode = .exporting(
+                Progress(song: songs.first ?? "", songCount: songs.count, mixCount: mixes))
         case .choosing, .exporting, .stopping, .finished:
             throw .notChoosing
         }
     }
 
-    /// The export moved on to `song`, number `number` of its songs; one
-    /// stopping stays on the song it stopped on, and once it has ended,
-    /// nothing changes.
-    public mutating func reach(_ song: String, number: Int) {
+    /// The export moved on to `song`, number `number` of its songs, the
+    /// songs before it having made `madeBefore` mixes; one stopping stays
+    /// on the song it stopped on, and once it has ended, nothing changes.
+    public mutating func reach(_ song: String, number: Int, madeBefore: Int) {
         switch mode {
         case .exporting(let progress):
             mode = .exporting(
-                Progress(song: song, songNumber: number, songCount: progress.songCount))
+                Progress(
+                    song: song, songNumber: number, songCount: progress.songCount,
+                    madeBefore: madeBefore, mixCount: progress.mixCount))
         case .choosing, .stopping, .finished:
             break
         }
     }
 
-    /// The song being exported has made `done` of its `total` mixes, the
-    /// one in hand as it stops too; once the export has ended, nothing
-    /// changes.
-    public mutating func count(made done: Int, of total: Int) {
+    /// Song `number` has made `done` of its `total` mixes, the one in hand
+    /// as it stops too. A count that comes in after the next song began is
+    /// the song before's, and changes nothing, as does one once the
+    /// export has ended.
+    public mutating func count(made done: Int, of total: Int, onSong number: Int) {
         switch mode {
+        case .exporting(let progress) where progress.songNumber != number,
+            .stopping(let progress) where progress.songNumber != number:
+            break
         case .exporting(var progress):
             progress.done = done
             progress.total = total
