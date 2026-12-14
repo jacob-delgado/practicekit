@@ -238,9 +238,12 @@ final class CoachUITests: UITestCase {
 
     /// The coach and Session Saved say a cold run was played with the
     /// song's guitar off, and the journal keeps it so: Progress, which reads
-    /// it back, says it too. The rules of what such a run counts for are
-    /// GuitarOffTests' and FullSpeedStageTests'; this is the only check that
-    /// the session saves how the run was played.
+    /// it back, says it too. What makes a run one with the guitar off is
+    /// `MixSettings.leavesOut(only:)` (`MixSettingsTests`), read by
+    /// `PlayerModel.guitarIsLeftOutAlone`, and what it counts for is
+    /// `PlayingAlone` (`PlayingAloneTests`, `FullSpeedStageTests`); this is
+    /// the only check that the player reads it and the session saves how
+    /// the run was played.
     @MainActor
     func testAColdRunWithTheGuitarMutedSaysSo() throws {
         // Arrange: Song 120's cold run due, its guitar part muted

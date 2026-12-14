@@ -320,11 +320,12 @@ final class CoachCountUITests: UITestCase {
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
 
         // Assert: passed, with the tempo for next time
-        XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].appears(within: 5))
+        XCTAssertTrue(
+            app.staticTexts["Passed: 5 clean in a row."].appears(within: 5), "passed")
         let next = "Next time:"
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", next, next)
-            ).firstMatch.appears(within: 5))
+            ).firstMatch.appears(within: 5), "next time's tempo")
     }
 }
