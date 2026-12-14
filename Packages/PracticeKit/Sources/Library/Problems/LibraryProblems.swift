@@ -49,8 +49,8 @@ public final class LibraryProblems {
 
         var advice: String { unopened?.advice ?? problem.advice }
 
-        /// Whether quitting loses it: a save that failed.
-        var isLostAtQuit: Bool { problem.kind == .notSaved }
+        /// Whether leaving the library loses it: a save that failed.
+        var isLostOnLeaving: Bool { problem.kind == .notSaved }
     }
 
     /// Work that failed, oldest first; a read, or a save of a subject, only
@@ -241,7 +241,7 @@ public final class LibraryProblems {
             var unsaid = failed
             if let owner = failed.problem.owner, owner != practicing {
                 unsaid.hearing = .waitsForOwner
-            } else if failed.isLostAtQuit {
+            } else if failed.isLostOnLeaving {
                 unsaid.hearing = .putAway
             } else {
                 return nil
@@ -396,21 +396,30 @@ extension LibraryProblems {
     }
 }
 
-/// Quitting while a save that failed waits for Try Again.
+/// Leaving the library, by quitting or choosing another, while a save
+/// that failed waits for Try Again.
 extension LibraryProblems {
-    /// Whether quitting now would lose a save that failed and waits for
-    /// Try Again, anyone's. A read that failed loses nothing, as the next
+    /// What leaves the library behind, and with it what failed to save.
+    public enum Leaving: Sendable {
+        /// Quitting PracticeKit.
+        case quitting
+        /// Choosing another library folder, whose notice starts afresh.
+        case choosingAnotherLibrary
+    }
+
+    /// Whether leaving the library now would lose a save that failed and
+    /// waits for Try Again, anyone's. A read that failed loses nothing, as the next
     /// launch reads again; nor does a change refused or work that isn't a
     /// save, which Try Again would only begin again.
-    public var wouldLoseSaves: Bool { failed.contains(where: \.isLostAtQuit) }
+    public var wouldLoseSaves: Bool { failed.contains(where: \.isLostOnLeaving) }
 
     /// Tries every save that failed again, anyone's, put away or not, as
-    /// Quit does before it asks: one that fails again is said again,
-    /// beginning "Still", as Quit names it, or waits on for its owner.
-    /// Returns whether all of them were saved.
-    public func saveBeforeQuitting() -> Bool {
-        let unsaved = failed.filter(\.isLostAtQuit)
-        failed.removeAll(where: \.isLostAtQuit)
+    /// leaving does before it asks: one that fails again is said again,
+    /// beginning "Still", as the question names it, or waits on for its
+    /// owner. Returns whether all of them were saved.
+    public func saveBeforeLeaving() -> Bool {
+        let unsaved = failed.filter(\.isLostOnLeaving)
+        failed.removeAll(where: \.isLostOnLeaving)
         var worked = false
         for item in unsaved {
             guard case .atOnce(let work) = item.work else {
@@ -427,11 +436,11 @@ extension LibraryProblems {
         return !wouldLoseSaves
     }
 
-    /// What quitting now would lose, and what to do: "Still couldn't save
+    /// What `leaving` now would lose, and what to do: "Still couldn't save
     /// Harbor Road's mix and speed and your goal. If you quit now, those
     /// changes are lost. Check…". Nil with nothing to lose.
-    public var lostAtQuit: String? {
-        let unsaved = failed.filter(\.isLostAtQuit)
+    public func lost(by leaving: Leaving) -> String? {
+        let unsaved = failed.filter(\.isLostOnLeaving)
         guard !unsaved.isEmpty else { return nil }
         let couldnt = unsaved.allSatisfy(\.isAgain) ? "Still couldn't" : "Couldn't"
         var whats: [String] = []
@@ -440,7 +449,12 @@ extension LibraryProblems {
             if !whats.contains(what) { whats.append(what) }
         }
         let lost = whats.count == 1 ? "the change is lost" : "those changes are lost"
-        return "\(couldnt) save \(whats.formatted(.list(type: .and))). If you quit now, \(lost). "
+        let ifLeft =
+            switch leaving {
+            case .quitting: "If you quit now"
+            case .choosingAnotherLibrary: "If you choose another library now"
+            }
+        return "\(couldnt) save \(whats.formatted(.list(type: .and))). \(ifLeft), \(lost). "
             + "\(Problem.freeSpace), then click Try Again."
     }
 }

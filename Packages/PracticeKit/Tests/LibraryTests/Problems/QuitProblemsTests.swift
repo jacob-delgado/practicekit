@@ -19,10 +19,22 @@ struct QuitProblemsTests {
         // Assert
         #expect(problems.wouldLoseSaves)
         #expect(
-            problems.lostAtQuit
+            problems.lost(by: .quitting)
                 == "Couldn't save Harbor Road's mix and speed. If you quit now, the change is "
                 + "lost. Check that your Mac has free space and, if your library is on an "
                 + "external drive, that it's connected, then click Try Again.")
+    }
+
+    @Test func aSaveThatFailedIsLostByChoosingAnotherLibrary() {
+        // Act
+        problems.attempt(.notSaved("Harbor Road's mix and speed")) { throw Failure() }
+
+        // Assert
+        #expect(
+            problems.lost(by: .choosingAnotherLibrary)
+                == "Couldn't save Harbor Road's mix and speed. If you choose another library "
+                + "now, the change is lost. Check that your Mac has free space and, if your "
+                + "library is on an external drive, that it's connected, then click Try Again.")
     }
 
     @Test func whatIsntASaveIsntLostAtQuit() {
@@ -32,7 +44,7 @@ struct QuitProblemsTests {
 
         // Assert
         #expect(!problems.wouldLoseSaves)
-        #expect(problems.lostAtQuit == nil)
+        #expect(problems.lost(by: .quitting) == nil)
     }
 
     @Test func workTheNextOpeningRedoesIsntLostAtQuit() {
@@ -62,7 +74,8 @@ struct QuitProblemsTests {
         #expect(problems.message == nil)
         #expect(problems.wouldLoseSaves)
         #expect(
-            problems.lostAtQuit?.hasPrefix("Couldn't save Harbor Road's mix and speed.") == true)
+            problems.lost(by: .quitting)?.hasPrefix("Couldn't save Harbor Road's mix and speed.")
+                == true)
     }
 
     @Test func savingBeforeQuittingSavesWhatWasDismissed() {
@@ -77,7 +90,7 @@ struct QuitProblemsTests {
         isDriveBack = true
 
         // Act
-        let isSaved = problems.saveBeforeQuitting()
+        let isSaved = problems.saveBeforeLeaving()
 
         // Assert
         #expect(isSaved)
@@ -108,11 +121,11 @@ struct QuitProblemsTests {
             guard isDriveBack else { throw Failure() }
             saved += 1
         }
-        let lost = problems.lostAtQuit
+        let lost = problems.lost(by: .quitting)
         isDriveBack = true
 
         // Act
-        let isSaved = problems.saveBeforeQuitting()
+        let isSaved = problems.saveBeforeLeaving()
 
         // Assert
         #expect(lost?.hasPrefix("Couldn't save the take recorded along with Song A.") == true)
@@ -128,7 +141,7 @@ struct QuitProblemsTests {
         problems.dismiss()
 
         // Act
-        let lost = problems.lostAtQuit
+        let lost = problems.lost(by: .quitting)
 
         // Assert
         #expect(problems.wouldLoseSaves)
@@ -149,7 +162,7 @@ struct QuitProblemsTests {
         isDriveBack = true
 
         // Act
-        let isSaved = problems.saveBeforeQuitting()
+        let isSaved = problems.saveBeforeLeaving()
 
         // Assert
         #expect(isSaved)
@@ -163,12 +176,12 @@ struct QuitProblemsTests {
         problems.attempt(.notSaved("your goal")) { throw Failure() }
 
         // Act
-        let isSaved = problems.saveBeforeQuitting()
+        let isSaved = problems.saveBeforeLeaving()
 
         // Assert
         #expect(!isSaved)
         #expect(
-            problems.lostAtQuit?.hasPrefix(
+            problems.lost(by: .quitting)?.hasPrefix(
                 "Still couldn't save Harbor Road's mix and speed and your goal. If you quit "
                     + "now, those changes are lost.") == true)
         #expect(problems.message?.hasPrefix("Still couldn't save your goal.") == true)
@@ -182,7 +195,7 @@ struct QuitProblemsTests {
         problems.dismiss()
 
         // Act
-        _ = problems.saveBeforeQuitting()
+        _ = problems.saveBeforeLeaving()
 
         // Assert: still Alex's to see, not said to Sam
         #expect(problems.wouldLoseSaves)
