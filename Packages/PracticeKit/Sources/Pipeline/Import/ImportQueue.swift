@@ -325,12 +325,9 @@ public struct ImportQueue: Equatable, Sendable {
     }
 
     /// Takes every song finished with (``Status/isFinished``) out of the
-    /// queue, and returns them.
-    @discardableResult
-    public mutating func clearFinished() -> [Item.ID] {
-        let finished = items.filter(\.status.isFinished).map(\.id)
+    /// queue.
+    public mutating func clearFinished() {
         items.removeAll { $0.status.isFinished }
-        return finished
     }
 
     private func index(of id: Item.ID) -> Int? {
