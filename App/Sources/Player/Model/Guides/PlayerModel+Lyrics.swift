@@ -108,7 +108,7 @@ extension PlayerModel {
         lyrics = found
         lyricsProblem = nil
         let folder = song.folder
-        reads.save("\(song.name)'s lyrics", file: SongLyrics.url(in: folder)) {
+        reads.save("lyrics", ofSong: song.name, file: SongLyrics.url(in: folder)) {
             try found.save(to: folder)
         }
     }

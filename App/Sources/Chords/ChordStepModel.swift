@@ -328,7 +328,7 @@ final class ChordStepModel {
         guard let song else { return }
         let chords = chords.transposed(by: keyShift.reversed)
         let folder = song.folder
-        reads.save("\(song.name)'s chords", file: SongChords.url(in: folder)) {
+        reads.save("chords", ofSong: song.name, file: SongChords.url(in: folder)) {
             try chords.save(to: folder)
         }
     }
@@ -461,7 +461,7 @@ extension ChordStepModel {
         guard reads.allowsChange(to: file, .isNotMade) else { return }
         songKey.chosen = scale.shifted(by: keyShift.reversed)
         let (chosen, folder) = (songKey, song.folder)
-        reads.save("\(song.name)'s key", file: file) { try chosen.save(to: folder) }
+        reads.save("key", ofSong: song.name, file: file) { try chosen.save(to: folder) }
     }
 }
 

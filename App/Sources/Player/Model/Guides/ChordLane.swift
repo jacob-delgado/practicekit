@@ -139,7 +139,7 @@ final class ChordLane {
     private func keep(_ timeline: ChordTimeline) {
         self.timeline = timeline
         let folder = folder
-        let saved = reads.save("\(name)'s chords", file: ChordTimeline.url(in: folder)) {
+        let saved = reads.save("chords", ofSong: name, file: ChordTimeline.url(in: folder)) {
             try timeline.save(to: folder)
         }
         if saved { problem = nil }

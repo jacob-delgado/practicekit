@@ -59,7 +59,7 @@ final class SongStatusModel {
     func set(_ status: SongProgress.Status, for song: Song) {
         guard let journal, let person else { return }
         let path = song.relativePath
-        problems.attempt(.notSaved("\(song.name)'s group", of: path)) { [self] in
+        problems.attempt(.notSaved("group", ofSong: song.name, subject: path)) { [self] in
             try journal.setStatus(status, of: path, for: person)
             refresh()
         }

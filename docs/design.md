@@ -1689,6 +1689,9 @@ suggestion the user takes is recorded.
   fails when tried again begins "Still couldn't", so the click is seen to
   have tried. Work done each time a song opens (its tuning taken from the
   library's old transpose.txt) is said once, and no more once it works.
+  Saves that failed are named together, as *Try Again* makes them all,
+  and each song once with what of it wasn't saved ("Couldn't save Song
+  A's key, mix and speed and your goal.").
   However many windows show the notice, VoiceOver says each problem once.
   *Try Again* redoes work for the person it was done for, even after
   the window has moved on to someone else, whose screen it then leaves
@@ -1701,9 +1704,9 @@ suggestion the user takes is recorded.
   Then it tries each save that failed again (anyone's, waiting for *Try
   Again*, or dismissed: the banner's *Dismiss* puts a failed save away,
   never forgets it), and quits if they all save. If one doesn't,
-  an alert, "Some changes couldn't be saved", names what (as the
-  banner names it, "Still couldn't save Song A's mix and speed. If you
-  quit now, the change is lost.") with *Try Again* (Return), which
+  an alert, "Some changes couldn't be saved", names what, as the
+  banner names it ("Still couldn't save Song A's key, mix and speed. If
+  you quit now, those changes are lost.") with *Try Again* (Return), which
   tries again and asks again if one still fails, *Quit Anyway* and
   *Cancel*. A review window's reply is asked about in the same alert:
   one sent but not kept ("…If you quit now, what you send Sam next may
@@ -1713,10 +1716,11 @@ suggestion the user takes is recorded.
   *Cancel* (Return) and *Quit Anyway*. Only then does Quit end what
   quitting ends (a take being recorded, the session, a quiz left
   part-way), so *Cancel* leaves them as they were; one of those that
-  fails to save is asked about the same way. A read that failed asks nothing, as the next launch reads
-  again, nor does a change refused, work begun again by *Try Again*, or
-  what opening the library puts right (a session left open ending),
-  which the next opening puts right again: its banner says so.
+  fails to save is asked about the same way. A read that failed asks
+  nothing, as the next launch reads again, nor does a change refused,
+  work begun again by *Try Again*, or what opening the library puts
+  right (a session left open ending), which the next opening puts
+  right again: its banner says so.
 - **A song's own file found damaged** is set aside beside the song (its
   sections as `sections.damaged.json`), and said once with *Show in
   Finder*, which selects it. The banner says each song's in a sentence of

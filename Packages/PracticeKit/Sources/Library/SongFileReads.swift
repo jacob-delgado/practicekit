@@ -110,14 +110,16 @@ public final class SongFileReads {
 
     /// Saves `file` with `save` through the window's notice, unless it
     /// couldn't be read: then the change is refused, as `refused` says.
-    /// `what` names the file. Returns whether it saved.
+    /// `part` names the file, of the song named `song`: "mix and speed"
+    /// of "Harbor Road". Returns whether it saved.
     @discardableResult
     public func save(
-        _ what: String, file: URL, ifUnread refused: RefusedChange = .isNotMade,
+        _ part: String, ofSong song: String, file: URL,
+        ifUnread refused: RefusedChange = .isNotMade,
         _ save: @escaping @MainActor () throws -> Void
     ) -> Bool {
         guard allowsChange(to: file, refused) else { return false }
-        return problems.attempt(.notSaved(what, of: file), save)
+        return problems.attempt(.notSaved(part, ofSong: song, subject: file), save)
     }
 
     /// Reads `file` again, if it is still unread: one read is no longer

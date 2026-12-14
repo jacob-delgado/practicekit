@@ -22,6 +22,16 @@ extension LibraryProblems {
         /// Whose work it was, nil for the library's, which is everyone's:
         /// another person's work of the same never replaces it.
         var owner: Owner?
+        /// The song it is part of, when it is: said once for all of a
+        /// song's parts that failed ("Harbor Road's key, mix and speed").
+        var songPart: SongPart?
+
+        /// A part of a song: one of its files, or what the journal keeps
+        /// of it.
+        struct SongPart: Hashable {
+            let song: String
+            let part: String
+        }
 
         /// `what` couldn't be saved: "your goal", "the card's review".
         public static func notSaved(_ what: String) -> Problem {
@@ -33,6 +43,17 @@ extension LibraryProblems {
         /// replaces this one, so trying again never undoes a newer change.
         public static func notSaved(_ what: String, of subject: some Hashable) -> Problem {
             Problem(kind: .notSaved, what: what, subject: AnyHashable(subject))
+        }
+
+        /// `part` of the song named `song`, a value of `subject`, couldn't
+        /// be saved: "mix and speed" of "Harbor Road", in its file. A later
+        /// save of the same subject replaces this one.
+        public static func notSaved(
+            _ part: String, ofSong song: String, subject: some Hashable
+        ) -> Problem {
+            Problem(
+                kind: .notSaved, what: "\(song)'s \(part)", subject: AnyHashable(subject),
+                songPart: SongPart(song: song, part: part))
         }
 
         /// `what`, put right as the library opens, couldn't be saved: "the
@@ -160,7 +181,10 @@ extension LibraryProblems.Problem {
 
     /// What it was, said as its owner's: "your goal" as "Alex's goal",
     /// "start today's quiz" as "start today's quiz for Alex".
-    var whose: String {
+    var whose: String { Self.said(what, as: owner) }
+
+    /// `what` said as `owner`'s, as ``whose`` says it.
+    private static func said(_ what: String, as owner: LibraryProblems.Owner?) -> String {
         guard let owner else { return what }
         let words = what.split(separator: " ", omittingEmptySubsequences: false)
         guard words.contains(where: { $0 == "you" || $0 == "your" }) else {
@@ -174,6 +198,43 @@ extension LibraryProblems.Problem {
             }
         }
         .joined(separator: " ")
+    }
+
+    /// Failed saves, `problems`, named in a list, as the person
+    /// `practicing` reads it: each once, and each song once with what of
+    /// it wasn't saved, "Harbor Road's key, mix and speed".
+    static func names(of problems: [Self], practicing: LibraryProblems.Owner?) -> [String] {
+        // Said as theirs only when someone else's, so a song's parts the
+        // library's and the person's are said together.
+        let saidOwner = { (problem: Self) in problem.owner == practicing ? nil : problem.owner }
+        var named: [(problem: Self, parts: [String])] = []
+        for problem in problems {
+            let isNamed = { (other: Self) in
+                saidOwner(other) == saidOwner(problem)
+                    && (problem.songPart.map { $0.song == other.songPart?.song }
+                        ?? (other.what == problem.what))
+            }
+            guard let index = named.firstIndex(where: { isNamed($0.problem) }) else {
+                named.append((problem, problem.songPart.map { [$0.part] } ?? []))
+                continue
+            }
+            if let part = problem.songPart?.part, !named[index].parts.contains(part) {
+                named[index].parts.append(part)
+            }
+        }
+        return named.map { problem, parts in
+            let what = problem.songPart.map { "\($0.song)'s \(listed(parts))" } ?? problem.what
+            return said(what, as: saidOwner(problem))
+        }
+    }
+
+    /// A song's parts in a list: "chords and lyrics"; "key, mix and
+    /// speed", where a part with an "and" of its own goes last and ends
+    /// the list.
+    private static func listed(_ parts: [String]) -> String {
+        let withAnAnd = parts.filter { $0.contains(" and ") }
+        guard withAnAnd.count == 1 else { return parts.formatted(.list(type: .and)) }
+        return (parts.filter { !$0.contains(" and ") } + withAnAnd).joined(separator: ", ")
     }
 
     /// It, as `owner`'s.

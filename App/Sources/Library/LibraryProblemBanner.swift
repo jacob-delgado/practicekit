@@ -170,7 +170,7 @@ private func unread(_ what: String, file: String) -> (LibraryProblems, SongFileR
 #Preview("A fader moved over a mix that couldn't be read, in a sheet's width") {
     let (problems, reads) = unread("mix and speed", file: "practice.json")
     reads.save(
-        "Harbor Road's mix and speed", file: harborRoad("practice.json"),
+        "mix and speed", ofSong: "Harbor Road", file: harborRoad("practice.json"),
         ifUnread: .lastsUntilLeft
     ) {}
     return bannerPreview(problems, width: 480)

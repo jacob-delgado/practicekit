@@ -84,7 +84,7 @@ extension PlayerModel {
     /// the change plays until the person leaves the song.
     private func save(_ settings: SongSettings, to folder: URL) {
         reads.save(
-            "\(song.name)'s mix and speed", file: SongSettings.url(in: folder),
+            "mix and speed", ofSong: song.name, file: SongSettings.url(in: folder),
             ifUnread: .lastsUntilLeft
         ) {
             try settings.save(to: folder)
