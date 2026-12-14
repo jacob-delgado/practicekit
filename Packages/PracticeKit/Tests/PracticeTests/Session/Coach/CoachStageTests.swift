@@ -1,0 +1,256 @@
+import Foundation
+import Practice
+import Testing
+
+/// Where the coach of the step on now is, as its panel shows it, and what
+/// Return and Delete do there.
+struct CoachStageTests {
+    private static let start = Date(timeIntervalSinceReferenceDate: 1_000)
+    private static let song = SongFocus.whole(path: "Song A")
+    private static let verse = SongFocus.Part(id: "verse", name: "Verse", seconds: 0...20)
+    private static let bridge = SongFocus.Part(id: "bridge", name: "Bridge", seconds: 40...60)
+
+    /// Each step's place in ``run()``.
+    enum Step: Int, Sendable {
+        case warmUp, scale, coldRun, song, review
+    }
+
+    /// A warm-up, a scale, the song's cold run alone, the song, and a
+    /// review.
+    private static func run() throws -> SessionRun {
+        SessionRun(
+            plan: try PlanDraft(suggested: [
+                PlannedStep(.drill(.warmUp), minutes: 2),
+                PlannedStep(.drill(.scale(.nextOnPath)), minutes: 3),
+                PlannedStep(.coldRun(song), minutes: 2), PlannedStep(.song(song), minutes: 5),
+                PlannedStep(.review, minutes: 5),
+            ]).approve(),
+            at: start)
+    }
+
+    /// `run` on `step`.
+    private static func run(on step: Step) throws -> SessionRun {
+        var run = try run()
+        try run.go(to: step.rawValue, at: start)
+        return run
+    }
+
+    /// The stage of `run`'s step, its scale awaiting no run from memory.
+    private static func stage(_ run: SessionRun) -> CoachStage {
+        CoachStage(of: run, scaleAwaitsRunFromMemory: false)
+    }
+
+    /// A review on its run through, missed over the whole song with the
+    /// verse and the bridge marked.
+    private static func reviewMissed() throws -> SessionRun {
+        var run = try run(on: .review)
+        try run.record(
+            .miss,
+            runningThrough: RunThrough.Played(.song(parts: [verse, bridge]), atFullSpeed: 92))
+        return run
+    }
+
+    @Test func aWarmUpCountsItsRunsAndOffersHelp() throws {
+        // Arrange
+        let run = try Self.run(on: .warmUp)
+
+        // Act
+        let stage = Self.stage(run)
+
+        // Assert
+        #expect(stage == .counting)
+        #expect(stage.keys == .markARun)
+        #expect(stage.offersHelp)
+    }
+
+    @Test func aSongStepAsksForTheDaysColdRunThenCounts() throws {
+        // Arrange
+        var run = try Self.run(on: .song)
+        let before = Self.stage(run)
+
+        // Act
+        try run.record(.miss)
+
+        // Assert
+        #expect(before == .firstRun(.cold))
+        #expect(before.keys == .markARun && before.offersHelp)
+        #expect(Self.stage(run) == .counting)
+    }
+
+    @Test func aSongStepAfterTheDaysColdRunAsksForAWarmFirstRun() throws {
+        // Arrange
+        var run = try Self.run(on: .song)
+
+        // Act
+        run.coldRunPlayedEarlier()
+
+        // Assert
+        #expect(Self.stage(run) == .firstRun(.warm))
+    }
+
+    @Test func aStepForTheColdRunAloneTakesNoMoreOnceItIsPlayed() throws {
+        // Arrange
+        var run = try Self.run(on: .coldRun)
+        let before = Self.stage(run)
+
+        // Act
+        try run.record(.clean)
+
+        // Assert
+        let after = Self.stage(run)
+        #expect(before == .firstRun(.cold))
+        #expect(after == .done(.coldRunAlone))
+        #expect(after.keys == .nothingLeft)
+        #expect(!after.offersHelp)
+    }
+
+    @Test func aStepForTheColdRunAloneTakesNoneOncePlayedEarlier() throws {
+        // Arrange
+        var run = try Self.run(on: .coldRun)
+
+        // Act
+        run.coldRunPlayedEarlier()
+
+        // Assert
+        #expect(Self.stage(run) == .done(.coldRunAlone))
+    }
+
+    @Test func aScaleAwaitingARunFromMemoryJudgesItAlone() throws {
+        // Arrange
+        let run = try Self.run(on: .scale)
+
+        // Act
+        let stage = CoachStage(of: run, scaleAwaitsRunFromMemory: true)
+
+        // Assert
+        #expect(stage == .scaleFromMemory)
+        #expect(stage.keys == .markARun && stage.offersHelp)
+        #expect(Self.stage(run) == .counting)
+    }
+
+    @Test(arguments: [Step.warmUp, .song, .review])
+    func onlyTheScaleStepAwaitsARunFromMemory(_ step: Step) throws {
+        // Arrange
+        let run = try Self.run(on: step)
+
+        // Act
+        let stage = CoachStage(of: run, scaleAwaitsRunFromMemory: true)
+
+        // Assert
+        #expect(stage != .scaleFromMemory)
+    }
+
+    @Test func aReviewMissedIsAskedHowItWentThenLoopsTheSlipAndPlaysOnceMore() throws {
+        // Arrange
+        var run = try Self.run(on: .review)
+
+        // Act: awaiting the run
+        let awaiting = Self.stage(run)
+
+        // Assert: awaiting the run
+        #expect(awaiting == .runThrough(.run))
+        #expect(awaiting.keys == .markARun && awaiting.offersHelp)
+
+        // Act: missed
+        run = try Self.reviewMissed()
+
+        // Assert: asked whether it kept going, with no help under it
+        let keptGoing = Self.stage(run)
+        #expect(keptGoing == .runThrough(.ifItKeptGoing))
+        #expect(keptGoing.keys == .answerKeptGoing && !keptGoing.offersHelp)
+
+        // Act: it stopped
+        try run.answerRunThrough(.stopped)
+
+        // Assert: asked where, among the song's parts
+        let whereSlipped = Self.stage(run)
+        #expect(whereSlipped == .runThrough(.whereItSlipped(among: [Self.verse, Self.bridge])))
+        #expect(whereSlipped.keys == .skipSayingWhere && !whereSlipped.offersHelp)
+
+        // Act: in the bridge
+        try run.runThroughSlipped(in: Self.bridge)
+
+        // Assert: the bridge looped
+        let looping = Self.stage(run)
+        #expect(looping == .loopingTheSlip(slippedIn: Self.bridge))
+        #expect(looping.keys == .markARun && looping.offersHelp)
+
+        // Act: it holds
+        for _ in 1...3 { try run.record(.clean) }
+
+        // Assert: once more
+        #expect(Self.stage(run) == .awaitingOnceMore(slippedIn: Self.bridge))
+
+        // Act: once more, clean
+        try run.record(.clean)
+
+        // Assert: reviewed
+        let done = Self.stage(run)
+        #expect(done == .done(.reviewed))
+        #expect(done.keys == .nothingLeft && !done.offersHelp)
+    }
+
+    @Test func aMissedRunOnceMoreGoesBackToLoopingTheSlip() throws {
+        // Arrange: stopped in the bridge, which held
+        var run = try Self.reviewMissed()
+        try run.answerRunThrough(.stopped)
+        try run.runThroughSlipped(in: Self.bridge)
+        for _ in 1...3 { try run.record(.clean) }
+
+        // Act
+        try run.record(.miss)
+
+        // Assert
+        #expect(Self.stage(run) == .loopingTheSlip(slippedIn: Self.bridge))
+    }
+
+    @Test func aCleanRunThroughIsAllTheReviewTakes() throws {
+        // Arrange
+        var run = try Self.run(on: .review)
+
+        // Act
+        try run.record(
+            .clean, runningThrough: RunThrough.Played(.song(parts: []), atFullSpeed: 92))
+
+        // Assert
+        #expect(Self.stage(run) == .done(.reviewed))
+    }
+
+    @Test func aMissOverASongWithNoPartsMarkedLoopsWithNoPlaceSaid() throws {
+        // Arrange
+        var run = try Self.run(on: .review)
+        try run.record(.miss, runningThrough: RunThrough.Played(.song(parts: []), atFullSpeed: 92))
+
+        // Act
+        try run.answerRunThrough(.keptGoing)
+
+        // Assert
+        #expect(Self.stage(run) == .loopingTheSlip(slippedIn: nil))
+    }
+
+    @Test(arguments: [
+        (MarkKeys.markARun, "Clean", "Miss"), (.answerKeptGoing, "Kept Going", "Stopped"),
+        (.skipSayingWhere, "Clean", "Skip"), (.nothingLeft, "Clean", "Miss"),
+    ])
+    func eachKeyIsNamedForWhatItDoes(keys: MarkKeys, clean: String, miss: String) {
+        // Act
+        let titles = (keys.title(of: .clean), keys.title(of: .miss))
+
+        // Assert
+        #expect(titles == (clean, miss))
+    }
+
+    @Test(arguments: [
+        (MarkKeys.markARun, true, true, false), (.answerKeptGoing, true, true, true),
+        (.skipSayingWhere, false, true, true), (.nothingLeft, false, false, false),
+    ])
+    func eachKeyDoesWhatItsStageTakes(
+        keys: MarkKeys, takesClean: Bool, takesMiss: Bool, answersAQuestion: Bool
+    ) {
+        // Act
+        let taken = (keys.takes(.clean), keys.takes(.miss), keys.answerAQuestion)
+
+        // Assert
+        #expect(taken == (takesClean, takesMiss, answersAQuestion))
+    }
+}
