@@ -73,26 +73,38 @@ final class CoachCountUITests: UITestCase {
         (element.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? element.label
     }
 
+    /// Along the way, once the step has passed, the pass stays said and
+    /// the heading still says what the dots count.
     @MainActor
     func testLoopingASectionStartsTheCountAgainAndSaysWhatItCountsFor() throws {
-        // Arrange: Song Parts 120's cold run, then three clean of the whole
-        // song
+        // Arrange: Song Parts 120's cold run, then five clean of the whole
+        // song, which pass the step
         let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
         app.startSession(song: "Song Parts 120")
         XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
-        for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
-        XCTAssertTrue(dots(3, in: app).appears(within: 5))
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].appears(within: 5))
+        XCTAssertTrue(dots(5, in: app).exists, "five in a row over the whole song")
 
-        // Act: loop the chorus: its count from none
+        // Act: loop the chorus
         app.loopSection("Chorus")
-        let startsAgain = dots(0, in: app).appears(within: 5)
+
+        // Assert: its count from none, the chorus alone; still passed
+        XCTAssertTrue(dots(0, in: app).appears(within: 5))
+        XCTAssertTrue(app.staticTexts["Clean in a row: Chorus alone"].appears(within: 5))
+        XCTAssertTrue(
+            app.staticTexts["Passed: 5 clean in a row."].exists,
+            "the step's pass still said, with a section looped")
+
+        // Act: a clean run of it
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: the chorus alone, counted from its first run
-        XCTAssertTrue(startsAgain)
-        XCTAssertTrue(app.staticTexts["Clean in a row: Chorus alone"].exists)
         XCTAssertTrue(dots(1, in: app).appears(within: 5))
+        XCTAssertTrue(
+            app.staticTexts["Clean in a row: Chorus alone"].exists,
+            "the heading still the chorus's after its run")
     }
 
     /// The only check that the player gives a loop a bar of the song as
@@ -352,25 +364,5 @@ final class CoachCountUITests: UITestCase {
             app.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", next, next)
             ).firstMatch.appears(within: 5))
-    }
-
-    @MainActor
-    func testOncePassedTheHeadingStillSaysWhatItCounts() throws {
-        // Arrange: Song Parts 120's cold run, then five clean of the whole
-        // song
-        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
-        app.startSession(song: "Song Parts 120")
-        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
-        app.buttons["Clean"].click()
-        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
-        XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].appears(within: 5))
-
-        // Act
-        app.loopSection("Chorus")
-
-        // Assert: passed, and what the dots count now
-        XCTAssertTrue(app.staticTexts["Clean in a row: Chorus alone"].appears(within: 5))
-        XCTAssertTrue(app.staticTexts["Passed: 5 clean in a row."].exists)
-        XCTAssertTrue(dots(0, in: app).exists)
     }
 }
