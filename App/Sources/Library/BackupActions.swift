@@ -14,8 +14,7 @@ enum BackupActions {
         guard let journal = open.journal else { return report("The journal could not be opened.") }
         let panel = NSSavePanel()
         panel.title = "Back Up Library"
-        panel.nameFieldStringValue =
-            "PracticeKit Backup \(Date.now.formatted(.iso8601.year().month().day())).\(LibraryBackup.fileExtension)"
+        panel.nameFieldStringValue = LibraryBackup.suggestedName(at: .now)
         panel.message =
             "Songs' info, practice setups, sections and chords, your whole journal, and everyone's rigs. Not the stems."
         guard panel.runModal() == .OK, let url = panel.url else { return }

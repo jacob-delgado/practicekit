@@ -49,6 +49,13 @@ public struct LibraryBackup: Codable, Sendable {
     /// The file extension, so the Finder and the app know the file.
     public static let fileExtension = "practicekitbackup"
 
+    /// The name a backup made at `date` is offered under: "PracticeKit
+    /// Backup 2026-12-14.practicekitbackup", dated in `timeZone`.
+    public static func suggestedName(at date: Date, in timeZone: TimeZone = .current) -> String {
+        let day = date.formatted(Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day())
+        return "PracticeKit Backup \(day).\(fileExtension)"
+    }
+
     /// The format's version.
     public var version = currentVersion
     /// When it was made.
