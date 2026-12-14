@@ -3126,7 +3126,14 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   those plain words, with a line saying what separated tracks are; a
   row per song to delete its tracks or mixes (*Delete Separated
   Tracks…*, never a bare "Delete Tracks…", which reads as deleting the
-  song), or move the song to the Trash, with what each deletion means. A row is the song's name, what
+  song), or move the song to the Trash, with what each deletion means.
+  The tracks go to the Trash, and the question says so, what emptying
+  it frees, and that playing the song again means importing it from its
+  original song file; mixes, which Export makes again, are deleted. The
+  rows are read again as the library changes, and a deletion reaches
+  only the folder its row was read from: a song moved to the Trash
+  since, another imported under its name, is left alone, said, and the
+  rows read again. A row is the song's name, what
   its tracks and mixes take ("Tracks 140 MB, mixes 48 MB", in the
   primary color, as the gray of a label's second line fails the contrast
   audit), then its buttons on a line of their own, so every row's wrap

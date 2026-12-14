@@ -137,12 +137,17 @@ final class SettingsUITests: UITestCase {
         delete.click()
         let confirm = app.buttons["Delete Separated Tracks"]
         let asked = confirm.appears(within: 5)
+        let trash = "They go to the Trash"
+        let saysTrash = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", trash, trash)
+        ).firstMatch.exists
         confirm.click()
         Self.closeSettings(in: app)
         app.outlines["Songs"].staticTexts["Song B"].click()
 
         // Assert
         XCTAssertTrue(asked, "deleting stems asks first")
+        XCTAssertTrue(saysTrash, "and says the tracks go to the Trash")
         XCTAssertTrue(app.staticTexts["Can't Play This Song"].appears(within: 10))
     }
 

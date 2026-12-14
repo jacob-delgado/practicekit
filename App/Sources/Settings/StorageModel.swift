@@ -12,6 +12,9 @@ final class StorageModel {
     struct Row: Identifiable, Equatable {
         let song: Song
         var storage: SongStorage
+        /// The song's folder as it was read, so a deletion reaches only
+        /// that one; nil for a preview's songs, which aren't on disk.
+        var folder: FolderIdentity?
         var id: Song.ID { song.id }
     }
 
@@ -87,10 +90,17 @@ final class StorageModel {
     }
 
     /// The songs in the library at `location`, each measured on disk: those
-    /// it can open, as the window's notice names a folder it can't.
+    /// it can open, as the window's notice names a folder it can't, and
+    /// not one gone since it was listed.
     nonisolated static func songsOnDisk(in location: LibraryLocation) throws -> [Row] {
-        try LibraryScanner.scan(in: location).songs.map {
-            Row(song: $0, storage: SongStorage.measure($0))
+        try LibraryScanner.scan(in: location).songs.compactMap { song in
+            let folder: FolderIdentity
+            do {
+                folder = try FolderIdentity(of: song.folder)
+            } catch {
+                return nil  // Gone since it was listed: nothing of it to delete.
+            }
+            return Row(song: song, storage: SongStorage.measure(song), folder: folder)
         }
     }
 
@@ -107,15 +117,28 @@ final class StorageModel {
         return FolderSize.bytes(in: folder)
     }
 
-    /// Deletes what `deletion` names, then tells the windows the library changed.
+    /// Deletes what `deletion` names, the separated tracks to the Trash,
+    /// then tells the windows the library changed. A song changed since
+    /// the list was read (moved to the Trash, another imported under its
+    /// name) is left alone, and the list read again.
     func delete(_ deletion: Deletion) {
         problem = nil
         let song = deletion.row.song
         do {
-            switch deletion.part {
-            case .stems: try SongStorage.deleteStems(of: song)
-            case .mixes: try SongStorage.deleteMixes(of: song)
+            guard let folder = deletion.row.folder else {
+                throw SongStorage.DeletionFailure.songChanged
             }
+            switch deletion.part {
+            case .stems:
+                try SongStorage.trashStems(of: song, ifStill: folder, trash: SongRemoval.trash)
+            case .mixes: try SongStorage.deleteMixes(of: song, ifStill: folder)
+            }
+        } catch SongStorage.DeletionFailure.songChanged {
+            problem =
+                "\(song.name) changed since this list was read, so nothing was deleted. Look at "
+                + "it again, then try again."
+            Task { await load() }
+            return
         } catch {
             problem = "\(song.name) could not be changed. Check the folder in Finder."
         }
