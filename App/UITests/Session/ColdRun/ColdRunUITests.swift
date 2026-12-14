@@ -79,7 +79,7 @@ final class ColdRunUITests: UITestCase {
 
     /// What the coach says of a cold run that can count, set up as its
     /// step began.
-    private static let setUpLine =
+    static let setUpLine =
         "Set for today's cold run: full speed (120 BPM), the song's own key, guitar off. "
         + "Play the guitar part yourself."
 
@@ -89,7 +89,7 @@ final class ColdRunUITests: UITestCase {
         "Day 1 of 2: clean today and on another day, and you can play Song 120."
 
     /// What it says with the guitar brought back.
-    private static let keptOnLine =
+    static let keptOnLine =
         "Guitar back on: this run is practice, and won't count toward playing the song alone."
 
     @MainActor
@@ -320,94 +320,11 @@ final class ColdRunUITests: UITestCase {
             + "cold run will be."
         XCTAssertTrue(Self.text(said, in: app).appears(within: 5))
     }
-
-    /// The run's band is heard for this run only: a mix saved with the
-    /// vocals muted and the bass soloed stays so through the cold run,
-    /// and the coach says what the run changed.
-    @MainActor
-    func testTheColdRunsSetUpLeavesTheSavedMixAsItWas() throws {
-        // Arrange: Song 120, held at full speed yesterday, kept with its
-        // vocals muted and its bass soloed
-        let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
-        app.outlines["Songs"].staticTexts["Song 120"].click()
-        XCTAssertTrue(app.buttons["Play"].appears(within: 10), "the song open")
-        Self.showMixer(in: app)
-        app.switches["Mute Vocals"].click()
-        app.switches["Solo Bass"].click()
-        app.outlines["Songs"].staticTexts["Today"].click()
-
-        // Act: its cold run, set up as the step begins, then played
-        app.startSession(song: "Song 120")
-        let changed = Self.setUpLine + " For this run only: vocals on, no part soloed."
-        let said = Self.text(changed, in: app).appears(within: 10)
-        app.buttons["Clean"].click()
-
-        // Assert: what the run changed, said; the saved mix as it was
-        XCTAssertTrue(said, "what the run changed, said")
-        Self.showMixer(in: app)
-        XCTAssertEqual(app.switches["Mute Vocals"].value as? Int, 1, "the vocals still muted")
-        XCTAssertEqual(app.switches["Solo Bass"].value as? Int, 1, "the bass still soloed")
-    }
-
-    /// Key comes back after the cold run on a player opened again: the
-    /// session keeps where it was, not the step's player.
-    @MainActor
-    func testKeyComesBackAfterTheColdRunOnAPlayerOpenedAgain() throws {
-        // Arrange: Song 120 kept with Key up 1 fret, held at full speed
-        // yesterday, its cold run set up; then over to Play and back,
-        // which closes the step's player and opens another
-        let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
-        app.outlines["Songs"].staticTexts["Song 120"].click()
-        let raise = app.buttons["Raise Key"]
-        XCTAssertTrue(raise.appears(within: 10), "the song open")
-        raise.click()
-        XCTAssertTrue(Self.keyUpOneFret(in: app).appears(within: 5), "Key up 1 fret")
-        app.outlines["Songs"].staticTexts["Today"].click()
-        app.startSession(song: "Song 120")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 10), "set up")
-        XCTAssertFalse(Self.keyUpOneFret(in: app).exists, "Key at the song's own")
-        app.goToPlay()
-        app.outlines["Songs"].staticTexts["Today"].click()
-        XCTAssertTrue(app.buttons["Clean"].appears(within: 10), "back on the cold run")
-
-        // Act
-        app.buttons["Clean"].click()
-
-        // Assert
-        XCTAssertTrue(Self.keyUpOneFret(in: app).appears(within: 5), "Key back up 1 fret")
-    }
-
-    /// Only the drums soloed leaves the band out with the guitar: the run
-    /// can't count, and the coach says that, not that the guitar is back.
-    @MainActor
-    func testADrumsSoloAfterTheSetUpSaysTheBandMustBeHeard() throws {
-        // Arrange: Song 120's cold run set up
-        let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
-        app.startSession(song: "Song 120")
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 10), "set up")
-
-        // Act: the drums soloed
-        Self.showMixer(in: app)
-        app.switches["Solo Drums"].click()
-
-        // Assert: the band asked for, not the guitar said to be back
-        let band = "Drums, bass and vocals all need to be heard for this run to count."
-        XCTAssertTrue(Self.text(band, in: app).appears(within: 5), "the band asked for")
-        XCTAssertFalse(Self.text(Self.keptOnLine, in: app).exists, "the guitar isn't back")
-
-        // Act: the band brought back
-        app.buttons["Bring the Band Back"].click()
-
-        // Assert: set up again, for this run, the drums' solo kept in the mix
-        let again = Self.setUpLine + " For this run only: no part soloed."
-        XCTAssertTrue(Self.text(again, in: app).appears(within: 5), "set up again")
-        XCTAssertEqual(app.switches["Solo Drums"].value as? Int, 1, "the solo kept in the mix")
-    }
 }
 
 /// What the cold run tests share: finding what is said and shown, and
 /// a song set up for its cold run.
-private extension ColdRunUITests {
+extension ColdRunUITests {
     /// Opens the mixer, unless it shows.
     @MainActor
     static func showMixer(in app: XCUIApplication) {
