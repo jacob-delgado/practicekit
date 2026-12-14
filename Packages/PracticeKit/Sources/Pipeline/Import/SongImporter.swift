@@ -31,7 +31,8 @@ public enum ImportStage: Equatable, Sendable {
 /// Brings one song file into the library the way `make_practice_tracks.py`
 /// did: separated stems in `<library>/<song>/stems` and the tempo and tuning
 /// in `info.json`. The song is assembled in a hidden folder and moved into
-/// place last, so the library never shows a half-imported song.
+/// place last, so the library never shows a half-imported song, and a
+/// song's tracks made again replace its own only once they are whole.
 public struct SongImporter: Sendable {
     /// Why a file could not be imported.
     public enum Failure: Error, Equatable {
@@ -48,11 +49,30 @@ public struct SongImporter: Sendable {
 
     private let library: LibraryLocation
     private let separator: any StemSeparating
+    private let launch: ImportLaunch
+    private let moveItem: ImportStaging.Move
 
-    /// An importer adding songs to `library`, separating them with `separator`.
-    public init(library: LibraryLocation, separator: any StemSeparating) {
+    /// An importer adding songs to `library`, separating them with
+    /// `separator`, in `launch`, the app's run, moving its files into place
+    /// with `moveItem`.
+    public init(
+        library: LibraryLocation, separator: any StemSeparating, launch: ImportLaunch = .current,
+        moveItem: @escaping @Sendable (URL, URL) throws -> Void = {
+            try FileManager.default.moveItem(at: $0, to: $1)
+        }
+    ) {
         self.library = library
         self.separator = separator
+        self.launch = launch
+        self.moveItem = moveItem
+    }
+
+    /// Clears away what imports in an earlier run of the app left in the
+    /// library, as Quit, a crash or a power loss stopped them: tracks being
+    /// replaced go back to their song, and the rest is deleted. This run's
+    /// imports are left alone, so it can run while one saves.
+    public func sweepEarlierLaunches() {
+        ImportStaging.sweep(library, keeping: launch)
     }
 
     private static let videoExtensions: Set<String> = ["mov", "mp4", "m4v"]
@@ -272,16 +292,11 @@ public struct SongImporter: Sendable {
         _ stems: [Stem: AudioSamples], info: SongInfo, artwork: Data?, in song: URL,
         stemSaved: (Stem) -> Void
     ) throws -> URL {
-        let fileManager = FileManager.default
-        let staging = library.folder.appending(path: ".importing/\(UUID().uuidString)")
-        defer { fileManager.removeWorkingItem(at: staging) }
-        try StemWriter.write(stems, to: staging.appending(path: "stems"), written: stemSaved)
-        try fileManager.createDirectory(at: song, withIntermediateDirectories: true)
-        let stemsFolder = song.appending(path: "stems")
-        if fileManager.fileExists(atPath: stemsFolder.path(percentEncoded: false)) {
-            try fileManager.removeItem(at: stemsFolder)
-        }
-        try fileManager.moveItem(at: staging.appending(path: "stems"), to: stemsFolder)
+        let staging = ImportStaging(in: library, launch: launch, move: moveItem)
+        defer { staging.clear() }
+        try StemWriter.write(stems, to: staging.newStems, written: stemSaved)
+        try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
+        try staging.moveStems(into: song)
         try info.save(to: SongInfo.url(in: song))
         if let artwork {
             try artwork.write(

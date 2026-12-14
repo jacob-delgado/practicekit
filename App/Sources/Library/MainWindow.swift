@@ -680,6 +680,8 @@ extension MainWindow {
     }
 
     private func prepare() async {
+        // First, so a song whose tracks a crash left aside lists whole.
+        await imports.sweepEarlierLaunches()
         library.reload()
         imports.onImported = { [library] in library.reload() }
         #if DEBUG
