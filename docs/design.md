@@ -3065,8 +3065,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   this Mac awake while importing*; space used by separated tracks (the
   stems), exported mixes and the instrument separator (the model), in
   those plain words, with a line saying what separated tracks are; a
-  row per song to delete its tracks or mixes, or move the song to the
-  Trash, with what each deletion means. A row is the song's name, what
+  row per song to delete its tracks or mixes (*Delete Separated
+  Tracks…*, never a bare "Delete Tracks…", which reads as deleting the
+  song), or move the song to the Trash, with what each deletion means. A row is the song's name, what
   its tracks and mixes take ("Tracks 140 MB, mixes 48 MB", in the
   primary color, as the gray of a label's second line fails the contrast
   audit), then its buttons on a line of their own, so every row's wrap

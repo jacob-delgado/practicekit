@@ -128,8 +128,8 @@ extension XCUIApplication {
     func deleteTracksInSettings(of name: String) {
         typeKey(",", modifierFlags: .command)
         toolbars.buttons["Library"].click()
-        buttons["Delete Tracks of \(name)"].click()
-        buttons["Delete Tracks"].click()
+        buttons["Delete Separated Tracks of \(name)"].click()
+        buttons["Delete Separated Tracks"].click()
         windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
     }
 }
