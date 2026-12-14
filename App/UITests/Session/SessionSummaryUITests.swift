@@ -79,7 +79,7 @@ final class SessionSummaryUITests: UITestCase {
 
         // Assert: the song learned, and still the summary's to mark
         let learned =
-            "That was the last cold run needed: you can play Song 120. Play it now and then so it stays."
+            "That was the last cold run needed: you can play Song 120. Play it every so often so it stays."
         XCTAssertTrue(
             app.sheets.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", learned, learned)
@@ -92,7 +92,7 @@ final class SessionSummaryUITests: UITestCase {
         app.sheets.radioButtons["About Right"].click()
 
         // Assert: keeping it is what's left, not the cold run just played
-        let next = "Next time, play it at full speed now and then so it stays."
+        let next = "Next time, play it at full speed every so often so it stays."
         XCTAssertTrue(
             app.sheets.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", next, next)

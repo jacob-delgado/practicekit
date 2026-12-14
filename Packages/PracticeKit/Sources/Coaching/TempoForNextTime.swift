@@ -95,7 +95,7 @@ public struct TempoForNextTime: Sendable {
             return "Next time, stay at full speed: what's left is the cold run "
                 + "with the song's guitar off."
         case .ready:
-            return "Next time, play it at full speed now and then so it stays."
+            return "Next time, play it at full speed every so often so it stays."
         }
     }
 }

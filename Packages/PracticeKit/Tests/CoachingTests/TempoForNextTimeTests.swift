@@ -139,6 +139,6 @@ struct TempoForNextTimeTests {
         ).said(after: .aboutRight)
 
         // Assert
-        #expect(said == "Next time, play it at full speed now and then so it stays.")
+        #expect(said == "Next time, play it at full speed every so often so it stays.")
     }
 }
