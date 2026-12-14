@@ -28,11 +28,24 @@ final class WhoIsPracticingUITests: UITestCase {
         XCTAssertTrue(back.checkBoxes["Memorize the verse"].appears(within: 10))
     }
 
+    /// A session in one window holds who's practicing in another, as its
+    /// person menu says, until the session's window closes.
+    ///
+    /// The only check that a closing window leaves the `PersonSwitcher`
+    /// (`MainWindow`'s `.onDisappear`, calling `PeopleModel.leave`):
+    /// without it, the session ending as its window closes still leaves
+    /// the other window's menu saying a session holds who's practicing.
+    /// `PersonSwitcherTests.aPartThatLeavesMidSessionHoldsWhoIsPracticingNoMore`
+    /// pins the rule, and
+    /// `PersonSwitcherTests.aChoiceRefusedWhileASessionHoldsWhoIsPracticingTouchesNoPart`,
+    /// its session in the second of two parts, that a session in any
+    /// window holds.
     @MainActor
-    func testASessionInOneWindowHoldsThePersonMenuInAnother() throws {
-        // Arrange
+    func testASessionHoldsWhoIsPracticingInAnotherWindowUntilItsWindowCloses() throws {
+        // Arrange: a window for the session, nothing holding who's
+        // practicing
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-        let (_, back) = openSessionWindow(in: app)
+        let (front, back) = openSessionWindow(in: app)
         XCTAssertTrue(personMenu(in: back).appears(within: 10))
         waitUntil(personMenu(in: back), saysHeld: nil)
 
@@ -41,20 +54,11 @@ final class WhoIsPracticingUITests: UITestCase {
 
         // Assert: switching waits in the other window too
         waitUntil(personMenu(in: back), saysHeld: "session is on")
-    }
-
-    @MainActor
-    func testClosingAWindowMidSessionFreesThePersonMenuInAnother() throws {
-        // Arrange: a session in the new window dims the first's menu
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        let (front, back) = openSessionWindow(in: app)
-        app.startSession()
-        waitUntil(personMenu(in: back), saysHeld: "session is on")
 
         // Act: the session's window closed
         front.buttons[XCUIIdentifierCloseWindow].click()
 
-        // Assert: the window left can switch who's practicing again
+        // Assert: the window left says nothing holds who's practicing
         XCTAssertTrue(app.windows.element(boundBy: 1).disappears(within: 10))
         waitUntil(personMenu(in: app), saysHeld: nil)
     }
