@@ -183,8 +183,10 @@ final class ImportUITests: UITestCase {
         // Assert: why, and no way to try what can't work
         let queue = app.importQueue
         XCTAssertTrue(
-            queue.staticTexts["PracticeKit can't import this kind of file."]
-                .appears(within: 10))
+            queue.staticTexts[
+                "PracticeKit can't import this kind of file. Choose a song file (M4A, MP3, WAV, FLAC or AIFF) or a video (MOV or MP4)."
+            ]
+            .appears(within: 10))
         XCTAssertFalse(queue.buttons["Import Again"].exists)
     }
 
