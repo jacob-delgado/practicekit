@@ -21,18 +21,24 @@ extension XCTestCase {
     }
 
     /// Adds `name` from the person menu of the app's only window; waits
-    /// until they are practicing.
+    /// until they are practicing. A failure is reported at the caller's
+    /// `file` and `line`.
     @MainActor
-    func addPerson(_ name: String, in app: XCUIApplication) {
+    func addPerson(
+        _ name: String, in app: XCUIApplication, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         let menu = personMenu(in: app)
-        XCTAssertTrue(menu.appears(within: 10))
+        XCTAssertTrue(menu.appears(within: 10), "the person menu shows", file: file, line: line)
         menu.click()
         app.popovers.buttons["Add a Person…"].click()
-        XCTAssertTrue(app.sheets.textFields.firstMatch.appears(within: 10))
+        XCTAssertTrue(
+            app.sheets.textFields.firstMatch.appears(within: 10),
+            "Add a Person asks for a name", file: file, line: line)
         app.sheets.textFields.firstMatch.click()
         app.typeText(name)
         app.sheets.buttons["Add"].click()
-        waitUntil(menu, reads: "Who's practicing: \(name)")
+        waitUntil(menu, reads: "Who's practicing: \(name)", file: file, line: line)
     }
 
     /// The speed trainer's count of clean runs in a row, read as `start`.
@@ -43,21 +49,34 @@ extension XCTestCase {
         ).firstMatch
     }
 
-    /// Waits until `menu` names who's practicing as `label`.
+    /// Waits until `menu` names who's practicing as `label`. A failure
+    /// names the label, at the caller's `file` and `line`.
     @MainActor
-    func waitUntil(_ menu: XCUIElement, reads label: String) {
-        XCTAssertTrue(menu.satisfies(within: 10) { $0.label == label })
+    func waitUntil(
+        _ menu: XCUIElement, reads label: String, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        XCTAssertTrue(
+            menu.satisfies(within: 10) { $0.label == label },
+            "the person menu reads \"\(label)\"", file: file, line: line)
     }
 
     /// Waits until `menu` says a session holds who's practicing, in words
-    /// containing `held`, or, with nil, that none does.
+    /// containing `held`, or, with nil, that nothing holds it. A failure
+    /// names what was waited for, at the caller's `file` and `line`.
     @MainActor
-    func waitUntil(_ menu: XCUIElement, saysHeld held: String?) {
+    func waitUntil(
+        _ menu: XCUIElement, saysHeld held: String?, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         XCTAssertTrue(
             menu.satisfies(within: 10) { shown in
                 let says = shown.value as? String ?? ""
                 return held.map { says.contains($0) } ?? !says.contains("session")
-            })
+            },
+            held.map { "the person menu says \"\($0)\"" }
+                ?? "the person menu says nothing holds who's practicing",
+            file: file, line: line)
     }
 
     /// Opens a second main window, in front of the first. Only the front
