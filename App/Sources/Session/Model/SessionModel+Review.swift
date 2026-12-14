@@ -446,7 +446,7 @@ extension SessionModel {
             (reviewPart != nil || played.covering == .wholeSong, "start to finish"),
             ((played.tempoBPM ?? 0) >= (played.fullSpeedBPM ?? .max), "at full speed"),
             (played.guitar == .silent, "with the song's guitar off"),
-            (played.keyShift == .none, "in the band's key"),
+            (played.isInTheBandsKey, "in the band's key"),
         ].filter { !$0.0 }.map(\.1)
         return missing.isEmpty ? nil : missing.formatted(.list(type: .and))
     }

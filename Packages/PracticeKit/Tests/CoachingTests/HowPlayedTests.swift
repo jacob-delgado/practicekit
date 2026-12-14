@@ -67,6 +67,48 @@ struct HowPlayedTests {
         #expect(!triesAlone)
     }
 
+    @Test func aRunWithKeyMovedToMatchTheSongsTuningTriesAlone() {
+        // Arrange: a song in E♭ standard, shifted up a fret for a
+        // standard-tuned guitar, which plays the band's shapes
+        let played = HowPlayed(
+            tempoBPM: 120, fullSpeedBPM: 120, guitar: .silent, keyShift: .up(1), bandsKey: .up(1))
+
+        // Act
+        let triesAlone = played.triesAlone
+
+        // Assert
+        #expect(triesAlone)
+    }
+
+    @Test func aRunInTheBandsKeyForTheGuitarSaysNoKey() {
+        // Arrange
+        let played = HowPlayed(
+            tempoBPM: 120, fullSpeedBPM: 120, guitar: .silent, keyShift: .up(1), bandsKey: .up(1))
+
+        // Act
+        let said = played.said(.clean)
+
+        // Assert
+        #expect(said == "clean at full speed (120 BPM), with the song's guitar off")
+    }
+
+    @Test func aRunInTheBandsKeyForTheGuitarIsKeptAsOneInTheSongsKey() {
+        // Arrange
+        let played = HowPlayed(keyShift: .up(1), bandsKey: .up(1))
+
+        // Act & Assert
+        #expect(played.keyOffTheBands == .none)
+    }
+
+    @Test func aRunWithKeyMovedPastTheTuningsShiftIsKeptWithItsKey() {
+        // Arrange
+        let played = HowPlayed(keyShift: .up(3), bandsKey: .up(1))
+
+        // Act & Assert
+        #expect(played.keyOffTheBands == .up(3))
+        #expect(!played.isInTheBandsKey)
+    }
+
     @Test func aRunToTheClickAloneCoversNoneOfTheSong() {
         // Arrange
         var played = Self.alone

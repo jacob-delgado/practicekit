@@ -64,8 +64,13 @@ struct ColdRunSetUp: View {
     /// moved it back.
     var setUpSaid: String {
         let tempo = player.song.info.fullSpeedBPM.map { " (\($0) BPM)" } ?? ""
+        // Key left where it makes up for the song's tuning: the band's key
+        // on the person's guitar.
+        let key =
+            player.keyShift == .none
+            ? "the song's own key" : "Key \(player.heardKey.move) for the song's tuning"
         var set =
-            "Set for today's cold run: full speed\(tempo), the song's own key, guitar off. "
+            "Set for today's cold run: full speed\(tempo), \(key), guitar off. "
             + "Play the guitar part yourself."
         if let band = player.bandBroughtBack { set += " For this run only: \(band)." }
         guard let moved = keyBefore?.said else { return set }

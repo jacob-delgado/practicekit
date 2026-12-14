@@ -52,6 +52,15 @@ public struct KeyShift: Hashable, Sendable, Strideable, Codable {
         return "\(steps) \(semitones > 0 ? "up" : "down")"
     }
 
+    /// Whether a song moved by this plays in the band's key on a guitar
+    /// that `bandsKey` makes up for: as recorded, or moved by just what
+    /// the song's tuning or capo asks of that guitar (a song in E♭
+    /// standard up a fret on a standard-tuned one), so the hands play the
+    /// band's part fret for fret.
+    public func isTheBandsKey(matching bandsKey: KeyShift) -> Bool {
+        self == .none || self == bandsKey
+    }
+
     /// The move back: what undoes this one.
     public var reversed: KeyShift { KeyShift(semitones: -semitones) }
 

@@ -777,12 +777,13 @@ coming back to the song from another screen), and **Set 80 BPM** while
 the song plays at another. Once the song holds full speed, its
 cold run can count toward playing it alone (*Progress*). The step sets
 the player up for it as it starts, before the first note, as a novice
-won't, and a cold run can't be taken again: full speed, the song's own
-key, all of it heard (no register filtered out), its guitar off, what
+won't, and a cold run can't be taken again: full speed, the band's key, all of it heard (no register filtered out), its guitar off, what
 was played before forgotten. The coach says so first, in place of "A
 miss is normal", before a Space or a pedal plays it, and VoiceOver hears
 it: "Set for today's cold run: full speed (92 BPM), the song's own key,
-guitar off. Play the guitar part yourself.", the tempo said once, with
+guitar off. Play the guitar part yourself.", the tempo said once, or
+"Key up 1 fret for the song's tuning" in place of the song's own key
+when Key makes up for it, with
 where Key was when it moved it back (" Key was a half step up: retune
 first if your guitar was tuned to match it."); after the song's first
 cold run that can count, which day today can be, what's left, and the
@@ -796,7 +797,16 @@ song's first cold run that can count, and only then, why: "You've
 played Harbor Road 5 clean in a row at full speed, so the cold run is
 the test: clean at full speed, in the song's own key, with its guitar
 off, on 2 different days means you can play it.", which says the day
-too. Every cold run says what to do on losing your place, as it can't
+too. The band's key is the song's own, or Key moved by just what the
+song's tuning or capo asks of the person's guitar: Tuning and Capo's
+Shift the Song, or the shift the library's transpose rules set (a song
+in E♭ standard up a fret on a standard-tuned guitar, one recorded with
+capo 2 down two frets without it). The hands play the band's part fret
+for fret, so such a run counts as one in the band's key and the set-up
+leaves Key there; moving Key back would put a guitar that was never
+retuned a half step sharp, or two frets low, and ask for a retune or a
+capo before every day's cold run and after it. The four reviews of the
+question decided it. Every cold run says what to do on losing your place, as it can't
 be played again, under Clean and Miss so the first's reasons don't push
 them out of view: "Lost your place? Keep going: come back in at the
 next section, then mark it a miss." Once the cold run is marked, Key goes back where the person
@@ -873,7 +883,9 @@ one in the person's hands, which a novice would turn down instead): off for play
 down in the mixer, or other parts soloed; the journal keeps that with the
 rep, and how far Key moved the song at any moment of the run's last
 pass, said before it: ", with Key a half step up", as a run in another key isn't
-the song in the band's key). Until the first run after it, the heading over the dots says the
+the song in the band's key; Key moved just for the song's tuning is the
+band's key, kept and said as the song's own, for a pass in it all
+through: one partly in another key is in that key, however it ends). Until the first run after it, the heading over the dots says the
 count comes next, "Next: 5 clean in a row", as five empty dots under a
 clean cold run read as if it didn't count. A cold run of one part of the song (a session on its chorus) is
 that part's, never the whole song's: it counts toward neither the chart's
@@ -2980,7 +2992,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `CoveredRep` | what a rep of a step on the session's song covered: the whole song, a section (its identity, and its name then) or a plain loop; a rep from before version 19 has none, and covered the whole song, or in a step on one part, that part | `Rep` |
 | `LoopedRep` | the loop a rep over a section or a plain loop was played over: its start and end in seconds of the song, and how far an edge can move and still be that loop (a bar); a section's edges can move later, and a plain loop has no other record of where it was. A rep from before version 21 has none | `Rep` |
 | `KeptRunThrough` | a review step's first rep, its run through: what it played (the item; a review of a learned song, or a play-through of one not learned yet; the whole song, or one part, by identity and its name then), the song's full speed then, and how it went: clean, a miss not said further, kept going or stopped, and the section it slipped in, if said. Kept as soon as the run is marked, and again as each question is answered. A review from before version 24 has none, and its reps are all reps | `Rep` |
-| `KeyShiftedRep` | how far Key moved the song from its recorded key for a rep, in semitones, up when positive: a run a half step up isn't the song in the band's key. None means it was played as recorded; a rep from before version 22 has none | `Rep` |
+| `KeyShiftedRep` | how far Key moved the song from its recorded key for a rep, in semitones, up when positive: a run a half step up isn't the song in the band's key. None means it was played in the band's key: as recorded, or moved just for the song's tuning on the person's guitar; a rep from before version 22 has none | `Rep` |
 | `ChordDrill` | chord pair, shapes, clean changes in one minute | `Step` |
 | `ScaleProgress` | scale, position, gates passed with dates, passed date. A seven-note scale's numbered positions were rebuilt, from three notes a string into its pentatonic box with two notes more, keeping positions 1 to 5's names: the progress on them, the open position's aside, was on shapes never played, so a journal forgets it, with its passes and runs from memory, when it first opens at version 23, and a backup of format 1 restores without it | `Person` |
 | `ScaleColdRun` | a passed scale played once from memory: when, and clean or missed; a check, or a review's first run; for the miss that slipped, the part it put back to pass again, so the Journal's block counts that part unpassed until it passes again | `Person` |

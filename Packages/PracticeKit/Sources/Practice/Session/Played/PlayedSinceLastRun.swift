@@ -14,7 +14,7 @@ import Theory
 /// no loop is the whole song's however far it got, since stopping is how
 /// a run of the song is missed. Its tempo is the slowest played over that
 /// stretch, it was played with the guitar off only if the guitar was
-/// silent all along, and in the song's key only if Key never moved it,
+/// silent all along, and in the band's key only if Key never moved it off,
 /// not as each stands when Clean is pressed: over that
 /// stretch's last pass, which starts again when the playing goes back to
 /// where the pass began (a loop's start, or the song started again), so
@@ -203,32 +203,41 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
 }
 
 /// How the song sounded as it played: its slowest tempo, whether its
-/// guitar part was heard at any moment, and whether Key moved it at any
-/// moment.
+/// guitar part was heard at any moment, and whether Key moved it off the
+/// band's key at any moment.
 public struct PlayedSound: Equatable, Sendable {
     /// The slowest the song played, in beats per minute; nil while its
     /// tempo isn't known.
     public private(set) var slowestBPM: Int?
     /// Whether the song's guitar part was heard at any moment.
     public private(set) var heardTheGuitar: Bool
-    /// How far Key moved the song: none only if it played as recorded
-    /// throughout, as a run partly in another key isn't the song in the
-    /// band's key; else the last move heard.
+    /// How far Key moved the song: the last move off the band's key
+    /// heard, as a run partly in another key isn't the song in the band's
+    /// key, however it ends; with none, where Key was last heard.
     public private(set) var keyShift: KeyShift
+    /// Whether Key moved the song off the band's key at any moment.
+    private var wasOffTheBandsKey: Bool
 
     /// The song playing at `bpm`, nil when its tempo isn't known, with its
-    /// guitar part `heard` or silent, moved `keyShift` from its key.
-    public init(tempoBPM bpm: Int?, guitarHeard heard: Bool, keyShift: KeyShift = .none) {
+    /// guitar part `heard` or silent, moved `keyShift` from its key, on a
+    /// guitar whose band's key is Key at `bandsKey`
+    /// (``KeyShift/isTheBandsKey(matching:)``).
+    public init(
+        tempoBPM bpm: Int?, guitarHeard heard: Bool, keyShift: KeyShift = .none,
+        bandsKey: KeyShift = .none
+    ) {
         slowestBPM = bpm
         heardTheGuitar = heard
         self.keyShift = keyShift
+        wasOffTheBandsKey = !keyShift.isTheBandsKey(matching: bandsKey)
     }
 
     /// Adds `other`, played after: the slower tempo, the guitar heard if
-    /// it was in either, and the key moved if it was in either.
+    /// it was in either, and off the band's key if either was.
     mutating func add(_ other: PlayedSound) {
         if let bpm = other.slowestBPM { slowestBPM = min(slowestBPM ?? bpm, bpm) }
         heardTheGuitar = heardTheGuitar || other.heardTheGuitar
-        if other.keyShift != .none { keyShift = other.keyShift }
+        if other.wasOffTheBandsKey || !wasOffTheBandsKey { keyShift = other.keyShift }
+        wasOffTheBandsKey = wasOffTheBandsKey || other.wasOffTheBandsKey
     }
 }

@@ -27,19 +27,29 @@ extension PlayerModel {
     var isSetUpForTheTestWithTheGuitar: Bool { isSetUpForTheTestBut(theGuitar: true) }
 
     private func isSetUpForTheTestBut(theGuitar silent: Bool) -> Bool {
-        speed == 1 && silent && keyShift == .none && focus == nil
+        speed == 1 && silent && isInTheBandsKey && focus == nil
     }
 
+    /// Where Key plays the band's key on the person's guitar: the shift
+    /// that makes up for the song's tuning or capo, or none.
+    var bandsKey: KeyShift { songTuning.bandsKeyShift(playedIn: yourTuning, capo: yourCapo) }
+
+    /// Whether Key plays the band's key on the person's guitar: the song's
+    /// own, or moved just to make up for its tuning, which a run that
+    /// tests the song can be played in.
+    var isInTheBandsKey: Bool { keyShift.isTheBandsKey(matching: bandsKey) }
+
     /// Sets the song up for a run that tests it: full speed, in the band's
-    /// key, all of it heard, its guitar off, and for one part, `part`
-    /// looped as ``LoopPart`` loops it. Gives where Key was when it moved
-    /// it, or the song's own key when it didn't, for the session to keep.
+    /// key (Key left where it makes up for the song's tuning), all of it
+    /// heard, its guitar off, and for one part, `part` looped as
+    /// ``LoopPart`` loops it. Gives where Key was when it moved it, or the
+    /// song's own key when it didn't, for the session to keep.
     @discardableResult
     func setUpForTheTest(looping part: SongFocus.Part? = nil) -> KeyShift {
         if let part { setLoop(LoopPart.loop(of: part, on: self)) }
-        let before = keyShift
+        let before = isInTheBandsKey ? KeyShift.none : keyShift
         speed = 1
-        keyShift = .none
+        if before != .none { keyShift = .none }
         focus = nil
         turnGuitarOffForTheBand()
         return before

@@ -70,4 +70,16 @@ struct KeyShiftTests {
         // Act & Assert
         #expect(KeyShift.none.said == nil)
     }
+
+    @Test(arguments: [(KeyShift.none, KeyShift.up(1)), (.up(1), .up(1)), (.down(2), .down(2))])
+    func theRecordedKeyOrTheTuningsShiftIsTheBandsKey(_ key: KeyShift, _ bandsKey: KeyShift) {
+        // Act & Assert
+        #expect(key.isTheBandsKey(matching: bandsKey))
+    }
+
+    @Test(arguments: [(KeyShift.up(2), KeyShift.up(1)), (.up(1), .none), (.up(12), .none)])
+    func anyOtherMoveIsntTheBandsKey(_ key: KeyShift, _ bandsKey: KeyShift) {
+        // Act & Assert
+        #expect(!key.isTheBandsKey(matching: bandsKey))
+    }
 }
