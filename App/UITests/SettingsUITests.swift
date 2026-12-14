@@ -181,21 +181,6 @@ final class SettingsUITests: UITestCase {
     }
 
     @MainActor
-    func testAPersonAddedInSettingsIsPracticingInTheWindow() throws {
-        // Arrange
-        let app = openSettings(songs: ["Song A"])
-
-        // Act
-        Self.addPerson("Sam", in: app)
-        Self.closeSettings(in: app)
-
-        // Assert
-        let menu = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label == %@", "Who's practicing: Sam")).firstMatch
-        XCTAssertTrue(menu.appears(within: 10))
-    }
-
-    @MainActor
     func testAJournalThatDidNotOpenLeadsFromPeopleToTheLibraryFolder() throws {
         // Arrange
         var library = FixtureLibrary(songs: ["Song A"])

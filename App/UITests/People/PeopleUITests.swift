@@ -8,6 +8,8 @@ import XCTest
 /// and every test that adds someone with `addPerson` checks that they
 /// then practice.
 final class PeopleUITests: UITestCase {
+    /// The person added last practices in the window, as each one added
+    /// in Settings is chosen.
     @MainActor
     func testAPersonAddedInSettingsIsInAnOpenWindowsMenu() throws {
         // Arrange
