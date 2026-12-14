@@ -70,24 +70,6 @@ final class ColdRunUITests: UITestCase {
     }
 
     @MainActor
-    func testAColdRunNotCleanIsSaidToBeNormal() throws {
-        // Arrange: a session on Song A, its cold run asked for
-        let app = launchToday()
-        app.startSession()
-        XCTAssertTrue(app.buttons["Miss"].appears(within: 10))
-
-        // Act
-        app.buttons["Miss"].click()
-
-        // Assert: what a missed cold run is for, under how it went
-        let normal = "That's normal for a cold run: it shows what to work on today."
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label == %@ OR value == %@", normal, normal)
-            ).firstMatch.appears(within: 5))
-    }
-
-    @MainActor
     func testAColdRunThatCanCountStartsSetUpAndCanKeepTheGuitarOn() throws {
         // Arrange: Song 120 held at full speed yesterday
         let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
@@ -342,6 +324,8 @@ final class ColdRunUITests: UITestCase {
         XCTAssertFalse(app.buttons["Set 110 BPM"].exists)
     }
 
+    /// Along the way, the miss is said to be normal for a cold run, as
+    /// the coach says of any missed cold run.
     @MainActor
     func testAColdRunMissedAtFullSpeedSaysHowToPlayTheReps() throws {
         // Arrange: Song 120 held at full speed yesterday, set up for a cold
@@ -354,14 +338,14 @@ final class ColdRunUITests: UITestCase {
         // Act
         app.buttons["Miss"].click()
 
-        // Assert: the tempo and the guitar for the reps, named
+        // Assert: what a missed cold run is for, under how it went; then
+        // the tempo and the guitar for the reps, named
+        let normal = "That's normal for a cold run: it shows what to work on today."
+        XCTAssertTrue(Self.text(normal, in: app).appears(within: 5))
         let said =
             "Play your reps at full speed (120 BPM) with the song's guitar still off, as the next "
             + "cold run will be."
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label == %@ OR value == %@", said, said)
-            ).firstMatch.appears(within: 5))
+        XCTAssertTrue(Self.text(said, in: app).appears(within: 5))
     }
 }
 
