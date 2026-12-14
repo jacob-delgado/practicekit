@@ -60,8 +60,8 @@ struct FullSpeedLine: View {
             days: coldRunDaysNeeded - days, of: coldRunDaysNeeded)
         return
             "Last step: \(left). A session on the song sets the cold run up for you: full speed, "
-            + "the band's key, the song's guitar off. A miss starts the "
-            + "\(coldRunDaysNeeded) days over."
+            + "the band's key, the song's guitar off. A miss "
+            + "\(ColdRunMissed.startsOver(needed: coldRunDaysNeeded))."
     }
 }
 

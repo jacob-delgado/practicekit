@@ -212,23 +212,16 @@ extension SessionModel {
     }
 
     /// After a cold run that could count, played alone at full speed, and
-    /// missed: what the miss does, where a day had counted, "That starts
-    /// the 2 days over: next time can be day 1.", and how to play the
-    /// reps, the tempo and the guitar named, as the next cold run will be
-    /// played. Nil otherwise.
+    /// missed: what the miss does and how to play the reps
+    /// (``ColdRunMissed``). Nil otherwise.
     var coldRunMissedLine: String? {
         guard let step = run.coaches.firstIndex(where: { $0.coldRun != nil }),
             step == run.index, run.coaches[step].coldRun == .miss,
-            case .whole = song(ofStep: step), case .atFullSpeed(_, let days) = fullSpeedStage
+            case .whole = song(ofStep: step)
         else { return nil }
-        let played = howFirstRunPlayed(inStep: step)
-        guard played.triesAlone, let fullSpeed = played.fullSpeedBPM else { return nil }
-        let reps =
-            "Play your reps at full speed (\(fullSpeed) BPM) with the song's guitar still off, "
-            + "as the next cold run will be."
-        guard days > 0 else { return reps }
-        return "That starts the \(rules.coldRunDaysToPass) days over: next time can be day 1. "
-            + reps
+        return ColdRunMissed(
+            missedColdRun: howFirstRunPlayed(inStep: step), at: fullSpeedStage,
+            needed: rules.coldRunDaysToPass)?.said
     }
 }
 
