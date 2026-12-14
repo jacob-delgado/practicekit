@@ -15,29 +15,13 @@ final class ExportModel {
         case library
     }
 
-    enum State: Equatable {
-        case choosing
-        case exporting(Progress)
-        /// Done, stopped or not, with what it came to and where the mixes are.
-        case finished(ExportReport, folder: URL?)
-    }
-
-    /// The song being exported, which of how many, and its mixes so far.
-    struct Progress: Equatable {
-        var song: String
-        var songNumber = 1
-        var songCount = 1
-        var done = 0
-        var total = 0
-    }
-
-    var isPresented = false
     var scope = Scope.song
     var format = AudioFileFormat.aac
     var makesSlowerCopies = true
     var matchesLoudness = true
     var replacesExisting = false
-    private(set) var state = State.choosing
+    /// The sheet, and the export it runs.
+    private(set) var run = ExportRun()
     /// What the export will make with the choices made; nil while it is
     /// being counted.
     private(set) var plan: ExportPlan?
@@ -59,8 +43,13 @@ final class ExportModel {
     /// switches to all songs when none is chosen).
     func present() {
         scope = .song
-        state = .choosing
-        isPresented = true
+        run.open()
+    }
+
+    /// Whether the sheet is open, for it to show by; closing it is Cancel.
+    var isPresented: Bool {
+        get { run.isOpen }
+        set { if !newValue { cancel() } }
     }
 
     /// The songs to export: the chosen one, or every song that can play,
@@ -81,15 +70,22 @@ final class ExportModel {
         plan = counted
     }
 
+    /// Exports the songs chosen, from the sheet's choices: what its Export
+    /// button rules out elsewhere is refused.
     func start(selected: Song?, all songs: [Song]) {
         let targets = targets(selected: selected, all: songs).all
+        do {
+            try run.start(songs: targets.map(\.name))
+        } catch {
+            Mistake.report("Export was refused off the sheet's choices: \(error)")
+            return
+        }
         let base = options()
-        state = .exporting(Progress(song: targets.first?.name ?? "", songCount: targets.count))
         work = Task {
             var report = ExportReport()
             for (index, song) in targets.enumerated() {
                 guard !Task.isCancelled else { break }
-                show(Progress(song: song.name, songNumber: index + 1, songCount: targets.count))
+                run.reach(song.name, number: index + 1)
                 do {
                     report.add(filesMade: try await export(song, base))
                 } catch is CancellationError {
@@ -100,10 +96,11 @@ final class ExportModel {
                 }
             }
             if Task.isCancelled { report.stop() }
-            state = .finished(
-                report,
+            run.end(
+                with: report,
                 folder: targets.count == 1
                     ? targets.first?.folder.appending(path: "mixes") : library.folder)
+            work = nil
         }
     }
 
@@ -120,7 +117,7 @@ final class ExportModel {
         // The export's task holds the model until it ends, so its progress
         // can too.
         return try await SongExporter(options: options).export(song) { done, total in
-            Task { @MainActor in self.showMixes(done: done, total: total) }
+            Task { @MainActor in self.run.count(made: done, of: total) }
         }.count
     }
 
@@ -129,11 +126,17 @@ final class ExportModel {
         let underlying: any Error
     }
 
+    /// Stops the export running, or else closes the sheet: its Stop,
+    /// Cancel and Done.
     func cancel() {
-        if case .exporting = state {
+        if case .exporting = run.mode {
             work?.cancel()
-        } else {
-            isPresented = false
+            return
+        }
+        do {
+            try run.close()
+        } catch {
+            Mistake.report("The sheet was refused its closing off an export: \(error)")
         }
     }
 
@@ -165,31 +168,20 @@ final class ExportModel {
         }
     }
 
-    private func show(_ progress: Progress) {
-        guard case .exporting = state else { return }
-        state = .exporting(progress)
-    }
-
-    private func showMixes(done: Int, total: Int) {
-        guard case .exporting(var progress) = state else { return }
-        progress.done = done
-        progress.total = total
-        state = .exporting(progress)
-    }
 }
 
 extension ExportModel {
-    /// The sheet's model already in `state`, for previews: its library is
-    /// the sample songs' (``PreviewLibrary/folder``), whose folders it
-    /// counts as holding no mixes yet, the first `retuned` songs not in
-    /// standard tuning; and nothing is exported.
-    static func preview(_ state: State = .choosing, retuned: Int = 0) -> ExportModel {
+    /// The sheet's model open on `mode`, for previews: its library is the
+    /// sample songs' (``PreviewLibrary/folder``), whose folders it counts
+    /// as holding no mixes yet, the first `retuned` songs not in standard
+    /// tuning; and nothing is exported.
+    static func preview(_ mode: ExportRun.Mode = .choosing, retuned: Int = 0) -> ExportModel {
         let count: Count = { songs, _, options in
             previewPlan(songs, options: options, retuned: retuned)
         }
         let model = ExportModel(
             library: LibraryLocation(folder: PreviewLibrary.folder), count: count)
-        model.state = state
+        model.run = ExportRun(openOn: mode)
         return model
     }
 
