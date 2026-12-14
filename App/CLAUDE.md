@@ -81,6 +81,17 @@ builds anew for the one chosen (`PersonSwitchParticipant.take`).
 - **A session holds who's practicing** until its summary closes
   (`SessionHold`): a choice meanwhile is refused, and the person menu
   and File › Who's Practicing say what's left to do.
+- **Where it's tested:** a switch's rules in the package
+  (`PersonSwitchTests`, `PersonSwitcherTests`); the app's side in UI
+  tests, each reading what a screen shows once someone else is chosen.
+  A part's stages are in `PersonSwitchUITests` (the tuner's in
+  `LaunchTunerUITests`, the Review window's in `WhoIsPracticingUITests`);
+  the hold, the person menu, File › Who's Practicing and a window joining
+  and leaving in `WhoIsPracticingUITests`; adding and removing people in
+  `PeopleUITests` and `SettingsUITests`. `PeopleModel`'s own rules
+  (remove's order, the held sentence, the adding note) have only UI
+  tests: the app target has no unit tests, and issue #327 moves them
+  into the package.
 
 To add a model with a person's state:
 
@@ -95,6 +106,10 @@ To add a model with a person's state:
    `WindowModels`' saving stage.
 4. Reach it from MainWindow's accessors, and hand its screen nothing of
    the person but the model.
+5. If it joins as a part (`PersonSwitchParticipant`), give what it does
+   a UI test: choose someone else and read the outcome on screen, in
+   `PersonSwitchUITests` or the suite of the scene it lives in. The
+   package's tests can't reach a part the app makes.
 
 Where a failure is said:
 
