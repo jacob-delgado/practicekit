@@ -59,6 +59,12 @@ final class WhoIsPracticingUITests: UITestCase {
         waitUntil(personMenu(in: app), saysHeld: nil)
     }
 
+    /// A session holds who's practicing until its summary closes, read
+    /// in another window's person menu: the hold is app-wide
+    /// (`PeopleModel.whyHeld`), so the session's own window reads the
+    /// same. The hold, and a choice refused meanwhile, are pinned by
+    /// `PersonSwitcherTests.aSessionRunningAnywhereHoldsWhoIsPracticingAsRunning`
+    /// and `PersonSwitchTests.aChoiceWhileASessionHoldsWhoIsPracticingIsRefused`.
     @MainActor
     func testThePersonMenuSaysWhatIsLeftUntilTheSessionsSummaryCloses() throws {
         // Arrange: a session in the new window holds the first's menu
