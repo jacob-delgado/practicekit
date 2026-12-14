@@ -3236,7 +3236,13 @@ a fact of practice, so no backup or report carries it.
 A backup holds the journal as plain values in a numbered format, raised
 when a field changes meaning; a backup in an older format restores as
 its records mean now. Format 2 is the first since the seven-note
-shapes were rebuilt.
+shapes were rebuilt. Format 4 carries the reviewers' comments and
+suggestions a person took in from replies, with a comment's days, a
+goal's number and the person's answer, and when the reply each last
+came in was sent, and of an item a later reply took back, when that
+was sent: a restore on a new Mac keeps them, and a reply opened again
+there is taken in as it would have been here. A backup in an older
+format has none.
 
 ## Report file
 
