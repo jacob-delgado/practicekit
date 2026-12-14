@@ -2,8 +2,9 @@ import SwiftUI
 
 /// The sheet Today shows: one at a time, so a second asked for while one
 /// is open, from the Session menu, can't be dropped or left to open on
-/// its own once the first closes.
-enum TodaySheet: Hashable {
+/// its own once the first closes. ``TodayModel/open(_:)`` refuses it, and
+/// the menu's items wait while one shows, so they never look able to.
+enum TodaySheet: Equatable {
     /// Edit Plan.
     case editPlan
     /// The song to work on.
@@ -22,7 +23,7 @@ extension TodayModel {
         Binding(
             get: { self.sheet == shown },
             set: { isShown in
-                if !isShown, self.sheet == shown { self.sheet = nil }
+                if !isShown { self.close(shown) }
             })
     }
 }

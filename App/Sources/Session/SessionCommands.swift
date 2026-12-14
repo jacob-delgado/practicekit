@@ -62,7 +62,7 @@ struct SessionCommands: Commands {
                 if let session {
                     session.stepScales?.isChoosing = true
                 } else {
-                    today?.sheet = .chooseScale
+                    today?.open(.chooseScale)
                 }
             }
             .disabled(session.map { !$0.canChooseScale } ?? (today == nil || todayShowsASheet))
@@ -70,7 +70,7 @@ struct SessionCommands: Commands {
                 if let session {
                     session.isChoosingChanges = true
                 } else {
-                    today?.sheet = .chooseChords
+                    today?.open(.chooseChords)
                 }
             }
             .disabled(

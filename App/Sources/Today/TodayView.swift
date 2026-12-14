@@ -88,7 +88,7 @@ struct TodayView: View {
     /// Edit Plan's answer: the plan as edited, or nil when cancelled.
     private func edited(_ draft: PlanDraft?) {
         if let draft { model.keep(draft) }
-        model.sheet = nil
+        model.close(.editPlan)
     }
 
     /// What to work on: a song or a section, drills, or both.
@@ -100,7 +100,7 @@ struct TodayView: View {
             Text("What do you want to work on?").font(.headline)
             Text("A song, drills, or both.")
             SongToWorkOn(
-                model: model, songs: songs, choose: { model.sheet = .pickSong },
+                model: model, songs: songs, choose: { model.open(.pickSong) },
                 importSongs: importSongs)
             DrillRows(model: model)
         }

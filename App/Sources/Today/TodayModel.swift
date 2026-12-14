@@ -38,8 +38,9 @@ final class TodayModel {
     /// The plan as it stands (``TodayPlan``): what's still missing, or the
     /// suggestion as the person edits it.
     private(set) var plan = TodayPlan.waiting(.chooseFirst)
-    /// The sheet showing, if any (``TodaySheet``).
-    var sheet: TodaySheet?
+    /// The sheet showing, if any (``TodaySheet``): opened by ``open(_:)``
+    /// and closed by ``close(_:)``, one at a time.
+    private(set) var sheet: TodaySheet?
     /// Whether the song was played in an earlier sitting today, so the
     /// plan doesn't open by hearing it again.
     private(set) var songToday = SessionPlan.SongToday.notYetPlayed {
@@ -151,7 +152,19 @@ final class TodayModel {
     /// stands now, opening by tuning if the hour after tuning has passed.
     func editPlan() {
         replan()
-        if draft != nil { sheet = .editPlan }
+        if draft != nil { open(.editPlan) }
+    }
+
+    /// Opens `wanted`, unless another sheet shows: refused then, as Today
+    /// shows one at a time (``TodaySheet``).
+    func open(_ wanted: TodaySheet) {
+        guard sheet == nil else { return }
+        sheet = wanted
+    }
+
+    /// Closes `shown`, when it is the sheet showing.
+    func close(_ shown: TodaySheet) {
+        if sheet == shown { sheet = nil }
     }
 
     /// Waits for the hour after tuning to pass, then suggests a plan the
@@ -194,7 +207,7 @@ final class TodayModel {
         let next = plan.replanned(for: planInputs, fit: fit, isEditing: sheet == .editPlan)
         guard next != plan else { return }
         plan = next
-        if sheet == .editPlan { sheet = nil }
+        close(.editPlan)
     }
 
     /// What a plan is suggested from now: nil until something to work on
@@ -244,7 +257,7 @@ final class TodayModel {
             try focus.choose(drill)
         } catch {
             switch error {
-            case .needsSong: sheet = .chooseChords
+            case .needsSong: open(.chooseChords)
             }
         }
     }
