@@ -94,6 +94,28 @@ public struct SongTuning: Equatable, Sendable, Codable {
         return sentence.prefix(1).uppercased() + sentence.dropFirst() + "."
     }
 
+    /// Why Key moves to the band's key on a guitar in `guitar` tuning with
+    /// a capo at `capo` (``bandsKeyShift(playedIn:capo:)``), and what that
+    /// guitar does there: "The band tuned to E♭ standard (half step down):
+    /// keep your guitar in standard tuning." Nil where Key needn't move.
+    public func bandsKeyReason(playedIn guitar: GuitarTuning, capo: Int) -> String? {
+        guard bandsKeyShift(playedIn: guitar, capo: capo) != .none else { return nil }
+        var why: [String] = []
+        var does: [String] = []
+        if guitar != tuning {
+            why.append("tuned to \(tuning.name)")
+            does.append(
+                "keep your guitar in \(guitar == .standard ? "standard tuning" : guitar.name)")
+        }
+        // A capo of the person's own leaves Key alone, and one at the
+        // band's fret moves nothing: only the band's, missing, is why.
+        if recordedCapo > 0, capo == 0 {
+            why.append("played with a capo on fret \(recordedCapo)")
+            does.append("play without a capo")
+        }
+        return "The band \(why.joined(separator: " and ")): \(does.joined(separator: " and "))."
+    }
+
     /// The file the song's tuning is kept in, beside the song in
     /// `songFolder`.
     public static func url(in songFolder: URL) -> URL {

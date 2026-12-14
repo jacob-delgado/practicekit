@@ -268,6 +268,11 @@ extension SessionModel {
             cleanColdRun: howFirstRunPlayed(inStep: step), at: fullSpeedStage,
             needed: rules.coldRunDaysToPass)
     }
+
+    /// The cold run's milestone, said as the coach says it under the run.
+    var coldRunMilestoneSaid: String? {
+        coldRunMilestone?.said(playing: songName ?? "the song")
+    }
 }
 
 extension SongPracticed {

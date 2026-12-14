@@ -37,12 +37,18 @@ public struct HeardKey: Equatable, Sendable {
     /// for a song in E♭: the capo raises them two frets and the tuning
     /// lowers them one. Nil when the recording's key isn't known.
     public func shapesAdvice(capo: Int, tuning: GuitarTuning = .standard) -> String? {
-        let offset = tuning.shapesOffset ?? 0
-        guard let heard, let shapes = behind(capo: capo + offset).heard else { return nil }
-        let shape = shapes.notes[0] + (shapes.isMinor ? "m" : "")
-        let tuned = offset == 0 ? "" : " in \(tuning.name)"
+        guard let heard, let shape = shapes(behindCapo: capo, in: tuning) else { return nil }
+        let tuned = (tuning.shapesOffset ?? 0) == 0 ? "" : " in \(tuning.name)"
         return
             "Play \(shape) shapes with capo \(capo)\(tuned); the song stays in \(Self.name(of: heard))."
+    }
+
+    /// The shapes a guitar in `tuning` plays the song with behind a capo
+    /// on fret `capo`, named by their key: "G", "Am". Nil when the
+    /// recording's key isn't known.
+    public func shapes(behindCapo capo: Int, in tuning: GuitarTuning) -> String? {
+        guard let shapes = behind(capo: capo + (tuning.shapesOffset ?? 0)).heard else { return nil }
+        return shapes.notes[0] + (shapes.isMinor ? "m" : "")
     }
 
     /// The chord the recording has where `heard` is heard: what a chord

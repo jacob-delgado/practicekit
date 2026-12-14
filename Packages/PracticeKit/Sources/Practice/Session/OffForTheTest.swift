@@ -26,7 +26,7 @@ public struct OffForTheTest: Equatable, Sendable {
             case .speed(let bpm?, let fullSpeed?): "the song plays at \(bpm) of \(fullSpeed) BPM"
             case .speed: "the song isn't at full speed"
             case .key(let shift, let recorded):
-                "Key is \(KeysBeforeTheTest.moved(shift, recorded))"
+                "Key is \(shift.saidAsMoved(recorded: recorded))"
             case .focus(let band): "only the \(band) are heard"
             case .guitarOn: "the song's guitar is on"
             case .bandLeftOut: "part of the band is left out"

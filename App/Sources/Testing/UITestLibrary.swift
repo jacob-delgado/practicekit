@@ -167,9 +167,13 @@
         /// How `song` was set up, as its name asks: its tuning, its Key
         /// or its speed.
         private static func writeSetup(of song: String, in folder: URL) {
-            // A name with "Dropped" in it was recorded in Drop D.
+            // A name with "Dropped" in it was recorded in Drop D, and one
+            // with "Flat" in it in E♭ standard, a half step down.
             if song.contains("Dropped") {
                 try? SongTuning(tuning: .dropD).save(to: folder.appending(path: song))
+            }
+            if song.contains("Flat") {
+                try? SongTuning(tuning: .halfStepDown).save(to: folder.appending(path: song))
             }
             // A name with "Shifted" in it has its Key saved up 2 frets,
             // and one with "Slowed" in it its speed at 75%.

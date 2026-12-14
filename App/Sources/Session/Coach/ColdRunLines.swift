@@ -20,7 +20,7 @@ struct ColdRunDone: View {
 }
 
 /// A clean cold run that counted toward playing the song alone, said
-/// under it as it is marked (``CoachView`` says it to VoiceOver as it
+/// under it as it is marked (the session says it to VoiceOver as it
 /// happens): the count of clean in a row starts after it, at none, and
 /// would otherwise be all the screen says of the day the person earned.
 struct ColdRunCountedLine: View {
@@ -43,15 +43,13 @@ struct ColdRunCountedLine: View {
 }
 
 /// Key given back after the cold run, said, as the song moves under the
-/// person's hands (``CoachView`` says it to VoiceOver as it happens).
+/// person's hands (the session says it to VoiceOver as it happens).
 struct KeyBackLine: View {
     let model: SessionModel
-    @FocusedValue(\.player) private var player
 
     var body: some View {
-        if let key = model.keyGivenBack {
-            Text(KeysBeforeTheTest.backSaid(key, recorded: player?.likelyKey))
-                .fixedSize(horizontal: false, vertical: true)
+        if let move = model.keyGivenBack {
+            Text(move.backSaid).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

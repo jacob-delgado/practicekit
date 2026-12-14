@@ -26,10 +26,13 @@ final class PreviewStepPlayer: StepPlayer {
     func partLoop(over part: SongFocus.Part) -> PartLoop {
         PartLoop(over: part, barSeconds: 2, songSeconds: nil)
     }
-    let keyShift = KeyShift.none
-    func setUpForTheTest(looping part: SongFocus.Part?) -> KeyShift { .none }
+    func setUpForTheTest(looping part: SongFocus.Part?) {}
+    func hold(
+        _ setUp: TestSetUp, movedBefore before: KeyMove?,
+        changed: @escaping (TestSetUp) -> Void
+    ) -> KeyMove? { nil }
+    func dropTheTestSetUp() -> ModalScale? { nil }
     func runMarked() {}
-    func testEnded(keyBack key: KeyShift?) {}
     func endTheRun() {}
 }
 

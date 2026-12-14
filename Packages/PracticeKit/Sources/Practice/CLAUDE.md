@@ -33,9 +33,9 @@ second sitting as the day plan says. Today's sheet, one at a time, is
 the app's alone (`TodaySheet`, ARCHITECTURE.md).
 
 The session's are driven by events, with an answer to each in every
-state, so they never refuse: `StepPlaying`, `SongsPlayable` and
-`StepSetUps`. The app's `SessionModel` holds each, tells it each event,
-and carries out what follows a change. The coach panel's stage is
+state, so they never refuse: `StepPlaying`, `SongsPlayable`,
+`StepSetUps` and `TestSetUps`. The app's `SessionModel` holds each,
+tells it each event, and carries out what follows a change. The coach panel's stage is
 derived instead, built afresh from the session run each time it is
 read (`CoachStage`); and the run through's question gate is a value the
 model holds and replaces (`QuestionGate`).
@@ -99,6 +99,17 @@ model holds and replaces (`QuestionGate`).
   its left-off tempo, the cold run set up), kept for the session. It
   holds that each was done, never the tempo, which the app works out
   (`SessionModel.leftOffBPM`). Tests: `StepSetUpsTests`.
+- **A step's set-up for its test** (`Session/TestSetUps.swift`): what
+  each step's set-up for the run that tests its song still holds
+  (`TestSetUp`: Key at the band's key, the song's guitar off, the band
+  heard) and Key's move (`KeyMove`), for the run only. A player shows
+  it, and follows the person's changes (`follow`), which end their part
+  of it; leaving the step drops it from the player and keeps it for
+  coming back (`left`), and the run marked drops it for good
+  (`runPlayed`), each giving Key's move back to say. Never saved. The
+  app's `SessionModel` holds one `testSetUps`, and `PlayerModel` plays
+  what it is handed (`hold`, `dropTheTestSetUp`). Tests:
+  `TestSetUpsTests`, `KeyMoveWordsTests`.
 - **The coach panel's stage** (`Session/Coach/CoachStage.swift`): where
   the step's coach is, derived from the session run (its step's run
   through and rep coach) and whether the step's scale awaits a run from

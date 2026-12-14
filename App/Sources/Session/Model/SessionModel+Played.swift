@@ -113,19 +113,25 @@ protocol StepPlayer: AnyObject {
     func loop(_ part: SongFocus.Part?)
     /// The loop over `part` that ``loop(_:)`` sets.
     func partLoop(over part: SongFocus.Part) -> PartLoop
-    /// How far Key moves the song from its recorded key.
-    var keyShift: KeyShift { get }
-    /// Sets the song up for a run that tests it: full speed, in the band's
-    /// key, its guitar off, and `part`, when given, looped. Gives where
-    /// Key was when it moved it, or the song's own key.
-    @discardableResult
-    func setUpForTheTest(looping part: SongFocus.Part?) -> KeyShift
+    /// Sets the song up for a run that tests it, as far as its own
+    /// settings go: full speed, all of it heard, and `part`, when given,
+    /// looped.
+    func setUpForTheTest(looping part: SongFocus.Part?)
+    /// Holds the step's set-up for the run (``TestSetUp``), from the
+    /// person's own Key and capo as the step's move `before` found them
+    /// when it has one, telling `changed` what it holds after the person
+    /// changes a control that ends part of it. Gives what it moved of Key
+    /// and the capo; nil when nothing.
+    func hold(
+        _ setUp: TestSetUp, movedBefore before: KeyMove?,
+        changed: @escaping (TestSetUp) -> Void
+    ) -> KeyMove?
+    /// Drops what it holds of the step's set-up: the person's own Key,
+    /// capo and mix back, the guitar still off. Gives the song's key as
+    /// read now, for Key's return to name; nil while it is unknown.
+    func dropTheTestSetUp() -> ModalScale?
     /// The run was marked: a take recorded of it stops and is kept.
     func runMarked()
-    /// The run that tests the song was played, or its step left: Key back
-    /// at `key` when given, and the person's own mix, the guitar still
-    /// off.
-    func testEnded(keyBack key: KeyShift?)
     /// The run's take can no longer be the run's, as another step begins
     /// or the song is set up otherwise: a take recorded of it stops and is
     /// kept, and one arming or armed is not made.

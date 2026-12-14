@@ -44,9 +44,9 @@ final class SessionModel {
     /// What each step has had set up once, as a player first showed its
     /// song: its left-off tempo, and its cold run set up to count.
     @ObservationIgnored var stepSetUps = StepSetUps()
-    /// Where Key was before each step's song was set up for a run that
-    /// tests it, to give back after (SessionModel+TestSetUp.swift).
-    var keysBeforeTheTest = KeysBeforeTheTest()
+    /// Each step's set-up for a run that tests its song, held for the run
+    /// only (SessionModel+TestSetUp.swift).
+    var testSetUps = TestSetUps()
     /// The song's name as the library shows it, or its folder's when the
     /// library has it no more; nil without a song.
     let songName: String?
@@ -362,7 +362,9 @@ final class SessionModel {
             return Self.nothingToDo(error)
         }
         stepPlayer?.runMarked()
-        if recorded.wasColdRun { endTheTest(onStep: run.index) }
+        // A set-up is for the run after it: the cold run, a review's run
+        // through, the once more.
+        let keyBack = dropTheTestSetUp(onStep: run.index, as: .runPlayed)
         if played.covering != .wholeSong { hasPlayedALoop = true }
         let tempo = run.step.kind.repTempo(songBPM: played.tempoBPM, clickBPM: clickBPM)
         tempoHeard.repMarked()
@@ -382,6 +384,13 @@ final class SessionModel {
         if run.step.kind == .scale { stepScales?.record(rep, tempoBPM: tempo, at: date) }
         // Only a step that plays the song has a first run.
         if recorded.wasFirstRun { noteFirstRun(played: played, at: tempo, on: date) }
+        // One announcement, as two in a row cut each other off: a run
+        // through says Key's return with what it asks next.
+        Self.announce(
+            [
+                recorded.wasColdRun ? coldRunMilestoneSaid : nil,
+                recorded.run == .runThrough ? runThroughSaid(keyBack: keyBack) : keyBack,
+            ].compactMap(\.self).joined(separator: " "))
         keepReviewRun(recorded.run)
         if recorded.broughtHelp { noteHelpShown() }
         if rep == .clean, run.coach.hasPassed { noteLadder() }
@@ -430,11 +439,12 @@ extension SessionModel {
     /// The player showing the step's song, newly handed over from
     /// `earlier`: it forgets what it played before, a long day's step on
     /// the part missed most finds its part, as the player can say the
-    /// song's parts, and a cold run that can count is set up.
+    /// song's parts, and a cold run that can count is set up, or the
+    /// step's set-up held on it.
     private func handedOver(from earlier: (any StepPlayer)?) {
         if stepPlayer !== earlier { stepPlayer?.forgetPlayed() }
         findThePartMissedMostIfDue()
-        setUpTheColdRunIfDue()
+        setUpTheTestIfDue()
     }
 
     /// Moves the step's playing by `transition` (SessionModel+Played.swift),
@@ -508,7 +518,7 @@ extension SessionModel {
         guard from != run.index else { return }
         now = date
         tempoHeard.stepChanged()
-        endTheTest(onStep: from)
+        Self.announce(dropTheTestSetUp(onStep: from, as: .stepLeft))
         stepPlayer?.endTheRun()
         stepPlayer?.forgetPlayed()
         changePlaying { $0.stepChanged(to: run.index) }
@@ -516,7 +526,7 @@ extension SessionModel {
         if ladders[run.index] == nil, run.coach.hasPassed { noteLadder() }
         recallTheScaleIfDue()
         findThePartMissedMostIfDue()
-        setUpTheColdRunIfDue()
+        setUpTheTestIfDue()
         stepClick.sessionStepBegan(tempo: clickTempo)
         // While paused, at the moment the pause began: no activity falls
         // inside a pause, should the session be ended at launch instead.
@@ -696,6 +706,7 @@ extension SessionModel {
         } catch {
             return Self.nothingToDo(error)
         }
+        Self.announce(runThroughSaid(keyBack: nil))
         noteQuestion()
         keepRunThrough()
     }

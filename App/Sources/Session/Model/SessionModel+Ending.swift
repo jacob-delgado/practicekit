@@ -72,7 +72,7 @@ extension SessionModel {
     private func end(at date: Date) {
         guard case .ended(let ending, let endedAt) = run.state else { return }
         now = date
-        endTheTest(onStep: run.index)
+        Self.announce(dropTheTestSetUp(onStep: run.index, as: .stepLeft))
         stepClick.sessionEnded()
         let left = record.orderedSteps[run.index]
         let paused = run.paused(at: endedAt)

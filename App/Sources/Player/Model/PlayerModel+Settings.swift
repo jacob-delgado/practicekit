@@ -9,7 +9,8 @@ extension PlayerModel {
     /// The setup as it is now, to save.
     var currentSettings: SongSettings {
         SongSettings(
-            mix: mix, speed: keptSpeed ?? speed, keyShift: keyShift, correctsTuning: correctsTuning,
+            mix: mix, speed: keptSpeed ?? speed, keyShift: keptKey ?? keyShift,
+            correctsTuning: correctsTuning,
             click: songClick.setting, beatsPerBar: bar.beats, accentOffset: bar.accentOffset)
     }
 
@@ -17,6 +18,8 @@ extension PlayerModel {
     /// replacing a change still waiting to be saved. The stems' stored gain
     /// is applied first: a song whose setup can't be read plays at the level
     /// of one never set up, and a read that fails again changes nothing.
+    /// While a session's step holds Key for a test, the saved Key is kept
+    /// to come back to.
     func applySavedSettings() throws(SongFile.Failure) {
         isApplyingSavedSettings = true
         defer { isApplyingSavedSettings = false }
@@ -27,7 +30,7 @@ extension PlayerModel {
         pendingSave = nil
         mix = saved.apply(to: mix)
         speed = saved.speed
-        keyShift = saved.keyShift
+        if keptKey != nil { keptKey = saved.keyShift } else { keyShift = saved.keyShift }
         correctsTuning = saved.correctsTuning
         songClick.useSaved(saved.click)
         bar = ClickBar(beats: saved.beatsPerBar, accentOffset: saved.accentOffset)

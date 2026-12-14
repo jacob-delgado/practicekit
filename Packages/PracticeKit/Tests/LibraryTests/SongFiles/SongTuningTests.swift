@@ -98,6 +98,62 @@ struct SongTuningTests {
         #expect(said == nil)
     }
 
+    @Test(arguments: [
+        (
+            tuning: GuitarTuning.halfStepDown, recordedCapo: 0, guitar: GuitarTuning.standard,
+            capo: 0,
+            reason:
+                "The band tuned to E♭ standard (half step down): keep your guitar in standard tuning."
+        ),
+        (
+            tuning: .standard, recordedCapo: 2, guitar: .standard, capo: 0,
+            reason: "The band played with a capo on fret 2: play without a capo."
+        ),
+        (
+            tuning: .halfStepDown, recordedCapo: 2, guitar: .standard, capo: 0,
+            reason: "The band tuned to E♭ standard (half step down) and played with a capo on "
+                + "fret 2: keep your guitar in standard tuning and play without a capo."
+        ),
+        (
+            tuning: .dropD, recordedCapo: 3, guitar: .dropD, capo: 0,
+            reason: "The band played with a capo on fret 3: play without a capo."
+        ),
+        (
+            tuning: .halfStepDown, recordedCapo: 2, guitar: .standard, capo: 2,
+            reason:
+                "The band tuned to E♭ standard (half step down): keep your guitar in standard tuning."
+        ),
+    ])
+    func theBandsKeyOnYourGuitarSaysWhyAndWhatTheGuitarDoes(
+        tuning: GuitarTuning, recordedCapo: Int, guitar: GuitarTuning, capo: Int, reason: String
+    ) {
+        // Arrange
+        let song = SongTuning(tuning: tuning, recordedCapo: recordedCapo)
+
+        // Act
+        let said = song.bandsKeyReason(playedIn: guitar, capo: capo)
+
+        // Assert
+        #expect(said == reason)
+    }
+
+    @Test(arguments: [
+        (tuning: GuitarTuning.standard, recordedCapo: 0, guitar: GuitarTuning.standard, capo: 0),
+        (tuning: .halfStepDown, recordedCapo: 0, guitar: .halfStepDown, capo: 0),
+        (tuning: .dropD, recordedCapo: 0, guitar: .standard, capo: 0),
+        (tuning: .standard, recordedCapo: 0, guitar: .standard, capo: 2),
+    ])
+    func theBandsKeyWithNoShiftOnYourGuitarSaysNothing(
+        tuning: GuitarTuning, recordedCapo: Int, guitar: GuitarTuning, capo: Int
+    ) {
+        // Act
+        let said = SongTuning(tuning: tuning, recordedCapo: recordedCapo).bandsKeyReason(
+            playedIn: guitar, capo: capo)
+
+        // Assert
+        #expect(said == nil)
+    }
+
     @Test func dropAndOpenTuningsCanOnlyBeMatchedByRetuning() {
         // Act & Assert
         #expect(SongTuning(tuning: .dropD).standardShift() == nil)

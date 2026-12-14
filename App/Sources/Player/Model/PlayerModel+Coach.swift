@@ -32,49 +32,27 @@ extension PlayerModel {
 
     /// Where Key plays the band's key on the person's guitar: the shift
     /// that makes up for the song's tuning or capo, or none.
-    var bandsKey: KeyShift { songTuning.bandsKeyShift(playedIn: yourTuning, capo: yourCapo) }
+    var bandsKey: KeyShift { bandsKey(withCapo: yourCapo) }
+
+    /// Where Key plays the band's key on the person's guitar as tuned, with
+    /// a capo on `fret`.
+    func bandsKey(withCapo fret: Int) -> KeyShift {
+        songTuning.bandsKeyShift(playedIn: yourTuning, capo: fret)
+    }
 
     /// Whether Key plays the band's key on the person's guitar: the song's
     /// own, or moved just to make up for its tuning, which a run that
     /// tests the song can be played in.
     var isInTheBandsKey: Bool { keyShift.isTheBandsKey(matching: bandsKey) }
 
-    /// Sets the song up for a run that tests it: full speed, in the band's
-    /// key (Key left where it makes up for the song's tuning), all of it
-    /// heard, its guitar off, and for one part, `part` looped as
-    /// ``LoopPart`` loops it. Gives where Key was when it moved it, or the
-    /// song's own key when it didn't, for the session to keep.
-    @discardableResult
-    func setUpForTheTest(looping part: SongFocus.Part? = nil) -> KeyShift {
+    /// Sets the song up for a run that tests it, as far as the song's own
+    /// settings go: full speed, no register filtered out, and for one
+    /// part, `part` looped as ``LoopPart`` loops it. The session's step
+    /// holds the rest for the run (``hold(_:changed:)``).
+    func setUpForTheTest(looping part: SongFocus.Part? = nil) {
         if let part { loop(part) }
-        let before = isInTheBandsKey ? KeyShift.none : keyShift
         speed = 1
-        if before != .none { keyShift = .none }
         focus = nil
-        turnGuitarOffForTheBand()
-        return before
-    }
-
-    /// The run that tests the song was played, or its step left: Key back
-    /// at `key`, where the person had it, when given, and their own mix
-    /// back with the guitar still off.
-    func testEnded(keyBack key: KeyShift?) {
-        if let key { keyShift = key }
-        if runMix == .guitarOffForTheBand { runMix = .guitarOff }
-    }
-
-    /// Turns the guitar part off with the rest of the band heard, for
-    /// this run only: no part soloed, and drums, bass and vocals unmuted
-    /// and up, so a run counts as one with the guitar off
-    /// (``guitarIsLeftOutAlone``). The song's saved mix stays as it is.
-    func turnGuitarOffForTheBand() {
-        runMix = .guitarOffForTheBand
-    }
-
-    /// What the run's mix changes of the song's own to bring the band
-    /// back, said: "vocals on, no part soloed"; nil when nothing.
-    var bandBroughtBack: String? {
-        runMix == .guitarOffForTheBand ? mix.changesHearingEvery(but: .other) : nil
     }
 
     /// Whether the guitar part is heard as the song plays.
