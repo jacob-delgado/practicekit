@@ -88,12 +88,17 @@ public final class ImportRunner {
     @discardableResult
     public func start() -> Task<Void, Never>? {
         guard queue.next != nil else { return runner }
-        switch separation.state {
-        case .ready: run()
-        case .missing, .failed: isAskingToDownload = true
-        case .checking, .downloading, .noFolder: break
-        }
+        if separation.isReady { run() } else { askForModel() }
         return runner
+    }
+
+    /// Asks to download the model, if downloading it is what songs wait
+    /// for.
+    private func askForModel() {
+        switch separation.state {
+        case .missing, .failed: isAskingToDownload = true
+        case .checking, .downloading, .ready, .noFolder: break
+        }
     }
 
     /// Downloads the separation model, then imports what is waiting.
@@ -153,11 +158,14 @@ public final class ImportRunner {
                 ? ProcessInfo.processInfo.beginActivity(
                     options: [.userInitiated, .idleSystemSleepDisabled], reason: "Importing songs")
                 : nil
-            while let item = queue.beginNext() {
+            // A model put aside as damaged leaves the songs after waiting
+            // for one downloaded again, not each failing on it in turn.
+            while separation.isReady, let item = queue.beginNext() {
                 await importSong(item)
             }
             if let activity { ProcessInfo.processInfo.endActivity(activity) }
             runner = nil
+            if queue.next != nil { askForModel() }
         }
     }
 
