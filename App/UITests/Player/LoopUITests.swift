@@ -95,6 +95,8 @@ final class LoopUITests: UITestCase {
         try app.auditAccessibility()
     }
 
+    /// A loop's pass is shown in place of how to loop, and the loop stops
+    /// by itself after the passes chosen; the player passes the audit.
     @MainActor
     func testALoopShowsItsPassAndCanStopAfterSome() throws {
         // Arrange

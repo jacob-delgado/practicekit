@@ -10,6 +10,10 @@ final class LaunchTunerUITests: UITestCase {
             .firstMatch
     }
 
+    /// The app opens on the tuner, which passes the audit; Return, for
+    /// "I'm in Tune" whatever was heard, plays with the rig on and leaves
+    /// tuning out of the plan.
+    ///
     /// The only check that "I'm in Tune" plays with the rig on and
     /// records the guitar tuned (`MainWindow.moveLaunchTuner`,
     /// `.toPlay(recordsTheGuitarTuned: true)`);
