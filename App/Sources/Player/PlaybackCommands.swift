@@ -85,6 +85,16 @@ struct PlaybackCommands: Commands {
         Binding(get: { player?.showsLyrics ?? false }, set: { player?.showsLyrics = $0 })
     }
 
+    /// The mixer's No guitar: the guitar part off for playing it yourself.
+    private var noGuitar: Binding<Bool> {
+        Binding(
+            get: { player?.guitarIsOff ?? false },
+            set: { isOff in
+                guard let player = playerWithoutASheet else { return }
+                if isOff { player.turnGuitarOff() } else { player.bringGuitarBack() }
+            })
+    }
+
     private var showsStems: Binding<Bool> {
         Binding(get: { player?.showsStems ?? false }, set: { player?.showsStems = $0 })
     }
@@ -202,6 +212,10 @@ struct PlaybackCommands: Commands {
                 .keyboardShortcut("b", modifiers: [.command, .option])
                 .disabled(player == nil)
             Divider()
+            // The mixer's switch, where a pedal's key reaches it.
+            Toggle("No Guitar", isOn: noGuitar)
+                .keyboardShortcut("g", modifiers: [])
+                .disabled(player == nil)
             Menu("Pick Out a Range") {
                 Picker("Pick Out a Range", selection: focus) {
                     Text("Everything").tag(FocusBand?.none)
