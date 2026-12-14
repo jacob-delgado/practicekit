@@ -113,6 +113,15 @@ extension XCUIApplication {
         focusToggle.satisfies(within: 5) { $0.value as? Int == (isOn ? 1 : 0) }
     }
 
+    /// Goes over to the Play screen, the rig, and waits for its Drive
+    /// pedal checkbox: a screen that shows no song, so a session's step
+    /// player is closed there.
+    @MainActor
+    func goToPlay() {
+        outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(checkBoxes["Drive pedal"].appears(within: 5))
+    }
+
     /// Deletes the separated tracks of the song `name` in Settings, then
     /// closes Settings: as a person frees space mid-session.
     @MainActor

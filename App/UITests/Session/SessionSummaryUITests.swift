@@ -69,8 +69,7 @@ final class SessionSummaryUITests: UITestCase {
         app.buttons["Clean"].click()
 
         // Act: over to the Play screen, and the session stopped there
-        app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
+        app.goToPlay()
         app.stopSession()
 
         // Assert: the song learned, and still the summary's to mark

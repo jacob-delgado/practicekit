@@ -137,8 +137,7 @@ final class CoachUITests: UITestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession(song: "Song A")
         XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
-        app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
+        app.goToPlay()
 
         // Act: Song A's separated tracks deleted in Settings, Clean there
         // as a MIDI pedal sends it, then back to the session

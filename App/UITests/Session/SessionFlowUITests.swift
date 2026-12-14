@@ -22,16 +22,10 @@ final class SessionFlowUITests: UITestCase {
     }
 
     @MainActor
-    private func goToPlay(_ app: XCUIApplication) {
-        app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
-    }
-
-    @MainActor
     func testFinishingOnAnotherScreenShowsTheSummaryThere() throws {
         // Arrange: practicing, then over to Play
         let app = startSession()
-        goToPlay(app)
+        app.goToPlay()
 
         // Act
         app.finishSession()
@@ -47,7 +41,7 @@ final class SessionFlowUITests: UITestCase {
     func testTheSessionPausesFromTheKeyboardOnAnotherScreen() throws {
         // Arrange
         let app = startSession()
-        goToPlay(app)
+        app.goToPlay()
 
         // Act
         app.typeKey("p", modifierFlags: [.command, .option])
@@ -65,7 +59,7 @@ final class SessionFlowUITests: UITestCase {
         let app = startSession(minute: "1")
 
         // Act: over to Play
-        goToPlay(app)
+        app.goToPlay()
 
         // Assert: the bar's countdown runs over while on Play
         let barOver = app.groups["PlayerBar"].descendants(matching: .any)
@@ -85,7 +79,7 @@ final class SessionFlowUITests: UITestCase {
     func testFocusShowsTheSessionAndLeavingItBringsTheSidebarBack() throws {
         // Arrange: on Play
         let app = startSession()
-        goToPlay(app)
+        app.goToPlay()
 
         // Act: Focus from the bar, then Back
         app.groups["PlayerBar"].buttons["Focus"].click()
@@ -103,7 +97,7 @@ final class SessionFlowUITests: UITestCase {
         // Arrange: the scale step, then over to Play
         let app = startSession()
         XCTAssertTrue(app.staticTexts["A minor pentatonic"].appears(within: 5))
-        goToPlay(app)
+        app.goToPlay()
 
         // Act
         app.menuBars.menuBarItems["Session"].click()
@@ -161,7 +155,7 @@ final class SessionFlowUITests: UITestCase {
         // Arrange: from Play, to Today through the bar
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
-        goToPlay(app)
+        app.goToPlay()
         app.groups["PlayerBar"].buttons["Start a Session…"].click()
         app.startSession(song: nil, drills: ["Scale"])
 
@@ -233,7 +227,7 @@ final class SessionFlowUITests: UITestCase {
         let app = startAColdRunMadeFaster()
 
         // Act: over to Play, and back
-        goToPlay(app)
+        app.goToPlay()
         app.outlines["Songs"].staticTexts["Today"].click()
 
         // Assert: the tempo chosen, not set back to where it was left off,
@@ -302,8 +296,7 @@ final class SessionFlowUITests: UITestCase {
         let app = twoCleanOfTheChorus()
 
         // Act: over to Play, the step's player closed, as a pedal leaves it
-        app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
+        app.goToPlay()
 
         // Assert: still the chorus's two, which the next Clean goes on from
         XCTAssertTrue(barCount(2, in: app).appears(within: 5))
