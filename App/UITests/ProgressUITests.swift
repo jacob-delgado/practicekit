@@ -24,37 +24,6 @@ final class ProgressUITests: UITestCase {
     }
 
     @MainActor
-    func testProgressSaysWhenThereIsNotEnoughYetAndPassesTheAudit() throws {
-        // Arrange: one short session, too little to compare
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        app.startSession()
-        app.finishSession()
-        app.sheets.buttons["Done"].click()
-
-        // Act
-        app.outlines["Songs"].staticTexts["Progress"].click()
-
-        // Assert: one line for when a comparison comes, not a row of "Not
-        // enough yet" a measure, and the empty charts say what fills them
-        XCTAssertTrue(app.staticTexts["Are you getting better?"].appears(within: 5))
-        let tooSoon = "Too soon to compare. Practice each day and your first comparison comes"
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", tooSoon, tooSoon)
-            ).firstMatch.exists, tooSoon)
-        XCTAssertFalse(
-            app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Best clean tempo, '"))
-                .firstMatch.exists)
-        let fillsIt =
-            "Time a minute of chord changes in a session: your best minute each day shows here."
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label == %@ OR value == %@", fillsIt, fillsIt)
-            ).firstMatch.exists, fillsIt)
-        try app.auditAccessibility()
-    }
-
-    @MainActor
     func testBestCleanTempoAnswersFirst() throws {
         // Arrange: days enough to compare
         let app = FixtureLibrary(songs: ["Song A"], comparable: "Song A").launch()
@@ -80,43 +49,46 @@ final class ProgressUITests: UITestCase {
         XCTAssertEqual(tops, tops.sorted())
     }
 
+    /// One rated session on Progress: counted in the totals, "Too soon to
+    /// compare" in place of a row of verdicts, what fills each chart, the
+    /// week's bar of how it felt as VoiceOver reads it, the audit, and
+    /// pointing at today's minutes.
     @MainActor
-    func testAFinishedSessionCountsInTheTotals() throws {
-        // Arrange: one short session
+    func testOneRatedSessionShowsInProgress() throws {
+        // Arrange: one short session, rated About Right, too little to
+        // compare
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
-        app.chooseSong("Song A")
-        app.descendants(matching: .any)["5 min"].firstMatch.click()
-        app.toolbars.buttons["Start Session"].click()
-        app.finishSession()
-        app.sheets.buttons["Done"].click()
-
-        // Act
-        app.outlines["Songs"].staticTexts["Progress"].click()
-
-        // Assert
-        // A total reads as its name, then the number.
-        let sessions = app.staticTexts.matching(
-            NSPredicate(format: "label == 'Sessions' AND value == '1'"))
-        XCTAssertTrue(sessions.firstMatch.appears(within: 5))
-    }
-
-    @MainActor
-    func testARatedSessionShowsInHowSessionsFelt() throws {
-        // Arrange: one short session, rated About Right
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
-        app.chooseSong("Song A")
-        app.descendants(matching: .any)["5 min"].firstMatch.click()
-        app.toolbars.buttons["Start Session"].click()
+        app.startSession()
         app.finishSession()
         app.sheets.radioButtons["About Right"].click()
         app.sheets.buttons["Done"].click()
 
-        // Act
+        // Act: open
         app.outlines["Songs"].staticTexts["Progress"].click()
+
+        // Assert: counted in the totals; a total reads as its name, then
+        // the number
+        let sessions = app.staticTexts.matching(
+            NSPredicate(format: "label == 'Sessions' AND value == '1'"))
+        XCTAssertTrue(sessions.firstMatch.appears(within: 5))
+
+        // Assert: one line for when a comparison comes, not a row of "Not
+        // enough yet" a measure, and the empty charts say what fills them
+        XCTAssertTrue(app.staticTexts["Are you getting better?"].appears(within: 5))
+        let tooSoon = "Too soon to compare. Practice each day and your first comparison comes"
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", tooSoon, tooSoon)
+            ).firstMatch.exists, tooSoon)
+        XCTAssertFalse(
+            app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Best clean tempo, '"))
+                .firstMatch.exists)
+        let fillsIt =
+            "Time a minute of chord changes in a session: your best minute each day shows here."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", fillsIt, fillsIt)
+            ).firstMatch.exists, fillsIt)
 
         // Assert: this week's bar, one session about right, as VoiceOver
         // reads it
@@ -128,6 +100,16 @@ final class ProgressUITests: UITestCase {
             ))
         XCTAssertTrue(aboutRight.firstMatch.appears(within: 5))
         try app.auditAccessibility()
+
+        // Act: point at the minutes a day
+        let chart = app.descendants(matching: .any)["Chart: Minutes a day"]
+        XCTAssertTrue(chart.appears(within: 10))
+        chart.hover()
+
+        // Assert: today marked, with its minutes against the plan
+        let note =
+            "Pointed at \(Date.now.formatted(.dateTime.month().day())): 0 of 5 min planned"
+        XCTAssertTrue(chart.descendants(matching: .any)[note].appears(within: 5), note)
     }
 
     @MainActor
@@ -213,29 +195,5 @@ final class ProgressUITests: UITestCase {
         XCTAssertTrue(chart.appears(within: 10))
         XCTAssertTrue(chart.descendants(matching: .any)["Working On"].exists)
         try app.auditAccessibility()
-    }
-
-    @MainActor
-    func testPointingAtADaySaysItsMinutes() throws {
-        // Arrange: one short session today, then Progress
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
-        app.chooseSong("Song A")
-        app.descendants(matching: .any)["5 min"].firstMatch.click()
-        app.toolbars.buttons["Start Session"].click()
-        app.finishSession()
-        app.sheets.buttons["Done"].click()
-        app.outlines["Songs"].staticTexts["Progress"].click()
-        let chart = app.descendants(matching: .any)["Chart: Minutes a day"]
-        XCTAssertTrue(chart.appears(within: 10))
-
-        // Act
-        chart.hover()
-
-        // Assert: today marked, with its minutes against the plan
-        let note =
-            "Pointed at \(Date.now.formatted(.dateTime.month().day())): 0 of 5 min planned"
-        XCTAssertTrue(chart.descendants(matching: .any)[note].appears(within: 5), note)
     }
 }
