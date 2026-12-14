@@ -12,9 +12,16 @@ struct PartMissedMostLine: View {
     var body: some View {
         if let line = model.partFoundLine {
             Text(line).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
+                // Found as the journal is read, after the step showed: said
+                // to VoiceOver, which hears nothing else change; as it
+                // changes only, not again on coming back to the step, where
+                // VoiceOver reads it as it reads the rest.
+                .onChange(of: line) { _, found in
+                    AccessibilityNotification.Announcement(found).post()
+                }
         }
-        // On one line where they fit, so Clean and Miss stay up the column;
-        // nothing at all on a step with neither, so it adds no gap.
+        // On one line where they fit, so the coach's lines stay up the
+        // column; nothing at all on a step with neither, so it adds no gap.
         if (player != nil && model.partWorkedOn != nil) || model.offersChoosePart {
             ViewThatFits(in: .horizontal) {
                 HStack { buttons }
