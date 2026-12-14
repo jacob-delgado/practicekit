@@ -77,7 +77,7 @@ public struct RepCoach: Equatable, Sendable {
     public struct Recorded: Equatable, Sendable {
         /// Which try it was.
         public enum Run: Equatable, Sendable {
-            /// The day's cold run, which counts toward nothing.
+            /// The day's cold run: not one of the clean in a row.
             case coldRun
             /// A later sitting's first run after it, asked for alone and
             /// counted as a rep.
