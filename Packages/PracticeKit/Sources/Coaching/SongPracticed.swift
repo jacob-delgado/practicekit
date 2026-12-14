@@ -180,7 +180,7 @@ public enum ColdRunMilestone: Equatable, Sendable {
     public func said(playing song: String) -> String {
         switch self {
         case .day(let day, let needed):
-            let left = Self.stillToPlay(days: needed - day)
+            let left = Self.stillToPlay(days: needed - day, of: needed)
             return Self.counted(day: day, of: needed) + " "
                 + left.prefix(1).uppercased() + left.dropFirst()
                 + ", and you can play \(song)."
@@ -194,14 +194,18 @@ public enum ColdRunMilestone: Equatable, Sendable {
         "Day \(day) of \(needed) counted."
     }
 
-    /// The `days` of a clean cold run still to play, as both the coach and
-    /// Progress say them, each with what makes it the cold run, which
-    /// praise for the last day otherwise drops: a clean run after a warm-up
-    /// on Play counts for nothing. "a clean cold run on another day, the
-    /// first time you play it that day".
-    public static func stillToPlay(days: Int) -> String {
-        days == 1
-            ? "a clean cold run on another day, the first time you play it that day"
-            : "clean cold runs on \(days) more days, each the first time you play it that day"
+    /// The `days` of a clean cold run still to play of the `needed`, as
+    /// both the coach and Progress say them, each with what makes it the
+    /// cold run, which praise for the last day otherwise drops: a clean
+    /// run after a warm-up on Play counts for nothing. "a clean cold run
+    /// on another day, the first time you play it that day"; "more days"
+    /// only once one counted.
+    public static func stillToPlay(days: Int, of needed: Int) -> String {
+        let each = "each the first time you play it that day"
+        return switch days {
+        case 1: "a clean cold run on another day, the first time you play it that day"
+        case needed: "clean cold runs on \(days) different days, \(each)"
+        default: "clean cold runs on \(days) more days, \(each)"
+        }
     }
 }

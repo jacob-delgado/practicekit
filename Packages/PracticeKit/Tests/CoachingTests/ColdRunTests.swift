@@ -148,12 +148,14 @@ struct ColdRunTests {
     }
 
     @Test(arguments: [
-        (1, "a clean cold run on another day, the first time you play it that day"),
-        (2, "clean cold runs on 2 more days, each the first time you play it that day"),
+        (1, 2, "a clean cold run on another day, the first time you play it that day"),
+        (2, 3, "clean cold runs on 2 more days, each the first time you play it that day"),
+        (2, 2, "clean cold runs on 2 different days, each the first time you play it that day"),
     ])
-    func theDaysLeftAreSaidWithTheDaysFirstPlay(days: Int, said: String) {
-        // Act & Assert: as both the coach and Progress say them
-        #expect(ColdRunMilestone.stillToPlay(days: days) == said)
+    func theDaysLeftAreSaidWithTheDaysFirstPlay(days: Int, needed: Int, said: String) {
+        // Act & Assert: as both the coach and Progress say them, "more" once
+        // one counted
+        #expect(ColdRunMilestone.stillToPlay(days: days, of: needed) == said)
     }
 
     @Test func aDayCountedIsSaidAsTheCoachSaysIt() {

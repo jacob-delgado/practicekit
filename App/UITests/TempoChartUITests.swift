@@ -36,7 +36,9 @@ final class TempoChartUITests: UITestCase {
         XCTAssertTrue(chart.exists)
         XCTAssertTrue(app.descendants(matching: .any)["Clean cold run"].exists, "in the legend")
         XCTAssertTrue(app.staticTexts["Full speed, 5 clean in a row since today."].exists)
-        let said = "Last step: on 2 later days, make your cold run (the day's first play)"
+        let said =
+            "Last step: clean cold runs on 2 different days, each the first time you play it that "
+            + "day."
         let next = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said))
         XCTAssertTrue(next.firstMatch.exists, said)

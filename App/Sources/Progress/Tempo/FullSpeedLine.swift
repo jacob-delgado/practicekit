@@ -1,5 +1,5 @@
+import Coaching
 import Journal
-import Library
 import SwiftUI
 
 /// Under the tempo chart once its song holds full speed (docs/design.md,
@@ -29,7 +29,7 @@ struct FullSpeedLine: View {
         case .ready:
             HStack(spacing: 12) {
                 TintedIconLabel.success(
-                    "You can play \(songName): full speed, \(inARow), and clean cold runs with the song's guitar off on \(coldRunDaysNeeded) days.",
+                    "You can play \(songName): \(inARow) at full speed, then a clean cold run on \(coldRunDaysNeeded) different days.",
                     systemImage: "checkmark.seal.fill")
                 if !isMarked {
                     Button("Mark as Able to Play", action: markAbleToPlay)
@@ -39,29 +39,29 @@ struct FullSpeedLine: View {
         }
     }
 
-    /// "Full speed, 5 clean in a row since Dec 6, and 1 of 2 cold runs
-    /// with the song's guitar off.": the day, so a cold run that day, which came
-    /// before it, isn't taken as missing.
+    /// "Full speed, 5 clean in a row since Dec 6. Day 1 of 2 counted.":
+    /// the day, so a cold run that day, which came before it, isn't taken
+    /// as missing; a day counted as the coach says it.
     private func reached(since: Date, coldRunDays days: Int) -> String {
         let day =
             Calendar.current.isDateInToday(since)
             ? "today" : since.formatted(.dateTime.month().day())
-        let held = "Full speed, \(inARow) since \(day)"
-        return days == 0
-            ? "\(held)."
-            : "\(held), and \(days) of \(coldRunDaysNeeded) cold runs with the song's guitar off."
+        let held = "Full speed, \(inARow) since \(day)."
+        guard days > 0 else { return held }
+        return held + " " + ColdRunMilestone.counted(day: days, of: coldRunDaysNeeded)
     }
 
-    /// The step left: a cold run is the day's first play, so it can't
-    /// follow today's reps; a miss starts the days again
-    /// (``FullSpeedStage``).
+    /// The step left, the days as the coach says them: a cold run is the
+    /// day's first play, so it can't follow today's reps; how it is set up,
+    /// in the band's key, as Key moved just for the song's tuning or capo
+    /// counts too; a miss starts the days again (``FullSpeedStage``).
     private func next(coldRunDays days: Int) -> String {
-        let left = coldRunDaysNeeded - days
-        let when = left == 1 ? "on another day" : "on \(left) later days"
-        return "Last step: \(when), make your cold run (the day's first play) clean at full "
-            + "speed with the song's guitar off (No guitar in the mixer). " + Stem.noGuitarSaid
-            + " "
-            + "A miss starts the \(coldRunDaysNeeded) days over."
+        let left = ColdRunMilestone.stillToPlay(
+            days: coldRunDaysNeeded - days, of: coldRunDaysNeeded)
+        return
+            "Last step: \(left). A session on the song sets the cold run up for you: full speed, "
+            + "the band's key, the song's guitar off. A miss starts the "
+            + "\(coldRunDaysNeeded) days over."
     }
 }
 
