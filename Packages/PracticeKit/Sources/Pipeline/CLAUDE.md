@@ -143,3 +143,15 @@ To add an import failure:
    window announces (`ImportModel.ended`).
 5. Show it in the Import screen's "Finished, every outcome" preview,
    and say it in `docs/design.md`, *Import*.
+
+## Export's machine (`Export/`)
+
+- **The export sheet and its run** (`Export/ExportRun.swift`): whether the
+  Export Practice Mixes sheet is open, and its mode: `choosing`,
+  `exporting(progress)` or `finished(report, folder:)`, kept as it was
+  while closed, so the sheet doesn't change as it slides away. Export is
+  refused off the choices and closing while an export runs, both ruled
+  out by the sheet's buttons (the app reports a refusal with
+  `Mistake.report`); a song reached or mixes counted after the end
+  change nothing. The app's `ExportModel.run` holds it and runs the
+  export's task. Tests: `ExportRunTests`; UI tests: `ExportUITests`.

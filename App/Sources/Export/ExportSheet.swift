@@ -13,7 +13,7 @@ struct ExportSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Export Practice Mixes").font(.title2.bold())
-            switch model.state {
+            switch model.run.mode {
             case .choosing: choices
             case .exporting(let progress): progressView(progress)
             case .finished(let report, _): finished(report)
@@ -96,7 +96,7 @@ struct ExportSheet: View {
         }
     }
 
-    private func progressView(_ progress: ExportModel.Progress) -> some View {
+    private func progressView(_ progress: ExportRun.Progress) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(
                 progress.songCount > 1
@@ -118,7 +118,7 @@ struct ExportSheet: View {
     private var buttons: some View {
         HStack {
             Spacer()
-            switch model.state {
+            switch model.run.mode {
             case .choosing:
                 Button("Cancel", role: .cancel) { model.cancel() }
                     .keyboardShortcut(.cancelAction)
@@ -134,7 +134,7 @@ struct ExportSheet: View {
                         NSWorkspace.shared.activateFileViewerSelecting([folder])
                     }
                 }
-                Button("Done") { model.isPresented = false }
+                Button("Done") { model.cancel() }
                     .keyboardShortcut(.defaultAction)
             }
         }
