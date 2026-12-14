@@ -210,14 +210,13 @@ struct MainWindow: View {
             }
             .fileDialogMessage(imports.panelMessage.map { Text($0) })
             // Named as Settings › Storage names it: "separation model" was
-            // jargon.
+            // jargon. Never "a guitar track": Guitar & Other holds the rest.
             .alert("Download the instrument separator?", isPresented: $imports.isAskingToDownload) {
-                Button("Download") { imports.downloadModel() }
+                Button("Download \(imports.separation.downloadSize)") { imports.downloadModel() }
                 Button("Not Now", role: .cancel) {}
             } message: {
                 Text(
-                    "PracticeKit separates each song's instruments with a separator it downloads once "
-                        + "(\(imports.separation.downloadSize)) from Hugging Face. Songs wait in the queue until it is ready."
+                    "The separator splits each song into drums, bass, vocals, and Guitar & Other, so you can turn each up or down. It downloads once, in a few minutes, and you can practice meanwhile. Songs are separated on this Mac: no song's audio is ever uploaded."
                 )
             }
     }

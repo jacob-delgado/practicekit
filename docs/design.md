@@ -2075,7 +2075,12 @@ suggestion the user takes is recorded.
   it holds a song: one name for it everywhere, the File menu's too.
 - **The separation model**, called the *instrument separator* on screen
   as in Settings › Storage ("separation model" was jargon), downloads
-  once, when the first song is imported, with its progress in sizes, as
+  once, when the first song is imported. Its question says what it does
+  (it splits each song into drums, bass, vocals and Guitar & Other,
+  never promising a guitar-only track), that it takes a few minutes
+  while practice goes on, and that no song's audio is ever uploaded,
+  with its size on the button ("Download 672.8 MB"); not where it comes
+  from, nor a "queue". It shows its progress in sizes, as
   Finder and Safari show a download ("283 MB of 672.8 MB"), and *Pause
   Download*. A paused download
   keeps what came, says so with its progress where it stopped, and
