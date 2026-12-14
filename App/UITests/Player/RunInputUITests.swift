@@ -11,6 +11,10 @@ final class RunInputUITests: UITestCase {
             .firstMatch
     }
 
+    /// The only check that a run's input failing reaches the song's
+    /// click (`songClick.inputFailedToStart()` in `PlayerModel`);
+    /// SongClickStateTests.aRunWhoseInputCantStartPlaysTheClickOnAgain
+    /// pins the rule.
     @MainActor
     func testARunWhoseInputCantStartLeavesThePausedClickPlayingOn() throws {
         // Arrange: the run for the teacher armed, its input unable to

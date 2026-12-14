@@ -16,6 +16,10 @@ final class LoopUITests: UITestCase {
     /// loop starts, which the line under the waveform says; ] there makes
     /// no loop, and says why and what to do, rather than nothing; and the
     /// start marked by mistake has a way out on screen.
+    ///
+    /// The only check of the line's sentences (`LoopRow`) and its
+    /// Cancel (`PlayerModel.setLoop(nil)`); LoopMarkerTests pins where
+    /// a loop may start and end.
     @MainActor
     func testMarkingALoopIsSaidAndCancelClearsTheStart() throws {
         // Arrange: how to loop said, with no loop
@@ -123,6 +127,11 @@ final class LoopUITests: UITestCase {
 
     /// Play after the loop stopped by itself plays it again, as Play at a
     /// song's end plays the song again, with Start Loop a Bar Early off.
+    ///
+    /// The only check that Play after a loop's passes starts from the
+    /// loop (`PlayerModel.startPlaying(_:from:)`, `.loopStart`);
+    /// SongPlaybackTests.playStartsAgainOnceTheSongStoppedByItself pins
+    /// the rule.
     @MainActor
     func testPlayAfterALoopStoppedPlaysItAgain() throws {
         // Arrange: a loop of a few seconds, stopped after three times

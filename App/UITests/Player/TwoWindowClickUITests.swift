@@ -51,6 +51,11 @@ final class TwoWindowClickUITests: UITestCase {
 
     /// The bar of a window whose song's own click is held for another's
     /// shows and stops the click heard, leaving its own song's as set.
+    ///
+    /// The only check that a window's bar acts on the click heard
+    /// (`ClickOwners.songHeard(over:)`, called as `Click` is made);
+    /// ClickOwnersTwoWindowsTests.stopInTheWindowOfAHeldClickStopsTheClickHeard
+    /// pins the rule.
     @MainActor
     func testStopInTheWindowOfAHeldClickStopsTheClickHeard() throws {
         // Arrange: Song Long playing with its own click, then ⌘K over Song
@@ -78,6 +83,11 @@ final class TwoWindowClickUITests: UITestCase {
 
     /// The Metronome window starts the click of the song in the window
     /// last in front, not the song opened last.
+    ///
+    /// The only check that a window coming in front shows its song to
+    /// the metronome again (`PlayerView`'s `appearsActive`, calling
+    /// `MetronomeModel.open`);
+    /// SongsBesideTests.aSongShownAgainIsLastAndOpenOnce pins the rule.
     @MainActor
     func testTheMetronomeWindowStartsTheClickOfTheSongLastInFront() throws {
         // Arrange: Song Long's window in front again, then the Metronome

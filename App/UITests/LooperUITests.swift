@@ -106,6 +106,10 @@ final class LooperUITests: UITestCase {
             status(app, "Ready: Record starts on the next bar.").appears(within: 5))
     }
 
+    /// The only check of the looper's own guard (`LooperModel.start`,
+    /// which starts nothing unless Play plays);
+    /// LooperEngagementTests.theLooperStaysOffInARigThatCantPlay pins
+    /// the rule.
     @MainActor
     func testTheLooperStaysOffWhenTheAmpCantStart() throws {
         // Arrange
