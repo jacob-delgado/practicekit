@@ -21,27 +21,11 @@ final class ReviewElsewhereUITests: UITestCase {
             app.staticTexts["You kept going: that's the skill."].appears(within: 5))
     }
 
-    @MainActor
-    func testAPartsRunMarkedOnAnotherScreenKeepsItsPart() throws {
-        // Arrange: on the play-through of one part, the Verse, then over
-        // to Play
-        let app = launchToAOnePartPlayThrough()
-        app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
-
-        // Act: a miss that kept going, and back
-        app.typeKey(.delete, modifierFlags: [])
-        waitToAnswer(app.menuItems["Kept Going"])
-        app.typeKey(.return, modifierFlags: [])
-        app.outlines["Songs"].staticTexts["Today"].click()
-
-        // Assert: it slipped in the Verse, the one part it played
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate.text(beginning: "Only that first run counts. Loop the Verse")
-            ).firstMatch.appears(within: 5))
-    }
-
+    /// A part's run marked with its player closed is taken over the part
+    /// the step's player last played (`StepPlaying.closedRunThrough`),
+    /// as named then. Both are pinned by
+    /// `StepPlayingTests.theRunThroughIsTheClosedPlayersOnlyWhileNoPlayerShows`
+    /// and `RunThroughTests.aMissIsAnsweredOverWhatTheRunPlayedAsItWasMarked`.
     @MainActor
     func testAPartRenamedOnTheStepIsTheOneMarkedOnAnotherScreen() throws {
         // Arrange: on the play-through of one part, the Verse, renamed
