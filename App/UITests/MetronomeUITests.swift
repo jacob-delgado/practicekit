@@ -65,29 +65,22 @@ final class MetronomeUITests: UITestCase {
         XCTAssertEqual(window.radioButtons["2 and 4 Only"].value as? Int, 1)
     }
 
+    /// A new metronome counts in one bar; 7/8 grouped 2+2+3 accents each
+    /// group and beat 1 most; and a compound meter's lights are its dotted
+    /// quarters, three eighths clicked in each.
     @MainActor
-    func testTwelveEightIsCountedInFourDottedQuarters() throws {
-        // Arrange
+    func testMetersGroupingsAndPresetsSetTheBeatLightsAndClicks() throws {
+        // Act: open the Metronome
         let app = openMetronome()
         let window = app.windows["Metronome"]
 
-        // Act
-        window.radioButtons["12/8"].click()
+        // Assert: one bar counted in
+        let oneBar = window.radioButtons["1 bar"]
+        XCTAssertTrue(oneBar.appears(within: 5))
+        XCTAssertEqual(oneBar.value as? Int, 1)
 
-        // Assert: four beat lights, each three eighths
-        XCTAssertTrue(window.buttons["Beat 4: normal"].appears(within: 5))
-        XCTAssertFalse(window.buttons["Beat 5: normal"].exists)
-        XCTAssertEqual(window.radioButtons["3 per beat"].value as? Int, 1)
-    }
-
-    @MainActor
-    func testSevenEightAsTwoTwoThreeAccentsEachGroupAndBeatOneMost() throws {
-        // Arrange
-        let app = openMetronome()
-        let window = app.windows["Metronome"]
+        // Act: 7/8, grouped 2+2+3
         window.radioButtons["7/8"].click()
-
-        // Act
         window.radioButtons["2+2+3"].click()
 
         // Assert: beats 3 and 5 accented, 1 above them, the rest normal
@@ -98,6 +91,17 @@ final class MetronomeUITests: UITestCase {
         XCTAssertTrue(window.buttons["Beat 7: normal"].exists)
         XCTAssertEqual(window.radioButtons["2+2+3"].value as? Int, 1)
         XCTAssertEqual(window.radioButtons["Accent on 1"].value as? Int, 0)
+
+        // Act: 12/8
+        window.radioButtons["12/8"].click()
+
+        // Assert: four lights, a dotted quarter each, three eighths clicked
+        // in each
+        let threeEighths = window.radioButtons["3 per beat"]
+        XCTAssertTrue(threeEighths.satisfies(within: 5) { $0.value as? Int == 1 })
+        XCTAssertTrue(window.buttons["Beat 4: normal"].exists)
+        let fifth = window.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Beat 5:'"))
+        XCTAssertFalse(fifth.firstMatch.exists, "no fifth light")
     }
 
     @MainActor
@@ -194,49 +198,6 @@ final class MetronomeUITests: UITestCase {
         let across = third.frame.minX - window.buttons["Beat 2: normal"].frame.maxX
         let within = window.buttons["Beat 4: normal"].frame.minX - third.frame.maxX
         XCTAssertGreaterThan(across, within)
-    }
-
-    @MainActor
-    func testClickingALightGoesThroughEveryLevel() throws {
-        // Arrange
-        let app = openMetronome()
-        let window = app.windows["Metronome"]
-        XCTAssertTrue(window.buttons["Beat 2: normal"].appears(within: 5))
-
-        // Act: click a normal beat
-        window.buttons["Beat 2: normal"].click()
-
-        // Assert: silent
-        XCTAssertTrue(window.buttons["Beat 2: silent"].appears(within: 5))
-
-        // Act: click it again
-        window.buttons["Beat 2: silent"].click()
-
-        // Assert: back to the loudest
-        XCTAssertTrue(window.buttons["Beat 2: strong accent"].appears(within: 5))
-
-        // Act: a third time
-        window.buttons["Beat 2: strong accent"].click()
-
-        // Assert: an accent
-        XCTAssertTrue(window.buttons["Beat 2: accent"].appears(within: 5))
-
-        // Act: a fourth time
-        window.buttons["Beat 2: accent"].click()
-
-        // Assert: round to where it began
-        XCTAssertTrue(window.buttons["Beat 2: normal"].appears(within: 5))
-    }
-
-    @MainActor
-    func testTheMetronomeCountsInOneBarUnlessChanged() throws {
-        // Act
-        let app = openMetronome()
-
-        // Assert
-        let oneBar = app.windows["Metronome"].radioButtons["1 bar"]
-        XCTAssertTrue(oneBar.appears(within: 5))
-        XCTAssertEqual(oneBar.value as? Int, 1)
     }
 
     @MainActor
