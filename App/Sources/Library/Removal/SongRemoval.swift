@@ -56,13 +56,14 @@ final class SongRemoval {
             takes: TakeFiles.list(in: song.folder).count)
     }
 
-    /// The Trash a song goes to: the Mac's, or under UI test one in the
-    /// test's library, so a run never fills the Mac's.
-    private static var trash: (URL) throws -> Void {
+    /// The Trash a song, or its separated tracks, go to: the Mac's, or
+    /// under UI test one in the test's library, so a run never fills the
+    /// Mac's.
+    static var trash: (URL) throws -> Void {
         #if DEBUG
             if UITestLibrary.isActive { return UITestLibrary.trash }
         #endif
-        return { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+        return SongStorage.macTrash
     }
 
     /// Moves `asked`'s song to the Trash, every window showing it closing

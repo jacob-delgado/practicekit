@@ -53,7 +53,7 @@ struct StorageSettingsView: View {
                 Text("Songs")
             } footer: {
                 Text(
-                    "A song's separated tracks are what the player plays: its drums, bass, vocals and everything else, where the guitar is, each apart. Deleting them keeps the song in your library, but it can't play until you import it again. Deleting exported mixes removes only files Export can make again. Moving a song to the Trash takes everything in its folder, your recorded takes too; your practice with it stays in your journal, and dragging its folder back from the Trash brings the song back."
+                    "A song's separated tracks are what the player plays: its drums, bass, vocals and everything else, where the guitar is, each apart. Deleting them moves them to the Trash and keeps the song in your library, but it can't play until you import it again from its original song file. Deleting exported mixes removes only files Export can make again. Moving a song to the Trash takes everything in its folder, your recorded takes too; your practice with it stays in your journal, and dragging its folder back from the Trash brings the song back."
                 )
                 .foregroundStyle(.primary)
             }
@@ -62,6 +62,11 @@ struct StorageSettingsView: View {
             }
         }
         .task { await model.load() }
+        // A song moved to the Trash, or imported, from a window: the rows
+        // are never a song's that has gone.
+        .onReceive(NotificationCenter.default.publisher(for: .libraryChanged)) { _ in
+            Task { await model.load() }
+        }
         .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
             if case .success(let folder) = result { choose(folder) }
         }
@@ -186,7 +191,7 @@ struct StorageSettingsView: View {
         let storage = deletion.row.storage
         return switch deletion.part {
         case .stems:
-            "This frees \(bytes(storage.stems)). The song stays in your library, but it can't play until you import it again."
+            "They go to the Trash, which frees \(bytes(storage.stems)) once it's emptied. The song stays in your library, but it can't play until you import it again, which needs its original song file."
         case .mixes:
             "This frees \(bytes(storage.mixes)). Export can make them again."
         }

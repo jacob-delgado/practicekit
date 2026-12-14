@@ -25,24 +25,43 @@ struct SongStorageTests {
         #expect(storage.mixes >= 10_000 && storage.mixes < storage.stems)
     }
 
-    @Test func deletingStemsKeepsTheSongButItCannotPlay() throws {
+    /// A Trash of the test's own, which keeps what it was handed.
+    private struct Trash {
+        let folder: TemporaryFolder
+        private(set) var trashed: [String] = []
+
+        init() throws { folder = try TemporaryFolder() }
+
+        mutating func take(_ url: URL) throws {
+            trashed.append(url.lastPathComponent)
+            try FileManager.default.moveItem(
+                at: url, to: folder.url.appending(path: url.lastPathComponent))
+        }
+    }
+
+    @Test func deletingStemsMovesThemToTheTrashAndTheSongCannotPlay() throws {
         // Arrange
         let folder = try TemporaryFolder()
         defer { folder.remove() }
         try folder.writeStems(in: "Song", fileExtension: "flac")
         try folder.write(#"{"bpm": 90}"#, at: "Song/info.json")
         try folder.write(at: "Song/mixes/Song.m4a")
+        let song = try Self.song(in: folder)
+        var trash = try Trash()
+        defer { trash.folder.remove() }
 
         // Act
-        try SongStorage.deleteStems(of: try Self.song(in: folder))
+        try SongStorage.trashStems(of: song, ifStill: try FolderIdentity(of: song.folder)) {
+            try trash.take($0)
+        }
 
-        // Assert
-        let song = try Self.song(in: folder)
-        #expect(!song.isPlayable)
-        #expect(SongStorage.measure(song).stems == 0)
+        // Assert: in the Trash, the mixes kept
+        let after = try Self.song(in: folder)
+        #expect(trash.trashed == ["stems"])
+        #expect(!after.isPlayable)
         #expect(
             FileManager.default.fileExists(
-                atPath: song.folder.appending(path: "mixes/Song.m4a").path))
+                atPath: after.folder.appending(path: "mixes/Song.m4a").path))
     }
 
     @Test func aSongWithOnlyStemsStaysListedWhenTheyAreDeleted() throws {
@@ -50,12 +69,58 @@ struct SongStorageTests {
         let folder = try TemporaryFolder()
         defer { folder.remove() }
         try folder.writeStems(in: "Song", fileExtension: "flac")
+        let song = try Self.song(in: folder)
+        var trash = try Trash()
+        defer { trash.folder.remove() }
 
         // Act
-        try SongStorage.deleteStems(of: try Self.song(in: folder))
+        try SongStorage.trashStems(of: song, ifStill: try FolderIdentity(of: song.folder)) {
+            try trash.take($0)
+        }
 
         // Assert
         #expect(try Self.song(in: folder).name == "Song")
+    }
+
+    @Test func aSongWhoseNameAnotherTookKeepsItsTracks() throws {
+        // Arrange: the song chosen from a list, then moved away, and
+        // another made under its name
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        try folder.writeStems(in: "Song", fileExtension: "flac")
+        let chosen = try Self.song(in: folder)
+        let identity = try FolderIdentity(of: chosen.folder)
+        let away = try TemporaryFolder()
+        defer { away.remove() }
+        try FileManager.default.moveItem(at: chosen.folder, to: away.url.appending(path: "Song"))
+        try folder.writeStems(in: "Song", fileExtension: "flac")
+        var trash = try Trash()
+        defer { trash.folder.remove() }
+
+        // Act & Assert: refused, and the other song's tracks stay
+        #expect(throws: SongStorage.DeletionFailure.songChanged) {
+            try SongStorage.trashStems(of: chosen, ifStill: identity) { try trash.take($0) }
+        }
+        #expect(trash.trashed.isEmpty)
+        #expect(try Self.song(in: folder).isPlayable)
+    }
+
+    @Test func aSongWhoseNameAnotherTookKeepsItsMixes() throws {
+        // Arrange: the song chosen, then another made under its name
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        try folder.writeStems(in: "Song", fileExtension: "flac")
+        let chosen = try Self.song(in: folder)
+        let identity = try FolderIdentity(of: chosen.folder)
+        try FileManager.default.removeItem(at: chosen.folder)
+        try folder.writeStems(in: "Song", fileExtension: "flac")
+        try folder.write("mix", at: "Song/mixes/Song.m4a")
+
+        // Act & Assert
+        #expect(throws: SongStorage.DeletionFailure.songChanged) {
+            try SongStorage.deleteMixes(of: chosen, ifStill: identity)
+        }
+        #expect(SongStorage.measure(try Self.song(in: folder)).mixes > 0)
     }
 
     @Test func deletingMixesKeepsTheStems() throws {
@@ -64,14 +129,15 @@ struct SongStorageTests {
         defer { folder.remove() }
         try folder.writeStems(in: "Song", fileExtension: "flac")
         try folder.write("mix", at: "Song/mixes/Song.m4a")
+        let song = try Self.song(in: folder)
 
         // Act
-        try SongStorage.deleteMixes(of: try Self.song(in: folder))
+        try SongStorage.deleteMixes(of: song, ifStill: try FolderIdentity(of: song.folder))
 
         // Assert
-        let song = try Self.song(in: folder)
-        #expect(song.isPlayable)
-        #expect(SongStorage.measure(song).mixes == 0)
+        let after = try Self.song(in: folder)
+        #expect(after.isPlayable)
+        #expect(SongStorage.measure(after).mixes == 0)
     }
 
     @Test func deletingWhatIsNotThereDoesNothing() throws {
@@ -82,7 +148,7 @@ struct SongStorageTests {
         let song = try Self.song(in: folder)
 
         // Act & Assert
-        try SongStorage.deleteMixes(of: song)
+        try SongStorage.deleteMixes(of: song, ifStill: try FolderIdentity(of: song.folder))
         #expect(try Self.song(in: folder).isPlayable)
     }
 
