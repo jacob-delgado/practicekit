@@ -32,7 +32,9 @@ here, so a change to it starts from its type and its tests.
   backup as it is), and left as it is, never kept over, when a newer
   version kept it (`.newerVersion`); either is said without Try Again
   (`DraftProblem.damaged(keptAs:)`, with Show in Finder, and
-  `.newerVersion`, with Check for Updates…). Tests:
+  `.newerVersion`, with Check for Updates…). What quitting would lose
+  (`lostAtQuit`), which Quit asks about: a reply sent but not kept, and
+  what is written beyond the reply as last sent or kept. Tests:
   `ReviewModelTests`; UI tests: `ReportReviewUITests`, `ReportsUITests`.
 - **A shared session's ending** (`PracticeReport.Session.ending`): the
   journal's `PracticeSession.Ending`, read leniently, so an ending a
