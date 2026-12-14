@@ -784,8 +784,10 @@ it: "Set for today's cold run: full speed (92 BPM), the song's own key,
 guitar off. Play the guitar part yourself.", the tempo said once, or
 "Key up 1 fret for the song's tuning" in place of the song's own key
 when Key makes up for it, with
-where Key was when it moved it back (" Key was a half step up: retune
-first if your guitar was tuned to match it."); after the song's first
+where Key was when it moved it back, in frets as the Key control counts,
+and what to undo on the guitar (" Key was up 1 fret (B♭ minor): the band
+plays in its own key, A minor, for the cold run. If you tuned or put a
+capo on to match, undo that first.", an octave asking nothing of it); after the song's first
 cold run that can count, which day today can be, what's left, and the
 last day counted: "Day 2 of 2: clean today and you can play Harbor
 Road. Day 1 was Dec 9."; then what else goes and
@@ -810,7 +812,10 @@ question decided it. Every cold run says what to do on losing your place, as it 
 be played again, under Clean and Miss so the first's reasons don't push
 them out of view: "Lost your place? Keep going: come back in at the
 next section, then mark it a miss." Once the cold run is marked, Key goes back where the person
-had it, unless they moved it since, and so it does as the step is left
+had it, unless they moved it since, and the coach says so under the
+run's line, and to VoiceOver as it happens: "Key is back up 1 fret (B♭
+minor), as you had it: tune or move your capo back to match."; so it
+goes back as the step is left
 or the session ends: the session keeps where Key was for each step, so
 a player opened again on coming back from another screen, or the song
 set up again with Key already the song's own, doesn't lose it. A run with the guitar silent

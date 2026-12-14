@@ -44,6 +44,13 @@ struct CoachView: View {
         .onChange(of: model.runThroughAnnouncement) { _, said in
             if let said { AccessibilityNotification.Announcement(said).post() }
         }
+        // As it happens, not again on coming back to the step.
+        .onChange(of: model.keyGivenBack) { _, key in
+            guard let key else { return }
+            AccessibilityNotification.Announcement(
+                KeysBeforeTheTest.backSaid(key, recorded: player?.likelyKey)
+            ).post()
+        }
         // Set up otherwise once armed (slower, say), the run is no longer
         // the one the teacher's take is for.
         .onChange(of: player.map(model.canRecordTheRun(on:)) ?? false) { _, canRecord in
@@ -95,11 +102,14 @@ struct CoachView: View {
     private func counting(_ stage: CoachStage) -> some View {
         if case .counting = stage {
             if let firstRun = model.stepFirstRunLine {
-                FirstRunLine(line: firstRun, coldRun: model.coach.coldRun)
-                    // The cold run, apart from the count that starts after
-                    // it, which it isn't one of; a later sitting's first
-                    // run is the count's first.
-                    .padding(.bottom, model.coach.coldRun == nil ? 0 : 16)
+                VStack(alignment: .leading, spacing: 10) {
+                    FirstRunLine(line: firstRun, coldRun: model.coach.coldRun)
+                    KeyBackLine(model: model)
+                }
+                // The cold run, apart from the count that starts after it,
+                // which it isn't one of; a later sitting's first run is the
+                // count's first.
+                .padding(.bottom, model.coach.coldRun == nil ? 0 : 16)
             }
         } else {
             RunThroughOutcome(model: model)
@@ -241,9 +251,24 @@ private struct ColdRunDone: View {
     var body: some View {
         if let coldRun = model.stepFirstRunLine {
             FirstRunLine(line: coldRun, coldRun: model.coach.coldRun)
+            KeyBackLine(model: model)
             Text("That's today's cold run. Go on with Next Step (⌘→).")
         } else {
             Text("Today's cold run came earlier. Go on with Next Step (⌘→).")
+        }
+    }
+}
+
+/// Key given back after the cold run, said, as the song moves under the
+/// person's hands (``CoachView`` says it to VoiceOver as it happens).
+private struct KeyBackLine: View {
+    let model: SessionModel
+    @FocusedValue(\.player) private var player
+
+    var body: some View {
+        if let key = model.keyGivenBack {
+            Text(KeysBeforeTheTest.backSaid(key, recorded: player?.likelyKey))
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

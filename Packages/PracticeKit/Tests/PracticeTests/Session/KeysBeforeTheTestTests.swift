@@ -70,3 +70,63 @@ struct KeysBeforeTheTestTests {
         #expect(keys.before(onStep: 2) == .up(1))
     }
 }
+
+/// What the coach says of Key moved back for the test, and given back.
+struct KeyForTheTestWordsTests {
+    /// A minor, as the recording's key.
+    private static var aMinor: ModalScale {
+        get throws { ModalScale(home: try #require(PitchClass(name: "A")), mode: .aeolian) }
+    }
+
+    @Test func keyMovedBackIsSaidInFretsWithTheKeysAndWhatToUndo() throws {
+        // Act
+        let said = KeysBeforeTheTest.movedSaid(from: .up(1), recorded: try Self.aMinor)
+
+        // Assert
+        #expect(
+            said
+                == "Key was up 1 fret (B♭ minor): the band plays in its own key, A minor, for "
+                + "the cold run. If you tuned or put a capo on to match, undo that first.")
+    }
+
+    @Test func keyMovedBackInAnUnknownKeyIsSaidInFrets() {
+        // Act
+        let said = KeysBeforeTheTest.movedSaid(from: .down(2), recorded: nil)
+
+        // Assert
+        #expect(
+            said
+                == "Key was down 2 frets: the band plays in its own key for the cold run. If "
+                + "you tuned or put a capo on to match, undo that first.")
+    }
+
+    @Test func anOctaveAsksNothingOfTheGuitar() throws {
+        // Act
+        let said = KeysBeforeTheTest.movedSaid(from: .up(12), recorded: try Self.aMinor)
+
+        // Assert
+        #expect(
+            said
+                == "Key was an octave up: the band plays in its own key, A minor, for the cold run."
+        )
+    }
+
+    @Test func keyGivenBackIsSaidWithWhatToRedo() throws {
+        // Act
+        let said = KeysBeforeTheTest.backSaid(.up(1), recorded: try Self.aMinor)
+
+        // Assert
+        #expect(
+            said
+                == "Key is back up 1 fret (B♭ minor), as you had it: tune or move your capo "
+                + "back to match.")
+    }
+
+    @Test func anOctaveGivenBackAsksNothingOfTheGuitar() {
+        // Act
+        let said = KeysBeforeTheTest.backSaid(.down(12), recorded: nil)
+
+        // Assert
+        #expect(said == "Key is back an octave down, as you had it.")
+    }
+}
