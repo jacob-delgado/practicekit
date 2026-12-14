@@ -96,23 +96,21 @@ struct MixerInspector: View {
         return off + " For this run only: \(band). Your own mix plays after it."
     }
 
-    /// How far the recording is from A440, as a tuner says it: "23 cents
-    /// sharp", and the pitch it's pulled to when the tuner's isn't A440.
+    /// How far the recording is from A = 440 Hz, as a tuner says it: "23
+    /// cents sharp", in tune within a tuner's 3 cents, and the pitch it's
+    /// pulled to when the tuner's isn't 440 Hz.
     private var tuningWords: String {
         guard let offset = model.song.info.tuningOffset else {
             return "Its tuning hasn't been measured yet, so there's nothing to match."
         }
-        let cents = Int((offset.value * 100).rounded())
+        let recording = RecordingPitch(offset: offset)
         let pitch = AppSettings.pitchOfA(hertz: pitchOfA)
-        let recorded =
-            cents == 0
-            ? "It was recorded in tune with A440."
-            : "It was recorded \(abs(cents)) cents \(cents > 0 ? "sharp" : "flat") of A440."
+        let recorded = "It was recorded \(recording.said)."
         if !pitch.isStandard {
-            return
-                "\(recorded) On, it plays in tune with your tuner, at A = \(pitch.shownHertz) Hz."
+            return "\(recorded) On, it plays in tune with your tuner, at "
+                + "A\u{00A0}=\u{00A0}\(pitch.shownHertz)\u{00A0}Hz."
         }
-        return cents == 0
+        return recording.isInTune
             ? recorded : "\(recorded) On, it plays in tune with a guitar tuned by a tuner."
     }
 }

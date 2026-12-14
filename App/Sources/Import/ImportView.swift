@@ -4,7 +4,6 @@ import Library
 import Pipeline
 import Practice
 import SwiftUI
-import Tuner
 
 /// The Import screen: the separation model's state, the queue of songs with
 /// what is happening to each, and the import settings (docs/design.md,
@@ -302,24 +301,17 @@ private struct ImportRow: View {
     }
 
     /// What was found: the tempo and how far the recording sits from
-    /// standard pitch, known in seconds while the instruments take minutes
-    /// to separate. Pitch, not tuning: a guitar's tuning is its strings.
+    /// A = 440 Hz, known in seconds while the instruments take minutes to
+    /// separate. Pitch, not tuning: a guitar's tuning is its strings. Said
+    /// as the player says it ("18 cents flat of A = 440 Hz"), never
+    /// "standard pitch", which reads as standard tuning.
     private var foundText: String? {
         guard let found else { return nil }
         var parts: [String] = []
         if let tempo = found.tempoBPM {
             parts.append(TempoCertainty.estimated.said(Int(tempo.rounded())))
         }
-        if let offset = found.tuningOffset {
-            let cents = Int((offset.value * 100).rounded())
-            // Within what the tuner calls in tune. "A = 440 Hz" is held
-            // together, as a line broken inside it reads as two things.
-            let standard = "standard pitch (A\u{00A0}=\u{00A0}440\u{00A0}Hz)"
-            parts.append(
-                Double(abs(cents)) < TunerReading.inTuneCents
-                    ? "at \(standard)"
-                    : "\(abs(cents)) cents \(cents > 0 ? "sharp" : "flat") of \(standard)")
-        }
+        if let offset = found.tuningOffset { parts.append(RecordingPitch(offset: offset).said) }
         let lead = item.status.isImported ? "Found: " : "Found so far: "
         return parts.isEmpty ? nil : lead + parts.joined(separator: ", ")
     }

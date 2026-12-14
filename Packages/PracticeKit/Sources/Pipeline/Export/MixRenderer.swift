@@ -10,9 +10,6 @@ import Stretch
 public enum MixRenderer {
     /// The peak ceiling, about half a decibel below full scale.
     public static let ceiling: Float = 0.94
-    /// Recordings this far or more from A440 are corrected; closer ones
-    /// are left alone.
-    public static let tuningThreshold = Semitones(0.1)
     /// The largest loudness change applied, down and up, so a near-silent
     /// mix is not blown up into noise.
     static let loudnessRange = -20.0...15.0
@@ -24,14 +21,15 @@ public enum MixRenderer {
     }
 
     /// The mix of `variant` from `stems`, which were stored scaled by
-    /// `storedGain`. `tuningOffset` is how far the recording sits from A440;
+    /// `storedGain`. `tuningOffset` is how far the recording sits from A =
+    /// 440 Hz;
     /// `loudness` is the level to match, or nil to leave it.
     public static func render(
         _ stems: [Stem: AudioSamples], storedGain: Decibels, variant: ExportVariant,
         tuningOffset: Semitones?, loudness: Loudness?
     ) throws -> AudioSamples {
         var mix = try sum(stems, storedGain: storedGain, recipe: variant.recipe)
-        let pitch = variant.transpose.value + correction(for: tuningOffset).value
+        let pitch = variant.transpose.value + retuningToA440(for: tuningOffset).value
         if variant.speed != 1 || pitch != 0 {
             mix = TimeStretcher.render(mix, speed: variant.speed, transpose: Semitones(pitch))
         }
@@ -45,11 +43,12 @@ public enum MixRenderer {
         return Limiter.limit(mix, ceiling: ceiling)
     }
 
-    /// The key change that brings a recording `offset` from A440 back to it,
-    /// or none when it is within ``tuningThreshold``.
-    public static func correction(for offset: Semitones?) -> Semitones {
-        guard let offset, abs(offset.value) >= tuningThreshold.value else { return Semitones(0) }
-        return Semitones(-offset.value)
+    /// The key change that retunes a recording `offset` from A = 440 Hz
+    /// to it, for the other players its mixes go to, whatever this Mac's
+    /// tuner is set to (``RecordingPitch/correctionToA440``): none within
+    /// what a tuner calls in tune.
+    public static func retuningToA440(for offset: Semitones?) -> Semitones {
+        offset.map { RecordingPitch(offset: $0).correctionToA440 } ?? Semitones(0)
     }
 
     private static func sum(

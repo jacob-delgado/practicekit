@@ -57,9 +57,6 @@ public struct TunerReading: Equatable, Sendable {
         case none
     }
 
-    /// Within this many cents of a string counts as in tune: past it, a
-    /// fretted chord audibly beats.
-    public static let inTuneCents = 3.0
     /// How far a sound may be from a string and still be tuning it: two
     /// and a half half steps, halfway between strings a fourth apart, so a
     /// string a whole step off, as standard's low E is from Drop D, is
@@ -119,7 +116,7 @@ public struct TunerReading: Equatable, Sendable {
 
     /// Whether the string is close enough to its pitch to call in tune.
     public var isInTune: Bool {
-        cents.map { abs($0) < Self.inTuneCents } ?? false
+        cents.map { abs($0) < InTune.cents } ?? false
     }
 
     /// What to do, in plain words; the needle shows how far. A sharp

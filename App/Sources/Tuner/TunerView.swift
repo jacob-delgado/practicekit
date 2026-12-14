@@ -241,8 +241,8 @@ private struct Needle: View {
             let perCent = size.width / 100
             if cents != nil {
                 let band = CGRect(
-                    x: middle - TunerReading.inTuneCents * perCent, y: 0,
-                    width: 2 * TunerReading.inTuneCents * perCent, height: size.height)
+                    x: middle - InTune.cents * perCent, y: 0,
+                    width: 2 * InTune.cents * perCent, height: size.height)
                 context.fill(
                     Path(roundedRect: band, cornerRadius: 4), with: .color(.green.opacity(0.3)))
             }

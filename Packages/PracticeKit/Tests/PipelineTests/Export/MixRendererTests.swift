@@ -105,10 +105,12 @@ struct MixRendererTests {
         #expect(mix.frameCount == Int((2 * Self.rate / 0.75).rounded()))
     }
 
-    @Test(arguments: [(0.05, 0.0), (0.17, -0.17), (-0.3, 0.3)])
-    func tuningIsCorrectedOnlyFromTenCentsOff(offset: Double, correction: Double) {
+    /// Retuned to A = 440 Hz for the other players the mixes go to, past
+    /// what a tuner calls in tune.
+    @Test(arguments: [(0.02, 0.0), (0.07, -0.07), (-0.3, 0.3)])
+    func aRecordingIsRetunedToA440PastWhatATunerCallsInTune(offset: Double, correction: Double) {
         // Act
-        let applied = MixRenderer.correction(for: Semitones(offset))
+        let applied = MixRenderer.retuningToA440(for: Semitones(offset))
 
         // Assert
         #expect(applied == Semitones(correction))
