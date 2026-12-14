@@ -5,6 +5,7 @@
     import Library
     import Pipeline
     import Separation
+    import Synchronization
 
     /// Importing under UI test, without the 673 MB model.
     ///
@@ -19,6 +20,8 @@
         static let variable = "PRACTICEKIT_UI_TEST_IMPORT"
         /// `PRACTICEKIT_UI_TEST_IMPORT_HOLDS=separation` holds each song
         /// separating until it is stopped, so the next one waits its turn;
+        /// `separator-wont-start-once` fails the model's first load, as a
+        /// separator that won't start, and loads it after;
         /// `model-download` holds the model downloading until cancelled;
         /// `model-missing` leaves the model missing as the app opens, until
         /// the person downloads it; `model-download-fails` leaves it
@@ -51,11 +54,11 @@
                     name: "stand-in.aimodel", source: "https://example.invalid",
                     files: transport == nil
                         ? [] : [.init(path: "model.bin", size: 1_000_000, sha256: "")])
-            ) { _ in
-                if holds == "separation" {
-                    HeldSeparator() as any StemSeparating
-                } else {
-                    CopySeparator()
+            ) { [firstLoadFails = FirstLoadFails()] _ in
+                switch holds {
+                case "separation": HeldSeparator() as any StemSeparating
+                case "separator-wont-start-once": try firstLoadFails.load()
+                default: CopySeparator()
                 }
             }
         }
@@ -135,6 +138,21 @@
             progress(0.5)
             try await Task.sleep(for: .seconds(3_600))
             throw CancellationError()
+        }
+    }
+
+    /// Fails the model's first load, as a separator that won't start, and
+    /// loads a ``CopySeparator`` after.
+    private final class FirstLoadFails: Sendable {
+        private let loads = Mutex(0)
+
+        func load() throws -> any StemSeparating {
+            let load = loads.withLock {
+                $0 += 1
+                return $0
+            }
+            if load == 1 { throw StemSeparator.Failure.modelUnavailable }
+            return CopySeparator()
         }
     }
 

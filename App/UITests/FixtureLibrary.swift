@@ -88,6 +88,8 @@ struct FixtureLibrary {
     enum ImportHold: String {
         /// Each song's separation, so the songs after it wait their turn.
         case separation
+        /// The separator, which won't start the first time it is loaded.
+        case separatorWontStartOnce = "separator-wont-start-once"
         /// The separation model's download, which runs as the app opens.
         case modelDownload = "model-download"
         /// The separation model, missing as the app opens: songs wait for

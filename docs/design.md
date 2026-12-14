@@ -2090,7 +2090,10 @@ suggestion the user takes is recorded.
   it again; the songs after it wait, and the window asks to download it
   again at once. One whole is kept, as a download would bring the
   same 672.8 MB again: the song says the separator couldn't start, which
-  can happen when the Mac is short of memory, and can be tried again. One song separates at a time for the whole app:
+  can happen when the Mac is short of memory, and the songs after it
+  wait, the separator's box saying so with *Try Again*, rather than
+  each failing on it in turn. Its files are checked once a launch, so
+  trying it again doesn't read them again. One song separates at a time for the whole app:
   a song in another window waits its turn, its row saying "Waiting for
   the song importing in another window to finish separating…", with
   *Stop*, which stops it at once.

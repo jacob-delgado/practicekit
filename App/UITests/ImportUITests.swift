@@ -222,6 +222,26 @@ final class ImportUITests: UITestCase {
         XCTAssertTrue(tryAgain.isHittable, "Try Again in reach")
     }
 
+    /// A separator that won't start leaves the songs after waiting, its
+    /// box offering Try Again, in reach, which imports them.
+    @MainActor
+    func testASeparatorThatWontStartIsTriedAgainForTheSongsWaiting() throws {
+        // Arrange: two songs; the separator won't start the first time
+        let app = FixtureLibrary(
+            songs: ["Song A"], imports: ["Song One", "Song Two"],
+            importHolds: .separatorWontStartOnce
+        ).launch()
+        let tryAgain = app.buttons["Try Again"]
+        XCTAssertTrue(tryAgain.appears(within: 15), "the separator's box, with Try Again")
+        XCTAssertTrue(tryAgain.isHittable, "Try Again in reach")
+
+        // Act
+        tryAgain.click()
+
+        // Assert: the song waiting imported
+        XCTAssertTrue(app.staticTexts["Imported"].appears(within: 30), "Song Two imported")
+    }
+
     @MainActor
     func testTheEmptyImportScreenSaysWhatToDo() throws {
         // Arrange
