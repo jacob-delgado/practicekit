@@ -67,6 +67,9 @@ struct ShareReportSheet: View {
     /// The days chosen, and the takes recorded in them, read when they
     /// change.
     @State private var days = DaysRead.reading
+    /// The takes listed as the days were read: the ones offered are the
+    /// ones sent, whatever is recorded or removed meanwhile.
+    @State private var takes: [ReportDraft.Take] = []
     /// The Share button's view, for the share picker to point at.
     @State private var shareAnchor: NSView?
 
@@ -180,9 +183,12 @@ struct ShareReportSheet: View {
     /// listing the takes folders on every redraw read the disk on each
     /// click.
     private func readDays() {
+        var listed: [ReportDraft.Take] = []
         days = DaysRead.read(reportDays(lastLesson: nil), for: person, from: journal, at: .now) {
-            findTakes(songs, $0).count
+            listed = findTakes(songs, $0)
+            return listed.count
         }
+        takes = listed
     }
 
     /// The days chosen, up to `now`, from the last lesson read for Since
@@ -220,7 +226,7 @@ struct ShareReportSheet: View {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try ReportDraft(
                 journal: journal, person: person, songs: songs, interval: interval(at: now),
-                privateDays: privateDays, includesRecordings: includesRecordings
+                privateDays: privateDays, takes: includesRecordings ? takes : []
             ).write(to: url)
         } catch {
             problem = "The report could not be made. Try again."
@@ -242,7 +248,7 @@ struct ShareReportSheet: View {
         do {
             try ReportDraft(
                 journal: journal, person: person, songs: songs, interval: interval(at: now),
-                privateDays: privateDays, includesRecordings: includesRecordings
+                privateDays: privateDays, takes: includesRecordings ? takes : []
             ).write(to: url)
             dismiss()
         } catch {
@@ -252,7 +258,7 @@ struct ShareReportSheet: View {
 }
 
 /// A report to write: whose, which days, which notes kept private, and
-/// whether the person's takes go along.
+/// which takes go along.
 struct ReportDraft {
     /// One take as shared, and its file.
     typealias Take = (recording: PracticeReport.Recording, file: URL)
@@ -262,7 +268,8 @@ struct ReportDraft {
     let songs: [Song]
     let interval: DateInterval
     var privateDays: Set<Date> = []
-    var includesRecordings = true
+    /// The takes that go along, as the person was offered them.
+    var takes: [Take] = []
 
     /// Writes the report package at `url`, its takes in `recordings/`.
     @MainActor
@@ -272,7 +279,6 @@ struct ReportDraft {
             fullSpeeds: songs.reduce(into: [:]) { speeds, song in
                 speeds[song.relativePath] = song.info.fullSpeedBPM
             }, sections: Self.sections(of: songs), cleanInARow: AppSettings.rules.cleanToPass)
-        let takes = includesRecordings ? Self.takes(of: songs, in: interval) : []
         report.recordings = takes.map(\.recording)
         try report.write(
             to: url,
