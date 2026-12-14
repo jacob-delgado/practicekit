@@ -12,10 +12,11 @@ extension PracticeReport {
     /// Writes the package at `url`: `report.json`, and in `recordings/` a copy
     /// of each listed recording's file from `files` (by its identity).
     ///
-    /// Written whole beside it, then put in place of what was at `url`, so
-    /// a package saved over keeps nothing of the one before, such as the
-    /// takes the person chose to leave out this time, and one that fails
-    /// partway leaves the one before as it was.
+    /// Written whole in the system's folder for replacements on `url`'s
+    /// volume, then put in place of what was at `url`, so a package saved
+    /// over keeps nothing of the one before, such as the takes the person
+    /// chose to leave out this time, and one that fails partway leaves the
+    /// one before as it was.
     public func write(to url: URL, recordings files: [UUID: URL] = [:]) throws {
         let fileManager = FileManager.default
         let staging = try fileManager.url(
