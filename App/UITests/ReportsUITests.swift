@@ -53,6 +53,20 @@ final class ReportsUITests: UITestCase {
         let include = app.sheets.checkBoxes["Include my recordings (1 take)"]
         XCTAssertTrue(include.appears(within: 5))
         XCTAssertEqual(include.value as? Int, 1)
+        XCTAssertTrue(app.sheets.buttons["Save Report…"].isEnabled)
+
+        // Act: leave it out, with no practice in the days
+        include.click()
+
+        // Assert: nothing to send, and the sheet says what would send it
+        // (when there's nothing is DaysToShareTests')
+        let said = "No practice in these days, only your recordings: include them to share."
+        XCTAssertTrue(
+            app.sheets.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", said, said)
+            ).firstMatch.appears(within: 5), said)
+        XCTAssertFalse(app.sheets.buttons["Save Report…"].isEnabled)
+        XCTAssertFalse(app.sheets.buttons["Share…"].isEnabled)
         app.sheets.buttons["Cancel"].click()
     }
 

@@ -138,9 +138,15 @@ struct ShareReportSheet: View {
                     Button("Try Again") { readDays() }
                 }
             }
-            if days.hasNothingToSend {
+            switch days.nothingToSend(includingRecordings: includesRecordings) {
+            case .nothingInTheDays?:
                 Text("No practice or recordings in these days yet, so there's nothing to share.")
                     .fixedSize(horizontal: false, vertical: true)
+            case .takesLeftOut?:
+                Text("No practice in these days, only your recordings: include them to share.")
+                    .fixedSize(horizontal: false, vertical: true)
+            case nil:
+                EmptyView()
             }
             if let problem { TintedIconLabel.problem(problem) }
             HStack {
@@ -151,10 +157,10 @@ struct ShareReportSheet: View {
                 // it; services that can't take a folder aren't offered.
                 Button("Share…") { share() }
                     .background(ShareAnchor(view: $shareAnchor))
-                    .disabled(!days.canShare)
+                    .disabled(!days.canShare(includingRecordings: includesRecordings))
                 Button("Save Report…") { save() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!days.canShare)
+                    .disabled(!days.canShare(includingRecordings: includesRecordings))
             }
         }
         .padding(20)
