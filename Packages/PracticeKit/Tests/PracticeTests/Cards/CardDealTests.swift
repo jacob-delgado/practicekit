@@ -192,6 +192,20 @@ struct CardDealTests {
         #expect(turned.face == .question(aMajor[0]))
     }
 
+    @Test func aFifthUpBesideAModeAsksAboutTheModeAFifthUp() {
+        // Arrange
+        let gMixolydian = TheoryPage.modes(ModalScale(home: PitchClass(7), mode: .mixolydian))
+
+        // Act
+        let deal = CardDeal.deal(
+            .fifthUp, beside: gMixolydian, standings: .read([:]), on: Self.monday,
+            hearing: Self.onA)
+
+        // Assert: D Mixolydian's, so the answer isn't on the page
+        #expect(
+            deal.face.card?.prompt == "Which note makes D Mixolydian different from D major?")
+    }
+
     @Test(arguments: [CardDeck.modes, .fretboard, .chordNotes, .intervals])
     func anotherDeckStaysAsThePageTurns(_ deck: CardDeck) throws {
         // Arrange: its answer showing
