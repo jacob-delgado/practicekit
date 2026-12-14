@@ -35,9 +35,31 @@ public final class ImportRunner {
     /// separates one import at a time for the whole app.
     @ObservationIgnored private let importerID: UUID
     @ObservationIgnored private let keepsMacAwake: @MainActor () -> Bool
-    /// The run importing the songs waiting, one after another, while one
-    /// goes.
-    private var runner: Task<Void, Never>?
+    /// Where the window's run is.
+    enum Run {
+        /// None runs: no song waits, or the run ended.
+        case idle
+        /// Importing the songs waiting, one after another, as the model
+        /// allows.
+        case running(Task<Void, Never>)
+        /// The window closed: nothing more is imported.
+        case closed
+
+        /// A run began, as `task`, unless the window closed.
+        func began(_ task: Task<Void, Never>) -> Run {
+            if case .closed = self { self } else { .running(task) }
+        }
+
+        /// The run ended: none runs, unless the window closed.
+        func ended() -> Run {
+            if case .running = self { .idle } else { self }
+        }
+
+        /// The window closed.
+        func closed() -> Run { .closed }
+    }
+
+    private var run = Run.idle
     /// The work importing the song ``ImportQueue`` has importing, which
     /// Stop cancels.
     private var work: Task<URL, any Error>?
@@ -99,8 +121,26 @@ public final class ImportRunner {
     /// none runs.
     @discardableResult
     public func start() -> Task<Void, Never>? {
-        if queue.next != nil { run() }
-        return runner
+        switch run {
+        case .running(let task): return task
+        case .closed: return nil
+        case .idle:
+            guard queue.next != nil else { return nil }
+            let task = Task { await importUntilNoneWaits() }
+            run = run.began(task)
+            return task
+        }
+    }
+
+    /// Ends the window's run, as the window closes: the songs waiting stay
+    /// unimported, and the song importing stops as Stop stops it, unless
+    /// it is being saved, which finishes. Nothing is imported after.
+    public func close() {
+        if let importing = queue.items.first(where: { $0.status.progress != nil }) {
+            stop(importing.id)
+        }
+        if case .running(let task) = run { task.cancel() }
+        run = run.closed()
     }
 
     /// Downloads the separation model, for the songs waiting for it.
@@ -152,18 +192,17 @@ public final class ImportRunner {
         queue.clearFinished()
     }
 
-    private func run() {
-        guard runner == nil else { return }
-        runner = Task {
-            while queue.next != nil {
-                guard await untilModelReady() else { break }
-                await importWaiting()
-            }
-            runner = nil
+    /// The run: imports the songs waiting as the model allows, until none
+    /// waits or the window closes.
+    private func importUntilNoneWaits() async {
+        while queue.next != nil, !Task.isCancelled {
+            guard await untilModelReady() else { break }
+            await importWaiting()
         }
+        run = run.ended()
     }
 
-    /// Returns true once the model is ready; false if no longer followed.
+    /// Returns true once the model is ready; false once the window closes.
     /// Songs come to wait for a model missing, or whose download failed,
     /// are asked once to download it; after a download, its own box says
     /// what to do. The question goes as the model comes, downloaded from
@@ -201,7 +240,7 @@ public final class ImportRunner {
         defer { if let activity { ProcessInfo.processInfo.endActivity(activity) } }
         // A model put aside as damaged leaves the songs after waiting for
         // one downloaded again, not each failing on it in turn.
-        while separation.isReady, let item = queue.beginNext() {
+        while separation.isReady, !Task.isCancelled, let item = queue.beginNext() {
             await importSong(item)
         }
     }

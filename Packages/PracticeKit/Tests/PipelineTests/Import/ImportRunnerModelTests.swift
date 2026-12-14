@@ -27,6 +27,31 @@ struct ImportRunnerModelTests {
         #expect(runner.queue.items.map(\.status) == [.waiting])
     }
 
+    @Test func aClosedWindowsSongsWaitingForTheModelAreNotImported() async throws {
+        // Arrange: a song waiting for the model, its window closed
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let separation = SeparationModel(
+            store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
+            asset: TestModel.asset, makeSeparator: SeparatorLoads().load)
+        await separation.refresh()
+        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
+        runner.add([try workspace.writeSong(named: "Song.wav")])
+        await until { runner.isAskingToDownload }
+        let run = runner.start()
+        runner.close()
+
+        // Act: another window downloads the model
+        await separation.download()
+        await run?.value
+
+        // Assert
+        #expect(runner.queue.items.map(\.status) == [.waiting])
+        #expect(
+            !FileManager.default.fileExists(
+                atPath: ImportRunnerTests.song("Song", in: workspace)))
+    }
+
     @Test func downloadingTheModelImportsTheSongsWaiting() async throws {
         // Arrange: a song waiting for the model
         let workspace = try Workspace()

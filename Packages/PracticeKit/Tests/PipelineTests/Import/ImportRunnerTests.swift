@@ -173,6 +173,26 @@ struct ImportRunnerTests {
         #expect(!runner.isBusy)
     }
 
+    @Test func closingTheWindowStopsTheSongImporting() async throws {
+        // Arrange: a song separating
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let separator = HeldSeparator()
+        let runner = try await Self.runner(in: workspace, separator: separator)
+        runner.add([try workspace.writeSong(named: "Song.wav")])
+        await separator.untilStarted()
+        let run = runner.start()
+
+        // Act
+        runner.close()
+        separator.letGo()
+        await run?.value
+
+        // Assert
+        #expect(runner.queue.items.map(\.status) == [.stopped])
+        #expect(!FileManager.default.fileExists(atPath: Self.song("Song", in: workspace)))
+    }
+
     /// A runner importing into `workspace`'s library, the model ready,
     /// separating with `separator`.
     private static func runner(
@@ -185,6 +205,11 @@ struct ImportRunnerTests {
         await separation.download()
         try #require(separation.isReady)
         return ImportRunner(library: workspace.library, separation: separation) { false }
+    }
+
+    /// The path of the song `name`'s folder in `workspace`'s library.
+    static func song(_ name: String, in workspace: Workspace) -> String {
+        workspace.library.folder.appending(path: name).path(percentEncoded: false)
     }
 }
 
