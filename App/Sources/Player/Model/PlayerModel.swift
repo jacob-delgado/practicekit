@@ -24,9 +24,11 @@ final class PlayerModel {
     let stems: StemFiles
     /// Where a save beside the song that fails is said, with Try Again.
     @ObservationIgnored let problems: LibraryProblems
-    /// The person practicing, for good, whose takes the player records
-    /// and lists: each take is only its own person's. Nil while nobody
-    /// practices, when there are none, and Record says why.
+    /// The person practicing, whose takes the player records and lists:
+    /// each take is only its own person's. Fixed for the player's life,
+    /// as the window builds the detail anew for each person practicing
+    /// (`.id(models.personal.id)` in MainWindow), which keeps it so. Nil
+    /// while nobody practices, when there are none, and Record says why.
     @ObservationIgnored let practicing: LibraryProblems.Owner?
     private(set) var phase = Phase.loading {
         didSet { songClick.use(player) }
