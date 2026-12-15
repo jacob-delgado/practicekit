@@ -400,11 +400,13 @@ extension TakeFiles {
         return Count(all: all, yours: yours, others: others, otherPeople: otherPeople)
     }
 
-    /// Whether anyone but the person `person` keeps takes of the song in
-    /// `songFolder`, which only they see.
-    public static func othersRecorded(besides person: UUID, in songFolder: URL) -> Bool {
+    /// Whether anyone of `people`, the people now, but the person `person`
+    /// keeps takes of the song in `songFolder`, which only they see.
+    public static func othersRecorded(
+        besides person: UUID, among people: Set<UUID>, in songFolder: URL
+    ) -> Bool {
         peopleIn(songFolder).contains { other in
-            other != person
+            other != person && people.contains(other)
                 && !playableEntries(in: folder(recordedBy: other, in: songFolder)).isEmpty
         }
     }

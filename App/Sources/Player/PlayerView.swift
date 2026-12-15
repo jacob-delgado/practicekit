@@ -29,14 +29,16 @@ struct PlayerView: View {
     private let practice: (() -> Void)?
 
     /// The player for `song`, from its separated tracks, `stems`, its takes
-    /// those of `practicing`, the person practicing. Outside a session,
+    /// those of `practicing`, the person practicing, among `people`, the
+    /// people now. Outside a session,
     /// playing it is recorded as just playing and `practice` (when given)
     /// plans a session with it; in a session it is practice, recorded by
     /// the session, and a step on one part, `part`, loops it once the song
     /// is ready, as every part's loop is set (``PlayerModel/loop(_:)``).
     init(
         song: Song, stems: StemFiles, problems: LibraryProblems,
-        practicing: LibraryProblems.Owner?, recordsPlaying: Bool = true,
+        practicing: LibraryProblems.Owner?, people: @escaping @MainActor () -> Set<UUID>,
+        recordsPlaying: Bool = true,
         guitarOff: Bool = false, part: SongFocus.Part? = nil,
         importAgain: ((_ songName: String) -> Void)? = nil,
         loaded: ((PlayerModel.Phase) -> Void)? = nil,
@@ -45,7 +47,8 @@ struct PlayerView: View {
     ) {
         self.init(
             model: PlayerModel(
-                song: song, stems: stems, problems: problems, practicing: practicing),
+                song: song, stems: stems, problems: problems, practicing: practicing,
+                people: people),
             recordsPlaying: recordsPlaying,
             guitarOff: guitarOff, part: part, importAgain: importAgain, loaded: loaded,
             closing: closing, learn: learn, practice: practice)
