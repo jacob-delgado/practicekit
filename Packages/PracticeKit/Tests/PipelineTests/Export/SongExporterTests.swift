@@ -23,6 +23,30 @@ struct SongExporterTests {
         return options
     }
 
+    /// Separating a song again puts the mixes made from its old tracks in
+    /// the Trash, so an export makes every one again without "Replace
+    /// mixes already made", never keeping a mix unlike the song.
+    @Test func aSongSeparatedAgainHasEveryMixToMakeAgain() async throws {
+        // Arrange: every mix made from the song's first tracks
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Harbor Road.wav")
+        let importer = SongImporter(
+            library: workspace.library, separator: FakeSeparator(),
+            trashItem: FakeTrash(in: workspace).trash)
+        _ = try await importer.importSong(from: source)
+        let song = try #require(try LibraryScanner.songs(in: workspace.library).first)
+        let exporter = SongExporter(options: Self.options())
+        _ = try await exporter.export(song)
+        try #require(try exporter.pending(for: song).isEmpty)
+
+        // Act: separated again
+        _ = try await importer.importSong(from: source)
+
+        // Assert
+        #expect(try exporter.pending(for: song).count == MixRecipe.all.count)
+    }
+
     @Test func everyMixIsMadeTaggedWithTheSongsTitleAlbumAndArtwork() async throws {
         // Arrange
         let workspace = try Workspace()
