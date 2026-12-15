@@ -56,68 +56,61 @@ struct WrittenHereTests {
         (.notKept(over: .newerVersion), false),
     ]
 
-    /// What a change makes of each, and the keep it replaces.
-    private static let changes: [(WrittenHere, (WrittenHere, Keep?))] = [
-        (.notReadYet, (.waiting(keep: next, over: .nothingToSay), nil)),
-        (.unreadable, (.waitingOverUnreadable(keep: next), nil)),
-        (.waitingOverUnreadable(keep: waited), (.waitingOverUnreadable(keep: next), waited)),
-        (.notKeptOverUnreadable, (.waitingOverUnreadable(keep: next), nil)),
-        (.kept(over: .nothingToSay), (.waiting(keep: next, over: .nothingToSay), nil)),
-        (.kept(over: damagedOne), (.waiting(keep: next, over: damagedOne), nil)),
-        (.kept(over: .newerVersion), (.waiting(keep: next, over: .newerVersion), nil)),
-        (
-            .waiting(keep: waited, over: .nothingToSay),
-            (.waiting(keep: next, over: .nothingToSay), waited)
-        ),
-        (
-            .waiting(keep: waited, over: damagedOne),
-            (.waiting(keep: next, over: damagedOne), waited)
-        ),
-        (
-            .waiting(keep: waited, over: .newerVersion),
-            (.waiting(keep: next, over: .newerVersion), waited)
-        ),
-        (.notKept(over: .nothingToSay), (.waiting(keep: next, over: .nothingToSay), nil)),
-        (.notKept(over: damagedOne), (.waiting(keep: next, over: damagedOne), nil)),
-        (.notKept(over: .newerVersion), (.waiting(keep: next, over: .newerVersion), nil)),
+    /// What a change makes of each.
+    private static let changes: [(WrittenHere, WrittenHere)] = [
+        (.notReadYet, .waiting(keep: next, over: .nothingToSay)),
+        (.unreadable, .waitingOverUnreadable(keep: next)),
+        (.waitingOverUnreadable(keep: waited), .waitingOverUnreadable(keep: next)),
+        (.notKeptOverUnreadable, .waitingOverUnreadable(keep: next)),
+        (.kept(over: .nothingToSay), .waiting(keep: next, over: .nothingToSay)),
+        (.kept(over: damagedOne), .waiting(keep: next, over: damagedOne)),
+        (.kept(over: .newerVersion), .waiting(keep: next, over: .newerVersion)),
+        (.waiting(keep: waited, over: .nothingToSay), .waiting(keep: next, over: .nothingToSay)),
+        (.waiting(keep: waited, over: damagedOne), .waiting(keep: next, over: damagedOne)),
+        (.waiting(keep: waited, over: .newerVersion), .waiting(keep: next, over: .newerVersion)),
+        (.notKept(over: .nothingToSay), .waiting(keep: next, over: .nothingToSay)),
+        (.notKept(over: damagedOne), .waiting(keep: next, over: damagedOne)),
+        (.notKept(over: .newerVersion), .waiting(keep: next, over: .newerVersion)),
     ]
 
-    /// What a keep that worked makes of each, and the keep it ends.
-    private static let keepsWorking: [(WrittenHere, (WrittenHere, Keep?))] = [
-        (.notReadYet, (.kept(over: .nothingToSay), nil)),
-        (.unreadable, (.kept(over: .nothingToSay), nil)),
-        (.waitingOverUnreadable(keep: waited), (.kept(over: .nothingToSay), waited)),
-        (.notKeptOverUnreadable, (.kept(over: .nothingToSay), nil)),
-        (.kept(over: .nothingToSay), (.kept(over: .nothingToSay), nil)),
-        (.kept(over: damagedOne), (.kept(over: damagedOne), nil)),
-        (.kept(over: .newerVersion), (.kept(over: .newerVersion), nil)),
-        (.waiting(keep: waited, over: .nothingToSay), (.kept(over: .nothingToSay), waited)),
-        (.waiting(keep: waited, over: damagedOne), (.kept(over: damagedOne), waited)),
-        (.waiting(keep: waited, over: .newerVersion), (.kept(over: .newerVersion), waited)),
-        (.notKept(over: .nothingToSay), (.kept(over: .nothingToSay), nil)),
-        (.notKept(over: damagedOne), (.kept(over: damagedOne), nil)),
-        (.notKept(over: .newerVersion), (.kept(over: .newerVersion), nil)),
+    /// What a keep that worked makes of each.
+    private static let keepsWorking: [(WrittenHere, WrittenHere)] = [
+        (.notReadYet, .kept(over: .nothingToSay)),
+        (.unreadable, .kept(over: .nothingToSay)),
+        (.waitingOverUnreadable(keep: waited), .kept(over: .nothingToSay)),
+        (.notKeptOverUnreadable, .kept(over: .nothingToSay)),
+        (.kept(over: .nothingToSay), .kept(over: .nothingToSay)),
+        (.kept(over: damagedOne), .kept(over: damagedOne)),
+        (.kept(over: .newerVersion), .kept(over: .newerVersion)),
+        (.waiting(keep: waited, over: .nothingToSay), .kept(over: .nothingToSay)),
+        (.waiting(keep: waited, over: damagedOne), .kept(over: damagedOne)),
+        (.waiting(keep: waited, over: .newerVersion), .kept(over: .newerVersion)),
+        (.notKept(over: .nothingToSay), .kept(over: .nothingToSay)),
+        (.notKept(over: damagedOne), .kept(over: damagedOne)),
+        (.notKept(over: .newerVersion), .kept(over: .newerVersion)),
     ]
 
-    /// What a keep that failed makes of each, and the keep it ends.
-    private static let keepsFailing: [(WrittenHere, (WrittenHere, Keep?))] = [
-        (.notReadYet, (.notKept(over: .nothingToSay), nil)),
-        (.unreadable, (.notKeptOverUnreadable, nil)),
-        (.waitingOverUnreadable(keep: waited), (.notKeptOverUnreadable, waited)),
-        (.notKeptOverUnreadable, (.notKeptOverUnreadable, nil)),
-        (.kept(over: .nothingToSay), (.notKept(over: .nothingToSay), nil)),
-        (.kept(over: damagedOne), (.notKept(over: damagedOne), nil)),
-        (.kept(over: .newerVersion), (.notKept(over: .newerVersion), nil)),
-        (.waiting(keep: waited, over: .nothingToSay), (.notKept(over: .nothingToSay), waited)),
-        (.waiting(keep: waited, over: damagedOne), (.notKept(over: damagedOne), waited)),
-        (.waiting(keep: waited, over: .newerVersion), (.notKept(over: .newerVersion), waited)),
-        (.notKept(over: .nothingToSay), (.notKept(over: .nothingToSay), nil)),
-        (.notKept(over: damagedOne), (.notKept(over: damagedOne), nil)),
-        (.notKept(over: .newerVersion), (.notKept(over: .newerVersion), nil)),
+    /// What a keep that failed makes of each.
+    private static let keepsFailing: [(WrittenHere, WrittenHere)] = [
+        (.notReadYet, .notKept(over: .nothingToSay)),
+        (.unreadable, .notKeptOverUnreadable),
+        (.waitingOverUnreadable(keep: waited), .notKeptOverUnreadable),
+        (.notKeptOverUnreadable, .notKeptOverUnreadable),
+        (.kept(over: .nothingToSay), .notKept(over: .nothingToSay)),
+        (.kept(over: damagedOne), .notKept(over: damagedOne)),
+        (.kept(over: .newerVersion), .notKept(over: .newerVersion)),
+        (.waiting(keep: waited, over: .nothingToSay), .notKept(over: .nothingToSay)),
+        (.waiting(keep: waited, over: damagedOne), .notKept(over: damagedOne)),
+        (.waiting(keep: waited, over: .newerVersion), .notKept(over: .newerVersion)),
+        (.notKept(over: .nothingToSay), .notKept(over: .nothingToSay)),
+        (.notKept(over: damagedOne), .notKept(over: damagedOne)),
+        (.notKept(over: .newerVersion), .notKept(over: .newerVersion)),
     ]
 
-    /// The keep waiting in each, which a keep that finds the one before
-    /// a newer version's, or unreadable, ends.
+    /// The keep waiting in each, which every event that ends a wait hands
+    /// back to be cancelled: a change replaces it, and a keep that worked,
+    /// failed, or found the one before a newer version's or unreadable,
+    /// ends it.
     private static let keepsWaiting: [(WrittenHere, Keep?)] = [
         (.notReadYet, nil),
         (.unreadable, nil),
@@ -238,52 +231,52 @@ struct WrittenHereTests {
         #expect(read == copy)
     }
 
-    @Test(arguments: changes)
+    @Test(arguments: zip(changes, keepsWaiting.map(\.1)))
     func aChangeWaitsOverWhatWasThereAndReplacesTheKeepWaiting(
-        _ copy: WrittenHere, after: (WrittenHere, Keep?)
+        _ event: (WrittenHere, WrittenHere), waited: Keep?
     ) {
         // Arrange
-        var copy = copy
+        var copy = event.0
 
         // Act
         let replaced = copy.changed(keptBy: Self.next)
 
         // Assert
-        #expect(copy == after.0)
+        #expect(copy == event.1)
         #expect(copy.keeping == .waiting)
-        #expect(replaced == after.1)
+        #expect(replaced == waited)
     }
 
-    @Test(arguments: keepsWorking)
+    @Test(arguments: zip(keepsWorking, keepsWaiting.map(\.1)))
     func aKeepThatWorkedEndsTheWaitAndAnyUnreadableOneBefore(
-        _ copy: WrittenHere, after: (WrittenHere, Keep?)
+        _ event: (WrittenHere, WrittenHere), waited: Keep?
     ) {
         // Arrange
-        var copy = copy
+        var copy = event.0
 
         // Act
         let ended = copy.keepSucceeded()
 
         // Assert
-        #expect(copy == after.0)
+        #expect(copy == event.1)
         #expect(!copy.setsAsideBeforeKeeping)
-        #expect(ended == after.1)
+        #expect(ended == waited)
     }
 
-    @Test(arguments: keepsFailing)
+    @Test(arguments: zip(keepsFailing, keepsWaiting.map(\.1)))
     func aKeepThatFailedEndsTheWaitAndKeepsAnUnreadableOneBeforeInTheWay(
-        _ copy: WrittenHere, after: (WrittenHere, Keep?)
+        _ event: (WrittenHere, WrittenHere), waited: Keep?
     ) {
         // Arrange
-        var copy = copy
+        var copy = event.0
 
         // Act
         let ended = copy.keepFailed()
 
         // Assert
-        #expect(copy == after.0)
+        #expect(copy == event.1)
         #expect(copy.keeping == .notKept)
-        #expect(ended == after.1)
+        #expect(ended == waited)
     }
 
     @Test(arguments: keepsWaiting)
