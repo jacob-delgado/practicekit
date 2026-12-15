@@ -29,7 +29,8 @@ public final class ImportRunner {
     public var isAskingToDownload = false
     /// The separation model the songs are separated with.
     public let separation: SeparationModel
-    /// Told how each song's import ended, as it ends.
+    /// Told how each song's import ended, as it ends, with the song as
+    /// the queue left it.
     @ObservationIgnored
     public var onEnded: (ImportQueue.Item, ImportEnding) async -> Void = { _, _ in }
 
@@ -69,11 +70,13 @@ public final class ImportRunner {
 
     /// Imports into `library` with `separation`, putting what it would
     /// delete but mustn't in the Trash with `trashItem`
-    /// (``SongImporter/systemTrash`` in the app), and keeping the Mac
-    /// awake while it does when `keepsMacAwake` says so.
+    /// (``SongImporter/systemTrash`` in the app), which `trashHolds` says
+    /// an item is in, and keeping the Mac awake while it does when
+    /// `keepsMacAwake` says so.
     public init(
         library: LibraryLocation, separation: SeparationModel,
         trashItem: @escaping @Sendable (URL) throws -> URL,
+        trashHolds: @escaping @Sendable (URL) -> Bool = SongImporter.trashHolds,
         keepsMacAwake: @escaping @MainActor () -> Bool
     ) {
         self.separation = separation
@@ -83,7 +86,7 @@ public final class ImportRunner {
         importer = SongImporter(
             library: library,
             separator: LoadOnFirstUseSeparator(model: separation, importer: importerID),
-            trashItem: trashItem)
+            trashItem: trashItem, trashHolds: trashHolds)
     }
 
     /// A runner showing `queue` as it is, which imports nothing: a
@@ -308,7 +311,9 @@ public final class ImportRunner {
         }
         self.work = work
         if let ending = await settle(id, after: work) {
-            await onEnded(item, ending)
+            // As the queue left it: a song gone from the library is
+            // imported anew, and the sentence names the row's command.
+            await onEnded(queue.items.first { $0.id == id } ?? item, ending)
         }
         self.work = nil
     }

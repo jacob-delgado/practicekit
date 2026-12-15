@@ -142,8 +142,10 @@ public struct ImportQueue: Equatable, Sendable {
         public fileprivate(set) var concerns: [SourceConcern]
         /// The song in the library it is, whose separated tracks importing
         /// it again replaces; nil until it is in the library. Kept while it
-        /// is separated again, and after, however that ends: the library
-        /// still has it.
+        /// is separated again, and after, as the library still has it,
+        /// unless the song left the library meanwhile
+        /// (``ImportFailure/songLeftTheLibrary``): then importing the file
+        /// again makes it anew.
         public fileprivate(set) var songInLibrary: String?
 
         /// The command that imports it again, where that can help
