@@ -164,12 +164,19 @@ public struct ReplyDrafts: Sendable {
     /// Moves the `copy` kept of the reply to `report` aside, under its
     /// name with the day and time it was last changed added, so a reply
     /// kept next never replaces one that wasn't read; returns its new
-    /// name, nil when there surely is none. One that can't be moved, nor
-    /// seen, as when its folder can't be searched, is
-    /// ``Failure/unreadable``. A backup carries it as it is.
+    /// name, nil when there surely is none. It is read first, as it may
+    /// read now though it didn't before: one a newer version kept is
+    /// left as it is (``Failure/newerVersion``), for that version to go
+    /// on from. One that can't be moved, nor seen, as when its folder
+    /// can't be searched, is ``Failure/unreadable``. A backup carries it
+    /// as it is.
     public func setAside(_ copy: Copy, of report: PracticeReport) throws(Failure) -> String? {
         let file = file(for: report, copy)
-        if case .absent = Self.reading(file) { return nil }
+        switch Self.reading(file) {
+        case .absent: return nil
+        case .unreadable: break
+        case .read(let kept): if Self.isNewerVersion(kept) { throw .newerVersion }
+        }
         let changed: Date
         do {
             changed =

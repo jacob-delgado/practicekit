@@ -115,6 +115,24 @@ struct WrittenHereTests {
         (.notKept(over: .newerVersion), (.notKept(over: .newerVersion), nil)),
     ]
 
+    /// The keep each ends when a keep finds the one before a newer
+    /// version's.
+    private static let newerVersionsFound: [(WrittenHere, Keep?)] = [
+        (.notReadYet, nil),
+        (.unreadable, nil),
+        (.waitingOverUnreadable(keep: waited), waited),
+        (.notKeptOverUnreadable, nil),
+        (.kept(over: .nothingToSay), nil),
+        (.kept(over: damagedOne), nil),
+        (.kept(over: .newerVersion), nil),
+        (.waiting(keep: waited, over: .nothingToSay), waited),
+        (.waiting(keep: waited, over: damagedOne), waited),
+        (.waiting(keep: waited, over: .newerVersion), waited),
+        (.notKept(over: .nothingToSay), nil),
+        (.notKept(over: damagedOne), nil),
+        (.notKept(over: .newerVersion), nil),
+    ]
+
     /// What the window says of each: how it is kept, and the one before.
     private static let said: [(WrittenHere, (WrittenKeeping, WrittenProblem?))] = [
         (.notReadYet, (.kept, nil)),
@@ -154,7 +172,8 @@ struct WrittenHereTests {
     private static let tables: [(String, [WrittenHere])] = [
         ("takesARead", takesARead.map(\.0)), ("changes", changes.map(\.0)),
         ("keepsWorking", keepsWorking.map(\.0)), ("keepsFailing", keepsFailing.map(\.0)),
-        ("said", said.map(\.0)), ("keeps", keeps.map(\.0)),
+        ("newerVersionsFound", newerVersionsFound.map(\.0)), ("said", said.map(\.0)),
+        ("keeps", keeps.map(\.0)),
     ]
 
     /// What each read comes to, from one not read yet or unreadable.
@@ -255,6 +274,22 @@ struct WrittenHereTests {
         #expect(copy == after.0)
         #expect(copy.keeping == .notKept)
         #expect(ended == after.1)
+    }
+
+    @Test(arguments: newerVersionsFound)
+    func aNewerVersionsOneFoundByAKeepEndsTheWaitAndIsSaidAndNeverKeptOver(
+        _ copy: WrittenHere, ended: Keep?
+    ) {
+        // Arrange
+        var copy = copy
+
+        // Act
+        let endedKeep = copy.foundANewerVersion()
+
+        // Assert
+        #expect(copy == .notKept(over: .newerVersion))
+        #expect(!copy.setsAsideBeforeKeeping)
+        #expect(endedKeep == ended)
     }
 
     @Test(arguments: said)

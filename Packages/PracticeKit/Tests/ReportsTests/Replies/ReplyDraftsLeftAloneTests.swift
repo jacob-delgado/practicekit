@@ -4,7 +4,8 @@ import Testing
 
 /// The copies of a reply `ReplyDrafts` leaves as they are: one it can't
 /// read, or see, may be anything, a newer version's among them, so it is
-/// never kept over, nor taken for none.
+/// never kept over, nor taken for none; one a newer version kept is
+/// never set aside, out of the way of the version that goes on from it.
 @MainActor
 struct ReplyDraftsLeftAloneTests {
     /// Keeps `draft` in `opened`'s drafts as `copy` of the reply.
@@ -67,5 +68,20 @@ struct ReplyDraftsLeftAloneTests {
         #expect(
             FileManager.default.fileExists(
                 atPath: opened.file(of: copy).path(percentEncoded: false)))
+    }
+
+    @Test(arguments: [ReplyDrafts.Copy.sent, .written])
+    func aCopyANewerVersionKeptIsNeverSetAside(_ copy: ReplyDrafts.Copy) throws {
+        // Arrange
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.keepTheReplyAsANewerVersion(copy)
+        let kept = try Data(contentsOf: opened.file(of: copy))
+
+        // Act & Assert
+        #expect(throws: ReplyDrafts.Failure.newerVersion) {
+            try opened.drafts.setAside(copy, of: opened.report)
+        }
+        #expect(try Data(contentsOf: opened.file(of: copy)) == kept)
     }
 }

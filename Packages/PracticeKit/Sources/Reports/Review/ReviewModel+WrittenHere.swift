@@ -18,11 +18,12 @@ extension ReviewModel {
         case unreadable
         /// A change waits its half second, for `keep` to keep it over the
         /// one written before, which couldn't be read: that's set aside,
-        /// dated, first.
+        /// dated, first, unless it reads by then as a newer version's.
         case waitingOverUnreadable(keep: Task<Void, Never>)
         /// What's written here couldn't be kept over the one written
         /// before, which couldn't be read: Try Again sets that aside,
-        /// dated, if it's still there, then keeps this.
+        /// dated, if it's still there and not a newer version's, then
+        /// keeps this.
         case notKeptOverUnreadable
         /// Kept as it is written, over the one written before, of which
         /// `over` says what's said: closing the window loses nothing.
@@ -231,6 +232,16 @@ extension ReviewModel.WrittenHere {
     public mutating func keepSucceeded() -> Task<Void, Never>? {
         let waited = keepWaiting
         self = .kept(over: before)
+        return waited
+    }
+
+    /// A keep found the one written before kept by a newer PracticeKit,
+    /// one that couldn't be read among them, and left it as it is, never
+    /// kept over: said, and what's written here not kept. Returns the
+    /// keep that waited, if one did, for the caller to cancel.
+    public mutating func foundANewerVersion() -> Task<Void, Never>? {
+        let waited = keepWaiting
+        self = .notKept(over: .newerVersion)
         return waited
     }
 

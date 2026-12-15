@@ -74,4 +74,34 @@ struct ReviewsAtQuitTests {
         #expect(reviews.all.map(ObjectIdentifier.init) == [ObjectIdentifier(closing)])
         #expect(reviews.showing.isEmpty)
     }
+
+    @Test func quitNeverKeepsAClosedReplyOverACopyNowANewerVersions() throws {
+        // Arrange: a reply sent over one unreadable while its folder took
+        // no changes, its window closed, then that copy a newer version's
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.drafts.keep(ReplyDraft(), for: opened.report)
+        try opened.lockTheKeptReply()
+        var reviews = ReviewsAtQuit()
+        let closed = opened.model()
+        closed.read()
+        reviews.join(closed)
+        closed.draft[day: Self.monday] = "Lovely tone."
+        try opened.lockTheRepliesFolder()
+        defer { try? opened.lockTheRepliesFolder(writable: true) }
+        try closed.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+        reviews.closed(closed)
+        try opened.lockTheRepliesFolder(writable: true)
+        try opened.lockTheKeptReply(readable: true)
+        try opened.keepTheReplyAsANewerVersion()
+        let newer = try Data(contentsOf: opened.keptFile)
+
+        // Act: Quit tries again each reply it holds
+        for review in reviews.all { review.retry() }
+
+        // Assert: said, and left where that version goes on from it
+        #expect(reviews.all.map(ObjectIdentifier.init) == [ObjectIdentifier(closed)])
+        #expect(closed.sentProblem == .newerVersion)
+        #expect(try Data(contentsOf: opened.keptFile) == newer)
+    }
 }
