@@ -201,6 +201,9 @@ public struct LibraryBackup: Codable, Sendable {
     }
 
     /// A backup of the songs in `library`, of `journal`, and of `rigs`.
+    /// On the main actor, as the journal is; the files it reads are each
+    /// song's small ones and the replies, and the person waits on it as on
+    /// its save panel.
     @MainActor
     public init(
         library: LibraryLocation, journal: Journal, rigs: [String: String] = [:],

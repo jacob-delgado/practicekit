@@ -131,7 +131,9 @@ final class QuitSaves {
     /// Waits a while for takes being saved, then tries every failed save
     /// again, and every reply sent but not kept, once the library's drive
     /// answers: a save tried on a drive that hangs would hang the app.
-    /// Returns what would still be lost, the work going on among it.
+    /// The saves run here, on the main actor, where the models they save
+    /// live; only the drive's answer is waited for off it. Returns what
+    /// would still be lost, the work going on among it.
     private func tryAgain(_ library: OpenLibrary) async -> QuitQuestion {
         let takesSaved = await takesSaved()
         let problems = library.problems
