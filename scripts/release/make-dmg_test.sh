@@ -74,16 +74,21 @@ image_format() {
   diskutil image info --plist "${dmg}" | plutil -extract "Image Format" raw -o - -
 }
 
-expect_exit pass "makes the image" bash "${script}" "${app}" "${dmg}" "PracticeKit 1.0.0"
+# make_image makes the image, and fails if anything the script printed, on
+# either stream, in any case, calls a tool deprecated: such a tool works only
+# until the macOS that removes it, and says so first.
+make_image() {
+  local printed status=0
+  printed="$(bash "${script}" "${app}" "${dmg}" "PracticeKit 1.0.0" 2>&1)" || status=$?
+  printf '%s\n' "${printed}"
+  if grep -qi deprecated <<<"${printed}"; then
+    echo "make_image: the script ran a deprecated tool" >&2
+    return 1
+  fi
+  return "${status}"
+}
 
-# A deprecated tool works only until the macOS that removes it, and says so
-# in its output first.
-count_case
-if [[ "$(<"${case_output}")" == *deprecated* ]]; then
-  fail_case "nothing deprecated" "the image was made with a deprecated tool:"
-  show_output
-fi
-
+expect_exit pass "makes the image with nothing deprecated" make_image
 expect_output pass "read-only and zlib-compressed (UDZO)" "UDZO" mounted image_format
 expect_output pass "an APFS volume named for the release" "apfs PracticeKit 1.0.0" mounted volume
 expect_exit pass "the app, still signed, and the Applications link are in it" \
