@@ -176,11 +176,12 @@ final class QuitSaves {
 
     /// The songs still to import, by name: those importing, or waiting
     /// their turn, and those waiting for a separator that isn't coming.
-    /// One stopping was stopped already.
+    /// One stopping was stopped already, and a window closed imports
+    /// nothing more, though its model may stay.
     private func songsToImport() -> (importing: [String], waiting: [String]) {
         var importing: [String] = []
         var waiting: [String] = []
-        for imports in imports.compactMap(\.part) {
+        for imports in imports.compactMap(\.part) where !imports.isClosed {
             let separatorComes = Self.comes(imports.separation.state)
             for item in imports.queue.items {
                 // Named as the import list names it.

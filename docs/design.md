@@ -1743,7 +1743,8 @@ suggestion the user takes is recorded.
   separator that isn't coming (its download put off, paused or failed)
   aren't importing: "1 song is waiting to import", "Song Three is
   waiting for the instrument separator. If you quit now, you'll need to
-  import it again.", with *Cancel*. An export making mixes is asked
+  import it again.", with *Cancel*. A window's songs end as it closes,
+  so none of a window closed is asked about. An export making mixes is asked
   about ("If you quit now, the export stops. The mixes made so far are
   kept, and exporting again goes on from them."), with *Keep
   Exporting*; the separator's download goes on from where it was at the

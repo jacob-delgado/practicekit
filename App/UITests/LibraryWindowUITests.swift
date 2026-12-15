@@ -138,6 +138,29 @@ final class LibraryWindowUITests: UITestCase {
         XCTAssertTrue(app.buttons["Don't Import"].exists, "Song Two still waiting")
     }
 
+    /// Quit asks about no song of a window already closed: its import
+    /// ended as it closed, so none of its songs would import, though its
+    /// model stays until another window opens.
+    @MainActor
+    func testQuittingOnceTheLastWindowClosedAsksNothingOfItsSongs() throws {
+        // Arrange: Song One holds separating, so Song Two waits; the window
+        // closed
+        let app = FixtureLibrary(
+            songs: [], imports: ["Song One", "Song Two"], importHolds: .separation
+        ).launch()
+        XCTAssertTrue(app.buttons["Don't Import"].appears(within: 10), "Song Two waiting")
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(app.windows.firstMatch.disappears(within: 5), "the last window closed")
+
+        // Act
+        app.typeKey("q", modifierFlags: .command)
+
+        // Assert: quit, unasked
+        let quit = app.wait(for: .notRunning, timeout: 10)
+        XCTAssertFalse(!quit && app.dialogs.firstMatch.exists, "asked about the window's songs")
+        XCTAssertTrue(quit, "quit")
+    }
+
     /// A sheet asked for from the menu bar while another shows on the
     /// window waits: Share Practice Report… chosen under the export sheet
     /// kept the export sheet from closing on Cancel (2026-12-14).
