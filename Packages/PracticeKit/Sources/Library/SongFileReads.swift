@@ -49,6 +49,12 @@ public final class SongFileReads {
         self.problems = problems
     }
 
+    /// The screen is gone, its song left: a change it kept only until
+    /// then went with it, and leaving the library no longer loses it.
+    isolated deinit {
+        problems.forgetChangesKept(over: unread.map(\.file))
+    }
+
     /// Reads `file`, one of a song's files, with `read`: `what` names it,
     /// "Harbor Road's sections". One that can't be read is kept unread, and
     /// one damaged is set aside, the song going on as if it had never been

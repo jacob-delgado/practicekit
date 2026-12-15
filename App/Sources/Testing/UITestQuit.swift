@@ -34,8 +34,9 @@
         @MainActor
         private static func quit() {
             Task {
-                await QuitSaves.shared.saveWhatWaits()
-                await QuitSaves.shared.endWhatQuittingEnds()
+                QuitSaves.shared.saveWhatWaits()
+                QuitSaves.shared.endWhatQuittingEnds()
+                _ = await QuitSaves.shared.takesSaved()
                 NotificationCenter.default.post(
                     name: NSApplication.willTerminateNotification, object: NSApp)
                 exit(0)

@@ -65,7 +65,7 @@ final class LibraryWindowUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.typeKey("-", modifierFlags: [])
-        // Its mix, speed and Key, or its key name as heard, whichever failed
+        // Its speed, or its key name as heard, whichever failed
         // last
         let notSaved = "Couldn't save Song A's "
         let banner = app.descendants(matching: .any)["Library problem"]
@@ -78,17 +78,27 @@ final class LibraryWindowUITests: UITestCase {
         // Act
         app.typeKey("q", modifierFlags: .command)
 
-        // Assert: asked, and Cancel keeps the app open
+        // Assert: asked, naming only what changed and what quitting does to
+        // the song, and Cancel keeps the app open
         let alert = app.dialogs.firstMatch
         XCTAssertTrue(alert.buttons["Quit Anyway"].appears(within: 5))
         XCTAssertTrue(alert.buttons["Try Again"].exists)
+        // "Still", as Quit tried it again before asking
+        let speedOnly =
+            "Still couldn't save Song A's speed. If you quit now, Song A opens next time as it "
+            + "was before this change."
+        XCTAssertTrue(
+            alert.staticTexts.matching(
+                NSPredicate(
+                    format: "label BEGINSWITH %@ OR value BEGINSWITH %@", speedOnly, speedOnly)
+            ).firstMatch.exists)
         alert.buttons["Cancel"].click()
         XCTAssertTrue(alert.disappears(within: 5))
         XCTAssertTrue(app.buttons["Play"].exists)
     }
 
-    /// Songs still importing are asked about before Quit stops them, and
-    /// Keep Importing, Return's, keeps them going.
+    /// Songs still importing are asked about before Quit stops them, by
+    /// name, and Keep Importing, Return's, keeps them going, as Escape does.
     @MainActor
     func testQuittingWhileSongsImportAsksFirst() throws {
         // Arrange: Song One holds separating, so Song Two waits
@@ -97,19 +107,33 @@ final class LibraryWindowUITests: UITestCase {
         ).launch()
         XCTAssertTrue(app.buttons["Don't Import"].appears(within: 10), "Song Two waiting")
 
-        // Act
+        // Act: Quit
         app.typeKey("q", modifierFlags: .command)
 
-        // Assert: asked, naming both, and Keep Importing keeps them
+        // Assert: asked, the count in the title and the names in the text
         let alert = app.dialogs.firstMatch
         XCTAssertTrue(alert.buttons["Keep Importing"].appears(within: 5))
         XCTAssertTrue(alert.buttons["Quit Anyway"].exists)
-        let both = "2 songs are still importing."
+        XCTAssertTrue(alert.staticTexts["2 songs are still importing"].exists)
+        let both = "If you quit now, Song One and Song Two stop,"
         XCTAssertTrue(
             alert.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", both, both)
             ).firstMatch.exists)
+
+        // Act: Escape
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Assert: kept importing
+        XCTAssertTrue(alert.disappears(within: 5))
+        XCTAssertTrue(app.buttons["Don't Import"].exists, "Song Two still waiting")
+
+        // Act: Quit, then Return
+        app.typeKey("q", modifierFlags: .command)
+        XCTAssertTrue(alert.buttons["Keep Importing"].appears(within: 5))
         app.typeKey(.return, modifierFlags: [])
+
+        // Assert: kept importing
         XCTAssertTrue(alert.disappears(within: 5))
         XCTAssertTrue(app.buttons["Don't Import"].exists, "Song Two still waiting")
     }
