@@ -39,6 +39,10 @@ public final class LibraryProblems {
         var isAgain = false
         /// Whether it is said, and why not when it isn't.
         var hearing = Hearing.said
+        /// What a save of the whole of its subject would have written,
+        /// when its caller keeps it: a screen opened on the subject again
+        /// shows it.
+        var unsaved: (any Sendable)?
 
         func sentence(practicing: Owner?) -> String {
             if let unopened { return unopened.sentence(again: isAgain) }
@@ -63,6 +67,11 @@ public final class LibraryProblems {
         /// Whether it is a save that failed, and nothing more: none of it
         /// saved, no folder named.
         var isPlainSave: Bool { isFailedSave && partly == nil && unopened == nil }
+
+        /// Whether it is a failed save of the whole of `subject`.
+        func isWholeSave(of subject: AnyHashable) -> Bool {
+            isFailedSave && problem.extent == .whole && problem.subject == subject
+        }
     }
 
     /// Work that failed, oldest first; a read, or a save of a subject, only
@@ -130,20 +139,25 @@ public final class LibraryProblems {
     public var canTryAgain: Bool { !isNotOpened && !said.isEmpty }
 
     /// Runs `work`. If it throws, says `problem` and keeps `work` to try
-    /// again. A read, or a save of a subject, replaces an earlier failure
-    /// of the same problem, which it fixes if it works; any other failed
-    /// save is kept until it is saved.
+    /// again, and `unsaved`, what it would have written, for a screen
+    /// opened on its subject again (``unsaved(of:)``). A read, or a save
+    /// of a subject, replaces an earlier failure of the same problem,
+    /// which it fixes if it works; any other failed save is kept until it
+    /// is saved.
     /// Returns whether it worked, for a caller that must not keep stale
     /// data.
     @discardableResult
-    public func attempt(_ problem: Problem, _ work: @escaping @MainActor () throws -> Void) -> Bool
-    {
-        attempt(problem, work, isAgain: false)
+    public func attempt(
+        _ problem: Problem, keeping unsaved: (any Sendable)? = nil,
+        _ work: @escaping @MainActor () throws -> Void
+    ) -> Bool {
+        attempt(problem, work, isAgain: false, keeping: unsaved)
     }
 
     @discardableResult
     private func attempt(
-        _ problem: Problem, _ work: @escaping @MainActor () throws -> Void, isAgain: Bool
+        _ problem: Problem, _ work: @escaping @MainActor () throws -> Void, isAgain: Bool,
+        keeping unsaved: (any Sendable)? = nil
     ) -> Bool {
         clear(problem)
         do {
@@ -151,6 +165,9 @@ public final class LibraryProblems {
             return true
         } catch {
             say(problem, failedWith: error, retry: work, isAgain: isAgain)
+            if let unsaved, let index = failed.indices.last, failed[index].problem == problem {
+                failed[index].unsaved = unsaved
+            }
             return false
         }
     }
@@ -225,7 +242,9 @@ public final class LibraryProblems {
         for item in redo {
             switch item.work {
             case .atOnce(let work):
-                if attempt(item.problem.retried, work, isAgain: true) { worked = true }
+                let retried = attempt(
+                    item.problem.retried, work, isAgain: true, keeping: item.unsaved)
+                if retried { worked = true }
             case .begunAgain(let begin):
                 begunAgain.insert(item.problem)
                 begin()
@@ -269,6 +288,36 @@ public final class LibraryProblems {
     /// until it is.
     public func noteNotOpened() {
         isNotOpened = true
+    }
+}
+
+/// A screen opening on a subject whose save waits for Try Again.
+extension LibraryProblems {
+    /// What the failed save of the whole of `subject` waiting for Try
+    /// Again would have written: what a screen opened on it again shows,
+    /// as the notice says what wasn't saved is kept while PracticeKit is
+    /// open. Nil when none waits, or its caller kept nothing.
+    public func unsaved(of subject: some Hashable) -> (any Sendable)? {
+        failed.last { $0.isWholeSave(of: AnyHashable(subject)) }?.unsaved
+    }
+
+    /// Saves again, with `work`, the failed save of the whole of
+    /// `subject` waiting for Try Again, as a screen opened on it again
+    /// shows `unsaved`, what it would have written: one that works is
+    /// said no more; one that fails again stays as it was, said "Still"
+    /// if it was said, and Try Again then saves through that screen.
+    public func redoWaitingSave(
+        of subject: some Hashable, keeping unsaved: any Sendable,
+        _ work: @escaping @MainActor () throws -> Void
+    ) {
+        let subject = AnyHashable(subject)
+        guard let index = failed.lastIndex(where: { $0.isWholeSave(of: subject) }) else { return }
+        let item = failed.remove(at: index)
+        if attempt(item.problem, work, isAgain: true, keeping: unsaved) {
+            retriesThatWorked += 1
+        } else if let last = failed.indices.last, failed[last].problem == item.problem {
+            failed[last].hearing = item.hearing
+        }
     }
 }
 
@@ -451,7 +500,7 @@ extension LibraryProblems {
                 failed.append(item)
                 continue
             }
-            if attempt(item.problem, work, isAgain: true) {
+            if attempt(item.problem, work, isAgain: true, keeping: item.unsaved) {
                 worked = true
             } else if item.hearing == .waitsForOwner, let index = failed.indices.last {
                 failed[index].hearing = .waitsForOwner

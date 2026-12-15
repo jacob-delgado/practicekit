@@ -117,15 +117,18 @@ public final class SongFileReads {
     /// Saves `file` with `save` through the window's notice, unless it
     /// couldn't be read: then the change is refused, as `refused` says.
     /// `part` names what changed in the file, of the song named `song`:
-    /// "speed" of "Harbor Road". Returns whether it saved.
+    /// "speed" of "Harbor Road". A save that fails keeps `unsaved`, what
+    /// it would have written, for the song opened again
+    /// (``LibraryProblems/unsaved(of:)``). Returns whether it saved.
     @discardableResult
     public func save(
         _ part: String, ofSong song: String, file: URL,
-        ifUnread refused: RefusedChange = .isNotMade,
+        ifUnread refused: RefusedChange = .isNotMade, keeping unsaved: (any Sendable)? = nil,
         _ save: @escaping @MainActor () throws -> Void
     ) -> Bool {
         guard allowsChange(to: file, refused) else { return false }
-        return problems.attempt(.notSaved(part, ofSong: song, subject: file), save)
+        return problems.attempt(
+            .notSaved(part, ofSong: song, subject: file), keeping: unsaved, save)
     }
 
     /// Reads `file` again, if it is still unread: one read is no longer
@@ -151,5 +154,26 @@ public final class SongFileReads {
     private func take(_ file: URL) -> Unread? {
         guard let index = unread.firstIndex(where: { $0.file == file }) else { return nil }
         return unread.remove(at: index).state
+    }
+}
+
+/// A song opened again, a change to one of its files waiting for Try
+/// Again: the notice says what wasn't saved is kept while PracticeKit is
+/// open.
+extension SongFileReads {
+    /// Plays, as `file`'s song opens again on this screen, the change to
+    /// it whose save failed and waits for Try Again, then saves it again.
+    /// `play` shows the change, over what was read or in place of a
+    /// damaged file set aside, and gives back what the screen now shows
+    /// and the screen's own save of it: kept, if it saves now; said again,
+    /// "Still", if it doesn't, and Try Again then saves through this
+    /// screen. Nothing while `file` couldn't be read: the screen shows
+    /// what it couldn't read, and never writes over it.
+    public func playWaitingChange<Change: Sendable>(
+        to file: URL, _ play: (Change) -> (shown: Change, save: @MainActor () throws -> Void)
+    ) {
+        guard !isUnread(file), let waiting = problems.unsaved(of: file) as? Change else { return }
+        let (shown, save) = play(waiting)
+        problems.redoWaitingSave(of: file, keeping: shown, save)
     }
 }

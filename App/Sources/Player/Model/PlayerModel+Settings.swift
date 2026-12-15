@@ -19,7 +19,8 @@ extension PlayerModel {
     /// is applied first: a song whose setup can't be read plays at the level
     /// of one never set up, and a read that fails again changes nothing.
     /// While a session's step holds Key for a test, the saved Key is kept
-    /// to come back to.
+    /// to come back to. A setup whose save failed as the song was open
+    /// before plays over it as the song loads (``playSettingsWaiting()``).
     func applySavedSettings() throws(SongFile.Failure) {
         isApplyingSavedSettings = true
         defer { isApplyingSavedSettings = false }
@@ -28,13 +29,37 @@ extension PlayerModel {
         let saved = try SongSettings.load(from: song.folder)
         pendingSave?.cancel()
         pendingSave = nil
-        mix = saved.apply(to: mix)
-        speed = saved.speed
-        if keptKey != nil { keptKey = saved.keyShift } else { keyShift = saved.keyShift }
-        correctsTuning = saved.correctsTuning
-        songClick.useSaved(saved.click)
-        bar = ClickBar(beats: saved.beatsPerBar, accentOffset: saved.accentOffset)
+        apply(saved)
         keptSettings = currentSettings
+    }
+
+    /// Plays, as the song loads, the setup whose save failed as it was
+    /// open before, over the one read or in place of one damaged, as the
+    /// notice says what wasn't saved is kept while PracticeKit is open;
+    /// then saves it again: kept, if it saves now; said again, "Still",
+    /// if it doesn't. Not while the song's setup couldn't be read, whose
+    /// failure stays said: the song never writes over what it couldn't
+    /// read. Never as the model is made, which a window does on each
+    /// redraw: reading the notice there redraws the window as it changes.
+    func playSettingsWaiting() {
+        let folder = song.folder
+        reads.playWaitingChange(to: SongSettings.url(in: folder)) { (waiting: SongSettings) in
+            isApplyingSavedSettings = true
+            defer { isApplyingSavedSettings = false }
+            apply(waiting)
+            let shown = currentSettings
+            return (shown, saving(shown, to: folder))
+        }
+    }
+
+    /// Plays the song with `settings`, changing nothing saved.
+    private func apply(_ settings: SongSettings) {
+        mix = settings.apply(to: mix)
+        speed = settings.speed
+        if keptKey != nil { keptKey = settings.keyShift } else { keyShift = settings.keyShift }
+        correctsTuning = settings.correctsTuning
+        songClick.useSaved(settings.click)
+        bar = ClickBar(beats: settings.beatsPerBar, accentOffset: settings.accentOffset)
     }
 
     /// Plays at full speed for this visit, as a setlist played through at
@@ -90,12 +115,19 @@ extension PlayerModel {
         let changed = settings.changes(since: keptSettings) ?? SongSettings.whatItKeeps
         reads.save(
             changed, ofSong: song.name, file: SongSettings.url(in: folder),
-            ifUnread: .lastsUntilLeft
-        ) { [weak self] in
-            let latest = self.flatMap { $0.song.folder == folder ? $0.currentSettings : nil }
-            let saving = latest ?? settings
+            ifUnread: .lastsUntilLeft, keeping: settings, saving(settings, to: folder))
+    }
+
+    /// The work that saves `settings` in `folder`, or the setup as it is
+    /// by then while the song is open here, noting what the file holds.
+    private func saving(
+        _ settings: SongSettings, to folder: URL
+    ) -> @MainActor () throws -> Void {
+        { [weak self] in
+            let open = self.flatMap { $0.song.folder == folder ? $0 : nil }
+            let saving = open?.currentSettings ?? settings
             try saving.save(to: folder)
-            self?.keptSettings = saving
+            open?.keptSettings = saving
         }
     }
 }
