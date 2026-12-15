@@ -8,8 +8,10 @@ import Testing
 /// before a reply sent is kept over it.
 struct SentCopyTests {
     typealias SentCopy = ReviewModel.SentCopy
+    typealias SentProblem = ReviewModel.SentProblem
 
     private static let folder = URL(filePath: "/Replies", directoryHint: .isDirectory)
+    private static let damaged = folder.appending(path: "Sam.damaged.json")
 
     /// A reply sent: "A steady week."
     private static let steadyWeek: ReplyDraft = {
@@ -25,25 +27,83 @@ struct SentCopyTests {
         return sent
     }()
 
-    /// Every state, each with a reply where it holds one.
+    /// Every state, each with a reply where it holds one. Each table
+    /// below has a row for each, in this order, which
+    /// `eachTableHasARowForEveryStateInTurn` checks: a state added here
+    /// names every table still missing its row.
     private static let states: [SentCopy] = [
-        .notReadYet, .kept(steadyWeek), .unreadable,
-        .damaged(keptAs: folder.appending(path: "Sam.damaged.json")), .newerVersion,
+        .notReadYet, .kept(steadyWeek), .unreadable, .damaged(keptAs: damaged), .newerVersion,
         .notKept(steadyWeek), .notKeptOverUnreadable(steadyWeek),
+    ]
+
+    /// Whether a read concerns each: only one not read yet, or one
+    /// unreadable, which Try Again reads again.
+    private static let takesARead: [(SentCopy, Bool)] = [
+        (.notReadYet, true),
+        (.kept(steadyWeek), false),
+        (.unreadable, true),
+        (.damaged(keptAs: damaged), false),
+        (.newerVersion, false),
+        (.notKept(steadyWeek), false),
+        (.notKeptOverUnreadable(steadyWeek), false),
+    ]
+
+    /// Whether each sets the copy before aside first, before a reply sent
+    /// is kept over it.
+    private static let setsAside: [(SentCopy, Bool)] = [
+        (.notReadYet, false),
+        (.kept(steadyWeek), false),
+        (.unreadable, true),
+        (.damaged(keptAs: damaged), false),
+        (.newerVersion, false),
+        (.notKept(steadyWeek), false),
+        (.notKeptOverUnreadable(steadyWeek), true),
+    ]
+
+    /// What the window says of each.
+    private static let problems: [(SentCopy, SentProblem?)] = [
+        (.notReadYet, nil),
+        (.kept(steadyWeek), nil),
+        (.unreadable, .notRead),
+        (.damaged(keptAs: damaged), .damaged(keptAs: damaged)),
+        (.newerVersion, .newerVersion),
+        (.notKept(steadyWeek), .notKept(steadyWeek)),
+        (.notKeptOverUnreadable(steadyWeek), .notKept(steadyWeek)),
+    ]
+
+    /// The reply sent that a reply written, read late, goes on from with
+    /// each: the one read, and none while none was.
+    private static let goesOnFrom: [(SentCopy, ReplyDraft?)] = [
+        (.notReadYet, nil),
+        (.kept(steadyWeek), steadyWeek),
+        (.unreadable, nil),
+        (.damaged(keptAs: damaged), nil),
+        (.newerVersion, nil),
+        (.notKept(steadyWeek), nil),
+        (.notKeptOverUnreadable(steadyWeek), nil),
+    ]
+
+    /// Each table's states, by its name.
+    private static let tables: [(String, [SentCopy])] = [
+        ("takesARead", takesARead.map(\.0)), ("setsAside", setsAside.map(\.0)),
+        ("problems", problems.map(\.0)), ("goesOnFrom", goesOnFrom.map(\.0)),
     ]
 
     /// What each read comes to, from a copy not read yet or unreadable.
     private static let reads: [(Result<ReplyDraft, ReplyDrafts.Failure>, SentCopy)] = [
         (.success(steadyWeek), .kept(steadyWeek)),
         (.failure(.unreadable), .unreadable),
-        (
-            .failure(.damaged(setAside: "Sam.damaged.json")),
-            .damaged(keptAs: folder.appending(path: "Sam.damaged.json"))
-        ),
+        (.failure(.damaged(setAside: "Sam.damaged.json")), .damaged(keptAs: damaged)),
         (.failure(.newerVersion), .newerVersion),
     ]
 
-    @Test(arguments: [SentCopy.notReadYet, .unreadable], reads)
+    @Test(arguments: tables)
+    func eachTableHasARowForEveryStateInTurn(_ table: String, rows: [SentCopy]) {
+        // Act & Assert
+        #expect(rows == Self.states, "\(table)")
+    }
+
+    @Test(arguments: takesARead.filter(\.1).map(\.0), reads)
     func aCopyNotReadYetOrUnreadableIsWhatItsReadFinds(
         _ copy: SentCopy, read: (Result<ReplyDraft, ReplyDrafts.Failure>, SentCopy)
     ) {
@@ -57,10 +117,7 @@ struct SentCopyTests {
         #expect(copy == read.1)
     }
 
-    @Test(arguments: [
-        SentCopy.kept(steadyWeek), .damaged(keptAs: folder.appending(path: "Sam.damaged.json")),
-        .newerVersion, .notKept(steadyWeek), .notKeptOverUnreadable(steadyWeek),
-    ])
+    @Test(arguments: takesARead.filter { !$0.1 }.map(\.0))
     func aReadConcernsNoCopyTheWindowWentOnFrom(_ copy: SentCopy) {
         // Arrange
         var read = copy
@@ -125,7 +182,7 @@ struct SentCopyTests {
         #expect(!copy.setsAsideBeforeKeeping)
     }
 
-    @Test(arguments: zip(states, [false, false, true, false, false, false, true]))
+    @Test(arguments: setsAside)
     func onlyACopyThatCouldntBeReadIsSetAsideBeforeAReplyIsKept(
         _ copy: SentCopy, setsAside: Bool
     ) {
@@ -136,15 +193,8 @@ struct SentCopyTests {
         #expect(isSetAside == setsAside)
     }
 
-    @Test(
-        arguments: zip(
-            states,
-            [
-                nil, nil, .notRead,
-                .damaged(keptAs: folder.appending(path: "Sam.damaged.json")), .newerVersion,
-                .notKept(steadyWeek), .notKept(steadyWeek),
-            ] as [ReviewModel.SentProblem?]))
-    func eachCopyIsSaidAsItsTroubleIs(_ copy: SentCopy, said: ReviewModel.SentProblem?) {
+    @Test(arguments: problems)
+    func eachCopyIsSaidAsItsTroubleIs(_ copy: SentCopy, said: SentProblem?) {
         // Act
         let problem = copy.problem
 
@@ -152,29 +202,18 @@ struct SentCopyTests {
         #expect(problem == said)
     }
 
-    @Test func aReplyWrittenReadLateGoesOnFromACopyRead() {
+    @Test(arguments: goesOnFrom)
+    func aReplyWrittenReadLateGoesOnFromACopyReadAloneAndIsAsWrittenWithNone(
+        _ copy: SentCopy, sent: ReplyDraft?
+    ) {
         // Arrange: written here since a send of "A steady week."
-        var written = ReplyDraft()
-        written.onAllTheDays = "A steady week. Mind the bridge."
-
-        // Act
-        let going = SentCopy.kept(Self.steadyWeek).goingOn(written)
-
-        // Assert: the comment under the identity sent
-        #expect(going == written.goingOn(from: Self.steadyWeek))
-        #expect(going != written)
-    }
-
-    @Test(arguments: states.filter { if case .kept = $0 { false } else { true } })
-    func aReplyWrittenReadLateIsAsWrittenWithNoCopyReadToGoOnFrom(_ copy: SentCopy) {
-        // Arrange
         var written = ReplyDraft()
         written.onAllTheDays = "A steady week. Mind the bridge."
 
         // Act
         let going = copy.goingOn(written)
 
-        // Assert
-        #expect(going == written)
+        // Assert: the comment under the identity sent, if one was read
+        #expect(going == sent.map(written.goingOn(from:)) ?? written)
     }
 }
