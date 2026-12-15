@@ -381,13 +381,13 @@ private struct ImportRow: View {
         case .reading:
             SongImporter.isVideo(item.file)
                 ? "Taking the sound from the video…" : "Reading the file…"
+        case .analyzing: "Finding the tempo and pitch…"
         case .separating where separator == .beingChecked: "Checking the instrument separator…"
         case .separating where separator == .notReady: "Waiting for the instrument separator…"
         case .separating where separator == .separatingAnotherWindowsSong:
             "Waiting for the song importing in another window to finish separating…"
         case .separating(let fraction):
             "Separating the instruments… \(fraction.formatted(.percent.precision(.fractionLength(0))))"
-        case .analyzing: "Finding the tempo and pitch…"
         case .saving:
             savedStems.isEmpty
                 ? "Saving to your library…"

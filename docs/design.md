@@ -2115,7 +2115,7 @@ suggestion the user takes is recorded.
   the song importing in another window to finish separating…", with
   *Stop*, which stops it at once.
 - **Now importing:** cover art and tags from the file; stages (reading,
-  separating, tempo/key/tuning/sections, saving); each instrument's waveform
+  tempo/key/tuning/sections, separating, saving); each instrument's waveform
   fills in as it is separated, with *Listen* when ready (*Stop* while it
   plays, *Listen* again once it is stopped or plays to its end; a sound
   output that won't start is said under the rows, "Your Mac couldn't

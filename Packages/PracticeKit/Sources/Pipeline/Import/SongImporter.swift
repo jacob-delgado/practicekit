@@ -20,10 +20,11 @@ extension StemSeparator: StemSeparating {}
 public enum ImportStage: Equatable, Sendable {
     /// Decoding the file.
     case reading
+    /// Finding the tempo and tuning, known in seconds, before the
+    /// instruments take minutes to separate.
+    case analyzing
     /// Separating the instruments; the fraction done, 0 to 1.
     case separating(Double)
-    /// Finding the tempo and tuning.
-    case analyzing
     /// Writing the stems and info into the library.
     case saving
 }
