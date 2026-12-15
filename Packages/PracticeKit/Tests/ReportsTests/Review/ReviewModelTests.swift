@@ -105,6 +105,23 @@ struct ReviewModelTests {
         #expect(FileManager.default.fileExists(atPath: aside.path(percentEncoded: false)))
     }
 
+    @Test func aReplySentOverADamagedOneIsKeptAndTheDamageNoLongerSaid() throws {
+        // Arrange: the reply sent before damaged, set aside as it was read
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.damageTheKeptReply()
+        let model = opened.model()
+        model.read()
+        model.draft[day: Self.monday] = "Lovely tone."
+
+        // Act
+        try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+
+        // Assert: kept in its place, to go on from
+        #expect(model.draftProblem == nil)
+        #expect(try opened.drafts.draft(for: opened.report)[day: Self.monday] == "Lovely tone.")
+    }
+
     @Test func aReplyKeptByANewerVersionIsSaidAndStillThereAfterASend() throws {
         // Arrange: the reply sent before kept by a newer PracticeKit
         let opened = try OpenedReport()

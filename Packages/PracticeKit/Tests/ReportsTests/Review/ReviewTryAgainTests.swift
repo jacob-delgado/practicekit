@@ -1,0 +1,114 @@
+import Foundation
+import Reports
+import Testing
+
+/// What Try Again does with each of this Mac's copies of the reply: the
+/// one sent and the one written, read again or kept, each as its trouble
+/// allows, never over a copy that couldn't be read.
+@MainActor
+struct ReviewTryAgainTests {
+    private static let monday = OpenedReport.monday
+
+    /// `opened`'s report with "Lovely tone." sent to it, and kept as sent.
+    private static func sentBefore(_ opened: OpenedReport) throws {
+        var sent = ReplyDraft()
+        sent[day: monday] = "Lovely tone."
+        try opened.drafts.keep(sent, for: opened.report)
+    }
+
+    /// The names of the files kept in `opened`'s replies folder.
+    private static func keptNames(_ opened: OpenedReport) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(
+            atPath: opened.drafts.folder.path(percentEncoded: false))
+    }
+
+    @Test func theReplySentReadOnceItCanBeIsKeptAsWritten() throws {
+        // Arrange: the reply sent before unreadable as the window opened
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.sentBefore(opened)
+        try opened.lockTheKeptReply()
+        let model = opened.model()
+        model.read()
+        try opened.lockTheKeptReply(readable: true)
+
+        // Act
+        model.retry()
+
+        // Assert: gone on from, and kept as written under the identity sent
+        let written = try #require(try opened.drafts.written(for: opened.report))
+        #expect(written[day: Self.monday] == "Lovely tone.")
+        #expect(try opened.comments(of: written) == opened.comments(of: model.draft))
+        #expect(model.writtenCopy == .kept)
+    }
+
+    @Test func theReplySentReadLeavesTheOneWrittenThatCantBeReadWhereItIs() throws {
+        // Arrange: neither copy readable as the window opened
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.sentBefore(opened)
+        try opened.drafts.keepWritten(ReplyDraft(), for: opened.report)
+        try opened.lockTheKeptReply()
+        try opened.lockTheKeptReply(.written)
+        let model = opened.model()
+        model.read()
+        try opened.lockTheKeptReply(readable: true)
+
+        // Act: Try Again once the reply sent can be read
+        model.retry()
+
+        // Assert: the one written left for Try Again to read, not set aside
+        let id = opened.report.id.uuidString
+        #expect(model.draftProblem == nil)
+        #expect(model.writtenProblem == .notRead)
+        #expect(try Self.keptNames(opened).sorted() == ["\(id).json", "\(id).written.json"])
+    }
+
+    @Test func theReplySentReadIsNotKeptOverOneWrittenByANewerVersion() throws {
+        // Arrange: the reply sent unreadable, the one written a newer
+        // version's
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.sentBefore(opened)
+        try opened.keepTheReplyAsANewerVersion(.written)
+        try opened.lockTheKeptReply()
+        let model = opened.model()
+        model.read()
+        try opened.lockTheKeptReply(readable: true)
+
+        // Act
+        model.retry()
+
+        // Assert: nothing tried, so nothing more to lose than before
+        #expect(model.draftProblem == nil)
+        #expect(model.writtenCopy == .kept)
+        #expect(model.lostOnClosing == nil)
+    }
+
+    @Test func aReplySentOverOneThatCantBeReadSetsThatAsideBeforeKeepingIt() throws {
+        // Arrange: the reply sent before unreadable, then a send while its
+        // folder takes no changes, so neither is set aside nor kept
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.sentBefore(opened)
+        try opened.lockTheKeptReply()
+        let model = opened.model()
+        model.read()
+        model.draft.onAllTheDays = "A steady week."
+        try opened.lockTheRepliesFolder()
+        defer { try? opened.lockTheRepliesFolder(writable: true) }
+        try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+        let notKept = model.draftProblem
+        try opened.lockTheRepliesFolder(writable: true)
+
+        // Act
+        model.retry()
+
+        // Assert: the one before kept beside it, under its date
+        let id = opened.report.id.uuidString
+        #expect(notKept == .notKept(model.draft))
+        #expect(model.draftProblem == nil)
+        #expect(try Self.keptNames(opened).contains { $0.hasPrefix("\(id).2") })
+        #expect(try opened.drafts.draft(for: opened.report).onAllTheDays == "A steady week.")
+    }
+}

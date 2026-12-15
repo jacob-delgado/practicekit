@@ -30,6 +30,24 @@ struct ReviewKeepsWrittenTests {
         #expect(reopened.draft[day: Self.monday] == "Lovely tone.")
     }
 
+    @Test(.timeLimit(.minutes(1)))
+    func aChangeIsKeptHalfASecondAfterItIsMade() async throws {
+        // Arrange
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        let model = opened.model()
+        model.read()
+
+        // Act: a comment written, then a wait until it is kept
+        model.draft[day: Self.monday] = "Lovely tone."
+        let waiting = model.writtenCopy
+        for await isKept in Observations({ model.writtenCopy == .kept }) where isKept { break }
+
+        // Assert
+        #expect(waiting == .waiting)
+        #expect(try opened.drafts.written(for: opened.report)?[day: Self.monday] == "Lovely tone.")
+    }
+
     @Test func whatIsWrittenSinceASendIsKeptUnderTheIdentitiesSent() throws {
         // Arrange: a comment sent, then changed, and a goal removed
         let opened = try OpenedReport()
@@ -99,6 +117,30 @@ struct ReviewKeepsWrittenTests {
         #expect(model.writtenCopy == .kept)
         #expect(model.lostOnClosing == nil)
         #expect(try opened.drafts.written(for: opened.report)?[day: Self.monday] == "Lovely tone.")
+    }
+
+    @Test func aReplySentButNotKeptThenChangedAsksAboutBoth() throws {
+        // Arrange: a reply sent while the replies' folder can't be made
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        let model = opened.model()
+        model.read()
+        try "in the way".write(to: opened.drafts.folder, atomically: true, encoding: .utf8)
+        model.draft[day: Self.monday] = "Lovely tone."
+        try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+
+        // Act: changed since, and not kept either
+        model.draft[day: Self.monday] = "Lovely tone. Mind the bridge."
+        model.keepWhatWaits()
+
+        // Assert
+        #expect(
+            model.lostOnClosing
+                == "Your reply to Sam's report was sent, but this Mac couldn't keep its copy to go "
+                + "on from. If you close this window now, comments you send Sam next may show up "
+                + "twice for Sam. This Mac couldn't keep your reply to Sam's report as you wrote "
+                + "it. If you close this window now, what you wrote since it was last kept is "
+                + "lost.")
     }
 
     @Test func aSendKeepsTheReplyKeptBeforeThatCouldntBeReadBesideIt() throws {
