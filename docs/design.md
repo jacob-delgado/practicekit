@@ -1707,36 +1707,58 @@ suggestion the user takes is recorded.
 - **Quit saves first, then asks**, the app running on meanwhile. It
   saves what waits to be saved (a fader moved within the last half
   second) and waits for takes still being saved, ten seconds at most.
-  Then it tries each save that failed again (anyone's, waiting for *Try
-  Again*, or dismissed: the banner's *Dismiss* puts a failed save away,
-  never forgets it), and quits if they all save. If one doesn't,
-  an alert, "Some changes couldn't be saved", names what, as the
-  banner names it ("Still couldn't save Song A's key name, mix, speed
-  and Key. If you quit now, those changes are lost.") with *Try Again* (Return), which
-  tries again and asks again if one still fails, *Quit Anyway* and
-  *Cancel*. A review window's reply is asked about in the same alert:
-  one sent but not kept ("…If you quit now, comments you send Sam next
-  may show up twice for Sam."), which *Try Again* keeps, and one written and not
+  Then, once the library's drive answers (a drive that hangs would hang
+  the app with it, so it is asked first, five seconds at most, away
+  from the app's main work), it tries each save that failed again
+  (anyone's, waiting for *Try Again*, or dismissed: the banner's
+  *Dismiss* puts a failed save away, never forgets it), and quits if
+  they all save. If one doesn't, an alert, "Some changes couldn't be
+  saved", names what, as the banner names it, and what quitting does
+  ("Still couldn't save Song A's key name and speed. If you quit now,
+  Song A opens next time as it was before these changes."; "the change
+  is lost" or "these changes are lost" for what isn't a song's), with
+  *Try Again* (Return), which tries again and asks again if one still
+  fails, *Quit Anyway* and *Cancel*. A change kept only until its song
+  is left, as what was saved couldn't be read, is named there too
+  ("Your change to Song A's mix, speed and key setting couldn't be
+  saved, as what was saved before couldn't be read. If you quit now,
+  it's lost."), with *Cancel* (Return) and *Quit Anyway* when it is
+  alone, as trying again can't save it; leaving the song ends it. A
+  take still being saved past the wait is asked about under "A take is
+  still being saved" ("If you quit now, it's lost.") with *Wait*
+  (Return), which waits again and asks again, and *Quit Anyway*. A
+  review window's reply is asked about in the same alert: one sent but
+  not kept ("…If you quit now, comments you send Sam next may show up
+  twice for Sam."), which *Try Again* keeps, and one written and not
   sent ("Your reply to Sam's report isn't sent. If you quit now, what
   you wrote is lost."), alone under "Your reply isn't sent" with
-  *Cancel* (Return) and *Quit Anyway*. Songs importing or waiting to
-  are asked about there too ("2 songs are still importing. If you quit
-  now, they stop, and you'll need to import them again."), alone under
-  "Songs are still importing" with *Keep Importing* (Return) and *Quit
-  Anyway*, and so is an export making mixes ("If you quit now, the
-  export stops. The mixes made so far are kept, and exporting again goes
-  on from them."), with *Keep Exporting*; the separator's download goes
-  on from where it was at the next launch, and isn't asked about. As
-  the alert names every loss, it ends "Everything else is saved." Only
-  then does Quit end what
-  quitting ends (a take being recorded, the session, a quiz left
-  part-way), so *Cancel* leaves them as they were; one of those that
-  fails to save is asked about the same way. A read that failed asks
-  nothing, as the next launch reads again, nor does a change refused,
-  work begun again by *Try Again*, what opening the library puts right
-  (a session left open ending), which the next opening puts right
-  again, or what a song works out as it opens (the key heard in it),
-  which its next opening works out again: their banner says so.
+  *Cancel* (Return) and *Quit Anyway*. Songs importing, or waiting their
+  turn, are asked about there too, the count in the title and the
+  names in the text ("2 songs are still importing": "If you quit now,
+  Song One and Song Two stop, and you'll need to import them again.";
+  three named, then "and 2 more"), alone with *Keep Importing* (Return,
+  and Escape) and *Quit Anyway*. Songs waiting for an instrument
+  separator that isn't coming (its download put off, paused or failed)
+  aren't importing: "1 song is waiting to import", "Song Three is
+  waiting for the instrument separator. If you quit now, you'll need to
+  import it again.", with *Cancel*. An export making mixes is asked
+  about ("If you quit now, the export stops. The mixes made so far are
+  kept, and exporting again goes on from them."), with *Keep
+  Exporting*; the separator's download goes on from where it was at the
+  next launch, and isn't asked about. Each loss after the first is said
+  in full with what it is, as the title names only the first. The alert
+  ends "Everything else is saved." only when Quit knows it: not when
+  the drive didn't answer. Escape always chooses what stays, whatever
+  it is called. Only then does Quit end what quitting ends (a take
+  being recorded, the session, a quiz left part-way), so *Cancel*
+  leaves them as they were; one of those that fails to save is asked
+  about the same way, but without *Cancel*, as staying wouldn't put
+  them back. A read that failed asks nothing, as the next launch reads
+  again, nor does a change refused and not made, work begun again by
+  *Try Again*, what opening the library puts right (a session left
+  open ending), which the next opening puts right again, or what a song
+  works out as it opens (the key heard in it), which its next opening
+  works out again: their banner says so.
 - **A song's own file found damaged** is set aside beside the song (its
   sections as `sections.damaged.json`), and said once with *Show in
   Finder*, which selects it. The banner says each song's in a sentence of

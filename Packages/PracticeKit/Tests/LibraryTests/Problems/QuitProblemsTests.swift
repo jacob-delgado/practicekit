@@ -49,19 +49,56 @@ struct QuitProblemsTests {
         // Act
         problems.attempt(
             .notSaved(
-                "mix, speed and Key", ofSong: "Song A",
+                "speed and key setting", ofSong: "Song A",
                 subject: folder.appending(path: "practice.json"))
         ) { throw Failure() }
 
-        // Assert: the notice names what Quit would lose, as Quit does
+        // Assert: the notice names what Quit would lose, as Quit does, and
+        // Quit says what quitting does to the song
         #expect(
             problems.lost(by: .quitting)
-                == "Couldn't save Song A's key name, mix, speed and Key. If you quit now, those "
-                + "changes are lost. Check that your Mac has free space and, if your library is on an "
-                + "external drive, that it's connected, then click Try Again.")
+                == "Couldn't save Song A's key name, speed and key setting. If you quit now, "
+                + "Song A opens next time as it was before these changes. Check that your Mac "
+                + "has free space and, if your library is on an external drive, that it's "
+                + "connected, then click Try Again.")
         #expect(
             problems.message?.hasPrefix(
-                "Couldn't save Song A's key name, mix, speed and Key. Check") == true)
+                "Couldn't save Song A's key name, speed and key setting. Check") == true)
+    }
+
+    /// Each change is counted, though two songs' are of the same part.
+    @Test func twoSongsSamePartsAreTwoChanges() {
+        // Arrange
+        problems.attempt(
+            .notSaved("key name", ofSong: "Song A", subject: URL(filePath: "/Song A/key.json"))
+        ) { throw Failure() }
+
+        // Act
+        problems.attempt(
+            .notSaved("key name", ofSong: "Song B", subject: URL(filePath: "/Song B/key.json"))
+        ) { throw Failure() }
+
+        // Assert
+        #expect(
+            problems.lost(by: .quitting)?.hasPrefix(
+                "Couldn't save Song A's key name and Song B's key name. If you quit now, Song A "
+                    + "and Song B open next time as they were before these changes.") == true)
+    }
+
+    /// A save that saved part of its work is said as the notice says it.
+    @Test func aSavePartlyMadeIsSaidAsTheNoticeSaysIt() {
+        // Arrange
+        let partly = LibraryProblems.PartlySaved(
+            saved: "Harbor Road's new tempo", notDone: "move its runs to match")
+
+        // Act
+        problems.attempt(.notSaved("Harbor Road's tempo")) { throw partly }
+
+        // Assert
+        #expect(
+            problems.lost(by: .quitting)?.hasPrefix(
+                "Saved Harbor Road's new tempo, but couldn't move its runs to match. If you quit "
+                    + "now, the change is lost.") == true)
     }
 
     @Test func aSongsPartsWithoutAnAndAreListed() {
@@ -244,7 +281,7 @@ struct QuitProblemsTests {
         #expect(
             problems.lost(by: .quitting)?.hasPrefix(
                 "Still couldn't save Harbor Road's mix and speed and your goal. If you quit "
-                    + "now, those changes are lost.") == true)
+                    + "now, these changes are lost.") == true)
         #expect(
             problems.message?.hasPrefix(
                 "Still couldn't save Harbor Road's mix and speed and your goal. Check") == true)
@@ -262,6 +299,47 @@ struct QuitProblemsTests {
 
         // Assert: still Alex's to see, not said to Sam
         #expect(problems.wouldLoseSaves)
+        #expect(problems.message == nil)
+    }
+
+    /// A change kept only until the song is left, as what was saved
+    /// couldn't be read, is lost by quitting: said apart, as Try Again
+    /// can't save it, and kept though put away.
+    @Test func aChangeKeptUntilTheSongIsLeftIsLostAtQuit() {
+        // Arrange
+        let file = URL(filePath: "/Library/Song A/practice.json")
+        let reads = SongFileReads(problems: problems)
+        reads.read("Song A's mix, speed and key setting", file: file) { throw Failure() }
+
+        // Act
+        reads.save("speed", ofSong: "Song A", file: file, ifUnread: .lastsUntilLeft) {}
+        problems.dismiss()
+
+        // Assert
+        #expect(problems.wouldLoseSaves)
+        #expect(problems.lost(by: .quitting) == nil)
+        #expect(
+            problems.keptUntilLeft(by: .quitting)
+                == "Your change to Song A's mix, speed and key setting couldn't be saved, as what "
+                + "was saved before couldn't be read. If you quit now, it's lost.")
+        #expect(problems.saveBeforeLeaving() == false)
+    }
+
+    /// Once the song is left, its change is gone, and nothing is left to
+    /// lose.
+    @Test func aChangeKeptUntilTheSongIsLeftGoesWithTheSong() {
+        // Arrange
+        let file = URL(filePath: "/Library/Song A/practice.json")
+        var reads: SongFileReads? = SongFileReads(problems: problems)
+        reads?.read("Song A's mix, speed and key setting", file: file) { throw Failure() }
+        reads?.save("speed", ofSong: "Song A", file: file, ifUnread: .lastsUntilLeft) {}
+
+        // Act: the song left
+        reads = nil
+
+        // Assert
+        #expect(!problems.wouldLoseSaves)
+        #expect(problems.keptUntilLeft(by: .quitting) == nil)
         #expect(problems.message == nil)
     }
 }

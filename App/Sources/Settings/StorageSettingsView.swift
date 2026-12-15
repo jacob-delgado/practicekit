@@ -87,7 +87,13 @@ struct StorageSettingsView: View {
             Button("Choose Anyway", role: .destructive) { open(folder) }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
-            Text(OpenLibrary.current().problems.lost(by: .choosingAnotherLibrary) ?? "")
+            let problems = OpenLibrary.current().problems
+            Text(
+                [
+                    problems.lost(by: .choosingAnotherLibrary),
+                    problems.keptUntilLeft(by: .choosingAnotherLibrary),
+                ]
+                .compactMap(\.self).joined(separator: "\n\n"))
         }
         .confirmationDialog(
             model.pending.map(Self.question) ?? "", isPresented: isConfirming,

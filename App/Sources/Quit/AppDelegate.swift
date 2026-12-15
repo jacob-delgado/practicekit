@@ -7,9 +7,9 @@ import Library
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        let problems = OpenLibrary.current().problems
+        let library = OpenLibrary.current()
         Task {
-            let mayQuit = await QuitSaves.shared.mayQuit(library: problems)
+            let mayQuit = await QuitSaves.shared.mayQuit(library: library)
             sender.reply(toApplicationShouldTerminate: mayQuit)
         }
         return .terminateLater

@@ -5,9 +5,11 @@ import Reports
 
 /// What Quit does before the app goes (``AppDelegate``): it saves every
 /// window's work that waits and asks before it loses anything, then ends
-/// what quitting ends and asks again if that failed. A save that fails is
-/// asked about rather than lost without a word, and Cancel at the first
-/// question leaves a session running and a take recording.
+/// what quitting ends and asks again if that lost anything. A save that
+/// fails is asked about rather than lost without a word, a take still
+/// being saved is waited for or given up only when the person says, and
+/// Cancel at the first question leaves a session running and a take
+/// recording.
 @MainActor
 final class QuitSaves {
     /// The app's one, which every window joins.
@@ -17,6 +19,9 @@ final class QuitSaves {
     private var reviews: [Weak<ReviewModel>] = []
     private var imports: [Weak<ImportModel>] = []
     private var exports: [Weak<ExportModel>] = []
+    /// The takes quitting ended, each saved off the main actor, then its
+    /// failure said on it: awaited once every take is saved.
+    private var takesEnded: [Task<Void, Never>] = []
 
     private struct Weak<Part: AnyObject> {
         weak var part: Part?
@@ -48,32 +53,34 @@ final class QuitSaves {
     }
 
     /// Saves everything, asking before losing anything, failed saves in
-    /// `problems` among it; returns whether to quit.
-    func mayQuit(library problems: LibraryProblems) async -> Bool {
-        await saveWhatWaits()
-        guard case .quit(let accepted) = ask(problems, accepting: nil) else { return false }
-        await endWhatQuittingEnds()
-        return ask(problems, accepting: accepted) != .stay
+    /// `library`'s problems among it; returns whether to quit.
+    func mayQuit(library: OpenLibrary) async -> Bool {
+        saveWhatWaits()
+        guard case .quit(let accepted) = await ask(library, accepting: nil) else { return false }
+        endWhatQuittingEnds()
+        return await ask(library, accepting: accepted) != .stay
     }
 
     /// Saves what waits to be saved, changing nothing the person sees, as
-    /// Quit may yet be cancelled: a change waiting its half second, and
-    /// takes still being saved off the main actor, for at most a while.
-    func saveWhatWaits() async {
+    /// Quit may yet be cancelled: a change waiting its half second.
+    func saveWhatWaits() {
         for window in windows.compactMap(\.part) { window.saveForQuit() }
-        _ = await TakeSaves.allSaved()
     }
 
     /// Ends what quitting ends, saving it: a take being recorded, the
     /// playing, a session, a quiz left part-way. Takes are saved off the
-    /// main actor, waited for a while at most; one that fails is said in
-    /// the window's notice, to be asked about.
-    func endWhatQuittingEnds() async {
-        let takes = windows.compactMap(\.part).compactMap { $0.endForQuit() }
-        // Only once saved: each take then has just its failure left to
-        // say, on the main actor.
-        guard await TakeSaves.allSaved() else { return }
-        for take in takes { await take.value }
+    /// main actor (``takesSaved()``).
+    func endWhatQuittingEnds() {
+        takesEnded += windows.compactMap(\.part).compactMap { $0.endForQuit() }
+    }
+
+    /// Waits a while for every take being saved, then for each take
+    /// quitting ended to say its failure; returns whether all were saved.
+    func takesSaved() async -> Bool {
+        guard await TakeSaves.allSaved() else { return false }
+        for take in takesEnded { await take.value }
+        takesEnded = []
+        return true
     }
 
     /// Quit's answer to what it would lose.
@@ -84,16 +91,21 @@ final class QuitSaves {
     }
 
     /// Tries again what failed, then asks about what would still be lost,
-    /// unless it is what the person `accepting` losing already.
-    private func ask(_ problems: LibraryProblems, accepting accepted: QuitQuestion?) -> Answer {
+    /// unless it is what the person `accepting` losing already, which
+    /// they did before quitting ended what it ends.
+    private func ask(_ library: OpenLibrary, accepting accepted: QuitQuestion?) async -> Answer {
         while true {
-            var question = tryAgain(problems)
-            if let accepted {
+            var question = await tryAgain(library)
+            if var accepted {
                 // The work going on was asked about already, and accepted.
                 question.songsImporting = accepted.songsImporting
+                question.songsWaiting = accepted.songsWaiting
                 question.isExporting = accepted.isExporting
+                question.hasEndedWhatQuittingEnds = true
+                accepted.hasEndedWhatQuittingEnds = true
+                if question == accepted { return .quit(accepting: question) }
             }
-            guard !question.isEmpty, question != accepted else { return .quit(accepting: question) }
+            guard !question.isEmpty else { return .quit(accepting: question) }
             switch question.ask() {
             case .tryAgain: continue
             case .quitAnyway: return .quit(accepting: question)
@@ -102,37 +114,76 @@ final class QuitSaves {
         }
     }
 
-    /// Tries every failed save again, and every reply sent but not kept;
-    /// returns what would still be lost, the work going on among it.
-    private func tryAgain(_ problems: LibraryProblems) -> QuitQuestion {
-        if problems.wouldLoseSaves { _ = problems.saveBeforeLeaving() }
+    /// Waits a while for takes being saved, then tries every failed save
+    /// again, and every reply sent but not kept, once the library's drive
+    /// answers: a save tried on a drive that hangs would hang the app.
+    /// Returns what would still be lost, the work going on among it.
+    private func tryAgain(_ library: OpenLibrary) async -> QuitQuestion {
+        let takesSaved = await takesSaved()
+        let problems = library.problems
         let open = reviews.compactMap(\.part)
-        for review in open {
-            if case .notKept = review.draftProblem { review.retry() }
+        let notKept = open.filter(\.isNotKept)
+        let drive = library.location.folder
+        let isRetried = problems.wouldLoseSaves || !notKept.isEmpty
+        let driveAnswers = isRetried ? await LibraryDrive.answers(at: drive) : true
+        if isRetried, driveAnswers {
+            _ = problems.saveBeforeLeaving()
+            for review in notKept { review.retry() }
         }
+        let songs = songsToImport()
         return QuitQuestion(
             notSaved: problems.lost(by: .quitting),
+            keptUntilLeft: problems.keptUntilLeft(by: .quitting),
+            isSavingATake: !takesSaved,
             replies: open.compactMap(\.lostAtQuit),
-            repliesNotKept: open.contains { review in
-                if case .notKept = review.draftProblem { true } else { false }
-            },
-            songsImporting: imports.compactMap(\.part).reduce(0) {
-                $0 + Self.stillToImport(in: $1)
-            },
+            repliesNotKept: open.contains(where: \.isNotKept),
+            songsImporting: songs.importing,
+            songsWaiting: songs.waiting,
             isExporting: exports.compactMap(\.part).contains { exports in
                 if case .exporting = exports.run.mode { true } else { false }
-            })
+            },
+            // A drive that doesn't answer may not have kept what was
+            // written to it.
+            everythingElseIsSaved: driveAnswers)
     }
 
-    /// The songs `imports` has still to import: importing, or waiting to.
+    /// The songs still to import, by name: those importing, or waiting
+    /// their turn, and those waiting for a separator that isn't coming.
     /// One stopping was stopped already.
-    private static func stillToImport(in imports: ImportModel) -> Int {
-        imports.queue.items.count { item in
-            switch item.status {
-            case .waiting, .importing: true
-            case .stopping, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed:
-                false
+    private func songsToImport() -> (importing: [String], waiting: [String]) {
+        var importing: [String] = []
+        var waiting: [String] = []
+        for imports in imports.compactMap(\.part) {
+            let separatorComes = Self.comes(imports.separation.state)
+            for item in imports.queue.items {
+                // Named as the import list names it.
+                let name = item.file.deletingPathExtension().lastPathComponent
+                switch item.status {
+                case .importing: importing.append(name)
+                case .waiting:
+                    if separatorComes { importing.append(name) } else { waiting.append(name) }
+                case .stopping, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed:
+                    break
+                }
             }
         }
+        return (importing, waiting)
+    }
+
+    /// Whether the separator comes for songs waiting for it: there, or on
+    /// its way. Its download put off, paused or failed, they only wait.
+    private static func comes(_ separator: SeparationModel.State) -> Bool {
+        switch separator {
+        case .checking, .downloading, .ready, .verifying: true
+        case .missing, .paused, .wontStart, .downloadFailed, .noFolder: false
+        }
+    }
+}
+
+extension ReviewModel {
+    /// Whether a reply sent couldn't be kept on this Mac, which trying
+    /// again may keep.
+    fileprivate var isNotKept: Bool {
+        if case .notKept = draftProblem { true } else { false }
     }
 }
