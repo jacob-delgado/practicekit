@@ -38,6 +38,10 @@ final class ImportModel {
     /// the model's for its life, and the screen redraws on each progress
     /// report.
     private let whereSaved: String
+    /// Whether the library's disk has a Trash, for what Separate Again
+    /// says becomes of a song's mixes: most have, so taken to until known
+    /// (``lookForTheTrash()``).
+    private(set) var libraryHasTrash = true
 
     convenience init(
         library: LibraryLocation, separation: SeparationModel,
@@ -168,6 +172,13 @@ final class ImportModel {
     /// Import screen shows and after each song, not on every redraw of a
     /// progress bar. Nil until measured, or when the disk won't say.
     private(set) var freeBytes: Int64?
+
+    /// Finds whether the library's disk has a Trash, off the main actor,
+    /// once for the window: SwiftUI makes and drops models as views are
+    /// made, and this reads the disk.
+    func lookForTheTrash() async {
+        libraryHasTrash = await library.hasTrash()
+    }
 
     /// Measures the space free on the library's disk again, off the main
     /// actor.

@@ -74,7 +74,7 @@ struct ImportView: View {
                         ImportRow(
                             item: item,
                             preview: item.status.isImported ? model.previews[item.id] : nil,
-                            separator: separator,
+                            separator: separator, mixesGoToTheTrash: model.libraryHasTrash,
                             stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
                             importAgain: { model.importAgain(item.id) })
                     }
@@ -141,6 +141,9 @@ private struct ImportRow: View {
     let preview: StemPreviewModel?
     /// What the separator does for the song as it reaches separating.
     let separator: Separator
+    /// Whether Separate Again puts the song's mixes in the Trash: a disk
+    /// without one keeps them aside in the song's folder.
+    let mixesGoToTheTrash: Bool
     let stop: () -> Void
     let remove: () -> Void
     let importAgain: () -> ImportRunner.AgainAnswer
@@ -251,9 +254,7 @@ private struct ImportRow: View {
             ) {
                 Button("Separate Again") { _ = importAgain() }
             } message: {
-                Text(
-                    "PracticeKit makes its instrument tracks again from this file, which takes a few minutes. Everything you've added stays at the same times, so it lines up only if this file is the same recording, from the same moment. Any mixes of it go to the Trash, as they were made from the old tracks."
-                )
+                Text(separateAgainQuestion)
             }
         }
         switch item.status {
@@ -271,6 +272,20 @@ private struct ImportRow: View {
             // the pointer.
             Button("Stop", action: stop).disabled(!item.status.canStop)
         }
+    }
+
+    /// What Separate Again does, as it asks: what lines up after, and
+    /// where the song's mixes go, made from the old tracks, as the disk
+    /// allows.
+    private var separateAgainQuestion: String {
+        let song = item.songInLibrary ?? name
+        let mixes =
+            mixesGoToTheTrash
+            ? "Any mixes of “\(song)” go to the Trash, as they were made from the old tracks."
+            : "This disk has no Trash, so any mixes of “\(song)” are moved into an “Earlier mixes” folder beside them, as they were made from the old tracks."
+        return
+            "PracticeKit makes its instrument tracks again from this file, which takes a few minutes. Everything you've added stays at the same times, so it lines up only if this file is the same recording, starting at the same point. "
+            + mixes
     }
 
     /// What was found: the tempo and how far the recording sits from

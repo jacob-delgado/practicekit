@@ -24,18 +24,31 @@ public struct LibraryLocation: Equatable, Sendable {
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
     }
 
+    /// Whether the library's disk has a Trash: a network or some external
+    /// disks have none, so what would go there stays. A disk's Trash is
+    /// made on first use, so it is made here if it can be, as putting
+    /// something there would. It reads the disk, so it runs off the
+    /// caller's actor.
+    @concurrent
+    public func hasTrash() async -> Bool {
+        do {
+            _ = try FileManager.default.url(
+                for: .trashDirectory, in: .userDomainMask, appropriateFor: nearestFolder(),
+                create: true)
+            return true
+        } catch {
+            // None for this disk: what would go to the Trash stays.
+            return false
+        }
+    }
+
     /// The bytes free for songs on the library's disk, measured at its
     /// folder or, before that is made, the nearest folder above it; nil
     /// when the disk won't say. It reads the disk, so it runs off the
     /// caller's actor.
     @concurrent
     public func freeBytes() async -> Int64? {
-        var measured = folder
-        while !FileManager.default.fileExists(atPath: measured.path(percentEncoded: false)),
-            measured.pathComponents.count > 1
-        {
-            measured.deleteLastPathComponent()
-        }
+        var measured = nearestFolder()
         // A URL keeps what it read, and off the main thread nothing
         // clears it: read again, the free space never went down.
         measured.removeAllCachedResourceValues()
@@ -49,5 +62,17 @@ public struct LibraryLocation: Equatable, Sendable {
             // (ImportFailure.diskFull).
             return nil
         }
+    }
+
+    /// The library's folder or, before that is made, the nearest folder
+    /// above it.
+    private func nearestFolder() -> URL {
+        var nearest = folder
+        while !FileManager.default.fileExists(atPath: nearest.path(percentEncoded: false)),
+            nearest.pathComponents.count > 1
+        {
+            nearest.deleteLastPathComponent()
+        }
+        return nearest
     }
 }
