@@ -23,6 +23,11 @@ extension TintedIconLabel {
         TintedIconLabel(title: sentence, systemImage: "exclamationmark.triangle.fill", tint: .red)
     }
 
+    /// Something to know, said in a sentence, behind an information sign.
+    static func notice(_ sentence: String) -> TintedIconLabel {
+        TintedIconLabel(title: sentence, systemImage: "info.circle", tint: .accentColor)
+    }
+
     /// Something done right, behind a green mark.
     static func success(
         _ sentence: String, systemImage: String = "checkmark.circle.fill"

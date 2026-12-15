@@ -75,16 +75,21 @@ public struct ExportPlan: Equatable, Sendable {
     /// The songs whose files couldn't be read to count them: their tuning
     /// or their mixes folder. Their export says what to do.
     public private(set) var songsUncounted = 0
-    /// Each song counted whose mixes are made again for a guitar in
-    /// standard tuning without a capo, and why.
+    /// Each song counted with mixes to make that are made again for a
+    /// guitar in standard tuning without a capo, and why.
     public private(set) var retunings: [Retuning] = []
     /// How many songs counted have their mixes made again for a guitar in
     /// standard tuning without a capo.
     public var songsRetuned: Int { retunings.count }
 
-    /// Each song counted recorded off A = 440 Hz, whose mixes are put in
-    /// tune with it, as it plays.
+    /// Each song counted with mixes to make recorded off A = 440 Hz,
+    /// whose mixes are put in tune with it for other players, whatever
+    /// this Mac's tuner is set to.
     public private(set) var offPitch: [OffPitch] = []
+
+    /// The songs counted keeping mixes made by an export before this
+    /// version, which may be at their recording's pitch.
+    private var keptAtRecordingPitch: [String] = []
 
     /// Each song's mixes to make, by its identity; 0 for a song whose files
     /// couldn't be read to count them.
@@ -103,12 +108,19 @@ public struct ExportPlan: Equatable, Sendable {
             self.song = song
             self.pitch = pitch
         }
+
+        /// Whether mixes an export made before this version are at its
+        /// recording's pitch: those put in tune only a recording 10 cents
+        /// or more off A = 440 Hz.
+        var wasLeftByEarlierExports: Bool { abs(pitch.offset.value) < 0.1 }
     }
 
     /// Why a song's mixes are made again for a guitar in standard tuning
     /// without a capo, and how far they move: a song recorded in another
     /// tuning, or played with a capo.
     public struct Retuning: Equatable, Sendable {
+        /// The song's name.
+        public let song: String
         /// How far its copies move, in frets: what their names' brackets say.
         public let semitones: Int
         /// Why, in a sentence naming the song: "In Harbor Road, the band's
@@ -122,6 +134,7 @@ public struct ExportPlan: Equatable, Sendable {
             guard let shift = tuning.standardShift(),
                 let reason = tuning.standardShiftReason(naming: song)
             else { return nil }
+            self.song = song
             semitones = shift.semitones
             self.reason = reason
         }
@@ -162,15 +175,20 @@ public struct ExportPlan: Equatable, Sendable {
 
     /// Counts `song`, which will make `toMake` mixes and keep `kept`, made
     /// again as `retuning` says when it has one, and put in tune when it
-    /// is `offPitch`.
+    /// is `offPitch`. Only a song with mixes to make is said to be
+    /// retuned; one keeping mixes made before this version, when they
+    /// may be at its recording's pitch, is said to.
     mutating func add(
         _ song: Song.ID, toMake: Int, kept: Int, retuning: Retuning?, offPitch: OffPitch?
     ) {
         mixesEach[song] = toMake
         filesToMake += toMake
         filesKept += kept
-        if let retuning { retunings.append(retuning) }
-        if let offPitch { self.offPitch.append(offPitch) }
+        if toMake > 0, let retuning { retunings.append(retuning) }
+        if toMake > 0, let offPitch { self.offPitch.append(offPitch) }
+        if kept > 0, let offPitch, offPitch.wasLeftByEarlierExports {
+            keptAtRecordingPitch.append(offPitch.song)
+        }
     }
 
     /// Notes `song`, whose files couldn't be read to count them.
@@ -184,6 +202,25 @@ public struct ExportPlan: Equatable, Sendable {
     /// make some.
     public var makesNothing: Bool { filesToMake == 0 && songsUncounted == 0 }
 
+    /// What the mixes made differ by from the recording, each its own
+    /// short line naming its songs, said apart from ``sentence`` so none
+    /// is missed: copies for a guitar in standard tuning without a capo,
+    /// mixes put in tune with A = 440 Hz, the A they stay at when this
+    /// Mac's tuner, at `hertz`, is set to another, and mixes kept from an
+    /// earlier export that may be at the recording's pitch.
+    public func notices(tunerAt hertz: Int) -> [String] {
+        var notices: [String] = []
+        if !retunings.isEmpty { notices.append(inStandardTuning) }
+        if !offPitch.isEmpty { notices.append(inTuneWithA440) }
+        if filesToMake > 0, hertz != 440 {
+            notices.append(
+                "Your tuner is set to A\u{00A0}=\u{00A0}\(hertz)\u{00A0}Hz; mixes for other "
+                    + "players stay at 440.")
+        }
+        if !keptAtRecordingPitch.isEmpty { notices.append(atRecordingPitch) }
+        return notices
+    }
+
     /// What it will make and where, in plain words: "Makes 12 mixes of
     /// Harbor Road: no guitar, guitar quiet…".
     public var sentence: String {
@@ -191,14 +228,12 @@ public struct ExportPlan: Equatable, Sendable {
         var sentences: [String] = []
         if filesToMake > 0 {
             sentences.append("Makes \(Self.mixes(filesToMake)) of \(what): \(made).")
-            if songsRetuned > 0 { sentences.append(inStandardTuning) }
-            if !offPitch.isEmpty { sentences.append(inTuneWithA440) }
             if filesKept > 0 { sentences.append("Keeps the \(filesKept) already made.") }
             sentences.append(place)
         } else if filesKept > 0 {
             sentences.append(
-                "Every mix of \(what) is already made. To make them again, turn on “Replace "
-                    + "mixes already made”.")
+                "Every mix of \(what) is already made. To make them again, turn on "
+                    + "“Replace mixes already made”.")
         }
         if songsUncounted > 0 {
             let songsFiles = songsUncounted == 1 ? "1 song's" : "\(songsUncounted) songs'"
@@ -276,21 +311,40 @@ public struct ExportPlan: Equatable, Sendable {
             let every = if case .chosen = songs { "every mix" } else { "every mix of it" }
             return "\(retunings[0].reason.dropLast()), so \(every) \(made)."
         }
-        return "For the \(songsRetuned) songs recorded in another tuning or with a capo, every "
-            + "mix \(made)."
+        return "\(Self.named(retunings.map(\.song))) were recorded in another tuning or with a "
+            + "capo, so every mix of them \(made)."
     }
 
     /// What songs recorded off A = 440 Hz add: that their mixes are put in
-    /// tune, as the files aren't at the record's pitch, naming one song
-    /// and how far off it was.
+    /// tune with it, as the files aren't at the record's pitch, naming the
+    /// songs, and how far off one was.
     private var inTuneWithA440: String {
-        let tuned = "for a guitar tuned by a tuner"
+        let tuned = "to match a guitar tuned with a tuner"
         guard offPitch.count > 1 else {
-            return "\(offPitch[0].song) was recorded \(offPitch[0].pitch.off), so its mixes are "
-                + "put in tune with \(RecordingPitch.a440), \(tuned)."
+            return "\(offPitch[0].song) was recorded \(offPitch[0].pitch.off). Its mixes are put "
+                + "in tune with \(RecordingPitch.a440), \(tuned)."
         }
-        return "The \(offPitch.count) songs recorded off \(RecordingPitch.a440) have their "
-            + "mixes put in tune with it, \(tuned)."
+        return "\(Self.named(offPitch.map(\.song))) were recorded a little off "
+            + "\(RecordingPitch.a440). Their mixes are put in tune with it, \(tuned)."
+    }
+
+    /// What songs keeping mixes an earlier export made add: that those
+    /// may be at the recording's pitch, and how to make them in tune.
+    private var atRecordingPitch: String {
+        let remake = "Turn on “Replace mixes already made” to make them in tune."
+        guard keptAtRecordingPitch.count > 1 else {
+            return "\(keptAtRecordingPitch[0])'s mixes already made may be at the recording's "
+                + "pitch. \(remake)"
+        }
+        return "The mixes already made of \(Self.named(keptAtRecordingPitch)) may be at their "
+            + "recordings' pitch. \(remake)"
+    }
+
+    /// Up to three songs by name, then how many more: "Harbor Road, Night
+    /// Drive, Low Tide, and 4 more".
+    private static func named(_ songs: [String]) -> String {
+        let shown = songs.count > 3 ? Array(songs.prefix(3)) + ["\(songs.count - 3) more"] : songs
+        return shown.formatted(.list(type: .and))
     }
 
     /// Who a song's mixes made again are for.
