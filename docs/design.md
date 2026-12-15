@@ -312,18 +312,33 @@ Two strips stay visible on every screen, and the bar holds the click:
   kept for the person who played it. The notice at the bottom of the
   window says how to fix that.") and announces it; its tooltip says
   recording needs someone practicing. A take that couldn't be saved stays its
-  recorder's: said with their name once someone else practices, and
-  gone when they're removed. Removing someone asks first, with the
+  recorder's: said with their name ("Couldn't save Alex's take recorded
+  along with Harbor Road.") once someone else practices, and gone when
+  they're removed, never saved for them after. So does a read of their
+  takes that failed, or their list of takes found damaged. Removing someone asks first, with the
   caution badge, naming what goes and counting their takes in every song
   ("Sam's practice sessions, goals, journal and 12 recorded takes are
   deleted from this Mac, and can't be brought back."; "recorded takes",
   uncounted, when the library can't be read), and deletes their takes of
-  every song once any still being saved are. A deletion that couldn't
-  finish (the library's drive gone, a folder that couldn't be opened)
-  says so, naming the folders, with Try Again, and goes on the next
-  time the library opens; nothing is deleted while the library's folder
-  isn't there. Moving a song to the Trash takes every take of it,
-  whoever recorded it, and says so.
+  every song outright, never to the Trash, once any still being saved
+  are (ten seconds at most). The library keeps the people removed, and
+  when, on record for good (`.practicekit/removed-people.json`), and
+  each time it opens deletes any takes of theirs found since (a song
+  dragged back from the Trash, a folder that couldn't be opened, a take
+  saved after they went), but only those recorded before their removal:
+  someone restored on another Mac under the same ID may record into a
+  library shared with this one. Never anyone's among the people, so one
+  restored from a backup keeps theirs. A deletion that couldn't finish
+  says so after the removal, with Try Again, and goes on the next time
+  the library opens: "Sam is removed, but PracticeKit couldn't reach
+  your library to delete Sam's recorded takes." (connect the drive), or
+  "Sam is removed, but Sam's recorded takes of “Harbor Road” couldn't be
+  deleted. Those of every other song are deleted." (*Show in Finder*
+  selects Sam's folder of its takes, to unlock it and give Read &
+  Write); nothing is deleted while the library's folder isn't there. A
+  damaged record is set aside and begun anew, said once, and never
+  stops a removal. Moving a song to the Trash takes every take of it,
+  whoever recorded it, and says so (*Moving a song to the Trash*).
 - No profile lock for now. Open question: with no lock, anyone can open the
   Teacher profile (see *Open questions*). The Add and Edit sheets say so
   under Role, whose choices are *Student* and *Teacher* alone, with what
@@ -1826,7 +1841,9 @@ suggestion the user takes is recorded.
   have nothing to say). The names the files were kept under are in its
   help ("Harbor Road's damaged files are kept as sections.damaged.json and
   chords.damaged.json."), and *Show in Finder* selects them all, a
-  damaged list of takes in the song's takes folder too.
+  damaged list of takes in the person's own folder of the song's takes
+  too, said to them alone (it waits while someone else practices, and
+  goes with them if they're removed).
 - **Waveform** (#31): the mix, or with *Show Each Instrument* (⇧⌘L) a
   lane for what you hear (following mute and solo) above a lane per stem,
   a stem not heard drawn faint. Under it, beside zoom, checkboxes show
@@ -3524,7 +3541,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `CardReview` | right or wrong, box after | `Person`, `Card` |
 | `TheoryLessonDone` | lesson, when the person marked it done | `Person` |
 | `Comment` | author, target (day, song moment, session, or a report's days as a whole, kept with those days), text, from a report; it and a suggestion each keep when the reply they last came in was sent (`ReplyItemSent`, version 28), so an earlier send changes neither | `Person` |
-| `Recording` | file, song, section, length; kept as a take beside its song, not in the journal, in the folder of the person who recorded it (`takes/<their ID>/`), and deleted with them | `Person` |
+| `Recording` | not in the journal: a take, kept beside its song in the folder of the person who recorded it (`takes/<their ID>/`, ARCHITECTURE.md), its sound in a file of its own and its place in their `takes.json`: where in the song it starts, the speed it was recorded at, when it was recorded (as it stopped), and whether it plays along; deleted with them | `Person` |
 | `TidyDone` | a one-time change to what the journal keeps, by name, made when it first opens in the version that needs it, kept so it is made once | the journal |
 
 Settings that are not per person (appearance, library folder, keep awake)

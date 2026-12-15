@@ -122,6 +122,9 @@ here, so a change to it starts from its type and its tests.
   being read, then need a session, or a take the person lets go
   along. The takes counted are the ones sent: the person's own takes
   of the library's songs, as each take is kept for the person who
-  recorded it (`TakeFiles`). A Share or Save's failure is said of that
+  recorded it. Reports never sees a take: the app's
+  `ReportDraft.takes(of:recordedBy:in:)` reads the person's alone,
+  through `TakeFiles`, and hands `DaysRead.read` its count, so a new
+  caller must do the same. A Share or Save's failure is said of that
   attempt alone.
   Tests: `DaysToShareTests`.
