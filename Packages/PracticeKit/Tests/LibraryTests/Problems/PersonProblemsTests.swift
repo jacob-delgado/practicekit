@@ -119,6 +119,46 @@ struct PersonProblemsTests {
         #expect(!problems.canTryAgain)
     }
 
+    /// A take not saved, said where its save failed rather than as it was
+    /// attempted, is still its recorder's: said with their name once
+    /// someone else practices, never as theirs.
+    @Test func workSaidAsItFailedIsTheirsOnceSomeoneElsePractices() {
+        // Arrange
+        problems.personSwitched(to: alex)
+        problems.owned(by: alex).say(
+            .notSaved("the take recorded along with Harbor Road"), as: UUID(),
+            failedWith: Failure()
+        ) {}
+
+        // Act
+        problems.personSwitched(to: sam)
+
+        // Assert
+        #expect(
+            problems.message?.hasPrefix(
+                "Couldn't save the take recorded along with Harbor Road for Alex.") == true)
+    }
+
+    /// Try Again never saves a take into the folder of someone removed.
+    @Test func workSaidAsItFailedGoesWithThemWhenTheyAreRemoved() {
+        // Arrange
+        problems.personSwitched(to: alex)
+        var saves = 0
+        problems.owned(by: alex).say(
+            .notSaved("the take recorded along with Harbor Road"), as: UUID(),
+            failedWith: Failure()
+        ) { saves += 1 }
+        problems.personSwitched(to: sam)
+
+        // Act
+        problems.personRemoved(alex.id)
+        problems.tryAgain()
+
+        // Assert
+        #expect(problems.message == nil)
+        #expect(saves == 0)
+    }
+
     @Test func whatFailedForTheLibraryStaysWhoeverPractices() {
         // Arrange: a song's key, which is everyone's, not saved
         problems.personSwitched(to: alex)
