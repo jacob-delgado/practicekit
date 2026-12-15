@@ -108,60 +108,6 @@ public enum TakeFiles {
         return playableEntries(in: folder).map { listed($0, in: folder) }
     }
 
-    /// The takes a song keeps, all of which go with its folder, by who
-    /// recorded them.
-    public struct Count: Equatable, Sendable {
-        /// Every take, whoever's.
-        public let all: Int
-        /// The person practicing's.
-        public let yours: Int
-        /// The other people's, among the people now.
-        public let others: Int
-        /// How many of the other people recorded them.
-        public let otherPeople: Int
-
-        /// `all` takes, `yours` of them the person practicing's, `others`
-        /// by `otherPeople` other people among the people now.
-        public init(all: Int, yours: Int, others: Int, otherPeople: Int) {
-            self.all = all
-            self.yours = yours
-            self.others = others
-            self.otherPeople = otherPeople
-        }
-    }
-
-    /// How many takes the song keeps, everyone's, as ``list(recordedBy:in:)``
-    /// lists each person's: all that go with its folder. Those of the
-    /// person `practicing` are theirs, and those of the rest of `people`,
-    /// the people now, others'; anyone else's (someone removed) and, with
-    /// nobody practicing, everyone's, are nobody's in particular.
-    public static func count(
-        in songFolder: URL, practicing: UUID?, among people: Set<UUID>
-    ) -> Count {
-        var (all, yours, others, otherPeople) = (0, 0, 0, 0)
-        for person in peopleIn(songFolder) {
-            let count = playableEntries(in: folder(recordedBy: person, in: songFolder)).count
-            all += count
-            guard let practicing, count > 0 else { continue }
-            if person == practicing {
-                yours = count
-            } else if people.contains(person) {
-                others += count
-                otherPeople += 1
-            }
-        }
-        return Count(all: all, yours: yours, others: others, otherPeople: otherPeople)
-    }
-
-    /// Whether anyone but the person `person` keeps takes of the song in
-    /// `songFolder`, which only they see.
-    public static func othersRecorded(besides person: UUID, in songFolder: URL) -> Bool {
-        peopleIn(songFolder).contains { other in
-            other != person
-                && !playableEntries(in: folder(recordedBy: other, in: songFolder)).isEmpty
-        }
-    }
-
     /// The entries in `folder`'s list of takes that can be played.
     private static func playableEntries(in folder: URL) -> [Entry] {
         let entries = SongFile.peek([Entry].self, from: listFile(in: folder), decoder: decoder)
@@ -270,8 +216,11 @@ public enum TakeFiles {
     /// take whose save failed), and their folder once it's empty. The list
     /// is read as it is now, under the lock, so a take saved since is
     /// kept, as one recorded since `date` is: someone restored on another
-    /// Mac under the same ID may record into this library. A sound goes
-    /// before its place in the list, as ``delete(_:recordedBy:in:)`` does.
+    /// Mac under the same ID may record into this library. A list that
+    /// can't be read, or isn't one, can't say when its takes were
+    /// recorded: it throws, nothing of theirs deleted and the list left as
+    /// it is, for the next opening to try again. A sound goes before its
+    /// place in the list, as ``delete(_:recordedBy:in:)`` does.
     static func deleteTakes(recordedBy person: UUID, until date: Date, in songFolder: URL) throws {
         let folder = folder(recordedBy: person, in: songFolder)
         try listLock.withLock { _ in
@@ -283,7 +232,7 @@ public enum TakeFiles {
                 // They recorded none along with this song.
                 return
             }
-            let listed = SongFile.peek([Entry].self, from: listFile(in: folder), decoder: decoder)
+            let listed = try entriesAsTheyAre(in: folder)
             let going = Set((listed ?? []).filter { $0.recordedAt <= date }.map(\.id))
             let kept = (listed ?? []).filter { !going.contains($0.id) }
             let keptSounds = Set(kept.map { sound(of: $0.id, in: folder).lastPathComponent })
@@ -299,13 +248,24 @@ public enum TakeFiles {
                 } else {
                     try write(kept, in: folder)
                 }
-            } else if listed == nil, try isFromBefore(date, listFile(in: folder)) {
-                try removeIfThere(listFile(in: folder))
             }
             // Only an empty folder goes: one holding a take since, or that
             // can't go, is left, and holds nothing of theirs from before.
             _ = rmdir(folder.path(percentEncoded: false))
         }
+    }
+
+    /// The takes listed in `folder`, nil when there's no list; throws for
+    /// a list that can't be read or isn't one, leaving it where it is.
+    private static func entriesAsTheyAre(in folder: URL) throws -> [Entry]? {
+        let data: Data
+        do {
+            data = try Data(contentsOf: listFile(in: folder))
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            // Nothing listed: anything left of theirs goes by its date.
+            return nil
+        }
+        return try decoder.decode([Entry].self, from: data)
     }
 
     /// Whether the file at `url` was last changed before `date`; false when
@@ -380,5 +340,63 @@ public enum TakeFiles {
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try encoder.encode(entries).write(to: listFile(in: folder), options: .atomic)
+    }
+}
+
+/// Everyone's takes of a song, counted, for what goes with its folder and
+/// to say others' show only to them: never listed.
+extension TakeFiles {
+    /// The takes a song keeps, all of which go with its folder, by who
+    /// recorded them.
+    public struct Count: Equatable, Sendable {
+        /// Every take, whoever's.
+        public let all: Int
+        /// The person practicing's.
+        public let yours: Int
+        /// The other people's, among the people now.
+        public let others: Int
+        /// How many of the other people recorded them.
+        public let otherPeople: Int
+
+        /// `all` takes, `yours` of them the person practicing's, `others`
+        /// by `otherPeople` other people among the people now.
+        public init(all: Int, yours: Int, others: Int, otherPeople: Int) {
+            self.all = all
+            self.yours = yours
+            self.others = others
+            self.otherPeople = otherPeople
+        }
+    }
+
+    /// How many takes the song keeps, everyone's, as ``list(recordedBy:in:)``
+    /// lists each person's: all that go with its folder. Those of the
+    /// person `practicing` are theirs, and those of the rest of `people`,
+    /// the people now, others'; anyone else's (someone removed) and, with
+    /// nobody practicing, everyone's, are nobody's in particular.
+    public static func count(
+        in songFolder: URL, practicing: UUID?, among people: Set<UUID>
+    ) -> Count {
+        var (all, yours, others, otherPeople) = (0, 0, 0, 0)
+        for person in peopleIn(songFolder) {
+            let count = playableEntries(in: folder(recordedBy: person, in: songFolder)).count
+            all += count
+            guard let practicing, count > 0 else { continue }
+            if person == practicing {
+                yours = count
+            } else if people.contains(person) {
+                others += count
+                otherPeople += 1
+            }
+        }
+        return Count(all: all, yours: yours, others: others, otherPeople: otherPeople)
+    }
+
+    /// Whether anyone but the person `person` keeps takes of the song in
+    /// `songFolder`, which only they see.
+    public static func othersRecorded(besides person: UUID, in songFolder: URL) -> Bool {
+        peopleIn(songFolder).contains { other in
+            other != person
+                && !playableEntries(in: folder(recordedBy: other, in: songFolder)).isEmpty
+        }
     }
 }

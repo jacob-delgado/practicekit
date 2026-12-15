@@ -282,6 +282,58 @@ struct RemovedPeoplesTakesTests {
         // Assert
         #expect(toDelete.isEmpty)
     }
+}
+
+/// When a deletion can't finish: what is kept, and what is named, for the
+/// next opening to try again.
+extension RemovedPeoplesTakesTests {
+    /// How a person's list of takes can't be read.
+    enum BrokenList: CaseIterable {
+        case damaged, unreadable
+    }
+
+    /// A list of theirs that can't be read can't say when each take was
+    /// recorded, so nothing of theirs in the song goes: the song is named,
+    /// and the next opening tries again. Every other song's go.
+    @Test(arguments: BrokenList.allCases)
+    func aListOfTheirsThatCantBeReadKeepsEverythingOfTheirs(_ broken: BrokenList) async throws {
+        // Arrange
+        let library = try Self.library(songs: ["Harbor Road", "Night Drive"])
+        let theirs = TakeFiles.folder(
+            recordedBy: Self.sam.id, in: library.folder.appending(path: "Harbor Road"))
+        let list = theirs.appending(path: "takes.json").path(percentEncoded: false)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: list)
+            try? FileManager.default.removeItem(at: library.folder)
+        }
+        switch broken {
+        case .damaged: try Data("{".utf8).write(to: theirs.appending(path: "takes.json"))
+        case .unreadable:
+            try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: list)
+        }
+        let before = try FileManager.default.contentsOfDirectory(
+            atPath: theirs.path(percentEncoded: false)
+        ).sorted()
+        let removed = RemovedPeoplesTakes(in: library)
+        _ = try removed.add(Self.sam)
+
+        // Act
+        let error = await #expect(throws: LibraryProblems.TakesNotDeleted.self) {
+            try await removed.delete(Self.sam)
+        }
+
+        // Assert: Harbor Road named, all of Sam's in it kept, Night Drive's gone
+        guard case .foldersLeft(let left) = error?.cause else {
+            Issue.record("Harbor Road is named")
+            return
+        }
+        #expect(left.map(\.song) == ["Harbor Road"])
+        #expect(
+            try FileManager.default.contentsOfDirectory(atPath: theirs.path(percentEncoded: false))
+                .sorted() == before)
+        #expect(!Self.hasTakes(Self.sam.id, of: "Night Drive", in: library))
+        #expect(try removed.toDelete(sparing: [Self.me]) == [Self.sam])
+    }
 
     @Test func aLibraryThatIsntThereDeletesNothing() async throws {
         // Arrange: noted, then the library's drive disconnected
