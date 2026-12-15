@@ -48,7 +48,9 @@ final class ImportModel {
         notifier: any ReadyNotifying = ReadyNotifier()
     ) {
         self.init(
-            runner: ImportRunner(library: library, separation: separation) {
+            runner: ImportRunner(
+                library: library, separation: separation, trashItem: SongImporter.systemTrash
+            ) {
                 AppSettings.store.object(forKey: Setting.keepAwake) as? Bool ?? true
             }, library: library, notifier: notifier)
     }

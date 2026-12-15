@@ -101,11 +101,7 @@ public struct SongImporter: Sendable {
         moveItem: @escaping @Sendable (URL, URL) throws -> Void = {
             try FileManager.default.moveItem(at: $0, to: $1)
         },
-        trashItem: @escaping @Sendable (URL) throws -> URL = { item in
-            var trashed: NSURL?
-            try FileManager.default.trashItem(at: item, resultingItemURL: &trashed)
-            return (trashed as URL?) ?? item
-        },
+        trashItem: @escaping @Sendable (URL) throws -> URL,
         trashHolds: @escaping @Sendable (URL) -> Bool = SongImporter.trashHolds
     ) {
         self.library = library
@@ -387,6 +383,15 @@ public struct SongImporter: Sendable {
 }
 
 extension SongImporter {
+    /// Moves an item to the Trash of its disk, as Finder does, and
+    /// returns where it went: the app's importers' Trash. Asked for, never
+    /// a default, so an importer under test can't reach the Mac's.
+    public static let systemTrash: @Sendable (URL) throws -> URL = { item in
+        var trashed: NSURL?
+        try FileManager.default.trashItem(at: item, resultingItemURL: &trashed)
+        return (trashed as URL?) ?? item
+    }
+
     /// Whether `item` is in the Trash of its disk.
     public static let trashHolds: @Sendable (URL) -> Bool = { item in
         var relationship = FileManager.URLRelationship.other

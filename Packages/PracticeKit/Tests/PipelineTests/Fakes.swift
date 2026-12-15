@@ -107,6 +107,12 @@ final class FakeTrash: Sendable {
         folder = workspace.url.appending(path: "Trash", directoryHint: .isDirectory)
     }
 
+    /// The Trash of the workspace that holds `library`.
+    init(beside library: LibraryLocation) {
+        folder = library.folder.deletingLastPathComponent().appending(
+            path: "Trash", directoryHint: .isDirectory)
+    }
+
     /// The names of what is in it, in order.
     var names: [String] {
         do {
@@ -243,5 +249,35 @@ struct Workspace {
 
     func remove() {
         try? FileManager.default.removeItem(at: url)
+    }
+}
+
+extension SongImporter {
+    /// An importer as the app makes one, but whose Trash is the one of
+    /// the test's workspace, beside `library`: a test never reaches the
+    /// Mac's unless it asks for it.
+    init(
+        library: LibraryLocation, separator: any StemSeparating,
+        launch: ImportLaunch = .current,
+        moveItem: @escaping @Sendable (URL, URL) throws -> Void = {
+            try FileManager.default.moveItem(at: $0, to: $1)
+        }
+    ) {
+        self.init(
+            library: library, separator: separator, launch: launch, moveItem: moveItem,
+            trashItem: FakeTrash(beside: library).trash)
+    }
+}
+
+extension ImportRunner {
+    /// A runner as the app makes one, but whose Trash is the one of the
+    /// test's workspace, beside `library`.
+    convenience init(
+        library: LibraryLocation, separation: SeparationModel,
+        keepsMacAwake: @escaping @MainActor () -> Bool
+    ) {
+        self.init(
+            library: library, separation: separation,
+            trashItem: FakeTrash(beside: library).trash, keepsMacAwake: keepsMacAwake)
     }
 }

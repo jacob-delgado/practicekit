@@ -67,10 +67,13 @@ public final class ImportRunner {
     /// Stop cancels.
     private var work: Task<URL, any Error>?
 
-    /// Imports into `library` with `separation`, keeping the Mac awake
-    /// while it does when `keepsMacAwake` says so.
+    /// Imports into `library` with `separation`, putting what it would
+    /// delete but mustn't in the Trash with `trashItem`
+    /// (``SongImporter/systemTrash`` in the app), and keeping the Mac
+    /// awake while it does when `keepsMacAwake` says so.
     public init(
         library: LibraryLocation, separation: SeparationModel,
+        trashItem: @escaping @Sendable (URL) throws -> URL,
         keepsMacAwake: @escaping @MainActor () -> Bool
     ) {
         self.separation = separation
@@ -79,7 +82,8 @@ public final class ImportRunner {
         self.importerID = importerID
         importer = SongImporter(
             library: library,
-            separator: LoadOnFirstUseSeparator(model: separation, importer: importerID))
+            separator: LoadOnFirstUseSeparator(model: separation, importer: importerID),
+            trashItem: trashItem)
     }
 
     /// A runner showing `queue` as it is, which imports nothing: a
@@ -87,7 +91,9 @@ public final class ImportRunner {
     public static func showing(
         _ queue: ImportQueue, library: LibraryLocation, separation: SeparationModel
     ) -> ImportRunner {
-        let runner = ImportRunner(library: library, separation: separation) { false }
+        let runner = ImportRunner(
+            library: library, separation: separation, trashItem: SongImporter.systemTrash
+        ) { false }
         runner.queue = queue
         return runner
     }
