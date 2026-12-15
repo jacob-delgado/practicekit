@@ -31,10 +31,10 @@ public struct SongStorage: Equatable, Sendable {
     /// since, another song perhaps made under its name, is left alone
     /// (``DeletionFailure/songChanged``). A song without stems is a no-op.
     /// The song keeps an `info.json` (written if it had none), so it stays
-    /// listed.
+    /// listed. The Trash is asked for, never a default, so no test's
+    /// reaches the Mac's (``macTrash`` in the app).
     public static func trashStems(
-        of song: Song, ifStill folder: FolderIdentity,
-        trash: (URL) throws -> Void = SongStorage.macTrash
+        of song: Song, ifStill folder: FolderIdentity, trash: (URL) throws -> Void
     ) throws {
         try check(song, is: folder)
         let info = SongInfo.url(in: song.folder)
@@ -96,9 +96,9 @@ public struct SongStorage: Equatable, Sendable {
     /// `trash`, where Finder can put it back. Its practice is in the
     /// journal, which stays, and is its again once the folder is back or
     /// the song is imported again. Never the folder of `library` itself.
+    /// The Trash is asked for, as for ``trashStems(of:ifStill:trash:)``.
     public static func moveToTrash(
-        _ song: Song, in library: LibraryLocation,
-        trash: (URL) throws -> Void = SongStorage.macTrash
+        _ song: Song, in library: LibraryLocation, trash: (URL) throws -> Void
     ) throws {
         let folder = song.folder.standardizedFileURL.path(percentEncoded: false)
         let top = library.folder.standardizedFileURL.path(percentEncoded: false)
