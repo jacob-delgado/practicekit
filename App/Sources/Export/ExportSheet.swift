@@ -215,6 +215,13 @@ struct ExportSheet: View {
                     // What to do next, where there's nothing to export.
                     Button("Import Songs…", action: importSongs)
                         .keyboardShortcut(.defaultAction)
+                } else if model.plan?.everyMixIsMade == true, let folder = model.plan?.mixesFolder {
+                    // Not a dead end: the mixes made are what the person
+                    // came for, to send on.
+                    Button("Show in Finder") {
+                        NSWorkspace.shared.activateFileViewerSelecting([folder])
+                    }
+                    .keyboardShortcut(.defaultAction)
                 } else {
                     Button("Export") { model.start(selected: selected, all: songs) }
                         .keyboardShortcut(.defaultAction)

@@ -116,12 +116,14 @@ struct ExportPlanTests {
         let plan = await SongExporter.plan(
             .chosen(song), in: workspace.library, options: SongExporter.Options())
 
-        // Assert: and Export has nothing to do
+        // Assert: where they are, and Export has nothing to do
         #expect(
             plan.sentence
-                == "Every mix of Harbor Road is already made. To make them again, turn on "
-                + "“Replace mixes already made”.")
+                == "Every mix of Harbor Road is already made, in “mixes” in the song's folder in "
+                + "your library. To make them again, turn on “Replace mixes already made”.")
         #expect(plan.makesNothing)
+        #expect(plan.everyMixIsMade)
+        #expect(plan.mixesFolder == song.folder.appending(path: "mixes"))
     }
 
     @Test func everySongIsCountedTogether() async throws {
