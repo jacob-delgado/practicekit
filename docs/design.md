@@ -758,8 +758,9 @@ shift every later layer; tempo and length lock once a loop exists.
   "6:00 PM: 20 of 30 min planned on Morning Light. Felt about right at
   80 BPM." in it, and "Lesson felt about right." A lesson is rated on its day in the journal, not here: it
   isn't practice, and is often had away from the Mac. Then Add a
-  Note…. Done (Return) closes it, keeping what was
-  picked, as Escape does; a rating left unpicked is skipped. Then the person goes
+  Note…. The rating and the note are saved as they change, so quitting
+  with the sheet up loses neither; Done (Return) closes it, as Escape
+  does; a rating left unpicked is skipped. Then the person goes
   back to where they planned it from: Today, or
   Play or the song when they came from there.
 - **Interruptions never lose practice:** quitting, closing the window,
