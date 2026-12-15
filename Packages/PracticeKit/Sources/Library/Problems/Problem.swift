@@ -362,6 +362,10 @@ extension LibraryProblems.Problem {
         return (parts.filter { !$0.contains(" and ") } + withAnAnd).joined(separator: ", ")
     }
 
+    /// Whether it is a read, which a switch of who's practicing ends for
+    /// someone else, as what it read into goes with it.
+    var isRead: Bool { kind == .notRead || kind == .songFileNotRead }
+
     /// It, as `owner`'s.
     func owned(by owner: LibraryProblems.Owner?) -> Self {
         var owned = self

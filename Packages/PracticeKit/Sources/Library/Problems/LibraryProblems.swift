@@ -117,8 +117,12 @@ public final class LibraryProblems {
     /// failure still, said beginning "Still".
     private var begunAgain: [Problem: Failed] = [:]
 
-    /// The song files set aside, each said until dismissed.
+    /// The song files set aside, each said until dismissed: a person's
+    /// own only to them (``heardDamaged``).
     private var damaged = DamagedSongFiles()
+
+    /// The song files set aside said to the one practicing.
+    private var heardDamaged: DamagedSongFiles { damaged.heard(by: practicing?.id) }
 
     /// What was done, each said until dismissed, after the files set aside.
     private var told: [Told] = []
@@ -147,7 +151,7 @@ public final class LibraryProblems {
     /// More on what's said, for its help: the names damaged files set
     /// aside were kept under, while they are said; nil otherwise.
     public var help: String? {
-        isNotOpened || !said.isEmpty ? nil : damaged.help
+        isNotOpened || !said.isEmpty ? nil : heardDamaged.help
     }
 
     /// What to show in Finder, as what's said is there: the folders of the
@@ -156,7 +160,7 @@ public final class LibraryProblems {
     /// otherwise.
     public var toShowInFinder: [URL] {
         guard !isNotOpened else { return [] }
-        guard let latest = named else { return damaged.urls + told.flatMap(\.urls) }
+        guard let latest = named else { return heardDamaged.urls + told.flatMap(\.urls) }
         if let urls = latest.worded?.urls, !urls.isEmpty { return urls }
         return latest.problem.songFile.map { [$0] } ?? []
     }
@@ -252,7 +256,7 @@ public final class LibraryProblems {
     ) {
         clear(problem)
         // A read for someone not practicing read into screens nobody sees.
-        if problem.kind == .notRead, let owner = problem.owner, owner != practicing { return }
+        if problem.isRead, let owner = problem.owner, owner != practicing { return }
         if let owner = problem.owner, removedOwners.contains(owner.id) { return }
         keep(
             Failed(
@@ -329,7 +333,7 @@ public final class LibraryProblems {
     public func dismiss() {
         guard canDismiss else { return }
         guard !said.isEmpty else {
-            damaged = DamagedSongFiles()
+            damaged.forget(heardBy: practicing?.id)
             told = []
             return
         }
@@ -429,10 +433,20 @@ extension LibraryProblems {
         _ what: String, file: URL, _ error: any Error,
         retry: @escaping @MainActor () throws -> Void
     ) {
+        songFileFailed(what, file: file, error, for: nil, retry: retry)
+    }
+
+    /// Says that reading `what`, one of a song's files, `file`, failed
+    /// with `error`, for `owner`, whose own file it is, or nobody in
+    /// particular.
+    func songFileFailed(
+        _ what: String, file: URL, _ error: any Error, for owner: Owner?,
+        retry: @escaping @MainActor () throws -> Void
+    ) {
         if case SongFile.Failure.damaged(let name) = error {
-            return noteDamaged(what, keptAs: name, in: file.deletingLastPathComponent())
+            return noteDamaged(what, keptAs: name, in: file.deletingLastPathComponent(), for: owner)
         }
-        say(.songFileNotRead(what, file: file), failedWith: error, retry: retry)
+        say(.songFileNotRead(what, file: file).owned(by: owner), failedWith: error, retry: retry)
     }
 
     /// Runs `read`, which reads one of a song's files, `file`, to change it
@@ -457,7 +471,15 @@ extension LibraryProblems {
     /// saving a take over a damaged list of takes, say. Show in Finder
     /// selects it in `folder`, the song's, when given.
     public func noteDamaged(_ what: String, keptAs name: String, in folder: URL? = nil) {
-        damaged.add(.init(what: what, name: name, folder: folder))
+        noteDamaged(what, keptAs: name, in: folder, for: nil)
+    }
+
+    /// Notes that `what` was damaged and set aside as `name` in `folder`,
+    /// to say to `owner`, whose own file it was, alone; never for someone
+    /// removed.
+    func noteDamaged(_ what: String, keptAs name: String, in folder: URL?, for owner: Owner?) {
+        if let owner, removedOwners.contains(owner.id) { return }
+        damaged.add(.init(what: what, name: name, folder: folder, owner: owner?.id))
     }
 
     /// Says that the library's list of people who were removed was
@@ -477,7 +499,7 @@ extension LibraryProblems {
     public func personSwitched(to owner: Owner?) {
         practicing = owner
         let isGone = { (failed: Failed) in
-            failed.problem.kind == .notRead && failed.problem.owner.map { $0 != owner } == true
+            failed.problem.isRead && failed.problem.owner.map { $0 != owner } == true
         }
         if failed.contains(where: isGone) { failed.removeAll(where: isGone) }
         let isTheirsWaiting = { (failed: Failed) in
@@ -511,6 +533,7 @@ extension LibraryProblems {
         removedOwners.insert(id)
         let isGone = { (failed: Failed) in failed.problem.owner?.id == id }
         if failed.contains(where: isGone) { failed.removeAll(where: isGone) }
+        damaged.forget(ownedBy: id)
     }
 }
 
@@ -531,7 +554,7 @@ extension LibraryProblems {
 
     /// The files set aside, then what was done; nil with neither.
     private var notes: String? {
-        let notes = ([damaged.sentence] + told.map(\.sentence)).compactMap { $0 }
+        let notes = ([heardDamaged.sentence] + told.map(\.sentence)).compactMap { $0 }
         return notes.isEmpty ? nil : notes.joined(separator: " ")
     }
 }

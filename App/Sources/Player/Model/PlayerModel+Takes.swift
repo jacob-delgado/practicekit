@@ -243,6 +243,7 @@ extension PlayerModel {
         let known = Dictionary(takes.map { ($0.take.id, $0.take) }) { first, _ in first }
         let folder = song.folder
         let rate = player.sampleRate
+        let theirs = problems.owned(by: practicing)
         Task { [self] in
             let loaded = await Task.detached(priority: .userInitiated) {
                 Result { () throws(SongFile.Failure) in
@@ -256,7 +257,7 @@ extension PlayerModel {
             case .failure(let failure):
                 // A damaged list was set aside: the song has no takes now.
                 if case .damaged = failure { show([], unreadable: [], in: player) }
-                problems.songFileFailed(
+                theirs.songFileFailed(
                     "\(song.name)'s takes",
                     file: TakeFiles.listFile(recordedBy: person, in: song.folder), failure
                 ) { [weak self] in
@@ -314,10 +315,10 @@ extension PlayerModel {
         // recorder's removal, and through Try Again.
         let stopped = Date.now
         // Neither the save nor its Try Again holds on to the player.
-        let (song, problems, sampleRate) = (song, problems, player.sampleRate)
+        let (song, sampleRate) = (song, player.sampleRate)
         // The recorder's, so it goes with them if they're removed, and
         // reads as theirs, never the next person's, once someone else is
-        // chosen.
+        // chosen; so does a list of theirs set aside.
         let theirs = problems.owned(by: practicing)
         let notSaved = LibraryProblems.Problem.notSaved(
             "the take recorded along with \(song.name)",
@@ -330,7 +331,7 @@ extension PlayerModel {
             do {
                 if let setAside = try await saving.value {
                     Self.noteTakesDamaged(
-                        keptAs: setAside, of: song, recordedBy: person, in: problems)
+                        keptAs: setAside, of: song, recordedBy: person, in: theirs)
                 }
             } catch {
                 theirs.say(notSaved, as: take, failedWith: error) {
@@ -339,7 +340,7 @@ extension PlayerModel {
                         sampleRate: sampleRate)
                     if let setAside {
                         Self.noteTakesDamaged(
-                            keptAs: setAside, of: song, recordedBy: person, in: problems)
+                            keptAs: setAside, of: song, recordedBy: person, in: theirs)
                     }
                 }
             }
@@ -400,11 +401,11 @@ extension PlayerModel {
         return true
     }
 
-    /// Says in `problems` that the person `person`'s list of `song`'s
-    /// takes was damaged and set aside as `name`, beside it, where Show in
-    /// Finder selects it.
+    /// Says to the person `person`, in `problems`, theirs, that their list
+    /// of `song`'s takes was damaged and set aside as `name`, beside it,
+    /// where Show in Finder selects it.
     private static func noteTakesDamaged(
-        keptAs name: String, of song: Song, recordedBy person: UUID, in problems: LibraryProblems
+        keptAs name: String, of song: Song, recordedBy person: UUID, in problems: PersonProblems
     ) {
         problems.noteDamaged(
             "\(song.name)'s takes", keptAs: name,
@@ -443,11 +444,12 @@ extension PlayerModel {
         guard let recording, let person = recorder else { return }
         let saving = TakeSaves.save(
             recording, recordedBy: person, in: song.folder, sampleRate: player.sampleRate)
+        let theirs = problems.owned(by: practicing)
         Task {
             do {
                 if let setAside = try await saving.value {
                     Self.noteTakesDamaged(
-                        keptAs: setAside, of: song, recordedBy: person, in: problems)
+                        keptAs: setAside, of: song, recordedBy: person, in: theirs)
                 }
                 takeProblem = nil
             } catch {
