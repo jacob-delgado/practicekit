@@ -7,6 +7,8 @@ extension LibraryProblems {
     public struct Problem: Hashable {
         enum Kind: Hashable {
             case notSaved, notRead, songFileNotRead, notListed, other
+            /// A deletion the library goes on with as it next opens.
+            case notDeleted
             /// A save done again, unasked, as `Redone` says.
             case notTidied(Redone)
             /// A change to a song file that couldn't be read first.
@@ -122,6 +124,13 @@ extension LibraryProblems {
             return problem
         }
 
+        /// `what` couldn't be deleted: "Sam's recorded takes", of someone
+        /// removed. The library goes on deleting it as it next opens, so
+        /// quitting loses nothing.
+        public static func notDeleted(_ what: String) -> Problem {
+            Problem(kind: .notDeleted, what: what)
+        }
+
         /// `what` couldn't be read: "today's goals", "this week".
         public static func notRead(_ what: String) -> Problem {
             Problem(kind: .notRead, what: what)
@@ -185,7 +194,7 @@ extension LibraryProblems {
         var songFile: URL? {
             switch kind {
             case .songFileNotRead, .songFileNotReadToChange, .refused: subject?.base as? URL
-            case .notSaved, .notTidied, .notRead, .notListed, .other: nil
+            case .notSaved, .notTidied, .notRead, .notListed, .notDeleted, .other: nil
             }
         }
 
@@ -217,6 +226,7 @@ extension LibraryProblems {
                 "Your change to \(what) lasts only until you leave the song: what was saved "
                     + "before couldn't be read, and saving would have erased it."
             case .notListed: "\(couldnt) list \(what)."
+            case .notDeleted: "\(couldnt) delete \(what)."
             case .other: "\(couldnt) \(what)."
             }
         }
@@ -236,11 +246,12 @@ extension LibraryProblems {
                 "\(Self.freeSpace), then click Try Again. Until then, PracticeKit keeps what "
                     + "wasn't saved while it's open."
             case .notTidied(.asTheLibraryOpens):
-                "\(Self.freeSpace), then click Try Again. Otherwise, PracticeKit tries again the "
-                    + "next time it opens."
+                "\(Self.freeSpace), then click Try Again. \(Self.triedAsItOpens)"
             case .notTidied(.asTheSongOpens):
                 "\(Self.freeSpace), then click Try Again. Otherwise, PracticeKit tries again the "
                     + "next time you open the song."
+            case .notDeleted:
+                "\(LibraryLocation.connectTheDrive), then click Try Again. \(Self.triedAsItOpens)"
             case .other: "\(Self.freeSpace), then try again."
             }
         }
@@ -254,6 +265,9 @@ extension LibraryProblems.Problem {
     static let freeSpace =
         "Check that your Mac has free space and, if your library is on an external drive, "
         + "that it's connected"
+
+    /// What the library does with work it goes on with as it next opens.
+    static let triedAsItOpens = "Otherwise, PracticeKit tries again the next time it opens."
 
     /// What it was, said as its owner's: "your goal" as "Alex's goal",
     /// "start today's quiz" as "start today's quiz for Alex".

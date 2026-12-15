@@ -400,6 +400,62 @@ extension LibraryProblemsTests {
             ])
     }
 
+    /// A removed person's takes that couldn't be deleted are tried again
+    /// as the library next opens, so the person is told so.
+    @Test func aDeletionThatFailsSaysItIsTriedAgainAsTheLibraryOpens() {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act
+        problems.attempt(.notDeleted("Sam's recorded takes")) { throw DiskFull() }
+
+        // Assert
+        #expect(
+            problems.message
+                == "Couldn't delete Sam's recorded takes. Check that your library's drive is "
+                + "connected, then click Try Again. Otherwise, PracticeKit tries again the next "
+                + "time it opens.")
+        #expect(problems.canTryAgain)
+    }
+
+    /// The folders a deletion couldn't reach are named and shown, as a
+    /// read's are, and said as what wasn't deleted in them.
+    @Test func aDeletionInAFolderThatCouldNotBeOpenedNamesIt() {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act
+        problems.attempt(.notDeleted("Sam's recorded takes")) {
+            throw LibraryProblems.FoldersNotOpened(["Old"], in: Self.library)
+        }
+
+        // Assert
+        #expect(
+            problems.message
+                == "Couldn't delete Sam's recorded takes in the folder “Old” in your library; "
+                + "the rest are deleted. Check that you can open it in Finder. If Finder can't "
+                + "either, select it, choose File > Get Info and give yourself Read & Write, "
+                + "then click Try Again. Otherwise, PracticeKit tries again the next time it "
+                + "opens.")
+        #expect(problems.toShowInFinder == [Self.library.appending(path: "Old")])
+    }
+
+    @Test func aDeletionInFoldersThatCouldNotBeOpenedNamesThemTogether() {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act
+        problems.attempt(.notDeleted("Sam's recorded takes")) {
+            throw LibraryProblems.FoldersNotOpened(["Old", "Harbor Road"], in: Self.library)
+        }
+
+        // Assert
+        #expect(
+            problems.message?.hasPrefix(
+                "Couldn't delete Sam's recorded takes in 2 folders in your library, “Old” and "
+                    + "“Harbor Road”; the rest are deleted. Check that you can open them") == true)
+    }
+
     @Test func theLibraryReadInFullClearsTheFoldersNotOpened() {
         // Arrange
         let problems = LibraryProblems()

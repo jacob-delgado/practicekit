@@ -214,6 +214,15 @@ public enum TakeFiles {
         }
     }
 
+    /// Removes the folder at `url` and all in it, if it's there.
+    static func removeFolder(_ url: URL) throws {
+        do {
+            try FileManager.default.removeItem(at: url)
+        } catch let error as CocoaError where error.code == .fileNoSuchFile {
+            // Nothing there: nothing to remove.
+        }
+    }
+
     /// Reads the list of takes in `folder`, one person's, applies `change`
     /// and writes it back, one change at a time.
     private static func changeList(in folder: URL, _ change: (inout [Entry]) -> Void) throws {

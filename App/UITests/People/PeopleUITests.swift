@@ -73,4 +73,67 @@ final class PeopleUITests: UITestCase {
         // Assert: what a new role keeps is said
         XCTAssertTrue(app.sheets.staticTexts.matching(keeps).firstMatch.appears(within: 5))
     }
+
+    /// Removing someone deletes the takes they recorded: once Alex, who
+    /// recorded one of Song A, is removed, moving the song to the Trash
+    /// names no take. Which takes go, and a deletion cut short going on,
+    /// is RemovedPeoplesTakesTests'; Remove listing and deleting them
+    /// (`PeopleModel.remove`) is the glue.
+    @MainActor
+    func testRemovingSomeoneDeletesTheTakesTheyRecorded() throws {
+        // Arrange: Alex records a take of Song A
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Alex"]).launch()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Alex")
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Record"].appears(within: 10), "Song A opens")
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5), "recording")
+        // Recording a moment, so the take holds sound to keep.
+        sleep(2)
+        app.typeKey("r", modifierFlags: [])
+        let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
+        XCTAssertTrue(take.firstMatch.appears(within: 5), "Alex's take is kept")
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.toolbars.buttons["Library"].appears(within: 10), "Settings opens")
+
+        // Act: Song A's move to the Trash asked
+        let asked = askToMoveSongAToTheTrash(in: app)
+
+        // Assert: it names Alex's take
+        XCTAssertTrue(
+            asked.contains("your recorded take"), "moving Song A to the Trash names Alex's take")
+
+        // Act: Alex removed, and the move asked again
+        app.typeKey(.escape, modifierFlags: [])
+        app.toolbars.buttons["People"].click()
+        XCTAssertTrue(app.buttons["Remove Alex"].appears(within: 5), "Alex is listed")
+        app.buttons["Remove Alex"].click()
+        app.sheets.buttons["Remove Alex"].firstMatch.click()
+        XCTAssertTrue(app.buttons["Edit Alex"].disappears(within: 10), "Alex is removed")
+        let askedAgain = askToMoveSongAToTheTrash(in: app)
+
+        // Assert: no take of Song A is left to name
+        XCTAssertFalse(askedAgain.contains("recorded"), "Alex's take was deleted with Alex")
+    }
+
+    /// Asks to move Song A to the Trash from Settings › Library, and
+    /// returns what the question says goes with it: its own words, not
+    /// the pane's footer, which says recorded takes go too.
+    @MainActor
+    private func askToMoveSongAToTheTrash(
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) -> String {
+        app.toolbars.buttons["Library"].click()
+        let move = app.buttons["Move Song A to the Trash"]
+        XCTAssertTrue(move.appears(within: 10), "Song A is listed", file: file, line: line)
+        move.click()
+        let goes = "Everything in its folder goes with it"
+        let consequence = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", goes, goes)
+        ).firstMatch
+        XCTAssertTrue(
+            consequence.appears(within: 5), "the move is asked, saying what goes", file: file,
+            line: line)
+        return consequence.label + " " + (consequence.value as? String ?? "")
+    }
 }

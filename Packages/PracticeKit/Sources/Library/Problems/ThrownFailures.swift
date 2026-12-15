@@ -21,8 +21,9 @@ extension LibraryProblems {
     }
 
     /// Folders in the library that couldn't be opened as it was read, so
-    /// their songs aren't listed: thrown by the work that read it, they
-    /// are said, the first shown in Finder, and Try Again reads it again.
+    /// their songs aren't listed, or in which what was to be deleted
+    /// couldn't be: thrown by the work, they are said, shown in Finder,
+    /// and Try Again does the work again.
     public struct FoldersNotOpened: Error {
         /// The folders, relative to the library: "Old/Locked".
         public let folders: [String]
@@ -35,9 +36,19 @@ extension LibraryProblems {
             self.library = library
         }
 
-        func sentence(again: Bool) -> String {
+        /// The sentence, for the work attempted as `problem`, beginning
+        /// "Still" when it failed `again`.
+        func sentence(again: Bool, for problem: Problem) -> String {
             let couldnt = again ? "Still couldn't" : "Couldn't"
             let names = folders.map { "“\($0)”" }
+            if problem.kind == .notDeleted {
+                let folders =
+                    self.folders.count > 1
+                    ? "\(self.folders.count) folders in your library, "
+                        + names.formatted(.list(type: .and))
+                    : "the folder \(names.joined()) in your library"
+                return "\(couldnt) delete \(problem.what) in \(folders); the rest are deleted."
+            }
             let kept = "They haven't been deleted, and your practice with them is kept."
             guard folders.count > 1 else {
                 return "\(couldnt) open the folder \(names.joined()) in your library, so any "
@@ -48,11 +59,15 @@ extension LibraryProblems {
                 + kept
         }
 
-        var advice: String {
+        /// What to do about it, for the work attempted as `problem`.
+        func advice(for problem: Problem) -> String {
             let them = folders.count > 1 ? "them" : "it"
-            return "Check that you can open \(them) in Finder. If Finder can't either, select "
+            let advice =
+                "Check that you can open \(them) in Finder. If Finder can't either, select "
                 + "\(them), choose File > Get Info and give yourself Read & Write, then click "
                 + "Try Again."
+            guard problem.kind == .notDeleted else { return advice }
+            return "\(advice) \(Problem.triedAsItOpens)"
         }
 
         /// The folders, to show in Finder.

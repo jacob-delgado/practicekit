@@ -55,13 +55,13 @@ public final class LibraryProblems {
         var unsaved: (any Sendable)?
 
         func sentence(practicing: Owner?) -> String {
-            if let unopened { return unopened.sentence(again: isAgain) }
+            if let unopened { return unopened.sentence(again: isAgain, for: problem) }
             return partly.map {
                 "Saved \($0.saved), but \(isAgain ? "still couldn't" : "couldn't") \($0.notDone)."
             } ?? problem.sentence(again: isAgain, practicing: practicing)
         }
 
-        var advice: String { unopened?.advice ?? problem.advice }
+        var advice: String { unopened?.advice(for: problem) ?? problem.advice }
 
         /// Whether it is a save that failed, which Try Again makes.
         var isFailedSave: Bool { problem.kind == .notSaved }

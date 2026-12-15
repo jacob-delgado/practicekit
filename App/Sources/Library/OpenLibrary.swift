@@ -1,3 +1,4 @@
+import AudioEngine
 import Foundation
 import Journal
 import Library
@@ -18,7 +19,8 @@ final class OpenLibrary {
     /// Settings: choosing a person in one switches them all. Kept with the
     /// journal it reads, so another library folder brings its own. Made
     /// when first asked for, so a preview's people are in the journal first.
-    private(set) lazy var people = PeopleModel(journal: journal, problems: problems)
+    private(set) lazy var people = PeopleModel(
+        journal: journal, removedTakes: RemovedPeoplesTakes(in: location), problems: problems)
     /// Corrects song tempos for every window, so a correction in one moves
     /// the runs a session in another remembers.
     let tempoCorrector: TempoCorrector

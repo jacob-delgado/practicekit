@@ -61,7 +61,7 @@ struct PeopleSettingsView: View {
             Button("Remove \(person.name)", role: .destructive) { model.remove(person) }
         } message: { person in
             Text(
-                "\(person.name)'s sessions, goals and journal are deleted from this Mac. This can't be undone."
+                "\(person.name)'s sessions, goals, journal and recorded takes are deleted from this Mac. This can't be undone."
             )
         }
     }
@@ -82,7 +82,8 @@ struct PeopleSettingsView: View {
 private func peoplePreview(_ library: PreviewLibrary) -> some View {
     PeopleSettingsView(
         model: PeopleModel(
-            journal: library.journal, problems: library.problems, defaults: .previews),
+            journal: library.journal, removedTakes: PreviewLibrary.removedTakes,
+            problems: library.problems, defaults: .previews),
         problems: library.problems, showLibrary: {}
     )
     .settingsPane()
@@ -104,7 +105,9 @@ private func peoplePreview(_ library: PreviewLibrary) -> some View {
     let problems = LibraryProblems()
     problems.noteNotOpened()
     return PeopleSettingsView(
-        model: PeopleModel(journal: nil, problems: problems, defaults: .previews),
+        model: PeopleModel(
+            journal: nil, removedTakes: PreviewLibrary.removedTakes, problems: problems,
+            defaults: .previews),
         problems: problems, showLibrary: {}
     )
     .settingsPane()
