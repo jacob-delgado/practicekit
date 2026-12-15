@@ -42,8 +42,12 @@ here, so a change to it starts from its type and its tests.
   quits (`keepWhatWaits()`). What closing or quitting would lose
   (`lostOnClosing`, `lostAtQuit`), which the window and Quit ask
   about: a reply sent but not kept, and the reply as written that
-  couldn't be kept. Tests: `ReviewModelTests`, `ReviewKeepsWrittenTests`;
-  UI tests: `ReportReviewUITests`, `ReportsUITests`.
+  couldn't be kept. Quit holds a closed window's reply that couldn't be
+  kept, to ask about and try again, until a window shows its report
+  (`ReviewsAtQuit`: joined once read), as that one went on from what
+  was kept and is the newer. Tests: `ReviewModelTests`,
+  `ReviewKeepsWrittenTests`, `ReviewsAtQuitTests`; UI tests:
+  `ReportReviewUITests`, `ReportsUITests`.
 - **A shared session's ending** (`PracticeReport.Session.ending`): the
   journal's `PracticeSession.Ending`, read leniently, so an ending a
   newer version names reads as not known rather than failing the

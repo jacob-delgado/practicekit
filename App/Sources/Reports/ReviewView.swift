@@ -48,11 +48,13 @@ struct ReviewView: View {
             }
         }
         .frame(minWidth: 620, minHeight: 520)
-        .task { model.read() }
-        .onAppear {
-            people.join(takes)
+        // Joined once read, so Quit lets go of a closed window's reply to
+        // the same report, which this one went on from.
+        .task {
+            model.read()
             QuitSaves.shared.join(model)
         }
+        .onAppear { people.join(takes) }
         // The reply is kept as it is written, as a Mac app keeps a draft,
         // so closing asks only about what couldn't be kept.
         .dismissalConfirmationDialog(
