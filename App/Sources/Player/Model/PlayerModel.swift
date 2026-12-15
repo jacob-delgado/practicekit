@@ -332,9 +332,7 @@ final class PlayerModel {
         reads.read("\(name)'s sections", file: SongSections.url(in: folder)) { [weak self] in
             self?.sections = try SongSections.load(from: folder)
         }
-        reads.read("\(name)'s lyrics", file: SongLyrics.url(in: folder)) { [weak self] in
-            self?.lyrics = try SongLyrics.load(from: folder)
-        }
+        readLyrics()
         reads.read("\(name)'s chords", file: ChordTimeline.url(in: folder)) { [weak self] in
             try self?.chordLane.read()
         }

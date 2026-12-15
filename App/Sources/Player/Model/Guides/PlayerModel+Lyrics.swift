@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import Synchronization
 
 /// The song's lyrics: imported from an .lrc file, or looked up in LRCLIB
 /// when the person asks or allows it, and kept beside the song.
@@ -28,21 +29,27 @@ extension PlayerModel {
     }
 
     /// Looks the song's lyrics up on its own when the person allows lookups
-    /// and the song has none: never over lyrics that couldn't be read or
-    /// that the person removed, and quietly, as nobody asked: a song LRCLIB
-    /// lacks, or a lookup that fails, raises no problem (Look Up Lyrics
-    /// says why).
+    /// and the song has none: never over lyrics that couldn't be read,
+    /// that the person removed, or whose save waits for Try Again, which
+    /// its save would stand in for, before the lookup or since; nor those
+    /// saved since the song opened (``keepLookedUp(_:)``); and quietly, as
+    /// nobody asked: a song LRCLIB lacks, or a lookup that fails, raises
+    /// no problem (Look Up Lyrics says why).
     func lookUpMissingLyrics(allowed: Bool) async {
+        let file = SongLyrics.url(in: song.folder)
         guard allowed, lyrics == nil, lyricsProblem == nil, !isLookingUpLyrics,
             let asked = lookupSong, !SongLyrics.wereRemoved(in: song.folder),
-            !reads.isUnread(SongLyrics.url(in: song.folder))
+            !reads.isUnread(file), !problems.isSaveWaiting(of: file)
         else { return }
         isLookingUpLyrics = true
         defer { isLookingUpLyrics = false }
         do {
-            // Imported meanwhile: those stand.
-            if let found = try await LyricsLookup.practiceKit.lyrics(for: asked), lyrics == nil {
-                keep(found)
+            // Another window's lyrics may have started waiting for Try
+            // Again during the lookup, or been removed.
+            if let found = try await LyricsLookup.practiceKit.lyrics(for: asked),
+                !problems.isSaveWaiting(of: file), !SongLyrics.wereRemoved(in: song.folder)
+            {
+                keepLookedUp(found)
             }
         } catch {
             return  // unasked, so unsaid; Look Up Lyrics says what went wrong
@@ -63,7 +70,7 @@ extension PlayerModel {
         lyricsProblem = nil
         do {
             if let found = try await lookup.lyrics(for: asked) {
-                keep(found)
+                keepLookedUp(found)
             } else {
                 lyricsProblem = "LRCLIB has no lyrics for “\(asked.title)” by \(asked.artist)."
             }
@@ -101,6 +108,27 @@ extension PlayerModel {
         reads.allowsChange(to: SongLyrics.url(in: song.folder), .isNotMade)
     }
 
+    /// Keeps `found`, looked up while the song showed no lyrics, unless
+    /// some are beside it now, which stand and show instead: imported
+    /// meanwhile, or saved since it opened without them, by Try Again or
+    /// in another window; never over a file that can't be read.
+    private func keepLookedUp(_ found: SongLyrics) {
+        guard lyrics == nil else { return }
+        readLyrics()
+        reads.sayUnread()
+        guard lyrics == nil, !reads.isUnread(SongLyrics.url(in: song.folder)) else { return }
+        keep(found)
+    }
+
+    /// Reads the lyrics kept beside the song, if any, through `reads`, so
+    /// a file that can't be read is said and never written over.
+    func readLyrics() {
+        let (name, folder) = (song.name, song.folder)
+        reads.read("\(name)'s lyrics", file: SongLyrics.url(in: folder)) { [weak self] in
+            if let saved = try SongLyrics.load(from: folder) { self?.lyrics = saved }
+        }
+    }
+
     /// Keeps `found`, saved beside the song through the window's notice,
     /// which says a save that failed, with Try Again, so Quit asks before
     /// it is lost.
@@ -117,11 +145,20 @@ extension PlayerModel {
 extension LyricsLookup {
     /// The lookup PracticeKit makes: the app and its home page in the
     /// User-Agent, as LRCLIB asks, and nothing about the person.
-    /// Under UI test, answers with the test's lyrics and never goes online.
+    /// Under UI test, answers with the test's lyrics and never goes online:
+    /// every lookup after the first with its later lyrics, when it gives
+    /// them, so it can tell one lookup's from another's.
     static var practiceKit: LyricsLookup {
-        if let canned = ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_LYRICS"] {
+        let environment = ProcessInfo.processInfo.environment
+        if let canned = environment["PRACTICEKIT_UI_TEST_LYRICS"] {
+            let later = environment["PRACTICEKIT_UI_TEST_LATER_LYRICS"] ?? canned
             return LyricsLookup(userAgent: "PracticeKit UI test") { request in
-                let body = try JSONSerialization.data(withJSONObject: ["syncedLyrics": canned])
+                let isFirst = uiTestLookupsAnswered.withLock { answered in
+                    answered += 1
+                    return answered == 1
+                }
+                let lyrics = isFirst ? canned : later
+                let body = try JSONSerialization.data(withJSONObject: ["syncedLyrics": lyrics])
                 let response = HTTPURLResponse(
                     url: request.url ?? URL(filePath: "/"), statusCode: 200, httpVersion: nil,
                     headerFields: nil)
@@ -130,6 +167,9 @@ extension LyricsLookup {
         }
         return LyricsLookup(userAgent: userAgent)
     }
+
+    /// How many lookups a UI test's lyrics have answered.
+    private static let uiTestLookupsAnswered = Mutex(0)
 
     /// How PracticeKit names itself to the services it asks: its name,
     /// version and home page, nothing about the person.

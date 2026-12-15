@@ -333,8 +333,10 @@ Two strips stay visible on every screen, and the bar holds the click:
   ask every few seconds; a song Apple has nothing for waits a month, and art
   comes only from Apple's image servers. Allowed, lyrics are looked up on
   their own when a song's lyrics show none: once a visit, never over lyrics
-  that couldn't be read, and not for a song whose file names no artist,
-  which only *Look Up Lyrics* says.
+  that couldn't be read or whose save waits for *Try Again*, and not for a
+  song whose file names no artist, which only *Look Up Lyrics* says. Lyrics
+  saved beside the song since it opened without them (by *Try Again*, or
+  in another window) show in place of any looked up.
 
 ## Screens
 
