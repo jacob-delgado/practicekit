@@ -58,7 +58,7 @@ here, so a change to it starts from its type and its tests.
     Again reads it again in, so what was typed is never replaced;
     `waitingOverUnreadable(keep:)` and `notKeptOverUnreadable`, whose
     keep sets it aside, dated, first; then `kept`, `waiting(keep:)` and
-    `notKept`, each `over:` the one before as found (`goneOnFrom`,
+    `notKept`, each `over:` the one before as found (`nothingToSay`,
     `damaged(keptAs:)`, said until the window closes, or
     `newerVersion`, never kept over, so what is written can't be
     kept). A change waits half a second (its keep, a task, lives in the
