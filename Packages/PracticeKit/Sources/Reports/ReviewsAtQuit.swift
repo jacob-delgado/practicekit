@@ -2,7 +2,9 @@ import Foundation
 
 /// The review windows' replies Quit keeps and asks about: each open
 /// window's, and a closed window's whose reply couldn't be kept, held so
-/// Quit asks about it again.
+/// Quit asks about it again and tries it again, unless a window shows its
+/// report: that one went on from what was kept, so its reply is the
+/// newer, and the closed one's, kept over it, would undo it.
 @MainActor
 public struct ReviewsAtQuit {
     private struct Weak {
@@ -20,25 +22,28 @@ public struct ReviewsAtQuit {
 
     /// Every reply Quit asks about: the open windows', then those of
     /// windows closed that it holds.
-    public var all: [ReviewModel] {
-        let showing = showing
-        return showing + closed.filter { held in !showing.contains { $0 === held } }
-    }
+    public var all: [ReviewModel] { showing + closed }
 
     /// `review`, a review window's reply, takes part in Quit while its
-    /// window is open.
+    /// window is open; joined once its report is read, it lets go of a
+    /// closed window's reply to the same report.
     public mutating func join(_ review: ReviewModel) {
         open.removeAll { $0.review == nil || $0.review === review }
         open.append(Weak(review: review))
+        if let shown = review.report?.id { closed.removeAll { $0.report?.id == shown } }
     }
 
     /// `review`'s window closed: held for Quit to ask about again while
     /// its reply couldn't be kept, as the window's own question was
-    /// answered Close Anyway, or the keeping failed as it closed.
+    /// answered Close Anyway, or the keeping failed as it closed, unless
+    /// another window shows its report.
     public mutating func closed(_ review: ReviewModel) {
+        open.removeAll { $0.review == nil || $0.review === review }
         guard review.lostAtQuit != nil, !closed.contains(where: { $0 === review }) else {
             return
         }
+        let report = review.report?.id
+        guard !showing.contains(where: { $0.report?.id == report }) else { return }
         closed.append(review)
     }
 }
