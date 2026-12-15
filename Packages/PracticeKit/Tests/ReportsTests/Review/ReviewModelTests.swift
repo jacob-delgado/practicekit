@@ -25,7 +25,7 @@ struct ReviewModelTests {
 
         // Assert: the comment, under the identity it was sent with
         #expect(reopened.draftProblem == nil)
-        #expect(try opened.comments(of: reopened.draft) == opened.comments(of: sending.draft))
+        #expect(opened.comments(of: reopened.draft) == opened.comments(of: sending.draft))
     }
 
     @Test func readingAgainKeepsTheReplyBeingWritten() throws {
@@ -50,7 +50,7 @@ struct ReviewModelTests {
         var sent = ReplyDraft()
         sent.onAllTheDays = "A steady week."
         sent[day: Self.monday] = "Lovely tone."
-        let sentIDs = try opened.comments(of: sent).map(\.id)
+        let sentIDs = opened.comments(of: sent).map(\.id)
         try opened.drafts.keep(sent, for: opened.report)
         try opened.lockTheKeptReply()
         let model = opened.model()
@@ -66,7 +66,7 @@ struct ReviewModelTests {
         // Assert: what was written stays, under the identities sent before
         #expect(problem == .notRead)
         #expect(model.draftProblem == nil)
-        let comments = try opened.comments(of: model.draft)
+        let comments = opened.comments(of: model.draft)
         #expect(comments.map(\.text) == ["A steady week.", "Lovely tone. Mind the bridge."])
         #expect(comments.map(\.id) == sentIDs)
     }

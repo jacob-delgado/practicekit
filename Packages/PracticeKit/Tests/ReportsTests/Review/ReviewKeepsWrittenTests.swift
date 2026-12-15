@@ -57,7 +57,7 @@ struct ReviewKeepsWrittenTests {
         model.draft.onAllTheDays = "A steady week."
         model.draft[day: Self.monday] = "Lovely tone."
         try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
-        let sentIDs = try opened.comments(of: model.draft).map(\.id)
+        let sentIDs = opened.comments(of: model.draft).map(\.id)
         model.draft.onAllTheDays = ""
         model.draft[day: Self.monday] = "Lovely tone. Mind the bridge."
 
@@ -68,7 +68,7 @@ struct ReviewKeepsWrittenTests {
 
         // Assert: the comment cleared stays cleared, the other changed,
         // under the identity it was sent with
-        let comments = try opened.comments(of: reopened.draft)
+        let comments = opened.comments(of: reopened.draft)
         #expect(comments.map(\.text) == ["Lovely tone. Mind the bridge."])
         #expect(comments.map(\.id) == [sentIDs[1]])
         #expect(reopened.draft.onAllTheDays.isEmpty)

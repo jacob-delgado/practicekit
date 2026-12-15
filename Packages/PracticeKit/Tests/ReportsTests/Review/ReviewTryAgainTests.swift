@@ -38,7 +38,7 @@ struct ReviewTryAgainTests {
         // Assert: gone on from, and kept as written under the identity sent
         let written = try #require(try opened.drafts.written(for: opened.report))
         #expect(written[day: Self.monday] == "Lovely tone.")
-        #expect(try opened.comments(of: written) == opened.comments(of: model.draft))
+        #expect(opened.comments(of: written) == opened.comments(of: model.draft))
         #expect(model.writtenCopy == .kept)
     }
 

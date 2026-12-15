@@ -77,7 +77,7 @@ struct OpenedReport {
     }
 
     /// The comments a send of `draft` would carry.
-    func comments(of draft: ReplyDraft) throws -> [PracticeReport.Comment] {
-        try draft.reply(to: report, by: "Ms. Lee", at: OpenedReport.monday).comments
+    func comments(of draft: ReplyDraft) -> [PracticeReport.Comment] {
+        draft.reply(to: report, by: "Ms. Lee", at: OpenedReport.monday).comments
     }
 }
