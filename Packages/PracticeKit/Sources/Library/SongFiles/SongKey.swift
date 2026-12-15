@@ -62,6 +62,15 @@ public struct SongKey: Equatable, Sendable {
         try SongFile.read(SongKey.self, from: url(in: songFolder))
     }
 
+    /// Keeps `heard` as the key heard in the song in `songFolder`, with
+    /// the key chosen as its file has it as it is saved: a save tried
+    /// again later never writes back a choice made meanwhile.
+    public static func keep(heard: ModalScale, inSongAt songFolder: URL) throws {
+        var key = try load(from: songFolder) ?? SongKey(heard: nil)
+        key.heard = heard
+        try key.save(to: songFolder)
+    }
+
     /// Saves the key beside the song, replacing the file atomically.
     public func save(to songFolder: URL) throws {
         try JSONEncoder().encode(self).write(to: Self.url(in: songFolder), options: .atomic)

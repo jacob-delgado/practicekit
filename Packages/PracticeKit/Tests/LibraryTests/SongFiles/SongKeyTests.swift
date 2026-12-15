@@ -116,4 +116,35 @@ struct SongKeyTests {
         // Act & Assert
         #expect(try SongKey.load(from: song) == nil)
     }
+
+    /// Try Again redoes a failed choice of key, then a failed save of the
+    /// key heard, which reads the file as it is then: the choice stays.
+    @MainActor
+    @Test func theKeyHeardSavedOnTryingAgainKeepsAKeyChosenSince() throws {
+        // Arrange: D Dorian chosen; choosing G Mixolydian fails, then
+        // saving the key heard as the song opens, on a full disk
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let file = SongKey.url(in: song)
+        try SongKey(heard: nil, chosen: try Self.scale("D", .dorian)).save(to: song)
+        let (chosen, heard) = (try Self.scale("G", .mixolydian), try Self.scale("C", .ionian))
+        let problems = LibraryProblems()
+        var isFull = true
+        problems.attempt(.notSaved("key name", ofSong: "Song A", subject: file)) {
+            if isFull { throw CocoaError(.fileWriteOutOfSpace) }
+            try SongKey(heard: nil, chosen: chosen).save(to: song)
+        }
+        problems.attempt(.notTidied("key name", ofSong: "Song A", file: file)) {
+            if isFull { throw CocoaError(.fileWriteOutOfSpace) }
+            try SongKey.keep(heard: heard, inSongAt: song)
+        }
+        isFull = false
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(try SongKey.load(from: song) == SongKey(heard: heard, chosen: chosen))
+        #expect(problems.message == nil)
+    }
 }
