@@ -101,6 +101,63 @@ struct DaysToShareTests {
         #expect(takeCount == 3)
     }
 
+    @Test func aNewChoiceOfDaysReadsThoseDaysAndCountsTheirTakes() throws {
+        // Arrange: a session today and one 20 days ago, this week read
+        let (journal, sam) = try Self.journal(sessions: [(20, "Long ago."), (0, "Today.")])
+        var counted: [DateInterval] = []
+        let week = DaysRead.read(
+            .thisWeek, for: sam, from: journal, at: Self.now, calendar: Self.calendar
+        ) {
+            counted.append($0)
+            return 1
+        }
+
+        // Act: the last 30 days chosen
+        let month = DaysRead.read(
+            .last30Days, for: sam, from: journal, at: Self.now, calendar: Self.calendar
+        ) {
+            counted.append($0)
+            return 2
+        }
+
+        // Assert: the month's notes, and its takes, counted in its days
+        guard case .read(let weekDays, 1) = week, case .read(let monthDays, let takes) = month
+        else {
+            Issue.record("not read: \(week), \(month)")
+            return
+        }
+        #expect(weekDays.notes.map(\.text) == ["Today."])
+        #expect(monthDays.notes.map(\.text) == ["Long ago.", "Today."])
+        #expect(takes == 2)
+        #expect(
+            counted.last == ReportDays.last30Days.interval(at: Self.now, calendar: Self.calendar))
+    }
+
+    @Test func daysOfAJournalThatCantBeReadAreUnreadableWithNoTakesCounted() throws {
+        // Arrange: Sam's journal on a drive that is gone
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "DaysRead-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let journal = try Journal(url: folder.appending(path: "journal.store"))
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try FileManager.default.removeItem(at: folder)
+        var counted = 0
+
+        // Act
+        let read = DaysRead.read(
+            .thisWeek, for: sam, from: journal, at: Self.now, calendar: Self.calendar
+        ) { _ in
+            counted += 1
+            return 2
+        }
+
+        // Assert: nothing shared until the person can choose which notes
+        // to keep private
+        #expect(read == .unreadable)
+        #expect(counted == 0)
+        #expect(!read.canShare(includingRecordings: true))
+    }
+
     /// Takes alone, left out, would send an empty report.
     @Test(arguments: [
         (false, 0, true, DaysRead.NothingToSend.nothingInTheDays),
