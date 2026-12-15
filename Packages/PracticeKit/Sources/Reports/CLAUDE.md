@@ -68,7 +68,8 @@ here, so a change to it starts from its type and its tests.
     keep sets it aside, dated, first; then `kept(over:)`,
     `waiting(keep:over:)` and `notKept(over:)`, each over what's said
     of the one before (`WrittenHere.Before`: `nothingToSay`;
-    `damaged(keptAs:)`, said until the window closes; or
+    `damaged(keptAs:)`, said until the window closes or a keep finds
+    the copy written here unreadable; or
     `newerVersion`, never kept over while it's there, so what is
     written can't be kept, until a keep finds it gone). A change waits
     half a second (its keep, a task, lives in the waiting states, and
@@ -87,10 +88,12 @@ here, so a change to it starts from its type and its tests.
     (`foundANewerVersion()`, on each copy), whether the set-aside
     comes at a send, a keep, Try Again or Quit's retry. A keep that
     finds the one before unreadable, though the window read it, keeps
-    nothing over it (`foundUnreadable`, on each copy), and Try Again
-    then sets it aside first, so it never waits on the copy reading
-    again; one the window read as a newer version's still is, and is
-    never moved.
+    nothing over it (`foundUnreadable`, on each copy), and the next
+    keep sets it aside first (the sent copy's at Try Again, the one
+    written here's at the next change or Try Again), so it never waits
+    on the copy reading again; one the window read as a newer
+    version's still is, and is never moved, until a keep gets past its
+    read and so finds it gone.
   - A new mode is a case on the copy it belongs to, and a new kind of
     one before a case on `Before`: the compiler then names every
     `switch` that must place it, the tests' own included, so
