@@ -764,24 +764,3 @@ extension PlayerModel {
         return model
     }
 }
-
-extension PlayerModel {
-    /// Slower or Faster, a step of the practice method's tempos at a time.
-    func nudgeSpeed(_ nudge: SpeedNudge) {
-        speed = nudgedSpeed(nudge)
-    }
-
-    /// Whether Slower or Faster moves the speed: not at its slowest or
-    /// fastest, where the menu items and the − and + beside a song's
-    /// click are disabled.
-    func canNudgeSpeed(_ nudge: SpeedNudge) -> Bool {
-        nudgedSpeed(nudge) != speed
-    }
-
-    private func nudgedSpeed(_ nudge: SpeedNudge) -> Double {
-        let fullSpeed = song.info.fullSpeedBPM
-        return SongSettings.speed(
-            speed, nudged: nudge, stepBPM: AppSettings.rules.tempoUp(forFullSpeed: fullSpeed),
-            fullSpeedBPM: fullSpeed)
-    }
-}
