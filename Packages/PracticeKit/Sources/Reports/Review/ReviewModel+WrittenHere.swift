@@ -72,8 +72,8 @@ extension ReviewModel {
             let copy = "This Mac's copy of the reply you were writing to \(name)"
             return switch self {
             case .notRead:
-                "This Mac couldn't read the reply you may have been writing to \(name) before, "
-                    + "so none is shown. If there is one, it's kept beside what you write here."
+                "This Mac couldn't read its copy of the reply you may have been writing to "
+                    + "\(name). If there is one, it's kept beside what you write here."
             case .damaged:
                 "\(copy) is damaged, so it isn't shown. The damaged copy is kept, set aside."
             case .newerVersion:
