@@ -143,32 +143,39 @@ public struct SongTuning: Equatable, Sendable, Codable {
 
     /// The song's tuning as a list of songs shows it, never saving: as
     /// saved, or from the library's old `transpose.txt`, or standard when
-    /// neither says or can be read. The song's own screen settles it with
-    /// ``resolve(songFolder:relativePath:libraryFolder:)``.
+    /// neither says or can be read. The song's own screen reads the rules
+    /// with ``byOldRules(relativePath:libraryFolder:)`` and saves what
+    /// they give as the song's own work.
     public static func peek(for song: Song) -> SongTuning {
         if let saved = SongFile.peek(SongTuning.self, from: url(in: song.folder)) { return saved }
-        let rulesFile = song.libraryFolder.appending(path: "transpose.txt")
         do {
-            let rules = try TransposeRules.load(from: rulesFile)
-            let semitones = rules.semitones(for: song.relativePath, default: Semitones(0)).value
-            return SongTuning(fromRule: Int(semitones.rounded()))
+            return try byOldRules(
+                relativePath: song.relativePath, libraryFolder: song.libraryFolder)
         } catch {
             return SongTuning()  // only shown: the player says what couldn't be read
         }
     }
 
-    /// The song's tuning: as saved, or, the first time, from the library's
-    /// old `transpose.txt` (then saved, so the file is read only once),
-    /// or standard. Throws when the song's tuning or the library's rules
-    /// can't be read, or the tuning found in them can't be saved.
+    /// The tuning the library's old `transpose.txt` gives the song at
+    /// `relativePath` in `libraryFolder`, standard when no rule names it,
+    /// saving nothing. Throws when the rules can't be read.
+    public static func byOldRules(relativePath: String, libraryFolder: URL) throws -> SongTuning {
+        let rules = try TransposeRules.load(from: libraryFolder.appending(path: "transpose.txt"))
+        let semitones = rules.semitones(for: relativePath, default: Semitones(0)).value
+        return semitones == 0 ? SongTuning() : SongTuning(fromRule: Int(semitones.rounded()))
+    }
+
+    /// The song's tuning, for an export: as saved, or, the first time,
+    /// from the library's old `transpose.txt` (then saved, so the file is
+    /// read only once), or standard. Throws when the song's tuning or the
+    /// library's rules can't be read, or the tuning found in them can't be
+    /// saved.
     public static func resolve(
         songFolder: URL, relativePath: String, libraryFolder: URL
     ) throws -> SongTuning {
         if let saved = try load(from: songFolder) { return saved }
-        let rules = try TransposeRules.load(from: libraryFolder.appending(path: "transpose.txt"))
-        let semitones = rules.semitones(for: relativePath, default: Semitones(0)).value
-        guard semitones != 0 else { return SongTuning() }
-        let tuning = SongTuning(fromRule: Int(semitones.rounded()))
+        let tuning = try byOldRules(relativePath: relativePath, libraryFolder: libraryFolder)
+        guard tuning != SongTuning() else { return tuning }
         try tuning.save(to: songFolder)
         return tuning
     }

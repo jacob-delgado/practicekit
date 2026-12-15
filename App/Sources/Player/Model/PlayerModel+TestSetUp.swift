@@ -170,13 +170,4 @@ extension PlayerModel {
         guard keyShift == bandsKey else { return nil }
         return songTuning.bandsKeyReason(playedIn: yourTuning, capo: yourCapo)
     }
-
-    /// Sets Key and the capo as a step's set-up holds them: never saved,
-    /// never the person's.
-    private func withoutSaving(_ change: () -> Void) {
-        let applying = isApplyingSavedSettings
-        isApplyingSavedSettings = true
-        defer { isApplyingSavedSettings = applying }
-        change()
-    }
 }

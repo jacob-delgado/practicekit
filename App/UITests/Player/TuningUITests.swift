@@ -27,6 +27,102 @@ final class TuningUITests: UITestCase {
         tuning.click()
     }
 
+    /// Opening a song reads its tuning and writes nothing back: where its
+    /// folder can't be written to, no save fails, so Quit has nothing of
+    /// the person's to ask about.
+    @MainActor
+    func testOpeningASongDoesntSaveItsTuningBack() throws {
+        // Arrange: Flat Song, recorded in E♭ standard, in a folder that
+        // can't be written to
+        let app = FixtureLibrary(songs: ["Flat Song"], readOnlySong: "Flat Song").launch()
+        app.outlines["Songs"].staticTexts["Flat Song"].click()
+        let tuning = app.buttons["Tuning and capo: E♭ standard (half step down)"]
+        XCTAssertTrue(tuning.appears(within: 10))
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+
+        // Act
+        app.typeKey("q", modifierFlags: .command)
+
+        // Assert: quit, unasked
+        let quit = app.wait(for: .notRunning, timeout: 10)
+        XCTAssertFalse(!quit && app.dialogs.firstMatch.exists, "asked about the song's tuning")
+        XCTAssertTrue(quit, "quit")
+    }
+
+    /// A tuning taken from the library's old transpose.txt as the song
+    /// opens shows, though its folder can't be written to, and Quit
+    /// doesn't ask about it: the person changed nothing, and the next
+    /// opening takes it again.
+    @MainActor
+    func testATuningFromTheOldRulesThatCantBeSavedShowsAndIsntAskedAbout() throws {
+        // Arrange: Ruled Song, a half step down by the library's
+        // transpose.txt, in a folder that can't be written to
+        let app = FixtureLibrary(songs: ["Ruled Song"], readOnlySong: "Ruled Song").launch()
+        app.outlines["Songs"].staticTexts["Ruled Song"].click()
+        let ruled = app.buttons["Tuning and capo: E♭ standard (half step down)"]
+        XCTAssertTrue(ruled.appears(within: 10), "taken from transpose.txt")
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+
+        // Act
+        app.typeKey("q", modifierFlags: .command)
+
+        // Assert: quit, unasked
+        let quit = app.wait(for: .notRunning, timeout: 10)
+        XCTAssertFalse(!quit && app.dialogs.firstMatch.exists, "asked about the song's tuning")
+        XCTAssertTrue(quit, "quit")
+    }
+
+    /// The person's tuning whose save waits for Try Again isn't set over
+    /// from the library's old transpose.txt as the song opens again,
+    /// whose save would stand in for theirs.
+    @MainActor
+    func testATuningWaitingToBeSavedIsntTakenFromTheOldRulesOver() throws {
+        // Arrange: Ruled Song's tuning, taken from transpose.txt, changed
+        // where its folder can't be written to, so that save waits
+        let app = FixtureLibrary(songs: ["Ruled Song"], readOnlySong: "Ruled Song").launch()
+        let sidebar = app.outlines["Songs"]
+        sidebar.staticTexts["Ruled Song"].click()
+        let ruled = app.buttons["Tuning and capo: E♭ standard (half step down)"]
+        XCTAssertTrue(ruled.appears(within: 10), "taken from transpose.txt")
+        ruled.click()
+        XCTAssertTrue(app.sheets.firstMatch.appears(within: 10))
+        choose(app, tuning: "Drop D")
+        app.sheets.buttons["Done"].click()
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
+        let banner = app.descendants(matching: .any)["Library problem"]
+        let waits = banner.staticTexts.matching(.words(containing: "keeps what wasn't saved"))
+        XCTAssertTrue(waits.firstMatch.appears(within: 5), "the person's tuning waits")
+
+        // Act: leave the song for Today, then come back
+        sidebar.staticTexts["Today"].click()
+        XCTAssertTrue(app.buttons["Tuning and capo: Drop D"].disappears(within: 10))
+        sidebar.staticTexts["Ruled Song"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+
+        // Assert: not taken from transpose.txt again
+        XCTAssertFalse(ruled.exists)
+    }
+
+    /// A tuning chosen once the song has opened is saved, and the song
+    /// opens with it again.
+    @MainActor
+    func testATuningChosenIsKept() throws {
+        // Arrange
+        let app = openTuning()
+        choose(app, tuning: "Drop D")
+        app.sheets.buttons["Done"].click()
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
+
+        // Act: leave the song for Today, then come back
+        let sidebar = app.outlines["Songs"]
+        sidebar.staticTexts["Today"].click()
+        XCTAssertTrue(app.buttons["Tuning and capo: Drop D"].disappears(within: 10))
+        sidebar.staticTexts["Song A"].click()
+
+        // Assert
+        XCTAssertTrue(app.buttons["Tuning and capo: Drop D"].appears(within: 10))
+    }
+
     @MainActor
     func testADownTunedSongPlayedInStandardTuningGoesUpAHalfStep() throws {
         // Arrange

@@ -1776,8 +1776,8 @@ suggestion the user takes is recorded.
   again, nor does a change refused and not made, work begun again by
   *Try Again*, what opening the library puts right (a session left
   open ending), which the next opening puts right again, or what a song
-  works out as it opens (the key heard in it), which its next opening
-  works out again: their banner says so.
+  works out as it opens (the key heard in it, its tuning from the
+  library's old transpose.txt), which its next opening works out again: their banner says so.
 - **A song's own file found damaged** is set aside beside the song (its
   sections as `sections.damaged.json`), and said once with *Show in
   Finder*, which selects it. The banner says each song's in a sentence of
@@ -1885,7 +1885,9 @@ suggestion the user takes is recorded.
   (standard, E♭/D/C♯/B standard, Drop D/C♯/C, Open G/D/E/A/C, DADGAD;
   Drop C♯ spelled in flats as E♭ standard is, "Drop C♯ (D♭)") and the
   band's capo, in `tuning.json` beside it; an old `transpose.txt` rule is
-  read into it once. *Shift the Song Up 2 Frets* shifts the song so the band's
+  read into it once: shown even where it can't be saved, which Quit
+  doesn't ask about, and never over the person's tuning waiting for
+  *Try Again*. *Shift the Song Up 2 Frets* shifts the song so the band's
   shapes fit the person's guitar with no capo or the band's (by −offset −
   band's capo + your capo), and says what it makes up for (the song's
   tuning, the band's capo). A capo of the person's own, at another fret,
