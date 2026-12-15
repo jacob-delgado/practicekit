@@ -2356,7 +2356,12 @@ suggestion the user takes is recorded.
   never a tape's slowdown), and, with such a song, its own bracket, a
   semitone a fret: "“[-2 semitones]” means the mix was moved down 2
   semitones (2 frets), for a guitar in standard tuning without a
-  capo." Every mix already made says how to make them again, and Export is dimmed;
+  capo." Every mix already made says where they are and how to make
+  them again ("Every mix of Harbor Road is already made, in “mixes” in
+  the song's folder in your library. To make them again, turn on
+  “Replace mixes already made”."), and *Show in Finder* takes Export's
+  place as the default button, as the mixes made are what the person
+  came for, to send on; Replace brings Export back;
   with no song that can play, *Import Songs…* takes Export's place,
   closing the sheet for the panel to choose songs, but only once the
   songs are read: until then the sheet says "Reading your songs…" and

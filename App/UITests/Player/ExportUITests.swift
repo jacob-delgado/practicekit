@@ -95,6 +95,38 @@ final class ExportUITests: UITestCase {
         }
     }
 
+    /// Once every mix is made, the sheet says where they are, and Show in
+    /// Finder takes Export's place; Replace brings Export back.
+    @MainActor
+    func testEveryMixMadeOffersShowInFinderInExportsPlace() throws {
+        // Arrange: every mix of Song A made, without the slower copies
+        let app = openExportSheet()
+        app.checkBoxes["Also make the first four mixes at 75% speed"].click()
+        app.buttons["Export"].click()
+        XCTAssertTrue(app.staticTexts["Made 8 mixes."].appears(within: 60))
+        app.sheets.buttons["Done"].click()
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
+
+        // Act: the sheet again
+        app.typeKey("e", modifierFlags: .command)
+
+        // Assert
+        let made = "Every mix of Song A is already made, in “mixes” in the song's folder in your"
+        XCTAssertTrue(
+            app.sheets.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", made, made)
+            ).firstMatch.appears(within: 10))
+        XCTAssertTrue(app.sheets.buttons["Show in Finder"].appears(within: 5))
+        XCTAssertFalse(app.sheets.buttons["Export"].exists)
+
+        // Act
+        app.sheets.checkBoxes["Replace mixes already made"].click()
+
+        // Assert
+        XCTAssertTrue(app.sheets.buttons["Export"].appears(within: 10))
+        XCTAssertFalse(app.sheets.buttons["Show in Finder"].exists)
+    }
+
     /// A song recorded off A = 440 Hz says on a line of its own that its
     /// mixes are put in tune with it, never mid-paragraph.
     @MainActor
@@ -261,8 +293,9 @@ final class ExportUITests: UITestCase {
         XCTAssertTrue(title.disappears(within: 10))
         app.typeKey("e", modifierFlags: .command)
 
-        // Assert: open again, on its choices
-        XCTAssertTrue(app.buttons["Export"].appears(within: 10))
+        // Assert: open again, on its choices, every mix made now
+        XCTAssertTrue(app.buttons["Show in Finder"].appears(within: 10))
+        XCTAssertTrue(app.checkBoxes["Replace mixes already made"].exists)
     }
 
     @MainActor

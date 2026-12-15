@@ -202,6 +202,21 @@ public struct ExportPlan: Equatable, Sendable {
     /// make some.
     public var makesNothing: Bool { filesToMake == 0 && songsUncounted == 0 }
 
+    /// Where the mixes are, to show in Finder: one song's mixes folder,
+    /// or the library's folder, holding every song's.
+    public var mixesFolder: URL? {
+        switch songs {
+        case .chosen(let song): song.folder.appending(path: "mixes")
+        case .every(let songs, _): songs.first?.libraryFolder
+        }
+    }
+
+    /// Whether every mix is made already, kept, and none left uncounted:
+    /// the mixes are there to show.
+    public var everyMixIsMade: Bool {
+        filesToMake == 0 && filesKept > 0 && songsUncounted == 0
+    }
+
     /// What the mixes made differ by from the recording, each its own
     /// short line naming its songs, said apart from ``sentence`` so none
     /// is missed: copies for a guitar in standard tuning without a capo,
@@ -232,7 +247,7 @@ public struct ExportPlan: Equatable, Sendable {
             sentences.append(place)
         } else if filesKept > 0 {
             sentences.append(
-                "Every mix of \(what) is already made. To make them again, turn on "
+                "Every mix of \(what) is already made, \(placeMade). To make them again, turn on "
                     + "“Replace mixes already made”.")
         }
         if songsUncounted > 0 {
@@ -285,6 +300,14 @@ public struct ExportPlan: Equatable, Sendable {
         switch songs {
         case .chosen: "They go in “mixes” in the song's folder in your library."
         case .every: "Each song's mixes go in “mixes” in its folder in your library."
+        }
+    }
+
+    /// Where the mixes made already are.
+    private var placeMade: String {
+        switch songs {
+        case .chosen: "in “mixes” in the song's folder in your library"
+        case .every: "each song's in “mixes” in its folder in your library"
         }
     }
 
