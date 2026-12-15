@@ -331,7 +331,8 @@ private struct ImportRow: View {
         case .imported: "checkmark.circle"
         // In, with something it was saved without.
         case .partlyImported: "checkmark.circle.trianglebadge.exclamationmark"
-        case .alreadyInLibrary: "music.note.list"
+        // The song's own note: the list of notes is Setlists'.
+        case .alreadyInLibrary: "music.note"
         case .stopped: "stop.circle"
         case .failed: "exclamationmark.triangle"
         }
