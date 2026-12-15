@@ -20,6 +20,16 @@ struct ReviewsAtQuitTests {
         return model
     }
 
+    /// The reply kept for `opened`'s report set aside, dated, each read.
+    private static func setAside(in opened: OpenedReport) throws -> [Data] {
+        let id = opened.report.id.uuidString
+        return try FileManager.default.contentsOfDirectory(
+            atPath: opened.drafts.folder.path(percentEncoded: false)
+        ).filter { $0.hasPrefix("\(id).2") }.map {
+            try Data(contentsOf: opened.drafts.folder.appending(path: $0))
+        }
+    }
+
     @Test func aClosedReplyNotKeptIsLetGoOnceItsReportOpensAgain() throws {
         // Arrange: closed with Close Anyway, then the folder freed
         let opened = try OpenedReport()
@@ -105,18 +115,16 @@ struct ReviewsAtQuitTests {
         #expect(try Data(contentsOf: opened.keptFile) == newer)
     }
 
-    @Test func quitTryingAgainWhileTheDriveIsUnpluggedSetsTheOneBeforeAsideOnceItIsBack()
-        throws
-    {
-        // Arrange: a reply sent over one unreadable while its folder took
-        // no changes, its window closed, then the drive unplugged
+    /// A drive unplugged after a reply sent couldn't be kept hides the
+    /// copy before: Quit's Try Again while it's gone never takes it for
+    /// none, so once the drive is back, holding a copy this Mac never read,
+    /// that copy is set aside, dated, before the reply is kept.
+    @Test func quitTryingAgainWhileTheDriveIsUnpluggedNeverKeepsOverACopyItNeverRead() throws {
+        // Arrange: a reply sent while its folder took no changes, its
+        // window closed, then the drive unplugged
         let opened = try OpenedReport()
         defer { try? FileManager.default.removeItem(at: opened.root) }
-        var before = ReplyDraft()
-        before.onAllTheDays = "Lovely tone."
-        try opened.drafts.keep(before, for: opened.report)
-        let kept = try Data(contentsOf: opened.keptFile)
-        try opened.lockTheKeptReply()
+        try opened.drafts.keep(ReplyDraft(), for: opened.report)
         var reviews = ReviewsAtQuit()
         let closed = opened.model()
         closed.read()
@@ -134,21 +142,55 @@ struct ReviewsAtQuitTests {
         // Assert: still not kept
         #expect(closed.sentProblem == .notKept(closed.draft))
 
-        // Act: Quit tries again once it's back
+        // Act: Quit tries again once the drive is back, holding a reply
+        // sent from another Mac while it was away
         try opened.plugInTheDrive()
+        var elsewhere = ReplyDraft()
+        elsewhere.onAllTheDays = "Sent from the studio."
+        try opened.drafts.keep(elsewhere, for: opened.report)
+        let neverRead = try Data(contentsOf: opened.keptFile)
         for review in reviews.all { review.retry() }
 
-        // Assert: kept as sent, the one before beside it, dated
-        let id = opened.report.id.uuidString
-        let aside = try FileManager.default.contentsOfDirectory(
-            atPath: opened.drafts.folder.path(percentEncoded: false)
-        ).filter { $0.hasPrefix("\(id).2") }.map { opened.drafts.folder.appending(path: $0) }
-        for file in aside {
-            try FileManager.default.setAttributes(
-                [.posixPermissions: 0o644], ofItemAtPath: file.path(percentEncoded: false))
-        }
+        // Assert: kept as sent, the one never read beside it, dated
         #expect(closed.sentProblem == nil)
         #expect(try opened.drafts.draft(for: opened.report).onAllTheDays == "A steady week.")
-        #expect(try aside.map { try Data(contentsOf: $0) } == [kept])
+        #expect(try Self.setAside(in: opened) == [neverRead])
+    }
+
+    /// A copy this Mac couldn't read is set aside before a reply is kept
+    /// over it, even after it was gone as a keep failed: should it be
+    /// back by Quit's Try Again, it is set aside, dated, still unread.
+    @Test func quitTryingAgainSetsAsideACopyNeverReadThatWasGoneAsAKeepFailed() throws {
+        // Arrange: the reply sent before unreadable as the window opened,
+        // then moved away, and a reply sent while its folder took no
+        // changes
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        var before = ReplyDraft()
+        before.onAllTheDays = "Lovely tone."
+        try opened.drafts.keep(before, for: opened.report)
+        let neverRead = try Data(contentsOf: opened.keptFile)
+        try opened.lockTheKeptReply()
+        var reviews = ReviewsAtQuit()
+        let closed = opened.model()
+        closed.read()
+        reviews.join(closed)
+        let away = opened.root.appending(path: "Away.json")
+        try opened.lockTheKeptReply(readable: true)
+        try FileManager.default.moveItem(at: opened.keptFile, to: away)
+        closed.draft.onAllTheDays = "A steady week."
+        try opened.lockTheRepliesFolder()
+        try closed.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+        try opened.lockTheRepliesFolder(writable: true)
+        reviews.closed(closed)
+
+        // Act: Quit tries again with that copy back
+        try FileManager.default.moveItem(at: away, to: opened.keptFile)
+        for review in reviews.all { review.retry() }
+
+        // Assert: kept as sent, the one never read beside it, dated
+        #expect(closed.sentProblem == nil)
+        #expect(try opened.drafts.draft(for: opened.report).onAllTheDays == "A steady week.")
+        #expect(try Self.setAside(in: opened) == [neverRead])
     }
 }
