@@ -1,4 +1,5 @@
 import AppKit
+import AudioEngine
 import Library
 import Pipeline
 import Reports
