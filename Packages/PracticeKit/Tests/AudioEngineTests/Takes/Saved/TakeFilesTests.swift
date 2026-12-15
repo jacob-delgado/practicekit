@@ -339,6 +339,22 @@ struct TakeFilesTests {
         #expect(count == TakeFiles.Count(all: 5, yours: 2, others: 2, otherPeople: 2))
     }
 
+    /// Whether anyone else keeps takes of a song, for the person's list
+    /// to say theirs show only to them: their own, none counted.
+    @Test(arguments: [([sam, sam], false), ([sam, alex], true), ([alex], true), ([], false)])
+    func othersTakesAreFoundBesidesTheirOwn(recorded: [UUID], isFound: Bool) throws {
+        // Arrange
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        try Self.save(recordedBy: recorded, in: song)
+
+        // Act
+        let found = TakeFiles.othersRecorded(besides: Self.sam, in: song)
+
+        // Assert
+        #expect(found == isFound)
+    }
+
     /// With nobody practicing, no take is said to be anyone's.
     @Test func withNobodyPracticingNoTakeIsAnyones() throws {
         // Arrange

@@ -301,7 +301,10 @@ Two strips stay visible on every screen, and the bar holds the click:
   recorded along with a song is kept for the person practicing, beside
   the song in a folder of their own (`takes/<their ID>/`). Only they see
   it in the song's list, play it along, turn it off or delete it, and
-  only their report offers to send it. With nobody practicing, as when
+  only their report offers to send it; a song others recorded takes of
+  says "Takes others recorded show when they're practicing.", and the
+  People pane's footer, "Everyone here keeps their own journal and
+  recorded takes on this Mac." With nobody practicing, as when
   the journal didn't open or the people can't be read, the takes area
   says any takes of the song are kept and show again once PracticeKit
   knows who's practicing, and Record, left enabled so R answers, says

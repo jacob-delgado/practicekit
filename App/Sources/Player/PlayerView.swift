@@ -378,6 +378,10 @@ private struct TakesList: View {
         }
         if model.practicing == nil {
             Text(PlayerModel.takesKeptForTheirPlayer)
+        } else if model.othersRecorded {
+            // Theirs, which this person may have heard recorded, aren't
+            // gone: each person's takes show only to them.
+            Text("Takes others recorded show when they're practicing.")
         }
         if !model.takes.isEmpty || !model.unreadableTakes.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
@@ -529,6 +533,14 @@ private struct FollowsPitchOfA: ViewModifier {
 #Preview("Takes: nobody practicing, Record pressed") {
     let model = PlayerModel.preview(practicing: nil)
     model.takeProblem = PlayerModel.nobodyPracticing
+    return TakesList(model: model)
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("Takes: others recorded some too") {
+    let model = PlayerModel.preview()
+    model.othersRecorded = true
     return TakesList(model: model)
         .frame(width: 720)
         .padding()

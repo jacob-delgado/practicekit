@@ -50,7 +50,7 @@ struct PeopleSettingsView: View {
                 }
             } footer: {
                 HStack {
-                    Text("Everyone here keeps their own journal on this Mac.")
+                    Text("Everyone here keeps their own journal and recorded takes on this Mac.")
                         .foregroundStyle(.primary)
                     Spacer()
                     Button("Add Person…") { isAdding = true }
