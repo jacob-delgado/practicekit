@@ -455,4 +455,28 @@ struct SongImporterPlaceTests {
         // Assert: beside it, so the album's songs stay listed
         #expect(destination.lastPathComponent == "Album 2")
     }
+
+    @Test func aSongMovedToTheTrashAsItIsSeparatedAgainIsntMadeAgain() async throws {
+        // Arrange: a song separated again
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
+            .importSong(from: source)
+        let separator = HeldSeparator()
+        let again = Task {
+            try await SongImporter(library: workspace.library, separator: separator)
+                .importSong(from: source)
+        }
+        await separator.untilStarted()
+
+        // Act: the song moved to the Trash meanwhile
+        try FileManager.default.removeItem(at: song)
+        separator.letGo()
+        let result = await again.result
+
+        // Assert: said, and no song made of new tracks alone
+        #expect(throws: SongImporter.Failure.songGone) { try result.get() }
+        #expect(!FileManager.default.fileExists(atPath: song.path(percentEncoded: false)))
+    }
 }

@@ -16,6 +16,9 @@ public enum ImportFailure: Error, Equatable, Sendable {
     case missing
     /// The library's disk filled up.
     case diskFull
+    /// The song being separated again was moved to the Trash meanwhile:
+    /// its new tracks weren't saved.
+    case songGone
     /// The separation model was damaged, and was put aside to be
     /// downloaded again.
     case modelUnavailable
@@ -40,6 +43,7 @@ public enum ImportFailure: Error, Equatable, Sendable {
         switch failure {
         case .unreadable: self = .unreadable
         case .missing: self = .missing
+        case .songGone: self = .songGone
         }
     }
 
@@ -72,6 +76,8 @@ public enum ImportFailure: Error, Equatable, Sendable {
             "PracticeKit can't find this file. If it's on a disk that was disconnected, connect it, then choose \(command)."
         case .diskFull:
             "There isn't enough free space on the disk for this song. Make room, then choose \(command)."
+        case .songGone:
+            "The song was moved to the Trash as it was separated again, so its new tracks weren't saved. Choose \(command) to import this file as a new song."
         case .modelUnavailable:
             "The instrument separator was damaged, so PracticeKit deleted it. Choose \(command) to download it again."
         case .unexpected:
@@ -83,7 +89,7 @@ public enum ImportFailure: Error, Equatable, Sendable {
     public var canTryAgain: Bool {
         switch self {
         case .notAudio, .unreadable, .silent: false
-        case .missing, .diskFull, .modelUnavailable, .unexpected: true
+        case .missing, .diskFull, .songGone, .modelUnavailable, .unexpected: true
         }
     }
 }

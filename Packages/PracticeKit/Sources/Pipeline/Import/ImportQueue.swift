@@ -303,7 +303,10 @@ public struct ImportQueue: Equatable, Sendable {
     public mutating func noteFailed(_ id: Item.ID, because failure: ImportFailure) {
         guard let index = index(of: id) else { return }
         switch items[index].status {
-        case .importing: items[index].status = .failed(failure)
+        case .importing:
+            items[index].status = .failed(failure)
+            // Gone from the library: importing the file again makes it anew.
+            if failure == .songGone { items[index].songInLibrary = nil }
         case .stopping: items[index].status = .stopped
         case .waiting, .imported, .alreadyInLibrary, .stopped, .failed: return
         }

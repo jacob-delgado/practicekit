@@ -249,6 +249,26 @@ struct ImportQueueTests {
         #expect(queue.items.first?.status == .stopped)
     }
 
+    @Test func aSongGoneAsItIsSeparatedAgainOffersToImportTheFileAnew() throws {
+        // Arrange: separating a song in the library again
+        var queue = ImportQueue()
+        queue.add([first]) { _ in "First" }
+        let listed = try #require(queue.items.first)
+        try queue.importAgain(listed.id)
+        let song = try queue.beginRequired()
+
+        // Act: the song moved to the Trash meanwhile
+        queue.noteFailed(song.id, because: .songGone)
+
+        // Assert: imported anew, if at all
+        let item = try #require(queue.items.first)
+        #expect(item.again == .importAgain)
+        #expect(
+            ImportFailure.songGone.explanation(naming: item.again)
+                == "The song was moved to the Trash as it was separated again, so its new "
+                + "tracks weren't saved. Choose Import Again to import this file as a new song.")
+    }
+
     @Test func aSongTheLibraryCameToHaveWhileItWaitedIsLeftAlone() throws {
         // Arrange: listed before the library had it
         var queue = ImportQueue()
