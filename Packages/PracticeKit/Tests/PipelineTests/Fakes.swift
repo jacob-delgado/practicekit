@@ -270,14 +270,16 @@ extension SongImporter {
 }
 
 extension ImportRunner {
-    /// A runner as the app makes one, but whose Trash is the one of the
-    /// test's workspace, beside `library`.
+    /// A runner as the app makes one, but whose Trash, where it puts
+    /// things and the one it knows, is the test's workspace's, beside
+    /// `library`.
     convenience init(
         library: LibraryLocation, separation: SeparationModel,
         keepsMacAwake: @escaping @MainActor () -> Bool
     ) {
+        let trash = FakeTrash(beside: library)
         self.init(
-            library: library, separation: separation,
-            trashItem: FakeTrash(beside: library).trash, keepsMacAwake: keepsMacAwake)
+            library: library, separation: separation, trashItem: trash.trash,
+            trashHolds: trash.holds(item:), keepsMacAwake: keepsMacAwake)
     }
 }

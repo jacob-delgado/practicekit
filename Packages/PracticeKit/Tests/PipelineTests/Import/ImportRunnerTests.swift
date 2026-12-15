@@ -155,6 +155,38 @@ struct ImportRunnerTests {
             runner.queue.items.map(\.status.foundLeftOut) == [.imported(as: "Song", found: nil)])
     }
 
+    @Test(arguments: [SongLeaving.toTheTrash, .deleted])
+    func aSongThatLeftAsItWasSeparatedAgainIsToldAsItsRowIsLeft(
+        leaving: SongLeaving
+    ) async throws {
+        // Arrange: a song in the library, separated again
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let file = try workspace.writeSong(named: "Song.wav")
+        let first = try await Self.runner(in: workspace)
+        first.add([file])
+        await first.start()?.value
+        let held = HeldSeparator()
+        let runner = try await Self.runner(in: workspace, separator: held)
+        let told = ToldItems(of: runner)
+        runner.add([file])
+        let song = try #require(runner.queue.items.first)
+        runner.importAgain(song.id)
+        let run = runner.start()
+        await held.untilStarted()
+
+        // Act: the song leaves the library as its tracks are made
+        try leaving.move(workspace.library.folder.appending(path: "Song"), in: workspace)
+        held.letGo()
+        await run?.value
+
+        // Assert: told of the song as its row is left, offering Import Again
+        let row = try #require(runner.queue.items.first)
+        #expect(row.status == .failed(leaving.failure))
+        #expect(row.again == .importAgain)
+        #expect(told.items.map(\.again) == [row.again])
+    }
+
     @Test func clearingFinishedTakesEverySongFinishedWithOff() async throws {
         // Arrange
         let workspace = try Workspace()
@@ -310,5 +342,39 @@ extension ImportQueue.Status {
     var foundLeftOut: ImportQueue.Status {
         guard case .imported(let song, _) = self else { return self }
         return .imported(as: song, found: nil)
+    }
+}
+
+/// How a song leaves the library as it is separated again.
+enum SongLeaving: CaseIterable, Sendable {
+    /// Moved to the Trash.
+    case toTheTrash
+    /// Deleted.
+    case deleted
+
+    /// How the import fails.
+    var failure: ImportFailure {
+        switch self {
+        case .toTheTrash: .songInTheTrash
+        case .deleted: .songGone("Song", now: nil)
+        }
+    }
+
+    /// Moves the song `folder` in `workspace`'s library away so.
+    func move(_ folder: URL, in workspace: Workspace) throws {
+        switch self {
+        case .toTheTrash: _ = try FakeTrash(in: workspace).trash(folder)
+        case .deleted: try FileManager.default.removeItem(at: folder)
+        }
+    }
+}
+
+/// The songs a runner told of as their imports ended.
+@MainActor
+final class ToldItems {
+    private(set) var items: [ImportQueue.Item] = []
+
+    init(of runner: ImportRunner) {
+        runner.onEnded = { [weak self] item, _ in self?.items.append(item) }
     }
 }
