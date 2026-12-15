@@ -107,6 +107,10 @@ public final class LibraryProblems {
     /// Who practices, nil while nobody does: what failed for someone else
     /// is said with their name.
     private var practicing: Owner?
+    /// The people removed, by ID: what fails for them later, work that
+    /// ended as they went, is never said, so nothing is done again for
+    /// someone no longer here.
+    private var removedOwners: Set<UUID> = []
     /// How many times Try Again got work done, counted: what it saved may
     /// be for screens made before, so a window reads its own again on each.
     public private(set) var retriesThatWorked = 0
@@ -251,6 +255,7 @@ public final class LibraryProblems {
         clear(problem)
         // A read for someone not practicing read into screens nobody sees.
         if problem.kind == .notRead, let owner = problem.owner, owner != practicing { return }
+        if let owner = problem.owner, removedOwners.contains(owner.id) { return }
         keep(
             Failed(
                 id: id, firstFailed: earlier?.firstFailed ?? countFailure(), problem: problem,
@@ -496,8 +501,10 @@ extension LibraryProblems {
     }
 
     /// The person `id` was removed: what failed for them goes with them,
-    /// as there is nobody left to do it for.
+    /// as there is nobody left to do it for, and so does what fails for
+    /// them from now on, work that ended as they went (a take being saved).
     public func personRemoved(_ id: UUID) {
+        removedOwners.insert(id)
         let isGone = { (failed: Failed) in failed.problem.owner?.id == id }
         if failed.contains(where: isGone) { failed.removeAll(where: isGone) }
     }

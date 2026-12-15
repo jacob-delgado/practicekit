@@ -58,9 +58,9 @@ public struct PersonProblems {
 
     /// Says `problem`, whose work failed with `error` where its failure
     /// couldn't be said at once (a take saved off the main actor), for
-    /// them, as ``LibraryProblems/say(_:as:failedWith:retry:)`` does: once
-    /// they are removed it goes, so Try Again never runs `retry` for
-    /// someone no longer here.
+    /// them, as ``LibraryProblems/say(_:as:failedWith:retry:)`` does. Once
+    /// they are removed it goes, and one said after is never kept, so
+    /// neither Try Again nor Quit runs `retry` for someone no longer here.
     public func say(
         _ problem: LibraryProblems.Problem, as id: UUID, failedWith error: any Error,
         retry: @escaping @MainActor () throws -> Void
