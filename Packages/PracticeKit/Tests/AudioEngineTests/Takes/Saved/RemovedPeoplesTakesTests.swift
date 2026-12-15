@@ -49,6 +49,33 @@ struct RemovedPeoplesTakesTests {
         !TakeFiles.list(recordedBy: id, in: library.folder.appending(path: song)).isEmpty
     }
 
+    /// Before someone is removed, the takes that go with them are counted,
+    /// to say how many: theirs in every song, no one else's.
+    @Test func theTakesThatGoWithSomeoneAreCountedFirst() async throws {
+        // Arrange
+        let library = try Self.library(songs: ["Harbor Road", "Old/Night Drive"])
+        defer { try? FileManager.default.removeItem(at: library.folder) }
+
+        // Act
+        let count = await RemovedPeoplesTakes(in: library).count(recordedBy: Self.sam.id)
+
+        // Assert
+        #expect(count == 2)
+    }
+
+    /// A library that can't be read counts nothing, rather than none.
+    @Test func takesInALibraryThatIsntThereAreNotCounted() async {
+        // Arrange
+        let library = LibraryLocation(
+            folder: FileManager.default.temporaryDirectory.appending(path: "Gone-\(UUID())"))
+
+        // Act
+        let count = await RemovedPeoplesTakes(in: library).count(recordedBy: Self.sam.id)
+
+        // Assert
+        #expect(count == nil)
+    }
+
     @Test func aRemovedPersonsTakesGoFromEverySongAndNoOneElsesDo() async throws {
         // Arrange
         let library = try Self.library(songs: ["Harbor Road", "Old/Night Drive"])

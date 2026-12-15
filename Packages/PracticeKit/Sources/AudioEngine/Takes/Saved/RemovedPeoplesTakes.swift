@@ -124,6 +124,23 @@ public struct RemovedPeoplesTakes: Sendable {
         }
     }
 
+    /// How many takes `person` keeps in the library's songs, to say how
+    /// many go before they're removed; nil when the library couldn't be
+    /// read.
+    @concurrent
+    public func count(recordedBy person: UUID) async -> Int? {
+        // Gone, it is never taken for a library with none.
+        guard isLibraryThere else { return nil }
+        do {
+            return try LibraryScanner.scan(in: location).songs.reduce(0) { count, song in
+                count + TakeFiles.list(recordedBy: person, in: song.folder).count
+            }
+        } catch {
+            // Said as takes uncounted, not as none.
+            return nil
+        }
+    }
+
     /// Whether the library's folder is there: a drive disconnected takes it.
     private var isLibraryThere: Bool {
         FileManager.default.fileExists(atPath: location.folder.path(percentEncoded: false))

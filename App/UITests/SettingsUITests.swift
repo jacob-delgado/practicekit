@@ -252,8 +252,7 @@ final class SettingsUITests: UITestCase {
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(app.toolbars.buttons["People"].appears(within: 10))
         app.toolbars.buttons["People"].click()
-        app.buttons["Remove Sam"].click()
-        app.sheets.buttons["Remove Sam"].firstMatch.click()
+        remove("Sam", in: app)
         Self.closeSettings(in: app)
 
         // Assert: the session ended with them, the rig stopped as whoever

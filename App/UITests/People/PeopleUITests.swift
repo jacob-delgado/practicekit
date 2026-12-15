@@ -79,7 +79,9 @@ final class PeopleUITests: UITestCase {
     /// names no take. Which takes go, and a deletion cut short going on,
     /// is RemovedPeoplesTakesTests'; Remove listing and deleting them
     /// (`PeopleModel.remove`) is the glue. Along the way, moving the song
-    /// to the Trash says Alex's take goes too, as someone else's.
+    /// to the Trash says Alex's take goes too, as someone else's, and
+    /// Remove counts it (`PeopleModel.takesRecorded(by:)`; the count is
+    /// RemovedPeoplesTakesTests').
     @MainActor
     func testRemovingSomeoneDeletesTheTakesTheyRecorded() throws {
         // Arrange: Alex records a take of Song A, then the first person
@@ -111,11 +113,20 @@ final class PeopleUITests: UITestCase {
             asked.contains("a take recorded by someone else who practices here"),
             "moving Song A to the Trash names Alex's take, as someone else's")
 
-        // Act: Alex removed, and the move asked again
+        // Act: Alex's removal asked
         app.typeKey(.escape, modifierFlags: [])
         app.toolbars.buttons["People"].click()
         XCTAssertTrue(app.buttons["Remove Alex"].appears(within: 5), "Alex is listed")
         app.buttons["Remove Alex"].click()
+
+        // Assert: it counts Alex's take, gone for good
+        let goes = "Alex's practice sessions, goals, journal and one recorded take are deleted"
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", goes, goes)
+            ).firstMatch.appears(within: 5), "removing Alex counts their take")
+
+        // Act: Alex removed, and the move asked again
         app.sheets.buttons["Remove Alex"].firstMatch.click()
         XCTAssertTrue(app.buttons["Edit Alex"].disappears(within: 10), "Alex is removed")
 
