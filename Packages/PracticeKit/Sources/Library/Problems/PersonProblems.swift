@@ -55,4 +55,16 @@ public struct PersonProblems {
     ) -> Bool {
         library.attempt(problem.owned(by: owner), work)
     }
+
+    /// Says `problem`, whose work failed with `error` where its failure
+    /// couldn't be said at once (a take saved off the main actor), for
+    /// them, as ``LibraryProblems/say(_:as:failedWith:retry:)`` does: once
+    /// they are removed it goes, so Try Again never runs `retry` for
+    /// someone no longer here.
+    public func say(
+        _ problem: LibraryProblems.Problem, as id: UUID, failedWith error: any Error,
+        retry: @escaping @MainActor () throws -> Void
+    ) {
+        library.say(problem.owned(by: owner), as: id, failedWith: error, retry: retry)
+    }
 }

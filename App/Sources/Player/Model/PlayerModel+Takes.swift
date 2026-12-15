@@ -312,6 +312,10 @@ extension PlayerModel {
         guard let recording = player.stopRecording(), let person = recorder else { return nil }
         // Neither the save nor its Try Again holds on to the player.
         let (song, problems, sampleRate) = (song, problems, player.sampleRate)
+        // The recorder's, so it goes with them if they're removed, and
+        // reads as theirs, never the next person's, once someone else is
+        // chosen.
+        let theirs = problems.owned(by: practicing)
         let notSaved = LibraryProblems.Problem.notSaved(
             "the take recorded along with \(song.name)",
             several: "takes recorded along with \(song.name)")
@@ -324,7 +328,7 @@ extension PlayerModel {
                     Self.noteTakesDamaged(keptAs: setAside, of: song, by: person, in: problems)
                 }
             } catch {
-                problems.say(notSaved, as: take, failedWith: error) {
+                theirs.say(notSaved, as: take, failedWith: error) {
                     let setAside = try TakeFiles.save(
                         recording.take(), ofPerson: person, in: song.folder,
                         sampleRate: sampleRate)
