@@ -25,14 +25,18 @@ public final class ExportRunner {
     /// The export running, which Stop cancels.
     @ObservationIgnored private var work: Task<Void, Never>?
 
-    /// Exports from `library` with `exportSong`: ``SongExporter``'s, or a
-    /// test's.
-    public init(
-        library: LibraryLocation,
-        exportSong: @escaping ExportSong = { song, options, progress in
-            try await SongExporter(options: options).export(song, progress: progress)
+    /// Exports from `library` with ``SongExporter``, which puts the mixes
+    /// made from tracks made again meanwhile in `trashItem`
+    /// (``SongImporter/systemTrash`` in the app; a fake in tests).
+    public convenience init(library: LibraryLocation, trashItem: @escaping SongExporter.Trash) {
+        self.init(library: library) { song, options, progress in
+            try await SongExporter(options: options, trashItem: trashItem).export(
+                song, progress: progress)
         }
-    ) {
+    }
+
+    /// Exports from `library` with `exportSong`, a test's or a preview's.
+    public init(library: LibraryLocation, exportSong: @escaping ExportSong) {
         self.library = library
         self.exportSong = exportSong
     }

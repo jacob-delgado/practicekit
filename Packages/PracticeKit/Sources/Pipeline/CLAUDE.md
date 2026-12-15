@@ -156,7 +156,7 @@ The rules at the top are import's; export writes into each song's
   hidden working file.
 - **Resumable means repeatable.** Stop ends the export once the mix in
   hand is made; the mixes made stay, and exporting again makes only the
-  rest (`SongExporter.pending(for:)`), unless *Replace mixes already
+  rest (`SongExporter.Options.pending(for:)`), unless *Replace mixes already
   made* is chosen. A song separated again has every mix to make: its
   old ones went to the Trash with its old tracks, as import's rules
   above say (`SongExporterTests.aSongSeparatedAgainHasEveryMixToMakeAgain`).
@@ -169,7 +169,9 @@ The rules at the top are import's; export writes into each song's
   go to the Trash as "Earlier mixes of" the song, as import puts the
   song's own, or, on a disk without one, stay aside beside its mixes
   (`SongFolder.earlierMixes(in:)`); never kept as made
-  (`SongExporter.Failure.songChanged`).
+  (`SongExporter.Failure.songChanged`). Like an importer, an exporter
+  is handed its Trash, never given one by default, so a test's export
+  can't reach the Mac's.
 - **A failure names its cause.** `ExportFailure` says a full disk, a
   folder that can't be written in, a song gone or a tuning that can't be
   read apart, each with what to do, from whatever Core Audio or the file
