@@ -61,6 +61,17 @@ final class WindowModels: PersonSwitchParticipant {
         return take
     }
 
+    /// What leaving the library would end in the window, in the person's
+    /// words: the session under way, the take being recorded.
+    var goingOn: [String] {
+        var going: [String] = []
+        if sessions.isUnderway { going.append("your practice session") }
+        if let player, player.isRecording {
+            going.append("the take being recorded along with \(player.song.name)")
+        }
+        return going
+    }
+
     /// The song open in the window, for a pedal to play, while it is.
     var openSong: PlayerModel? { player }
 

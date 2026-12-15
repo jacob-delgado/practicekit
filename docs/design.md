@@ -3235,10 +3235,15 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   chime; break reminder; and Online, the lookups of the person practicing
   (*Online lookups*).
 - **Library and storage:** library folder (choose, show in Finder;
-  choosing another while a save that failed waits for *Try Again* tries
-  it again first, then asks as Quit does, "If you choose another library
-  now, the change is lost.", with *Try Again*, *Choose Anyway* and
-  *Cancel*, as the other library's notice starts afresh; songs
+  choosing another takes Quit's two steps, as the other library's
+  notice starts afresh: it tries a save that failed again first, then
+  asks as Quit does, "If you choose another library now, the change is
+  lost.", with *Try Again*, *Choose Anyway* and *Cancel*, and asks too
+  about a session under way or a take being recorded ("Choose another
+  library now?", "Your practice session ends here, saved as if you
+  stopped it.", *Choose Library* and *Cancel*); then it ends and saves
+  those, and asks again about a save of theirs that failed, without
+  *Cancel*, as staying wouldn't bring them back. Songs
   importing into the library left stop, and so does an export, once the
   mix in hand is made, as no sheet is left to show it); *Keep
   this Mac awake while importing*; space used by separated tracks (the

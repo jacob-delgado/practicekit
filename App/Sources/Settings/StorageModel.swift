@@ -155,6 +155,56 @@ final class StorageModel {
         reading = .read(rows)
     }
 
+    /// Moves to the library in `folder` in Quit's two steps, as the other
+    /// library's notice starts afresh and nothing failed in this one may
+    /// go without a word (``QuitSaves``). It saves what waits and tries
+    /// failed saves again, then asks about those that still fail and about
+    /// the session or take the switch would end; then it ends and saves
+    /// those, and asks again about what that lost. Every window opens the
+    /// other library once nothing is left to ask, or the person chooses it
+    /// anyway.
+    func choose(_ folder: URL) async {
+        let saves = QuitSaves.shared
+        saves.saveWhatWaits()
+        guard await mayChoose(hasEnded: false) else { return }
+        saves.endWhatQuittingEnds()
+        guard await mayChoose(hasEnded: true) else { return }
+        AppSettings.store.set(folder.path(percentEncoded: false), forKey: AppSettings.libraryFolder)
+    }
+
+    /// Asks what the switch would end and lose, `hasEnded` what it ends or
+    /// not, until nothing is left to ask or the person answers; returns
+    /// whether to choose the other library.
+    private func mayChoose(hasEnded: Bool) async -> Bool {
+        while true {
+            let question = await switchQuestion(hasEnded: hasEnded)
+            guard !question.isEmpty else { return true }
+            switch question.ask() {
+            case .tryAgain: continue
+            case .choose: return true
+            case .stay: return false
+            }
+        }
+    }
+
+    /// Waits a while for takes being saved, then tries every failed save
+    /// again once the library's drive answers, as Quit does: a save tried
+    /// on a drive that hangs would hang the app. Returns what the switch
+    /// would still lose, and what it would end, `hasEnded` it or not.
+    private func switchQuestion(hasEnded: Bool) async -> LibrarySwitchQuestion {
+        let takesSaved = await QuitSaves.shared.takesSaved()
+        let library = OpenLibrary.current()
+        let problems = library.problems
+        if problems.wouldLoseSaves, await LibraryDrive.answers(at: library.location.folder) {
+            _ = problems.saveBeforeLeaving()
+        }
+        return LibrarySwitchQuestion(
+            notSaved: problems.lost(by: .choosingAnotherLibrary),
+            keptUntilLeft: problems.keptUntilLeft(by: .choosingAnotherLibrary),
+            goingOn: hasEnded ? [] : QuitSaves.shared.goingOn, isSavingATake: !takesSaved,
+            hasEnded: hasEnded)
+    }
+
     /// Takes `song`, moved to the Trash, off the list.
     func forget(_ song: Song) {
         guard case .read(var rows) = reading else { return }
