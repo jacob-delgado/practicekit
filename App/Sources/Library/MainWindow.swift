@@ -52,7 +52,10 @@ struct MainWindow: View {
         let library = LibraryModel(location: open.location, problems: problems, showing: start)
         _library = State(initialValue: library)
         _exports = State(initialValue: ExportModel(library: library.location))
-        _removal = State(initialValue: SongRemoval(location: library.location))
+        _removal = State(
+            initialValue: SongRemoval(location: library.location) { [people = open.people] in
+                people.current?.id
+            })
         let journal = open.journal
         self.journal = journal
         tempoCorrector = open.tempoCorrector
