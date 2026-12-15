@@ -1778,8 +1778,9 @@ suggestion the user takes is recorded.
   again, nor does a change refused and not made, work begun again by
   *Try Again*, what opening the library puts right (a session left
   open ending), which the next opening puts right again, or what a song
-  works out as it opens (the key heard in it, its tuning from the
-  library's old transpose.txt), which its next opening works out again: their banner says so.
+  works out as it opens (the key heard in it, its suggested sections,
+  its tuning from the library's old transpose.txt), which its next
+  opening works out again: their banner says so.
 - **A song's own file found damaged** is set aside beside the song (its
   sections as `sections.damaged.json`), and said once with *Show in
   Finder*, which selects it. The banner says each song's in a sentence of
@@ -2098,7 +2099,10 @@ suggestion the user takes is recorded.
   and just playing kept apart); *Learn with this song* (its key on the
   circle, on the fretboard, its cards).
 - **Player:** sections **suggested** from repeated parts of the audio and
-  marked unconfirmed ("Chorus?", dashed) until *Looks right* or edited;
+  marked unconfirmed ("Chorus?", dashed) until *Looks right* or edited,
+  never over the person's sections, saved since the song opened or
+  waiting for *Try Again*; a failed save of them isn't asked about at
+  Quit, as the song's next opening suggests them again;
   under the sections, the one playing (inside a part's loop, as a part
   step's from a bar before the part to a bar after, the part all through
   the loop, not a section its lead-in or landing bar passes through, and

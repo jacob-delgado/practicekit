@@ -540,28 +540,31 @@ extension PlayerModel {
 /// beside it.
 extension PlayerModel {
     /// A song that has never had sections gets suggested ones, unconfirmed
-    /// ("Chorus?", dashed) until the person confirms or edits them. A song
-    /// whose sections were all removed keeps none.
+    /// ("Chorus?", dashed) until the person confirms or edits them, saved
+    /// as the song opening works them out
+    /// (``SongFileReads/tidy(_:ofSong:file:_:)``): never over the
+    /// person's, saved before or meanwhile, nor over sections that couldn't
+    /// be read, and Quit never asks about them. A song whose sections were
+    /// all removed keeps none.
     private func suggestSections(from stems: [Stem: AudioSamples]) async {
         let file = SongSections.url(in: song.folder)
-        guard !FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
-            return
-        }
+        guard reads.mayTidy(file) else { return }
         let suggestions = await Task.detached(priority: .utility) {
             SectionFinder.suggest(
                 harmony: [stems[.bass], stems[.other]].compactMap { $0 },
                 layers: Stem.allCases.compactMap { stems[$0] })
         }.value
-        // Not over sections that couldn't be read: none are shown, but the
-        // file holds them.
-        guard !suggestions.isEmpty, sections.all.isEmpty, !reads.isUnread(file) else { return }
+        // Asked again: Try Again, or another window, may have saved the
+        // person's sections while the song was heard.
+        guard !suggestions.isEmpty, sections.all.isEmpty, reads.mayTidy(file) else { return }
         for suggestion in suggestions {
             sections.add(
                 SongSection(
                     name: suggestion.name, start: suggestion.start, end: suggestion.end,
                     isConfirmed: false))
         }
-        saveSections()
+        let (sections, folder) = (sections, song.folder)
+        reads.tidy("sections", ofSong: song.name, file: file) { try sections.save(to: folder) }
     }
 
     /// Changes the sections and saves them beside the song; not while
