@@ -12,14 +12,17 @@ extension PlayerModel {
     static let previewSeconds = 204.0
 
     /// `song` loaded with sample shapes and `sections`, its player doing
-    /// what `playback` says, with no sound following it.
+    /// what `playback` says, with no sound following it, `practicing`
+    /// practicing, or nobody with nil.
     static func preview(
         _ song: Song = PreviewLibrary.typicalSong, sections: [SongSection] = previewSections,
-        problems: LibraryProblems = LibraryProblems(), playback: SongPlayback = .paused(.off)
+        problems: LibraryProblems = LibraryProblems(), playback: SongPlayback = .paused(.off),
+        practicing: LibraryProblems.Owner? = PreviewLibrary.practicing
     ) -> PlayerModel {
         loaded(
             song, problems: problems, stemPeaks: previewStemPeaks,
-            durationSeconds: previewSeconds, sections: sections, playback: playback)
+            durationSeconds: previewSeconds, sections: sections, playback: playback,
+            practicing: practicing)
     }
 
     /// The sample song loaded, as ``preview(_:sections:problems:)``, from a

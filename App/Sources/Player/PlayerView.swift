@@ -376,6 +376,9 @@ private struct TakesList: View {
         if let problem = model.takeProblem {
             TintedIconLabel.problem(problem)
         }
+        if model.practicing == nil {
+            Text(PlayerModel.takesKeptForTheirPlayer)
+        }
         if !model.takes.isEmpty || !model.unreadableTakes.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array(model.takes.enumerated()), id: \.element.take.id) { index, kept in
@@ -521,6 +524,14 @@ private struct FollowsPitchOfA: ViewModifier {
             model: .failed(PreviewLibrary.longTitleSong, .tracksUnreadable), importAgain: { _ in })
     }
     .frame(width: 900, height: 640)
+}
+
+#Preview("Takes: nobody practicing, Record pressed") {
+    let model = PlayerModel.preview(practicing: nil)
+    model.takeProblem = PlayerModel.nobodyPracticing
+    return TakesList(model: model)
+        .frame(width: 720)
+        .padding()
 }
 
 #Preview("Takes: nothing to record from") {

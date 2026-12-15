@@ -302,8 +302,13 @@ Two strips stay visible on every screen, and the bar holds the click:
   the song in a folder of their own (`takes/<their ID>/`). Only they see
   it in the song's list, play it along, turn it off or delete it, and
   only their report offers to send it. With nobody practicing, as when
-  the people can't be read, Record says a take can't be kept, as there
-  is no one to keep it for. A take that couldn't be saved stays its
+  the journal didn't open or the people can't be read, the takes area
+  says any takes of the song are kept and show again once PracticeKit
+  knows who's practicing, and Record, left enabled so R answers, says
+  ("Can't record until PracticeKit knows who's practicing: each take is
+  kept for the person who played it. The notice at the bottom of the
+  window says how to fix that.") and announces it; its tooltip says
+  recording needs someone practicing. A take that couldn't be saved stays its
   recorder's: said with their name once someone else practices, and
   gone when they're removed. Removing someone asks first, naming what
   goes ("Sam's sessions, goals, journal and recorded takes are deleted

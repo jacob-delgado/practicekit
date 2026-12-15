@@ -731,15 +731,17 @@ extension PlayerModel {
     /// rendered nowhere: no sound device. For previews. Like any
     /// player it looks beside `song` for its sections, lyrics, chords, tab
     /// and mix as it is made; a sample song's folder has none
-    /// (``PreviewLibrary/folder``).
+    /// (``PreviewLibrary/folder``). Its takes are `practicing`'s, nobody's
+    /// with nil.
     static func loaded(
         _ song: Song, problems: LibraryProblems, stemPeaks: [Stem: [Float]],
         durationSeconds: Double, sections: [SongSection] = [],
-        playback: SongPlayback = .paused(.off)
+        playback: SongPlayback = .paused(.off),
+        practicing: LibraryProblems.Owner? = PreviewLibrary.practicing
     ) -> PlayerModel {
         let model = PlayerModel(
             song: song, stems: PreviewLibrary.stems(in: song.folder), problems: problems,
-            practicing: PreviewLibrary.practicing)
+            practicing: practicing)
         model.stemPeaks = stemPeaks
         model.peaks =
             WaveformPeaks(combining: Stem.allCases.compactMap { stemPeaks[$0] }, into: 800).values

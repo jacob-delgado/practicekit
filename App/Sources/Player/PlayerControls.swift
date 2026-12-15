@@ -113,7 +113,11 @@ struct PlayerControls: View {
                 model.toggleRecording()
             }
             .tint(.red)
-            .help("Record yourself playing along (R)")
+            // Left enabled, so R says why and what to do.
+            .help(
+                model.practicing == nil
+                    ? "Recording needs someone practicing (R)" : "Record yourself playing along (R)"
+            )
         }
     }
 
