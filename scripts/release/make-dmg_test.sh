@@ -93,6 +93,6 @@ expect_output pass "read-only and zlib-compressed (UDZO)" "UDZO" mounted image_f
 expect_output pass "an APFS volume named for the release" "apfs PracticeKit 1.0.0" mounted volume
 expect_exit pass "the app, still signed, and the Applications link are in it" \
   mounted holds_signed_app_and_link
-expect_exit 2 "no app" bash "${script}" "${workdir}/Missing.app" "${workdir}/x.dmg" "X"
+expect_output 2 "no app" "Usage:" bash "${script}" "${workdir}/Missing.app" "${workdir}/x.dmg" "X"
 
 finish_tests
