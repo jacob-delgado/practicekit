@@ -1,0 +1,159 @@
+import Foundation
+import Reports
+import Testing
+
+/// The reply as written before that this Mac can't go on from is never
+/// lost without a word, as the reply sent isn't: one that can't be read
+/// is left as it is, said with Try Again, and set aside, dated, only once
+/// a reply is written over it; one damaged is said where it was set
+/// aside; one a newer version kept is left as it is and never kept over.
+@MainActor
+struct ReviewWrittenProblemTests {
+    private static let monday = OpenedReport.monday
+
+    /// `opened`'s report with "Lovely tone." written to it before.
+    private static func writtenBefore(_ opened: OpenedReport) throws {
+        var written = ReplyDraft()
+        written[day: monday] = "Lovely tone."
+        try opened.drafts.keepWritten(written, for: opened.report)
+    }
+
+    @Test func aReplyWrittenThatCantBeReadIsLeftSaidAndGoneOnFromOnceRead() throws {
+        // Arrange: written before, then unreadable, as on a drive gone
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.writtenBefore(opened)
+        try opened.lockTheKeptReply(.written)
+        let model = opened.model()
+
+        // Act: open
+        model.read()
+
+        // Assert: said, with Try Again, and left where it is
+        let written = opened.file(of: .written)
+        #expect(model.writtenProblem == .notRead)
+        #expect(model.writtenProblem?.canTryAgain == true)
+        #expect(FileManager.default.fileExists(atPath: written.path(percentEncoded: false)))
+        #expect(
+            model.writtenProblem?.sentence(writtenTo: "Sam")
+                == "This Mac couldn't read the reply you may have been writing to Sam before, so "
+                + "none is shown. If there is one, it's kept beside what you write here.")
+
+        // Act: readable again, then Try Again
+        try opened.lockTheKeptReply(.written, readable: true)
+        model.retry()
+
+        // Assert: gone on from
+        #expect(model.writtenProblem == nil)
+        #expect(model.draft[day: Self.monday] == "Lovely tone.")
+    }
+
+    @Test func writingOverAReplyThatCantBeReadSetsItAsideDatedFirst() throws {
+        // Arrange
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.writtenBefore(opened)
+        try opened.lockTheKeptReply(.written)
+        let model = opened.model()
+        let folder = opened.drafts.folder.path(percentEncoded: false)
+        let id = opened.report.id.uuidString
+        let dated = /.+\.written\.[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{6}\.json/
+
+        // Act: open
+        model.read()
+
+        // Assert: left where it is, none set aside yet
+        let opening = try FileManager.default.contentsOfDirectory(atPath: folder)
+        #expect(opening.contains("\(id).written.json"))
+        #expect(!opening.contains { $0.wholeMatch(of: dated) != nil })
+
+        // Act: a new comment written, and kept
+        model.draft.onAllTheDays = "A steady week."
+        model.keepWhatWaits()
+
+        // Assert: the one before kept beside it, under its date
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder)
+        #expect(names.contains { $0.wholeMatch(of: dated) != nil })
+        #expect(try opened.drafts.written(for: opened.report)?.onAllTheDays == "A steady week.")
+        #expect(names.contains("\(id).written.json"))
+        #expect(model.writtenProblem == nil)
+        #expect(model.writtenCopy == .kept)
+    }
+
+    /// What was typed while the reply written before couldn't be read,
+    /// nor set aside, is never replaced by it once it can be: Try Again
+    /// sets it aside and keeps what was typed.
+    @Test func tryAgainKeepsWhatWasTypedOverAReplyThatCouldntBeRead() throws {
+        // Arrange: written before, unreadable, and the folder gone too,
+        // so a comment typed couldn't set it aside, nor be kept
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.writtenBefore(opened)
+        try opened.lockTheKeptReply(.written)
+        let model = opened.model()
+        model.read()
+        try opened.lockTheRepliesFolder()
+        defer { try? opened.lockTheRepliesFolder(writable: true) }
+        model.draft.onAllTheDays = "A steady week."
+        model.keepWhatWaits()
+        let notKept = model.writtenCopy
+        try opened.lockTheRepliesFolder(writable: true)
+        try opened.lockTheKeptReply(.written, readable: true)
+
+        // Act
+        model.retry()
+
+        // Assert: what was typed shown and kept, the one before aside
+        #expect(notKept == .notKept)
+        #expect(model.draft.onAllTheDays == "A steady week.")
+        #expect(try opened.drafts.written(for: opened.report)?.onAllTheDays == "A steady week.")
+        #expect(model.writtenCopy == .kept)
+        #expect(model.writtenProblem == nil)
+    }
+
+    @Test func aDamagedReplyWrittenIsSaidWhereItWasSetAside() throws {
+        // Arrange
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.damageTheKeptReply(.written)
+        let model = opened.model()
+
+        // Act
+        model.read()
+
+        // Assert
+        let aside = opened.drafts.folder.appending(
+            path: "\(opened.report.id.uuidString).written.damaged.json")
+        #expect(model.writtenProblem == .damaged(keptAs: aside))
+        #expect(model.writtenProblem?.canTryAgain == false)
+        #expect(
+            model.writtenProblem?.sentence(writtenTo: "Sam")
+                == "This Mac's copy of the reply you were writing to Sam is damaged, so it isn't "
+                + "shown. The damaged copy is kept, set aside.")
+    }
+
+    @Test func aReplyWrittenByANewerVersionIsLeftAsItIsAndNeverKeptOver() throws {
+        // Arrange
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.keepTheReplyAsANewerVersion(.written)
+        let newer = try Data(contentsOf: opened.file(of: .written))
+        let model = opened.model()
+        model.read()
+
+        // Act: a comment written here
+        model.draft.onAllTheDays = "A steady week."
+        model.keepWhatWaits()
+
+        // Assert: left as it is, and closing asks before losing what's written
+        #expect(try Data(contentsOf: opened.file(of: .written)) == newer)
+        #expect(model.writtenProblem == .newerVersion)
+        #expect(model.writtenCopy == .notKept)
+        #expect(model.lostOnClosing != nil)
+        #expect(
+            model.writtenProblem?.sentence(writtenTo: "Sam")
+                == "This Mac's copy of the reply you were writing to Sam was kept by a newer "
+                + "PracticeKit, so it isn't shown, and what you write here can't be kept. Update "
+                + "PracticeKit to go on from it.")
+    }
+}

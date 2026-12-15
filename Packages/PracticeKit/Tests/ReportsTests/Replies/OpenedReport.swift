@@ -35,30 +35,45 @@ struct OpenedReport {
         ReviewModel(url: root, readReport: { [report] _ in report }, drafts: drafts)
     }
 
-    /// Where the reply to the report is kept.
-    var keptFile: URL { drafts.folder.appending(path: "\(report.id.uuidString).json") }
+    /// Where the reply to the report as sent is kept.
+    var keptFile: URL { file(of: .sent) }
 
-    /// Leaves a kept reply no version can read.
-    func damageTheKeptReply() throws {
-        try FileManager.default.createDirectory(
-            at: drafts.folder, withIntermediateDirectories: true)
-        try "not a reply".write(to: keptFile, atomically: true, encoding: .utf8)
+    /// Where `copy` of the reply to the report is kept.
+    func file(of copy: ReplyDrafts.Copy) -> URL {
+        let name = copy == .sent ? "" : ".written"
+        return drafts.folder.appending(path: "\(report.id.uuidString)\(name).json")
     }
 
-    /// Leaves a kept reply a newer version wrote.
-    func keepTheReplyAsANewerVersion() throws {
+    /// Leaves `copy` of the reply, kept, one no version can read.
+    func damageTheKeptReply(_ copy: ReplyDrafts.Copy = .sent) throws {
+        try FileManager.default.createDirectory(
+            at: drafts.folder, withIntermediateDirectories: true)
+        try "not a reply".write(to: file(of: copy), atomically: true, encoding: .utf8)
+    }
+
+    /// Leaves `copy` of the reply, kept, one a newer version wrote.
+    func keepTheReplyAsANewerVersion(_ copy: ReplyDrafts.Copy = .sent) throws {
         try FileManager.default.createDirectory(
             at: drafts.folder, withIntermediateDirectories: true)
         try #"{ "version" : 99, "written" : [] }"#.write(
-            to: keptFile, atomically: true, encoding: .utf8)
+            to: file(of: copy), atomically: true, encoding: .utf8)
     }
 
-    /// Lets no one read the kept reply, as on a drive that is gone,
-    /// or, `readable`, lets it be read again.
-    func lockTheKeptReply(readable: Bool = false) throws {
+    /// Lets no one read `copy` of the reply, kept, as on a drive that is
+    /// gone, or, `readable`, lets it be read again.
+    func lockTheKeptReply(_ copy: ReplyDrafts.Copy = .sent, readable: Bool = false) throws {
         try FileManager.default.setAttributes(
             [.posixPermissions: readable ? 0o644 : 0],
-            ofItemAtPath: keptFile.path(percentEncoded: false))
+            ofItemAtPath: file(of: copy).path(percentEncoded: false))
+    }
+
+    /// Lets nothing be added to, moved or removed from the folder the
+    /// replies are kept in, as on a drive that is gone, or, `writable`,
+    /// lets it be again.
+    func lockTheRepliesFolder(writable: Bool = false) throws {
+        try FileManager.default.setAttributes(
+            [.posixPermissions: writable ? 0o755 : 0o555],
+            ofItemAtPath: drafts.folder.path(percentEncoded: false))
     }
 
     /// The comments a send of `draft` would carry.

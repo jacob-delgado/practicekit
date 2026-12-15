@@ -74,6 +74,40 @@ public final class ReviewModel {
         }
     }
 
+    /// Why the reply as written before can't be gone on from: it is said,
+    /// never lost without a word.
+    public enum WrittenProblem: Equatable, Sendable {
+        /// It couldn't be read, or whether there is one: left as it is,
+        /// to try again, and set aside, dated, before what is written
+        /// here is kept over it.
+        case notRead
+        /// It was damaged, and was set aside at `keptAs`.
+        case damaged(keptAs: URL)
+        /// A newer PracticeKit kept it: left as it is, for that version
+        /// to go on from, and never kept over, so what is written here
+        /// can't be kept.
+        case newerVersion
+
+        /// What went wrong, and what it means, said plainly, of the reply
+        /// written to `name`.
+        public func sentence(writtenTo name: String) -> String {
+            let copy = "This Mac's copy of the reply you were writing to \(name)"
+            return switch self {
+            case .notRead:
+                "This Mac couldn't read the reply you may have been writing to \(name) before, "
+                    + "so none is shown. If there is one, it's kept beside what you write here."
+            case .damaged:
+                "\(copy) is damaged, so it isn't shown. The damaged copy is kept, set aside."
+            case .newerVersion:
+                "\(copy) was kept by a newer PracticeKit, so it isn't shown, and what you write "
+                    + "here can't be kept. Update PracticeKit to go on from it."
+            }
+        }
+
+        /// Whether trying again could put it right.
+        public var canTryAgain: Bool { self == .notRead }
+    }
+
     /// Where the reply as written stands on this Mac.
     public enum WrittenCopy: Equatable, Sendable {
         /// Kept as it is written: closing the window loses nothing.
@@ -93,9 +127,14 @@ public final class ReviewModel {
     public private(set) var draftProblem: DraftProblem?
     /// Whether the reply as written is kept.
     public private(set) var writtenCopy = WrittenCopy.kept
+    /// The reply as written before, when it couldn't be gone on from.
+    public private(set) var writtenProblem: WrittenProblem?
     /// Whether the reply kept as last sent is there and couldn't be read:
     /// one kept next sets it aside first, never replacing it unread.
     @ObservationIgnored private var isSentCopyUnread = false
+    /// The reply as last sent, once read: a reply as written read late
+    /// goes on from it.
+    @ObservationIgnored private var sentCopy: ReplyDraft?
     /// The change waiting its half second to be kept.
     @ObservationIgnored private var pendingKeep: Task<Void, Never>?
     @ObservationIgnored private let url: URL
@@ -192,13 +231,18 @@ public final class ReviewModel {
         keepWritten()
     }
 
-    /// Tries again what went wrong keeping the reply.
+    /// Tries again what went wrong keeping the reply, or reading it: the
+    /// reply as written before is read again only while nothing has been
+    /// written here, which it would replace.
     public func retry() {
         guard case .reviewing(let report, _) = state else { return }
+        if writtenProblem == .notRead, writtenCopy == .kept { readWritten(of: report) }
         switch draftProblem {
         case .notRead:
             readDraft(of: report)
-            if draftProblem == nil { keepWritten() }
+            if draftProblem == nil, writtenProblem != .notRead, writtenProblem != .newerVersion {
+                keepWritten()
+            }
         case .notKept(let sent): keep(sent, of: report)
         case .damaged, .newerVersion, nil: break
         }
@@ -212,6 +256,7 @@ public final class ReviewModel {
         guard let drafts else { return }
         do {
             let kept = try drafts.draft(for: report)
+            sentCopy = kept
             replaceDraft(draft.goingOn(from: kept))
             isSentCopyUnread = false
             draftProblem = nil
@@ -228,23 +273,24 @@ public final class ReviewModel {
     }
 
     /// Goes on from the reply to `report` as written before, if one was
-    /// kept. One that can't be gone on from, unread, damaged or kept by a
-    /// newer version, is set aside, never kept over, for a backup to
-    /// carry: the window goes on from the reply sent.
+    /// kept, and from the reply sent, if it was read. One that can't be
+    /// gone on from is said (`writtenProblem`): one unread, or kept by a
+    /// newer version, is left as it is, and one damaged was set aside by
+    /// the read; the window goes on from the reply sent.
     private func readWritten(of report: PracticeReport) {
         guard let drafts else { return }
         do {
-            if let written = try drafts.written(for: report) { replaceDraft(written) }
-        } catch .damaged {
-            // Set aside already, by the read.
-        } catch {
-            do {
-                _ = try drafts.setAside(.written, of: report)
-            } catch {
-                // Left where it is, and so never kept over: keeping what
-                // is written fails until it can be set aside.
-                writtenCopy = .notKept
+            if let written = try drafts.written(for: report) {
+                replaceDraft(sentCopy.map(written.goingOn(from:)) ?? written)
             }
+            writtenProblem = nil
+        } catch {
+            writtenProblem =
+                switch error {
+                case .unreadable: .notRead
+                case .damaged(let name): .damaged(keptAs: drafts.folder.appending(path: name))
+                case .newerVersion: .newerVersion
+                }
         }
     }
 
@@ -285,13 +331,16 @@ public final class ReviewModel {
     }
 
     /// Keeps the reply as written, to go on from when the report opens
-    /// again.
+    /// again, setting aside first, dated, the one written before if it
+    /// couldn't be read; never over one a newer version kept.
     private func keepWritten() {
         pendingKeep?.cancel()
         pendingKeep = nil
         guard case .reviewing(let report, let draft) = state, let drafts else { return }
         do {
+            if writtenProblem == .notRead { _ = try drafts.setAside(.written, of: report) }
             try drafts.keepWritten(draft, for: report)
+            if writtenProblem == .notRead { writtenProblem = nil }
             writtenCopy = .kept
         } catch {
             writtenCopy = .notKept

@@ -3147,7 +3147,16 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   reply as sent; and when the reply as written can't be kept, "This Mac
   couldn't keep your reply to Sam as you wrote it, to go on from when
   you open Sam's report again.", whose *Try Again* is the one beside
-  the copy's when that has one. Each session says its song's full speed and how it felt
+  the copy's when that has one. The reply as written before is never
+  lost without a word either: one this Mac can't read is left as it is
+  and said ("This Mac couldn't read the reply you may have been writing
+  to Sam before, so none is shown. If there is one, it's kept beside
+  what you write here.") with *Try Again*, which goes on from it while
+  nothing has been written since, and it's set aside, dated, once
+  something written here is kept; a damaged one is said where it was
+  set aside, with *Show in Finder*; and one a newer PracticeKit kept is
+  left as it is and never kept over, saying what's written here can't
+  be kept, with *Check for Updates…*. Each session says its song's full speed and how it felt
   ("Basket Case (full speed 92 BPM), felt OK"), and each step what a
   teacher judges readiness to move up by: its reps in the order played,
   each run of clean or missed reps by their tempos (three or more alike

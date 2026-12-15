@@ -39,14 +39,20 @@ here, so a change to it starts from its type and its tests.
   `.newerVersion`, with Check for Updates…). The reply as written is
   kept half a second after each change (`WrittenCopy`: `kept`,
   `waiting` or `notKept`), and at once as the window closes or the app
-  quits (`keepWhatWaits()`). What closing or quitting would lose
+  quits (`keepWhatWaits()`). One written before that can't be gone on
+  from is said as the sent one is (`WrittenProblem`): `notRead` is left
+  as it is, read again by Try Again while nothing is written here, and
+  set aside, dated, before what is written here is kept over it;
+  `damaged(keptAs:)` was set aside by the read; `newerVersion` is left
+  as it is and never kept over. What closing or quitting would lose
   (`lostOnClosing`, `lostAtQuit`), which the window and Quit ask
   about: a reply sent but not kept, and the reply as written that
   couldn't be kept. Quit holds a closed window's reply that couldn't be
   kept, to ask about and try again, until a window shows its report
   (`ReviewsAtQuit`: joined once read), as that one went on from what
   was kept and is the newer. Tests: `ReviewModelTests`,
-  `ReviewKeepsWrittenTests`, `ReviewsAtQuitTests`; UI tests:
+  `ReviewKeepsWrittenTests`, `DraftProblemTests`,
+  `ReviewWrittenProblemTests`, `ReviewsAtQuitTests`; UI tests:
   `ReportReviewUITests`, `ReportsUITests`.
 - **A shared session's ending** (`PracticeReport.Session.ending`): the
   journal's `PracticeSession.Ending`, read leniently, so an ending a
