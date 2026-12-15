@@ -20,7 +20,10 @@ here, so a change to it starts from its type and its tests.
   opened again goes on from both (`goingOn(from:)`: a comment cleared
   or a goal removed since a send keeps the identity it was sent with,
   and so stays gone); a copy that couldn't be read is set aside under
-  a dated name before one is kept over it; a backup carries them
+  a dated name before one is kept over it, unless it reads by then as
+  a newer version's, which is never moved nor kept over; one that
+  can't be read, or seen in a folder that can't be searched, is never
+  taken for none (`ReplyDraftsLeftAloneTests`); a backup carries them
   (`LibraryBackup.replies`), or a restored library would send each item
   again under a new identity. Tests: `ReplyDraftTests`, `ReplyDraftsTests`,
   `ReplyTakeBackTests`, `ReplyTests`.
@@ -40,39 +43,57 @@ here, so a change to it starts from its type and its tests.
   `ReviewModel+SentCopy.swift`, and `ReviewModel.WrittenHere`, in
   `ReviewModel+WrittenHere.swift`): the model holds one of each, and
   the window and Quit read only what is worked out from them
-  (`sentProblem`, `writtenProblem`, `writtenKeeping`, said by the app's
-  `ReplyCopyNotices`). Each moves by what a read, a change or a keep
-  comes to, with an answer in every state, so none throws; the model
-  does the file work (`ReplyDrafts`) and tells the copy how it went.
+  (`sentProblem`, `writtenProblem` and `writtenKeeping`, projections,
+  not machines; said by the app's `ReplyCopyNotices`, and asked by
+  `QuitSaves`). Each is driven by events, as `PlayedOnCount` is: a
+  read, a change, a keep that worked or failed, a newer version's copy
+  found. Every event has an answer in every state, so none throws, and
+  one that doesn't concern a state leaves it as it is; which event
+  follows which is the model's to get right. The model does the file
+  work (`ReplyDrafts`) and tells the copy how it went.
   - The copy sent: `notReadYet`, `kept(reply)` (read, blank when none
     was sent, or kept as sent since), `unreadable` (left as it is,
     read again by Try Again), `damaged(keptAs:)` (set aside by the
     read, Show in Finder), `newerVersion` (never kept over, Check for
     Updates…), `notKept(reply)` (Try Again keeps it as sent, not as
     written since) and `notKeptOverUnreadable(reply)` (Try Again sets
-    the unreadable copy aside first). A read concerns only
-    `notReadYet` and `unreadable`; the reply as written read late goes
-    on from `kept` alone (`goingOn(_:)`).
+    the unreadable copy aside first). The reply as written read late
+    goes on from `kept` alone (`goingOn(_:)`).
   - The copy written here, over the one written before: `notReadYet`;
-    `unreadable`, with nothing written over it yet, the only state Try
-    Again reads it again in, so what was typed is never replaced;
+    `unreadable`, with nothing written over it yet;
     `waitingOverUnreadable(keep:)` and `notKeptOverUnreadable`, whose
-    keep sets it aside, dated, first; then `kept`, `waiting(keep:)` and
-    `notKept`, each `over:` the one before as found (`nothingToSay`,
-    `damaged(keptAs:)`, said until the window closes, or
+    keep sets it aside, dated, first; then `kept(over:)`,
+    `waiting(keep:over:)` and `notKept(over:)`, each over what's said
+    of the one before (`WrittenHere.Before`: `nothingToSay`;
+    `damaged(keptAs:)`, said until the window closes; or
     `newerVersion`, never kept over, so what is written can't be
     kept). A change waits half a second (its keep, a task, lives in the
     waiting states, and each event that ends a wait hands it back to
     be cancelled), and is kept at once as the window closes or the app
     quits (`keepWhatWaits()`). Try Again keeps the reply gone on from
-    the sent copy it read unless `keepsAChangeUnasked` says no.
-  - A new mode is a case on the copy it belongs to: the compiler then
-    names every `switch` that must place it, and each copy's tests
-    take a row for it. Tests: `SentCopyTests`, `WrittenHereTests`
-    (each event and query, state by state), `ReviewTryAgainTests`,
-    `ReviewKeepsWrittenTests`, `ReviewWrittenProblemTests` (the
-    model's file work), `SentProblemTests` (what is said); UI tests:
-    `ReportReviewUITests`, `ReplyDraftUITests`.
+    the sent copy it read unless `keepsAChangeUnasked` says no, and
+    keeps the reply as written once a press.
+  - A read never replaces what is written: each copy says whether a
+    read concerns it (`awaitsRead`: only `notReadYet` and
+    `unreadable`) and whether it took one; the model reads the disk
+    only when one is awaited, and goes on from a reply only when it
+    was taken.
+  - A copy set aside before a keep is read first: one that reads by
+    then as a newer version's is left where it is, and said
+    (`foundANewerVersion()`, on each copy), whether the set-aside
+    comes at a send, a keep, Try Again or Quit's retry.
+  - A new mode is a case on the copy it belongs to, and a new kind of
+    one before a case on `Before`: the compiler then names every
+    `switch` that must place it. Each copy's tests list every state in
+    `states`, with every `Before` under each `over:` case, and take
+    each as a row in every table, in that order;
+    `eachTableHasARowForEveryStateInTurn` names a table missing one.
+    Tests: `SentCopyTests`, `WrittenHereTests` (each event and query,
+    state by state), `ReviewTryAgainTests`, `ReviewKeepsWrittenTests`,
+    `ReviewWrittenProblemTests`, `ReviewModelTests`,
+    `ReviewsAtQuitTests` (the model's file work, each opening the
+    `OpenedReport` fixture), `SentProblemTests` (what is said); UI
+    tests: `ReportReviewUITests`, `ReplyDraftUITests`.
 - **A shared session's ending** (`PracticeReport.Session.ending`): the
   journal's `PracticeSession.Ending`, read leniently, so an ending a
   newer version names reads as not known rather than failing the
