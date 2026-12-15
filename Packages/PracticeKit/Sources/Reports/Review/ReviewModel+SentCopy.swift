@@ -154,14 +154,17 @@ extension ReviewModel.SentCopy {
 
     /// The copy before couldn't be read as `sent` was to be kept over
     /// it, nor set aside, so `sent` wasn't kept: Try Again sets it aside
-    /// first.
+    /// first, unless it was read as a newer version's, which it still
+    /// is, never moved.
     public mutating func foundUnreadable(keeping sent: ReplyDraft) {
+        guard self != .newerVersion else { return }
         self = .notKeptOverUnreadable(sent)
     }
 
     /// `sent` couldn't be kept: Try Again keeps it as sent, setting
     /// aside first, as before, a copy before it that couldn't be read,
-    /// which is harmless if that was set aside, or is gone.
+    /// which is harmless if that was set aside, or is gone. One read as
+    /// a newer version's was gone by then, as the keep found.
     public mutating func couldNotKeep(_ sent: ReplyDraft) {
         self = setsAsideBeforeKeeping ? .notKeptOverUnreadable(sent) : .notKept(sent)
     }

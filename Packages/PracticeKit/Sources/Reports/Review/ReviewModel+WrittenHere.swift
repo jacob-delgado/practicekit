@@ -249,11 +249,12 @@ extension ReviewModel.WrittenHere {
 
     /// A keep found the one written before can't be read, though the
     /// window may have read it, so what's written here wasn't kept over
-    /// it: Try Again sets it aside, dated, first. Returns the keep that
-    /// waited, if one did, for the caller to cancel.
+    /// it: the next keep sets it aside, dated, first, unless it was read
+    /// as a newer version's, which it still is, never moved. Returns the
+    /// keep that waited, if one did, for the caller to cancel.
     public mutating func foundUnreadable() -> Task<Void, Never>? {
         let waited = keepWaiting
-        self = .notKeptOverUnreadable
+        self = before == .newerVersion ? .notKept(over: .newerVersion) : .notKeptOverUnreadable
         return waited
     }
 
