@@ -73,8 +73,13 @@ struct LibraryCommands: Commands {
                 library?.selectedSong == nil || songRemoval == nil
                     || TextFieldTyping.shared.isTyping || windowShowsASheet)
             Divider()
-            Button("Back Up Library…") { BackupActions.backUp() }
-            Button("Restore from Backup…") { BackupActions.restore() }
+            // Dimmed under a sheet as the commands that show one are: a
+            // panel over a sheet would ask about the library while the
+            // sheet waits on it.
+            Button("Back Up Library…") { unlessASheetShows { BackupActions.backUp() } }
+                .disabled(windowShowsASheet)
+            Button("Restore from Backup…") { unlessASheetShows { BackupActions.restore() } }
+                .disabled(windowShowsASheet)
             Divider()
             Button("Share Practice Report…") { unlessASheetShows { reportSharing?.open() } }
                 .disabled(reportSharing == nil || windowShowsASheet)

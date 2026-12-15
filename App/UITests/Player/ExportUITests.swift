@@ -150,7 +150,7 @@ final class ExportUITests: UITestCase {
     }
 
     /// While the export sheet shows, the File menu's commands that would
-    /// show another sheet are dimmed, as one asked for meanwhile kept the
+    /// show another sheet or a panel are dimmed, as one asked for meanwhile kept the
     /// first from closing; Cancel brings them back, and ⌘E dims them
     /// again.
     @MainActor
@@ -159,7 +159,7 @@ final class ExportUITests: UITestCase {
         let app = openExportSheet()
         let sheets = [
             "New Setlist…", "Import Songs…", "Export Practice Mixes…", "Move to Trash…",
-            "Share Practice Report…",
+            "Back Up Library…", "Restore from Backup…", "Share Practice Report…",
         ]
         let enabledInFile = { () -> [String] in
             app.menuBars.menuBarItems["File"].click()

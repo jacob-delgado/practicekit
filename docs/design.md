@@ -2386,7 +2386,8 @@ suggestion the user takes is recorded.
   Show in Finder is offered only where there are mixes to show. While
   any sheet, panel or alert shows on the window, the File menu's commands that would show
   another (*New Setlist…*, *Import Songs…*, *Export Practice Mixes…*,
-  *Move to Trash…*, *Share Practice Report…*) are dimmed, as one asked
+  *Move to Trash…*, *Back Up Library…*, *Restore from Backup…*, *Share
+  Practice Report…*) are dimmed, as one asked
   for meanwhile kept the first from closing, and so are Session's *Edit
   Plan…*, *Choose Scale…*, *Choose Changes…* and *Choose Part…*, File ›
   *Who's Practicing*, whose switch can ask a question of its own, and
