@@ -205,6 +205,51 @@ final class OnlineLookupsUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Look Things Up Online?"].staysAway(for: 2))
     }
 
+    /// The question comes with nothing done in the window, so it waits
+    /// for the window's own sheet, not the key window's: someone added in
+    /// Settings, with the export sheet open in the main window, is asked
+    /// there once the export sheet closes, never under it.
+    @MainActor
+    func testAWindowShowingASheetAsksOnceItCloses() throws {
+        // Arrange: answered, and the export sheet open
+        let app = launchAsked()
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(
+            app.staticTexts["Look Things Up Online?"].disappears(within: 5), "answered")
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10), "the song open")
+        app.typeKey("e", modifierFlags: .command)
+        let export = app.staticTexts["Export Practice Mixes"]
+        XCTAssertTrue(export.appears(within: 10), "the export sheet open")
+
+        // Act: Alex added in Settings
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.toolbars.buttons["People"].appears(within: 10), "Settings open")
+        app.toolbars.buttons["People"].click()
+        app.buttons["Add Person…"].click()
+        app.typeText("Alex")
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(app.buttons["Edit Alex"].appears(within: 10), "Alex added")
+
+        // Assert: not asked under the export sheet, which stays; the
+        // question would come from the window's task on who's practicing,
+        // a hop after Alex is chosen, so it is watched for two seconds
+        XCTAssertTrue(
+            app.staticTexts["Look Things Up Online?"].staysAway(for: 2),
+            "not asked under the sheet")
+        XCTAssertTrue(export.exists, "the export sheet still open")
+
+        // Act: Settings closed, then the export sheet
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(app.toolbars.buttons["People"].disappears(within: 5), "Settings closed")
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Assert: it closes, and Alex is asked
+        XCTAssertTrue(export.disappears(within: 5), "the export sheet closes")
+        XCTAssertTrue(
+            app.staticTexts["Look Things Up Online?"].appears(within: 10), "Alex is asked")
+    }
+
     @MainActor
     func testGeneralSettingsFollowThePersonPracticing() throws {
         // Arrange: the first person turns lyrics on; Alex, added, says Not
