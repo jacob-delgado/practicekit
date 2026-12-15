@@ -1728,12 +1728,13 @@ suggestion the user takes is recorded.
   take still being saved past the wait is asked about under "A take is
   still being saved" ("If you quit now, it's lost.") with *Wait*
   (Return), which waits again and asks again, and *Quit Anyway*. A
-  review window's reply is asked about in the same alert: one sent but
-  not kept ("…If you quit now, comments you send Sam next may show up
-  twice for Sam."), which *Try Again* keeps, and one written and not
-  sent ("Your reply to Sam's report isn't sent. If you quit now, what
-  you wrote is lost."), alone under "Your reply isn't sent" with
-  *Cancel* (Return) and *Quit Anyway*. Songs importing, or waiting their
+  review window's reply is kept as it is written, so Quit asks only
+  about what this Mac couldn't keep, under "Your reply isn't kept on
+  this Mac", with *Try Again*: one sent ("…If you quit now, comments
+  you send Sam next may show up twice for Sam."), and one as written
+  ("This Mac couldn't keep your reply to Sam's report as you wrote it.
+  If you quit now, what you wrote since it was last kept is lost."),
+  a window closed meanwhile among them. Songs importing, or waiting their
   turn, are asked about there too, the count in the title and the
   names in the text ("2 songs are still importing": "If you quit now,
   Song One and Song Two stop, and you'll need to import them again.";
@@ -3110,7 +3111,15 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   *Able to play → Mastered*), *Send reply…*. Nothing they open changes their
   own journal. A report opened again goes on from the reply last sent
   to it, each item under the identity it was sent with, so a reply
-  sent again is taken in once. What goes wrong with this Mac's copy of
+  sent again is taken in once, and from what was written since, sent
+  or not: the reply is kept half a second after each change, as a Mac
+  app keeps a draft, so closing the window or quitting asks nothing
+  and loses nothing. Closing asks first ("Close without keeping your
+  reply?", *Cancel* (Return) and *Close Anyway*) only when this Mac
+  couldn't keep it, saying what would be lost, as Quit does. A send
+  never replaces a copy this Mac couldn't read: that one is kept beside
+  it, its name dated (`<report>.2026-12-14 195812.json`), and a backup
+  carries it. What goes wrong with this Mac's copy of
   it is said above *Send Reply…*, as a caution comes before what it's
   about, naming the copy and saying the reply sent isn't affected, as
   a teacher reads "the reply" as the one the student has. When the
@@ -3130,7 +3139,10 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   which can't help; when a reply sent can't be kept, it says "Your
   reply was sent, but this Mac couldn't keep its copy to go on from
   when you open Sam's report again." with *Try Again*, which keeps the
-  reply as sent. Each session says its song's full speed and how it felt
+  reply as sent; and when the reply as written can't be kept, "This Mac
+  couldn't keep your reply to Sam as you wrote it, to go on from when
+  you open Sam's report again.", whose *Try Again* is the one beside
+  the copy's when that has one. Each session says its song's full speed and how it felt
   ("Basket Case (full speed 92 BPM), felt OK"), and each step what a
   teacher judges readiness to move up by: its reps in the order played,
   each run of clean or missed reps by their tempos (three or more alike

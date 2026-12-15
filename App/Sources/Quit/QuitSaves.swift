@@ -17,6 +17,9 @@ final class QuitSaves {
 
     private var windows: [Weak<WindowModels>] = []
     private var reviews: [Weak<ReviewModel>] = []
+    /// The review windows closed with a reply that couldn't be kept,
+    /// held so Quit asks about it again.
+    private var closedReviews: [ReviewModel] = []
     private var imports: [Weak<ImportModel>] = []
     private var exports: [Weak<ExportModel>] = []
     /// The takes quitting ended, each saved off the main actor, then its
@@ -52,6 +55,16 @@ final class QuitSaves {
         reviews.append(Weak(part: review))
     }
 
+    /// `review`'s window closed: held for Quit to ask about again while
+    /// its reply couldn't be kept, as the window's own question was
+    /// answered Close Anyway, or the keeping failed as it closed.
+    func closed(_ review: ReviewModel) {
+        guard review.lostAtQuit != nil, !closedReviews.contains(where: { $0 === review }) else {
+            return
+        }
+        closedReviews.append(review)
+    }
+
     /// Saves everything, asking before losing anything, failed saves in
     /// `library`'s problems among it; returns whether to quit.
     func mayQuit(library: OpenLibrary) async -> Bool {
@@ -65,6 +78,7 @@ final class QuitSaves {
     /// Quit may yet be cancelled: a change waiting its half second.
     func saveWhatWaits() {
         for window in windows.compactMap(\.part) { window.saveForQuit() }
+        for review in reviews.compactMap(\.part) { review.keepWhatWaits() }
     }
 
     /// Ends what quitting ends, saving it: a take being recorded, the
@@ -121,7 +135,9 @@ final class QuitSaves {
     private func tryAgain(_ library: OpenLibrary) async -> QuitQuestion {
         let takesSaved = await takesSaved()
         let problems = library.problems
-        let open = reviews.compactMap(\.part)
+        let open =
+            reviews.compactMap(\.part)
+            + closedReviews.filter { closed in !reviews.contains { $0.part === closed } }
         let notKept = open.filter(\.isNotKept)
         let drive = library.location.folder
         let isRetried = problems.wouldLoseSaves || !notKept.isEmpty
@@ -136,7 +152,6 @@ final class QuitSaves {
             keptUntilLeft: problems.keptUntilLeft(by: .quitting),
             isSavingATake: !takesSaved,
             replies: open.compactMap(\.lostAtQuit),
-            repliesNotKept: open.contains(where: \.isNotKept),
             songsImporting: songs.importing,
             songsWaiting: songs.waiting,
             isExporting: exports.compactMap(\.part).contains { exports in
@@ -181,9 +196,10 @@ final class QuitSaves {
 }
 
 extension ReviewModel {
-    /// Whether a reply sent couldn't be kept on this Mac, which trying
-    /// again may keep.
+    /// Whether a reply sent, or the reply as written, couldn't be kept on
+    /// this Mac, which trying again may keep.
     fileprivate var isNotKept: Bool {
-        if case .notKept = draftProblem { true } else { false }
+        if case .notKept = draftProblem { return true }
+        return writtenCopy == .notKept
     }
 }

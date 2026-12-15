@@ -53,10 +53,24 @@ struct ReviewView: View {
             people.join(takes)
             QuitSaves.shared.join(model)
         }
-        // A take playing as the window closes stops with it.
+        // The reply is kept as it is written, as a Mac app keeps a draft,
+        // so closing asks only about what couldn't be kept.
+        .dismissalConfirmationDialog(
+            "Close without keeping your reply?", shouldPresent: model.lostOnClosing != nil
+        ) {
+            Button("Close Anyway", role: .destructive) {}
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(model.lostOnClosing ?? "")
+        }
+        // A take playing as the window closes stops with it; a change
+        // waiting its half second is kept, and one that couldn't be is
+        // asked about again at Quit.
         .onDisappear {
             people.leave(takes)
             takes.stop()
+            model.keepWhatWaits()
+            QuitSaves.shared.closed(model)
         }
     }
 
@@ -200,6 +214,16 @@ struct ReviewView: View {
                     TintedIconLabel.problem(draftProblem.sentence(sentTo: report.personName))
                     Spacer()
                     draftProblemAction(draftProblem)
+                }
+            }
+            if let notKept = model.writtenCopy.sentence(writtenTo: report.personName) {
+                HStack(alignment: .firstTextBaseline) {
+                    TintedIconLabel.problem(notKept)
+                    Spacer()
+                    // One Try Again tries both: no second beside the first.
+                    if model.draftProblem?.canTryAgain != true {
+                        Button("Try Again") { model.retry() }
+                    }
                 }
             }
             HStack {

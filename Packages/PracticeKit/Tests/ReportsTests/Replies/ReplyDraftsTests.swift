@@ -214,4 +214,58 @@ struct ReplyDraftsTests {
         // Assert
         #expect(draft == ReplyDraft())
     }
+
+    @Test func theReplyAsWrittenIsKeptApartFromTheOneSent() throws {
+        // Arrange: a reply sent, then more written
+        let folder = Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let report = try Reported().report
+        let drafts = ReplyDrafts(folder: folder)
+        var sent = ReplyDraft()
+        sent.onAllTheDays = "A steady week."
+        var written = sent
+        written.onAllTheDays = "A steady week. Mind the bridge."
+        let writtenBefore = try drafts.written(for: report)
+
+        // Act
+        try drafts.keep(sent, for: report)
+        try drafts.keepWritten(written, for: report)
+
+        // Assert
+        #expect(writtenBefore == nil)
+        #expect(try drafts.draft(for: report) == sent)
+        #expect(try drafts.written(for: report) == written)
+    }
+
+    @Test func aReplySetAsideByItsDateIsCarriedAndNotGoneOnFrom() throws {
+        // Arrange: a reply sent, and more written
+        let folder = Self.folder()
+        let elsewhere = Self.folder()
+        defer {
+            try? FileManager.default.removeItem(at: folder)
+            try? FileManager.default.removeItem(at: elsewhere)
+        }
+        let report = try Reported().report
+        let drafts = ReplyDrafts(folder: folder)
+        var draft = ReplyDraft()
+        draft.onAllTheDays = "A steady week."
+        try drafts.keep(draft, for: report)
+        try drafts.keepWritten(draft, for: report)
+
+        // Act
+        let sentAside = try #require(try drafts.setAside(.sent, of: report))
+        let writtenAside = try #require(try drafts.setAside(.written, of: report))
+        let restored = try ReplyDrafts(folder: elsewhere).restore(try drafts.allKept())
+
+        // Assert: neither gone on from, both carried as they are
+        let id = report.id.uuidString
+        let dated = /[0-9A-F-]+(\.written)?\.[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{6}\.json/
+        #expect(sentAside.hasPrefix("\(id).2") && sentAside.wholeMatch(of: dated) != nil)
+        #expect(
+            writtenAside.hasPrefix("\(id).written.2") && writtenAside.wholeMatch(of: dated) != nil)
+        #expect(try drafts.draft(for: report) == ReplyDraft())
+        #expect(try drafts.written(for: report) == nil)
+        #expect(try drafts.setAside(.sent, of: report) == nil)
+        #expect(restored == 2)
+    }
 }

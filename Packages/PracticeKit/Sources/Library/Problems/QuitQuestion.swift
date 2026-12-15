@@ -1,6 +1,6 @@
 /// What quitting now would lose, asked before it does, with what can be
-/// done about it: saves that failed, a take still being saved, replies a
-/// review window would lose, songs still importing or waiting to, and an
+/// done about it: saves that failed, a take still being saved, replies
+/// this Mac couldn't keep, songs still importing or waiting to, and an
 /// export making mixes.
 public struct QuitQuestion: Equatable, Sendable {
     /// The saves that failed, said as the window's notice says them
@@ -11,10 +11,9 @@ public struct QuitQuestion: Equatable, Sendable {
     public var keptUntilLeft: String?
     /// Whether a take is still being saved, past Quit's wait for it.
     public var isSavingATake: Bool
-    /// What each review window would lose of its reply.
+    /// What each review window would lose of its reply, which this Mac
+    /// couldn't keep and Try Again may.
     public var replies: [String]
-    /// Whether a reply sent couldn't be kept, which Try Again may keep.
-    public var repliesNotKept: Bool
     /// The songs importing, or waiting their turn behind one that is.
     public var songsImporting: [String]
     /// The songs waiting for the instrument separator, which isn't coming:
@@ -31,7 +30,7 @@ public struct QuitQuestion: Equatable, Sendable {
     /// Quitting losing what is given, `everythingElseIsSaved` or not.
     public init(
         notSaved: String? = nil, keptUntilLeft: String? = nil, isSavingATake: Bool = false,
-        replies: [String] = [], repliesNotKept: Bool = false, songsImporting: [String] = [],
+        replies: [String] = [], songsImporting: [String] = [],
         songsWaiting: [String] = [], isExporting: Bool = false, everythingElseIsSaved: Bool,
         hasEndedWhatQuittingEnds: Bool = false
     ) {
@@ -39,7 +38,6 @@ public struct QuitQuestion: Equatable, Sendable {
         self.keptUntilLeft = keptUntilLeft
         self.isSavingATake = isSavingATake
         self.replies = replies
-        self.repliesNotKept = repliesNotKept
         self.songsImporting = songsImporting
         self.songsWaiting = songsWaiting
         self.isExporting = isExporting
@@ -73,7 +71,7 @@ public struct QuitQuestion: Equatable, Sendable {
     public var isEmpty: Bool { losses.isEmpty }
 
     /// Whether Try Again could save some of it.
-    private var canTryAgain: Bool { notSaved != nil || repliesNotKept }
+    private var canTryAgain: Bool { notSaved != nil || !replies.isEmpty }
 
     /// The alert's title: the first loss's, what can be put right first,
     /// then what is being saved, what was written, and the work going on.
@@ -144,7 +142,9 @@ public struct QuitQuestion: Equatable, Sendable {
                     inFull: "A take is still being saved. \(lost)"))
         }
         if !replies.isEmpty {
-            let title = replies.count == 1 ? "Your reply isn't sent" : "Your replies aren't sent"
+            let title =
+                replies.count == 1
+                ? "Your reply isn't kept on this Mac" : "Your replies aren't kept on this Mac"
             losses.append(Loss(title: title, said: replies.joined(separator: "\n\n")))
         }
         if !songsImporting.isEmpty { losses.append(Self.importing(songsImporting)) }

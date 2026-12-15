@@ -89,20 +89,21 @@ struct QuitQuestionTests {
         #expect(choices.map(\.answer) == [.tryAgain, .quitAnyway])
     }
 
-    @Test func aReplyNotSentIsAskedWithCancelFirst() {
+    @Test func aReplyNotKeptIsAskedWithTryAgainFirst() {
         // Arrange
         let reply =
-            "Your reply to Sam's report isn't sent. If you quit now, what you wrote is lost."
+            "This Mac couldn't keep your reply to Sam's report as you wrote it. If you quit "
+            + "now, what you wrote since it was last kept is lost."
         let question = QuitQuestion(replies: [reply], everythingElseIsSaved: true)
 
         // Act
         let choices = question.choices
 
         // Assert
-        #expect(question.title == "Your reply isn't sent")
+        #expect(question.title == "Your reply isn't kept on this Mac")
         #expect(question.text == reply + "\n\nEverything else is saved.")
-        #expect(choices.map(\.title) == ["Cancel", "Quit Anyway"])
-        #expect(choices.map(\.answer) == [.stay, .quitAnyway])
+        #expect(choices.map(\.title) == ["Try Again", "Quit Anyway", "Cancel"])
+        #expect(choices.map(\.answer) == [.tryAgain, .quitAnyway, .stay])
     }
 
     /// The title gives the fact with its count, and the text what follows,
@@ -220,7 +221,7 @@ struct QuitQuestionTests {
     @Test(arguments: [
         QuitQuestion(songsImporting: ["Song One"], everythingElseIsSaved: true),
         QuitQuestion(isExporting: true, everythingElseIsSaved: true),
-        QuitQuestion(replies: ["Your reply isn't sent."], everythingElseIsSaved: true),
+        QuitQuestion(replies: ["Your reply isn't kept."], everythingElseIsSaved: true),
     ])
     func escapeStays(question: QuitQuestion) {
         // Act

@@ -33,8 +33,19 @@ struct ReviewsThisWeek: ViewModifier {
     /// review window without a file panel.
     @MainActor
     enum UITestReview {
-        /// Writes this week's report, takes included, and returns where.
+        /// The report written this launch: asked for again, it opens
+        /// again, as a reviewer opens the same file again.
+        private static var written: URL?
+
+        /// Writes this week's report, takes included, once a launch, and
+        /// returns where.
         static func write(journal: Journal, person: Person, songs: [Song]) -> URL? {
+            if let written { return written }
+            written = makeReport(journal: journal, person: person, songs: songs)
+            return written
+        }
+
+        private static func makeReport(journal: Journal, person: Person, songs: [Song]) -> URL? {
             let calendar = Calendar.current
             guard let week = calendar.dateInterval(of: .weekOfYear, for: .now) else { return nil }
             let url = FileManager.default.temporaryDirectory.appending(

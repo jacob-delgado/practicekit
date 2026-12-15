@@ -153,14 +153,17 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
     }
 
     /// This reply, written while the one sent before, `kept`, couldn't be
-    /// read, going on from it: what is written or marked here wins, under
-    /// the identity `kept` sent it with, so a send replaces that one's
-    /// rather than bringing it twice; what only `kept` has stays, and the
-    /// goals of both are suggested. A blank reply going on from `kept` is
-    /// `kept`.
+    /// read, or kept as written since it was, going on from it: what is
+    /// written or marked here wins, under the identity `kept` sent it
+    /// with, so a send replaces that one's rather than bringing it twice;
+    /// what only `kept` has stays, and the goals of both are suggested. A
+    /// comment left blank wins only when it went on from `kept`'s, under
+    /// its identity, as one cleared since; so does a goal removed since.
+    /// A blank reply going on from `kept` is `kept`.
     public func goingOn(from kept: ReplyDraft) -> ReplyDraft {
         var going = kept
-        for (subject, comment) in written where !comment.isBlank {
+        for (subject, comment) in written
+        where !comment.isBlank || kept.written[subject]?.id == comment.id {
             going.written[subject] = Written(
                 id: kept.written[subject]?.id ?? comment.id, text: comment.text)
         }
@@ -173,6 +176,7 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
         }
         let keptGoals = Set(kept.suggestedGoals.map(\.id))
         going.suggestedGoals += suggestedGoals.filter { !keptGoals.contains($0.id) }
+        going.suggestedGoals.removeAll { removedGoals.contains($0.id) }
         going.removedGoals.formUnion(removedGoals)
         return going
     }
