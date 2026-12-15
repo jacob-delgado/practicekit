@@ -1,0 +1,230 @@
+import Foundation
+
+extension ReviewModel {
+    /// This Mac's copy of the reply as written here, kept half a second
+    /// after each change, as a Mac app keeps a draft, over the one
+    /// written before, as the window found it. Moved by what reading it,
+    /// a change and keeping it come to: each has an answer in every
+    /// state, so none throws, and one that doesn't concern it leaves it
+    /// as it is. What the window says of it is ``keeping`` and
+    /// ``problem``.
+    public enum WrittenHere: Equatable, Sendable {
+        /// The one written before not read yet: read as the report is,
+        /// and never in a preview, which keeps no replies.
+        case notReadYet
+        /// Nothing written here yet over the one written before, which
+        /// couldn't be read: it's left as it is, and Try Again reads it
+        /// again.
+        case unreadable
+        /// A change waits its half second, for `keep` to keep it over the
+        /// one written before, which couldn't be read: that's set aside,
+        /// dated, first.
+        case waitingOverUnreadable(keep: Task<Void, Never>)
+        /// What's written here couldn't be kept over the one written
+        /// before, which couldn't be read: Try Again sets that aside,
+        /// dated, if it's still there, then keeps this.
+        case notKeptOverUnreadable
+        /// Kept as it is written, over the one written before as
+        /// `before` leaves it: closing the window loses nothing.
+        case kept(over: Before)
+        /// A change waits its half second, for `keep` to keep it, so
+        /// typing writes once a pause, not on every key.
+        case waiting(keep: Task<Void, Never>, over: Before)
+        /// It couldn't be kept: closing the window would lose what was
+        /// written since it last was.
+        case notKept(over: Before)
+
+        /// What the window found of the reply written before, other than
+        /// one it couldn't read: said until the window closes.
+        public enum Before: Equatable, Sendable {
+            /// Nothing to say: it was gone on from, none was written, or
+            /// it was set aside, unread, as what's written here was kept.
+            case goneOnFrom
+            /// Damaged: the read set it aside at `keptAs`.
+            case damaged(keptAs: URL)
+            /// Kept by a newer PracticeKit: left as it is, for that
+            /// version to go on from, and never kept over, so what's
+            /// written here can't be kept.
+            case newerVersion
+        }
+    }
+
+    /// Why the reply as written before can't be gone on from: it is said,
+    /// never lost without a word.
+    public enum WrittenProblem: Equatable, Sendable {
+        /// It couldn't be read, or whether there is one: left as it is,
+        /// to try again, and set aside, dated, before what is written
+        /// here is kept over it.
+        case notRead
+        /// It was damaged, and was set aside at `keptAs`.
+        case damaged(keptAs: URL)
+        /// A newer PracticeKit kept it: left as it is, for that version
+        /// to go on from, and never kept over, so what is written here
+        /// can't be kept.
+        case newerVersion
+
+        /// What went wrong, and what it means, said plainly, of the reply
+        /// written to `name`.
+        public func sentence(writtenTo name: String) -> String {
+            let copy = "This Mac's copy of the reply you were writing to \(name)"
+            return switch self {
+            case .notRead:
+                "This Mac couldn't read the reply you may have been writing to \(name) before, "
+                    + "so none is shown. If there is one, it's kept beside what you write here."
+            case .damaged:
+                "\(copy) is damaged, so it isn't shown. The damaged copy is kept, set aside."
+            case .newerVersion:
+                "\(copy) was kept by a newer PracticeKit, so it isn't shown, and what you write "
+                    + "here can't be kept. Update PracticeKit to go on from it."
+            }
+        }
+
+        /// Whether trying again could put it right.
+        public var canTryAgain: Bool { self == .notRead }
+    }
+
+    /// Where the reply as written stands on this Mac.
+    public enum WrittenCopy: Equatable, Sendable {
+        /// Kept as it is written: closing the window loses nothing.
+        case kept
+        /// A change waits its half second to be kept, so typing writes
+        /// once a pause, not on every key.
+        case waiting
+        /// It couldn't be kept: closing the window would lose what was
+        /// written since it last was.
+        case notKept
+    }
+}
+
+extension ReviewModel.WrittenCopy {
+    /// What went wrong keeping the reply written to `name`, said plainly;
+    /// nil while nothing did.
+    public func sentence(writtenTo name: String) -> String? {
+        guard self == .notKept else { return nil }
+        return "This Mac couldn't keep your reply to \(name) as you wrote it, to go on from "
+            + "when you open \(name)'s report again."
+    }
+}
+
+/// What the copy written here is, said, and how it is kept.
+extension ReviewModel.WrittenHere {
+    /// Whether what's written here is kept, waits to be, or couldn't be.
+    public var keeping: ReviewModel.WrittenCopy {
+        switch self {
+        case .notReadYet, .unreadable, .kept: .kept
+        case .waitingOverUnreadable, .waiting: .waiting
+        case .notKeptOverUnreadable, .notKept: .notKept
+        }
+    }
+
+    /// What the window says of the one written before, with what can be
+    /// done; nil while there's nothing to say.
+    public var problem: ReviewModel.WrittenProblem? {
+        switch self {
+        case .notReadYet: nil
+        case .unreadable, .waitingOverUnreadable, .notKeptOverUnreadable: .notRead
+        case .kept(let before), .waiting(_, let before), .notKept(let before):
+            switch before {
+            case .goneOnFrom: nil
+            case .damaged(let keptAs): .damaged(keptAs: keptAs)
+            case .newerVersion: .newerVersion
+            }
+        }
+    }
+
+    /// Whether what's written here is kept only once the one written
+    /// before, which couldn't be read, is set aside, dated, so it is
+    /// never kept over unread.
+    public var setsAsideBeforeKeeping: Bool {
+        switch self {
+        case .unreadable, .waitingOverUnreadable, .notKeptOverUnreadable: true
+        case .notReadYet, .kept, .waiting, .notKept: false
+        }
+    }
+
+    /// Whether the reply as written is kept as it changes without the
+    /// person writing, as it goes on from the reply sent that Try Again
+    /// read: not over one written before that couldn't be read, which
+    /// Try Again still reads, nor one a newer PracticeKit kept, which is
+    /// never kept over.
+    public var keepsAChangeUnasked: Bool {
+        switch self {
+        case .unreadable, .waitingOverUnreadable, .notKeptOverUnreadable: false
+        case .notReadYet: true
+        case .kept(let before), .waiting(_, let before), .notKept(let before):
+            before != .newerVersion
+        }
+    }
+
+    /// What's said of the one written before once what's written here
+    /// is kept: one that couldn't be read is set aside by then.
+    private var before: Before {
+        switch self {
+        case .notReadYet, .unreadable, .waitingOverUnreadable, .notKeptOverUnreadable:
+            .goneOnFrom
+        case .kept(let before), .waiting(_, let before), .notKept(let before): before
+        }
+    }
+
+    /// The keep waiting its half second, if one is.
+    private var keepWaiting: Task<Void, Never>? {
+        switch self {
+        case .waitingOverUnreadable(let keep), .waiting(let keep, _): keep
+        case .notReadYet, .unreadable, .notKeptOverUnreadable, .kept, .notKept: nil
+        }
+    }
+}
+
+/// How the copy written here changes, as the one before is read, and
+/// what's written here changes and is kept.
+extension ReviewModel.WrittenHere {
+    /// The reply written before, read, as `read` says: the reply kept,
+    /// nil when none was, or why it couldn't be read; one damaged was set
+    /// aside under a name in `folder`. It concerns only one not read yet,
+    /// or one unreadable with nothing written here, read again by Try
+    /// Again: any other has what's written here to keep, which a read
+    /// would replace.
+    public mutating func read(_ read: Result<ReplyDraft?, ReplyDrafts.Failure>, in folder: URL) {
+        switch self {
+        case .notReadYet, .unreadable: break
+        case .waitingOverUnreadable, .notKeptOverUnreadable, .kept, .waiting, .notKept: return
+        }
+        self =
+            switch read {
+            case .success: .kept(over: .goneOnFrom)
+            case .failure(.unreadable): .unreadable
+            case .failure(.damaged(let name)):
+                .kept(over: .damaged(keptAs: folder.appending(path: name)))
+            case .failure(.newerVersion): .kept(over: .newerVersion)
+            }
+    }
+
+    /// A change written here, which `keep` keeps half a second on: it
+    /// waits, over the one written before as it was. Returns the keep it
+    /// replaces, for the caller to cancel, so typing keeps once a pause.
+    public mutating func changed(keptBy keep: Task<Void, Never>) -> Task<Void, Never>? {
+        let replaced = keepWaiting
+        self =
+            setsAsideBeforeKeeping
+            ? .waitingOverUnreadable(keep: keep) : .waiting(keep: keep, over: before)
+        return replaced
+    }
+
+    /// What's written here was kept, the one written before set aside
+    /// first if it couldn't be read. Returns the keep that waited, if one
+    /// did, for the caller to cancel: what it would keep is kept.
+    public mutating func keepSucceeded() -> Task<Void, Never>? {
+        let waited = keepWaiting
+        self = .kept(over: before)
+        return waited
+    }
+
+    /// What's written here couldn't be kept, nor the one written before
+    /// set aside if it couldn't be read. Returns the keep that waited, if
+    /// one did, for the caller to cancel: Try Again keeps it.
+    public mutating func keepFailed() -> Task<Void, Never>? {
+        let waited = keepWaiting
+        self = setsAsideBeforeKeeping ? .notKeptOverUnreadable : .notKept(over: before)
+        return waited
+    }
+}
