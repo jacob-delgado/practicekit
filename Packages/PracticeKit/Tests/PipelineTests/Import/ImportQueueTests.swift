@@ -315,7 +315,7 @@ struct ImportQueueTests {
         let song = try queue.beginRequired()
         queue.reach(.separating(0), for: song.id)
 
-        // Act: the model was put aside as it waited its turn
+        // Act: the model was deleted as it waited its turn
         queue.noteModelNotReady(song.id)
 
         // Assert
