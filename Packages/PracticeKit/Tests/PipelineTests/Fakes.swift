@@ -159,6 +159,10 @@ struct Workspace {
 
     var library: LibraryLocation { LibraryLocation(folder: url.appending(path: "Library")) }
 
+    /// Its Trash, for an exporter or importer that must never reach the
+    /// Mac's.
+    var trash: FakeTrash { FakeTrash(in: self) }
+
     /// The files left in the library's hidden working folder, where imports
     /// assemble their songs: all but the runs' lock files, which this run,
     /// the tests', keeps while it runs.

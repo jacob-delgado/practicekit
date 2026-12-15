@@ -48,18 +48,19 @@ struct SongExporterTests {
         let source = try workspace.writeSong(named: "Harbor Road.wav")
         let importer = SongImporter(
             library: workspace.library, separator: FakeSeparator(),
-            trashItem: FakeTrash(in: workspace).trash)
+            trashItem: workspace.trash.trash)
         _ = try await importer.importSong(from: source)
         let song = try #require(try LibraryScanner.songs(in: workspace.library).first)
-        let exporter = SongExporter(options: Self.options())
-        _ = try await exporter.export(song)
-        try #require(try exporter.pending(for: song).isEmpty)
+        let options = Self.options()
+        _ = try await SongExporter(options: options, trashItem: workspace.trash.trash)
+            .export(song)
+        try #require(try options.pending(for: song).isEmpty)
 
         // Act: separated again
         _ = try await importer.importSong(from: source)
 
         // Assert
-        #expect(try exporter.pending(for: song).count == MixRecipe.all.count)
+        #expect(try options.pending(for: song).count == MixRecipe.all.count)
     }
 
     @Test func everyMixIsMadeTaggedWithTheSongsTitleAlbumAndArtwork() async throws {
@@ -69,7 +70,9 @@ struct SongExporterTests {
         let song = try await Self.importedSong(in: workspace)
 
         // Act
-        let files = try await SongExporter(options: Self.options()).export(song).files
+        let files = try await SongExporter(
+            options: Self.options(), trashItem: workspace.trash.trash
+        ).export(song).files
 
         // Assert
         #expect(files.count == MixRecipe.all.count)
@@ -89,7 +92,9 @@ struct SongExporterTests {
         let song = try await Self.importedSong(in: workspace)
 
         // Act
-        let files = try await SongExporter(options: Self.options(.mp3)).export(song).files
+        let files = try await SongExporter(
+            options: Self.options(.mp3), trashItem: workspace.trash.trash
+        ).export(song).files
 
         // Assert
         #expect(files.count == MixRecipe.all.count)
@@ -108,7 +113,8 @@ struct SongExporterTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let song = try await Self.importedSong(in: workspace)
-        let exporter = SongExporter(options: Self.options(.flac))
+        let options = Self.options(.flac)
+        let exporter = SongExporter(options: options, trashItem: workspace.trash.trash)
         _ = try await exporter.export(song)
 
         // Act
@@ -116,7 +122,7 @@ struct SongExporterTests {
 
         // Assert
         #expect(again.files.isEmpty)
-        #expect(try exporter.pending(for: song).isEmpty)
+        #expect(try options.pending(for: song).isEmpty)
     }
 
     @Test func aFileMadeAtAnotherTempoIsReplacedNotKeptBeside() async throws {
@@ -132,7 +138,8 @@ struct SongExporterTests {
         options.replacesExisting = true
 
         // Act
-        _ = try await SongExporter(options: options).export(song)
+        _ = try await SongExporter(options: options, trashItem: workspace.trash.trash)
+            .export(song)
 
         // Assert
         #expect(!FileManager.default.fileExists(atPath: stale.path(percentEncoded: false)))
@@ -152,7 +159,9 @@ struct SongExporterTests {
 
         // Act & Assert
         await #expect(throws: SongExporter.Failure.noStems) {
-            _ = try await SongExporter(options: Self.options()).export(stemless)
+            _ = try await SongExporter(
+                options: Self.options(), trashItem: workspace.trash.trash
+            ).export(stemless)
         }
     }
 
@@ -171,7 +180,9 @@ struct SongExporterTests {
         // Act & Assert: not every mix made again beside the ones there, and
         // said as the folder, not the song, being at fault
         await #expect(throws: SongExporter.Failure.mixesNotRead) {
-            try await SongExporter(options: Self.options(.flac)).export(song)
+            try await SongExporter(
+                options: Self.options(.flac), trashItem: workspace.trash.trash
+            ).export(song)
         }
     }
 
@@ -180,7 +191,7 @@ struct SongExporterTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let song = try await Self.importedSong(in: workspace)
-        let exporter = SongExporter(options: Self.options())
+        let exporter = SongExporter(options: Self.options(), trashItem: workspace.trash.trash)
 
         // Act: stopped once the first file is made
         let files = try await Task {
@@ -209,7 +220,7 @@ struct SongExporterTests {
 
         // Act
         let thrown = await #expect(throws: SongExporter.Interrupted.self) {
-            try await SongExporter(options: Self.options()).export(
+            try await SongExporter(options: Self.options(), trashItem: trash.trash).export(
                 song, progress: Self.onFirstMix { _ = try trash.trash(song.folder) })
         }
 
@@ -299,7 +310,9 @@ struct SongExporterTests {
 
         // Act
         let thrown = await #expect(throws: SongExporter.Interrupted.self) {
-            try await SongExporter(options: Self.options(.flac)).export(
+            try await SongExporter(
+                options: Self.options(.flac), trashItem: workspace.trash.trash
+            ).export(
                 song,
                 progress: Self.onFirstMix {
                     try FileManager.default.setAttributes(

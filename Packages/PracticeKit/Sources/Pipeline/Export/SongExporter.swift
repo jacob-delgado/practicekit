@@ -90,29 +90,12 @@ public struct SongExporter: Sendable {
     let trashItem: Trash
 
     /// An exporter making files with `options`, putting aside with
-    /// `trashItem` the mixes made from tracks made again meanwhile.
-    public init(
-        options: Options = Options(),
-        trashItem: @escaping Trash = { item in
-            var trashed: NSURL?
-            try FileManager.default.trashItem(at: item, resultingItemURL: &trashed)
-            return (trashed as URL?) ?? item
-        }
-    ) {
+    /// `trashItem` (``SongImporter/systemTrash`` in the app) the mixes
+    /// made from tracks made again meanwhile. Asked for, never a default,
+    /// so an exporter under test can't reach the Mac's Trash.
+    public init(options: Options = Options(), trashItem: @escaping Trash) {
         self.options = options
         self.trashItem = trashItem
-    }
-
-    /// The variants of `song` still to make. Throws
-    /// ``Failure/mixesNotRead`` when the song's mixes folder can't be read.
-    public func pending(for song: Song) throws -> [ExportVariant] {
-        let existing = try existingFiles(in: song)
-        let fileExtension = options.format.fileExtension
-        let all = ExportVariant.all(transpose: options.transpose, speeds: options.slowerSpeeds)
-        guard !options.replacesExisting else { return all }
-        return all.filter { variant in
-            !existing.contains { variant.names($0, song: song.name, fileExtension: fileExtension) }
-        }
     }
 
     /// Makes every pending variant of `song`, reporting how many are done of
@@ -128,7 +111,7 @@ public struct SongExporter: Sendable {
     ) async throws -> Made {
         guard FileManager.default.fileExists(atPath: song.folder.path(percentEncoded: false))
         else { throw Failure.songGone }
-        let variants = try pending(for: song)
+        let variants = try options.pending(for: song)
         guard !variants.isEmpty else { return Made(files: [], total: 0) }
         guard let stemFiles = song.stems else { throw Failure.noStems }
         let tracks = Tracks(stemFiles)
@@ -265,20 +248,8 @@ public struct SongExporter: Sendable {
         }
     }
 
-    private func removeEarlierFiles(
-        of variant: ExportVariant, song: Song, keeping final: URL
-    ) throws {
-        for name in try existingFiles(in: song)
-        where name != final.lastPathComponent
-            && variant.names(name, song: song.name, fileExtension: options.format.fileExtension)
-        {
-            try FileManager.default.removeItem(
-                at: final.deletingLastPathComponent().appending(path: name))
-        }
-    }
-
     /// The files in the song's mixes folder; none when it has none yet.
-    private func existingFiles(in song: Song) throws -> [String] {
+    fileprivate static func existingFiles(in song: Song) throws -> [String] {
         let mixes = song.folder.appending(path: "mixes").path(percentEncoded: false)
         do {
             return try FileManager.default.contentsOfDirectory(atPath: mixes)
@@ -286,6 +257,18 @@ public struct SongExporter: Sendable {
             return []
         } catch {
             throw Failure.mixesNotRead
+        }
+    }
+
+    private func removeEarlierFiles(
+        of variant: ExportVariant, song: Song, keeping final: URL
+    ) throws {
+        for name in try Self.existingFiles(in: song)
+        where name != final.lastPathComponent
+            && variant.names(name, song: song.name, fileExtension: options.format.fileExtension)
+        {
+            try FileManager.default.removeItem(
+                at: final.deletingLastPathComponent().appending(path: name))
         }
     }
 
@@ -302,8 +285,9 @@ public struct SongExporter: Sendable {
 extension SongExporter {
     /// What exporting `songs` from `library` with `options` will make,
     /// counted away from the caller's actor before the export begins: each
-    /// song's mixes not made yet, as ``pending(for:)`` finds them, in the
-    /// keys its tuning asks for. Counting stops when its task is cancelled.
+    /// song's mixes not made yet, as ``Options/pending(for:)`` finds them,
+    /// in the keys its tuning asks for. Counting stops when its task is
+    /// cancelled.
     @concurrent
     public static func plan(
         _ songs: ExportPlan.Songs, in library: LibraryLocation, options: Options
@@ -318,7 +302,7 @@ extension SongExporter {
                 let songOptions = options.adapted(to: tuning)
                 let every = ExportVariant.all(
                     transpose: songOptions.transpose, speeds: songOptions.slowerSpeeds)
-                let toMake = try SongExporter(options: songOptions).pending(for: song).count
+                let toMake = try songOptions.pending(for: song).count
                 plan.add(
                     song.id, toMake: toMake, kept: every.count - toMake,
                     retuning: ExportPlan.Retuning(tuning, of: song.name),
@@ -335,6 +319,19 @@ extension SongExporter {
 }
 
 extension SongExporter.Options {
+    /// The variants of `song` still to make with these options. Throws
+    /// ``SongExporter/Failure/mixesNotRead`` when the song's mixes folder
+    /// can't be read.
+    public func pending(for song: Song) throws -> [ExportVariant] {
+        let existing = try SongExporter.existingFiles(in: song)
+        let fileExtension = format.fileExtension
+        let all = ExportVariant.all(transpose: transpose, speeds: slowerSpeeds)
+        guard !replacesExisting else { return all }
+        return all.filter { variant in
+            !existing.contains { variant.names($0, song: song.name, fileExtension: fileExtension) }
+        }
+    }
+
     /// These options for `song`, kept in `library`: with copies in
     /// standard tuning too when it was recorded down-tuned or with a capo,
     /// as its tuning (read from its folder, or the library's

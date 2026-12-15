@@ -256,7 +256,7 @@ struct ExportRunnerTests {
         defer { workspace.remove() }
         let song = try await Self.importedSong(in: workspace)
         try FileManager.default.removeItem(at: song.folder)
-        let runner = ExportRunner(library: workspace.library)
+        let runner = ExportRunner(library: workspace.library, trashItem: workspace.trash.trash)
         runner.open()
 
         // Act
@@ -279,8 +279,8 @@ struct ExportRunnerTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let song = try await Self.importedSong(in: workspace)
-        let first = ExportRunner(library: workspace.library)
-        let second = ExportRunner(library: workspace.library)
+        let first = ExportRunner(library: workspace.library, trashItem: workspace.trash.trash)
+        let second = ExportRunner(library: workspace.library, trashItem: workspace.trash.trash)
         first.open()
         second.open()
 
@@ -314,7 +314,7 @@ struct ExportRunnerTests {
             try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: mixes)
             workspace.remove()
         }
-        let runner = ExportRunner(library: workspace.library)
+        let runner = ExportRunner(library: workspace.library, trashItem: workspace.trash.trash)
         runner.open()
 
         // Act

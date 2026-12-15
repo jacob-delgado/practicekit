@@ -39,7 +39,8 @@ final class ExportModel {
         count: @escaping Count = SongExporter.plan
     ) {
         self.library = library
-        self.runner = runner ?? ExportRunner(library: library)
+        self.runner =
+            runner ?? ExportRunner(library: library, trashItem: SongImporter.systemTrash)
         self.count = count
     }
 
