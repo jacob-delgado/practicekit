@@ -91,8 +91,9 @@ final class SeparatorUITests: UITestCase {
         XCTAssertTrue(tryAgain.isHittable, "Try Again in reach")
     }
 
-    /// A separator that won't start leaves the songs after waiting, its
-    /// box offering Try Again, in reach, which imports them.
+    /// A separator that won't start keeps every song waiting for it, its
+    /// box alone saying why, with Try Again in reach, which imports them
+    /// all: the song that met it fails no more than the rest.
     @MainActor
     func testASeparatorThatWontStartIsTriedAgainForTheSongsWaiting() throws {
         // Arrange: two songs; the separator won't start the first time
@@ -100,14 +101,25 @@ final class SeparatorUITests: UITestCase {
             songs: ["Song A"], imports: ["Song One", "Song Two"],
             importHolds: .separatorWontStartOnce
         ).launch()
+        let queue = app.importQueue
         let tryAgain = app.buttons["Try Again"]
         XCTAssertTrue(tryAgain.appears(within: 15), "the separator's box, with Try Again")
         XCTAssertTrue(tryAgain.isHittable, "Try Again in reach")
+        let waiting = queue.staticTexts.matching(
+            .words(beginning: "Waiting for the instrument separator"))
+        XCTAssertTrue(
+            eventually(within: 5, for: "both songs waiting for the separator") {
+                waiting.count == 2
+            })
+        let said = app.staticTexts.matching(.words(containing: "couldn't start"))
+        XCTAssertEqual(said.count, 1, "why, said once, in the box")
 
         // Act
         tryAgain.click()
 
-        // Assert: the song waiting imported
-        XCTAssertTrue(app.staticTexts["Imported"].appears(within: 30), "Song Two imported")
+        // Assert: both imported
+        let imported = queue.staticTexts.matching(.words(beginning: "Imported"))
+        XCTAssertTrue(
+            eventually(within: 30, for: "both songs imported") { imported.count == 2 })
     }
 }

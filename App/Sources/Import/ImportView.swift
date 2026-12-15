@@ -50,10 +50,15 @@ struct ImportView: View {
         }
     }
 
-    /// What the separator does for the song importing here.
+    /// What the separator does for the songs here.
     private var separator: ImportRow.Separator {
-        if case .verifying = model.separation.state { return .beingChecked }
-        return model.runner.waitsForAnotherImport ? .separatingAnotherWindowsSong : .separatingIt
+        switch model.separation.state {
+        case .ready:
+            model.runner.waitsForAnotherImport ? .separatingAnotherWindowsSong : .separatingIt
+        case .verifying: .beingChecked
+        case .checking, .missing, .downloading, .paused, .wontStart, .downloadFailed, .noFolder:
+            .notReady
+        }
     }
 
     /// The songs, in a stack rather than a `List`: a list's row could keep
@@ -130,11 +135,16 @@ struct ImportView: View {
 private struct ImportRow: View {
     /// What the separator does for a song as it reaches separating: one
     /// song separates at a time, and a separator that failed to start is
-    /// checked before any song goes on.
+    /// checked before any song goes on. Songs wait while it is checked, or
+    /// isn't ready, the box above saying why.
     enum Separator {
         case separatingIt
         case separatingAnotherWindowsSong
         case beingChecked
+        case notReady
+
+        /// Whether the songs waiting wait for the separator, not their turn.
+        var keepsSongsWaiting: Bool { self == .beingChecked || self == .notReady }
     }
 
     let item: ImportQueue.Item
@@ -339,6 +349,11 @@ private struct ImportRow: View {
 
     private var statusText: String {
         switch item.status {
+        case .waiting where separator.keepsSongsWaiting:
+            item.estimate.map {
+                "Waiting for the instrument separator; this song will take about \($0.formatted(.byteCount(style: .file))) of space"
+            }
+                ?? "Waiting for the instrument separator"
         case .waiting:
             item.estimate.map {
                 "Waiting; it will take about \($0.formatted(.byteCount(style: .file))) of space"
@@ -366,6 +381,7 @@ private struct ImportRow: View {
             SongImporter.isVideo(item.file)
                 ? "Taking the sound from the video…" : "Reading the file…"
         case .separating where separator == .beingChecked: "Checking the instrument separator…"
+        case .separating where separator == .notReady: "Waiting for the instrument separator…"
         case .separating where separator == .separatingAnotherWindowsSong:
             "Waiting for the song importing in another window to finish separating…"
         case .separating(let fraction):
