@@ -109,6 +109,19 @@ extension LibraryProblems {
                 subject: AnyHashable(file), songPart: SongPart(song: song, part: part))
         }
 
+        /// The whole of `file`, holding `part` of the song named `song`
+        /// worked out as it opens (its sections suggested, its tuning from
+        /// the library's old transpose.txt), couldn't be saved. The song's
+        /// next opening works it out again, so leaving loses nothing; a
+        /// later save of the file stands in for it, as it writes all the
+        /// song shows, and it for none but another like it, so it never
+        /// stands in for the person's.
+        static func notTidied(whole part: String, ofSong song: String, file: URL) -> Problem {
+            var problem = notTidied(part, ofSong: song, file: file)
+            problem.extent = .whole
+            return problem
+        }
+
         /// `what` couldn't be read: "today's goals", "this week".
         public static func notRead(_ what: String) -> Problem {
             Problem(kind: .notRead, what: what)
@@ -157,11 +170,15 @@ extension LibraryProblems {
         /// Whether this stands in for `earlier`, a failure said before: a
         /// read, a listing or a save of one value like it, or a save of the
         /// whole of the same subject for the same owner, whatever either
-        /// names ("speed", then "mix and speed"), as each writes it anew.
+        /// names ("speed", then "mix and speed"), as each writes it anew;
+        /// so does the person's save of a song's file for what the song
+        /// worked out of it as it opened (``notTidied(whole:ofSong:file:)``),
+        /// never the other way.
         func standsIn(for earlier: Problem) -> Bool {
             guard isReplacedByLater else { return false }
             guard extent == .whole, earlier.extent == .whole else { return self == earlier }
-            return kind == earlier.kind && subject == earlier.subject && owner == earlier.owner
+            let isLike = kind == earlier.kind || earlier.kind == .notTidied(.asTheSongOpens)
+            return isLike && subject == earlier.subject && owner == earlier.owner
         }
 
         /// The song file it couldn't read, or wouldn't save over.

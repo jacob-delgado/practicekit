@@ -177,3 +177,42 @@ extension SongFileReads {
         problems.redoWaitingSave(of: file, keeping: shown, save)
     }
 }
+
+/// What a song works out as it opens, saved beside it: its sections
+/// suggested, its tuning from the library's old transpose.txt. The
+/// person made no change, so it never stands in for one of theirs, and
+/// leaving never asks about it, as the song's next opening works it out
+/// again.
+extension SongFileReads {
+    /// Whether `file` may be saved with what its song works out as it
+    /// opens: not once the file is there, saved since it was read, by
+    /// another window or Try Again; nor over one that couldn't be read;
+    /// nor while the person's change to it waits for Try Again, which the
+    /// save would stand in for. Checked again after any wait, as each of
+    /// those may come meanwhile.
+    public func mayTidy(_ file: URL) -> Bool {
+        !isUnread(file) && !problems.isSaveWaiting(of: file) && !Self.exists(file)
+    }
+
+    /// Saves `file` with `save`, holding `part` of the song named `song`
+    /// worked out as it opens ("sections"), if it may (``mayTidy(_:)``).
+    /// One that fails is said as put right the next time the song opens,
+    /// and Try Again saves it only while the file still isn't there; the
+    /// person's own save of the file stands in for it. Returns whether
+    /// it was saved.
+    @discardableResult
+    public func tidy(
+        _ part: String, ofSong song: String, file: URL,
+        _ save: @escaping @MainActor () throws -> Void
+    ) -> Bool {
+        guard mayTidy(file) else { return false }
+        return problems.attempt(.notTidied(whole: part, ofSong: song, file: file)) {
+            guard !Self.exists(file) else { return }
+            try save()
+        }
+    }
+
+    private static func exists(_ file: URL) -> Bool {
+        FileManager.default.fileExists(atPath: file.path(percentEncoded: false))
+    }
+}
