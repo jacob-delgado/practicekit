@@ -331,4 +331,45 @@ struct ReviewWrittenProblemTests {
         #expect(try Data(contentsOf: opened.file(of: .written)) == newer)
         #expect(!names.contains { $0.contains(".written.2") })
     }
+
+    /// A copy read as a newer version's that a keep finds gone is no
+    /// newer version's to say, so the window's own copy, kept in its
+    /// place, is set aside, dated, once it can't be read.
+    @Test func aNewerVersionsCopyFoundGoneIsNoLongerSaidAndTheOneKeptInItsPlaceIsSetAside()
+        throws
+    {
+        // Arrange: a newer version's copy read as the window opened
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.keepTheReplyAsANewerVersion(.written)
+        let model = opened.model()
+        model.read()
+
+        // Act: that copy gone, then a comment typed and kept
+        try FileManager.default.removeItem(at: opened.file(of: .written))
+        model.draft.onAllTheDays = "A steady week."
+        model.keepWhatWaits()
+
+        // Assert: kept, and nothing said
+        #expect(model.writtenProblem == nil)
+        #expect(model.writtenKeeping == .kept)
+
+        // Act: the copy kept here unreadable as more is typed and kept
+        try opened.lockTheKeptReply(.written)
+        model.draft.onAllTheDays = "A steady week, mostly."
+        model.keepWhatWaits()
+
+        // Assert: said as unread
+        #expect(model.writtenProblem == .notRead)
+
+        // Act: typed on, and kept
+        model.draft.onAllTheDays = "A steady week, mostly in tune."
+        model.keepWhatWaits()
+
+        // Assert: kept, the unreadable one beside it, dated
+        let names = try FileManager.default.contentsOfDirectory(
+            atPath: opened.drafts.folder.path(percentEncoded: false))
+        #expect(names.contains { $0.contains(".written.2") })
+        #expect(model.writtenKeeping == .kept)
+    }
 }
