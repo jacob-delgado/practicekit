@@ -49,14 +49,19 @@ Python script wrote, so an existing library opens as-is:
 .practicekit/
   journal.store         the journal (SwiftData)
   replies/<report>.json each report's reply as last sent (`ReplyDrafts`)
+.importing/<Mac>/<launch>/
+  launch.lock           locked by the run of the app that made it, while it runs (`ImportLaunch`)
+  <import>/             one import's work: song (the name of the folder it goes to), replaced/, stems/
 ```
 
 Import writes what isn't a song's own (`Sources/Pipeline/CLAUDE.md`,
-*Assemble out of sight*). `Earlier mixes` (`SongFolder.earlierMixes(in:)`)
-stays in its song's folder, where the scanner never looks: Export never
-reads it, Settings › Storage counts only `stems` and `mixes`, and a
-backup leaves it out; Remove Song measures it and moves it to the Trash
-with the song.
+*Assemble out of sight*). `.importing` is hidden, so the scanner,
+Settings › Storage and a backup never see it, and a window opening the
+library sweeps what imports left there (`ImportSweep`). `Earlier mixes`
+(`SongFolder.earlierMixes(in:)`) stays in its song's folder, where the
+scanner never looks: Export never reads it, Settings › Storage counts
+only `stems` and `mixes`, and a backup leaves it out; Remove Song
+measures it and moves it to the Trash with the song.
 
 A backup (`LibraryBackup`) carries each song's own files, the journal,
 the people's rigs and the replies sent; never the stems or mixes, which

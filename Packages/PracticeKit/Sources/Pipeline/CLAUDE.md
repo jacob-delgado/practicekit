@@ -10,14 +10,37 @@ rules are about never leaving it half-written.
   moved into place. Tracks made again replace a song's own only once
   whole: the old are moved aside, the new moved in, and only then the old
   deleted (`ImportStaging`), so a failure or a crash leaves the old or
-  the new, never neither. A window opening its library sweeps what an
-  earlier run of the app on this Mac left
-  (`SongImporter.sweepEarlierLaunches()`), putting tracks caught aside
-  back, and never touches this run's, or another Mac's: a library synced
-  or shared may be importing there now. **Tracks set aside are never
-  deleted** while their song lacks tracks: ones whose song can't be found
-  (renamed, or its name lost) go to the Trash, named for it. A song's
-  mixes, made from its old tracks, go to the Trash as the new move in.
+  the new, never neither. A window opening its library sweeps what
+  imports left (`SongImporter.sweepEarlierLaunches(at:)`), putting
+  tracks caught aside back, and the banner says what it did, once
+  (`ImportSweep`). It never touches an import going now: this run's are
+  known in use, and another run's on this Mac, as a build beside the
+  installed app, by the `flock` each run holds on `launch.lock` in its
+  folder while it runs (`ImportLaunch`); a run's folder is settled only
+  once its lock can be taken, or, where it can't be (no lock file, or a
+  disk that can't lock), after a week. It leaves another Mac's (or this
+  Mac's under its name before Migration Assistant) and another build's
+  (a release's `.importing/<UUID>/stems`, an earlier one's
+  `.importing/<launch>/<import>`) for a week, as one may be importing
+  still, even through days asleep. Then it puts their tracks back where
+  their song has none, and puts each working folder, known by what it
+  holds at whatever depth, in the Trash whole: **nothing another Mac or
+  build left is deleted**. A folder is judged by one listing, and left
+  alone when that fails, even for a moment. A folder of working folders
+  is removed only once empty but for a lock no run holds (`rmdir`, never
+  recursively), and anything else left there goes to the Trash.
+  *Known limit, for developers:* a build that lays out `.importing`
+  differently, run on the same Mac and library after this one (a
+  downgrade, a bisect), may delete this one's working folders as its
+  own, and this one a later build's, unless that build is running and
+  holds its run's lock. Give such a build a library of its own.
+  **Tracks set aside are
+  never deleted** while their song lacks tracks: ones whose song can't be
+  found (renamed, or its name lost) go to the Trash, named for it. A
+  song's mixes, made from its old tracks, are put aside before the new
+  move in, then go to the Trash; a disk without one keeps them aside in
+  the song's folder (`SongFolder.earlierMixes(in:)`), where Export never
+  counts them as made.
 - **Resumable means repeatable.** A song with all four stems is already
   imported (`SongImporter.songInLibrary(from:)`); running again skips it. A song with
   missing stems is redone whole.
@@ -94,9 +117,9 @@ and `SeparatorUITests` check only the screen's glue.
   `wontStart`, not ready, until the person tries it again (`tryAgain()`),
   so the songs after wait rather than each failing; a folder found whole
   isn't checked again that launch.
-- **`ImportStaging`: tracks into place** (`ImportStagingTests`; its
-  sweep, `ImportSweepTests`; and `SongImporterTests` through the
-  importer). Not a
+- **`ImportStaging`: tracks into place** (`ImportStagingTests`; the
+  sweep, `ImportSweepTests` and `ImportSweepRunTests`; and
+  `SongImporterTests` through the importer). Not a
   machine, but the steps a replacement takes, in *Assemble out of
   sight* above.
 

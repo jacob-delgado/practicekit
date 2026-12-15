@@ -132,14 +132,15 @@ public final class ImportRunner {
         }
     }
 
-    /// Clears away, off the main actor, what imports in an earlier run of
-    /// the app left in the library (``SongImporter/sweepEarlierLaunches()``).
-    public func sweepEarlierLaunches() async {
+    /// Clears away, off the main actor, what imports left in the library
+    /// (``SongImporter/sweepEarlierLaunches(at:)``), and returns what it
+    /// did, for the person to be told.
+    public func sweepEarlierLaunches() async -> SweptTracks {
         await Self.sweepEarlierLaunches(of: importer)
     }
 
     @concurrent
-    private static func sweepEarlierLaunches(of importer: SongImporter) async {
+    private static func sweepEarlierLaunches(of importer: SongImporter) async -> SweptTracks {
         importer.sweepEarlierLaunches()
     }
 

@@ -1,45 +1,15 @@
 import Foundation
 import Library
-
-/// One run of the app, on one Mac. Each import assembles its song in a
-/// working folder of its run's, under the library's hidden `.importing/`,
-/// so a later run can tell what an earlier one left from an import still
-/// going, and leave alone what another Mac's runs left: a library synced
-/// or shared may be open on two Macs at once.
-public struct ImportLaunch: Equatable, Sendable {
-    /// The Mac it runs on, or rather the person's account on it.
-    public let mac: String
-    let id: UUID
-
-    /// A run of its own on `mac`: a test's earlier launch, or another
-    /// Mac's.
-    public init(on mac: String) {
-        self.mac = mac
-        id = UUID()
-    }
-
-    /// This run of the app.
-    public static let current = ImportLaunch(on: thisMac())
-
-    /// Who this Mac and account are to a library's working folders: the
-    /// Mac's hardware UUID and the account's user ID. Where the Mac won't
-    /// say, a name of this launch's own, which sweeps nothing an earlier
-    /// launch left rather than risk another Mac's.
-    private static func thisMac() -> String {
-        var host = [UInt8](repeating: 0, count: 16)
-        var wait = timespec(tv_sec: 1, tv_nsec: 0)
-        guard gethostuuid(&host, &wait) == 0 else { return UUID().uuidString }
-        return host.map { String(format: "%02X", $0) }.joined() + "-\(getuid())"
-    }
-}
+import Synchronization
 
 /// Where one import assembles its song's tracks, out of sight, and how
 /// they replace the song's own: the old are moved aside, the new moved in,
 /// and only then the old deleted. A failure between puts the old back; a
-/// crash between leaves them aside, with the name of their song, for the
-/// next launch to put back. The song keeps its old tracks or its new, never
+/// crash between leaves them aside, with the name of their song, for a
+/// sweep to put back. The song keeps its old tracks or its new, never
 /// neither, and tracks set aside are never deleted unless their song has
-/// tracks again: ones whose song can't be found go to the Trash.
+/// tracks again: ones whose song can't be found go to the Trash. A
+/// sweep (``ImportSweep``) settles what imports left.
 struct ImportStaging {
     /// Moves the file or folder at the first URL to the second.
     typealias Move = @Sendable (URL, URL) throws -> Void
@@ -47,8 +17,20 @@ struct ImportStaging {
     /// it went.
     typealias Trash = @Sendable (URL) throws -> URL
 
+    /// How a song's tracks set aside were put back.
+    enum PutBack {
+        case putBack
+        case songHasTracks
+        case songNotFound
+        case failed
+    }
+
     /// Moves as the file system does.
     static let moveItem: Move = { try FileManager.default.moveItem(at: $0, to: $1) }
+
+    /// The working folders this run's imports are using, by name: no
+    /// sweep touches them.
+    private static let inUse = Mutex<Set<String>>([])
 
     private static var fileManager: FileManager { .default }
 
@@ -59,16 +41,21 @@ struct ImportStaging {
     private let trash: Trash
 
     /// A working folder of its own for an import into `library` in
-    /// `launch`, moving with `move`, and to the Trash with `trash`.
+    /// `launch`, moving with `move`, and to the Trash with `trash`; in use
+    /// until it is cleared.
     init(
         in library: LibraryLocation, launch: ImportLaunch, move: @escaping Move,
         trash: @escaping Trash
     ) {
-        folder = Self.launches(on: launch.mac, in: library).appending(
-            path: "\(launch.id.uuidString)/\(UUID().uuidString)", directoryHint: .isDirectory)
+        let name = UUID().uuidString
+        let launchFolder = Self.launches(on: launch.mac, in: library).appending(
+            path: launch.id.uuidString, directoryHint: .isDirectory)
+        launch.holdLock(in: launchFolder)
+        folder = launchFolder.appending(path: name, directoryHint: .isDirectory)
         self.library = library
         self.move = move
         self.trash = trash
+        Self.inUse.withLock { _ = $0.insert(name) }
     }
 
     /// Where the new tracks are written.
@@ -114,89 +101,92 @@ struct ImportStaging {
     }
 
     /// Ends the import's use of the folder, however it went: see
-    /// ``settle(_:in:move:)``.
+    /// ``settle(_:in:move:trash:)``. Tracks it couldn't put back stay for a
+    /// later sweep.
     func clear() {
-        Self.settle(folder, in: library, move: move, trash: trash)
+        _ = Self.settle(folder, in: library, move: move, trash: trash)
+        Self.inUse.withLock { _ = $0.remove(folder.lastPathComponent) }
     }
 
-    /// Settles the working folder `folder` of an import into `library`
-    /// that has ended, or that an earlier launch left: a song left without
-    /// tracks gets its old ones back, and the folder is deleted, unless it
-    /// still holds tracks that went nowhere, which a later launch tries
-    /// again.
-    static func settle(_ folder: URL, in library: LibraryLocation, move: Move, trash: Trash) {
+    /// Settles the working folder `folder` of an import on this Mac into
+    /// `library` that has ended, or that a crash left: a song left without
+    /// tracks gets its old ones back, and the folder is deleted, as what
+    /// is left in it is done with: tracks set aside whose song has tracks
+    /// again, and new tracks never moved in, which importing again makes.
+    /// Tracks that went nowhere stay for a later sweep. Returns what it
+    /// did.
+    static func settle(
+        _ folder: URL, in library: LibraryLocation, move: Move, trash: Trash
+    ) -> SweptTracks {
+        var swept = SweptTracks()
+        let name = songName(in: folder)
         let old = oldStems(in: folder)
-        if fileManager.fileExists(atPath: old.path(percentEncoded: false)) {
-            guard putBack(old, from: folder, in: library, move: move, trash: trash) else { return }
+        if exists(old) {
+            switch putBack(old, toSongNamed: name, in: library, move: move) {
+            case .putBack: swept.putBack.append(name ?? "")
+            case .songHasTracks: break
+            case .songNotFound:
+                let named = name.map { "Earlier tracks of \($0)" } ?? "Earlier tracks of a song"
+                guard let went = putInTheTrash(old, named: named, trash: trash) else {
+                    return swept
+                }
+                swept.trashed.append(went)
+            case .failed: return swept
+            }
         }
         fileManager.removeWorkingItem(at: folder)
+        return swept
     }
 
-    /// Clears away what imports in launches on `launch`'s Mac before it
-    /// left in `library`. `launch`'s own imports are left alone, and so are
-    /// other Macs': one may be importing into the library now.
-    static func sweep(_ library: LibraryLocation, keeping launch: ImportLaunch, trash: Trash) {
-        let launches = launches(on: launch.mac, in: library)
-        for left in contents(of: launches) where left.lastPathComponent != launch.id.uuidString {
-            for folder in contents(of: left) {
-                settle(folder, in: library, move: moveItem, trash: trash)
-            }
-            if contents(of: left).isEmpty { fileManager.removeWorkingItem(at: left) }
-        }
-    }
-
-    /// Puts the tracks `old` back into their song, unless it has tracks:
-    /// the new, moved in. Tracks whose song can't be found, renamed since
-    /// or its name lost, go to the Trash, where the person can find them.
-    /// Returns whether `old` is dealt with, so the folder can go.
-    private static func putBack(
-        _ old: URL, from folder: URL, in library: LibraryLocation, move: Move, trash: Trash
-    ) -> Bool {
-        let name = songName(in: folder)
+    /// Puts the tracks `old` back into the song `name`, unless it has
+    /// tracks (the new, moved in) or can't be found, renamed since or its
+    /// name lost.
+    static func putBack(
+        _ old: URL, toSongNamed name: String?, in library: LibraryLocation, move: Move
+    ) -> PutBack {
         let song = name.map { library.folder.appending(path: $0, directoryHint: .isDirectory) }
-        guard let song, fileManager.fileExists(atPath: song.path(percentEncoded: false))
-        else {
-            return putInTheTrash(
-                old, named: name.map { "Earlier tracks of \($0)" } ?? "Earlier tracks of a song",
-                trash: trash)
-        }
+        guard let song, exists(song) else { return .songNotFound }
         let stems = song.appending(path: "stems", directoryHint: .isDirectory)
-        guard !fileManager.fileExists(atPath: stems.path(percentEncoded: false)) else {
-            return true
-        }
+        guard !exists(stems) else { return .songHasTracks }
         do {
             try move(old, stems)
-            return true
+            return .putBack
         } catch {
-            // The song's only tracks: kept aside for a later launch.
-            return false
+            // The song's only tracks: kept aside for a later sweep.
+            return .failed
         }
     }
 
     /// Puts `item` in the Trash, named `name` there, where the person can
-    /// find it. Returns whether it went: a disk without a Trash keeps it.
-    private static func putInTheTrash(_ item: URL, named name: String, trash: Trash) -> Bool {
+    /// find it. Returns where it went; nil, kept where it is, on a disk
+    /// without a Trash.
+    static func putInTheTrash(_ item: URL, named name: String, trash: Trash) -> URL? {
         let trashed: URL
         do {
             trashed = try trash(item)
         } catch {
             // A disk without a Trash: kept where it is.
-            return false
+            return nil
         }
         let named = trashed.deletingLastPathComponent().appending(
             path: name, directoryHint: .isDirectory)
         do {
             try fileManager.moveItem(at: trashed, to: named)
+            return named
         } catch {
             // In the Trash still, under its own name.
+            return trashed
         }
-        return true
+    }
+
+    static func isInUse(_ folder: URL) -> Bool {
+        inUse.withLock { $0.contains(folder.lastPathComponent) }
     }
 
     /// The name of the song whose tracks were moved aside into `folder`;
     /// nil when it can't be read, or isn't a song folder's: lost with the
     /// power, say.
-    private static func songName(in folder: URL) -> String? {
+    static func songName(in folder: URL) -> String? {
         let name: String
         do {
             name = try String(contentsOf: nameFile(in: folder), encoding: .utf8)
@@ -208,12 +198,17 @@ struct ImportStaging {
         return name
     }
 
-    /// Where `mac`'s launches import into `library`.
-    private static func launches(on mac: String, in library: LibraryLocation) -> URL {
-        library.folder.appending(path: ".importing/\(mac)", directoryHint: .isDirectory)
+    /// Where imports assemble songs in `library`.
+    static func importing(in library: LibraryLocation) -> URL {
+        library.folder.appending(path: ".importing", directoryHint: .isDirectory)
     }
 
-    private static func oldStems(in folder: URL) -> URL {
+    /// Where `mac`'s launches import into `library`.
+    private static func launches(on mac: String, in library: LibraryLocation) -> URL {
+        importing(in: library).appending(path: mac, directoryHint: .isDirectory)
+    }
+
+    static func oldStems(in folder: URL) -> URL {
         folder.appending(path: "replaced", directoryHint: .isDirectory)
     }
 
@@ -221,16 +216,18 @@ struct ImportStaging {
         folder.appending(path: "song")
     }
 
-    private static func exists(_ item: URL) -> Bool {
+    static func exists(_ item: URL) -> Bool {
         fileManager.fileExists(atPath: item.path(percentEncoded: false))
     }
 
-    private static func contents(of folder: URL) -> [URL] {
+    /// What is in `folder`; nil when it isn't a folder, or can't be
+    /// listed.
+    static func listing(of folder: URL) -> [URL]? {
         do {
             return try fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
         } catch {
-            // None there, or none that can be listed: nothing to clear.
-            return []
+            // Not a folder, gone, or not ours to list: nothing known in it.
+            return nil
         }
     }
 }

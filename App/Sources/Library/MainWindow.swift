@@ -685,7 +685,8 @@ extension MainWindow {
             if UITestLibrary.isActive { await UITestImport.catchTracksAside(in: library.location) }
         #endif
         // First, so a song whose tracks a crash left aside lists whole.
-        await imports.sweepEarlierLaunches()
+        let swept = await imports.sweepEarlierLaunches()
+        if let sentence = swept.sentence { problems.tell(sentence, showing: swept.trashed) }
         library.reload()
         imports.onImported = { [library] in library.reload() }
         #if DEBUG

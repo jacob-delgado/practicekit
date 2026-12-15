@@ -75,13 +75,17 @@ public struct SongImporter: Sendable {
         self.trashItem = trashItem
     }
 
-    /// Clears away what imports in an earlier run of the app on this Mac
-    /// left in the library, as Quit, a crash or a power loss stopped them:
-    /// tracks being replaced go back to their song, or to the Trash when
-    /// it can't be found, and the rest is deleted. This run's imports are
-    /// left alone, so it can run while one saves, and so are other Macs'.
-    public func sweepEarlierLaunches() {
-        ImportStaging.sweep(library, keeping: launch, trash: trashItem)
+    /// Clears away, at `now`, what imports left in the library as Quit, a
+    /// crash or a power loss stopped them, or as their tracks couldn't be
+    /// put back: tracks being replaced go back to their song, or to the
+    /// Trash when it can't be found. The rest of this Mac's is deleted;
+    /// imports going now are left alone, so it can run while one saves.
+    /// Another Mac's, and a released version's, are left a week, as one
+    /// may be importing still, then put back or put in the Trash, never
+    /// deleted. Returns what it did, for the person to be told.
+    @discardableResult
+    public func sweepEarlierLaunches(at now: Date = .now) -> SweptTracks {
+        ImportSweep(library: library, launch: launch, trash: trashItem, now: now).run()
     }
 
     private static let videoExtensions: Set<String> = ["mov", "mp4", "m4v"]
