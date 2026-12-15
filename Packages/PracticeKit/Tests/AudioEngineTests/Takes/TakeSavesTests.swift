@@ -1,0 +1,68 @@
+import Audio
+import AudioEngine
+import Foundation
+import Library
+import Testing
+
+/// Serialized: the saves Quit waits for are the app's, one count for all.
+@MainActor
+@Suite(.serialized)
+struct TakeSavesTests {
+    /// A second of a take recorded offline, a second into a silent song.
+    private static func recording() throws -> Recording {
+        let rate = 44_100.0
+        let silence = [Float](repeating: 0, count: Int(rate * 4))
+        var stems: [Stem: AudioSamples] = [:]
+        for stem in Stem.allCases {
+            stems[stem] = AudioSamples(channels: [silence, silence], sampleRate: rate)
+        }
+        let player = try PracticePlayer(stems: stems, output: .offline)
+        player.play()
+        _ = try player.renderOffline(frames: 44_100)
+        try player.startRecording(channel: 0)
+        _ = try player.renderOffline(frames: 44_100)
+        return try #require(player.stopRecording())
+    }
+
+    /// A take being saved is waited for, as Quit waits: once every take
+    /// is saved, the song lists it.
+    @Test func aTakeBeingSavedIsWaitedForUntilItIsWritten() async throws {
+        // Arrange
+        let song = FileManager.default.temporaryDirectory.appending(
+            path: "TakeSaves-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: song) }
+        let recording = try Self.recording()
+
+        // Act
+        let saving = TakeSaves.save(recording, in: song, sampleRate: 44_100)
+        let allSaved = await TakeSaves.allSaved()
+        let listedOnceSaved = TakeFiles.list(in: song).count
+
+        // Assert: written by the time the wait ends, not only by the task's
+        #expect(allSaved)
+        #expect(listedOnceSaved == 1)
+        #expect(try await saving.value == nil)
+    }
+
+    /// A save that hangs, as on a drive that stopped answering, holds
+    /// Quit up only until the limit, then is said as not saved.
+    @Test func aSaveHeldPastTheLimitIsNotWaitedForBeyondIt() async throws {
+        // Arrange: a save that ends only once let go
+        let letGo = DispatchSemaphore(value: 0)
+        let saving = TakeSaves.save { () -> String? in
+            letGo.wait()
+            return nil
+        }
+
+        // Act
+        let inTime = await TakeSaves.allSaved(within: .milliseconds(100))
+        letGo.signal()
+        let onceLetGo = await TakeSaves.allSaved(within: .seconds(10))
+
+        // Assert
+        #expect(!inTime)
+        #expect(onceLetGo)
+        #expect(try await saving.value == nil)
+    }
+}
