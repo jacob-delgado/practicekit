@@ -71,16 +71,18 @@ public enum TakeSaves {
     }
 
     /// Converts `recording` to the song's rate and saves it as the person
-    /// `person`'s beside the song in `folder`, counted from now until it is
+    /// `person`'s, recorded at `recordedAt` (as it stopped, not as it is
+    /// written), beside the song in `folder`, counted from now until it is
     /// written, as `id`. The task gives the name a damaged list of takes
     /// was set aside as, if one was.
     public static func save(
-        _ recording: Recording, recordedBy person: UUID, in folder: URL, sampleRate: Double,
-        as id: UUID = UUID()
+        _ recording: Recording, recordedBy person: UUID, at recordedAt: Date = .now,
+        in folder: URL, sampleRate: Double, as id: UUID = UUID()
     ) -> Task<String?, any Error> {
         save(as: id, recordedBy: person) {
             try TakeFiles.save(
-                recording.take(), recordedBy: person, in: folder, sampleRate: sampleRate)
+                recording.take(), recordedBy: person, at: recordedAt, in: folder,
+                sampleRate: sampleRate)
         }
     }
 

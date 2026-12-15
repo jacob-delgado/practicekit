@@ -200,7 +200,6 @@ final class PeopleModel {
     func remove(_ person: Person) {
         guard let journal, people.count > 1 else { return }
         let id = person.id
-        let removed = RemovedPeoplesTakes.Removed(id: id, name: person.name)
         problems.attempt(.couldNot("remove \(person.name)")) { [self] in
             if current?.id == id {
                 switcher.endSessionsForRemoval()
@@ -209,7 +208,9 @@ final class PeopleModel {
                 // Still theirs if the switch was refused: they stay.
                 guard current?.id == next.id else { return }
             }
-            // On record first, so no removal leaves takes no record names.
+            // On record first, so no removal leaves takes no record names;
+            // as of now, once a take of theirs being recorded has stopped.
+            let removed = RemovedPeoplesTakes.Removed(id: id, name: person.name, removedAt: .now)
             try removedTakes.add(removed)
             try journal.remove(person)
             problems.personRemoved(id)
