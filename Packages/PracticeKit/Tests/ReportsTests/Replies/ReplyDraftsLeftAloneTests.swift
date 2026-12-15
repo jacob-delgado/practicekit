@@ -18,6 +18,18 @@ struct ReplyDraftsLeftAloneTests {
         }
     }
 
+    /// `copy` of the reply kept in `opened`'s drafts, read.
+    private static func read(
+        _ copy: ReplyDrafts.Copy, in opened: OpenedReport
+    ) throws
+        -> ReplyDraft?
+    {
+        switch copy {
+        case .sent: try opened.drafts.draft(for: opened.report)
+        case .written: try opened.drafts.written(for: opened.report)
+        }
+    }
+
     /// Lets no one search `opened`'s replies folder, so what's in it
     /// can't be seen, or, `searchable`, lets it be again.
     private static func hideTheRepliesFolder(
@@ -30,7 +42,7 @@ struct ReplyDraftsLeftAloneTests {
 
     @Test(arguments: [ReplyDrafts.Copy.sent, .written])
     func aReplyIsNeverKeptOverACopyThatCantBeRead(_ copy: ReplyDrafts.Copy) throws {
-        // Arrange: a copy kept, then unreadable, as on a drive gone
+        // Arrange: a copy kept, then locked, so it can't be read
         let opened = try OpenedReport()
         defer { try? FileManager.default.removeItem(at: opened.root) }
         var before = ReplyDraft()
@@ -68,6 +80,27 @@ struct ReplyDraftsLeftAloneTests {
         #expect(
             FileManager.default.fileExists(
                 atPath: opened.file(of: copy).path(percentEncoded: false)))
+    }
+
+    /// A library that can't be seen, as on a drive unplugged, may hold
+    /// any reply, so none missing from it is taken for none: it is read
+    /// as one that can't be, never set aside as none, nor kept over.
+    @Test(arguments: [ReplyDrafts.Copy.sent, .written])
+    func aCopyOnADriveUnpluggedIsNeverTakenForNone(_ copy: ReplyDrafts.Copy) throws {
+        // Arrange: a copy kept, then its drive unplugged
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.keep(ReplyDraft(), as: copy, in: opened)
+        try opened.unplugTheDrive()
+
+        // Act & Assert
+        #expect(throws: ReplyDrafts.Failure.unreadable) { try Self.read(copy, in: opened) }
+        #expect(throws: ReplyDrafts.Failure.unreadable) {
+            try opened.drafts.setAside(copy, of: opened.report)
+        }
+        #expect(throws: ReplyDrafts.Failure.unreadable) {
+            try Self.keep(ReplyDraft(), as: copy, in: opened)
+        }
     }
 
     @Test(arguments: [ReplyDrafts.Copy.sent, .written])

@@ -104,4 +104,51 @@ struct ReviewsAtQuitTests {
         #expect(closed.sentProblem == .newerVersion)
         #expect(try Data(contentsOf: opened.keptFile) == newer)
     }
+
+    @Test func quitTryingAgainWhileTheDriveIsUnpluggedSetsTheOneBeforeAsideOnceItIsBack()
+        throws
+    {
+        // Arrange: a reply sent over one unreadable while its folder took
+        // no changes, its window closed, then the drive unplugged
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        var before = ReplyDraft()
+        before.onAllTheDays = "Lovely tone."
+        try opened.drafts.keep(before, for: opened.report)
+        let kept = try Data(contentsOf: opened.keptFile)
+        try opened.lockTheKeptReply()
+        var reviews = ReviewsAtQuit()
+        let closed = opened.model()
+        closed.read()
+        reviews.join(closed)
+        closed.draft.onAllTheDays = "A steady week."
+        try opened.lockTheRepliesFolder()
+        try closed.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+        try opened.lockTheRepliesFolder(writable: true)
+        reviews.closed(closed)
+        try opened.unplugTheDrive()
+
+        // Act: Quit tries again while the drive is gone
+        for review in reviews.all { review.retry() }
+
+        // Assert: still not kept
+        #expect(closed.sentProblem == .notKept(closed.draft))
+
+        // Act: Quit tries again once it's back
+        try opened.plugInTheDrive()
+        for review in reviews.all { review.retry() }
+
+        // Assert: kept as sent, the one before beside it, dated
+        let id = opened.report.id.uuidString
+        let aside = try FileManager.default.contentsOfDirectory(
+            atPath: opened.drafts.folder.path(percentEncoded: false)
+        ).filter { $0.hasPrefix("\(id).2") }.map { opened.drafts.folder.appending(path: $0) }
+        for file in aside {
+            try FileManager.default.setAttributes(
+                [.posixPermissions: 0o644], ofItemAtPath: file.path(percentEncoded: false))
+        }
+        #expect(closed.sentProblem == nil)
+        #expect(try opened.drafts.draft(for: opened.report).onAllTheDays == "A steady week.")
+        #expect(try aside.map { try Data(contentsOf: $0) } == [kept])
+    }
 }

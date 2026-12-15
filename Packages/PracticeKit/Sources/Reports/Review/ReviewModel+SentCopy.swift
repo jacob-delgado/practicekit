@@ -16,10 +16,10 @@ extension ReviewModel {
         /// none was ever sent. The reply as written, read late, goes on
         /// from it.
         case kept(ReplyDraft)
-        /// There, but it couldn't be read, as on a drive gone: left as it
-        /// is, read again by Try Again, and set aside, dated, before a
-        /// reply sent is kept over it, unless it reads by then as a newer
-        /// version's.
+        /// It may be there, but it couldn't be read, or seen, as with its
+        /// drive unplugged: left as it is, read again by Try Again, and
+        /// set aside, dated, before a reply sent is kept over it, unless
+        /// it reads by then as a newer version's.
         case unreadable
         /// Damaged: the read set it aside at `keptAs`, so a reply sent is
         /// kept in its place.

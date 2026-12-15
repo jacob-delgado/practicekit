@@ -22,8 +22,10 @@ here, so a change to it starts from its type and its tests.
   and so stays gone); a copy that couldn't be read is set aside under
   a dated name before one is kept over it, unless it reads by then as
   a newer version's, which is never moved nor kept over; one that
-  can't be read, or seen in a folder that can't be searched, is never
-  taken for none (`ReplyDraftsLeftAloneTests`); a backup carries them
+  can't be read, or seen, in a folder that can't be searched or a
+  library that isn't there, as with its drive unplugged, is never
+  taken for none (`ReplyDraftsLeftAloneTests`; `OpenedReport` unplugs
+  its drive); a backup carries them
   (`LibraryBackup.replies`), or a restored library would send each item
   again under a new identity. Tests: `ReplyDraftTests`, `ReplyDraftsTests`,
   `ReplyTakeBackTests`, `ReplyTests`.
