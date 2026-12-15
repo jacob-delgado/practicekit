@@ -264,15 +264,17 @@ recorded, never listed, played, changed or sent for anyone else.
   take by take, each song's list read as it is then, and their folder
   once it's empty: someone restored on another Mac under the same ID
   may record into a library shared with this one. A list of theirs that
-  can't be read, or isn't one, can't say when its takes were recorded,
-  so nothing of theirs in that song goes; the song is named, and the
-  next opening tries again. A take is dated as it
-  stopped, not as its save ends. Never anyone's among the people
-  (`toDelete(sparing:)`): one restored from a backup keeps their takes,
-  and none are deleted before the people are read. A record that can't
-  be read is set aside (`SongFile.read`) and begun anew, said once
-  (`LibraryProblems.notePeopleRemovedDamaged`), so it never stops a
-  removal.
+  isn't one can't say when its takes were recorded, so everything in
+  their folder goes by its file's date, the list too, as when there is
+  no list. One that can't be read, which may be for a moment, keeps all
+  of theirs in that song; the song is named, and the next opening tries
+  again. A take is dated as it stopped, not as its save ends. Never
+  anyone's among the people (`toDelete(sparing:)`): one restored from a
+  backup keeps their takes, and none are deleted before the people are
+  read. A record that isn't one is set aside (`SongFile.read`) and begun
+  anew, said once (`LibraryProblems.notePeopleRemovedDamaged`), so it
+  never stops a removal; one that can't be read fails the removal, to
+  try again.
 - **Something new about a take** (a name, a mark) goes in the person's
   list, through `TakeFiles`, never in a file of its own beside it.
 
