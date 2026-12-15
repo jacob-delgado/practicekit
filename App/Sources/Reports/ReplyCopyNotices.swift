@@ -1,4 +1,5 @@
 import AppKit
+import Library
 import Reports
 import SwiftUI
 
@@ -35,9 +36,17 @@ struct ReplyCopyNotices: View {
         let action: Action?
     }
 
+    /// What to check before trying again when a copy couldn't be read:
+    /// the library's drive may be unplugged.
+    private static let checkTheDrive = "\(LibraryLocation.connectTheDrive), then click Try Again."
+
+    /// Whether either copy couldn't be read.
+    private var isACopyUnread: Bool { sent == .notRead || written == .notRead }
+
     /// Each copy's trouble, the sent one's first; Try Again only beside
-    /// the first that can, and a reply as written not kept unsaid where
-    /// its copy's trouble says so already.
+    /// the first that can, with the drive to check when a copy couldn't
+    /// be read, and a reply as written not kept unsaid where its copy's
+    /// trouble says so already.
     private var notices: [Notice] {
         var notices: [Notice] = []
         if let sent {
@@ -54,7 +63,9 @@ struct ReplyCopyNotices: View {
         return notices.map { notice in
             guard case .tryAgain = notice.action else { return notice }
             defer { isTryAgainOffered = true }
-            return isTryAgainOffered ? Notice(sentence: notice.sentence, action: nil) : notice
+            if isTryAgainOffered { return Notice(sentence: notice.sentence, action: nil) }
+            guard isACopyUnread else { return notice }
+            return Notice(sentence: "\(notice.sentence) \(Self.checkTheDrive)", action: .tryAgain)
         }
     }
 
