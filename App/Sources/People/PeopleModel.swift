@@ -239,12 +239,14 @@ final class PeopleModel {
         }
     }
 
-    /// Deletes the takes of `removed` as the record says whose to delete:
-    /// never while they're among the people, as one restored from a
-    /// backup since is. Try Again does the same.
+    /// Deletes the takes of `removed` as the record says whose to delete,
+    /// up to when it says they went, which may be later than `removed`
+    /// says (a record from a Mac whose clock ran ahead): never while
+    /// they're among the people, as one restored from a backup since is.
+    /// Try Again does the same.
     private func deleteTakes(of removed: RemovedPeoplesTakes.Removed) {
         problems.attempt(Self.takesNotDeleted(of: removed)) { [self] in
-            for listed in try peopleRemoved() where listed == removed {
+            for listed in try peopleRemoved() where listed.id == removed.id {
                 beginDeleting(listed)
             }
         }
