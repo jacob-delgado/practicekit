@@ -220,6 +220,33 @@ main actor, in one place:
   has one owner at a time. What doesn't fit is dropped and counted, never
   written over.
 
+## Takes on disk
+
+A take is the person's own: kept for whoever practiced as it was
+recorded, never listed, played, changed or sent for anyone else.
+
+- **`TakeFiles` is the only reader and writer of takes on disk.** A
+  song's takes are in `takes/<person ID>/` beside it: `takes.json`
+  listing them, and each take's sound, `<take ID>.flac`. Every read,
+  change and delete names the person (`ofPerson:`); only
+  `TakeFiles.count(in:)` counts everyone's, for what goes with the
+  song's folder.
+- **A take is saved off the main actor, through `TakeSaves`**, which
+  counts it until it is written, so Quit and a person's removal wait
+  for it (`stillSaving(after:)`). A save makes the song's `takes` folder
+  and the person's, never the song's own: a song gone to the Trash
+  isn't made again (`TakeFiles.SaveFailure.songFolderGone`).
+- **Every take stays whole.** The list is read, changed and written
+  under `TakeFiles`' `listLock`, so a save and a change never write over
+  each other, and a list that can't be read is set aside, never saved
+  over (`SongFile.read`).
+- **A removed person's takes go with them** (`RemovedPeoplesTakes`):
+  listed in the library before they're removed, deleted from every song
+  once the takes being saved are, and listed until all are, so a
+  deletion cut short goes on as the library next opens.
+- **Something new about a take** (a name, a mark) goes in the person's
+  list, through `TakeFiles`, never in a file of its own beside it.
+
 ## Tests
 
 - **Render offline, on the test's thread.** `PracticeRenderer.render(_:into:)`

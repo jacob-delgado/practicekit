@@ -297,6 +297,23 @@ Two strips stay visible on every screen, and the bar holds the click:
   all that failed for someone goes when they're removed, with what the
   app's settings keep for them: rigs, pedals, a second sitting waiting
   and the choice of Keys or Modes.
+- **Takes are each person's own** (#406, decided 2026-12-15): a take
+  recorded along with a song is kept for the person practicing, beside
+  the song in a folder of their own (`takes/<their ID>/`). Only they see
+  it in the song's list, play it along, turn it off or delete it, and
+  only their report offers to send it. With nobody practicing, as when
+  the people can't be read, Record says a take can't be kept, as there
+  is no one to keep it for. A take that couldn't be saved stays its
+  recorder's: said with their name once someone else practices, and
+  gone when they're removed. Removing someone asks first, naming what
+  goes ("Sam's sessions, goals, journal and recorded takes are deleted
+  from this Mac. This can't be undone."), and deletes their takes of
+  every song once any still being saved are. A deletion that couldn't
+  finish (the library's drive gone, a folder that couldn't be opened)
+  says so, naming the folders, with Try Again, and goes on the next
+  time the library opens; nothing is deleted while the library's folder
+  isn't there. Moving a song to the Trash takes every take of it,
+  whoever recorded it, and says so.
 - No profile lock for now. Open question: with no lock, anyone can open the
   Teacher profile (see *Open questions*). The Add and Edit sheets say so
   under Role, whose choices are *Student* and *Teacher* alone, with what
@@ -3324,8 +3341,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   three ask alike, titled for the button: "Move “Harbor Road” to the
   Trash?", with *Move to Trash* and *Cancel*. It says everything in the
   folder goes (its separated tracks, mixes, sections, chords, lyrics and
-  tab, and "your 7 recorded takes"), what emptying the Trash frees,
-  counting all of it, that the practice stays in the journal, and that
+  tab, and "your 7 recorded takes", or with other people's "10 recorded
+  takes, 3 of them by other people who practice here"), what emptying
+  the Trash frees, counting all of it, that the practice stays in the journal, and that
   dragging its folder from the Trash back into the folder it was in
   (named: "PracticeKit", or an album's folder) brings the song back, its
   practice with it, as the song's place in the library is what the
@@ -3491,7 +3509,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `CardReview` | right or wrong, box after | `Person`, `Card` |
 | `TheoryLessonDone` | lesson, when the person marked it done | `Person` |
 | `Comment` | author, target (day, song moment, session, or a report's days as a whole, kept with those days), text, from a report; it and a suggestion each keep when the reply they last came in was sent (`ReplyItemSent`, version 28), so an earlier send changes neither | `Person` |
-| `Recording` | file, song, section, length | `Person` |
+| `Recording` | file, song, section, length; kept as a take beside its song, not in the journal, in the folder of the person who recorded it (`takes/<their ID>/`), and deleted with them | `Person` |
 | `TidyDone` | a one-time change to what the journal keeps, by name, made when it first opens in the version that needs it, kept so it is made once | the journal |
 
 Settings that are not per person (appearance, library folder, keep awake)
