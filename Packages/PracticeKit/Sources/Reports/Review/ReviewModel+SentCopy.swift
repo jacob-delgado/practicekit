@@ -158,9 +158,11 @@ extension ReviewModel.SentCopy {
         self = .notKeptOverUnreadable(sent)
     }
 
-    /// `sent` couldn't be kept, the copy before out of its way.
+    /// `sent` couldn't be kept: Try Again keeps it as sent, setting
+    /// aside first, as before, a copy before it that couldn't be read,
+    /// which is harmless if that was set aside, or is gone.
     public mutating func couldNotKeep(_ sent: ReplyDraft) {
-        self = .notKept(sent)
+        self = setsAsideBeforeKeeping ? .notKeptOverUnreadable(sent) : .notKept(sent)
     }
 
     /// A reply sent wasn't kept over the copy before, as a newer

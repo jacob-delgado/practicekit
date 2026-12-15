@@ -60,6 +60,19 @@ struct SentCopyTests {
         (.notKeptOverUnreadable(steadyWeek), true),
     ]
 
+    /// What each comes to when a reply sent, "Mind the bridge.", couldn't
+    /// be kept: the copy before still set aside first if it couldn't be
+    /// read.
+    private static let keepsFailing: [(SentCopy, SentCopy)] = [
+        (.notReadYet, .notKept(mindTheBridge)),
+        (.kept(steadyWeek), .notKept(mindTheBridge)),
+        (.unreadable, .notKeptOverUnreadable(mindTheBridge)),
+        (.damaged(keptAs: damaged), .notKept(mindTheBridge)),
+        (.newerVersion, .notKept(mindTheBridge)),
+        (.notKept(steadyWeek), .notKept(mindTheBridge)),
+        (.notKeptOverUnreadable(steadyWeek), .notKeptOverUnreadable(mindTheBridge)),
+    ]
+
     /// What the window says of each.
     private static let problems: [(SentCopy, SentProblem?)] = [
         (.notReadYet, nil),
@@ -86,7 +99,8 @@ struct SentCopyTests {
     /// Each table's states, by its name.
     private static let tables: [(String, [SentCopy])] = [
         ("takesARead", takesARead.map(\.0)), ("setsAside", setsAside.map(\.0)),
-        ("problems", problems.map(\.0)), ("goesOnFrom", goesOnFrom.map(\.0)),
+        ("keepsFailing", keepsFailing.map(\.0)), ("problems", problems.map(\.0)),
+        ("goesOnFrom", goesOnFrom.map(\.0)),
     ]
 
     /// What each read comes to, from a copy not read yet or unreadable.
@@ -153,8 +167,10 @@ struct SentCopyTests {
         #expect(copy.problem == nil)
     }
 
-    @Test(arguments: states)
-    func aReplySentThatCouldntBeKeptWaitsForTryAgainAsSent(_ copy: SentCopy) {
+    @Test(arguments: keepsFailing)
+    func aReplySentThatCouldntBeKeptWaitsForTryAgainAsSentOverWhatWasThere(
+        _ copy: SentCopy, after: SentCopy
+    ) {
         // Arrange
         var copy = copy
 
@@ -162,8 +178,8 @@ struct SentCopyTests {
         copy.couldNotKeep(Self.mindTheBridge)
 
         // Assert
-        #expect(copy == .notKept(Self.mindTheBridge))
-        #expect(!copy.setsAsideBeforeKeeping)
+        #expect(copy == after)
+        #expect(copy.problem == .notKept(Self.mindTheBridge))
     }
 
     @Test(arguments: states)
