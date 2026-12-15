@@ -84,8 +84,8 @@ public enum DaysRead: Equatable, Sendable {
     /// `countTakes` counts in the days read; unreadable when the journal
     /// can't be read.
     ///
-    /// The takes are every take of the library's songs recorded in those
-    /// days, whoever played it: a take keeps no person yet (#406).
+    /// The takes are `person`'s own takes of the library's songs recorded
+    /// in those days: each take is kept for the person who recorded it.
     @MainActor
     public static func read(
         _ days: ReportDays, for person: Person, from journal: some DaysToShareSource, at now: Date,

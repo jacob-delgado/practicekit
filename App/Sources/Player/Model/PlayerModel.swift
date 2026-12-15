@@ -24,6 +24,10 @@ final class PlayerModel {
     let stems: StemFiles
     /// Where a save beside the song that fails is said, with Try Again.
     @ObservationIgnored let problems: LibraryProblems
+    /// The person practicing, for good, whose takes the player records
+    /// and lists: each take is only its own person's. Nil while nobody
+    /// practices, when there are none, and Record says why.
+    @ObservationIgnored let practicing: LibraryProblems.Owner?
     private(set) var phase = Phase.loading {
         didSet { songClick.use(player) }
     }
@@ -189,7 +193,7 @@ final class PlayerModel {
     /// When each beat found falls, in seconds, for the notes' beat and bar
     /// lines; empty until found.
     var beatTimes: [Double] = []
-    /// The takes recorded along with this song, oldest first.
+    /// The person practicing's takes of this song, oldest first.
     var takes: [TakeFiles.Kept] = []
     /// The takes whose sound couldn't be read, to delete.
     var unreadableTakes: [TakeFiles.Listed] = []
@@ -312,11 +316,17 @@ final class PlayerModel {
     /// it never saves over; said once it shows.
     let reads: SongFileReads
 
-    /// The player for `song`, set up as the person last left it (#29).
-    init(song: Song, stems: StemFiles, problems: LibraryProblems) {
+    /// The player for `song`, set up as the person last left it (#29),
+    /// recording and listing the takes of `practicing`, the person
+    /// practicing.
+    init(
+        song: Song, stems: StemFiles, problems: LibraryProblems,
+        practicing: LibraryProblems.Owner?
+    ) {
         self.song = song
         self.stems = stems
         self.problems = problems
+        self.practicing = practicing
         let reads = SongFileReads(problems: problems)
         self.reads = reads
         chordLane = ChordLane(folder: song.folder, name: song.name, reads: reads)
@@ -726,7 +736,8 @@ extension PlayerModel {
         playback: SongPlayback = .paused(.off)
     ) -> PlayerModel {
         let model = PlayerModel(
-            song: song, stems: PreviewLibrary.stems(in: song.folder), problems: problems)
+            song: song, stems: PreviewLibrary.stems(in: song.folder), problems: problems,
+            practicing: PreviewLibrary.practicing)
         model.stemPeaks = stemPeaks
         model.peaks =
             WaveformPeaks(combining: Stem.allCases.compactMap { stemPeaks[$0] }, into: 800).values
@@ -759,7 +770,8 @@ extension PlayerModel {
     /// A player for `song` that couldn't load, for `failure`. For previews.
     static func failed(_ song: Song, _ failure: LoadFailure) -> PlayerModel {
         let model = PlayerModel(
-            song: song, stems: PreviewLibrary.stems(in: song.folder), problems: LibraryProblems())
+            song: song, stems: PreviewLibrary.stems(in: song.folder), problems: LibraryProblems(),
+            practicing: PreviewLibrary.practicing)
         model.phase = .failed(failure)
         return model
     }

@@ -71,6 +71,61 @@ final class ReportsUITests: UITestCase {
         app.sheets.buttons["Cancel"].click()
     }
 
+    /// A take is the practicing person's alone: someone else chosen
+    /// neither sees it with the song nor shares it in their report, and
+    /// its own person's report still offers it. Whose takes are listed is
+    /// TakeFilesTests'; the player recording as the person practicing,
+    /// and the sheet reading theirs alone, are the glue.
+    @MainActor
+    func testAReportSharesOnlyThePracticingPersonsTakes() throws {
+        // Arrange: Alex records a take of Song A today
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Alex"]).launch()
+        let menu = personMenu(in: app)
+        waitUntil(menu, reads: "Who's practicing: Alex")
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Record"].appears(within: 10))
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
+        // Recording a moment, so the take holds sound to keep.
+        sleep(2)
+        app.typeKey("r", modifierFlags: [])
+        let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
+            .firstMatch
+        XCTAssertTrue(take.appears(within: 5), "Alex's take is listed")
+        let first = NSFullUserName().split(separator: " ").first.map(String.init) ?? "Me"
+
+        // Act: the first person chosen, and their report
+        menu.click()
+        app.popovers.buttons[first].click()
+        waitUntil(menu, reads: "Who's practicing: \(first)")
+        XCTAssertTrue(app.buttons["Record"].appears(within: 10), "the song opens for them")
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Share Practice Report…"].click()
+
+        // Assert: nothing of Alex's to share, nor listed with the song
+        let nothing = "No practice or recordings in these days yet, so there's nothing to share."
+        XCTAssertTrue(
+            app.sheets.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", nothing, nothing)
+            ).firstMatch.appears(within: 5), "the first person's report has nothing to share")
+        XCTAssertFalse(app.sheets.checkBoxes["Include my recordings (1 take)"].exists)
+        XCTAssertFalse(take.exists, "Alex's take isn't listed for the first person")
+
+        // Act: Alex chosen again, and Alex's report
+        app.sheets.buttons["Cancel"].click()
+        menu.click()
+        app.popovers.buttons["Alex"].click()
+        waitUntil(menu, reads: "Who's practicing: Alex")
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Share Practice Report…"].click()
+
+        // Assert: Alex's own take is offered
+        XCTAssertTrue(
+            app.sheets.checkBoxes["Include my recordings (1 take)"].appears(within: 5),
+            "Alex's report offers Alex's take")
+        app.sheets.buttons["Cancel"].click()
+    }
+
     @MainActor
     func testAReportCanCoverDaysThePersonChooses() throws {
         // Arrange

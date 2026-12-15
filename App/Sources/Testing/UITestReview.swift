@@ -53,7 +53,7 @@ struct ReviewsThisWeek: ViewModifier {
             let interval = DateInterval(start: week.start, end: .now)
             let draft = ReportDraft(
                 journal: journal, person: person, songs: songs, interval: interval,
-                takes: ReportDraft.takes(of: songs, in: interval))
+                takes: ReportDraft.takes(of: songs, recordedBy: person, in: interval))
             return (try? draft.write(to: url)) == nil ? nil : url
         }
     }

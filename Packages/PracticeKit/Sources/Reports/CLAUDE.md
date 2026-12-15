@@ -120,7 +120,8 @@ here, so a change to it starts from its type and its tests.
   makes `read` or `unreadable` from a read, afresh for each choice of
   days and each Try Again. Share and Save stay on while the days are
   being read, then need a session, or a take the person lets go
-  along. The takes counted are the ones sent: every take of the
-  library's songs, whoever played it, until a take keeps its person
-  (#406). A Share or Save's failure is said of that attempt alone.
+  along. The takes counted are the ones sent: the person's own takes
+  of the library's songs, as each take is kept for the person who
+  recorded it (`TakeFiles`). A Share or Save's failure is said of that
+  attempt alone.
   Tests: `DaysToShareTests`.

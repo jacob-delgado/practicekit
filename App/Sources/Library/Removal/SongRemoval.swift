@@ -53,7 +53,7 @@ final class SongRemoval {
     private nonisolated static func measure(_ song: Song) async -> Asked {
         Asked(
             song: song, bytes: FolderSize.bytes(in: song.folder),
-            takes: TakeFiles.list(in: song.folder).count)
+            takes: TakeFiles.count(in: song.folder))
     }
 
     /// Moves `asked`'s song to the Trash, every window showing it closing

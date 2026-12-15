@@ -8,6 +8,8 @@ struct SessionView: View {
     @Bindable var model: SessionModel
     /// Where a save beside a song that fails is said.
     let problems: LibraryProblems
+    /// Who practices: a step's song records and lists their takes.
+    let practicing: LibraryProblems.Owner?
     /// The library's songs, for the steps that play one.
     let songs: [Song]
     /// Opens the files to import, for a song step whose song can't play.
@@ -148,8 +150,8 @@ struct SessionView: View {
     private func songStep(_ focus: SongFocus) -> some View {
         if let song = song(focus), let stems = song.stems {
             PlayerView(
-                song: song, stems: stems, problems: problems, recordsPlaying: false,
-                part: focus.part, importAgain: importAgain,
+                song: song, stems: stems, problems: problems, practicing: practicing,
+                recordsPlaying: false, part: focus.part, importAgain: importAgain,
                 loaded: { model.playerLoaded(focus.path, phase: $0) },
                 closing: { model.sessionScreenPlayerClosing($0) }
             )
@@ -589,7 +591,8 @@ private func sessionPreview(
     return Group {
         if let session = flow.session {
             SessionView(
-                model: session, problems: library.problems, songs: songs ?? PreviewLibrary.songs,
+                model: session, problems: library.problems,
+                practicing: PreviewLibrary.practicing, songs: songs ?? PreviewLibrary.songs,
                 importAgain: { _ in })
         } else {
             Text(flow.problem ?? "The session didn't start.")

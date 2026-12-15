@@ -227,11 +227,6 @@
             if song.hasSuffix("Damaged") {
                 try? Data("{".utf8).write(to: folder.appending(path: "\(song)/sections.json"))
             }
-            // A name ending in "Unplayable" has a take whose sound was
-            // damaged.
-            if song.hasSuffix("Unplayable") {
-                Self.writeUnplayableTake(in: folder.appending(path: song))
-            }
             // A name ending in "Unreadable" has its drums damaged, so its
             // separated tracks are there but can't be read.
             if song.hasSuffix("Unreadable") {
@@ -330,10 +325,27 @@
             try? SongKey(heard: ModalScale(home: PitchClass(7), mode: .ionian)).save(to: song)
         }
 
-        private static func writeUnplayableTake(in song: URL) {
-            let take = Take(samples: [Float](repeating: 0, count: 4_410), sourceStart: 0, speed: 1)
-            _ = try? TakeFiles.save(take, in: song, sampleRate: 44_100)
-            try? Data("not a sound".utf8).write(to: song.appending(path: "takes/\(take.id).flac"))
+        /// Gives each song whose name ends in "Unplayable" a take whose
+        /// sound was damaged, the person practicing's: `person`, read only
+        /// for such a song. A take is its person's, and the people are made
+        /// after the library's folder, so the library opening writes it,
+        /// on the first launch.
+        static func writeUnplayableTakes(by person: @autoclosure () -> UUID?) {
+            guard let folder, !isRelaunch,
+                let spec = ProcessInfo.processInfo.environment[variable]
+            else { return }
+            let playable = spec.split(separator: "|", omittingEmptySubsequences: false).first
+            let songs = names(playable).filter { $0.hasSuffix("Unplayable") }
+            guard !songs.isEmpty, let person = person() else { return }
+            for song in songs {
+                let take = Take(
+                    samples: [Float](repeating: 0, count: 4_410), sourceStart: 0, speed: 1)
+                let songFolder = folder.appending(path: song)
+                _ = try? TakeFiles.save(take, ofPerson: person, in: songFolder, sampleRate: 44_100)
+                try? Data("not a sound".utf8).write(
+                    to: TakeFiles.folder(ofPerson: person, in: songFolder).appending(
+                        path: "\(take.id).flac"))
+            }
         }
 
         /// A two-part, four-bar MusicXML tab beside the song, bar 1 at the

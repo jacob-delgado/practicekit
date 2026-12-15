@@ -28,14 +28,15 @@ struct PlayerView: View {
     private let recordsPlaying: Bool
     private let practice: (() -> Void)?
 
-    /// The player for `song`, from its separated tracks, `stems`. Outside
-    /// a session, playing it is recorded as just playing and `practice`
-    /// (when given) plans a session with it; in a session it is practice,
-    /// recorded by the session, and a step on one part, `part`, loops it
-    /// once the song is ready, as every part's loop is set
-    /// (``PlayerModel/loop(_:)``).
+    /// The player for `song`, from its separated tracks, `stems`, its takes
+    /// those of `practicing`, the person practicing. Outside a session,
+    /// playing it is recorded as just playing and `practice` (when given)
+    /// plans a session with it; in a session it is practice, recorded by
+    /// the session, and a step on one part, `part`, loops it once the song
+    /// is ready, as every part's loop is set (``PlayerModel/loop(_:)``).
     init(
-        song: Song, stems: StemFiles, problems: LibraryProblems, recordsPlaying: Bool = true,
+        song: Song, stems: StemFiles, problems: LibraryProblems,
+        practicing: LibraryProblems.Owner?, recordsPlaying: Bool = true,
         guitarOff: Bool = false, part: SongFocus.Part? = nil,
         importAgain: ((_ songName: String) -> Void)? = nil,
         loaded: ((PlayerModel.Phase) -> Void)? = nil,
@@ -43,7 +44,8 @@ struct PlayerView: View {
         learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
         self.init(
-            model: PlayerModel(song: song, stems: stems, problems: problems),
+            model: PlayerModel(
+                song: song, stems: stems, problems: problems, practicing: practicing),
             recordsPlaying: recordsPlaying,
             guitarOff: guitarOff, part: part, importAgain: importAgain, loaded: loaded,
             closing: closing, learn: learn, practice: practice)

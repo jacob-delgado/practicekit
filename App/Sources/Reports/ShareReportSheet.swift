@@ -50,9 +50,10 @@ struct ShareReportSheet: View {
     let person: Person
     /// The library's songs, whose takes can go along.
     var songs: [Song] = []
-    /// Finds the songs' takes recorded in some days; a preview hands over
-    /// takes instead of reading the songs' folders.
-    var findTakes: ([Song], DateInterval) -> [ReportDraft.Take] = ReportDraft.takes(of:in:)
+    /// Finds the person's takes of the songs recorded in some days; a
+    /// preview hands over takes instead of reading the songs' folders.
+    var findTakes: ([Song], Person, DateInterval) -> [ReportDraft.Take] =
+        ReportDraft.takes(of:recordedBy:in:)
     @Environment(\.dismiss) private var dismiss
     @State private var range = Range.week
     /// The first and last days of a range the person chooses.
@@ -187,7 +188,7 @@ struct ShareReportSheet: View {
     private func readDays() {
         var listed: [ReportDraft.Take] = []
         days = DaysRead.read(reportDays(lastLesson: nil), for: person, from: journal, at: .now) {
-            listed = findTakes(songs, $0)
+            listed = findTakes(songs, person, $0)
             return listed.count
         }
         takes = listed
@@ -297,10 +298,15 @@ struct ReportDraft {
         }
     }
 
-    /// The takes of `songs` recorded in `interval`, oldest first.
-    static func takes(of songs: [Song], in interval: DateInterval) -> [Take] {
+    /// `person`'s takes of `songs` recorded in `interval`, oldest first:
+    /// their own alone, as no one else's is theirs to share.
+    static func takes(
+        of songs: [Song], recordedBy person: Person, in interval: DateInterval
+    ) -> [Take] {
         songs.flatMap { song in
-            TakeFiles.list(in: song.folder).filter { interval.contains($0.recordedAt) }.map {
+            TakeFiles.list(ofPerson: person.id, in: song.folder).filter {
+                interval.contains($0.recordedAt)
+            }.map {
                 (
                     PracticeReport.Recording(
                         id: $0.id, song: song.name, recordedAt: $0.recordedAt, speed: $0.speed),
@@ -343,7 +349,7 @@ private struct ShareAnchor: NSViewRepresentable {
         if let journal = library.journal, let person = library.person {
             ShareReportSheet(
                 journal: journal, person: person, songs: PreviewLibrary.songs,
-                findTakes: previewTakes(of:in:))
+                findTakes: previewTakes(of:recordedBy:in:))
         } else {
             LibraryProblemBanner(problems: library.problems)
         }
@@ -363,7 +369,9 @@ private func previewWithNote() -> PreviewLibrary {
 
 /// Two takes of the first playable song from the last half hour, in
 /// `interval`; their files are never read.
-private func previewTakes(of songs: [Song], in interval: DateInterval) -> [ReportDraft.Take] {
+private func previewTakes(
+    of songs: [Song], recordedBy _: Person, in interval: DateInterval
+) -> [ReportDraft.Take] {
     guard let song = songs.first(where: \.isPlayable) else { return [] }
     return [600.0, 1_200.0].map { secondsAgo in
         (
