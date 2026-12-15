@@ -133,15 +133,15 @@ extension PlayerModel {
     /// Keeps the key heard in the song beside it, with any the person
     /// chose. A key file that can't be read isn't saved over; a damaged one
     /// is set aside, and the key heard is kept the next time the song opens.
+    /// A save tried again reads the file anew (``SongKey/keep(heard:inSongAt:)``),
+    /// so it keeps a key chosen meanwhile, its own save tried again first.
     private func keep(heard: ModalScale) {
         let (folder, problems, name) = (song.folder, problems, song.name)
         let file = SongKey.url(in: folder)
         problems.readSongFile("\(name)'s key name", file: file) {
-            var songKey = try SongKey.load(from: folder) ?? SongKey(heard: nil)
-            songKey.heard = heard
-            let changed = songKey
+            guard try SongKey.load(from: folder)?.heard != heard else { return }
             problems.attempt(.notTidied("key name", ofSong: name, file: file)) {
-                try changed.save(to: folder)
+                try SongKey.keep(heard: heard, inSongAt: folder)
             }
         }
     }
