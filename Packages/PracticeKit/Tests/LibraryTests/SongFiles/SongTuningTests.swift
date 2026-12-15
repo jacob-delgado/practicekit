@@ -226,6 +226,22 @@ struct SongTuningTests {
         #expect(!FileManager.default.fileExists(atPath: SongTuning.url(in: folder).path))
     }
 
+    /// For the song's screen, which saves what the rules give as the
+    /// song's own work, never over the person's tuning waiting to be
+    /// saved: a rule naming the song gives its tuning.
+    @Test func anOldTransposeRuleGivesTheSongsTuning() throws {
+        // Arrange
+        let library = try TemporaryFolder()
+        defer { library.remove() }
+        try Data("+1 | Warning\n".utf8).write(to: library.url.appending(path: "transpose.txt"))
+
+        // Act
+        let tuning = try SongTuning.byOldRules(relativePath: "Warning", libraryFolder: library.url)
+
+        // Assert
+        #expect(tuning.tuning == .halfStepDown)
+    }
+
     @Test func aSongWithNothingSavedIsInStandardTuning() throws {
         // Arrange
         let library = try TemporaryFolder()

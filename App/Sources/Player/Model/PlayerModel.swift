@@ -130,9 +130,10 @@ final class PlayerModel {
     var isKeyChosen = false
     /// How the song was recorded: its tuning and the band's capo. A
     /// change while the song's tuning couldn't be read holds until the
-    /// person leaves the song.
+    /// person leaves the song; the tuning read isn't saved back.
     var songTuning = SongTuning() {
         didSet {
+            guard !isApplyingSavedSettings else { return }
             let (tuning, folder) = (songTuning, song.folder)
             reads.save(
                 "tuning", ofSong: song.name, file: SongTuning.url(in: folder),

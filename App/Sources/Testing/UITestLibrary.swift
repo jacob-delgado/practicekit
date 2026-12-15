@@ -87,6 +87,11 @@
                 try? Data().write(to: folder.appending(path: ".practicekit"))
             }
             for song in names(parts.first) { write(song, in: folder) }
+            // A name with "Ruled" in it has a rule in the library's old
+            // transpose.txt: recorded a half step down.
+            if names(parts.first).contains(where: { $0.contains("Ruled") }) {
+                try? Data("+1 | Ruled\n".utf8).write(to: folder.appending(path: "transpose.txt"))
+            }
             // One of a song's files that can't be read: no one may read it.
             if let locked = environment["PRACTICEKIT_UI_TEST_LOCKED_FILE"] {
                 try? FileManager.default.setAttributes(

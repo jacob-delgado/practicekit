@@ -44,12 +44,19 @@ extension PlayerModel {
     func playSettingsWaiting() {
         let folder = song.folder
         reads.playWaitingChange(to: SongSettings.url(in: folder)) { (waiting: SongSettings) in
-            isApplyingSavedSettings = true
-            defer { isApplyingSavedSettings = false }
-            apply(waiting)
+            withoutSaving { apply(waiting) }
             let shown = currentSettings
             return (shown, saving(shown, to: folder))
         }
+    }
+
+    /// Makes `change` as what was saved, or what a step's set-up holds,
+    /// is applied: never saved back, never the person's.
+    func withoutSaving(_ change: () -> Void) {
+        let applying = isApplyingSavedSettings
+        isApplyingSavedSettings = true
+        defer { isApplyingSavedSettings = applying }
+        change()
     }
 
     /// Plays the song with `settings`, changing nothing saved.
