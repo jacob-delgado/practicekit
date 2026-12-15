@@ -19,8 +19,9 @@ trap 'rm -rf "${staging}"' EXIT
 ditto "${app}" "${staging}/$(basename "${app}")"
 ln -s /Applications "${staging}/Applications"
 rm -f "${dmg}"
-# Its progress goes to stdout, dropped; an error stays on stderr, to say why.
-# -quiet would close both, leaving a failure only its exit status.
-hdiutil create -volname "${volume}" -srcfolder "${staging}" -fs HFS+ -format UDZO \
-  -imagekey zlib-level=9 "${dmg}" >/dev/null
+# From a folder, diskutil makes an APFS volume, which every Mac that runs the
+# app reads. It takes no zlib level, yet its UDZO comes out smaller than
+# hdiutil's at level 9. Its "created" line goes to stdout, dropped for the one
+# below; its progress and any error go to stderr, kept, so a failure says why.
+diskutil image create from --format UDZO --volumeName "${volume}" "${staging}" "${dmg}" >/dev/null
 echo "make-dmg: ${dmg}"
