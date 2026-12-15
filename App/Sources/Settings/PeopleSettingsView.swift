@@ -69,6 +69,8 @@ struct PeopleSettingsView: View {
         .task(id: counting?.id) {
             guard let person = counting else { return }
             let takes = await model.takesRecorded(by: person)
+            // Remove clicked for someone else meanwhile asks about them.
+            guard !Task.isCancelled, counting?.id == person.id else { return }
             removing = Removing(person: person, takes: takes)
             counting = nil
         }
