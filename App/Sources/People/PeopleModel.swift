@@ -343,6 +343,7 @@ final class PeopleModel {
             }
         }
         people = everyone
+        problems.peopleRead(Set(everyone.map(\.id)))
         self.choices = choices
         // Who's practicing stays while they're here; the one remembered
         // from the last launch only when nobody is yet.

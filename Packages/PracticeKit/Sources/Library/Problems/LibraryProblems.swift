@@ -105,9 +105,9 @@ public final class LibraryProblems {
     /// Who practices, nil while nobody does: what failed for someone else
     /// is said with their name.
     private var practicing: Owner?
-    /// The people removed, by ID: what fails for them later, work that
-    /// ended as they went, is never said, so nothing is done again for
-    /// someone no longer here.
+    /// The people removed, by ID, until they're read among the people
+    /// again: what fails for them later, work that ended as they went, is
+    /// never said, so nothing is done again for someone no longer here.
     private var removedOwners: Set<UUID> = []
     /// How many times Try Again got work done, counted: what it saved may
     /// be for screens made before, so a window reads its own again on each.
@@ -534,6 +534,13 @@ extension LibraryProblems {
         let isGone = { (failed: Failed) in failed.problem.owner?.id == id }
         if failed.contains(where: isGone) { failed.removeAll(where: isGone) }
         damaged.forget(ownedBy: id)
+    }
+
+    /// The people were read, `present` among them: anyone removed before
+    /// and among them again, restored from a backup under the ID they had,
+    /// is one of the people, and what fails for them is said from now on.
+    public func peopleRead(_ present: Set<UUID>) {
+        removedOwners.subtract(present)
     }
 }
 
