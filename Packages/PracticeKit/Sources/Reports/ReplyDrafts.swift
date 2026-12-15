@@ -226,13 +226,16 @@ public struct ReplyDrafts: Sendable {
 
     /// Every reply kept, and every one set aside, as it is, by its file's
     /// name: what a backup carries. One that can't be read is left out
-    /// and named, never failing the rest. None when nothing was ever sent.
+    /// and named, never failing the rest. None when nothing was ever sent;
+    /// the folder named when its library can't be seen.
     public func allKept() -> Carried {
         let names: [String]
         do {
             names = try FileManager.default.contentsOfDirectory(
                 atPath: folder.path(percentEncoded: false))
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+        } catch let error as CocoaError
+            where error.code == .fileReadNoSuchFile && isLibraryThere
+        {
             return Carried()
         } catch {
             return Carried(unread: [folder.lastPathComponent])
