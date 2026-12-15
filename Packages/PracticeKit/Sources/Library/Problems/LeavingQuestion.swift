@@ -109,7 +109,9 @@ public struct LeavingQuestion: Equatable, Sendable {
 
     /// The alert's text: what follows the title, then each other loss in
     /// full, then what leaving also ends, and "Everything else is saved."
-    /// when it is.
+    /// when it is: never beside a reply this Mac couldn't keep, which
+    /// choosing another library leaves in its window, not lost but not
+    /// saved either.
     public var text: String {
         guard let first = losses.first else {
             guard !endsSaid.isEmpty else { return "" }
@@ -120,7 +122,7 @@ public struct LeavingQuestion: Equatable, Sendable {
             endsSaid.isEmpty
             ? [] : ["Choosing another library also ends \(endedNamed), \(savedAsIfStopped)."]
         let saved =
-            everythingElseIsSaved && leaving.saysEverythingElseIsSaved
+            everythingElseIsSaved && replies.count == repliesLost.count
             ? ["Everything else is saved."] : []
         return ([first.followingTitle] + losses.dropFirst().map(\.inFull) + also + saved)
             .joined(separator: "\n\n")
@@ -195,9 +197,7 @@ public struct LeavingQuestion: Equatable, Sendable {
     }
 
     /// Each thing leaving would lose, in the order it is asked about.
-    private var losses: [Loss] {
-        savesLost + (leaving.asksAboutWorkGoingOn ? workLost : [])
-    }
+    private var losses: [Loss] { savesLost + workLost }
 
     /// What was saved, or was being, that leaving would lose: what can be
     /// put right first, then what is being saved, then what was written.
@@ -223,7 +223,8 @@ public struct LeavingQuestion: Equatable, Sendable {
     }
 
     /// The work going on that leaving would stop: songs importing, songs
-    /// waiting to, and an export.
+    /// waiting to, and an export. Choosing another library stops them as
+    /// quitting does, as it rebuilds every window for the other library.
     private var workLost: [Loss] {
         var losses: [Loss] = []
         if !songsImporting.isEmpty { losses.append(importing(songsImporting)) }
@@ -315,10 +316,4 @@ extension LibraryProblems.Leaving {
         case .choosingAnotherLibrary: "\(ifNow) and it can't be saved, you won't be told."
         }
     }
-
-    /// Whether the songs importing and an export are asked about.
-    fileprivate var asksAboutWorkGoingOn: Bool { self == .quitting }
-
-    /// Whether "Everything else is saved." is said after what is lost.
-    fileprivate var saysEverythingElseIsSaved: Bool { self == .quitting }
 }
