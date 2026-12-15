@@ -24,7 +24,7 @@ here, so a change to it starts from its type and its tests.
   (`LibraryBackup.replies`), or a restored library would send each item
   again under a new identity. Tests: `ReplyDraftTests`, `ReplyDraftsTests`,
   `ReplyTakeBackTests`, `ReplyTests`.
-- **The review window** (`ReviewModel`):
+- **The review window** (`ReviewModel`, in `Review/`):
   `reading`, `unreadable(why)` or `reviewing(report, draft)`; the draft
   exists only beside the report it answers. `read()` runs from
   `reading` alone, so the window showing again keeps what is written.
