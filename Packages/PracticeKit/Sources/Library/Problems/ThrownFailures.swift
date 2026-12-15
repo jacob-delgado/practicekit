@@ -97,7 +97,7 @@ extension LibraryProblems {
         /// The folder of a removed person's takes of a song, which couldn't
         /// be deleted.
         public struct Left: Equatable, Sendable {
-            /// The song's folder, relative to the library: "Old/Night Drive".
+            /// The song's title, as the library lists it: "Night Drive".
             public let song: String
             /// Their folder in the song's `takes` folder.
             public let folder: URL

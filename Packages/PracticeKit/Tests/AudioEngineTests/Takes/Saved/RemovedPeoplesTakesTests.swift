@@ -397,12 +397,13 @@ extension RemovedPeoplesTakesTests {
     }
 
     /// The folder of their takes that couldn't be deleted is named by its
-    /// song, and given for Show in Finder to select.
+    /// song's title, as the library lists it, and given for Show in Finder
+    /// to select.
     @Test func aSongWhoseTakesCantBeDeletedIsNamed() async throws {
-        // Arrange: Sam's folder of Harbor Road's takes can't be changed
-        let library = try Self.library(songs: ["Harbor Road", "Night Drive"])
+        // Arrange: Sam's folder of Night Drive's takes, in a folder of songs, can't be changed
+        let library = try Self.library(songs: ["Old/Night Drive", "Harbor Road"])
         let theirs = TakeFiles.folder(
-            recordedBy: Self.sam.id, in: library.folder.appending(path: "Harbor Road"))
+            recordedBy: Self.sam.id, in: library.folder.appending(path: "Old/Night Drive"))
         let locked = theirs.path(percentEncoded: false)
         defer {
             try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked)
@@ -425,9 +426,9 @@ extension RemovedPeoplesTakesTests {
             Issue.record("Not said as takes left: \(String(describing: cause))")
             return
         }
-        #expect(left.map(\.song) == ["Harbor Road"])
+        #expect(left.map(\.song) == ["Night Drive"])
         #expect(
             left.map { $0.folder.resolvingSymlinksInPath() } == [theirs.resolvingSymlinksInPath()])
-        #expect(!Self.hasTakes(Self.sam.id, of: "Night Drive", in: library))
+        #expect(!Self.hasTakes(Self.sam.id, of: "Harbor Road", in: library))
     }
 }

@@ -163,7 +163,7 @@ private let samsTakesOfHarborRoad = LibraryProblems.TakesNotDeleted.Left(
 
 #Preview("A removed person's takes of two songs not deleted, in Settings' width") {
     let nightDrive = LibraryProblems.TakesNotDeleted.Left(
-        song: "Old/Night Drive",
+        song: "Night Drive",
         folder: URL(filePath: "/Music/PracticeKit/Old/Night Drive/takes/Sam"))
     return bannerPreview(
         takesNotDeleted(.foldersLeft([samsTakesOfHarborRoad, nightDrive])), width: 480)
