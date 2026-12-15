@@ -178,7 +178,7 @@ final class QuitSaves {
         var importing: [String] = []
         var waiting: [String] = []
         for imports in imports.compactMap(\.part) where !imports.isClosed {
-            let separatorComes = Self.comes(imports.separation.state)
+            let separatorComes = imports.separation.state.isComing
             for item in imports.queue.items {
                 // Named as the import list names it.
                 let name = item.file.deletingPathExtension().lastPathComponent
@@ -192,15 +192,6 @@ final class QuitSaves {
             }
         }
         return (importing, waiting)
-    }
-
-    /// Whether the separator comes for songs waiting for it: there, or on
-    /// its way. Its download put off, paused or failed, they only wait.
-    private static func comes(_ separator: SeparationModel.State) -> Bool {
-        switch separator {
-        case .checking, .downloading, .ready, .verifying: true
-        case .missing, .paused, .wontStart, .downloadFailed, .noFolder: false
-        }
     }
 }
 
