@@ -15,7 +15,7 @@ public final class SeparationModel {
     public enum State: Equatable, Sendable {
         /// Being looked for on disk.
         case checking
-        /// Not downloaded, or put aside as damaged.
+        /// Not downloaded, or deleted as damaged.
         case missing
         /// Downloading: this fraction of it, 0 to 1, has come.
         case downloading(Double)
@@ -84,7 +84,7 @@ public final class SeparationModel {
         }
 
         /// The check after a failed load ended: a whole model is said not
-        /// to start; a damaged one is put aside, to be downloaded again.
+        /// to start; a damaged one is deleted, to be downloaded again.
         func verified(intact: Bool) -> State {
             guard case .verifying(let folder) = self else { return self }
             return intact ? .wontStart(folder) : .missing
@@ -326,7 +326,7 @@ public final class SeparationModel {
     }
 
     /// The loaded separator, loading the model the first time. A model
-    /// that won't load is put aside if it is damaged, so the songs after
+    /// that won't load is deleted if it is damaged, so the songs after
     /// wait for it to be downloaded again; one whole is kept, and said
     /// not to start, so every song waits for Try Again, the one that met
     /// it too. A load stopped, as Stop is pressed, isn't the model's fault
@@ -339,7 +339,7 @@ public final class SeparationModel {
             separator = loaded
             return loaded
         } catch StemSeparator.Failure.modelUnavailable {
-            guard await putAsideIfDamaged() else { throw Failure.notReady }
+            guard await deleteIfDamaged() else { throw Failure.notReady }
             throw StemSeparator.Failure.modelUnavailable
         }
     }
@@ -351,8 +351,8 @@ public final class SeparationModel {
     /// read again. It isn't ready while it is checked, or removed, so no
     /// song begins on it. Kept, its box appears, and VoiceOver is told
     /// once, not for each song that then meets it: the person may be on
-    /// another screen, playing. Returns whether it was put aside.
-    private func putAsideIfDamaged() async -> Bool {
+    /// another screen, playing. Returns whether it was deleted.
+    private func deleteIfDamaged() async -> Bool {
         guard let store, case .ready(let folder) = state else { return false }
         state = state.loadFailed()
         let intact: Bool

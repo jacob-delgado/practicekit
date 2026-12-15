@@ -5,7 +5,8 @@ import Separation
 import Testing
 
 /// The import runner and the separation model: songs wait for it, the
-/// download is asked for, and a model that won't load is put aside.
+/// download is asked for, and a model that won't load is deleted if
+/// damaged.
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct ImportRunnerModelTests {
@@ -72,7 +73,7 @@ struct ImportRunnerModelTests {
             runner.queue.items.map(\.status.foundLeftOut) == [.imported(as: "Song", found: nil)])
     }
 
-    @Test func aDamagedModelIsPutAsideAndTheSongFails() async throws {
+    @Test func aDamagedModelIsDeletedAndTheSongFails() async throws {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
@@ -178,7 +179,7 @@ struct ImportRunnerModelTests {
         second.add([try workspace.writeSong(named: "Second.wav")])
         await until { second.waitsForAnotherImport }
 
-        // Act: the load fails, and the model is put aside
+        // Act: the load fails, and the model is deleted
         loads.letGo()
         await until {
             first.queue.items.first?.status.isSettled == true

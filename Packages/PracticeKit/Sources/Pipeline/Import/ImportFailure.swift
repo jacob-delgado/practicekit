@@ -27,7 +27,7 @@ public enum ImportFailure: Error, Equatable, Sendable {
     /// renamed meanwhile, to `now`, or deleted (nil): its new tracks
     /// weren't saved.
     case songGone(String, now: URL?)
-    /// The separation model was damaged, and was put aside to be
+    /// The separation model was damaged, and was deleted to be
     /// downloaded again.
     case modelUnavailable
     /// Anything else, which may not happen a second time.

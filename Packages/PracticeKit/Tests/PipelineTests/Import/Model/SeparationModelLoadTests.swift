@@ -6,8 +6,8 @@ import Separation
 import Testing
 
 /// The model loaded and run for imports: one separation at a time for
-/// the whole app, in turn, the model loaded once, and put aside only as
-/// a load fails.
+/// the whole app, in turn, the model loaded once, and deleted only as
+/// a load fails and its files are found damaged.
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct SeparationModelLoadTests {
@@ -128,7 +128,7 @@ struct SeparationModelLoadTests {
     }
 
     @Test func aDamagedModelIsDeletedAndDownloadedAgain() async throws {
-        // Arrange: put aside as it wouldn't load
+        // Arrange: deleted as it wouldn't load
         let workspace = try Workspace()
         defer { workspace.remove() }
         let transport = ModelTransport(.file)
@@ -151,7 +151,7 @@ struct SeparationModelLoadTests {
         #expect(loads.loads == 2)
     }
 
-    @Test func aDamagedModelThatWontLoadIsPutAsideByItself() async throws {
+    @Test func aDamagedModelThatWontLoadIsDeletedByItself() async throws {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }

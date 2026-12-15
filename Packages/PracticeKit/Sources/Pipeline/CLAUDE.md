@@ -89,10 +89,10 @@ and `SeparatorUITests` check only the screen's glue.
   `ImportRunnerModelTests`). Songs wait for the model, asking once to
   download it when it is missing or its download failed, and import one
   at a time while it stays ready, the Mac kept awake only while one
-  imports. A model put aside, or one that won't start, leaves the songs
-  after it waiting, not failing on it in turn: one already in line for
-  its turn meets it `notReady` and goes back to waiting, as does the
-  song that found it won't start. The run's modes are `Run`'s (idle, running,
+  imports. A model deleted as damaged, or one that won't start, leaves
+  the songs after it waiting, not failing on it in turn: one already in
+  line for its turn meets it `notReady` and goes back to waiting, as
+  does the song that found it won't start. The run's modes are `Run`'s (idle, running,
   closed), and it ends with its window (`close()`): songs waiting stay
   unimported, and the song importing stops as Stop stops it, unless it
   is being saved. It takes a command's `Refusal` as nothing to do, but
@@ -114,7 +114,7 @@ and `SeparatorUITests` check only the screen's glue.
   leaves the line at once, and a load stopped passes the turn on, no
   fault of the model's. A load that fails checks the model's files
   (`verifying`, not ready, so no song begins on it): damaged
-  (`ModelStore.isIntact`), it is put aside to be downloaded again;
+  (`ModelStore.isIntact`), it is deleted, to be downloaded again;
   whole, it is kept, as a download would bring the same bytes, and the
   song goes back to waiting (`notReady`), the model's box alone saying
   why. The model is then `wontStart`, not ready, until the person tries
