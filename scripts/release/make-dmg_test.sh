@@ -16,6 +16,18 @@ source "${here}/../lib/testing.sh"
 
 readonly dmg="${workdir}/PracticeKit.dmg" mount="${workdir}/mount"
 
+# eject_leftover ejects the image if a failed case or a stopped run left it
+# mounted. diskutil makes the mount point as it mounts and removes it as it
+# ejects, so a mount point still there is a mount.
+eject_leftover() {
+  if [[ -d "${mount}" ]] && ! diskutil eject "${mount}" >/dev/null; then
+    echo "make-dmg_test: could not eject ${mount}" >&2
+  fi
+}
+# In place of the harness's trap, whose rm alone would fail on the mounted,
+# read-only volume and leave the image attached.
+trap 'eject_leftover; rm -rf "${workdir}"' EXIT
+
 app="${workdir}/PracticeKit.app"
 mkdir -p "${app}/Contents/MacOS"
 printf '#!/bin/sh\n' >"${app}/Contents/MacOS/PracticeKit"
@@ -24,13 +36,17 @@ chmod +x "${app}/Contents/MacOS/PracticeKit"
 codesign --sign - "${app}"
 
 # mounted runs a command with the image attached read-only at ${mount}, then
-# ejects it, keeping the command's status.
+# ejects it. It fails when the command does, or when the eject does: a volume
+# left mounted would hold the next case's attach.
 #   mounted <command> [arg...]
 mounted() {
   diskutil image attach --readOnly --nobrowse --mountPoint "${mount}" "${dmg}" >/dev/null || return
   local status=0
   "$@" || status=$?
-  diskutil eject "${mount}" >/dev/null
+  if ! diskutil eject "${mount}" >/dev/null; then
+    echo "mounted: could not eject ${mount}" >&2
+    return 1
+  fi
   return "${status}"
 }
 
@@ -51,7 +67,9 @@ volume() {
 }
 
 # image_format prints the image's format as diskutil names it, read from its
-# plist output, which is meant for programs where its prose is not.
+# plist output, which is meant for programs where its prose is not. Run
+# mounted: on an image not yet attached, diskutil attaches and ejects it on
+# its own terms.
 image_format() {
   diskutil image info --plist "${dmg}" | plutil -extract "Image Format" raw -o - -
 }
@@ -66,7 +84,7 @@ if [[ "$(<"${case_output}")" == *deprecated* ]]; then
   show_output
 fi
 
-expect_output pass "read-only and zlib-compressed (UDZO)" "UDZO" image_format
+expect_output pass "read-only and zlib-compressed (UDZO)" "UDZO" mounted image_format
 expect_output pass "an APFS volume named for the release" "apfs PracticeKit 1.0.0" mounted volume
 expect_exit pass "the app, still signed, and the Applications link are in it" \
   mounted holds_signed_app_and_link
