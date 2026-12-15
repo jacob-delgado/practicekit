@@ -132,6 +132,26 @@ struct ReviewWrittenProblemTests {
                 + "shown. The damaged copy is kept, set aside.")
     }
 
+    @Test func aDamagedReplyWrittenIsStillSaidOnceWhatIsWrittenHereIsKept() throws {
+        // Arrange
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.damageTheKeptReply(.written)
+        let model = opened.model()
+        model.read()
+
+        // Act
+        model.draft.onAllTheDays = "A steady week."
+        model.keepWhatWaits()
+
+        // Assert: said until the window closes, what is written here kept
+        let aside = opened.drafts.folder.appending(
+            path: "\(opened.report.id.uuidString).written.damaged.json")
+        #expect(model.writtenProblem == .damaged(keptAs: aside))
+        #expect(model.writtenCopy == .kept)
+        #expect(try opened.drafts.written(for: opened.report)?.onAllTheDays == "A steady week.")
+    }
+
     @Test func aReplyWrittenByANewerVersionIsLeftAsItIsAndNeverKeptOver() throws {
         // Arrange
         let opened = try OpenedReport()
