@@ -115,9 +115,9 @@ struct WrittenHereTests {
         (.notKept(over: .newerVersion), (.notKept(over: .newerVersion), nil)),
     ]
 
-    /// The keep each ends when a keep finds the one before a newer
-    /// version's.
-    private static let newerVersionsFound: [(WrittenHere, Keep?)] = [
+    /// The keep waiting in each, which a keep that finds the one before
+    /// a newer version's, or unreadable, ends.
+    private static let keepsWaiting: [(WrittenHere, Keep?)] = [
         (.notReadYet, nil),
         (.unreadable, nil),
         (.waitingOverUnreadable(keep: waited), waited),
@@ -172,7 +172,7 @@ struct WrittenHereTests {
     private static let tables: [(String, [WrittenHere])] = [
         ("takesARead", takesARead.map(\.0)), ("changes", changes.map(\.0)),
         ("keepsWorking", keepsWorking.map(\.0)), ("keepsFailing", keepsFailing.map(\.0)),
-        ("newerVersionsFound", newerVersionsFound.map(\.0)), ("said", said.map(\.0)),
+        ("keepsWaiting", keepsWaiting.map(\.0)), ("said", said.map(\.0)),
         ("keeps", keeps.map(\.0)),
     ]
 
@@ -276,7 +276,7 @@ struct WrittenHereTests {
         #expect(ended == after.1)
     }
 
-    @Test(arguments: newerVersionsFound)
+    @Test(arguments: keepsWaiting)
     func aNewerVersionsOneFoundByAKeepEndsTheWaitAndIsSaidAndNeverKeptOver(
         _ copy: WrittenHere, ended: Keep?
     ) {
@@ -289,6 +289,22 @@ struct WrittenHereTests {
         // Assert
         #expect(copy == .notKept(over: .newerVersion))
         #expect(!copy.setsAsideBeforeKeeping)
+        #expect(endedKeep == ended)
+    }
+
+    @Test(arguments: keepsWaiting)
+    func anUnreadableOneFoundByAKeepEndsTheWaitAndIsSetAsideFirstNextTime(
+        _ copy: WrittenHere, ended: Keep?
+    ) {
+        // Arrange
+        var copy = copy
+
+        // Act
+        let endedKeep = copy.foundUnreadable()
+
+        // Assert
+        #expect(copy == .notKeptOverUnreadable)
+        #expect(copy.setsAsideBeforeKeeping)
         #expect(endedKeep == ended)
     }
 

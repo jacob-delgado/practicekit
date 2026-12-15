@@ -196,4 +196,31 @@ struct ReviewTryAgainTests {
             try aside.map { try Data(contentsOf: opened.drafts.folder.appending(path: $0)) }
                 == [before])
     }
+
+    /// A copy read as the window opened that can't be read by the time a
+    /// reply sent is kept is never kept over: Try Again sets it aside,
+    /// dated, unread, then keeps the reply as sent.
+    @Test func aReplySentOverOneThatTurnedUnreadableIsKeptByTryAgain() throws {
+        // Arrange: the reply sent before read as the window opened, then
+        // unreadable as a reply is sent
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.sentBefore(opened)
+        let model = opened.model()
+        model.read()
+        try opened.lockTheKeptReply()
+        model.draft.onAllTheDays = "A steady week."
+        try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+        let notKept = model.sentProblem
+
+        // Act
+        model.retry()
+
+        // Assert: kept as sent, the one before beside it, dated
+        let id = opened.report.id.uuidString
+        #expect(notKept == .notKept(model.draft))
+        #expect(model.sentProblem == nil)
+        #expect(try opened.drafts.draft(for: opened.report).onAllTheDays == "A steady week.")
+        #expect(try Self.keptNames(opened).contains { $0.hasPrefix("\(id).2") })
+    }
 }

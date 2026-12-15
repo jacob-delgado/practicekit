@@ -247,6 +247,16 @@ extension ReviewModel.WrittenHere {
         return waited
     }
 
+    /// A keep found the one written before can't be read, though the
+    /// window may have read it, so what's written here wasn't kept over
+    /// it: Try Again sets it aside, dated, first. Returns the keep that
+    /// waited, if one did, for the caller to cancel.
+    public mutating func foundUnreadable() -> Task<Void, Never>? {
+        let waited = keepWaiting
+        self = .notKeptOverUnreadable
+        return waited
+    }
+
     /// What's written here couldn't be kept, nor the one written before
     /// set aside if it couldn't be read. Returns the keep that waited, if
     /// one did, for the caller to cancel: Try Again keeps it.
