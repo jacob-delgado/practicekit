@@ -3,10 +3,22 @@ import Foundation
 /// Failures work throws to be said in words of their own, in place of the
 /// problem it was attempted as.
 extension LibraryProblems {
+    /// A failure work throws to be said in words of its own, in place of
+    /// the problem the work was attempted as; Try Again redoes the work.
+    protocol WordedFailure: Error {
+        /// The sentence, for the work attempted as `problem`, beginning
+        /// "Still" when it failed `again`.
+        func sentence(again: Bool, for problem: Problem) -> String
+        /// What to do about it, for the work attempted as `problem`.
+        func advice(for problem: Problem) -> String
+        /// What to show in Finder: none, to show what the problem names.
+        var urls: [URL] { get }
+    }
+
     /// Work that saved one thing but couldn't do what goes with it, nor
     /// undo the first: thrown by the work, it is said in place of the
     /// problem the work was attempted as, and Try Again redoes the work.
-    public struct PartlySaved: Error {
+    public struct PartlySaved: WordedFailure {
         /// What was saved: "Harbor Road's new tempo".
         public let saved: String
         /// What couldn't be done with it: "move the runs played at its old
@@ -18,13 +30,21 @@ extension LibraryProblems {
             self.saved = saved
             self.notDone = notDone
         }
+
+        func sentence(again: Bool, for problem: Problem) -> String {
+            "Saved \(saved), but \(again ? "still couldn't" : "couldn't") \(notDone)."
+        }
+
+        func advice(for problem: Problem) -> String { problem.advice }
+
+        var urls: [URL] { [] }
     }
 
     /// Folders in the library that couldn't be opened as it was read, so
     /// their songs aren't listed, or in which what was to be deleted
     /// couldn't be: thrown by the work, they are said, shown in Finder,
     /// and Try Again does the work again.
-    public struct FoldersNotOpened: Error {
+    public struct FoldersNotOpened: WordedFailure {
         /// The folders, relative to the library: "Old/Locked".
         public let folders: [String]
         /// The library's folder.

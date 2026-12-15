@@ -41,10 +41,10 @@ public final class LibraryProblems {
         let firstFailed: Int
         var problem: Problem
         let work: Work
-        /// What the work saved before it failed, when it says so.
-        var partly: PartlySaved?
-        /// The folders a read of the library couldn't open, when it says so.
-        var unopened: FoldersNotOpened?
+        /// What the work threw to be said in words of its own, when it
+        /// did: what it saved before it failed, the folders a read of the
+        /// library couldn't open.
+        var worded: (any WordedFailure)?
         /// Whether it failed when tried again.
         var isAgain = false
         /// Whether it is said, and why not when it isn't.
@@ -55,13 +55,11 @@ public final class LibraryProblems {
         var unsaved: (any Sendable)?
 
         func sentence(practicing: Owner?) -> String {
-            if let unopened { return unopened.sentence(again: isAgain, for: problem) }
-            return partly.map {
-                "Saved \($0.saved), but \(isAgain ? "still couldn't" : "couldn't") \($0.notDone)."
-            } ?? problem.sentence(again: isAgain, practicing: practicing)
+            worded?.sentence(again: isAgain, for: problem)
+                ?? problem.sentence(again: isAgain, practicing: practicing)
         }
 
-        var advice: String { unopened?.advice(for: problem) ?? problem.advice }
+        var advice: String { worded?.advice(for: problem) ?? problem.advice }
 
         /// Whether it is a save that failed, which Try Again makes.
         var isFailedSave: Bool { problem.kind == .notSaved }
@@ -76,7 +74,7 @@ public final class LibraryProblems {
 
         /// Whether it is a save that failed, and nothing more: none of it
         /// saved, no folder named.
-        var isPlainSave: Bool { isFailedSave && partly == nil && unopened == nil }
+        var isPlainSave: Bool { isFailedSave && worded == nil }
 
         /// Whether it is work the library or a song does again, unasked,
         /// as it next opens: nothing the person did.
@@ -159,7 +157,7 @@ public final class LibraryProblems {
     public var toShowInFinder: [URL] {
         guard !isNotOpened else { return [] }
         guard let latest = named else { return damaged.urls + told.flatMap(\.urls) }
-        if let unopened = latest.unopened { return unopened.urls }
+        if let urls = latest.worded?.urls, !urls.isEmpty { return urls }
         return latest.problem.songFile.map { [$0] } ?? []
     }
 
@@ -259,7 +257,7 @@ public final class LibraryProblems {
         keep(
             Failed(
                 id: id, firstFailed: earlier?.firstFailed ?? countFailure(), problem: problem,
-                work: work, partly: error as? PartlySaved, unopened: error as? FoldersNotOpened,
+                work: work, worded: error as? any WordedFailure,
                 isAgain: earlier != nil))
     }
 
