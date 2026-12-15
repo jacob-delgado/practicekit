@@ -1,6 +1,21 @@
 import Foundation
 import Journal
 
+/// The two reads of the journal the days a report would share are made
+/// of, so a test can stand in a journal whose reads fail, as one on a
+/// drive that's gone does: a real journal's store can go on reading a
+/// file deleted under it, so deleting it fails nothing for sure.
+@MainActor
+public protocol DaysToShareSource {
+    /// The starts of `person`'s lesson days within `interval`.
+    func lessonDays(for person: Person, in interval: DateInterval) throws -> Set<Date>
+    /// The finished sessions of `person` that started in `interval`,
+    /// oldest first.
+    func sessions(for person: Person, in interval: DateInterval) throws -> [PracticeSession]
+}
+
+extension Journal: DaysToShareSource {}
+
 /// The days a report would share, read before the person chooses which
 /// days' notes to keep private: the last lesson, whether the days hold a
 /// session, and each day's notes.
@@ -26,7 +41,8 @@ public struct DaysToShare: Equatable, Sendable {
     /// Lesson from the last lesson day read with them.
     @MainActor
     public static func read(
-        _ days: ReportDays, for person: Person, from journal: Journal, at now: Date,
+        _ days: ReportDays, for person: Person, from journal: some DaysToShareSource,
+        at now: Date,
         calendar: Calendar = .current
     ) throws -> DaysToShare {
         let lastLesson = try journal.lessonDays(
@@ -72,7 +88,7 @@ public enum DaysRead: Equatable, Sendable {
     /// days, whoever played it: a take keeps no person yet (#406).
     @MainActor
     public static func read(
-        _ days: ReportDays, for person: Person, from journal: Journal, at now: Date,
+        _ days: ReportDays, for person: Person, from journal: some DaysToShareSource, at now: Date,
         calendar: Calendar = .current, countingTakes countTakes: (DateInterval) -> Int
     ) -> DaysRead {
         do {

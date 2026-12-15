@@ -146,19 +146,28 @@ struct DaysToShareTests {
                 })
     }
 
+    /// A journal whose reads fail, as one on a drive that's gone does.
+    private struct UnreadableJournal: DaysToShareSource {
+        func lessonDays(for person: Person, in interval: DateInterval) throws -> Set<Date> {
+            throw CocoaError(.fileReadNoSuchFile)
+        }
+
+        func sessions(
+            for person: Person, in interval: DateInterval
+        ) throws -> [PracticeSession] {
+            throw CocoaError(.fileReadNoSuchFile)
+        }
+    }
+
     @Test func daysOfAJournalThatCantBeReadAreUnreadableWithNoTakesCounted() throws {
         // Arrange: Sam's journal on a drive that is gone
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "DaysRead-\(UUID().uuidString)", directoryHint: .isDirectory)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let journal = try Journal(url: folder.appending(path: "journal.store"))
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        try FileManager.default.removeItem(at: folder)
+        let (_, sam) = try Self.journal(sessions: [(0, "Verse clean.")])
         var counted = 0
 
         // Act
         let read = DaysRead.read(
-            .thisWeek, for: sam, from: journal, at: Self.now, calendar: Self.calendar
+            .thisWeek, for: sam, from: UnreadableJournal(), at: Self.now,
+            calendar: Self.calendar
         ) { _ in
             counted += 1
             return 2
