@@ -85,6 +85,28 @@ struct ReviewTryAgainTests {
         #expect(model.lostOnClosing == nil)
     }
 
+    @Test func aReplySentTriedAgainAndFoundANewerVersionsIsNeverKeptOver() throws {
+        // Arrange: the reply sent before a newer version's, unreadable as
+        // the window opened, then read by Try Again
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.keepTheReplyAsANewerVersion()
+        let newer = try Data(contentsOf: opened.keptFile)
+        try opened.lockTheKeptReply()
+        let model = opened.model()
+        model.read()
+        try opened.lockTheKeptReply(readable: true)
+        model.retry()
+        model.draft[day: Self.monday] = "Lovely tone."
+
+        // Act
+        try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+
+        // Assert: said, and left as it is, where that version goes on from it
+        #expect(model.draftProblem == .newerVersion)
+        #expect(try Data(contentsOf: opened.keptFile) == newer)
+    }
+
     @Test func aReplySentOverOneThatCantBeReadSetsThatAsideBeforeKeepingIt() throws {
         // Arrange: the reply sent before unreadable, then a send while its
         // folder takes no changes, so neither is set aside nor kept
