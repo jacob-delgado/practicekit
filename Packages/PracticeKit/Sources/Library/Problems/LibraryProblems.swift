@@ -127,15 +127,14 @@ public final class LibraryProblems {
         /// What to do about it.
         fileprivate var advice: String {
             let canOpen =
-                "Check that your library's drive is connected and that you can open the file "
-                + "in Finder"
+                "\(LibraryLocation.connectTheDrive) and that you can open the file in Finder"
             return switch kind {
             case .songFileNotRead, .songFileNotReadToChange: "\(canOpen), then click Try Again."
             case .refused(.isNotMade): "\(canOpen), click Try Again, then make your change again."
             case .refused(.lastsUntilLeft):
                 "\(canOpen), then click Try Again to put back what was saved."
             case .notRead, .notListed:
-                "Check that your library's drive is connected, then try again."
+                "\(LibraryLocation.connectTheDrive), then try again."
             case .notSaved, .other:
                 "Check that your Mac has free space and your library's drive is connected, "
                     + "then try again."

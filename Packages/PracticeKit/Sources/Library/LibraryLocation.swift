@@ -24,6 +24,10 @@ public struct LibraryLocation: Equatable, Sendable {
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
     }
 
+    /// What to do when the library can't be reached, as when its disk is
+    /// disconnected, said wherever that may be why.
+    public static let connectTheDrive = "Check that your library's drive is connected"
+
     /// Whether the library's disk has a Trash: a network or some external
     /// disks have none, so what would go there stays. A disk's Trash is
     /// made on first use, so it is made here if it can be, as putting

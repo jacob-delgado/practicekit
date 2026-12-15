@@ -13,6 +13,9 @@ struct ImportFailureTests {
         (StemSeparator.Failure.modelUnavailable, .modelUnavailable),
         (SeparationModel.Failure.notReady, .unexpected),
         (SongImporter.Failure.missing, .missing),
+        (SongImporter.Failure.libraryGone, .libraryGone),
+        (SongImporter.Failure.songInTheTrash, .songInTheTrash),
+        (SongImporter.Failure.songGone("Song", now: nil), .songGone("Song", now: nil)),
         (StemSeparator.Failure.separationFailed, .unexpected),
         (CocoaError(.fileWriteOutOfSpace), .diskFull), (POSIXError(.ENOSPC), .diskFull),
     ])
@@ -22,7 +25,7 @@ struct ImportFailureTests {
     }
 
     @Test(arguments: [
-        ImportFailure.missing, .diskFull, .modelUnavailable, .unexpected,
+        ImportFailure.missing, .diskFull, .libraryGone, .modelUnavailable, .unexpected,
     ])
     func aSongInTheLibraryIsToldToSeparateAgain(failure: ImportFailure) throws {
         // Arrange: a song the library has, separated again
@@ -95,5 +98,37 @@ struct ImportFailureTests {
             failed.announcement(of: .diskFull)
                 == "Harbor Road couldn't be imported. There isn't enough free space on the disk for this song. Make room, then choose Import Again."
         )
+    }
+
+    /// Each way a song can leave as it is imported, and what is said.
+    private static let whereItWent: [(ImportFailure, String)] = [
+        (
+            ImportFailure.songInTheTrash,
+            "The song was moved to the Trash while PracticeKit made its tracks, so the new "
+                + "tracks weren't saved. Choose Import Again to import this file as a new song."
+        ),
+        (
+            .songGone("Harbor Road", now: URL(fileURLWithPath: "/Users/me/Desktop/Harbor")),
+            "“Harbor Road” was moved or renamed while PracticeKit made its tracks, so the new "
+                + "tracks weren't saved. It's now “Harbor”, in “Desktop”. Choose Import Again "
+                + "to import this file again."
+        ),
+        (
+            .songGone("Harbor Road", now: nil),
+            "“Harbor Road” was moved or deleted while PracticeKit made its tracks, so the new "
+                + "tracks weren't saved. To find it, search Finder for “Harbor Road”. Choose "
+                + "Import Again to import this file again."
+        ),
+        (
+            .libraryGone,
+            "PracticeKit couldn't reach your library to save this song's new tracks. Check "
+                + "that your library's drive is connected, then choose Import Again."
+        ),
+    ]
+
+    @Test(arguments: whereItWent)
+    func aSongThatLeftAsItWasImportedSaysWhereItWent(failure: ImportFailure, sentence: String) {
+        // Act & Assert
+        #expect(failure.explanation(naming: .importAgain) == sentence)
     }
 }

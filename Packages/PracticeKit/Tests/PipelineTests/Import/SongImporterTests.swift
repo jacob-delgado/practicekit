@@ -456,27 +456,108 @@ struct SongImporterPlaceTests {
         #expect(destination.lastPathComponent == "Album 2")
     }
 
-    @Test func aSongMovedToTheTrashAsItIsSeparatedAgainIsntMadeAgain() async throws {
-        // Arrange: a song separated again
+    @Test func aSongMovedToTheTrashAsItIsSeparatedAgainIsSaidToBeThere() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let trash = FakeTrash(in: workspace)
+
+        // Act: the song moved to the Trash as its tracks are made
+        let (song, result) = try await Self.separatedAgain(in: workspace, trash: trash) {
+            _ = try trash.trash($0)
+        }
+
+        // Assert: said, and no song made of new tracks alone
+        #expect(throws: SongImporter.Failure.songInTheTrash) { try result.get() }
+        #expect(!FileManager.default.fileExists(atPath: song.path(percentEncoded: false)))
+    }
+
+    @Test func aSongRenamedAsItIsSeparatedAgainIsSaidWhereItIsNow() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let renamed = workspace.library.folder.appending(path: "Song (old)")
+
+        // Act: its folder renamed in Finder as its tracks are made
+        let (song, result) = try await Self.separatedAgain(in: workspace) {
+            try FileManager.default.moveItem(at: $0, to: renamed)
+        }
+
+        // Assert: where it is now, not the Trash, and not made again
+        let failure = try #require(Self.failure(of: result))
+        guard case .songGone("Song", let now?) = failure else {
+            Issue.record("said \(failure)")
+            return
+        }
+        #expect(now.lastPathComponent == "Song (old)")
+        #expect(!FileManager.default.fileExists(atPath: song.path(percentEncoded: false)))
+    }
+
+    @Test func aSongDeletedAsItIsSeparatedAgainIsSaidToBeGone() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+
+        // Act
+        let (song, result) = try await Self.separatedAgain(in: workspace) {
+            try FileManager.default.removeItem(at: $0)
+        }
+
+        // Assert: gone, nowhere to be found, and not made again
+        #expect(throws: SongImporter.Failure.songGone("Song", now: nil)) { try result.get() }
+        #expect(!FileManager.default.fileExists(atPath: song.path(percentEncoded: false)))
+    }
+
+    @Test func aLibraryOutOfReachAsASongIsSeparatedAgainIsSaidSo() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let library = workspace.library.folder
+        let unplugged = workspace.url.appending(path: "Unplugged")
+
+        // Act: its disk disconnected as the song's tracks are made
+        let (_, result) = try await Self.separatedAgain(in: workspace) { _ in
+            try FileManager.default.moveItem(at: library, to: unplugged)
+        }
+
+        // Assert: said, and nothing made where the library was
+        #expect(throws: SongImporter.Failure.libraryGone) { try result.get() }
+        #expect(!FileManager.default.fileExists(atPath: library.path(percentEncoded: false)))
+    }
+
+    @Test func aSongMovedToTheTrashAsItsTracksAreWrittenIsntMadeAgain() async throws {
+        // Arrange: a song separated again, moved to the Trash as its first
+        // new track is written
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
         let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
             .importSong(from: source)
-        let separator = HeldSeparator()
-        let again = Task {
-            try await SongImporter(library: workspace.library, separator: separator)
-                .importSong(from: source)
+        let trash = FakeTrash(in: workspace)
+        let first = Mutex(true)
+        let importer = SongImporter(
+            library: workspace.library, separator: FakeSeparator(), trashItem: trash.trash,
+            trashHolds: trash.holds(item:))
+
+        // Act
+        await #expect(throws: SongImporter.Failure.songInTheTrash) {
+            _ = try await importer.importSong(
+                from: source,
+                stemSaved: { _ in
+                    let isFirst = first.withLock { isFirst in
+                        defer { isFirst = false }
+                        return isFirst
+                    }
+                    guard isFirst else { return }
+                    do {
+                        _ = try trash.trash(song)
+                    } catch {
+                        Issue.record(error)
+                    }
+                })
         }
-        await separator.untilStarted()
 
-        // Act: the song moved to the Trash meanwhile
-        try FileManager.default.removeItem(at: song)
-        separator.letGo()
-        let result = await again.result
-
-        // Assert: said, and no song made of new tracks alone
-        #expect(throws: SongImporter.Failure.songGone) { try result.get() }
+        // Assert: not made again
         #expect(!FileManager.default.fileExists(atPath: song.path(percentEncoded: false)))
     }
 
@@ -506,5 +587,34 @@ struct SongImporterPlaceTests {
             try result.get()
         }
         #expect(try LibraryScanner.songs(in: workspace.library).first?.isPlayable == true)
+    }
+
+    /// The song "Song", imported into `workspace`'s library, then
+    /// separated again, `meanwhile` done to its folder as its tracks are
+    /// made, with the Trash `trash` (the workspace's own unless given).
+    /// Returns the song's folder and how the import ended.
+    private static func separatedAgain(
+        in workspace: Workspace, trash: FakeTrash? = nil,
+        meanwhile: (URL) throws -> Void
+    ) async throws -> (song: URL, result: Result<URL, any Error>) {
+        let source = try workspace.writeSong(named: "Song.wav")
+        let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
+            .importSong(from: source)
+        let trash = trash ?? FakeTrash(in: workspace)
+        let separator = HeldSeparator()
+        let importer = SongImporter(
+            library: workspace.library, separator: separator, trashItem: trash.trash,
+            trashHolds: trash.holds(item:))
+        let again = Task { try await importer.importSong(from: source) }
+        await separator.untilStarted()
+        try meanwhile(song)
+        separator.letGo()
+        return (song, await again.result)
+    }
+
+    /// Why `result` failed, as the importer says.
+    private static func failure(of result: Result<URL, any Error>) -> SongImporter.Failure? {
+        guard case .failure(let error) = result else { return nil }
+        return error as? SongImporter.Failure
     }
 }

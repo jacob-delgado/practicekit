@@ -125,6 +125,13 @@ final class FakeTrash: Sendable {
             atPath: folder.appending(path: path).path(percentEncoded: false))
     }
 
+    /// Whether `item` is in it, at any depth.
+    func holds(item: URL) -> Bool {
+        let inside = item.resolvingSymlinksInPath().pathComponents
+        let trash = folder.resolvingSymlinksInPath().pathComponents
+        return inside.count > trash.count && Array(inside.prefix(trash.count)) == trash
+    }
+
     /// Puts `item` in it, and returns where it went.
     func trash(_ item: URL) throws -> URL {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

@@ -2192,9 +2192,14 @@ suggestion the user takes is recorded.
   rather than keep them as made, then go to the Trash; on a disk without
   a Trash they stay aside in the song's folder, as "Earlier mixes",
   which Export never reads, and nothing is deleted. The question names
-  the song and says which happens on its disk. A song moved to the Trash
-  as it is separated again isn't made again: the row says it was moved
-  to the Trash, and *Import Again* imports the file as a new song.
+  the song and says which happens on its disk. A song that leaves the
+  library as it is separated again isn't made again, checked as the
+  first track is written and again just before its folder could be made:
+  the row says it was moved to the Trash only when it is there; moved or
+  renamed, it says where the song is now; deleted, how to look for it in
+  Finder. *Import Again* then imports the file as a new song. A library
+  out of reach, its drive disconnected, is said apart, keeps *Separate
+  Again*, and nothing is made where it was.
 - **Source quality:** a file recorded below 44.1 kHz, an MP3 or AAC under
   192 kbps, or a mono recording gets a note saying the instruments may
   separate less cleanly, and imports anyway. 48 and 96 kHz files are fine:
