@@ -249,6 +249,29 @@ struct ImportQueueTests {
         #expect(queue.items.first?.status == .stopped)
     }
 
+    @Test(arguments: [false, true])
+    func aSongWhoseTracksAreInWithoutAllElseIsSaidSoEvenAsItStops(stopping: Bool) throws {
+        // Arrange: importing; Stop pressed too late, or not
+        var queue = ImportQueue()
+        queue.add([first]) { _ in nil }
+        let song = try queue.beginRequired()
+        if stopping { try queue.askToStop(song.id) }
+
+        // Act: its new tracks in, its artwork not saved
+        queue.notePartlyImported(song.id, as: "First", without: .artwork)
+
+        // Assert: in the library, never "as it was", with its command to
+        // try once more
+        let item = try #require(queue.items.first)
+        #expect(item.status == .partlyImported(as: "First", without: .artwork, found: nil))
+        #expect(item.again == .separateAgain(song: "First"))
+        #expect(item.status.canImportAgain)
+        #expect(
+            SongImporter.Unsaved.artwork.explanation(naming: item.again)
+                == "The new tracks are in, but its artwork wasn't saved. "
+                + "Choose Separate Again to try once more.")
+    }
+
     @Test func aSongGoneAsItIsSeparatedAgainOffersToImportTheFileAnew() throws {
         // Arrange: separating a song in the library again
         var queue = ImportQueue()

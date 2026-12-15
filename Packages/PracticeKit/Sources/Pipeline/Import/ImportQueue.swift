@@ -42,6 +42,9 @@ public struct ImportQueue: Equatable, Sendable {
         /// In the library, as `song`: the file's name, or a number after it
         /// beside another song of the name; with what analysis found.
         case imported(as: String, found: SongInfo?)
+        /// In the library, as `song`, its new tracks in, but `unsaved` not
+        /// saved with them: said apart, as the song has changed.
+        case partlyImported(as: String, without: SongImporter.Unsaved, found: SongInfo?)
         /// Left alone because the library already has it, as `song`.
         case alreadyInLibrary(as: String)
         /// Stopped by the person before it finished.
@@ -53,7 +56,7 @@ public struct ImportQueue: Equatable, Sendable {
         public var isSettled: Bool {
             switch self {
             case .waiting, .importing, .stopping: false
-            case .imported, .alreadyInLibrary, .stopped, .failed: true
+            case .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: true
             }
         }
 
@@ -64,7 +67,7 @@ public struct ImportQueue: Equatable, Sendable {
             switch self {
             case .imported, .alreadyInLibrary: true
             case .failed(let failure): !failure.canTryAgain
-            case .waiting, .importing, .stopping, .stopped: false
+            case .waiting, .importing, .stopping, .partlyImported, .stopped: false
             }
         }
 
@@ -72,7 +75,7 @@ public struct ImportQueue: Equatable, Sendable {
         public var progress: Progress? {
             switch self {
             case .importing(let progress), .stopping(let progress): progress
-            case .waiting, .imported, .alreadyInLibrary, .stopped, .failed: nil
+            case .waiting, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: nil
             }
         }
 
@@ -82,7 +85,7 @@ public struct ImportQueue: Equatable, Sendable {
         /// the same.
         public var canImportAgain: Bool {
             switch self {
-            case .alreadyInLibrary, .stopped: true
+            case .alreadyInLibrary, .partlyImported, .stopped: true
             case .failed(let failure): failure.canTryAgain
             case .waiting, .importing, .stopping, .imported: false
             }
@@ -97,9 +100,13 @@ public struct ImportQueue: Equatable, Sendable {
             return true
         }
 
-        /// Whether it was imported here, not found in the library.
+        /// Whether it was imported here, not found in the library: its
+        /// tracks in, all else saved or not.
         public var isImported: Bool {
-            if case .imported = self { true } else { false }
+            switch self {
+            case .imported, .partlyImported: true
+            case .waiting, .importing, .stopping, .alreadyInLibrary, .stopped, .failed: false
+            }
         }
     }
 
@@ -167,7 +174,9 @@ public struct ImportQueue: Equatable, Sendable {
             self.estimate = estimate
             self.concerns = concerns
             switch status {
-            case .imported(let song, _), .alreadyInLibrary(let song): songInLibrary = song
+            case .imported(let song, _), .partlyImported(let song, _, _),
+                .alreadyInLibrary(let song):
+                songInLibrary = song
             case .waiting, .importing, .stopping, .stopped, .failed: songInLibrary = nil
             }
         }
@@ -289,6 +298,17 @@ public struct ImportQueue: Equatable, Sendable {
         items[index].songInLibrary = song
     }
 
+    /// The song `id`'s new tracks are in the library as `song`, but
+    /// `unsaved` couldn't be saved with them: said so, whether or not Stop
+    /// came too late to stop it, as the library isn't as it was.
+    public mutating func notePartlyImported(
+        _ id: Item.ID, as song: String, without unsaved: SongImporter.Unsaved
+    ) {
+        guard let index = index(of: id), let progress = items[index].status.progress else { return }
+        items[index].status = .partlyImported(as: song, without: unsaved, found: progress.found)
+        items[index].songInLibrary = song
+    }
+
     /// The song `id`'s import stopped before it finished, leaving the
     /// library as it was.
     public mutating func noteStopped(_ id: Item.ID) {
@@ -308,7 +328,7 @@ public struct ImportQueue: Equatable, Sendable {
             // Gone from the library: importing the file again makes it anew.
             if failure == .songGone { items[index].songInLibrary = nil }
         case .stopping: items[index].status = .stopped
-        case .waiting, .imported, .alreadyInLibrary, .stopped, .failed: return
+        case .waiting, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: return
         }
     }
 
@@ -321,7 +341,7 @@ public struct ImportQueue: Equatable, Sendable {
         switch items[index].status {
         case .importing: items[index].status = .waiting
         case .stopping: items[index].status = .stopped
-        case .waiting, .imported, .alreadyInLibrary, .stopped, .failed: return
+        case .waiting, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: return
         }
     }
 
@@ -375,7 +395,7 @@ public struct ImportQueue: Equatable, Sendable {
         case .stopping(var progress):
             change(&progress)
             items[index].status = .stopping(progress)
-        case .waiting, .imported, .alreadyInLibrary, .stopped, .failed: return
+        case .waiting, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: return
         }
     }
 }

@@ -72,17 +72,19 @@ and `SeparatorUITests` check only the screen's glue.
 
 - **`ImportQueue`: a song's modes** (`ImportQueueTests`,
   `ImportQueueCommandTests`, `ImportFailureTests`). `Status` (waiting,
-  importing, stopping, imported, already in the library, stopped,
-  failed) moves only by the queue's transitions, and what a mode needs
-  travels in it: the progress while it imports, what was found once it
-  is in. The person's commands (Stop, Don't Import, Remove from List,
+  importing, stopping, imported, partly imported, already in the
+  library, stopped, failed) moves only by the queue's transitions, and
+  what a mode needs travels in it: the progress while it imports, what
+  was found once it is in. A song whose new tracks are in, but not all
+  that goes with them, is partly imported, never stopped: the library
+  isn't as it was. The person's commands (Stop, Don't Import, Remove from List,
   Import Again) throw `Refusal` where they don't apply, as a row's
   button is pressed while its song moves on. What the import's work
   reports concerns only the song importing. Stop applies until saving
   begins, which is never stopped partway, and a song Stop was pressed
-  for settles stopped, whatever its work throws. `Item.again` names the
-  row's command: Import Again, or Separate Again for a song the library
-  has.
+  for settles stopped, whatever it throws before its tracks are in.
+  `Item.again` names the row's command: Import Again, or Separate Again
+  for a song the library has.
 - **`ImportRunner`: a window's run** (`ImportRunnerTests`,
   `ImportRunnerModelTests`). Songs wait for the model, asking once to
   download it when it is missing or its download failed, and import one

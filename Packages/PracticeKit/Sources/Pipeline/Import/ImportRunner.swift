@@ -6,6 +6,9 @@ import Observation
 public enum ImportEnding: Equatable, Sendable {
     /// In the library, in this folder.
     case imported(URL)
+    /// In the library, in this folder, its new tracks in, but `unsaved`
+    /// not saved with them.
+    case partlyImported(URL, without: SongImporter.Unsaved)
     /// Stopped by the person before it finished.
     case stopped
     /// Could not be imported, for this reason.
@@ -318,6 +321,9 @@ public final class ImportRunner {
         } catch is CancellationError {
             queue.noteStopped(id)
             return .stopped
+        } catch SongImporter.Failure.tracksInWithout(let unsaved, let folder) {
+            queue.notePartlyImported(id, as: folder.lastPathComponent, without: unsaved)
+            return .partlyImported(folder, without: unsaved)
         } catch SeparationModel.Failure.notReady {
             queue.noteModelNotReady(id)
             return isStopped(id) ? .stopped : nil
