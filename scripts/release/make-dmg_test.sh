@@ -28,7 +28,7 @@ eject_leftover() {
 # read-only volume and leave the image attached.
 trap 'eject_leftover; rm -rf "${workdir}"' EXIT
 
-app="${workdir}/PracticeKit.app"
+readonly app="${workdir}/PracticeKit.app"
 mkdir -p "${app}/Contents/MacOS"
 printf '#!/bin/sh\n' >"${app}/Contents/MacOS/PracticeKit"
 chmod +x "${app}/Contents/MacOS/PracticeKit"
