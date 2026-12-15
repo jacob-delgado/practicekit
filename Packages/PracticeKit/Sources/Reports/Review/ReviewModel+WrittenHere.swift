@@ -6,8 +6,8 @@ extension ReviewModel {
     /// written before, as the window found it. Moved by what reading it,
     /// a change and keeping it come to: each has an answer in every
     /// state, so none throws, and one that doesn't concern it leaves it
-    /// as it is. What the window says of it is ``keeping`` and
-    /// ``problem``.
+    /// as it is; which event follows which is the model's to get right.
+    /// What the window says of it is ``keeping`` and ``problem``.
     public enum WrittenHere: Equatable, Sendable {
         /// The one written before not read yet: read as the report is,
         /// and never in a preview, which keeps no replies.
@@ -159,11 +159,13 @@ extension ReviewModel.WrittenHere {
         }
     }
 
-    /// Whether the reply as written is kept as it changes without the
-    /// person writing, as it goes on from the reply sent that Try Again
-    /// read: not over one written before that couldn't be read, which
-    /// Try Again still reads, nor one a newer PracticeKit kept, which is
-    /// never kept over.
+    /// Whether Try Again keeps at once the reply as written gone on from
+    /// the sent copy it read, a change the person didn't make: not over
+    /// one written before that couldn't be read, which that keep would
+    /// set aside unasked, nor over one a newer PracticeKit kept, which is
+    /// never kept over. A change the person made over one unread is kept
+    /// all the same: its keep waits, or Try Again keeps one that
+    /// couldn't be.
     public var keepsAChangeUnasked: Bool {
         switch self {
         case .unreadable, .waitingOverUnreadable, .notKeptOverUnreadable: false

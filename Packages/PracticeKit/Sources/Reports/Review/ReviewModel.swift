@@ -16,7 +16,9 @@ public final class ReviewModel {
         case notOpened
     }
 
-    /// The window's one mode.
+    /// Whether the report is read, and with it the reply written to it:
+    /// the window's mode. Its copies of the reply have machines of their
+    /// own beside it (``SentCopy``, ``WrittenHere``).
     public enum State {
         /// Until the report is read: the window keeps its size.
         case reading

@@ -5,8 +5,9 @@ extension ReviewModel {
     /// again goes on from, so a comment sent again keeps the identity it
     /// was sent with and comes in once. Moved by what reading and keeping
     /// it come to: each has an answer in every state, so none throws, and
-    /// one that doesn't concern it leaves it as it is. What the window
-    /// says of it is ``problem``.
+    /// one that doesn't concern it leaves it as it is; which event
+    /// follows which is the model's to get right. What the window says
+    /// of it is ``problem``.
     public enum SentCopy: Equatable, Sendable {
         /// Not read yet: read as the report is, and never in a preview,
         /// which keeps no replies.
