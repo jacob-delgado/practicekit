@@ -228,16 +228,29 @@ recorded, never listed, played, changed or sent for anyone else.
 - **`TakeFiles` is the only reader and writer of takes on disk.** A
   song's takes are in `takes/<person ID>/` beside it: `takes.json`
   listing them, and each take's sound, `<take ID>.flac`. Every read,
-  change and delete names the person (`recordedBy:`); only
-  `TakeFiles.count(in:practicing:among:)` counts everyone's, in one
-  read, for what goes with the song's folder, split into the person
-  practicing's, the other people's and how many they are, and the rest,
-  nobody's in particular.
+  change and delete names the person (`recordedBy:`); only two look at
+  everyone's, and neither lists a take: `TakeFiles.count(in:practicing:among:)`,
+  in one read, for what goes with the song's folder, split into the
+  person practicing's, the other people's and how many they are, and
+  the rest, nobody's in particular; and `othersRecorded(besides:in:)`,
+  for the person's list to say others' show only to them.
 - **A take is saved off the main actor, through `TakeSaves`**, which
-  counts it until it is written, so Quit and a person's removal wait
-  for it (`stillSaving(after:)`). A save makes the song's `takes` folder
-  and the person's, never the song's own: a song gone to the Trash
-  isn't made again (`TakeFiles.SaveFailure.songFolderGone`).
+  counts it, by its recorder, until it is written, so Quit waits for
+  every save (`stillSaving(after:)`) and a person's removal for theirs
+  (`stillSaving(recordedBy:after:)`). Two saves can't wait, and are
+  made at once on the main actor: a take being recorded as its song
+  goes to the Trash, saved into its folder first
+  (`PlayerModel.keepRecordingAtOnce`), and a take's Try Again. A save
+  makes the song's `takes` folder and the person's, never the song's
+  own: a song gone to the Trash isn't made again
+  (`TakeFiles.SaveFailure.songFolderGone`).
+- **No take is saved for someone removed.** Not by the waiting, which
+  has a limit: a take that failed is said as its recorder's
+  (`PersonProblems.say`), which their removal drops and refuses from
+  then on (`LibraryProblems.personRemoved`), so neither Try Again nor
+  Quit saves it for them. A save of theirs that lands after the
+  deletion is dated as it stopped, before the removal, and deleted as
+  the library next opens.
 - **Every take stays whole.** The list is read, changed and written
   under `TakeFiles`' `listLock`, so a save and a change never write over
   each other, and a list that can't be read is set aside, never saved
