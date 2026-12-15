@@ -140,30 +140,45 @@ public final class ReviewModel {
 
     /// Tries again what went wrong keeping the reply, or reading it: each
     /// copy is read again only while it awaits a read, so the reply as
-    /// written before is never read over what's written here.
+    /// written before is never read over what's written here. The reply
+    /// as written is kept once at most: if it couldn't be, or if it went
+    /// on from the sent copy just read and its copy keeps a change the
+    /// person didn't make.
     public func retry() {
         guard case .reviewing(let report, _) = state else { return }
         readWritten(of: report)
-        switch sentCopy {
-        case .unreadable:
-            readSent(of: report)
-            if case .kept = sentCopy, writtenHere.keepsAChangeUnasked { keepWritten() }
-        case .notKept(let sent), .notKeptOverUnreadable(let sent): keep(sent, of: report)
-        case .notReadYet, .kept, .damaged, .newerVersion: break
+        let wentOnFromSent = retrySent(of: report)
+        if (wentOnFromSent && writtenHere.keepsAChangeUnasked) || writtenHere.keeping == .notKept {
+            keepWritten()
         }
-        if writtenHere.keeping == .notKept { keepWritten() }
+    }
+
+    /// Tries again what went wrong with the sent copy: keeps the reply
+    /// sent that couldn't be, or reads the copy again while it awaits a
+    /// read. Returns whether the reply as written went on from it.
+    private func retrySent(of report: PracticeReport) -> Bool {
+        switch sentCopy {
+        case .notKept(let sent), .notKeptOverUnreadable(let sent):
+            keep(sent, of: report)
+            return false
+        case .notReadYet, .kept, .unreadable, .damaged, .newerVersion:
+            return readSent(of: report)
+        }
     }
 
     /// Goes on from the reply to `report` sent before, if one was, with
     /// whatever was written while it couldn't be read, or kept as written
     /// since: only while the sent copy awaits a read, as its machine says.
-    private func readSent(of report: PracticeReport) {
-        guard let drafts, sentCopy.awaitsRead else { return }
+    /// Returns whether the reply as written went on from it.
+    @discardableResult
+    private func readSent(of report: PracticeReport) -> Bool {
+        guard let drafts, sentCopy.awaitsRead else { return false }
         let read = Result { () throws(ReplyDrafts.Failure) in try drafts.draft(for: report) }
         guard sentCopy.read(read, in: drafts.folder), case .success(let kept) = read else {
-            return
+            return false
         }
         replaceDraft(draft.goingOn(from: kept))
+        return true
     }
 
     /// Goes on from the reply to `report` as written before, if one was
