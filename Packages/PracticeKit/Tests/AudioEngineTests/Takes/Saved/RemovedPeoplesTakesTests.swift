@@ -287,16 +287,41 @@ struct RemovedPeoplesTakesTests {
 /// When a deletion can't finish: what is kept, and what is named, for the
 /// next opening to try again.
 extension RemovedPeoplesTakesTests {
-    /// How a person's list of takes can't be read.
-    enum BrokenList: CaseIterable {
-        case damaged, unreadable
+    /// A list of theirs that isn't one can't say when each take was
+    /// recorded, so everything of theirs goes by its file's date, as with
+    /// no list, the list too: what's from before the removal goes, and
+    /// what's from since, someone restored elsewhere recording, is kept.
+    /// Nothing is left to say.
+    @Test func aDamagedListOfTheirsLeavesTheirFilesToGoByTheirDates() async throws {
+        // Arrange: Sam's list damaged, and a second take's sound from since
+        let library = try Self.library(songs: ["Harbor Road"])
+        defer { try? FileManager.default.removeItem(at: library.folder) }
+        let harborRoad = library.folder.appending(path: "Harbor Road")
+        let theirs = TakeFiles.folder(recordedBy: Self.sam.id, in: harborRoad)
+        let since = Take(samples: [Float](repeating: 0.1, count: 4_410), sourceStart: 0, speed: 1)
+        _ = try TakeFiles.save(since, recordedBy: Self.sam.id, in: harborRoad, sampleRate: 44_100)
+        let sinceSound = "\(since.id.uuidString).flac"
+        try FileManager.default.setAttributes(
+            [.modificationDate: Self.removal.addingTimeInterval(60)],
+            ofItemAtPath: theirs.appending(path: sinceSound).path(percentEncoded: false))
+        try Data("{".utf8).write(to: theirs.appending(path: "takes.json"))
+        let removed = RemovedPeoplesTakes(in: library)
+        _ = try removed.add(Self.sam)
+
+        // Act
+        try await removed.delete(Self.sam)
+
+        // Assert
+        #expect(
+            try FileManager.default.contentsOfDirectory(atPath: theirs.path(percentEncoded: false))
+                == [sinceSound])
     }
 
-    /// A list of theirs that can't be read can't say when each take was
-    /// recorded, so nothing of theirs in the song goes: the song is named,
-    /// and the next opening tries again. Every other song's go.
-    @Test(arguments: BrokenList.allCases)
-    func aListOfTheirsThatCantBeReadKeepsEverythingOfTheirs(_ broken: BrokenList) async throws {
+    /// A list of theirs that can't be read, which may be for a moment,
+    /// can't say when each take was recorded, so nothing of theirs in the
+    /// song goes: the song is named, and the next opening tries again.
+    /// Every other song's go.
+    @Test func aListOfTheirsThatCantBeReadKeepsEverythingOfTheirs() async throws {
         // Arrange
         let library = try Self.library(songs: ["Harbor Road", "Night Drive"])
         let theirs = TakeFiles.folder(
@@ -306,11 +331,7 @@ extension RemovedPeoplesTakesTests {
             try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: list)
             try? FileManager.default.removeItem(at: library.folder)
         }
-        switch broken {
-        case .damaged: try Data("{".utf8).write(to: theirs.appending(path: "takes.json"))
-        case .unreadable:
-            try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: list)
-        }
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: list)
         let before = try FileManager.default.contentsOfDirectory(
             atPath: theirs.path(percentEncoded: false)
         ).sorted()

@@ -217,10 +217,12 @@ public enum TakeFiles {
     /// is read as it is now, under the lock, so a take saved since is
     /// kept, as one recorded since `date` is: someone restored on another
     /// Mac under the same ID may record into this library. A list that
-    /// can't be read, or isn't one, can't say when its takes were
-    /// recorded: it throws, nothing of theirs deleted and the list left as
-    /// it is, for the next opening to try again. A sound goes before its
-    /// place in the list, as ``delete(_:recordedBy:in:)`` does.
+    /// isn't one can't say when its takes were recorded, so everything in
+    /// the folder goes by its date, as with no list, the list too. One that
+    /// can't be read, which may be for a moment, throws, nothing of theirs
+    /// deleted and the list left as it is, for the next opening to try
+    /// again. A sound goes before its place in the list, as
+    /// ``delete(_:recordedBy:in:)`` does.
     static func deleteTakes(recordedBy person: UUID, until date: Date, in songFolder: URL) throws {
         let folder = folder(recordedBy: person, in: songFolder)
         try listLock.withLock { _ in
@@ -235,9 +237,10 @@ public enum TakeFiles {
             let listed = try entriesAsTheyAre(in: folder)
             let going = Set((listed ?? []).filter { $0.recordedAt <= date }.map(\.id))
             let kept = (listed ?? []).filter { !going.contains($0.id) }
-            let keptSounds = Set(kept.map { sound(of: $0.id, in: folder).lastPathComponent })
-            let listName = listFile(in: folder).lastPathComponent
-            for name in names where !keptSounds.contains(name) && name != listName {
+            var keptNames = Set(kept.map { sound(of: $0.id, in: folder).lastPathComponent })
+            // A list read is written below; one that isn't goes by its date.
+            if listed != nil { keptNames.insert(listFile(in: folder).lastPathComponent) }
+            for name in names where !keptNames.contains(name) {
                 let file = folder.appending(path: name)
                 let isListedGoing = going.contains { sound(of: $0, in: folder) == file }
                 if try isListedGoing || isFromBefore(date, file) { try removeIfThere(file) }
@@ -255,8 +258,9 @@ public enum TakeFiles {
         }
     }
 
-    /// The takes listed in `folder`, nil when there's no list; throws for
-    /// a list that can't be read or isn't one, leaving it where it is.
+    /// The takes listed in `folder`, nil when there's no list or it isn't
+    /// one, which says nothing of when they were recorded; throws for a
+    /// list that can't be read, leaving it where it is.
     private static func entriesAsTheyAre(in folder: URL) throws -> [Entry]? {
         let data: Data
         do {
@@ -265,7 +269,12 @@ public enum TakeFiles {
             // Nothing listed: anything left of theirs goes by its date.
             return nil
         }
-        return try decoder.decode([Entry].self, from: data)
+        do {
+            return try decoder.decode([Entry].self, from: data)
+        } catch is DecodingError {
+            // Damaged: unreadable to anyone, so it goes by its date too.
+            return nil
+        }
     }
 
     /// Whether the file at `url` was last changed before `date`; false when
