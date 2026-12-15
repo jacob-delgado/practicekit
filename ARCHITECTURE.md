@@ -46,11 +46,14 @@ Python script wrote, so an existing library opens as-is:
   mixes/             exported practice tracks
   Earlier mixes[ N]/ mixes from tracks since made again, on a disk with no Trash
   info.json          cached tempo and tuning
+  takes/<person>/    each person's takes, in a folder named for their ID: takes.json
+                     listing them, and <take>.flac each (`TakeFiles`)
 .practicekit/
   journal.store         the journal (SwiftData)
   replies/              each report's replies (`ReplyDrafts`): <report>.json as last sent,
                         <report>.written.json as written since, and copies set aside,
                         <report>[.written].<date and time>.json and <report>[.written].damaged.json
+  takes-to-delete.json  the people removed whose takes are still to delete (`RemovedPeoplesTakes`)
 .importing/<Mac>/<launch>/
   launch.lock           locked by the run of the app that made it, while it runs (`ImportLaunch`)
   <import>/             one import's work: song (the name of the folder it goes to), replaced/, stems/
