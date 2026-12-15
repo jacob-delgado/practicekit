@@ -2,27 +2,32 @@ import Library
 import Testing
 
 /// What choosing another library asks before the switch, which starts
-/// the other library's notice afresh: what it ends first, then what
-/// would be lost once it has.
+/// the other library's notice afresh (``LeavingQuestion``): what it ends
+/// first, then what would be lost once it has.
 struct LibrarySwitchQuestionTests {
     private static let notSaved = "If you choose another library now, the change is lost."
     private static let session = "your practice session"
     private static let take = "the take being recorded along with Song A"
+    /// What was accepted before the switch ended what it ends: nothing
+    /// lost.
+    private static let nothing = LeavingQuestion(
+        .choosingAnotherLibrary, goingOn: [session], everythingElseIsSaved: true)
 
     @Test func nothingGoingOnAndEverythingSavedAsksNothing() {
         // Arrange
-        let question = LibrarySwitchQuestion()
+        let question = LeavingQuestion(.choosingAnotherLibrary, everythingElseIsSaved: true)
 
         // Act
-        let isEmpty = question.isEmpty
+        let needsAsking = question.needsAsking
 
         // Assert
-        #expect(isEmpty)
+        #expect(!needsAsking)
     }
 
     @Test func aSessionUnderWayIsAskedAboutBeforeItEnds() {
         // Arrange
-        let question = LibrarySwitchQuestion(goingOn: [Self.session])
+        let question = LeavingQuestion(
+            .choosingAnotherLibrary, goingOn: [Self.session], everythingElseIsSaved: true)
 
         // Act
         let titles = question.choices.map(\.title)
@@ -37,8 +42,9 @@ struct LibrarySwitchQuestionTests {
 
     @Test func aSaveThatFailedIsAskedFirstWithWhatTheSwitchAlsoEnds() {
         // Arrange
-        let question = LibrarySwitchQuestion(
-            notSaved: Self.notSaved, goingOn: [Self.session, Self.take])
+        let question = LeavingQuestion(
+            .choosingAnotherLibrary, notSaved: Self.notSaved, goingOn: [Self.session, Self.take],
+            everythingElseIsSaved: true)
 
         // Act
         let titles = question.choices.map(\.title)
@@ -56,7 +62,9 @@ struct LibrarySwitchQuestionTests {
 
     @Test func onceWhatItEndsHasEndedStayingIsntOffered() {
         // Arrange: the take's save failed as it ended
-        let question = LibrarySwitchQuestion(notSaved: Self.notSaved, hasEnded: true)
+        let question = LeavingQuestion(
+            .choosingAnotherLibrary, notSaved: Self.notSaved, everythingElseIsSaved: true,
+            phase: .afterEnding(accepted: Self.nothing))
 
         // Act
         let titles = question.choices.map(\.title)
@@ -68,7 +76,9 @@ struct LibrarySwitchQuestionTests {
 
     @Test func aTakeStillBeingSavedIsWaitedFor() {
         // Arrange
-        let question = LibrarySwitchQuestion(isSavingATake: true, hasEnded: true)
+        let question = LeavingQuestion(
+            .choosingAnotherLibrary, isSavingATake: true, everythingElseIsSaved: true,
+            phase: .afterEnding(accepted: Self.nothing))
 
         // Act
         let answers = question.choices.map(\.answer)
@@ -78,14 +88,16 @@ struct LibrarySwitchQuestionTests {
         #expect(
             question.text
                 == "If you choose another library now and it can't be saved, you won't be told.")
-        #expect(answers == [.tryAgain, .choose])
+        #expect(answers == [.tryAgain, .leave])
         #expect(question.choices.map(\.title) == ["Wait", "Choose Anyway"])
     }
 
     @Test func aChangeKeptOnlyUntilItsSongIsLeftKeepsReturnForStaying() {
         // Arrange
         let kept = "Your change to Song A's chords is kept only until you leave Song A."
-        let question = LibrarySwitchQuestion(keptUntilLeft: kept, goingOn: [Self.session])
+        let question = LeavingQuestion(
+            .choosingAnotherLibrary, keptUntilLeft: kept, goingOn: [Self.session],
+            everythingElseIsSaved: true)
 
         // Act
         let titles = question.choices.map(\.title)
@@ -93,5 +105,23 @@ struct LibrarySwitchQuestionTests {
         // Assert
         #expect(titles == ["Cancel", "Choose Anyway"])
         #expect(question.escapeChoice?.title == "Cancel")
+    }
+
+    /// What the person accepted losing before the switch ended what it
+    /// ends isn't asked about again, as Quit doesn't.
+    @Test func aLossAcceptedBeforeTheSwitchEndedThingsIsntAskedAgain() {
+        // Arrange
+        let accepted = LeavingQuestion(
+            .choosingAnotherLibrary, notSaved: Self.notSaved, goingOn: [Self.session],
+            everythingElseIsSaved: true)
+
+        // Act
+        let again = LeavingQuestion(
+            .choosingAnotherLibrary, notSaved: Self.notSaved, everythingElseIsSaved: true,
+            phase: .afterEnding(accepted: accepted))
+
+        // Assert
+        #expect(accepted.needsAsking)
+        #expect(!again.needsAsking)
     }
 }

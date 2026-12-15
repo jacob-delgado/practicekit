@@ -1,7 +1,8 @@
 import Library
 import Testing
 
-/// What Quit asks before it loses anything, and what it offers.
+/// What Quit asks before it loses anything, and what it offers
+/// (``LeavingQuestion``, quitting).
 struct QuitQuestionTests {
     private let notSaved =
         "Couldn't save Song A's mix and speed. If you quit now, Song A opens next time as it "
@@ -9,15 +10,16 @@ struct QuitQuestionTests {
 
     @Test func quittingThatLosesNothingAsksNothing() {
         // Arrange
-        let question = QuitQuestion(everythingElseIsSaved: true)
+        let question = LeavingQuestion(
+            .quitting, goingOn: ["your practice session"], everythingElseIsSaved: true)
 
-        // Act & Assert
-        #expect(question.isEmpty)
+        // Act & Assert: what quitting ends, it ends unasked
+        #expect(!question.needsAsking)
     }
 
     @Test func aSaveThatFailedIsAskedWithTryAgainFirst() {
         // Arrange
-        let question = QuitQuestion(notSaved: notSaved, everythingElseIsSaved: true)
+        let question = LeavingQuestion(.quitting, notSaved: notSaved, everythingElseIsSaved: true)
 
         // Act
         let choices = question.choices
@@ -26,13 +28,13 @@ struct QuitQuestionTests {
         #expect(question.title == "Some changes couldn't be saved")
         #expect(question.text == notSaved + "\n\nEverything else is saved.")
         #expect(choices.map(\.title) == ["Try Again", "Quit Anyway", "Cancel"])
-        #expect(choices.map(\.answer) == [.tryAgain, .quitAnyway, .stay])
+        #expect(choices.map(\.answer) == [.tryAgain, .leave, .stay])
     }
 
     /// "Everything else is saved." only when Quit knows it is.
     @Test func everythingElseIsSaidSavedOnlyWhenItIs() {
         // Arrange
-        let question = QuitQuestion(notSaved: notSaved, everythingElseIsSaved: false)
+        let question = LeavingQuestion(.quitting, notSaved: notSaved, everythingElseIsSaved: false)
 
         // Act
         let text = question.text
@@ -45,8 +47,9 @@ struct QuitQuestionTests {
     /// staying wouldn't put them back: Cancel isn't offered.
     @Test func aSaveThatFailedAsQuittingEndedThingsOffersNoCancel() {
         // Arrange
-        let question = QuitQuestion(
-            notSaved: notSaved, everythingElseIsSaved: true, hasEndedWhatQuittingEnds: true)
+        let question = LeavingQuestion(
+            .quitting, notSaved: notSaved, everythingElseIsSaved: true,
+            phase: .afterEnding(accepted: LeavingQuestion(.quitting, everythingElseIsSaved: true)))
 
         // Act
         let choices = question.choices
@@ -62,7 +65,7 @@ struct QuitQuestionTests {
         let kept =
             "Your change to Song A's speed couldn't be saved, as what was saved before "
             + "couldn't be read. If you quit now, it's lost."
-        let question = QuitQuestion(keptUntilLeft: kept, everythingElseIsSaved: true)
+        let question = LeavingQuestion(.quitting, keptUntilLeft: kept, everythingElseIsSaved: true)
 
         // Act
         let choices = question.choices
@@ -77,7 +80,7 @@ struct QuitQuestionTests {
     /// asks, waiting again by default.
     @Test func aTakeStillBeingSavedIsAskedWithWaitFirst() {
         // Arrange
-        let question = QuitQuestion(isSavingATake: true, everythingElseIsSaved: true)
+        let question = LeavingQuestion(.quitting, isSavingATake: true, everythingElseIsSaved: true)
 
         // Act
         let choices = question.choices
@@ -86,7 +89,7 @@ struct QuitQuestionTests {
         #expect(question.title == "A take is still being saved")
         #expect(question.text == "If you quit now, it's lost.\n\nEverything else is saved.")
         #expect(choices.map(\.title) == ["Wait", "Quit Anyway"])
-        #expect(choices.map(\.answer) == [.tryAgain, .quitAnyway])
+        #expect(choices.map(\.answer) == [.tryAgain, .leave])
     }
 
     @Test func aReplyNotKeptIsAskedWithTryAgainFirst() {
@@ -94,7 +97,7 @@ struct QuitQuestionTests {
         let reply =
             "This Mac couldn't keep your reply to Sam's report as you wrote it. If you quit "
             + "now, what you wrote since it was last kept is lost."
-        let question = QuitQuestion(replies: [reply], everythingElseIsSaved: true)
+        let question = LeavingQuestion(.quitting, replies: [reply], everythingElseIsSaved: true)
 
         // Act
         let choices = question.choices
@@ -103,33 +106,34 @@ struct QuitQuestionTests {
         #expect(question.title == "Your reply isn't kept on this Mac")
         #expect(question.text == reply + "\n\nEverything else is saved.")
         #expect(choices.map(\.title) == ["Try Again", "Quit Anyway", "Cancel"])
-        #expect(choices.map(\.answer) == [.tryAgain, .quitAnyway, .stay])
+        #expect(choices.map(\.answer) == [.tryAgain, .leave, .stay])
     }
 
     /// The title gives the fact with its count, and the text what follows,
     /// naming the songs: it doesn't say the title again.
     @Test func songsStillImportingAreNamedWithKeepImportingFirst() {
         // Arrange
-        let question = QuitQuestion(
-            songsImporting: ["Song One", "Song Two"], everythingElseIsSaved: true)
+        let question = LeavingQuestion(
+            .quitting, songsImporting: ["Song One", "Song Two"], everythingElseIsSaved: true)
 
         // Act
         let choices = question.choices
 
         // Assert
-        #expect(!question.isEmpty)
+        #expect(question.needsAsking)
         #expect(question.title == "2 songs are still importing")
         #expect(
             question.text
                 == "If you quit now, Song One and Song Two stop, and you'll need to import them "
                 + "again.\n\nEverything else is saved.")
         #expect(choices.map(\.title) == ["Keep Importing", "Quit Anyway"])
-        #expect(choices.map(\.answer) == [.stay, .quitAnyway])
+        #expect(choices.map(\.answer) == [.stay, .leave])
     }
 
     @Test func oneSongStillImportingIsSaidAsOne() {
         // Arrange
-        let question = QuitQuestion(songsImporting: ["Song One"], everythingElseIsSaved: true)
+        let question = LeavingQuestion(
+            .quitting, songsImporting: ["Song One"], everythingElseIsSaved: true)
 
         // Act
         let said = (question.title, question.text)
@@ -143,8 +147,8 @@ struct QuitQuestionTests {
 
     @Test func manySongsImportingAreNamedUpToThree() {
         // Arrange
-        let question = QuitQuestion(
-            songsImporting: ["A", "B", "C", "D", "E"], everythingElseIsSaved: true)
+        let question = LeavingQuestion(
+            .quitting, songsImporting: ["A", "B", "C", "D", "E"], everythingElseIsSaved: true)
 
         // Act
         let text = question.text
@@ -157,7 +161,8 @@ struct QuitQuestionTests {
     /// aren't importing: they are said to wait, and nothing is kept going.
     @Test func songsWaitingForTheSeparatorAreSaidToWait() {
         // Arrange
-        let question = QuitQuestion(songsWaiting: ["Song Three"], everythingElseIsSaved: true)
+        let question = LeavingQuestion(
+            .quitting, songsWaiting: ["Song Three"], everythingElseIsSaved: true)
 
         // Act
         let choices = question.choices
@@ -173,13 +178,13 @@ struct QuitQuestionTests {
 
     @Test func anExportRunningIsAskedWithKeepExportingFirst() {
         // Arrange
-        let question = QuitQuestion(isExporting: true, everythingElseIsSaved: true)
+        let question = LeavingQuestion(.quitting, isExporting: true, everythingElseIsSaved: true)
 
         // Act
         let choices = question.choices
 
         // Assert: what it made stays, and exporting again goes on from it
-        #expect(!question.isEmpty)
+        #expect(question.needsAsking)
         #expect(question.title == "Practice mixes are still being made")
         #expect(
             question.text
@@ -190,8 +195,8 @@ struct QuitQuestionTests {
 
     @Test func everythingQuittingWouldLoseIsAskedAtOnce() {
         // Arrange
-        let question = QuitQuestion(
-            notSaved: notSaved, songsImporting: ["Song One"], isExporting: true,
+        let question = LeavingQuestion(
+            .quitting, notSaved: notSaved, songsImporting: ["Song One"], isExporting: true,
             everythingElseIsSaved: true)
 
         // Act
@@ -208,7 +213,7 @@ struct QuitQuestionTests {
 
     @Test func onlyQuitAnywayIsDestructive() {
         // Arrange
-        let question = QuitQuestion(notSaved: notSaved, everythingElseIsSaved: true)
+        let question = LeavingQuestion(.quitting, notSaved: notSaved, everythingElseIsSaved: true)
 
         // Act
         let destructive = question.choices.filter(\.isDestructive)
@@ -219,15 +224,51 @@ struct QuitQuestionTests {
 
     /// Escape chooses what stays, whatever it is called.
     @Test(arguments: [
-        QuitQuestion(songsImporting: ["Song One"], everythingElseIsSaved: true),
-        QuitQuestion(isExporting: true, everythingElseIsSaved: true),
-        QuitQuestion(replies: ["Your reply isn't kept."], everythingElseIsSaved: true),
+        LeavingQuestion(.quitting, songsImporting: ["Song One"], everythingElseIsSaved: true),
+        LeavingQuestion(.quitting, isExporting: true, everythingElseIsSaved: true),
+        LeavingQuestion(
+            .quitting, replies: ["Your reply isn't kept."], everythingElseIsSaved: true),
     ])
-    func escapeStays(question: QuitQuestion) {
+    func escapeStays(question: LeavingQuestion) {
         // Act
         let escape = question.escapeChoice
 
         // Assert
         #expect(escape?.answer == .stay)
+    }
+
+    /// Once quitting has ended what it ends, what the person accepted
+    /// losing before is not asked about again.
+    @Test func whatWasAcceptedBeforeQuittingEndedThingsIsntAskedAgain() {
+        // Arrange
+        let accepted = LeavingQuestion(
+            .quitting, notSaved: notSaved, songsImporting: ["Song One"],
+            everythingElseIsSaved: true)
+
+        // Act
+        let again = LeavingQuestion(
+            .quitting, notSaved: notSaved, songsImporting: ["Song One"],
+            everythingElseIsSaved: true, phase: .afterEnding(accepted: accepted))
+
+        // Assert
+        #expect(accepted.needsAsking)
+        #expect(!again.needsAsking)
+    }
+
+    /// A take whose save failed as quitting ended it is more than was
+    /// accepted: asked, with no Cancel.
+    @Test func moreLostAsQuittingEndedThingsIsAsked() {
+        // Arrange
+        let accepted = LeavingQuestion(
+            .quitting, songsImporting: ["Song One"], everythingElseIsSaved: true)
+
+        // Act
+        let again = LeavingQuestion(
+            .quitting, notSaved: notSaved, songsImporting: ["Song One"],
+            everythingElseIsSaved: true, phase: .afterEnding(accepted: accepted))
+
+        // Assert
+        #expect(again.needsAsking)
+        #expect(again.choices.map(\.title) == ["Try Again", "Quit Anyway"])
     }
 }
