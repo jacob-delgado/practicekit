@@ -51,6 +51,9 @@ public struct SongExporter: Sendable {
             self.files = files
             self.total = total
         }
+
+        /// Whether every mix the song had to make was made.
+        public var isWhole: Bool { files.count == total }
     }
 
     /// A song's export that failed, for `cause`, after `done` of its

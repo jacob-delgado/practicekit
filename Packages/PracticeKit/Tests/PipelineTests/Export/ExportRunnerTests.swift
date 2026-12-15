@@ -155,6 +155,36 @@ struct ExportRunnerTests {
             ])
     }
 
+    /// Stop pressed as the last song makes its last mix stops nothing:
+    /// every mix is made, and the export isn't said to be stopped.
+    @Test func stopDuringTheLastMixLeavesTheExportWhole() async throws {
+        // Arrange: the only song's last mix in hand
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try Self.song("Harbor Road", in: workspace)
+        let started = AsyncStream.makeStream(of: Void.self)
+        let runner = ExportRunner(library: workspace.library) { _, _, _ in
+            started.continuation.yield()
+            while !Task.isCancelled { await Task.yield() }
+            return Self.made(2)
+        }
+        runner.open()
+        let work = try runner.start([song], options: Self.options())
+        for await _ in started.stream { break }
+
+        // Act
+        runner.stop()
+        await work.value
+
+        // Assert
+        guard case .finished(let report, _) = runner.run.mode else {
+            Issue.record("Not finished: \(runner.run.mode)")
+            return
+        }
+        #expect(report.filesMade == 2)
+        #expect(!report.wasStopped)
+    }
+
     @Test func stopEndsTheExportAsStoppedOnceTheMixInHandIsMade() async throws {
         // Arrange: the first of two songs exporting, its mix in hand
         let workspace = try Workspace()

@@ -87,15 +87,21 @@ public final class ExportRunner {
     ) async {
         var report = ExportReport()
         var made = 0
+        var isWhole = true
         for (index, song) in songs.enumerated() {
-            guard !Task.isCancelled else { break }
+            guard !Task.isCancelled else {
+                isWhole = false
+                break
+            }
             run.reach(song.name, number: index + 1, madeBefore: made)
             let songMade: Int
             do {
                 let mixes = try await export(song, options, number: index + 1)
                 songMade = mixes.files.count
                 report.add(filesMade: songMade)
+                isWhole = mixes.isWhole
             } catch is CancellationError {
+                isWhole = false
                 break
             } catch let interrupted as SongExporter.Interrupted {
                 songMade = interrupted.done
@@ -110,7 +116,7 @@ public final class ExportRunner {
             run.settle(song: index + 1, made: songMade, counted: counted[song.id] ?? 0)
             made += songMade
         }
-        if Task.isCancelled { report.stop() }
+        if !isWhole { report.stop() }
         run.end(with: report, folder: folder(showing: songs))
         work = nil
     }
