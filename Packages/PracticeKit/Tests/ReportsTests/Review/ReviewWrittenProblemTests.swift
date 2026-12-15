@@ -200,4 +200,33 @@ struct ReviewWrittenProblemTests {
                 + "PracticeKit, so it isn't shown, and what you write here can't be kept. Update "
                 + "PracticeKit to go on from it.")
     }
+
+    @Test func whatIsTypedIsNeverKeptOverOneUnreadableThatIsNowANewerVersions() throws {
+        // Arrange: written before, unreadable, a comment typed while the
+        // folder takes no changes, then the one before a newer version's
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.writtenBefore(opened)
+        try opened.lockTheKeptReply(.written)
+        let model = opened.model()
+        model.read()
+        try opened.lockTheRepliesFolder()
+        defer { try? opened.lockTheRepliesFolder(writable: true) }
+        model.draft.onAllTheDays = "A steady week."
+        model.keepWhatWaits()
+        try opened.lockTheRepliesFolder(writable: true)
+        try opened.lockTheKeptReply(.written, readable: true)
+        try opened.keepTheReplyAsANewerVersion(.written)
+        let newer = try Data(contentsOf: opened.file(of: .written))
+
+        // Act
+        model.retry()
+
+        // Assert: said, left as it is, and closing asks before losing
+        // what was typed
+        #expect(model.writtenProblem == .newerVersion)
+        #expect(model.writtenKeeping == .notKept)
+        #expect(try Data(contentsOf: opened.file(of: .written)) == newer)
+        #expect(model.lostOnClosing != nil)
+    }
 }

@@ -17,7 +17,8 @@ extension ReviewModel {
         case kept(ReplyDraft)
         /// There, but it couldn't be read, as on a drive gone: left as it
         /// is, read again by Try Again, and set aside, dated, before a
-        /// reply sent is kept over it.
+        /// reply sent is kept over it, unless it reads by then as a newer
+        /// version's.
         case unreadable
         /// Damaged: the read set it aside at `keptAs`, so a reply sent is
         /// kept in its place.
@@ -29,7 +30,8 @@ extension ReviewModel {
         case notKept(ReplyDraft)
         /// The reply just sent couldn't be kept, as the copy before it,
         /// unreadable, couldn't be set aside first: Try Again sets that
-        /// aside, then keeps the reply as sent.
+        /// aside, then keeps the reply as sent, unless it reads by then
+        /// as a newer version's.
         case notKeptOverUnreadable(ReplyDraft)
     }
 
@@ -161,7 +163,8 @@ extension ReviewModel.SentCopy {
     }
 
     /// A reply sent wasn't kept over the copy before, as a newer
-    /// PracticeKit kept that, and it is never kept over.
+    /// PracticeKit kept that, found as it was set aside or kept over,
+    /// and it is never moved nor kept over.
     public mutating func foundANewerVersion() {
         self = .newerVersion
     }

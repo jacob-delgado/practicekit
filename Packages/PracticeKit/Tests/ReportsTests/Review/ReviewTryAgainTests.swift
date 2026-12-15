@@ -133,4 +133,32 @@ struct ReviewTryAgainTests {
         #expect(try Self.keptNames(opened).contains { $0.hasPrefix("\(id).2") })
         #expect(try opened.drafts.draft(for: opened.report).onAllTheDays == "A steady week.")
     }
+
+    @Test func aReplySentOverOneUnreadableThatIsNowANewerVersionsIsNeverKeptOverIt() throws {
+        // Arrange: the reply sent before unreadable, a send while its
+        // folder takes no changes, then that copy a newer version's
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.sentBefore(opened)
+        try opened.lockTheKeptReply()
+        let model = opened.model()
+        model.read()
+        model.draft.onAllTheDays = "A steady week."
+        try opened.lockTheRepliesFolder()
+        defer { try? opened.lockTheRepliesFolder(writable: true) }
+        try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+        try opened.lockTheRepliesFolder(writable: true)
+        try opened.lockTheKeptReply(readable: true)
+        try opened.keepTheReplyAsANewerVersion()
+        let newer = try Data(contentsOf: opened.keptFile)
+
+        // Act
+        model.retry()
+
+        // Assert: said, and left where that version goes on from it
+        let id = opened.report.id.uuidString
+        #expect(model.sentProblem == .newerVersion)
+        #expect(try Data(contentsOf: opened.keptFile) == newer)
+        #expect(try !Self.keptNames(opened).contains { $0.hasPrefix("\(id).2") })
+    }
 }

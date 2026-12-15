@@ -141,6 +141,28 @@ struct ReviewModelTests {
         #expect(try Data(contentsOf: opened.keptFile) == kept)
     }
 
+    @Test func aReplySentOverOneUnreadableAtOpeningAndNowANewerVersionsNeverKeepsOverIt() throws {
+        // Arrange: the reply sent before unreadable as the window opened,
+        // then a newer version's
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.drafts.keep(ReplyDraft(), for: opened.report)
+        try opened.lockTheKeptReply()
+        let model = opened.model()
+        model.read()
+        try opened.lockTheKeptReply(readable: true)
+        try opened.keepTheReplyAsANewerVersion()
+        let newer = try Data(contentsOf: opened.keptFile)
+        model.draft[day: Self.monday] = "Lovely tone."
+
+        // Act
+        try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+
+        // Assert
+        #expect(model.sentProblem == .newerVersion)
+        #expect(try Data(contentsOf: opened.keptFile) == newer)
+    }
+
     @Test func tryingAgainKeepsTheReplyAsSentNotAsWrittenSince() throws {
         // Arrange: a reply sent, but not kept, as its folder can't be made
         let opened = try OpenedReport()
