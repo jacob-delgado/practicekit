@@ -60,9 +60,11 @@ final class SeparatorUITests: UITestCase {
 
         // Assert: offered, and in reach, the sidebar from its top
         XCTAssertTrue(download.appears(within: 5), "the download offered")
+        let window = app.windows.firstMatch
         XCTAssertTrue(
-            app.outlines["Songs"].staticTexts["Today"].isHittable, "the sidebar from its top")
-        XCTAssertTrue(download.isHittable, "Download Separator in reach")
+            app.outlines["Songs"].staticTexts["Today"].isInReach(in: window),
+            "the sidebar from its top")
+        XCTAssertTrue(download.isInReach(in: window), "Download Separator in reach")
 
         // Act: download it
         download.click()
@@ -88,7 +90,7 @@ final class SeparatorUITests: UITestCase {
         // Assert
         let tryAgain = app.buttons["Try Again"]
         XCTAssertTrue(tryAgain.appears(within: 10), "the failure said, with Try Again")
-        XCTAssertTrue(tryAgain.isHittable, "Try Again in reach")
+        XCTAssertTrue(tryAgain.isInReach(in: app.windows.firstMatch), "Try Again in reach")
     }
 
     /// A separator that won't start keeps every song waiting for it, its
@@ -104,7 +106,7 @@ final class SeparatorUITests: UITestCase {
         let queue = app.importQueue
         let tryAgain = app.buttons["Try Again"]
         XCTAssertTrue(tryAgain.appears(within: 15), "the separator's box, with Try Again")
-        XCTAssertTrue(tryAgain.isHittable, "Try Again in reach")
+        XCTAssertTrue(tryAgain.isInReach(in: app.windows.firstMatch), "Try Again in reach")
         let waiting = queue.staticTexts.matching(
             .words(beginning: "Waiting for the instrument separator"))
         XCTAssertTrue(

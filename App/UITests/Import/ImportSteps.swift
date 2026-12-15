@@ -9,6 +9,13 @@ extension XCUIElement {
         descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Import Queue'"))
             .firstMatch
     }
+
+    /// Whether a person can reach the element as `window` opens: whole
+    /// inside it, and hittable. `isHittable` alone says yes to an element
+    /// a scroll view clips.
+    func isInReach(in window: XCUIElement) -> Bool {
+        window.frame.contains(frame) && isHittable
+    }
 }
 
 extension NSPredicate {
