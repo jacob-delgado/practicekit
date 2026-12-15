@@ -94,7 +94,9 @@ and `SeparatorUITests` check only the screen's glue.
   `wontStart`, not ready, until the person tries it again (`tryAgain()`),
   so the songs after wait rather than each failing; a folder found whole
   isn't checked again that launch.
-- **`ImportStaging`: tracks into place** (`SongImporterTests`). Not a
+- **`ImportStaging`: tracks into place** (`ImportStagingTests`; its
+  sweep, `ImportSweepTests`; and `SongImporterTests` through the
+  importer). Not a
   machine, but the steps a replacement takes, in *Assemble out of
   sight* above.
 
