@@ -172,6 +172,15 @@ struct WrittenHereTests {
         #expect(rows == Self.states, "\(table)")
     }
 
+    @Test(arguments: takesARead)
+    func onlyOneNotReadYetOrUnreadableAwaitsARead(_ copy: WrittenHere, awaits: Bool) {
+        // Act
+        let awaitsRead = copy.awaitsRead
+
+        // Assert
+        #expect(awaitsRead == awaits)
+    }
+
     @Test(arguments: takesARead.filter(\.1).map(\.0), reads)
     func oneNotReadYetOrUnreadableWithNothingWrittenIsWhatItsReadFinds(
         _ copy: WrittenHere, read: (Result<ReplyDraft?, ReplyDrafts.Failure>, WrittenHere)
@@ -180,9 +189,10 @@ struct WrittenHereTests {
         var copy = copy
 
         // Act
-        copy.read(read.0, in: Self.folder)
+        let took = copy.read(read.0, in: Self.folder)
 
         // Assert
+        #expect(took)
         #expect(copy == read.1)
     }
 
@@ -192,9 +202,10 @@ struct WrittenHereTests {
         var read = copy
 
         // Act
-        read.read(.success(ReplyDraft()), in: Self.folder)
+        let took = read.read(.success(ReplyDraft()), in: Self.folder)
 
         // Assert
+        #expect(!took)
         #expect(read == copy)
     }
 

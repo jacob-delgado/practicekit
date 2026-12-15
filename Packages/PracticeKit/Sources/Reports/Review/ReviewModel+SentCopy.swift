@@ -96,6 +96,16 @@ extension ReviewModel.SentCopy {
         }
     }
 
+    /// Whether a read concerns it: only a copy not read yet, or one
+    /// unreadable, which Try Again reads again. The window went on from
+    /// any other, so a read would replace what it went on from.
+    public var awaitsRead: Bool {
+        switch self {
+        case .notReadYet, .unreadable: true
+        case .kept, .damaged, .newerVersion, .notKept, .notKeptOverUnreadable: false
+        }
+    }
+
     /// Whether a reply sent is kept only once the copy before it, which
     /// couldn't be read, is set aside, so it is never kept over unread.
     public var setsAsideBeforeKeeping: Bool {
@@ -115,23 +125,23 @@ extension ReviewModel.SentCopy {
 
 /// How the sent copy changes, as it is read and kept.
 extension ReviewModel.SentCopy {
-    /// The copy read, as `read` says: the reply kept, blank when none was
-    /// sent, or why it couldn't be read; one damaged was set aside under
-    /// a name in `folder`. It concerns only a copy not read yet, or one
-    /// unreadable, read again by Try Again: the window went on from any
-    /// other.
-    public mutating func read(_ read: Result<ReplyDraft, ReplyDrafts.Failure>, in folder: URL) {
-        switch self {
-        case .notReadYet, .unreadable: break
-        case .kept, .damaged, .newerVersion, .notKept, .notKeptOverUnreadable: return
-        }
+    /// The copy read, as `outcome` says: the reply kept, blank when none
+    /// was sent, or why it couldn't be read; one damaged was set aside
+    /// under a name in `folder`. Returns whether it took the read, which
+    /// it does only while it ``awaitsRead``, so the reply as written goes
+    /// on from a reply read only then.
+    public mutating func read(
+        _ outcome: Result<ReplyDraft, ReplyDrafts.Failure>, in folder: URL
+    ) -> Bool {
+        guard awaitsRead else { return false }
         self =
-            switch read {
+            switch outcome {
             case .success(let kept): .kept(kept)
             case .failure(.unreadable): .unreadable
             case .failure(.damaged(let name)): .damaged(keptAs: folder.appending(path: name))
             case .failure(.newerVersion): .newerVersion
             }
+        return true
     }
 
     /// `sent` was kept: the report opened again goes on from it.
