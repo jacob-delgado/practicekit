@@ -278,4 +278,99 @@ struct SongFileReadsTests {
         // Assert
         #expect(problems.message == nil)
     }
+
+    /// Song A's settings, whose save of 75% failed as it was open before,
+    /// opened again: its settings file read with `read`.
+    private static func openedAgain(
+        _ problems: LibraryProblems, read: @escaping @MainActor () throws -> Void
+    ) -> SongFileReads {
+        problems.attempt(
+            .notSaved("speed", ofSong: "Song A", subject: settings), keeping: "75%"
+        ) { throw SongFile.Failure.unreadable }
+        let reads = SongFileReads(problems: problems)
+        reads.read("Song A's settings", file: settings, read)
+        reads.sayUnread()
+        return reads
+    }
+
+    @Test func aSongOpenedAgainPlaysItsChangeWaitingOverTheFileAndSavesIt() {
+        // Arrange
+        let problems = LibraryProblems()
+        let reads = Self.openedAgain(problems) {}
+        var shown: [String] = []
+        var written: [String] = []
+
+        // Act
+        reads.playWaitingChange(to: Self.settings) { (waiting: String) in
+            shown.append(waiting)
+            return (waiting, { written.append(waiting) })
+        }
+
+        // Assert
+        #expect(shown == ["75%"])
+        #expect(written == ["75%"])
+        #expect(!problems.wouldLoseSaves)
+    }
+
+    @Test func aSongOpenedAgainPlaysItsChangeWaitingOnceItsDamagedFileIsSetAside() {
+        // Arrange
+        let problems = LibraryProblems()
+        let reads = Self.openedAgain(problems) {
+            throw SongFile.Failure.damaged(setAside: "practice.damaged.json")
+        }
+        var shown: [String] = []
+        var written: [String] = []
+
+        // Act
+        reads.playWaitingChange(to: Self.settings) { (waiting: String) in
+            shown.append(waiting)
+            return (waiting, { written.append(waiting) })
+        }
+
+        // Assert: what the screen shows is what the file now holds
+        #expect(shown == ["75%"])
+        #expect(written == ["75%"])
+        #expect(!problems.wouldLoseSaves)
+    }
+
+    @Test func aSongOpenedAgainNeverWritesItsChangeWaitingOverAFileItCouldntRead() {
+        // Arrange
+        let problems = LibraryProblems()
+        let reads = Self.openedAgain(problems) { throw SongFile.Failure.unreadable }
+        var shown: [String] = []
+        var written: [String] = []
+
+        // Act
+        reads.playWaitingChange(to: Self.settings) { (waiting: String) in
+            shown.append(waiting)
+            return (waiting, { written.append(waiting) })
+        }
+
+        // Assert: the read's failure and the change's both still said
+        #expect(shown.isEmpty)
+        #expect(written.isEmpty)
+        #expect(problems.wouldLoseSaves)
+        #expect(problems.message?.hasPrefix("Couldn't read Song A's settings") == true)
+    }
+
+    @Test func tryAgainSavesThroughTheScreenASongOpenedAgainIn() {
+        // Arrange: the closed screen's save failed, then the open one's as
+        // the song opened again
+        let problems = LibraryProblems()
+        let reads = Self.openedAgain(problems) {}
+        var isFull = true
+        var written: [String] = []
+        let save: @MainActor () throws -> Void = {
+            if isFull { throw SongFile.Failure.unreadable }
+            written.append("open screen")
+        }
+        reads.playWaitingChange(to: Self.settings) { (waiting: String) in (waiting, save) }
+        isFull = false
+
+        // Act
+        problems.tryAgain()
+
+        // Assert: saved through the open screen
+        #expect(written == ["open screen"])
+    }
 }

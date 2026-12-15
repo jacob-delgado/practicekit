@@ -373,6 +373,7 @@ extension PlayerModel {
         guard phase == .loading else { return }
         loadTuning()
         reads.sayUnread()
+        playSettingsWaiting()
         let stems = stems
         let decoded: Decoded
         do {

@@ -1698,7 +1698,18 @@ suggestion the user takes is recorded.
   settings names only what changed since the last one kept ("speed",
   "mix and key setting"), in lowercase words mid-sentence, so moving
   *Slower* alone never reads as the whole mix; the key the song is in is
-  its "key name", never read as the Key control's "key setting".
+  its "key name", never read as the Key control's "key setting". Each
+  such save writes the whole file, so a later one, saved or failed,
+  stands in for an earlier failure; saves of a journal record's
+  different values (how a session felt, how its song felt) each keep
+  their own, so *Try Again* redoes both. A song opened again while its
+  settings wait for *Try Again* plays them, as the notice says what
+  wasn't saved is kept while PracticeKit is open, over what was saved
+  or in place of a damaged file set aside, and saves them again as it
+  loads, said "Still" if they still can't be; *Try Again* then saves
+  what the song shows, or, once it has closed, what it showed as it
+  opened. Not while its settings file couldn't be read: that is said,
+  and nothing is written over it.
   However many windows show the notice, VoiceOver says each problem once.
   *Try Again* redoes work for the person it was done for, even after
   the window has moved on to someone else, whose screen it then leaves

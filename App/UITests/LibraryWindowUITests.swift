@@ -97,6 +97,38 @@ final class LibraryWindowUITests: UITestCase {
         XCTAssertTrue(app.buttons["Play"].exists)
     }
 
+    /// A change that couldn't be saved plays on as its song opens again,
+    /// as the notice says what wasn't saved is kept while PracticeKit is
+    /// open.
+    @MainActor
+    func testASongOpensAgainWithAChangeThatCouldntBeSaved() throws {
+        // Arrange: Song A slowed where its folder can't be written to
+        let app = FixtureLibrary(songs: ["Song A"], readOnlySong: "Song A").launch()
+        let sidebar = app.outlines["Songs"]
+        sidebar.staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+        app.typeKey("-", modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["95%"].appears(within: 5), "the key slows it")
+        // Its speed, or its key name as heard, whichever failed last
+        let notSaved = "Couldn't save Song A's "
+        let banner = app.descendants(matching: .any)["Library problem"]
+        XCTAssertTrue(
+            banner.staticTexts.matching(
+                NSPredicate(
+                    format: "label BEGINSWITH %@ OR value BEGINSWITH %@", notSaved, notSaved)
+            ).firstMatch.appears(within: 10), "not saved")
+
+        // Act: leave the song for Today, near the sidebar's top, as the
+        // notice leaves a later row under Settings…, then come back
+        sidebar.staticTexts["Today"].click()
+        let closed = app.staticTexts["95%"].disappears(within: 10)
+        sidebar.staticTexts["Song A"].click()
+
+        // Assert
+        XCTAssertTrue(closed, "the song closes")
+        XCTAssertTrue(app.staticTexts["95%"].appears(within: 10), "Song A plays the change kept")
+    }
+
     /// Songs still importing are asked about before Quit stops them, by
     /// name, and Keep Importing, Return's, keeps them going, as Escape does.
     @MainActor
