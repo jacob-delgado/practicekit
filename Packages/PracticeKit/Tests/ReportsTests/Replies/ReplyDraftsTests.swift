@@ -187,7 +187,7 @@ struct ReplyDraftsTests {
 
         // Act
         let restored = try ReplyDrafts(folder: elsewhere).restore(
-            try ReplyDrafts(folder: folder).allKept())
+            ReplyDrafts(folder: folder).allKept().files)
 
         // Assert
         let aside = elsewhere.appending(path: "\(report.id.uuidString).damaged.json")
@@ -255,7 +255,7 @@ struct ReplyDraftsTests {
         // Act
         let sentAside = try #require(try drafts.setAside(.sent, of: report))
         let writtenAside = try #require(try drafts.setAside(.written, of: report))
-        let restored = try ReplyDrafts(folder: elsewhere).restore(try drafts.allKept())
+        let restored = try ReplyDrafts(folder: elsewhere).restore(drafts.allKept().files)
 
         // Assert: neither gone on from, both carried as they are
         let id = report.id.uuidString

@@ -63,9 +63,10 @@ scanner never looks: Export never reads it, Settings › Storage counts
 only `stems` and `mixes`, and a backup leaves it out; Remove Song
 measures it and moves it to the Trash with the song.
 
-A backup (`LibraryBackup`) carries each song's own files (its lyrics
-and tab among them, the tab file as it came), the journal, the people's
-rigs and the replies sent; never the stems or mixes, which are made
+A backup (`LibraryBackup`) carries each song's own files (its lyrics,
+tab, chord lane, tuning and capo among them, the tab file as it came),
+the journal, the people's rigs and the replies, as their files are;
+never the stems or mixes, which are made
 again from the songs, nor the recordings, too large for it: the backup
 says so, and to copy the library folder for them.
 

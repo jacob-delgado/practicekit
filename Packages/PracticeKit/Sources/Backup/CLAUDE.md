@@ -12,9 +12,9 @@ library and journal have is as new as the backup's, or newer.
 
 | Content | Made in | Restored in | Merge |
 | --- | --- | --- | --- |
-| A song's files | `LibraryBackup.init`, from `songFileNames` (text) and `songDataFileNames` (as they came: the tab) | `LibraryBackup.restore` | written only where missing; a name not in those lists is dropped, as a backup is a file from anywhere |
+| A song's files | `LibraryBackup.init`, from `songTextFiles` (text, each with the words the save panel says it holds: `whatEachSongCarries`) and `songDataFileNames` (as they came: the tab) | `LibraryBackup.restore` | written only where missing; a name not in those lists is dropped, as a backup is a file from anywhere |
 | Journal records | `Journal.archive()` (`Journal/Archive/Journal+Archive.swift`), into `JournalArchive` | `Journal.restore` (`JournalRestore.swift`, `ArchivedReplies.swift`) | most are added by identity; of a song's place and a reviewer's item both have, the later copy stands (`restoreSongs`, `restoreReplies`), and one unchanged keeps the answer given here |
-| Replies sent | `ReplyDrafts.allKept` (Reports) | `ReplyDrafts.restore`, from `LibraryBackup.restore` | written only where missing, a set-aside one as it is |
+| Replies sent, and as written since | `ReplyDrafts.allKept` (Reports), as bytes; one unread is left out and said (`unreadReplies`) | `ReplyDrafts.restore`, from `LibraryBackup.restore` | written only where missing, a set-aside one as it is; a version-2 backup's text read as bytes |
 | Rigs (an app setting) | the app passes them in (`BackupActions.backUp`) | `RigStore.restore`, by the app after `LibraryBackup.restore` | added for people with none here |
 
 Never in it: the separated tracks and mixes, made again from the songs,
@@ -50,8 +50,9 @@ A backup in an older format restores as its content means now
 ## To add backup content
 
 1. **Choose its kind** from the table, and raise the version above.
-2. **A song file**: its name in `songFileNames`, or in
-   `songDataFileNames` when it isn't text.
+2. **A song file**: its name and the words for what it holds in
+   `songTextFiles`, or its name in `songDataFileNames` when it isn't
+   text. The save panel's sentence follows from them.
 3. **A journal record**: a record struct in `JournalArchive` (or
    `ArchivedReplies.swift` for a reply's), an optional `saved…` property
    with a getter that reads nil as empty (an older backup has none), its

@@ -168,34 +168,52 @@ public struct ReplyDrafts: Sendable {
         return formatter.string(from: date)
     }
 
-    /// Every reply kept, and every one set aside, as its file's text, by
-    /// the file's name: what a backup carries. None when nothing was ever
-    /// sent.
-    public func allKept() throws -> [String: String] {
+    /// The reply files a backup carries, and those it couldn't read.
+    public struct Carried: Sendable {
+        /// Each reply kept, and each one set aside, as its file's bytes,
+        /// by the file's name: a damaged one may not be text at all.
+        public var files: [String: Data] = [:]
+        /// The names of those that couldn't be read, left out; the
+        /// folder's own name when it couldn't be opened at all.
+        public var unread: [String] = []
+    }
+
+    /// Every reply kept, and every one set aside, as it is, by its file's
+    /// name: what a backup carries. One that can't be read is left out
+    /// and named, never failing the rest. None when nothing was ever sent.
+    public func allKept() -> Carried {
         let names: [String]
         do {
             names = try FileManager.default.contentsOfDirectory(
                 atPath: folder.path(percentEncoded: false))
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
-            return [:]
+            return Carried()
+        } catch {
+            return Carried(unread: [folder.lastPathComponent])
         }
-        return try names.filter(Self.isCarried).reduce(into: [:]) { kept, name in
-            kept[name] = try String(contentsOf: folder.appending(path: name), encoding: .utf8)
+        var carried = Carried()
+        for name in names.filter(Self.isCarried).sorted() {
+            do {
+                carried.files[name] = try Data(contentsOf: folder.appending(path: name))
+            } catch {
+                carried.unread.append(name)
+            }
         }
+        return carried
     }
 
     /// Keeps each of `kept`, by file name as ``allKept()`` gave it, that
     /// isn't kept here already: one here is as new or newer. A name that
     /// isn't a report's reply, or one set aside, is passed over. Returns
     /// how many were kept.
-    public func restore(_ kept: [String: String]) throws -> Int {
+    public func restore(_ kept: [String: Data]) throws -> Int {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var restored = 0
-        for (name, text) in kept where Self.isCarried(name) {
+        for (name, contents) in kept where Self.isCarried(name) {
             let file = folder.appending(path: name)
             guard !FileManager.default.fileExists(atPath: file.path(percentEncoded: false))
             else { continue }
-            try text.write(to: file, atomically: true, encoding: .utf8)
+            try contents.write(to: file, options: .atomic)
             restored += 1
         }
         return restored

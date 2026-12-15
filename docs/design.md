@@ -3460,12 +3460,19 @@ alert says apart what went: "2 comments or suggestions a reviewer took
 back are gone." A backup in an older format has none.
 
 A backup carries each song's own files (info, practice setup,
-sections, chords, key, lyrics, and the tab with the file added, as it
-came), the whole journal, the replies sent and everyone's rigs; the
-save panel says so, and that it holds no separated tracks or
-recordings ("copy the library folder for those"), and so does the
-restore's alert. Carrying the lyrics and tab raised its own format to
-2.
+sections, chords, the chord lane as corrected, key, lyrics, and that
+they were removed, the tab with the file added, as it came, and the
+tuning and capo), the whole journal, the replies sent and as written
+since, each file as it is, and everyone's rigs; the save panel says so,
+in words made from the same list of files, and that it holds no
+separated tracks or recordings ("copy the library folder for those"),
+and so does the restore's alert. Carrying the lyrics and tab raised its
+own format to 2; the chord lane, tuning and capo, and the replies as
+they are, to 3. What couldn't be read is left out and said, never
+failing the rest: a folder, a song's file, a reply. A library that
+can't be read to back up ("Check that its drive is connected") is said
+apart from a backup that can't be saved where chosen ("Check that
+there's free space, or choose another place").
 
 A restore is all of the journal or none of it: a backup a newer
 PracticeKit made (its own format or its journal's) is refused before

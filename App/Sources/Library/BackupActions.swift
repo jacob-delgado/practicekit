@@ -16,40 +16,59 @@ enum BackupActions {
         panel.title = "Back Up Library"
         panel.nameFieldStringValue = LibraryBackup.suggestedName(at: .now)
         panel.message =
-            "Songs' info, practice setups, sections, chords, lyrics and tab, your whole journal, the replies you sent, and everyone's rigs. Not the separated tracks or your recordings: copy the library folder for those."
+            "What each song has of yours (its \(songsCarry)), your whole journal, the replies you sent, and everyone's rigs. Not the separated tracks or your recordings: copy the library folder for those."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let backup: LibraryBackup
         do {
             backup = try LibraryBackup(
                 library: open.location, journal: journal,
                 rigs: RigStore(defaults: AppSettings.store).saved())
+        } catch {
+            return report(
+                "Couldn't read your library to back it up. Check that its drive is connected, then back up again."
+            )
+        }
+        do {
             try backup.write(to: url)
         } catch {
             return report(
-                "The backup could not be saved there. Choose another place and try again.")
+                "The backup couldn't be saved there. Check that there's free space, or choose another place, then back up again."
+            )
         }
         if let leftOut = leftOutSentence(of: backup) {
-            report(leftOut, title: "Some Song Files Weren't Backed Up")
+            report(leftOut, title: "Some Files Weren't Backed Up")
         }
+    }
+
+    /// What a backup carries of each song, from the files it carries:
+    /// "info, practice setup, … tuning and capo".
+    private static var songsCarry: String {
+        LibraryBackup.whatEachSongCarries.formatted(.list(type: .and))
     }
 
     /// What `backup` left out, and what to do, or nil when it has it all.
     private static func leftOutSentence(of backup: LibraryBackup) -> String? {
         let (folders, songs) = (backup.unopenedFolders, backup.songsWithUnreadFiles)
-        guard !folders.isEmpty || !songs.isEmpty else { return nil }
+        guard !folders.isEmpty || !songs.isEmpty || !backup.unreadReplies.isEmpty else {
+            return nil
+        }
         var sentences: [String] = []
         if !folders.isEmpty {
             let isOne = folders.count == 1
             sentences.append(
                 "Couldn't open the \(isOne ? "folder" : "folders") "
                     + "\(folders.map { "“\($0)”" }.formatted(.list(type: .and))) in your library, "
-                    + "so the sections, chords, lyrics, tab and settings of the songs in \(isOne ? "it" : "them") "
+                    + "so the \(songsCarry) of the songs in \(isOne ? "it" : "them") "
                     + "aren't in the backup. Your practice with them is.")
         }
         if !songs.isEmpty {
             sentences.append(
                 "Some files of \(songs.formatted(.list(type: .and))) couldn't be read, "
                     + "so they aren't in the backup.")
+        }
+        if !backup.unreadReplies.isEmpty {
+            sentences.append(
+                "Some of the replies you sent couldn't be read, so they aren't in the backup.")
         }
         let check =
             folders.isEmpty
