@@ -23,8 +23,8 @@ final class ExportModel {
     var replacesExisting = false
     /// The export, and the sheet showing it.
     let runner: ExportRunner
-    /// What the export will make with the choices made; nil while it is
-    /// being counted.
+    /// What the export will make with the choices made, as last counted;
+    /// nil until the first count.
     private(set) var plan: ExportPlan?
     private let library: LibraryLocation
     private let count: Count
@@ -54,6 +54,13 @@ final class ExportModel {
     /// The sheet, and the export it runs.
     var run: ExportRun { runner.run }
 
+    /// What the mixes to make differ by from the recording, a line each,
+    /// as last counted, with the tuner's A as set in Settings › Advanced;
+    /// none before the first count.
+    var notices: [String] {
+        plan?.notices(tunerAt: AppSettings.tuningPitchOfA.shownHertz) ?? []
+    }
+
     /// Opens the sheet ready for a new export of the chosen song (the sheet
     /// switches to all songs when none is chosen), or on the export
     /// running.
@@ -77,11 +84,11 @@ final class ExportModel {
         return .every(playable, cantPlay: songs.count - playable.count)
     }
 
-    /// Counts what the export will make with the choices made, saying
-    /// nothing meanwhile; a count overtaken by a change of choice is
+    /// Counts what the export will make with the choices made, the last
+    /// count kept meanwhile, so the sheet never blanks and shrinks as a
+    /// choice changes; a count overtaken by a change of choice is
     /// dropped.
     func countFiles(selected: Song?, all songs: [Song]) async {
-        plan = nil
         let counted = await count(targets(selected: selected, all: songs), library, options())
         guard !Task.isCancelled else { return }
         plan = counted

@@ -17,22 +17,30 @@ struct ExportSheet: View {
     /// Whether what the file names mean is shown, closed as the sheet opens.
     @State private var showsFileNames = false
 
+    /// The sheet's one height, whatever it shows: nothing moves under the
+    /// pointer as a choice changes what is said, and at the main window's
+    /// smallest it ends above the window's bottom, its buttons in reach.
+    private static let height: CGFloat = 470
+
     private var songs: [Song] { listing.songs }
     private var isRead: Bool { listing != .notYetRead }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Export Practice Mixes").font(.title2.bold())
-            switch model.run.mode {
-            case .choosing: choices
-            case .exporting(let progress): progressView(progress)
-            case .stopping(let progress): progressView(progress, stopping: true)
-            case .finished(let report, _): finished(report)
+            Group {
+                switch model.run.mode {
+                case .choosing: choices
+                case .exporting(let progress): progressView(progress)
+                case .stopping(let progress): progressView(progress, stopping: true)
+                case .finished(let report, _): finished(report)
+                }
             }
+            .frame(maxHeight: .infinity, alignment: .top)
             buttons
         }
         .padding(20)
-        .frame(width: 440)
+        .frame(width: 440, height: Self.height)
         .onAppear {
             if selected == nil { model.scope = .library }
         }
@@ -64,6 +72,17 @@ struct ExportSheet: View {
     }
 
     private var choices: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            form
+            // What the choices make, and what the mixes differ by from
+            // the record, scrolled within the sheet's one height.
+            ScrollView {
+                summary.frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var form: some View {
         Form {
             Picker("Songs", selection: $model.scope) {
                 // Dimmed, not hidden, with no song chosen: the choice is
@@ -73,6 +92,8 @@ struct ExportSheet: View {
                 Text("All songs").tag(ExportModel.Scope.library)
             }
             .pickerStyle(.radioGroup)
+            // Radio buttons, as a pop-up has no press action the
+            // accessibility audit finds; the summary scrolls below them.
             Picker("Format", selection: $model.format) {
                 Text("AAC (small, plays almost anywhere)").tag(AudioFileFormat.aac)
                 Text("Apple Lossless").tag(AudioFileFormat.alac)
@@ -86,33 +107,51 @@ struct ExportSheet: View {
             Toggle("Also make the first four mixes at 75% speed", isOn: $model.makesSlowerCopies)
             Toggle("Make every mix equally loud", isOn: $model.matchesLoudness)
             Toggle("Replace mixes already made", isOn: $model.replacesExisting)
+        }
+    }
+
+    /// What the choices make and where, the last count kept while the
+    /// next is made, then each notice on a line of its own, never
+    /// mid-paragraph, where what the mixes differ by from the record is
+    /// missed.
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 8) {
             Text(
                 isRead
                     ? model.plan?.sentence ?? "Counting the mixes to make…"
                     : "Reading your songs…"
             )
             .fixedSize(horizontal: false, vertical: true)
-            if isRead, let fileNames = model.plan?.fileNames, !fileNames.isEmpty {
-                // Closed, apart from what the choices make: the people
-                // who read the names mostly never see this sheet.
-                DisclosureGroup(isExpanded: $showsFileNames) {
+            if isRead {
+                ForEach(model.notices, id: \.self) { notice in
+                    TintedIconLabel.notice(notice)
+                }
+            }
+        }
+    }
+
+    /// What the file names mean, behind a button at the sheet's bottom
+    /// left, where a Mac dialog keeps its help, opening a popover: the
+    /// people who read the names mostly never see this sheet, and the
+    /// sheet keeps its height.
+    @ViewBuilder
+    private var fileNamesKey: some View {
+        if isRead, let fileNames = model.plan?.fileNames, !fileNames.isEmpty {
+            Button("What the file names mean") { showsFileNames.toggle() }
+                .popover(isPresented: $showsFileNames, arrowEdge: .bottom) {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(fileNames, id: \.self) { sentence in
                             Text(sentence).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .font(.callout)
-                    .padding(.top, 4)
-                } label: {
-                    // The words open it too, as in Finder's Get Info, not
-                    // only the small triangle beside them.
-                    Button("What the file names mean") {
-                        withAnimation { showsFileNames.toggle() }
-                    }
-                    .buttonStyle(.plain)
+                    .frame(width: 360, alignment: .leading)
+                    .padding()
+                    // Focus brings the popover in front of the sheet, so
+                    // Escape closes the popover, not the sheet.
+                    .focusable()
+                    .focusEffectDisabled()
                 }
-                .padding(.top, 8)
-            }
         }
     }
 
@@ -127,12 +166,15 @@ struct ExportSheet: View {
     }
 
     private func finished(_ report: ExportReport) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(report.summary)
-            ForEach(report.problems, id: \.self) { problem in
-                TintedIconLabel.problem(problem)
-                    .fixedSize(horizontal: false, vertical: true)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(report.summary)
+                ForEach(report.problems, id: \.self) { problem in
+                    TintedIconLabel.problem(problem)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -161,11 +203,14 @@ struct ExportSheet: View {
     @ViewBuilder
     private var buttons: some View {
         HStack {
+            if case .choosing = model.run.mode { fileNamesKey }
             Spacer()
             switch model.run.mode {
             case .choosing:
+                // Escape closes the file names' key while it shows, never
+                // the sheet behind it.
                 Button("Cancel", role: .cancel) { model.close() }
-                    .keyboardShortcut(.cancelAction)
+                    .keyboardShortcut(showsFileNames ? nil : .cancelAction)
                 if let importSongs, isRead, !songs.contains(where: \.isPlayable) {
                     // What to do next, where there's nothing to export.
                     Button("Import Songs…", action: importSongs)

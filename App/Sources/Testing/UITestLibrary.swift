@@ -1,6 +1,7 @@
 #if DEBUG
     import AVFoundation
     import AppKit
+    import Audio
     import AudioEngine
     import Library
     import Tabs
@@ -174,10 +175,18 @@
             // already, as an import would have saved it. The drums
             // pulse at 120 BPM, so 120 is theirs and 40 every third
             // pulse: a slower tempo makes a longer bar.
+            // Written with a "Detuned" name's offset, as both live in
+            // info.json.
             if let tempo = song.split(separator: " ").last.flatMap({ Double($0) }) {
-                try? SongInfo(tempoBPM: tempo).save(
+                try? SongInfo(tempoBPM: tempo, tuningOffset: detuning(of: song)).save(
                     to: folder.appending(path: "\(song)/info.json"))
             }
+        }
+
+        /// How far from A = 440 Hz `song` was recorded, as its name asks:
+        /// one with "Detuned" in it 22 cents flat.
+        private static func detuning(of song: String) -> Semitones? {
+            song.contains("Detuned") ? Semitones(-0.22) : nil
         }
 
         /// How `song` was set up, as its name asks: its tuning, its Key
@@ -190,6 +199,10 @@
             }
             if song.contains("Flat") {
                 try? SongTuning(tuning: .halfStepDown).save(to: folder.appending(path: song))
+            }
+            if let offset = detuning(of: song) {
+                try? SongInfo(tuningOffset: offset).save(
+                    to: folder.appending(path: "\(song)/info.json"))
             }
             // A name with "Shifted" in it has its Key saved up 2 frets,
             // and one with "Slowed" in it its speed at 75%.

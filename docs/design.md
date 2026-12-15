@@ -2309,24 +2309,42 @@ suggestion the user takes is recorded.
   guitar left with the band right, guitar only, drums and bass, guitar
   and drums, drums only, and vocals only; the first four also at 75%
   speed. Keeps the 8 already made. They go in “mixes” in the song's
-  folder in your library." A song recorded in another tuning or played
-  with a capo adds why, from its tuning, naming the song, and its mixes
-  again for a guitar in standard tuning without a capo: "In Harbor Road,
-  the band's capo is at fret 2, so every mix except drums only is also
-  made for a guitar in standard tuning without a capo." ("Harbor Road
-  is in E♭ standard (half step down), so…"); all songs names the one
-  such song the same way ("…so every mix of it except…") and counts
-  several ("For the 2 songs recorded in another tuning or with a capo,
-  every mix except…"), says "your 3 songs that can play" when some
-  can't, and "Each song's mixes go in “mixes” in its folder". A song
-  recorded off A = 440 Hz has its mixes put in tune, as it plays, and
-  the sheet says so, as the files aren't at the record's pitch: "Harbor
-  Road was recorded 18 cents flat, so its mixes are put in tune with A =
-  440 Hz, for a guitar tuned by a tuner." ("The 2 songs recorded off A =
-  440 Hz have their mixes put in tune with it, …"). Below it,
-  apart and closed, *What the file names mean* (its words open it, as
-  its triangle does) opens on what the files' names say that isn't
-  plain words (the names stay the script's), a sentence a line, in
+  folder in your library." All songs says "your 3 songs that can play"
+  when some can't, and "Each song's mixes go in “mixes” in its folder".
+  What the mixes differ by from the record follows, each on a short
+  line of its own behind an information sign, never mid-paragraph,
+  where it is missed, naming its songs (up to three, then "and 4
+  more"), and only songs with mixes to make. A song recorded in another
+  tuning or played with a capo says why, from its tuning, and that its
+  mixes are made again for a guitar in standard tuning without a capo:
+  "In Harbor Road, the band's capo is at fret 2, so every mix except
+  drums only is also made for a guitar in standard tuning without a
+  capo." ("Harbor Road is in E♭ standard (half step down), so…"; "…so
+  every mix of it except…" among all songs; "Harbor Road and Night
+  Drive were recorded in another tuning or with a capo, so every mix of
+  them except…"). A song recorded off A = 440 Hz has its mixes put in
+  tune with A = 440 Hz, the pitch other players tune to, whatever this
+  Mac's tuner is set to: "Harbor Road was recorded 18 cents flat. Its
+  mixes are put in tune with A = 440 Hz, to match a guitar tuned with a
+  tuner." ("Harbor Road and Night Drive were recorded a little off A =
+  440 Hz. Their mixes are put in tune with it, …"; "with a tuner", as
+  "by a tuner" reads as a person). With the tuner set to another A in
+  Settings › Advanced, the sheet says the mixes don't follow it: "Your
+  tuner is set to A = 442 Hz; mixes for other players stay at 440."
+  Mixes made before this version of a song 3 to 9 cents off, which
+  exports then left at the record's pitch, may be kept: "Harbor Road's
+  mixes already made may be at the recording's pitch. Turn on “Replace
+  mixes already made” to make them in tune." The sheet keeps one
+  height whatever it shows, the summary and its notices scrolling
+  within it, so nothing moves under the pointer as a choice changes,
+  and at the smallest window it ends above the window's bottom, Cancel
+  and Export in reach; the last count stays as the next is made, never
+  blanking (the format stays radio buttons, as a pop-up has no press
+  action the accessibility audit finds). At its
+  bottom left, where a Mac dialog keeps its help, *What the file names
+  mean* opens a popover (Escape closes it, never the sheet behind) on
+  what the files' names say that isn't plain
+  words (the names stay the script's), a sentence a line, in
   smaller text, as the people who read the names mostly never see the
   sheet: "“Guitar” in these names means the Guitar
   & Other track, so keys, horns, strings and anything else that isn't

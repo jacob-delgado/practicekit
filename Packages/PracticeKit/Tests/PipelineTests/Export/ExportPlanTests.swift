@@ -4,17 +4,14 @@ import Library
 import Pipeline
 import Testing
 
-/// What an export says it will make before it begins: how many mixes,
-/// what they are, and where they go.
-struct ExportPlanTests {
-    /// The mixes, in plain words, those slowed first.
-    private static let mixes =
-        "no guitar, guitar quiet, guitar left with the band right, guitar only, drums and bass, "
-        + "guitar and drums, drums only, and vocals only"
+/// Songs for the export's plan to count, and what it says of them.
+enum ExportFixtures {
+    /// "A = 440 Hz", held together on a line.
+    static let a440 = "A\u{00A0}=\u{00A0}440\u{00A0}Hz"
 
     /// A song named `name` in `workspace`'s library, with `mixesMade` of
     /// its practice mixes already exported.
-    private static func song(
+    static func song(
         _ name: String, in workspace: Workspace, mixesMade: Int = 0, tuningOffset: Double? = nil
     ) throws -> Song {
         let folder = workspace.library.folder.appending(path: name, directoryHint: .isDirectory)
@@ -30,26 +27,15 @@ struct ExportPlanTests {
             name: name, relativePath: name, folder: folder, stems: nil,
             info: SongInfo(tuningOffset: tuningOffset.map(Semitones.init)), coverArt: nil)
     }
+}
 
-    /// A recording off A = 440 Hz is put in tune in its mixes, as it is
-    /// as it plays, and the sheet says so: the files aren't at the
-    /// record's pitch.
-    @Test func aSongRecordedOffPitchSaysItsMixesArePutInTune() async throws {
-        // Arrange: 18 cents flat
-        let workspace = try Workspace()
-        defer { workspace.remove() }
-        let song = try Self.song("Harbor Road", in: workspace, tuningOffset: -0.18)
-
-        // Act
-        let plan = await SongExporter.plan(
-            .chosen(song), in: workspace.library, options: SongExporter.Options())
-
-        // Assert
-        #expect(
-            plan.sentence.contains(
-                " Harbor Road was recorded 18 cents flat, so its mixes are put in tune with "
-                    + "A\u{00A0}=\u{00A0}440\u{00A0}Hz, for a guitar tuned by a tuner. "))
-    }
+/// What an export says it will make before it begins: how many mixes,
+/// what they are, and where they go.
+struct ExportPlanTests {
+    /// The mixes, in plain words, those slowed first.
+    private static let mixes =
+        "no guitar, guitar quiet, guitar left with the band right, guitar only, drums and bass, "
+        + "guitar and drums, drums only, and vocals only"
 
     /// Each song's mixes are counted on their own, so an export can
     /// take a failed song's unmade mixes off the whole.
@@ -58,8 +44,8 @@ struct ExportPlanTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let songs = [
-            try Self.song("Harbor Road", in: workspace, mixesMade: 8),
-            try Self.song("Night Drive", in: workspace),
+            try ExportFixtures.song("Harbor Road", in: workspace, mixesMade: 8),
+            try ExportFixtures.song("Night Drive", in: workspace),
         ]
         let options = SongExporter.Options()
         let every = ExportVariant.all(transpose: Semitones(0), speeds: options.slowerSpeeds).count
@@ -71,44 +57,11 @@ struct ExportPlanTests {
         #expect(plan.mixesEach == ["Harbor Road": every - 8, "Night Drive": every])
     }
 
-    @Test func songsRecordedOffPitchAreCountedAmongEverySong() async throws {
-        // Arrange: two of three off pitch, one within what a tuner calls
-        // in tune
-        let workspace = try Workspace()
-        defer { workspace.remove() }
-        let songs = try [("Harbor Road", -0.18), ("Morning Tone", 0.12), ("Night Drive", 0.02)]
-            .map { try Self.song($0.0, in: workspace, tuningOffset: $0.1) }
-
-        // Act
-        let plan = await SongExporter.plan(
-            .every(songs), in: workspace.library, options: SongExporter.Options())
-
-        // Assert
-        #expect(
-            plan.sentence.contains(
-                " The 2 songs recorded off A\u{00A0}=\u{00A0}440\u{00A0}Hz have their mixes put in "
-                    + "tune with it, for a guitar tuned by a tuner. "))
-    }
-
-    @Test func aSongInTuneSaysNothingOfPitch() async throws {
-        // Arrange: 2 cents sharp, in tune to a tuner
-        let workspace = try Workspace()
-        defer { workspace.remove() }
-        let song = try Self.song("Harbor Road", in: workspace, tuningOffset: 0.02)
-
-        // Act
-        let plan = await SongExporter.plan(
-            .chosen(song), in: workspace.library, options: SongExporter.Options())
-
-        // Assert
-        #expect(!plan.sentence.contains("440"))
-    }
-
     @Test func aSongWithNoMixesYetSaysHowManyItMakesAndWhere() async throws {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let song = try Self.song("Harbor Road", in: workspace)
+        let song = try ExportFixtures.song("Harbor Road", in: workspace)
 
         // Act
         let plan = await SongExporter.plan(
@@ -126,7 +79,7 @@ struct ExportPlanTests {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let song = try Self.song("Harbor Road", in: workspace, mixesMade: 2)
+        let song = try ExportFixtures.song("Harbor Road", in: workspace, mixesMade: 2)
 
         // Act
         let plan = await SongExporter.plan(
@@ -141,7 +94,7 @@ struct ExportPlanTests {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let song = try Self.song("Harbor Road", in: workspace, mixesMade: 2)
+        let song = try ExportFixtures.song("Harbor Road", in: workspace, mixesMade: 2)
         var options = SongExporter.Options()
         options.replacesExisting = true
 
@@ -157,7 +110,7 @@ struct ExportPlanTests {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let song = try Self.song("Harbor Road", in: workspace, mixesMade: 12)
+        let song = try ExportFixtures.song("Harbor Road", in: workspace, mixesMade: 12)
 
         // Act
         let plan = await SongExporter.plan(
@@ -175,7 +128,9 @@ struct ExportPlanTests {
         // Arrange: no copies at 75%
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let songs = try ["Harbor Road", "Morning Tone"].map { try Self.song($0, in: workspace) }
+        let songs = try ["Harbor Road", "Morning Tone"].map {
+            try ExportFixtures.song($0, in: workspace)
+        }
         var options = SongExporter.Options()
         options.slowerSpeeds = []
 
@@ -193,7 +148,9 @@ struct ExportPlanTests {
         // Arrange: a third song can't play
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let songs = try ["Harbor Road", "Morning Tone"].map { try Self.song($0, in: workspace) }
+        let songs = try ["Harbor Road", "Morning Tone"].map {
+            try ExportFixtures.song($0, in: workspace)
+        }
 
         // Act
         let plan = await SongExporter.plan(
@@ -207,21 +164,25 @@ struct ExportPlanTests {
         // Arrange: recorded a half step down
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let song = try Self.song("Harbor Road", in: workspace)
+        let song = try ExportFixtures.song("Harbor Road", in: workspace)
         try SongTuning(tuning: .halfStepDown).save(to: song.folder)
 
         // Act
         let plan = await SongExporter.plan(
             .chosen(song), in: workspace.library, options: SongExporter.Options())
 
-        // Assert: the 12, then all but drums only again, 11, in standard tuning
+        // Assert: the 12, then all but drums only again, 11, in standard
+        // tuning, said apart
         #expect(plan.filesToMake == 23)
         #expect(
             plan.sentence
                 == "Makes 23 mixes of Harbor Road: \(Self.mixes); the first four also at 75% "
-                + "speed. Harbor Road is in E♭ standard (half step down), so every mix except "
-                + "drums only is also made for a guitar in standard tuning without a capo. They "
-                + "go in “mixes” in the song's folder in your library.")
+                + "speed. They go in “mixes” in the song's folder in your library.")
+        #expect(
+            plan.notices(tunerAt: 440) == [
+                "Harbor Road is in E♭ standard (half step down), so every mix except drums only "
+                    + "is also made for a guitar in standard tuning without a capo."
+            ])
     }
 
     /// Played with a capo, a song is in standard tuning all along: its
@@ -230,7 +191,7 @@ struct ExportPlanTests {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let song = try Self.song("Harbor Road", in: workspace)
+        let song = try ExportFixtures.song("Harbor Road", in: workspace)
         try SongTuning(recordedCapo: 2).save(to: song.folder)
 
         // Act
@@ -240,9 +201,10 @@ struct ExportPlanTests {
         // Assert: the reason, and the bracket its copies' names carry, a
         // semitone a fret
         #expect(
-            plan.sentence.contains(
-                " In Harbor Road, the band's capo is at fret 2, so every mix except drums only is "
-                    + "also made for a guitar in standard tuning without a capo. "))
+            plan.notices(tunerAt: 440) == [
+                "In Harbor Road, the band's capo is at fret 2, so every mix except drums only is "
+                    + "also made for a guitar in standard tuning without a capo."
+            ])
         #expect(
             plan.fileNames.last
                 == "“[-2 semitones]” means the mix was moved down 2 semitones (2 frets), for a "
@@ -253,7 +215,9 @@ struct ExportPlanTests {
         // Arrange: one of two songs played with a capo
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let songs = try ["Harbor Road", "Morning Tone"].map { try Self.song($0, in: workspace) }
+        let songs = try ["Harbor Road", "Morning Tone"].map {
+            try ExportFixtures.song($0, in: workspace)
+        }
         try SongTuning(recordedCapo: 2).save(to: songs[0].folder)
 
         // Act
@@ -262,16 +226,40 @@ struct ExportPlanTests {
 
         // Assert: the one song named, with why
         #expect(
-            plan.sentence.contains(
+            plan.notices(tunerAt: 440) == [
                 "In Harbor Road, the band's capo is at fret 2, so every mix of it except drums "
-                    + "only is also made for a guitar in standard tuning without a capo."))
+                    + "only is also made for a guitar in standard tuning without a capo."
+            ])
+    }
+
+    @Test func songsNotInStandardTuningAreNamed() async throws {
+        // Arrange: two of three songs played with a capo
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = try ["Harbor Road", "Morning Tone", "Night Drive"].map {
+            try ExportFixtures.song($0, in: workspace)
+        }
+        try SongTuning(recordedCapo: 2).save(to: songs[0].folder)
+        try SongTuning(recordedCapo: 3).save(to: songs[2].folder)
+
+        // Act
+        let plan = await SongExporter.plan(
+            .every(songs), in: workspace.library, options: SongExporter.Options())
+
+        // Assert
+        #expect(
+            plan.notices(tunerAt: 440) == [
+                "Harbor Road and Night Drive were recorded in another tuning or with a capo, so "
+                    + "every mix of them except drums only is also made for a guitar in standard "
+                    + "tuning without a capo."
+            ])
     }
 
     @Test func aSongWhoseMixesCantBeReadIsSaidNotCounted() async throws {
         // Arrange: a file stands where its mixes folder would be
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let readable = try Self.song("Harbor Road", in: workspace)
+        let readable = try ExportFixtures.song("Harbor Road", in: workspace)
         let folder = workspace.library.folder.appending(path: "Morning Tone")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Data().write(to: folder.appending(path: "mixes"))
@@ -295,7 +283,7 @@ struct ExportPlanTests {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let song = try Self.song("Harbor Road", in: workspace)
+        let song = try ExportFixtures.song("Harbor Road", in: workspace)
 
         // Act
         let plan = await SongExporter.plan(
@@ -319,7 +307,7 @@ struct ExportPlanTests {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let song = try Self.song("Harbor Road", in: workspace)
+        let song = try ExportFixtures.song("Harbor Road", in: workspace)
         var options = SongExporter.Options()
         options.slowerSpeeds = []
 
@@ -335,7 +323,7 @@ struct ExportPlanTests {
         // Arrange: recorded a half step down
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let song = try Self.song("Harbor Road", in: workspace)
+        let song = try ExportFixtures.song("Harbor Road", in: workspace)
         try SongTuning(tuning: .halfStepDown).save(to: song.folder)
 
         // Act

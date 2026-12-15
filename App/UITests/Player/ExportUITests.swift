@@ -40,31 +40,81 @@ final class ExportUITests: UITestCase {
         let quieter = said("“-12dB” means")
         XCTAssertFalse(quieter.exists, "the file names' key starts closed")
 
-        // Act: what the file names mean, opened at its words
-        app.disclosureTriangles["What the file names mean"].click()
+        // Act: what the file names mean
+        app.sheets.buttons["What the file names mean"].click()
 
-        // Assert
+        // Assert: then put away
         XCTAssertTrue(quieter.appears(within: 5))
         XCTAssertTrue(slower.exists)
-        // The sheet grows to fit the key, centered, so it moves up: a
-        // click while it moves lands where the box was.
-        let alsoSlower = app.checkBoxes["Also make the first four mixes at 75% speed"]
-        var lastFrame = CGRect.null
-        XCTAssertTrue(
-            alsoSlower.satisfies(within: 5) { checkBox in
-                defer { lastFrame = checkBox.frame }
-                return checkBox.frame == lastFrame
-            })
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(quieter.disappears(within: 5))
 
         // Act
-        alsoSlower.click()
+        app.checkBoxes["Also make the first four mixes at 75% speed"].click()
 
         // Assert: counted again, with where they go, and no speed named
         let counted = said("Makes 8 mixes of Song A: no guitar,")
         XCTAssertTrue(counted.appears(within: 10))
         let text = (counted.value as? String) ?? counted.label
         XCTAssertTrue(text.hasSuffix("They go in “mixes” in the song's folder in your library."))
-        XCTAssertTrue(slower.disappears(within: 5))
+    }
+
+    /// The sheet keeps one height, at the smallest window too: neither the
+    /// file names' key nor a choice moves what is under the pointer, and
+    /// Cancel and Export stay in reach above the window's bottom.
+    @MainActor
+    func testTheSheetKeepsOneHeightWithItsButtonsInReachAtTheSmallestWindow() throws {
+        // Arrange: the smallest window
+        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch()
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+        app.typeKey("e", modifierFlags: .command)
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.staticTexts["Export Practice Mixes"].appears(within: 10))
+        let key = sheet.buttons["What the file names mean"]
+        XCTAssertTrue(key.appears(within: 10))
+        let replace = sheet.checkBoxes["Replace mixes already made"]
+        let (sheetBefore, replaceBefore) = (sheet.frame, replace.frame)
+
+        // Act: the key opened, then Replace ticked
+        key.click()
+        XCTAssertTrue(app.popovers.firstMatch.appears(within: 5))
+        let sheetWithKey = sheet.frame
+        app.typeKey(.escape, modifierFlags: [])
+        replace.click()
+
+        // Assert
+        let window = app.windows.firstMatch.frame
+        XCTAssertEqual(sheetWithKey, sheetBefore, "the key moved the sheet")
+        XCTAssertEqual(replace.frame, replaceBefore, "Replace moved as it was ticked")
+        XCTAssertEqual(sheet.frame, sheetBefore, "Replace moved the sheet")
+        for name in ["Cancel", "Export"] {
+            let button = sheet.buttons[name]
+            XCTAssertTrue(button.isHittable, "\(name) out of reach")
+            XCTAssertTrue(window.contains(button.frame), "\(name) past the window's bottom")
+        }
+    }
+
+    /// A song recorded off A = 440 Hz says on a line of its own that its
+    /// mixes are put in tune with it, never mid-paragraph.
+    @MainActor
+    func testARetuningIsSaidOnALineOfItsOwn() throws {
+        // Arrange
+        let notice =
+            "Song Detuned was recorded 22 cents flat. Its mixes are put in tune with "
+            + "A\u{00A0}=\u{00A0}440\u{00A0}Hz, to match a guitar tuned with a tuner."
+        let app = FixtureLibrary(songs: ["Song Detuned"]).launch()
+        app.outlines["Songs"].staticTexts["Song Detuned"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+
+        // Act
+        app.typeKey("e", modifierFlags: .command)
+
+        // Assert
+        let line = app.sheets.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", notice, notice)
+        ).firstMatch
+        XCTAssertTrue(line.appears(within: 10))
     }
 
     /// While the export sheet shows, the File menu's commands that would
