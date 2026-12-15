@@ -26,54 +26,6 @@ public final class ReviewModel {
         case reviewing(PracticeReport, ReplyDraft)
     }
 
-    /// What went wrong keeping the reply as sent.
-    public enum DraftProblem: Equatable, Sendable {
-        /// The reply sent before couldn't be read: a comment sent again
-        /// would come in twice.
-        case notRead
-        /// The reply sent before was damaged, and was set aside at
-        /// `keptAs`: a comment sent again would come in twice, however
-        /// often it is tried.
-        case damaged(keptAs: URL)
-        /// The reply sent before was kept by a newer PracticeKit, and is
-        /// left as it is, never kept over: a comment sent again from here
-        /// would come in twice.
-        case newerVersion
-        /// The reply just sent, `sent`, couldn't be kept for the report
-        /// opened again.
-        case notKept(ReplyDraft)
-
-        /// What went wrong, and what it means, said plainly, of the reply
-        /// sent to `name`: this Mac's copy is what went wrong, never the
-        /// reply `name` has.
-        public func sentence(sentTo name: String) -> String {
-            let unaffected =
-                "The reply \(name) has isn't affected, but comments you send again may show up "
-                + "twice for \(name)."
-            let copy = "This Mac's copy of the reply you sent \(name) before"
-            return switch self {
-            case .notRead:
-                "This Mac couldn't read its copy of the reply you sent \(name) before. \(unaffected)"
-            case .damaged:
-                "\(copy) is damaged. \(unaffected) The damaged copy is kept, set aside."
-            case .newerVersion:
-                "\(copy) was kept by a newer PracticeKit, so it can't be changed here. "
-                    + "\(unaffected) Update PracticeKit to go on from it."
-            case .notKept:
-                "Your reply was sent, but this Mac couldn't keep its copy to go on from when you "
-                    + "open \(name)'s report again."
-            }
-        }
-
-        /// Whether trying again could put it right.
-        public var canTryAgain: Bool {
-            switch self {
-            case .notRead, .notKept: true
-            case .damaged, .newerVersion: false
-            }
-        }
-    }
-
     /// Why the reply as written before can't be gone on from: it is said,
     /// never lost without a word.
     public enum WrittenProblem: Equatable, Sendable {
@@ -122,19 +74,12 @@ public final class ReviewModel {
 
     /// The mode the window is in.
     public private(set) var state = State.reading
-    /// The reply kept from an earlier send that couldn't be read, or the
-    /// one just sent that couldn't be kept.
-    public private(set) var draftProblem: DraftProblem?
     /// Whether the reply as written is kept.
     public private(set) var writtenCopy = WrittenCopy.kept
     /// The reply as written before, when it couldn't be gone on from.
     public private(set) var writtenProblem: WrittenProblem?
-    /// Whether the reply kept as last sent is there and couldn't be read:
-    /// one kept next sets it aside first, never replacing it unread.
-    @ObservationIgnored private var isSentCopyUnread = false
-    /// The reply as last sent, once read: a reply as written read late
-    /// goes on from it.
-    @ObservationIgnored private var sentCopy: ReplyDraft?
+    /// This Mac's copy of the reply as last sent.
+    private var sentCopy = SentCopy.notReadYet
     /// The change waiting its half second to be kept.
     @ObservationIgnored private var pendingKeep: Task<Void, Never>?
     @ObservationIgnored private let url: URL
@@ -150,6 +95,11 @@ public final class ReviewModel {
         self.readReport = readReport
         self.drafts = drafts
     }
+
+    /// What went wrong with this Mac's copy of the reply as sent: the one
+    /// sent before couldn't be gone on from, or the one just sent
+    /// couldn't be kept.
+    public var draftProblem: DraftProblem? { sentCopy.problem }
 
     /// The report under review, once read.
     public var report: PracticeReport? {
@@ -185,14 +135,14 @@ public final class ReviewModel {
         guard let report else { return nil }
         let name = report.personName
         var lost: [String] = []
-        if case .notKept = draftProblem {
+        if case .notKept = sentCopy.problem {
             lost.append(
                 "Your reply to \(name)'s report was sent, but this Mac couldn't keep its copy to "
                     + "go on from. If \(leaving) now, comments you send \(name) next may show up "
                     + "twice for \(name).")
         }
         // Written as sent, the sentence before says it all.
-        if writtenCopy == .notKept, draftProblem != .notKept(draft) {
+        if writtenCopy == .notKept, sentCopy.problem != .notKept(draft) {
             lost.append(
                 "This Mac couldn't keep your reply to \(name)'s report as you wrote it. If "
                     + "\(leaving) now, what you wrote since it was last kept is lost.")
@@ -209,7 +159,7 @@ public final class ReviewModel {
             let report = try readReport(url)
             state = .reviewing(report, ReplyDraft())
             readWritten(of: report)
-            readDraft(of: report)
+            readSent(of: report)
         } catch {
             state = .unreadable(error is DecodingError ? .notUnderstood : .notOpened)
         }
@@ -237,14 +187,14 @@ public final class ReviewModel {
     public func retry() {
         guard case .reviewing(let report, _) = state else { return }
         if writtenProblem == .notRead, writtenCopy == .kept { readWritten(of: report) }
-        switch draftProblem {
-        case .notRead:
-            readDraft(of: report)
-            if draftProblem == nil, writtenProblem != .notRead, writtenProblem != .newerVersion {
+        switch sentCopy {
+        case .unreadable:
+            readSent(of: report)
+            if case .kept = sentCopy, writtenProblem != .notRead, writtenProblem != .newerVersion {
                 keepWritten()
             }
-        case .notKept(let sent): keep(sent, of: report)
-        case .damaged, .newerVersion, nil: break
+        case .notKept(let sent), .notKeptOverUnreadable(let sent): keep(sent, of: report)
+        case .notReadYet, .kept, .damaged, .newerVersion: break
         }
         if writtenCopy == .notKept { keepWritten() }
     }
@@ -252,27 +202,12 @@ public final class ReviewModel {
     /// Goes on from the reply to `report` sent before, if one was, with
     /// whatever was written while it couldn't be read, or kept as written
     /// since.
-    private func readDraft(of report: PracticeReport) {
+    private func readSent(of report: PracticeReport) {
         guard let drafts else { return }
-        do {
-            let kept = try drafts.draft(for: report)
-            sentCopy = kept
-            replaceDraft(draft.goingOn(from: kept))
-            isSentCopyUnread = false
-            draftProblem = nil
-        } catch {
-            // One damaged was set aside by the read, and one a newer
-            // version kept is never kept over: only one unread is set
-            // aside before a reply sent is kept.
-            isSentCopyUnread = error == .unreadable
-            switch error {
-            case .unreadable:
-                draftProblem = .notRead
-            case .damaged(let name):
-                draftProblem = .damaged(keptAs: drafts.folder.appending(path: name))
-            case .newerVersion: draftProblem = .newerVersion
-            }
-        }
+        sentCopy.read(
+            Result { () throws(ReplyDrafts.Failure) in try drafts.draft(for: report) },
+            in: drafts.folder)
+        if case .kept(let kept) = sentCopy { replaceDraft(draft.goingOn(from: kept)) }
     }
 
     /// Goes on from the reply to `report` as written before, if one was
@@ -284,7 +219,7 @@ public final class ReviewModel {
         guard let drafts else { return }
         do {
             if let written = try drafts.written(for: report) {
-                replaceDraft(sentCopy.map(written.goingOn(from:)) ?? written)
+                replaceDraft(sentCopy.goingOn(written))
             }
             writtenProblem = nil
         } catch {
@@ -297,21 +232,25 @@ public final class ReviewModel {
         }
     }
 
-    /// Keeps `draft` as sent, to go on from when `report` opens again,
-    /// setting aside first the one kept before if it couldn't be read.
-    private func keep(_ draft: ReplyDraft, of report: PracticeReport) {
+    /// Keeps `sent`, to go on from when `report` opens again, setting
+    /// aside first the one kept before if it couldn't be read.
+    private func keep(_ sent: ReplyDraft, of report: PracticeReport) {
         guard let drafts else { return }
-        do {
-            if isSentCopyUnread {
+        if sentCopy.setsAsideBeforeKeeping {
+            do {
                 _ = try drafts.setAside(.sent, of: report)
-                isSentCopyUnread = false
+            } catch {
+                sentCopy.couldNotSetAside(keeping: sent)
+                return
             }
-            try drafts.keep(draft, for: report)
-            draftProblem = nil
+        }
+        do {
+            try drafts.keep(sent, for: report)
+            sentCopy.keptAsSent(sent)
         } catch ReplyDrafts.Failure.newerVersion {
-            draftProblem = .newerVersion
+            sentCopy.foundANewerVersion()
         } catch {
-            draftProblem = .notKept(draft)
+            sentCopy.couldNotKeep(sent)
         }
     }
 
