@@ -36,6 +36,9 @@ public struct SongExporter: Sendable {
         /// ran, or on a drive since disconnected. Nothing is made, so the
         /// folder isn't brought back for the library to list.
         case songGone
+        /// The song's tracks were made again as it exported, by Separate
+        /// Again: the mixes made from the earlier ones are put aside.
+        case songChanged
     }
 
     /// What a song's export made: `files`, of the `total` mixes it had to
@@ -57,7 +60,8 @@ public struct SongExporter: Sendable {
     }
 
     /// A song's export that failed, for `cause`, after `done` of its
-    /// `total` mixes were made: `kept` of them stay in its mixes folder.
+    /// `total` mixes were made: `kept` of them stay in its mixes folder,
+    /// none when the song is gone or its tracks changed.
     public struct Interrupted: Error {
         /// The mixes made before it failed.
         public let done: Int
@@ -79,11 +83,24 @@ public struct SongExporter: Sendable {
         }
     }
 
-    private let options: Options
+    /// Puts a file in the Trash, returning where it went.
+    public typealias Trash = @Sendable (URL) throws -> URL
 
-    /// An exporter making files with `options`.
-    public init(options: Options = Options()) {
+    private let options: Options
+    let trashItem: Trash
+
+    /// An exporter making files with `options`, putting aside with
+    /// `trashItem` the mixes made from tracks made again meanwhile.
+    public init(
+        options: Options = Options(),
+        trashItem: @escaping Trash = { item in
+            var trashed: NSURL?
+            try FileManager.default.trashItem(at: item, resultingItemURL: &trashed)
+            return (trashed as URL?) ?? item
+        }
+    ) {
         self.options = options
+        self.trashItem = trashItem
     }
 
     /// The variants of `song` still to make. Throws
@@ -101,9 +118,11 @@ public struct SongExporter: Sendable {
     /// Makes every pending variant of `song`, reporting how many are done of
     /// how many, and returns the files made. Cancelling stops between files
     /// and returns those already made, which stay. Throws
-    /// ``Failure/songGone`` when the song's folder is gone. Failing once it
-    /// has begun making mixes, it throws ``Interrupted``, saying how far
-    /// it got.
+    /// ``Failure/songGone`` when the song's folder is gone, and
+    /// ``Failure/songChanged`` when its tracks are made again as they are
+    /// read. Failing once it has begun making mixes, it throws
+    /// ``Interrupted``, saying how far it got; the mixes made from tracks
+    /// made again meanwhile are put in the Trash, never kept as the song's.
     public func export(
         _ song: Song, progress: @escaping @Sendable (Int, Int) -> Void = { _, _ in }
     ) async throws -> Made {
@@ -112,10 +131,12 @@ public struct SongExporter: Sendable {
         let variants = try pending(for: song)
         guard !variants.isEmpty else { return Made(files: [], total: 0) }
         guard let stemFiles = song.stems else { throw Failure.noStems }
+        let tracks = Tracks(stemFiles)
         let stems = try Dictionary(
             uniqueKeysWithValues: Stem.allCases.map {
                 ($0, try AudioFile.load(stemFiles.url(for: $0)))
             })
+        guard !tracks.changed else { throw Failure.songChanged }
         let mixes = try Self.mixesFolder(of: song)
         var made: [URL] = []
         do {
@@ -126,10 +147,10 @@ public struct SongExporter: Sendable {
                     try await make(
                         variant, of: song, from: stems, storedGain: stemFiles.storedGain,
                         in: mixes))
+                guard !tracks.changed else { throw Failure.songChanged }
             }
         } catch {
-            throw Interrupted(
-                done: made.count, kept: made.count, total: variants.count, cause: error)
+            throw interrupted(song, made: made, of: variants.count, from: tracks, by: error)
         }
         progress(made.count, variants.count)
         return Made(files: made, total: variants.count)

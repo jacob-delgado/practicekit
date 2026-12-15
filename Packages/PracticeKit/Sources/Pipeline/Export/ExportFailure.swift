@@ -14,6 +14,9 @@ public enum ExportFailure: Error, Equatable, Sendable {
     /// Its folder is gone: moved to the Trash as the export ran, or on a
     /// drive since disconnected.
     case songGone
+    /// Its tracks were made again as it exported, by Separate Again: the
+    /// mixes made from the earlier ones are put aside.
+    case songChanged
     /// The library's disk filled up.
     case diskFull
     /// Its folder can't be written in: locked, or on a read-only drive.
@@ -30,6 +33,7 @@ public enum ExportFailure: Error, Equatable, Sendable {
         case let interrupted as SongExporter.Interrupted: self = ExportFailure(interrupted.cause)
         case SongExporter.Failure.mixesNotRead: self = .mixesNotRead
         case SongExporter.Failure.songGone: self = .songGone
+        case SongExporter.Failure.songChanged: self = .songChanged
         case let error as CocoaError where error.code == .fileWriteOutOfSpace: self = .diskFull
         case let error as POSIXError where error.code == .ENOSPC: self = .diskFull
         case let error as CocoaError
@@ -90,6 +94,9 @@ public enum ExportFailure: Error, Equatable, Sendable {
         case .tuningUnread: "\(song)'s tuning couldn't be read, so it wasn't exported."
         case .mixesNotRead: "\(song)'s mixes folder couldn't be read, so it wasn't exported."
         case .songGone: "\(song) is no longer in your library, so it wasn't exported."
+        case .songChanged:
+            "\(song) was separated again as it exported, so the mixes made from its earlier "
+                + "tracks were moved to the Trash."
         case .diskFull: "\(song) couldn't be exported because your Mac is out of space."
         case .notAllowed:
             "\(song)'s mixes couldn't be written, as its folder can't be changed."
@@ -106,8 +113,9 @@ public enum ExportFailure: Error, Equatable, Sendable {
         case .tuningUnread, .mixesNotRead:
             "Check that your library's drive is connected, then export again."
         case .songGone:
-            "If your library is on a drive that was disconnected, connect it, then export "
-                + "again."
+            "If it was moved to the Trash by mistake, put it back; if your library's drive "
+                + "was disconnected, connect it. Then export it again."
+        case .songChanged: "Export it again to make them from the new tracks."
         case .diskFull: "Free up some space, then export again."
         case .notAllowed:
             "Check in Finder that the song's folder isn't locked and its drive isn't "

@@ -198,6 +198,93 @@ struct SongExporterTests {
         #expect(Set(files.map(\.lastPathComponent)) == Set(left))
     }
 
+    /// A song moved to the Trash as it exports is said to be gone, never
+    /// to be imported again, and none of its mixes kept.
+    @Test func aSongMovedToTheTrashAsItExportsIsSaidToBeGone() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try await Self.importedSong(in: workspace)
+        let trash = FakeTrash(in: workspace)
+
+        // Act
+        let thrown = await #expect(throws: SongExporter.Interrupted.self) {
+            try await SongExporter(options: Self.options()).export(
+                song, progress: Self.onFirstMix { _ = try trash.trash(song.folder) })
+        }
+
+        // Assert
+        #expect(thrown.map { ExportFailure($0) } == .songGone)
+        #expect(thrown?.done == 1)
+        #expect(thrown?.kept == 0)
+    }
+
+    /// A song separated again as it exports has the mixes made from its
+    /// earlier tracks put aside in the Trash, never kept as its own.
+    @Test func mixesMadeFromTracksSeparatedAgainArePutAside() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try await Self.importedSong(in: workspace)
+        let trash = FakeTrash(in: workspace)
+        let stems = song.folder.appending(path: "stems", directoryHint: .isDirectory)
+        let earlier = workspace.url.appending(path: "Earlier stems", directoryHint: .isDirectory)
+        let exporter = SongExporter(options: Self.options(), trashItem: trash.trash)
+
+        // Act: new tracks moved in once the first mix is made, as
+        // Separate Again moves them, the mixes folder left
+        let thrown = await #expect(throws: SongExporter.Interrupted.self) {
+            try await exporter.export(
+                song,
+                progress: Self.onFirstMix {
+                    try FileManager.default.moveItem(at: stems, to: earlier)
+                    try FileManager.default.copyItem(at: earlier, to: stems)
+                })
+        }
+
+        // Assert: none left as the song's, each made in the Trash
+        let mixes = try FileManager.default.contentsOfDirectory(
+            atPath: song.folder.appending(path: "mixes").path(percentEncoded: false))
+        let putAside = try FileManager.default.contentsOfDirectory(
+            atPath: trash.folder.appending(path: "Earlier mixes of Morning").path(
+                percentEncoded: false))
+        #expect(thrown.map { ExportFailure($0) } == .songChanged)
+        #expect(thrown?.kept == 0)
+        #expect(mixes.isEmpty)
+        #expect(putAside.count == thrown?.done)
+    }
+
+    /// On a disk without a Trash, the mixes made from a song's earlier
+    /// tracks stay aside beside its mixes, where Export never counts them.
+    @Test func mixesMadeFromTracksSeparatedAgainStayAsideWithoutATrash() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try await Self.importedSong(in: workspace)
+        let stems = song.folder.appending(path: "stems", directoryHint: .isDirectory)
+        let earlier = workspace.url.appending(path: "Earlier stems", directoryHint: .isDirectory)
+        let exporter = SongExporter(
+            options: Self.options(), trashItem: { _ in throw CocoaError(.featureUnsupported) })
+
+        // Act
+        let thrown = await #expect(throws: SongExporter.Interrupted.self) {
+            try await exporter.export(
+                song,
+                progress: Self.onFirstMix {
+                    try FileManager.default.moveItem(at: stems, to: earlier)
+                    try FileManager.default.copyItem(at: earlier, to: stems)
+                })
+        }
+
+        // Assert: nothing left among the mixes; each made beside them
+        let mixes = try FileManager.default.contentsOfDirectory(
+            atPath: SongFolder.mixes(in: song.folder).path(percentEncoded: false))
+        let putAside = try FileManager.default.contentsOfDirectory(
+            atPath: song.folder.appending(path: "Earlier mixes").path(percentEncoded: false))
+        #expect(mixes.isEmpty)
+        #expect(putAside.count == thrown?.done)
+    }
+
     /// A song that fails partway, its mixes folder locked after the first
     /// mix, says how far it got: the mix made is kept.
     @Test func aSongThatFailsPartwaySaysHowManyMixesItMade() async throws {

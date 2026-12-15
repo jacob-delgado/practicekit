@@ -163,6 +163,13 @@ The rules at the top are import's; export writes into each song's
 - **Never a song's folder.** An export makes only `mixes/`: a song moved
   to the Trash as it exports stays gone (`SongExporter.Failure.songGone`),
   never brought back for the library to list.
+- **Never a mix of other tracks.** The export knows the song's tracks by
+  their folder's `FolderIdentity`, read as it begins and after each mix:
+  separated again meanwhile, the mixes it made from the earlier tracks
+  go to the Trash as "Earlier mixes of" the song, as import puts the
+  song's own, or, on a disk without one, stay aside beside its mixes
+  (`SongFolder.earlierMixes(in:)`); never kept as made
+  (`SongExporter.Failure.songChanged`).
 - **A failure names its cause.** `ExportFailure` says a full disk, a
   folder that can't be written in, a song gone or a tuning that can't be
   read apart, each with what to do, from whatever Core Audio or the file

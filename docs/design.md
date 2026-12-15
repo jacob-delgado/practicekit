@@ -2331,8 +2331,11 @@ suggestion the user takes is recorded.
   so exporting again makes only the rest. A song that couldn't be
   exported is listed at the end with its cause and what to do (a full
   disk, a folder that can't be written in, a song moved to the Trash
-  meanwhile, a tuning that can't be read), and, when it failed partway,
-  how far it got ("3 of its 8 mixes were made, and are kept."), those
+  meanwhile, a song separated again meanwhile, whose mixes made from
+  its earlier tracks go to the Trash too, or aside as "Earlier mixes"
+  on a disk without one, never kept as its own, a tuning that can't be read; neither a song gone nor one separated
+  again is told to import it, only to export it again), and, when it
+  failed partway, how far it got ("3 of its 8 mixes were made, and are kept."), those
   mixes counted in the bar, which never goes back, and in "Made 12
   mixes."; the rest still export;
   Show in Finder is offered only where there are mixes to show. While
