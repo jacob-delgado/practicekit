@@ -198,7 +198,7 @@ public final class SeparationModel {
 
     /// The download size, for the consent question.
     public var downloadSize: String {
-        downloadBytes.formatted(.byteCount(style: .file))
+        downloadBytes.formatted(.fileSize)
     }
 
     /// What the download running is said to have left at `now`: about

@@ -196,10 +196,10 @@ final class ImportModel {
             .reduce(0, +)
         var parts = [whereSaved]
         if needed > 0 {
-            parts.append("These songs need about \(needed.formatted(.byteCount(style: .file))).")
+            parts.append("These songs need about \(needed.formatted(.fileSize)).")
         }
         if let freeBytes {
-            parts.append("\(freeBytes.formatted(.byteCount(style: .file))) is available.")
+            parts.append("\(freeBytes.formatted(.fileSize)) is available.")
         }
         return parts.joined(separator: " ")
     }

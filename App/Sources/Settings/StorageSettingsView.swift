@@ -155,7 +155,7 @@ struct StorageSettingsView: View {
     }
 
     static func bytes(_ count: Int64) -> String {
-        count.formatted(.byteCount(style: .file))
+        count.formatted(.fileSize)
     }
 }
 

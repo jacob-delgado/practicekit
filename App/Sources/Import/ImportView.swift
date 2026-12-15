@@ -352,12 +352,12 @@ private struct ImportRow: View {
         switch item.status {
         case .waiting where separator.keepsSongsWaiting:
             item.estimate.map {
-                "Waiting for the instrument separator; this song will take about \($0.formatted(.byteCount(style: .file))) of space"
+                "Waiting for the instrument separator; this song will take about \($0.formatted(.fileSize)) of space"
             }
                 ?? "Waiting for the instrument separator"
         case .waiting:
             item.estimate.map {
-                "Waiting; it will take about \($0.formatted(.byteCount(style: .file))) of space"
+                "Waiting; it will take about \($0.formatted(.fileSize)) of space"
             }
                 ?? "Waiting"
         case .importing(let progress): stageText(progress.stage)
