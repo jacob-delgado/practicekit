@@ -169,7 +169,8 @@ lint-previews:
 # Shell formatting and shellcheck
 lint-shell:
     shfmt -i 2 -ci -bn -d scripts
-    shellcheck scripts/*.sh scripts/lib/*.sh
+    # Every tracked script in any folder under scripts/: git's pathspec * crosses /.
+    git ls-files -z 'scripts/*.sh' | xargs -0 shellcheck
 
 # YAML lint
 lint-yaml:
