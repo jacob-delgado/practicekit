@@ -327,7 +327,10 @@ private func menuPreview(_ model: PeopleModel) -> some View {
 }
 
 #Preview("Nobody: the journal didn't open") {
-    menuPreview(PeopleModel(journal: nil, problems: LibraryProblems(), defaults: .previews))
+    menuPreview(
+        PeopleModel(
+            journal: nil, removedTakes: PreviewLibrary.removedTakes, problems: LibraryProblems(),
+            defaults: .previews))
 }
 
 /// An avatar in each color a person can have, and nobody's.

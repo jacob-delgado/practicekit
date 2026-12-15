@@ -22,6 +22,8 @@ final class PeopleModel {
     /// The one writer of who's practicing.
     private let switcher = PersonSwitcher(practicing: nil)
     private let journal: Journal?
+    /// The takes of the people removed, deleted from every song with them.
+    private let removedTakes: RemovedPeoplesTakes
     private let problems: LibraryProblems
     /// Where the person practicing is remembered across launches.
     private let defaults: UserDefaults
@@ -33,16 +35,21 @@ final class PeopleModel {
     /// The people of `journal`, whose reads and saves that fail `problems`
     /// says, remembering who is practicing in `defaults`: the app's
     /// settings, a UI test's or a preview's own (``AppSettings/store``).
+    /// The takes of those removed go with them, from `removedTakes`'
+    /// library, and a deletion cut short goes on as it opens.
     init(
-        journal: Journal?, problems: LibraryProblems, defaults: UserDefaults = AppSettings.store
+        journal: Journal?, removedTakes: RemovedPeoplesTakes, problems: LibraryProblems,
+        defaults: UserDefaults = AppSettings.store
     ) {
         self.journal = journal
+        self.removedTakes = removedTakes
         self.problems = problems
         self.defaults = defaults
         problemsPart = ProblemsPart(problems: problems)
         // First, so whose failures are said changes before any part builds.
         switcher.join(problemsPart)
         load()
+        deleteTakesLeft()
     }
 
     /// Who's practicing, nil while nobody is: the people couldn't be read.
@@ -184,14 +191,16 @@ final class PeopleModel {
         }
     }
 
-    /// Removes `person` and everything that is theirs. The last person stays;
-    /// removing the one practicing switches to the first left first: their
-    /// sessions end, so there is no one to wait for, and everything of
-    /// theirs stops, saves and closes before they go. Try Again does the
-    /// same, so it never removes someone chosen again since.
+    /// Removes `person` and everything that is theirs, their takes of
+    /// every song too. The last person stays; removing the one practicing
+    /// switches to the first left first: their sessions end, so there is
+    /// no one to wait for, and everything of theirs stops, saves and
+    /// closes before they go. Try Again does the same, so it never removes
+    /// someone chosen again since.
     func remove(_ person: Person) {
         guard let journal, people.count > 1 else { return }
         let id = person.id
+        let removed = RemovedPeoplesTakes.Removed(id: id, name: person.name)
         problems.attempt(.couldNot("remove \(person.name)")) { [self] in
             if current?.id == id {
                 switcher.endSessionsForRemoval()
@@ -200,6 +209,8 @@ final class PeopleModel {
                 // Still theirs if the switch was refused: they stay.
                 guard current?.id == next.id else { return }
             }
+            // Listed first, so no removal leaves takes that no list names.
+            try removedTakes.add(removed)
             try journal.remove(person)
             problems.personRemoved(id)
             forgetSettings(of: id)
@@ -208,6 +219,35 @@ final class PeopleModel {
             people.removeAll { $0.id == id }
             choices[id] = nil
             load()
+            deleteTakes(of: removed)
+        }
+    }
+
+    /// Deletes the takes of `removed`, gone from the people, from every
+    /// song, away from the main actor. What couldn't be deleted is said,
+    /// Try Again deleting it again, as the library's next opening does.
+    private func deleteTakes(of removed: RemovedPeoplesTakes.Removed) {
+        let deleteAgain: @MainActor () -> Void = { [weak self] in self?.deleteTakes(of: removed) }
+        Task { [removedTakes, problems] in
+            _ = await problems.attempt(
+                .notDeleted("\(removed.name)'s recorded takes"), beginAgain: deleteAgain
+            ) {
+                try await removedTakes.delete(removed)
+            }
+        }
+    }
+
+    /// Goes on deleting the takes of the people removed before, whose
+    /// deletion was cut short: by Quit, a crash or a drive that went. Only
+    /// once the people are read, and never for anyone still here, whose
+    /// removal failed after they were listed.
+    private func deleteTakesLeft() {
+        guard !people.isEmpty else { return }
+        problems.attempt(.notDeleted("the recorded takes of people removed")) { [self] in
+            for removed in try removedTakes.waiting()
+            where !people.contains(where: { $0.id == removed.id }) {
+                deleteTakes(of: removed)
+            }
         }
     }
 
@@ -291,12 +331,16 @@ extension PeopleModel {
         do {
             let journal = try Journal(url: nil)
             for name in names { _ = try journal.addPerson(named: name, role: role) }
-            let people = PeopleModel(journal: journal, problems: problems, defaults: .previews)
+            let people = PeopleModel(
+                journal: journal, removedTakes: PreviewLibrary.removedTakes, problems: problems,
+                defaults: .previews)
             if let held { people.join(PreviewSession.holding(held)) }
             return people
         } catch {
             // Nobody is practicing then, which the preview shows.
-            return PeopleModel(journal: nil, problems: problems, defaults: .previews)
+            return PeopleModel(
+                journal: nil, removedTakes: PreviewLibrary.removedTakes, problems: problems,
+                defaults: .previews)
         }
     }
 }

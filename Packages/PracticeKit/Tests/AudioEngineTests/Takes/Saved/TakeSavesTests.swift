@@ -89,4 +89,34 @@ struct TakeSavesTests {
         // Assert
         #expect(stillSaving == [held])
     }
+
+    /// A removed person's takes are deleted once the takes being saved
+    /// are: one still being saved past the wait could be theirs, landing
+    /// after, so they stay listed, to delete again as the library next
+    /// opens. Here, as the saves Quit waits for are one count for all.
+    @Test func aTakeStillBeingSavedKeepsARemovedPersonListed() async throws {
+        // Arrange: Sam noted as removed, and a save held until let go
+        let library = FileManager.default.temporaryDirectory.appending(
+            path: "TakeSaves-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: library) }
+        let removed = RemovedPeoplesTakes(in: LibraryLocation(folder: library))
+        let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam")
+        try removed.add(sam)
+        let letGo = DispatchSemaphore(value: 0)
+        let holding = TakeSaves.save { () -> String? in
+            letGo.wait()
+            return nil
+        }
+
+        // Act
+        await #expect(throws: RemovedPeoplesTakes.DeleteFailure.stillSaving) {
+            try await removed.delete(sam, waitingAtMost: .milliseconds(100))
+        }
+        letGo.signal()
+        _ = try await holding.value
+
+        // Assert
+        #expect(try removed.waiting() == [sam])
+    }
 }

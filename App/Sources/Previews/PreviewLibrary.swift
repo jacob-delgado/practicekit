@@ -1,4 +1,5 @@
 import Audio
+import AudioEngine
 import Foundation
 import Journal
 import Library
@@ -83,6 +84,20 @@ struct PreviewLibrary {
 
     /// The person a preview's player records and lists the takes of.
     static let practicing = LibraryProblems.Owner(id: UUID(), name: "Sam")
+
+    /// Where a preview lists the people removed whose takes are still to
+    /// delete: a folder of its own, made for it, never the person's library.
+    static let removedTakes: RemovedPeoplesTakes = {
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "PracticeKit Preview \(UUID().uuidString)", directoryHint: .isDirectory)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            // Shown all the same: a removal in a live preview then says it
+            // couldn't be done, as the app would.
+        }
+        return RemovedPeoplesTakes(in: LibraryLocation(folder: folder))
+    }()
 
     /// Where a sample song in `folder` keeps its stems: named, never read,
     /// as a preview's player starts loaded or failed, never loading.

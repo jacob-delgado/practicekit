@@ -382,7 +382,9 @@ private struct UnreadableReport: View {
     let report = previewReport(.practiced())
     return ReviewView(
         url: previewReportURL,
-        people: PeopleModel(journal: nil, problems: LibraryProblems(), defaults: .previews),
+        people: PeopleModel(
+            journal: nil, removedTakes: PreviewLibrary.removedTakes, problems: LibraryProblems(),
+            defaults: .previews),
         readReport: { _ in try report.get() }
     )
     .frame(width: 680, height: 800)

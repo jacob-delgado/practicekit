@@ -147,7 +147,8 @@ private func settingsPreview() -> some View {
     return SettingsView(
         storage: .preview(songs: PreviewLibrary.songs),
         people: PeopleModel(
-            journal: library.journal, problems: library.problems, defaults: .previews),
+            journal: library.journal, removedTakes: PreviewLibrary.removedTakes,
+            problems: library.problems, defaults: .previews),
         problems: library.problems, pedals: PedalsModel.preview(ControllerMap()),
         updates: AppUpdates(enabled: false)
     )
