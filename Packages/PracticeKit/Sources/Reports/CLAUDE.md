@@ -69,13 +69,14 @@ here, so a change to it starts from its type and its tests.
     `waiting(keep:over:)` and `notKept(over:)`, each over what's said
     of the one before (`WrittenHere.Before`: `nothingToSay`;
     `damaged(keptAs:)`, said until the window closes; or
-    `newerVersion`, never kept over, so what is written can't be
-    kept). A change waits half a second (its keep, a task, lives in the
-    waiting states, and each event that ends a wait hands it back to
-    be cancelled), and is kept at once as the window closes or the app
-    quits (`keepWhatWaits()`). Try Again keeps the reply gone on from
-    the sent copy it read unless `keepsAChangeUnasked` says no, and
-    keeps the reply as written once a press.
+    `newerVersion`, never kept over while it's there, so what is
+    written can't be kept, until a keep finds it gone). A change waits
+    half a second (its keep, a task, lives in the waiting states, and
+    each event that ends a wait hands it back to be cancelled), and is
+    kept at once as the window closes or the app quits
+    (`keepWhatWaits()`). Try Again keeps the reply gone on from the
+    sent copy it read unless `keepsAChangeUnasked` says no, and keeps
+    the reply as written once a press.
   - A read never replaces what is written: each copy says whether a
     read concerns it (`awaitsRead`: only `notReadYet` and
     `unreadable`) and whether it took one; the model reads the disk

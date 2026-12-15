@@ -6,8 +6,8 @@ import Testing
 /// before: read only until it is, or again by Try Again while nothing is
 /// written over one that couldn't be read; a change waits its half
 /// second, cancelling the keep before it; a keep sets aside first one
-/// that couldn't be read, and what's said of a damaged one or a newer
-/// version's stays said.
+/// that couldn't be read, and what's said of a damaged one stays said,
+/// and of a newer version's until a keep finds it gone.
 struct WrittenHereTests {
     typealias WrittenHere = ReviewModel.WrittenHere
     typealias WrittenKeeping = ReviewModel.WrittenKeeping
@@ -73,7 +73,8 @@ struct WrittenHereTests {
         (.notKept(over: .newerVersion), .waiting(keep: next, over: .newerVersion)),
     ]
 
-    /// What a keep that worked makes of each.
+    /// What a keep that worked makes of each: one written before by a
+    /// newer version was gone, as the keep found.
     private static let keepsWorking: [(WrittenHere, WrittenHere)] = [
         (.notReadYet, .kept(over: .nothingToSay)),
         (.unreadable, .kept(over: .nothingToSay)),
@@ -81,16 +82,17 @@ struct WrittenHereTests {
         (.notKeptOverUnreadable, .kept(over: .nothingToSay)),
         (.kept(over: .nothingToSay), .kept(over: .nothingToSay)),
         (.kept(over: damagedOne), .kept(over: damagedOne)),
-        (.kept(over: .newerVersion), .kept(over: .newerVersion)),
+        (.kept(over: .newerVersion), .kept(over: .nothingToSay)),
         (.waiting(keep: waited, over: .nothingToSay), .kept(over: .nothingToSay)),
         (.waiting(keep: waited, over: damagedOne), .kept(over: damagedOne)),
-        (.waiting(keep: waited, over: .newerVersion), .kept(over: .newerVersion)),
+        (.waiting(keep: waited, over: .newerVersion), .kept(over: .nothingToSay)),
         (.notKept(over: .nothingToSay), .kept(over: .nothingToSay)),
         (.notKept(over: damagedOne), .kept(over: damagedOne)),
-        (.notKept(over: .newerVersion), .kept(over: .newerVersion)),
+        (.notKept(over: .newerVersion), .kept(over: .nothingToSay)),
     ]
 
-    /// What a keep that failed makes of each.
+    /// What a keep that failed after its read makes of each: one written
+    /// before by a newer version was gone, as the keep found.
     private static let keepsFailing: [(WrittenHere, WrittenHere)] = [
         (.notReadYet, .notKept(over: .nothingToSay)),
         (.unreadable, .notKeptOverUnreadable),
@@ -98,13 +100,13 @@ struct WrittenHereTests {
         (.notKeptOverUnreadable, .notKeptOverUnreadable),
         (.kept(over: .nothingToSay), .notKept(over: .nothingToSay)),
         (.kept(over: damagedOne), .notKept(over: damagedOne)),
-        (.kept(over: .newerVersion), .notKept(over: .newerVersion)),
+        (.kept(over: .newerVersion), .notKept(over: .nothingToSay)),
         (.waiting(keep: waited, over: .nothingToSay), .notKept(over: .nothingToSay)),
         (.waiting(keep: waited, over: damagedOne), .notKept(over: damagedOne)),
-        (.waiting(keep: waited, over: .newerVersion), .notKept(over: .newerVersion)),
+        (.waiting(keep: waited, over: .newerVersion), .notKept(over: .nothingToSay)),
         (.notKept(over: .nothingToSay), .notKept(over: .nothingToSay)),
         (.notKept(over: damagedOne), .notKept(over: damagedOne)),
-        (.notKept(over: .newerVersion), .notKept(over: .newerVersion)),
+        (.notKept(over: .newerVersion), .notKept(over: .nothingToSay)),
     ]
 
     /// What a keep that found the one before unreadable makes of each: set

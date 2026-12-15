@@ -46,8 +46,8 @@ extension ReviewModel {
             /// Damaged: the read set it aside at `keptAs`.
             case damaged(keptAs: URL)
             /// Kept by a newer PracticeKit: left as it is, for that
-            /// version to go on from, and never kept over, so what's
-            /// written here can't be kept.
+            /// version to go on from, and never kept over while it's
+            /// there, so what's written here can't be kept.
             case newerVersion
         }
     }
@@ -185,6 +185,12 @@ extension ReviewModel.WrittenHere {
         }
     }
 
+    /// What's said of the one written before once a keep got past its
+    /// read: a newer version's was gone, or the keep would have found it.
+    private var beforeOnceKeptPast: Before {
+        before == .newerVersion ? .nothingToSay : before
+    }
+
     /// The keep waiting its half second, if one is.
     private var keepWaiting: Task<Void, Never>? {
         switch self {
@@ -229,11 +235,12 @@ extension ReviewModel.WrittenHere {
     }
 
     /// What's written here was kept, the one written before set aside
-    /// first if it couldn't be read. Returns the keep that waited, if one
-    /// did, for the caller to cancel: what it would keep is kept.
+    /// first if it couldn't be read, and a newer version's gone, as the
+    /// keep found. Returns the keep that waited, if one did, for the
+    /// caller to cancel: what it would keep is kept.
     public mutating func keepSucceeded() -> Task<Void, Never>? {
         let waited = keepWaiting
-        self = .kept(over: before)
+        self = .kept(over: beforeOnceKeptPast)
         return waited
     }
 
@@ -259,11 +266,12 @@ extension ReviewModel.WrittenHere {
     }
 
     /// What's written here couldn't be kept, nor the one written before
-    /// set aside if it couldn't be read. Returns the keep that waited, if
-    /// one did, for the caller to cancel: Try Again keeps it.
+    /// set aside if it couldn't be read; a newer version's was gone, as
+    /// the keep found. Returns the keep that waited, if one did, for the
+    /// caller to cancel: Try Again keeps it.
     public mutating func keepFailed() -> Task<Void, Never>? {
         let waited = keepWaiting
-        self = setsAsideBeforeKeeping ? .notKeptOverUnreadable : .notKept(over: before)
+        self = setsAsideBeforeKeeping ? .notKeptOverUnreadable : .notKept(over: beforeOnceKeptPast)
         return waited
     }
 }
