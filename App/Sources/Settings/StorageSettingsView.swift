@@ -12,12 +12,14 @@ struct StorageSettingsView: View {
         true
     @State private var isChoosingFolder = false
 
-    init(model: StorageModel) {
+    /// The library `model` reads, moving a song to the Trash saying which
+    /// takes are those of the person `practicing` names.
+    init(model: StorageModel, practicing: @escaping () -> UUID?) {
         _model = State(initialValue: model)
+        let forget: (Song) -> Void = { [weak model] in model?.forget($0) }
         _removal = State(
-            initialValue: SongRemoval(location: model.location) { [weak model] in
-                model?.forget($0)
-            })
+            initialValue: SongRemoval(
+                location: model.location, practicing: practicing, removed: forget))
     }
 
     var body: some View {
@@ -60,7 +62,7 @@ struct StorageSettingsView: View {
                 Text("Songs")
             } footer: {
                 Text(
-                    "A song's separated tracks are what the player plays: its drums, bass, vocals and everything else, where the guitar is, each apart. Deleting them moves them to the Trash and keeps the song in your library, but it can't play until you import it again from its original song file. Deleting exported mixes removes only files Export can make again. Moving a song to the Trash takes everything in its folder, your recorded takes too; your practice with it stays in your journal, and dragging its folder back from the Trash brings the song back."
+                    "A song's separated tracks are what the player plays: its drums, bass, vocals and everything else, where the guitar is, each apart. Deleting them moves them to the Trash and keeps the song in your library, but it can't play until you import it again from its original song file. Deleting exported mixes removes only files Export can make again. Moving a song to the Trash takes everything in its folder, everyone's recorded takes too; your practice with it stays in your journal, and dragging its folder back from the Trash brings the song back."
                 )
                 .foregroundStyle(.primary)
             }
@@ -222,7 +224,7 @@ extension SongStorageRow {
 private func storagePreview(_ model: StorageModel) -> some View {
     [AppSettings.libraryFolder, ImportModel.Setting.keepAwake].forEach(
         UserDefaults.previews.removeObject(forKey:))
-    return StorageSettingsView(model: model).settingsPane()
+    return StorageSettingsView(model: model) { PreviewLibrary.practicing.id }.settingsPane()
 }
 
 #Preview("Songs and the separation model") {

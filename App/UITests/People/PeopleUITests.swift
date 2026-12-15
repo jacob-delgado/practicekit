@@ -78,12 +78,15 @@ final class PeopleUITests: UITestCase {
     /// recorded one of Song A, is removed, moving the song to the Trash
     /// names no take. Which takes go, and a deletion cut short going on,
     /// is RemovedPeoplesTakesTests'; Remove listing and deleting them
-    /// (`PeopleModel.remove`) is the glue.
+    /// (`PeopleModel.remove`) is the glue. Along the way, moving the song
+    /// to the Trash says Alex's take goes too, as someone else's.
     @MainActor
     func testRemovingSomeoneDeletesTheTakesTheyRecorded() throws {
-        // Arrange: Alex records a take of Song A
+        // Arrange: Alex records a take of Song A, then the first person
+        // practices
         let app = FixtureLibrary(songs: ["Song A"], people: ["Alex"]).launch()
-        waitUntil(personMenu(in: app), reads: "Who's practicing: Alex")
+        let menu = personMenu(in: app)
+        waitUntil(menu, reads: "Who's practicing: Alex")
         app.outlines["Songs"].staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Record"].appears(within: 10), "Song A opens")
         app.typeKey("r", modifierFlags: [])
@@ -93,15 +96,20 @@ final class PeopleUITests: UITestCase {
         app.typeKey("r", modifierFlags: [])
         let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
         XCTAssertTrue(take.firstMatch.appears(within: 5), "Alex's take is kept")
+        let first = NSFullUserName().split(separator: " ").first.map(String.init) ?? "Me"
+        menu.click()
+        app.popovers.buttons[first].click()
+        waitUntil(menu, reads: "Who's practicing: \(first)")
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(app.toolbars.buttons["Library"].appears(within: 10), "Settings opens")
 
         // Act: Song A's move to the Trash asked
         let asked = askToMoveSongAToTheTrash(in: app)
 
-        // Assert: it names Alex's take
+        // Assert: it names Alex's take, as someone else's
         XCTAssertTrue(
-            asked.contains("your recorded take"), "moving Song A to the Trash names Alex's take")
+            asked.contains("a take recorded by someone else who practices here"),
+            "moving Song A to the Trash names Alex's take, as someone else's")
 
         // Act: Alex removed, and the move asked again
         app.typeKey(.escape, modifierFlags: [])
