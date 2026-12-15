@@ -91,12 +91,14 @@
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let file = folder.appending(path: "Song Caught.wav")
             try writeTone(to: file, sampleRate: 44_100, seconds: 2)
-            _ = try await SongImporter(library: library, separator: CopySeparator())
-                .importSong(from: file)
+            _ = try await SongImporter(
+                library: library, separator: CopySeparator(), trashItem: SongImporter.systemTrash
+            ).importSong(from: file)
             let crash = MovesStopAfterTheFirst()
             let earlierRun = SongImporter(
                 library: library, separator: CopySeparator(),
-                launch: ImportLaunch(on: ImportLaunch.current.mac), moveItem: crash.move)
+                launch: ImportLaunch(on: ImportLaunch.current.mac), moveItem: crash.move,
+                trashItem: SongImporter.systemTrash)
             do {
                 _ = try await earlierRun.importSong(from: file)
             } catch {
