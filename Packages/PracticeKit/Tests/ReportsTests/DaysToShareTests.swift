@@ -32,6 +32,12 @@ struct DaysToShareTests {
         return (journal, sam)
     }
 
+    /// The days `days` holds read, and the takes counted in them; nil
+    /// unless they were read.
+    private static func read(_ days: DaysRead) -> (days: DaysToShare, takeCount: Int)? {
+        if case .read(let read, let takeCount) = days { (read, takeCount) } else { nil }
+    }
+
     @Test func eachDaysNotesAreReadInTheOrderTheyWerePlayed() throws {
         // Arrange: two sessions today, one yesterday with no note
         let (journal, sam) = try Self.journal(sessions: [
@@ -94,43 +100,50 @@ struct DaysToShareTests {
         // Assert: once, in the days since the lesson read with them
         #expect(
             counted == [DateInterval(start: Self.calendar.startOfDay(for: lesson), end: Self.now)])
-        guard case .read(_, let takeCount) = read else {
-            Issue.record("not read: \(read)")
-            return
-        }
-        #expect(takeCount == 3)
+        #expect(try #require(Self.read(read)).takeCount == 3)
     }
 
+    /// The share sheet holds the days read, and reads them again for each
+    /// choice: those chosen again take the place of those read before,
+    /// each read counting the takes in its own days.
     @Test func aNewChoiceOfDaysReadsThoseDaysAndCountsTheirTakes() throws {
-        // Arrange: a session today and one 20 days ago, this week read
+        // Arrange: a session today and one 20 days ago, and the sheet
+        // opening, nothing read yet
         let (journal, sam) = try Self.journal(sessions: [(20, "Long ago."), (0, "Today.")])
         var counted: [DateInterval] = []
-        let week = DaysRead.read(
+        var days = DaysRead.reading
+
+        // Act: this week read
+        days = DaysRead.read(
             .thisWeek, for: sam, from: journal, at: Self.now, calendar: Self.calendar
         ) {
             counted.append($0)
             return 1
         }
 
+        // Assert: this week's notes and takes
+        let week = try #require(Self.read(days))
+        #expect(week.days.notes.map(\.text) == ["Today."])
+        #expect(week.takeCount == 1)
+
         // Act: the last 30 days chosen
-        let month = DaysRead.read(
+        days = DaysRead.read(
             .last30Days, for: sam, from: journal, at: Self.now, calendar: Self.calendar
         ) {
             counted.append($0)
             return 2
         }
 
-        // Assert: the month's notes, and its takes, counted in its days
-        guard case .read(let weekDays, 1) = week, case .read(let monthDays, let takes) = month
-        else {
-            Issue.record("not read: \(week), \(month)")
-            return
-        }
-        #expect(weekDays.notes.map(\.text) == ["Today."])
-        #expect(monthDays.notes.map(\.text) == ["Long ago.", "Today."])
-        #expect(takes == 2)
+        // Assert: the month's in place of the week's, each read counting
+        // its own days
+        let month = try #require(Self.read(days))
+        #expect(month.days.notes.map(\.text) == ["Long ago.", "Today."])
+        #expect(month.takeCount == 2)
         #expect(
-            counted.last == ReportDays.last30Days.interval(at: Self.now, calendar: Self.calendar))
+            counted
+                == [ReportDays.thisWeek, .last30Days].map {
+                    $0.interval(at: Self.now, calendar: Self.calendar)
+                })
     }
 
     @Test func daysOfAJournalThatCantBeReadAreUnreadableWithNoTakesCounted() throws {
