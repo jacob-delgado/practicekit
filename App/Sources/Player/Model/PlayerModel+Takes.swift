@@ -310,7 +310,7 @@ extension PlayerModel {
     func finishRecording() -> Task<Void, Never>? {
         guard let player, endTakeAtOnce() else { return nil }
         pause()
-        guard let recording = player.stopRecording(), let person = recorder else { return nil }
+        guard let recording = player.stopRecording(), let person = takeOwnerID() else { return nil }
         // When it stopped, kept through a save that ends after its
         // recorder's removal, and through Try Again.
         let stopped = Date.now
@@ -372,14 +372,15 @@ extension PlayerModel {
     @discardableResult
     private func keepRecordingAtOnce() throws -> String? {
         guard let player, endTakeAtOnce() else { return nil }
-        guard let recording = player.stopRecording(), let person = recorder else { return nil }
+        guard let recording = player.stopRecording(), let person = takeOwnerID() else { return nil }
         return try TakeFiles.save(
             recording.take(), recordedBy: person, in: song.folder, sampleRate: player.sampleRate)
     }
 
     /// Whose a take being kept is, by ID: the person practicing's, as
-    /// Record refuses while nobody does.
-    private var recorder: UUID? {
+    /// Record refuses while nobody does; reported as a mistake if nobody
+    /// does.
+    private func takeOwnerID() -> UUID? {
         guard let practicing else {
             Mistake.report("A take was recorded while nobody was practicing")
             return nil
@@ -441,7 +442,7 @@ extension PlayerModel {
     /// Converts `recording`, stopped on `player`, and saves it off the main
     /// actor, then reads the takes again.
     private func keep(_ recording: Recording?, from player: PracticePlayer) {
-        guard let recording, let person = recorder else { return }
+        guard let recording, let person = takeOwnerID() else { return }
         let saving = TakeSaves.save(
             recording, recordedBy: person, in: song.folder, sampleRate: player.sampleRate)
         let theirs = problems.owned(by: practicing)
