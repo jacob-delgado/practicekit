@@ -45,6 +45,33 @@ public struct SongImporter: Sendable {
         /// of the library, as it was: its tracks aren't made again in a
         /// folder made anew, which would hold nothing else of the song.
         case songGone
+        /// The new tracks are in `song`, but what goes with them, as
+        /// `unsaved` says, couldn't be saved.
+        case tracksInWithout(Unsaved, song: URL)
+    }
+
+    /// What couldn't be saved with a song's new tracks.
+    public enum Unsaved: Equatable, Sendable {
+        /// What was found about it: its tempo, pitch, tags and length.
+        case details
+        /// Its artwork.
+        case artwork
+        /// Both.
+        case detailsAndArtwork
+
+        /// The sentence the import screen shows: the new tracks are in,
+        /// what wasn't saved, and the row's command (`again`) to try once
+        /// more.
+        public func explanation(naming again: ImportQueue.Again) -> String {
+            let what =
+                switch self {
+                case .details: "its tempo and pitch weren't"
+                case .artwork: "its artwork wasn't"
+                case .detailsAndArtwork: "its tempo, pitch and artwork weren't"
+                }
+            return
+                "The new tracks are in, but \(what) saved. Choose \(again.name) to try once more."
+        }
     }
 
     private static let audioExtensions: Set<String> = [
@@ -312,7 +339,9 @@ public struct SongImporter: Sendable {
         }
     }
 
-    /// Saves the song into `song`.
+    /// Saves the song into `song`. Once its new tracks are in, what goes
+    /// with them is each tried, and what couldn't be saved is said apart
+    /// (``Failure/tracksInWithout(_:)``), as the song has changed.
     private func save(
         _ stems: [Stem: AudioSamples], info: SongInfo, artwork: Data?, in song: URL,
         stemSaved: (Stem) -> Void
@@ -322,11 +351,29 @@ public struct SongImporter: Sendable {
         try StemWriter.write(stems, to: staging.newStems, written: stemSaved)
         try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
         try staging.moveStems(into: song)
-        try info.save(to: SongInfo.url(in: song))
-        if let artwork {
-            try artwork.write(
-                to: song.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)
+        let detailsSaved = Self.saved { try info.save(to: SongInfo.url(in: song)) }
+        let artworkSaved = Self.saved {
+            if let artwork {
+                try artwork.write(
+                    to: song.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)
+            }
         }
-        return song
+        switch (detailsSaved, artworkSaved) {
+        case (true, true): return song
+        case (false, true): throw Failure.tracksInWithout(.details, song: song)
+        case (true, false): throw Failure.tracksInWithout(.artwork, song: song)
+        case (false, false): throw Failure.tracksInWithout(.detailsAndArtwork, song: song)
+        }
+    }
+
+    /// Whether `save` saved: its error is said as what wasn't saved.
+    private static func saved(_ save: () throws -> Void) -> Bool {
+        do {
+            try save()
+            return true
+        } catch {
+            // Said as what the new tracks are in without.
+            return false
+        }
     }
 }

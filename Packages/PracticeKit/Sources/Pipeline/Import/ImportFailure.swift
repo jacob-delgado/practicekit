@@ -44,6 +44,8 @@ public enum ImportFailure: Error, Equatable, Sendable {
         case .unreadable: self = .unreadable
         case .missing: self = .missing
         case .songGone: self = .songGone
+        // Never said as a failure: the runner says the song is in, partly.
+        case .tracksInWithout: self = .unexpected
         }
     }
 

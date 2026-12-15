@@ -296,6 +296,7 @@ final class Endings {
             let name = item.file.deletingPathExtension().lastPathComponent
             switch ending {
             case .imported: self?.names.append("\(name): imported")
+            case .partlyImported: self?.names.append("\(name): partly imported")
             case .stopped: self?.names.append("\(name): stopped")
             case .failed: self?.names.append("\(name): failed")
             }

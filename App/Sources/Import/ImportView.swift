@@ -168,7 +168,10 @@ private struct ImportRow: View {
 
     /// What analysis found: so far, while it imports, and once imported.
     private var found: SongInfo? {
-        if case .imported(_, let found) = item.status { return found }
+        switch item.status {
+        case .imported(_, let found), .partlyImported(_, _, let found): return found
+        case .waiting, .importing, .stopping, .alreadyInLibrary, .stopped, .failed: break
+        }
         return item.status.progress?.found
     }
 
@@ -258,7 +261,7 @@ private struct ImportRow: View {
             }
         }
         switch item.status {
-        case .imported, .alreadyInLibrary, .stopped, .failed:
+        case .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed:
             if item.songInLibrary == nil {
                 Button("Remove from List", action: remove)
             } else {
@@ -316,6 +319,8 @@ private struct ImportRow: View {
         case .waiting: "clock"
         case .importing, .stopping: "waveform"
         case .imported: "checkmark.circle"
+        // In, with something it was saved without.
+        case .partlyImported: "checkmark.circle.trianglebadge.exclamationmark"
         case .alreadyInLibrary: "music.note.list"
         case .stopped: "stop.circle"
         case .failed: "exclamationmark.triangle"
@@ -347,6 +352,7 @@ private struct ImportRow: View {
             // other reasons too, as when that folder is an album's.
             "Imported as “\(song)”, beside the \(name) already in your library"
         case .imported: "Imported"
+        case .partlyImported(_, let unsaved, _): unsaved.explanation(naming: item.again)
         case .alreadyInLibrary(let song) where song != name: "Already in your library as “\(song)”"
         case .alreadyInLibrary: "Already in your library"
         case .stopped: "Stopped. Your library is as it was."
@@ -501,6 +507,9 @@ private let previewSeparating = ImportModel.PreviewSong(
         .init(file: "Notes.pdf", status: .failed(.notAudio)),
         .init(file: "Silence.aiff", status: .failed(.silent)),
         .init(file: "Interrupted.m4a", status: .failed(.unexpected)),
+        .init(
+            file: "Late Rain.m4a",
+            status: .partlyImported(as: "Late Rain", without: .artwork, found: nil)),
         .init(file: "Moved Away.m4a", status: .failed(.songGone)),
     ]
     return importPreview(.preview(songs), height: 960)

@@ -479,4 +479,32 @@ struct SongImporterPlaceTests {
         #expect(throws: SongImporter.Failure.songGone) { try result.get() }
         #expect(!FileManager.default.fileExists(atPath: song.path(percentEncoded: false)))
     }
+
+    @Test func whatCantBeSavedOnceTheNewTracksAreInIsSaidApart() async throws {
+        // Arrange: a song separated again
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
+            .importSong(from: source)
+        let separator = HeldSeparator()
+        let again = Task {
+            try await SongImporter(library: workspace.library, separator: separator)
+                .importSong(from: source)
+        }
+        await separator.untilStarted()
+
+        // Act: its info made unwritable meanwhile
+        let info = SongInfo.url(in: song)
+        try FileManager.default.removeItem(at: info)
+        try FileManager.default.createDirectory(at: info, withIntermediateDirectories: true)
+        separator.letGo()
+        let result = await again.result
+
+        // Assert: the new tracks in, and what wasn't saved named
+        #expect(throws: SongImporter.Failure.tracksInWithout(.details, song: song)) {
+            try result.get()
+        }
+        #expect(try LibraryScanner.songs(in: workspace.library).first?.isPlayable == true)
+    }
 }

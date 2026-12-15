@@ -224,16 +224,28 @@ final class ImportModel {
     private func ended(_ item: ImportQueue.Item, _ ending: ImportEnding) async {
         switch ending {
         case .imported(let folder):
-            previews[item.id] = StemPreviewModel(folder: folder)
-            onImported()
-            say("\(folder.lastPathComponent) is in your library.")
-            if AppSettings.store.bool(forKey: Setting.notify) {
-                await notifier.announce(folder.lastPathComponent)
-            }
+            await arrived(item, in: folder, said: "\(folder.lastPathComponent) is in your library.")
+        case .partlyImported(let folder, let unsaved):
+            let song = folder.lastPathComponent
+            await arrived(
+                item, in: folder,
+                said: "\(song) is in your library. "
+                    + unsaved.explanation(naming: .separateAgain(song: song)))
         case .stopped: break
         case .failed(let failure): say(item.announcement(of: failure))
         }
         await measureFreeSpace()
+    }
+
+    /// Shows the instruments of the song `item` brought into `folder`,
+    /// says `sentence`, and sends the notification, where allowed.
+    private func arrived(_ item: ImportQueue.Item, in folder: URL, said sentence: String) async {
+        previews[item.id] = StemPreviewModel(folder: folder)
+        onImported()
+        say(sentence)
+        if AppSettings.store.bool(forKey: Setting.notify) {
+            await notifier.announce(folder.lastPathComponent)
+        }
     }
 
     /// Tells VoiceOver how an import ended, once, as it ends: the person

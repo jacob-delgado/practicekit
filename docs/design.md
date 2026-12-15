@@ -2157,7 +2157,11 @@ suggestion the user takes is recorded.
   notification and its skip name that song, as does *Separate Again* on
   one the library already has. A file that isn't there any more (moved,
   or on a disk since disconnected) and a disk that filled each say what
-  to do, and can be imported again.
+  to do, and can be imported again. A song whose new tracks went in but
+  whose tempo and pitch, or artwork, couldn't be saved after says just
+  that ("The new tracks are in, but its artwork wasn't saved. Choose
+  Separate Again to try once more."), never that the library is as it
+  was, even when Stop came too late.
 - **A song's folder** is named for its file. A file of the same name and
   length is the song already there, and skipped; one of another length is a
   different song, imported beside it as "Name 2". A song whose tracks were
