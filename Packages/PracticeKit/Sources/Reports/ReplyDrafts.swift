@@ -10,22 +10,29 @@ import Journal
 public struct ReplyDrafts: Sendable {
     /// Where the replies are kept.
     public let folder: URL
+    /// The folder that must be there for a reply missing from `folder`
+    /// to be none: the library, which is gone with its drive unplugged,
+    /// when its replies may yet be there.
+    private let library: URL
 
-    /// The replies kept in `folder`.
+    /// The replies kept in `folder`, which is in the folder that stands
+    /// for their library.
     public init(folder: URL) {
         self.folder = folder
+        self.library = folder.deletingLastPathComponent()
     }
 
     /// The replies kept in the library at `library`, beside its journal.
     public init(inLibrary library: URL) {
-        self.init(
-            folder: library.appending(path: ".practicekit/replies", directoryHint: .isDirectory))
+        folder = library.appending(path: ".practicekit/replies", directoryHint: .isDirectory)
+        self.library = library
     }
 
     /// Why the reply kept for a report wasn't read.
     public enum Failure: Error, Equatable {
-        /// The file is there but couldn't be read: its drive is gone, say.
-        /// It is left as it is, to try again.
+        /// The file may be there but couldn't be read: it can't be opened,
+        /// its folder can't be searched, or its library can't be seen, as
+        /// with its drive unplugged. It is left as it is, to try again.
         case unreadable
         /// The file isn't a reply at all: damaged. It was set aside beside
         /// it under the name `setAside`, so the next reply kept never
@@ -58,10 +65,10 @@ public struct ReplyDrafts: Sendable {
 
     /// A kept reply's file, as it reads now.
     private enum Reading {
-        /// It surely isn't there, its folder searched, or gone too.
+        /// It surely isn't there: its library is, and it isn't in it.
         case absent
-        /// It may be there, but it can't be read, or its folder searched:
-        /// its drive is gone, say.
+        /// It may be there, but it can't be read, its folder searched, or
+        /// its library seen, as with its drive unplugged.
         case unreadable
         /// Its bytes.
         case read(Data)
@@ -69,20 +76,29 @@ public struct ReplyDrafts: Sendable {
 
     /// The file at `file`, as it reads now: absent only when it surely
     /// isn't there, so one that can't be seen is never taken for none.
-    private static func reading(_ file: URL) -> Reading {
+    private func reading(_ file: URL) -> Reading {
         do {
             return .read(try Data(contentsOf: file))
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
-            return .absent
+            return isLibraryThere ? .absent : .unreadable
         } catch {
             return .unreadable
         }
     }
 
+    /// Whether the library the replies are kept in is there: an unplugged
+    /// drive's files are missing as if there were none.
+    private var isLibraryThere: Bool {
+        var isFolder: ObjCBool = false
+        return FileManager.default.fileExists(
+            atPath: library.path(percentEncoded: false), isDirectory: &isFolder)
+            && isFolder.boolValue
+    }
+
     /// The reply kept at `file`; nil when there is none.
     private func read(_ file: URL) throws(Failure) -> ReplyDraft? {
         let data: Data
-        switch Self.reading(file) {
+        switch reading(file) {
         case .absent: return nil
         case .unreadable: throw .unreadable
         case .read(let bytes): data = bytes
@@ -152,7 +168,7 @@ public struct ReplyDrafts: Sendable {
     }
 
     private func keep(_ draft: ReplyDraft, at file: URL) throws {
-        switch Self.reading(file) {
+        switch reading(file) {
         case .absent: break
         case .unreadable: throw Failure.unreadable
         case .read(let kept): if Self.isNewerVersion(kept) { throw Failure.newerVersion }
@@ -172,7 +188,7 @@ public struct ReplyDrafts: Sendable {
     /// as it is.
     public func setAside(_ copy: Copy, of report: PracticeReport) throws(Failure) -> String? {
         let file = file(for: report, copy)
-        switch Self.reading(file) {
+        switch reading(file) {
         case .absent: return nil
         case .unreadable: break
         case .read(let kept): if Self.isNewerVersion(kept) { throw .newerVersion }

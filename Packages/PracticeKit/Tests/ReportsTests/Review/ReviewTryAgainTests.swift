@@ -161,4 +161,39 @@ struct ReviewTryAgainTests {
         #expect(try Data(contentsOf: opened.keptFile) == newer)
         #expect(try !Self.keptNames(opened).contains { $0.hasPrefix("\(id).2") })
     }
+
+    /// A drive unplugged as the window opens hides the reply sent before:
+    /// it's said as unread, never taken for none, and set aside, dated,
+    /// once the drive is back, before a reply sent meanwhile is kept.
+    @Test func aReplySentWhileItsDriveIsUnpluggedSetsTheOneBeforeAsideOnceItIsBack() throws {
+        // Arrange: a reply sent before, then the drive unplugged
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.sentBefore(opened)
+        let before = try Data(contentsOf: opened.keptFile)
+        try opened.unplugTheDrive()
+        let model = opened.model()
+
+        // Act: open
+        model.read()
+
+        // Assert: said, with Try Again
+        #expect(model.sentProblem == .notRead)
+
+        // Act: a reply sent while the drive is gone, then Try Again once
+        // it's back
+        model.draft.onAllTheDays = "A steady week."
+        try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+        try opened.plugInTheDrive()
+        model.retry()
+
+        // Assert: kept as sent, the one before beside it, dated
+        let id = opened.report.id.uuidString
+        let aside = try Self.keptNames(opened).filter { $0.hasPrefix("\(id).2") }
+        #expect(model.sentProblem == nil)
+        #expect(try opened.drafts.draft(for: opened.report).onAllTheDays == "A steady week.")
+        #expect(
+            try aside.map { try Data(contentsOf: opened.drafts.folder.appending(path: $0)) }
+                == [before])
+    }
 }

@@ -2,9 +2,9 @@ import Foundation
 import Journal
 import Reports
 
-/// A report on Sam's week with one session, and a folder of its own for
-/// the replies kept, under `root`: the replies' and the review window's
-/// tests open it.
+/// A report on Sam's week with one session, and a library of its own for
+/// the replies kept, on a drive mounted under `root`: the replies' and
+/// the review window's tests open it.
 @MainActor
 struct OpenedReport {
     /// The Monday of Sam's session.
@@ -16,10 +16,21 @@ struct OpenedReport {
     let report: PracticeReport
     let drafts: ReplyDrafts
 
+    /// Where drives are mounted, as `/Volumes` is: nothing but a drive
+    /// is made in it.
+    private var volumes: URL { root.appending(path: "Volumes", directoryHint: .isDirectory) }
+    /// The library, on a drive of its own.
+    var library: URL { volumes.appending(path: "Library", directoryHint: .isDirectory) }
+    /// Where the drive is while it's unplugged.
+    private var unplugged: URL { root.appending(path: "Unplugged", directoryHint: .isDirectory) }
+
     init() throws {
         root = FileManager.default.temporaryDirectory.appending(
             path: "ReviewModel-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        drafts = ReplyDrafts(inLibrary: root.appending(path: "Volumes/Library"))
+        // The library's own folder, where its journal is kept.
+        try FileManager.default.createDirectory(
+            at: drafts.folder.deletingLastPathComponent(), withIntermediateDirectories: true)
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
@@ -27,8 +38,6 @@ struct OpenedReport {
             steps: [("song", 10)], at: OpenedReport.monday)
         try journal.finish(session, at: OpenedReport.monday + 600, pausedSeconds: 0)
         report = try PracticeReport.make(from: journal, for: sam, in: OpenedReport.week)
-        drafts = ReplyDrafts(
-            folder: root.appending(path: "replies", directoryHint: .isDirectory))
     }
 
     /// The window on the report, its replies kept in `drafts`.
@@ -60,8 +69,8 @@ struct OpenedReport {
             to: file(of: copy), atomically: true, encoding: .utf8)
     }
 
-    /// Lets no one read `copy` of the reply, kept, as on a drive that is
-    /// gone, or, `readable`, lets it be read again.
+    /// Lets no one read `copy` of the reply, kept, as when its owner or
+    /// permissions change, or, `readable`, lets it be read again.
     func lockTheKeptReply(_ copy: ReplyDrafts.Copy = .sent, readable: Bool = false) throws {
         try FileManager.default.setAttributes(
             [.posixPermissions: readable ? 0o644 : 0],
@@ -69,12 +78,27 @@ struct OpenedReport {
     }
 
     /// Lets nothing be added to, moved or removed from the folder the
-    /// replies are kept in, as on a drive that is gone, or, `writable`,
-    /// lets it be again.
+    /// replies are kept in, as on a drive that is read-only, or,
+    /// `writable`, lets it be again.
     func lockTheRepliesFolder(writable: Bool = false) throws {
         try FileManager.default.setAttributes(
             [.posixPermissions: writable ? 0o755 : 0o555],
             ofItemAtPath: drafts.folder.path(percentEncoded: false))
+    }
+
+    /// Unplugs the library's drive: the library, and every reply kept on
+    /// it, is gone, and nothing can be made where it was.
+    func unplugTheDrive() throws {
+        try FileManager.default.moveItem(at: library, to: unplugged)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o555], ofItemAtPath: volumes.path(percentEncoded: false))
+    }
+
+    /// Plugs the library's drive in again, as it was.
+    func plugInTheDrive() throws {
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o755], ofItemAtPath: volumes.path(percentEncoded: false))
+        try FileManager.default.moveItem(at: unplugged, to: library)
     }
 
     /// The comments a send of `draft` would carry.

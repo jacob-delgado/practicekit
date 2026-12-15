@@ -19,7 +19,7 @@ struct ReviewWrittenProblemTests {
     }
 
     @Test func aReplyWrittenThatCantBeReadIsLeftSaidAndGoneOnFromOnceRead() throws {
-        // Arrange: written before, then unreadable, as on a drive gone
+        // Arrange: written before, then locked, so it can't be read
         let opened = try OpenedReport()
         defer { try? FileManager.default.removeItem(at: opened.root) }
         try Self.writtenBefore(opened)
@@ -228,5 +228,40 @@ struct ReviewWrittenProblemTests {
         #expect(model.writtenKeeping == .notKept)
         #expect(try Data(contentsOf: opened.file(of: .written)) == newer)
         #expect(model.lostOnClosing != nil)
+    }
+
+    /// A drive unplugged as the window opens hides the reply written
+    /// before: it's said as unread, never taken for none, and set aside,
+    /// dated, once the drive is back, before what was typed is kept.
+    @Test func aReplyWrittenOnADriveUnpluggedAsTheWindowOpensIsSetAsideOnceItIsBack() throws {
+        // Arrange: written before, then the drive unplugged
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.writtenBefore(opened)
+        let before = try Data(contentsOf: opened.file(of: .written))
+        try opened.unplugTheDrive()
+        let model = opened.model()
+
+        // Act: open
+        model.read()
+
+        // Assert: said, with Try Again
+        #expect(model.writtenProblem == .notRead)
+
+        // Act: a comment typed and kept while the drive is gone, then Try
+        // Again once it's back
+        model.draft.onAllTheDays = "A steady week."
+        model.keepWhatWaits()
+        try opened.plugInTheDrive()
+        model.retry()
+
+        // Assert: what was typed kept, the one before beside it, dated
+        let dated = /.+\.written\.[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{6}\.json/
+        let aside = try FileManager.default.contentsOfDirectory(
+            at: opened.drafts.folder, includingPropertiesForKeys: nil
+        ).filter { $0.lastPathComponent.wholeMatch(of: dated) != nil }
+        #expect(try opened.drafts.written(for: opened.report)?.onAllTheDays == "A steady week.")
+        #expect(try aside.map { try Data(contentsOf: $0) } == [before])
+        #expect(model.writtenKeeping == .kept)
     }
 }
