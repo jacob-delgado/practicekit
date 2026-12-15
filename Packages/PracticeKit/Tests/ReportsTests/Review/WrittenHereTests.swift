@@ -23,16 +23,16 @@ struct WrittenHereTests {
     /// damaged or a newer version's where that tells them apart.
     private static let states: [WrittenHere] = [
         .notReadYet, .unreadable, .waitingOverUnreadable(keep: waited), .notKeptOverUnreadable,
-        .kept(over: .goneOnFrom), .kept(over: .damaged(keptAs: damaged)),
+        .kept(over: .nothingToSay), .kept(over: .damaged(keptAs: damaged)),
         .kept(over: .newerVersion), .waiting(keep: waited, over: .damaged(keptAs: damaged)),
-        .waiting(keep: waited, over: .newerVersion), .notKept(over: .goneOnFrom),
+        .waiting(keep: waited, over: .newerVersion), .notKept(over: .nothingToSay),
         .notKept(over: .newerVersion),
     ]
 
     /// What each read comes to, from one not read yet or unreadable.
     private static let reads: [(Result<ReplyDraft?, ReplyDrafts.Failure>, WrittenHere)] = [
-        (.success(ReplyDraft()), .kept(over: .goneOnFrom)),
-        (.success(nil), .kept(over: .goneOnFrom)),
+        (.success(ReplyDraft()), .kept(over: .nothingToSay)),
+        (.success(nil), .kept(over: .nothingToSay)),
         (.failure(.unreadable), .unreadable),
         (
             .failure(.damaged(setAside: "Sam.written.damaged.json")),
@@ -71,16 +71,16 @@ struct WrittenHereTests {
         arguments: zip(
             states,
             [
-                (.waiting(keep: next, over: .goneOnFrom), nil),
+                (.waiting(keep: next, over: .nothingToSay), nil),
                 (.waitingOverUnreadable(keep: next), nil),
                 (.waitingOverUnreadable(keep: next), waited),
                 (.waitingOverUnreadable(keep: next), nil),
-                (.waiting(keep: next, over: .goneOnFrom), nil),
+                (.waiting(keep: next, over: .nothingToSay), nil),
                 (.waiting(keep: next, over: .damaged(keptAs: damaged)), nil),
                 (.waiting(keep: next, over: .newerVersion), nil),
                 (.waiting(keep: next, over: .damaged(keptAs: damaged)), waited),
                 (.waiting(keep: next, over: .newerVersion), waited),
-                (.waiting(keep: next, over: .goneOnFrom), nil),
+                (.waiting(keep: next, over: .nothingToSay), nil),
                 (.waiting(keep: next, over: .newerVersion), nil),
             ] as [(WrittenHere, Keep?)]))
     func aChangeWaitsOverWhatWasThereAndReplacesTheKeepWaiting(
@@ -102,16 +102,16 @@ struct WrittenHereTests {
         arguments: zip(
             states,
             [
-                (.kept(over: .goneOnFrom), nil),
-                (.kept(over: .goneOnFrom), nil),
-                (.kept(over: .goneOnFrom), waited),
-                (.kept(over: .goneOnFrom), nil),
-                (.kept(over: .goneOnFrom), nil),
+                (.kept(over: .nothingToSay), nil),
+                (.kept(over: .nothingToSay), nil),
+                (.kept(over: .nothingToSay), waited),
+                (.kept(over: .nothingToSay), nil),
+                (.kept(over: .nothingToSay), nil),
                 (.kept(over: .damaged(keptAs: damaged)), nil),
                 (.kept(over: .newerVersion), nil),
                 (.kept(over: .damaged(keptAs: damaged)), waited),
                 (.kept(over: .newerVersion), waited),
-                (.kept(over: .goneOnFrom), nil),
+                (.kept(over: .nothingToSay), nil),
                 (.kept(over: .newerVersion), nil),
             ] as [(WrittenHere, Keep?)]))
     func aKeepThatWorkedEndsTheWaitAndAnyUnreadableOneBefore(
@@ -133,16 +133,16 @@ struct WrittenHereTests {
         arguments: zip(
             states,
             [
-                (.notKept(over: .goneOnFrom), nil),
+                (.notKept(over: .nothingToSay), nil),
                 (.notKeptOverUnreadable, nil),
                 (.notKeptOverUnreadable, waited),
                 (.notKeptOverUnreadable, nil),
-                (.notKept(over: .goneOnFrom), nil),
+                (.notKept(over: .nothingToSay), nil),
                 (.notKept(over: .damaged(keptAs: damaged)), nil),
                 (.notKept(over: .newerVersion), nil),
                 (.notKept(over: .damaged(keptAs: damaged)), waited),
                 (.notKept(over: .newerVersion), waited),
-                (.notKept(over: .goneOnFrom), nil),
+                (.notKept(over: .nothingToSay), nil),
                 (.notKept(over: .newerVersion), nil),
             ] as [(WrittenHere, Keep?)]))
     func aKeepThatFailedEndsTheWaitAndKeepsAnUnreadableOneBeforeInTheWay(

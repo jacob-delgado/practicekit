@@ -24,22 +24,24 @@ extension ReviewModel {
         /// before, which couldn't be read: Try Again sets that aside,
         /// dated, if it's still there, then keeps this.
         case notKeptOverUnreadable
-        /// Kept as it is written, over the one written before as
-        /// `before` leaves it: closing the window loses nothing.
+        /// Kept as it is written, over the one written before, of which
+        /// `over` says what's said: closing the window loses nothing.
         case kept(over: Before)
         /// A change waits its half second, for `keep` to keep it, so
-        /// typing writes once a pause, not on every key.
+        /// typing writes once a pause, not on every key; `over` says
+        /// what's said of the one written before.
         case waiting(keep: Task<Void, Never>, over: Before)
         /// It couldn't be kept: closing the window would lose what was
-        /// written since it last was.
+        /// written since it last was; `over` says what's said of the one
+        /// written before.
         case notKept(over: Before)
 
-        /// What the window found of the reply written before, other than
-        /// one it couldn't read: said until the window closes.
+        /// What's said of the reply written before, other than one that
+        /// couldn't be read, until the window closes.
         public enum Before: Equatable, Sendable {
             /// Nothing to say: it was gone on from, none was written, or
             /// it was set aside, unread, as what's written here was kept.
-            case goneOnFrom
+            case nothingToSay
             /// Damaged: the read set it aside at `keptAs`.
             case damaged(keptAs: URL)
             /// Kept by a newer PracticeKit: left as it is, for that
@@ -128,7 +130,7 @@ extension ReviewModel.WrittenHere {
         case .unreadable, .waitingOverUnreadable, .notKeptOverUnreadable: .notRead
         case .kept(let before), .waiting(_, let before), .notKept(let before):
             switch before {
-            case .goneOnFrom: nil
+            case .nothingToSay: nil
             case .damaged(let keptAs): .damaged(keptAs: keptAs)
             case .newerVersion: .newerVersion
             }
@@ -164,7 +166,7 @@ extension ReviewModel.WrittenHere {
     private var before: Before {
         switch self {
         case .notReadYet, .unreadable, .waitingOverUnreadable, .notKeptOverUnreadable:
-            .goneOnFrom
+            .nothingToSay
         case .kept(let before), .waiting(_, let before), .notKept(let before): before
         }
     }
@@ -194,7 +196,7 @@ extension ReviewModel.WrittenHere {
         }
         self =
             switch read {
-            case .success: .kept(over: .goneOnFrom)
+            case .success: .kept(over: .nothingToSay)
             case .failure(.unreadable): .unreadable
             case .failure(.damaged(let name)):
                 .kept(over: .damaged(keptAs: folder.appending(path: name)))
