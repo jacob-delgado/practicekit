@@ -63,15 +63,6 @@ final class LoopUITests: UITestCase {
         XCTAssertTrue(hint.appears(within: 5))
     }
 
-    /// What the line under the waveform says with no loop: how to set one.
-    @MainActor
-    private static func loopHint(in app: XCUIApplication) -> XCUIElement {
-        let words = "To loop a part, drag across it, or press [ and ] as it plays."
-        return app.staticTexts.matching(
-            NSPredicate(format: "label == %@ OR value == %@", words, words)
-        ).firstMatch
-    }
-
     /// A section's actions are on the player for the section playing, not
     /// only in its Control-click menu; Rename… takes a name with a g, the
     /// Playback menu's No Guitar key, typed whole.
@@ -245,27 +236,6 @@ final class LoopUITests: UITestCase {
         try app.auditAccessibility()
     }
 
-    /// Whether the song has left its start, read from the position
-    /// slider's value in seconds, which stays past the start once a
-    /// four-second song has played to its end: a slow runner can look after
-    /// the whole song, past the moment ``clockMoved(in:)`` reads. `]` there
-    /// loops the whole song. Not `normalizedSliderPosition`: the waveform's
-    /// slider has no orientation, and CI read it as 0 at the song's end.
-    @MainActor
-    private static func songMoved(in app: XCUIApplication) -> Bool {
-        app.sliders["Song position"].satisfies(within: 10) { ($0.value as? Double ?? 0) > 0 }
-    }
-
-    /// Whether the play clock shows a time past the start: waiting for one
-    /// exact second can miss it between accessibility snapshots.
-    @MainActor
-    private static func clockMoved(in app: XCUIApplication) -> Bool {
-        app.staticTexts.matching(
-            NSPredicate(format: "label MATCHES '0:0[1-3]' OR value MATCHES '0:0[1-3]'")
-        )
-        .firstMatch.appears(within: 5)
-    }
-
     @MainActor
     func testALoopsEndMovesABeatAtATimeByKey() throws {
         // Arrange: Song Long 120 (a beat is half a second), a loop ended a
@@ -292,24 +262,6 @@ final class LoopUITests: UITestCase {
             eventually(within: 5, for: "the loop's end half a second later") {
                 abs(Self.loopEnd(of: label) - before - 0.5) < 0.05
             })
-    }
-
-    /// The end of the loop a "Loop 0:00.0–0:01.2" label shows, in seconds.
-    @MainActor
-    private static func loopEnd(of label: XCUIElement) -> Double {
-        loopTimes(of: label).last ?? -1
-    }
-
-    /// The start and end a "Loop 0:00.0–0:01.2" label shows, in seconds.
-    @MainActor
-    private static func loopTimes(of label: XCUIElement) -> [Double] {
-        let text = (label.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? label.label
-        return text.dropFirst("Loop ".count).split(separator: "–").compactMap { time in
-            let parts = time.split(separator: ":")
-            guard parts.count == 2, let minutes = Double(parts[0]), let seconds = Double(parts[1])
-            else { return nil }
-            return minutes * 60 + seconds
-        }
     }
 
     @MainActor
@@ -352,5 +304,55 @@ final class LoopUITests: UITestCase {
 
         // Assert: playback began a bar before the loop
         XCTAssertTrue(beforeTheLoop.appears(within: 3))
+    }
+}
+
+extension LoopUITests {
+    /// What the line under the waveform says with no loop: how to set one.
+    @MainActor
+    private static func loopHint(in app: XCUIApplication) -> XCUIElement {
+        let words = "To loop a part, drag across it, or press [ and ] as it plays."
+        return app.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", words, words)
+        ).firstMatch
+    }
+
+    /// Whether the song has left its start, read from the position
+    /// slider's value in seconds, which stays past the start once a
+    /// four-second song has played to its end: a slow runner can look after
+    /// the whole song, past the moment ``clockMoved(in:)`` reads. `]` there
+    /// loops the whole song. Not `normalizedSliderPosition`: the waveform's
+    /// slider has no orientation, and CI read it as 0 at the song's end.
+    @MainActor
+    private static func songMoved(in app: XCUIApplication) -> Bool {
+        app.sliders["Song position"].satisfies(within: 10) { ($0.value as? Double ?? 0) > 0 }
+    }
+
+    /// Whether the play clock shows a time past the start: waiting for one
+    /// exact second can miss it between accessibility snapshots.
+    @MainActor
+    private static func clockMoved(in app: XCUIApplication) -> Bool {
+        app.staticTexts.matching(
+            NSPredicate(format: "label MATCHES '0:0[1-3]' OR value MATCHES '0:0[1-3]'")
+        )
+        .firstMatch.appears(within: 5)
+    }
+
+    /// The end of the loop a "Loop 0:00.0–0:01.2" label shows, in seconds.
+    @MainActor
+    private static func loopEnd(of label: XCUIElement) -> Double {
+        loopTimes(of: label).last ?? -1
+    }
+
+    /// The start and end a "Loop 0:00.0–0:01.2" label shows, in seconds.
+    @MainActor
+    private static func loopTimes(of label: XCUIElement) -> [Double] {
+        let text = (label.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? label.label
+        return text.dropFirst("Loop ".count).split(separator: "–").compactMap { time in
+            let parts = time.split(separator: ":")
+            guard parts.count == 2, let minutes = Double(parts[0]), let seconds = Double(parts[1])
+            else { return nil }
+            return minutes * 60 + seconds
+        }
     }
 }
