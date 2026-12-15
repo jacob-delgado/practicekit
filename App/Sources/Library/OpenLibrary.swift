@@ -49,7 +49,7 @@ final class OpenLibrary {
                 }
             }
             UITestPeople.addIfAsked(to: people)
-            UITestLibrary.writeUnplayableTakes(by: people.current?.id)
+            UITestLibrary.writeUnplayableTakes(recordedBy: people.current?.id)
         #endif
     }
 

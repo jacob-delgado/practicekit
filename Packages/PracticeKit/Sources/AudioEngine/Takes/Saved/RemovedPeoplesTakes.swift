@@ -79,7 +79,7 @@ public struct RemovedPeoplesTakes: Sendable {
         let scan = try LibraryScanner.scan(in: location)
         let left = scan.songs.filter { song in
             do {
-                try TakeFiles.removeFolder(TakeFiles.folder(ofPerson: person.id, in: song.folder))
+                try TakeFiles.deleteAll(recordedBy: person.id, in: song.folder)
                 return false
             } catch {
                 // Named in the failure, to delete again; the rest go on.

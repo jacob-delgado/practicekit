@@ -207,7 +207,7 @@ extension PlayerModel {
     func setHeard(_ heard: Bool, take id: UUID) {
         guard let person = practicing?.id else { return }
         attempt("Couldn't change the take") {
-            try TakeFiles.setHeard(heard, for: id, ofPerson: person, in: song.folder)
+            try TakeFiles.setHeard(heard, for: id, recordedBy: person, in: song.folder)
         }
         loadTakes()
     }
@@ -216,7 +216,7 @@ extension PlayerModel {
     func deleteTake(_ id: UUID) {
         guard let person = practicing?.id else { return }
         attempt("Couldn't delete the take") {
-            try TakeFiles.delete(id, ofPerson: person, in: song.folder)
+            try TakeFiles.delete(id, recordedBy: person, in: song.folder)
         }
         loadTakes()
     }
@@ -247,7 +247,7 @@ extension PlayerModel {
             let loaded = await Task.detached(priority: .userInitiated) {
                 Result { () throws(SongFile.Failure) in
                     try TakeFiles.load(
-                        ofPerson: person, from: folder, sampleRate: rate, reusing: known)
+                        recordedBy: person, from: folder, sampleRate: rate, reusing: known)
                 }
             }.value
             guard load == takesLoad, self.player === player else { return }
@@ -258,7 +258,7 @@ extension PlayerModel {
                 if case .damaged = failure { show([], unreadable: [], in: player) }
                 problems.songFileFailed(
                     "\(song.name)'s takes",
-                    file: TakeFiles.listFile(ofPerson: person, in: song.folder), failure
+                    file: TakeFiles.listFile(recordedBy: person, in: song.folder), failure
                 ) { [weak self] in
                     self?.loadTakes()
                 }
@@ -321,20 +321,21 @@ extension PlayerModel {
             several: "takes recorded along with \(song.name)")
         let take = UUID()
         let saving = TakeSaves.save(
-            recording, ofPerson: person, in: song.folder, sampleRate: sampleRate, as: take)
+            recording, recordedBy: person, in: song.folder, sampleRate: sampleRate, as: take)
         return Task {
             do {
                 if let setAside = try await saving.value {
-                    Self.noteTakesDamaged(keptAs: setAside, of: song, by: person, in: problems)
+                    Self.noteTakesDamaged(
+                        keptAs: setAside, of: song, recordedBy: person, in: problems)
                 }
             } catch {
                 theirs.say(notSaved, as: take, failedWith: error) {
                     let setAside = try TakeFiles.save(
-                        recording.take(), ofPerson: person, in: song.folder,
+                        recording.take(), recordedBy: person, in: song.folder,
                         sampleRate: sampleRate)
                     if let setAside {
                         Self.noteTakesDamaged(
-                            keptAs: setAside, of: song, by: person, in: problems)
+                            keptAs: setAside, of: song, recordedBy: person, in: problems)
                     }
                 }
             }
@@ -368,7 +369,7 @@ extension PlayerModel {
         guard let player, endTakeAtOnce() else { return nil }
         guard let recording = player.stopRecording(), let person = recorder else { return nil }
         return try TakeFiles.save(
-            recording.take(), ofPerson: person, in: song.folder, sampleRate: player.sampleRate)
+            recording.take(), recordedBy: person, in: song.folder, sampleRate: player.sampleRate)
     }
 
     /// Whose a take being kept is, by ID: the person practicing's, as
@@ -399,11 +400,11 @@ extension PlayerModel {
     /// takes was damaged and set aside as `name`, beside it, where Show in
     /// Finder selects it.
     private static func noteTakesDamaged(
-        keptAs name: String, of song: Song, by person: UUID, in problems: LibraryProblems
+        keptAs name: String, of song: Song, recordedBy person: UUID, in problems: LibraryProblems
     ) {
         problems.noteDamaged(
             "\(song.name)'s takes", keptAs: name,
-            in: TakeFiles.folder(ofPerson: person, in: song.folder))
+            in: TakeFiles.folder(recordedBy: person, in: song.folder))
     }
 
     /// Says in an alert that the take recorded along with the song `name`
@@ -437,11 +438,12 @@ extension PlayerModel {
     private func keep(_ recording: Recording?, from player: PracticePlayer) {
         guard let recording, let person = recorder else { return }
         let saving = TakeSaves.save(
-            recording, ofPerson: person, in: song.folder, sampleRate: player.sampleRate)
+            recording, recordedBy: person, in: song.folder, sampleRate: player.sampleRate)
         Task {
             do {
                 if let setAside = try await saving.value {
-                    Self.noteTakesDamaged(keptAs: setAside, of: song, by: person, in: problems)
+                    Self.noteTakesDamaged(
+                        keptAs: setAside, of: song, recordedBy: person, in: problems)
                 }
                 takeProblem = nil
             } catch {
