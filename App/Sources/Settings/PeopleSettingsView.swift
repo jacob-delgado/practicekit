@@ -28,7 +28,10 @@ struct PeopleSettingsView: View {
                     } label: {
                         Label {
                             Text(person.name)
+                            // A label's second line is drawn small and gray,
+                            // which fails the contrast audit (App/CLAUDE.md).
                             Text(person.role == .teacher ? "Teacher" : "Student")
+                                .font(.body).foregroundStyle(.primary)
                         } icon: {
                             Avatar(person: person)
                         }
