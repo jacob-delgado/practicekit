@@ -133,7 +133,7 @@ final class ColdRunUITests: UITestCase {
         XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
         let lostYourPlace = Self.text(beginning: "Lost your place? Keep going", in: app)
         XCTAssertTrue(lostYourPlace.exists, "what to do on losing your place")
-        app.buttons["Raise Key"].click()
+        Self.keyControl("Raise Key", in: app).click()
         let off = Self.text(
             beginning: "Key is up 1 fret", ending: "so this run won't count toward the 2 days.",
             in: app)
@@ -164,7 +164,7 @@ final class ColdRunUITests: UITestCase {
         // Act: the chords shown, and a capo for Key's shapes, as Key
         // offers, then back to the cold run
         app.typeKey("c", modifierFlags: [.command, .control])
-        app.buttons["Use Capo 1"].firstMatch.click()
+        Self.keyControl("Use Capo 1", in: app).click()
         app.typeKey(.leftArrow, modifierFlags: .command)
 
         // Assert: set up for it again, and said, the capo taken off for it,
@@ -220,7 +220,7 @@ final class ColdRunUITests: UITestCase {
         XCTAssertTrue(tuner.appears(within: 5), "the tuner open")
         tuner.buttons[XCUIIdentifierCloseWindow].click()
         XCTAssertTrue(tuner.disappears(within: 5), "the tuner closed")
-        app.buttons["Raise Key"].click()
+        Self.keyControl("Raise Key", in: app).click()
 
         // Act
         let setUp = app.buttons["Set Up for the Cold Run"]
@@ -268,16 +268,17 @@ final class ColdRunUITests: UITestCase {
 
     @MainActor
     func testARunForTheTeacherSetUpOtherwiseMidRunStopsItsTake() throws {
-        // Arrange: the run for the teacher under way
+        // Arrange: the run for the teacher under way, Key's row in sight
         let app = Self.setUpForAColdRunThatCanCount()
         app.checkBoxes["Record this run for your teacher"].click()
         XCTAssertTrue(Self.text(Self.armedLine, in: app).appears(within: 5))
+        _ = Self.keyControl("Raise Key", in: app)
         app.typeKey(" ", modifierFlags: [])
         XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
         XCTAssertTrue(Self.playheadIntoTheSong(in: app).appears(within: 20))
 
         // Act: the song in another key, which isn't the run the take is for
-        app.buttons["Raise Key"].click()
+        Self.keyControl("Raise Key", in: app).click()
 
         // Assert: the take stopped there, and was kept
         XCTAssertTrue(app.buttons["Stop Recording"].disappears(within: 5))
@@ -340,7 +341,7 @@ final class ColdRunUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
 
         // Act: Key raised a half step, into B♭ minor, easier with a capo
-        app.buttons["Raise Key"].click()
+        Self.keyControl("Raise Key", in: app).click()
 
         // Assert: the capo offered whole, under Key where the column is
         // narrow, not squeezed to an empty button beside it
@@ -466,12 +467,31 @@ extension ColdRunUITests {
         ).firstMatch
     }
 
+    /// Key's `name`d control, "Raise Key", "Lower Key" or "Use Capo 1",
+    /// scrolled into sight in the player's column, to click: the column
+    /// can open with Key's row below its foot. Scroll to it before Play
+    /// too: on CI, XCTest's scroll of the column for a click moved nothing
+    /// while the song played and recorded.
+    @MainActor
+    static func keyControl(
+        _ name: String, in app: XCUIApplication, file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> XCUIElement {
+        let control = app.buttons[name].firstMatch
+        let column = app.scrollViews.containing(NSPredicate(format: "label == %@", name))
+            .firstMatch
+        scroll(column, toShow: control, file: file, line: line)
+        return control
+    }
+
     /// Scrolls `page` until `element` is in sight, its middle brought to
-    /// the page's, as a person scrolls to it, and checks it is. A click
-    /// doesn't scroll, and `isHittable` says yes to a control the scroll
-    /// clips, so a click on one out of sight lands on what covers it: on
-    /// CI, whose scroll bars always show and narrow the steps' text, Record
-    /// went under the marks' row, and its click armed nothing.
+    /// the page's, as a person scrolls to it, and checks it is. XCTest's
+    /// own scroll before a click is no stand-in: it goes by `isHittable`,
+    /// which says yes to a control the scroll clips, so on CI, whose
+    /// scroll bars always show and narrow the steps' text, Record's click
+    /// landed on the marks' row over it and armed nothing; and while the
+    /// song played and recorded there it left the player's column where
+    /// it was, Key's row below its foot.
     @MainActor
     static func scroll(
         _ page: XCUIElement, toShow element: XCUIElement, file: StaticString = #filePath,

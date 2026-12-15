@@ -91,9 +91,8 @@ final class ColdRunSetUpUITests: UITestCase {
         // another
         let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
         app.outlines["Songs"].staticTexts["Song 120"].click()
-        let raise = app.buttons["Raise Key"]
-        XCTAssertTrue(raise.appears(within: 10), "the song open")
-        raise.click()
+        XCTAssertTrue(app.buttons["Raise Key"].appears(within: 10), "the song open")
+        ColdRunUITests.keyControl("Raise Key", in: app).click()
         XCTAssertTrue(ColdRunUITests.keyUpOneFret(in: app).appears(within: 5), "Key up 1 fret")
         app.outlines["Songs"].staticTexts["Today"].click()
         app.startSession("10 min", song: "Song 120")
@@ -103,7 +102,7 @@ final class ColdRunSetUpUITests: UITestCase {
         app.typeKey(.rightArrow, modifierFlags: .command)
         let useCapo = app.buttons["Use Capo 1"].firstMatch
         XCTAssertTrue(useCapo.appears(within: 5), "a capo offered for Key's shapes")
-        useCapo.click()
+        ColdRunUITests.keyControl("Use Capo 1", in: app).click()
         app.typeKey(.leftArrow, modifierFlags: .command)
         let moved =
             "Key was up 1 fret (B♭ minor): the band plays in its own key, A minor, for this run. "
@@ -203,9 +202,8 @@ final class ColdRunSetUpUITests: UITestCase {
             songs: ["Flat Song 120"], heldAtFullSpeed: ("Flat Song 120", 120)
         ).launch()
         app.outlines["Songs"].staticTexts["Flat Song 120"].click()
-        let raise = app.buttons["Raise Key"]
-        XCTAssertTrue(raise.appears(within: 10), "the song open")
-        raise.click()
+        XCTAssertTrue(app.buttons["Raise Key"].appears(within: 10), "the song open")
+        ColdRunUITests.keyControl("Raise Key", in: app).click()
         XCTAssertTrue(ColdRunUITests.keyUpOneFret(in: app).appears(within: 5), "Key up 1 fret")
         app.outlines["Songs"].staticTexts["Today"].click()
 
@@ -263,15 +261,16 @@ final class ColdRunSetUpUITests: UITestCase {
         app.startSession(song: "Long Flat Song 120")
         let set = ColdRunUITests.text(ColdRunUITests.setUpLine, in: app)
         XCTAssertTrue(set.appears(within: 10), "set up")
+        _ = ColdRunUITests.keyControl("Raise Key", in: app)
         app.typeKey(" ", modifierFlags: [])
         XCTAssertTrue(ColdRunUITests.playheadIntoTheSong(in: app).appears(within: 20), "playing")
 
         // Act: two frets up for a few seconds of it, then down one, to the
         // band's key on a standard-tuned guitar, and marked clean
-        app.buttons["Raise Key"].click()
-        app.buttons["Raise Key"].click()
+        ColdRunUITests.keyControl("Raise Key", in: app).click()
+        ColdRunUITests.keyControl("Raise Key", in: app).click()
         XCTAssertTrue(Self.playhead(atLeast: 6, in: app).appears(within: 20), "played higher")
-        app.buttons["Lower Key"].click()
+        ColdRunUITests.keyControl("Lower Key", in: app).click()
         XCTAssertTrue(ColdRunUITests.keyUpOneFret(in: app).appears(within: 5), "the band's key")
         XCTAssertTrue(Self.playhead(atLeast: 8, in: app).appears(within: 20), "played there")
         app.buttons["Clean"].click()
@@ -338,7 +337,7 @@ final class ColdRunSetUpUITests: UITestCase {
         // Arrange: a cold run that can count, set up again after Raise
         // Key, so the set-up says where Key was
         let app = ColdRunUITests.setUpForAColdRunThatCanCount()
-        app.buttons["Raise Key"].click()
+        ColdRunUITests.keyControl("Raise Key", in: app).click()
         app.buttons["Set Up for the Cold Run"].click()
         XCTAssertTrue(app.buttons["Set Up for the Cold Run"].disappears(within: 5), "set up again")
         // Its keys named once the song's is read, a line longer: reached

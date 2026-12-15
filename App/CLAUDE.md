@@ -408,6 +408,13 @@ the flow, and its doc comment lists what else it checks along the way.
   that arrives late moves what is below it, and the click lands where
   the control was. A screen keeps the place of a line that comes late
   from the start, as the player's key line does (`KeyLine`).
+- Scroll a control out of sight into it before clicking, as a person
+  would (`ColdRunUITests.scroll(_:toShow:)`, `keyControl(_:in:)`), and
+  before Play where the song plays as you click. XCTest scrolls a
+  control it clicks itself, but judges sight by `isHittable`, which says
+  yes to one the scroll clips, and on CI its scroll left the player's
+  column where it was while the song played: the click landed on what
+  covered the control, or failed.
 - Query by what a user perceives: accessibility labels, text, roles. Never by
   view hierarchy position.
 - A new screen arrives with a UI test that reaches it and audits it.
