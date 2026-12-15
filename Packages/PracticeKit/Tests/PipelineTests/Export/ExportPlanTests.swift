@@ -51,6 +51,26 @@ struct ExportPlanTests {
                     + "A\u{00A0}=\u{00A0}440\u{00A0}Hz, for a guitar tuned by a tuner. "))
     }
 
+    /// Each song's mixes are counted on their own, so an export can
+    /// take a failed song's unmade mixes off the whole.
+    @Test func eachSongsMixesToMakeAreCountedOnTheirOwn() async throws {
+        // Arrange: 8 mixes made, and none
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = [
+            try Self.song("Harbor Road", in: workspace, mixesMade: 8),
+            try Self.song("Night Drive", in: workspace),
+        ]
+        let options = SongExporter.Options()
+        let every = ExportVariant.all(transpose: Semitones(0), speeds: options.slowerSpeeds).count
+
+        // Act
+        let plan = await SongExporter.plan(.every(songs), in: workspace.library, options: options)
+
+        // Assert
+        #expect(plan.mixesEach == ["Harbor Road": every - 8, "Night Drive": every])
+    }
+
     @Test func songsRecordedOffPitchAreCountedAmongEverySong() async throws {
         // Arrange: two of three off pitch, one within what a tuner calls
         // in tune

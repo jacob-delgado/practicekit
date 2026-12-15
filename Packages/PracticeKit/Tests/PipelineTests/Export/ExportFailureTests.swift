@@ -14,6 +14,11 @@ struct ExportFailureTests {
         (POSIXError(.EROFS), .notAllowed),
         (SongExporter.Failure.mixesNotRead, .mixesNotRead),
         (SongExporter.Failure.songGone, .songGone),
+        (
+            SongExporter.Interrupted(
+                done: 3, kept: 3, total: 8, cause: CocoaError(.fileWriteOutOfSpace)),
+            .diskFull
+        ),
         (SongExporter.Failure.noStems, .unexpected),
         (NSError(domain: "com.apple.coreaudio.avfaudio", code: -54), .notAllowed),
         (NSError(domain: NSOSStatusErrorDomain, code: -34), .diskFull),
@@ -54,5 +59,18 @@ struct ExportFailureTests {
         // Assert: the song named, and no two alike
         #expect(sentences.allSatisfy { $0.contains("Harbor Road") })
         #expect(Set(sentences).count == failures.count)
+    }
+
+    /// A song that failed partway says how far it got, the mixes made
+    /// first being kept, before what to do.
+    @Test func aSongThatFailedPartwaySaysHowFarItGot() {
+        // Act
+        let sentence = ExportFailure.diskFull.explanation(for: "Harbor Road", made: 3, of: 8)
+
+        // Assert
+        #expect(
+            sentence
+                == "Harbor Road couldn't be exported because your Mac is out of space. 3 of its "
+                + "8 mixes were made, and are kept. Free up some space, then export again.")
     }
 }

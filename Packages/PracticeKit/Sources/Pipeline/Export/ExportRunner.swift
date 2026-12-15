@@ -10,11 +10,12 @@ import Observation
 @Observable
 public final class ExportRunner {
     /// Exports one song with the options given, telling how many of its
-    /// mixes are made of how many as it goes, and returns how many it
-    /// made. Stopped, it returns those made, which stay.
+    /// mixes are made of how many as it goes, and returns what it made.
+    /// Stopped, it returns those made, which stay; failing partway, it
+    /// throws ``SongExporter/Interrupted``, saying how far it got.
     public typealias ExportSong =
         @Sendable (Song, SongExporter.Options, @escaping @Sendable (Int, Int) -> Void)
-        async throws -> Int
+        async throws -> SongExporter.Made
 
     /// The sheet, and the export it runs.
     public private(set) var run = ExportRun()
@@ -29,7 +30,7 @@ public final class ExportRunner {
     public init(
         library: LibraryLocation,
         exportSong: @escaping ExportSong = { song, options, progress in
-            try await SongExporter(options: options).export(song, progress: progress).count
+            try await SongExporter(options: options).export(song, progress: progress)
         }
     ) {
         self.library = library
@@ -39,7 +40,9 @@ public final class ExportRunner {
     /// A runner whose sheet is open on `mode`, which exports nothing: a
     /// preview's.
     public static func showing(_ mode: ExportRun.Mode, library: LibraryLocation) -> ExportRunner {
-        let runner = ExportRunner(library: library) { _, _, _ in 0 }
+        let runner = ExportRunner(library: library) { _, _, _ in
+            SongExporter.Made(files: [], total: 0)
+        }
         runner.run = ExportRun(openOn: mode)
         return runner
     }
@@ -49,18 +52,19 @@ public final class ExportRunner {
         run.open()
     }
 
-    /// Exports `songs`, in order, with `options`: `mixes` of them, as
-    /// counted for the sheet, or 0 when they weren't yet. Returns the
-    /// export's work, for a caller that waits for it to end. Refused off
-    /// the sheet's choices.
+    /// Exports `songs`, in order, with `options`: each song's mixes as
+    /// counted for the sheet (``ExportPlan/mixesEach``), or none when they
+    /// weren't yet. Returns the export's work, for a caller that waits for
+    /// it to end. Refused off the sheet's choices.
     @discardableResult
     public func start(
-        _ songs: [Song], options: SongExporter.Options, mixes: Int = 0
+        _ songs: [Song], options: SongExporter.Options, counted: [Song.ID: Int] = [:]
     ) throws(ExportRun.Refusal)
         -> Task<Void, Never>
     {
+        let mixes = songs.reduce(0) { $0 + (counted[$1.id] ?? 0) }
         try run.start(songs: songs.map(\.name), mixes: mixes)
-        let work = Task { await export(songs, options: options) }
+        let work = Task { await export(songs, options: options, counted: counted) }
         self.work = work
         return work
     }
@@ -78,21 +82,33 @@ public final class ExportRunner {
         try run.close()
     }
 
-    private func export(_ songs: [Song], options: SongExporter.Options) async {
+    private func export(
+        _ songs: [Song], options: SongExporter.Options, counted: [Song.ID: Int]
+    ) async {
         var report = ExportReport()
         var made = 0
         for (index, song) in songs.enumerated() {
             guard !Task.isCancelled else { break }
             run.reach(song.name, number: index + 1, madeBefore: made)
+            let songMade: Int
             do {
-                let songMade = try await export(song, options, number: index + 1)
-                made += songMade
+                let mixes = try await export(song, options, number: index + 1)
+                songMade = mixes.files.count
                 report.add(filesMade: songMade)
             } catch is CancellationError {
                 break
+            } catch let interrupted as SongExporter.Interrupted {
+                songMade = interrupted.done
+                report.add(filesMade: interrupted.kept)
+                report.add(
+                    problem: ExportFailure(interrupted).explanation(
+                        for: song.name, made: interrupted.kept, of: interrupted.total))
             } catch {
+                songMade = 0
                 report.add(problem: ExportFailure(error).explanation(for: song.name))
             }
+            run.settle(song: index + 1, made: songMade, counted: counted[song.id] ?? 0)
+            made += songMade
         }
         if Task.isCancelled { report.stop() }
         run.end(with: report, folder: folder(showing: songs))
@@ -104,7 +120,7 @@ public final class ExportRunner {
     /// were made.
     private func export(
         _ song: Song, _ base: SongExporter.Options, number: Int
-    ) async throws -> Int {
+    ) async throws -> SongExporter.Made {
         let options: SongExporter.Options
         do {
             options = try base.adapted(to: song, in: library)

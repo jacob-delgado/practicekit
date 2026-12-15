@@ -16,6 +16,21 @@ struct SongExporterTests {
         return try #require(try LibraryScanner.songs(in: workspace.library).first)
     }
 
+    /// An export's progress that does `change` once its first mix is
+    /// made, as something else changes the song.
+    private static func onFirstMix(
+        _ change: @escaping @Sendable () throws -> Void
+    ) -> @Sendable (Int, Int) -> Void {
+        { done, _ in
+            guard done == 1 else { return }
+            do {
+                try change()
+            } catch {
+                Issue.record(error)
+            }
+        }
+    }
+
     private static func options(_ format: AudioFileFormat = .aac) -> SongExporter.Options {
         var options = SongExporter.Options()
         options.format = format
@@ -54,7 +69,7 @@ struct SongExporterTests {
         let song = try await Self.importedSong(in: workspace)
 
         // Act
-        let files = try await SongExporter(options: Self.options()).export(song)
+        let files = try await SongExporter(options: Self.options()).export(song).files
 
         // Assert
         #expect(files.count == MixRecipe.all.count)
@@ -74,7 +89,7 @@ struct SongExporterTests {
         let song = try await Self.importedSong(in: workspace)
 
         // Act
-        let files = try await SongExporter(options: Self.options(.mp3)).export(song)
+        let files = try await SongExporter(options: Self.options(.mp3)).export(song).files
 
         // Assert
         #expect(files.count == MixRecipe.all.count)
@@ -100,7 +115,7 @@ struct SongExporterTests {
         let again = try await exporter.export(song)
 
         // Assert
-        #expect(again.isEmpty)
+        #expect(again.files.isEmpty)
         #expect(try exporter.pending(for: song).isEmpty)
     }
 
@@ -171,7 +186,7 @@ struct SongExporterTests {
         let files = try await Task {
             try await exporter.export(song) { done, _ in
                 if done == 1 { withUnsafeCurrentTask { $0?.cancel() } }
-            }
+            }.files
         }.value
 
         // Assert: what it returns is all it left, no working file, and not
@@ -181,5 +196,34 @@ struct SongExporterTests {
         #expect(!files.isEmpty)
         #expect(files.count < MixRecipe.all.count)
         #expect(Set(files.map(\.lastPathComponent)) == Set(left))
+    }
+
+    /// A song that fails partway, its mixes folder locked after the first
+    /// mix, says how far it got: the mix made is kept.
+    @Test func aSongThatFailsPartwaySaysHowManyMixesItMade() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        let song = try await Self.importedSong(in: workspace)
+        let mixes = song.folder.appending(path: "mixes").path(percentEncoded: false)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: mixes)
+            workspace.remove()
+        }
+
+        // Act
+        let thrown = await #expect(throws: SongExporter.Interrupted.self) {
+            try await SongExporter(options: Self.options(.flac)).export(
+                song,
+                progress: Self.onFirstMix {
+                    try FileManager.default.setAttributes(
+                        [.posixPermissions: 0o555], ofItemAtPath: mixes)
+                })
+        }
+
+        // Assert
+        #expect(thrown.map { ExportFailure($0) } == .notAllowed)
+        #expect(thrown?.done == 1)
+        #expect(thrown?.kept == 1)
+        #expect(thrown?.total == MixRecipe.all.count)
     }
 }

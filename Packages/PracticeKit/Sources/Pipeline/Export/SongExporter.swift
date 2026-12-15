@@ -38,6 +38,44 @@ public struct SongExporter: Sendable {
         case songGone
     }
 
+    /// What a song's export made: `files`, of the `total` mixes it had to
+    /// make; fewer when it was stopped.
+    public struct Made: Equatable, Sendable {
+        /// The mixes made, each a file in the song's mixes folder.
+        public let files: [URL]
+        /// The mixes the song had to make.
+        public let total: Int
+
+        /// `files` made of `total`.
+        public init(files: [URL], total: Int) {
+            self.files = files
+            self.total = total
+        }
+    }
+
+    /// A song's export that failed, for `cause`, after `done` of its
+    /// `total` mixes were made: `kept` of them stay in its mixes folder.
+    public struct Interrupted: Error {
+        /// The mixes made before it failed.
+        public let done: Int
+        /// The mixes made that stay in the song's mixes folder.
+        public let kept: Int
+        /// The mixes the song had to make; 0 when it failed before they
+        /// were counted.
+        public let total: Int
+        /// Why it failed.
+        public let cause: any Error
+
+        /// An export that failed for `cause` after `done` of `total`
+        /// mixes, `kept` of them staying.
+        public init(done: Int, kept: Int, total: Int, cause: any Error) {
+            self.done = done
+            self.kept = kept
+            self.total = total
+            self.cause = cause
+        }
+    }
+
     private let options: Options
 
     /// An exporter making files with `options`.
@@ -60,14 +98,16 @@ public struct SongExporter: Sendable {
     /// Makes every pending variant of `song`, reporting how many are done of
     /// how many, and returns the files made. Cancelling stops between files
     /// and returns those already made, which stay. Throws
-    /// ``Failure/songGone`` when the song's folder is gone.
+    /// ``Failure/songGone`` when the song's folder is gone. Failing once it
+    /// has begun making mixes, it throws ``Interrupted``, saying how far
+    /// it got.
     public func export(
         _ song: Song, progress: @escaping @Sendable (Int, Int) -> Void = { _, _ in }
-    ) async throws -> [URL] {
+    ) async throws -> Made {
         guard FileManager.default.fileExists(atPath: song.folder.path(percentEncoded: false))
         else { throw Failure.songGone }
         let variants = try pending(for: song)
-        guard !variants.isEmpty else { return [] }
+        guard !variants.isEmpty else { return Made(files: [], total: 0) }
         guard let stemFiles = song.stems else { throw Failure.noStems }
         let stems = try Dictionary(
             uniqueKeysWithValues: Stem.allCases.map {
@@ -75,15 +115,21 @@ public struct SongExporter: Sendable {
             })
         let mixes = try Self.mixesFolder(of: song)
         var made: [URL] = []
-        for (index, variant) in variants.enumerated() {
-            guard !Task.isCancelled else { break }
-            progress(index, variants.count)
-            made.append(
-                try await make(
-                    variant, of: song, from: stems, storedGain: stemFiles.storedGain, in: mixes))
+        do {
+            for (index, variant) in variants.enumerated() {
+                guard !Task.isCancelled else { break }
+                progress(index, variants.count)
+                made.append(
+                    try await make(
+                        variant, of: song, from: stems, storedGain: stemFiles.storedGain,
+                        in: mixes))
+            }
+        } catch {
+            throw Interrupted(
+                done: made.count, kept: made.count, total: variants.count, cause: error)
         }
         progress(made.count, variants.count)
-        return made
+        return Made(files: made, total: variants.count)
     }
 
     private func make(
@@ -250,14 +296,14 @@ extension SongExporter {
                     transpose: songOptions.transpose, speeds: songOptions.slowerSpeeds)
                 let toMake = try SongExporter(options: songOptions).pending(for: song).count
                 plan.add(
-                    toMake: toMake, kept: every.count - toMake,
+                    song.id, toMake: toMake, kept: every.count - toMake,
                     retuning: ExportPlan.Retuning(tuning, of: song.name),
                     offPitch: song.info.tuningOffset.flatMap {
                         ExportPlan.OffPitch(song.name, recordedAt: RecordingPitch(offset: $0))
                     })
             } catch {
                 // Not counted, and said so: its export says what to do.
-                plan.addUncounted()
+                plan.addUncounted(song.id)
             }
         }
         return plan

@@ -156,6 +156,22 @@ public struct ExportRun: Equatable, Sendable {
         }
     }
 
+    /// Song `number` ended having made `made` mixes, of the `counted` the
+    /// count before the export gave it, failing partway, say: the whole
+    /// export's count moves by the difference, so the bar never goes back
+    /// and still ends full. An export uncounted, stopping or ended, or a
+    /// song not the one in hand, changes nothing.
+    public mutating func settle(song number: Int, made: Int, counted: Int) {
+        switch mode {
+        case .exporting(var progress) where progress.songNumber == number && progress.mixCount > 0:
+            progress.mixCount = max(
+                progress.mixCount + made - counted, progress.madeBefore + made)
+            mode = .exporting(progress)
+        case .choosing, .exporting, .stopping, .finished:
+            break
+        }
+    }
+
     /// Stop: the export ends once the mix in hand is made. With none
     /// running, nothing changes.
     public mutating func stop() {

@@ -201,6 +201,28 @@ struct ExportRunTests {
         #expect(progress.counted == "6 of 8 mixes")
     }
 
+    /// A song that ends short of its count, failed partway, takes the
+    /// rest off the whole export's count: the bar never goes back, and
+    /// still ends full.
+    @Test func aSongEndingShortOfItsCountTakesTheRestOffTheWhole() throws {
+        // Arrange: 8 and 2 mixes counted; the first song failed after 3
+        var run = Self.choosing()
+        try run.start(songs: ["Harbor Road", "Night Drive"], mixes: 10)
+        run.count(made: 3, of: 8, onSong: 1)
+
+        // Act
+        run.settle(song: 1, made: 3, counted: 8)
+        run.reach("Night Drive", number: 2, madeBefore: 3)
+        run.count(made: 2, of: 2, onSong: 2)
+
+        // Assert
+        guard case .exporting(let progress) = run.mode else {
+            Issue.record("Not exporting: \(run.mode)")
+            return
+        }
+        #expect(progress.counted == "Song 2 of 2 · 5 of 5 mixes")
+    }
+
     @Test func progressOffAnExportChangesNothing() throws {
         // Arrange
         let runs = [Self.choosing(), try Self.finished()]

@@ -86,6 +86,10 @@ public struct ExportPlan: Equatable, Sendable {
     /// tune with it, as it plays.
     public private(set) var offPitch: [OffPitch] = []
 
+    /// Each song's mixes to make, by its identity; 0 for a song whose files
+    /// couldn't be read to count them.
+    public private(set) var mixesEach: [Song.ID: Int] = [:]
+
     /// A song recorded off A = 440 Hz, whose mixes are put in tune with it.
     public struct OffPitch: Equatable, Sendable {
         /// The song's name.
@@ -156,18 +160,22 @@ public struct ExportPlan: Equatable, Sendable {
         songsUncounted = uncounted
     }
 
-    /// Counts a song that will make `toMake` mixes and keep `kept`, made
+    /// Counts `song`, which will make `toMake` mixes and keep `kept`, made
     /// again as `retuning` says when it has one, and put in tune when it
     /// is `offPitch`.
-    mutating func add(toMake: Int, kept: Int, retuning: Retuning?, offPitch song: OffPitch?) {
+    mutating func add(
+        _ song: Song.ID, toMake: Int, kept: Int, retuning: Retuning?, offPitch: OffPitch?
+    ) {
+        mixesEach[song] = toMake
         filesToMake += toMake
         filesKept += kept
         if let retuning { retunings.append(retuning) }
-        if let song { offPitch.append(song) }
+        if let offPitch { self.offPitch.append(offPitch) }
     }
 
-    /// Notes a song whose files couldn't be read to count them.
-    mutating func addUncounted() {
+    /// Notes `song`, whose files couldn't be read to count them.
+    mutating func addUncounted(_ song: Song.ID) {
+        mixesEach[song] = 0
         songsUncounted += 1
     }
 
