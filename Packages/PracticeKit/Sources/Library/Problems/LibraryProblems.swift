@@ -29,6 +29,11 @@ public final class LibraryProblems {
     }
 
     private struct Failed {
+        /// Which failure it is, kept as it is tried again and fails again,
+        /// said "Still": leaving asks again only about a failure it hasn't
+        /// asked about, whatever the words, and a save that fails anew is
+        /// another, though it is named alike (a second take of a song).
+        let id: UUID
         var problem: Problem
         let work: Work
         /// What the work saved before it failed, when it says so.
@@ -88,9 +93,10 @@ public final class LibraryProblems {
     /// How many times Try Again got work done, counted: what it saved may
     /// be for screens made before, so a window reads its own again on each.
     public private(set) var retriesThatWorked = 0
-    /// Work Try Again began anew through its caller and not yet attempted:
-    /// if it fails, it is said beginning "Still".
-    private var begunAgain: Set<Problem> = []
+    /// Work Try Again began anew through its caller and not yet attempted,
+    /// each with the failure it tries again: if it fails, it is that
+    /// failure still, said beginning "Still".
+    private var begunAgain: [Problem: UUID] = [:]
 
     /// The song files set aside, each said until dismissed.
     private var damaged = DamagedSongFiles()
@@ -151,12 +157,14 @@ public final class LibraryProblems {
         _ problem: Problem, keeping unsaved: (any Sendable)? = nil,
         _ work: @escaping @MainActor () throws -> Void
     ) -> Bool {
-        attempt(problem, work, isAgain: false, keeping: unsaved)
+        attempt(problem, work, retrying: nil, keeping: unsaved)
     }
 
+    /// Runs `work`, the work of the failure `earlier` when it tries that
+    /// again, which, failing again, it still is.
     @discardableResult
     private func attempt(
-        _ problem: Problem, _ work: @escaping @MainActor () throws -> Void, isAgain: Bool,
+        _ problem: Problem, _ work: @escaping @MainActor () throws -> Void, retrying earlier: UUID?,
         keeping unsaved: (any Sendable)? = nil
     ) -> Bool {
         clear(problem)
@@ -164,7 +172,9 @@ public final class LibraryProblems {
             try work()
             return true
         } catch {
-            say(problem, failedWith: error, retry: work, isAgain: isAgain)
+            say(
+                problem, failedWith: error, retry: work, as: earlier ?? UUID(),
+                isAgain: earlier != nil)
             if let unsaved, let index = failed.indices.last, failed[index].problem == problem {
                 failed[index].unsaved = unsaved
             }
@@ -200,22 +210,35 @@ public final class LibraryProblems {
         _ problem: Problem, failedWith error: any Error,
         retry: @escaping @MainActor () throws -> Void
     ) {
-        say(problem, failedWith: error, retry: retry, isAgain: false)
+        say(problem, failedWith: error, retry: retry, as: UUID(), isAgain: false)
     }
 
-    /// Says `problem`, whose work failed with `error`, beginning "Still"
-    /// when it failed `isAgain`; Try Again runs `retry`.
+    /// Says `problem`, whose work failed with `error`, as the loss `id`
+    /// leaving knew it as while the work went on (a take still being
+    /// saved, ``LeavingQuestion/takesSaving``), so one the person accepted
+    /// losing then isn't asked about again. Try Again runs `retry`.
+    public func say(
+        _ problem: Problem, as id: UUID, failedWith error: any Error,
+        retry: @escaping @MainActor () throws -> Void
+    ) {
+        say(problem, failedWith: error, retry: retry, as: id, isAgain: false)
+    }
+
+    /// Says `problem`, whose work failed with `error`, as the failure
+    /// `id`, beginning "Still" when it `isAgain`, a failure tried again;
+    /// Try Again runs `retry`.
     private func say(
         _ problem: Problem, failedWith error: any Error,
-        retry: @escaping @MainActor () throws -> Void, isAgain: Bool
+        retry: @escaping @MainActor () throws -> Void, as id: UUID, isAgain: Bool
     ) {
         clear(problem)
         // A read for someone not practicing read into screens nobody sees.
         if problem.kind == .notRead, let owner = problem.owner, owner != practicing { return }
         failed.append(
             Failed(
-                problem: problem, work: .atOnce(retry), partly: error as? PartlySaved,
-                unopened: error as? FoldersNotOpened, isAgain: isAgain))
+                id: id, problem: problem, work: .atOnce(retry),
+                partly: error as? PartlySaved, unopened: error as? FoldersNotOpened,
+                isAgain: isAgain))
     }
 
     /// Says that a change to `what`, kept in `file`, was refused, as
@@ -227,7 +250,7 @@ public final class LibraryProblems {
     ) {
         let problem = Problem(kind: .refused(refused), what: what, subject: AnyHashable(file))
         clear(problem)
-        failed.append(Failed(problem: problem, work: .atOnce(readAgain)))
+        failed.append(Failed(id: UUID(), problem: problem, work: .atOnce(readAgain)))
     }
 
     /// Redoes every failed work said, oldest first; what fails again is
@@ -243,10 +266,10 @@ public final class LibraryProblems {
             switch item.work {
             case .atOnce(let work):
                 let retried = attempt(
-                    item.problem.retried, work, isAgain: true, keeping: item.unsaved)
+                    item.problem.retried, work, retrying: item.id, keeping: item.unsaved)
                 if retried { worked = true }
             case .begunAgain(let begin):
-                begunAgain.insert(item.problem)
+                begunAgain[item.problem] = item.id
                 begin()
             }
         }
@@ -313,7 +336,7 @@ extension LibraryProblems {
         let subject = AnyHashable(subject)
         guard let index = failed.lastIndex(where: { $0.isWholeSave(of: subject) }) else { return }
         let item = failed.remove(at: index)
-        if attempt(item.problem, work, isAgain: true, keeping: unsaved) {
+        if attempt(item.problem, work, retrying: item.id, keeping: unsaved) {
             retriesThatWorked += 1
         } else if let last = failed.indices.last, failed[last].problem == item.problem {
             failed[last].hearing = item.hearing
@@ -335,7 +358,7 @@ extension LibraryProblems {
         _ problem: Problem, beginAgain: @escaping @MainActor () -> Void,
         _ work: @MainActor () async throws -> Void
     ) async -> Bool {
-        let isAgain = begunAgain.remove(problem) != nil
+        let earlier = begunAgain.removeValue(forKey: problem)
         clear(problem)
         do {
             try await work()
@@ -344,8 +367,9 @@ extension LibraryProblems {
             clear(problem)
             failed.append(
                 Failed(
-                    problem: problem, work: .begunAgain(beginAgain), partly: error as? PartlySaved,
-                    unopened: error as? FoldersNotOpened, isAgain: isAgain))
+                    id: earlier ?? UUID(), problem: problem, work: .begunAgain(beginAgain),
+                    partly: error as? PartlySaved, unopened: error as? FoldersNotOpened,
+                    isAgain: earlier != nil))
             return false
         }
     }
@@ -500,7 +524,7 @@ extension LibraryProblems {
                 failed.append(item)
                 continue
             }
-            if attempt(item.problem, work, isAgain: true, keeping: item.unsaved) {
+            if attempt(item.problem, work, retrying: item.id, keeping: item.unsaved) {
                 worked = true
             } else if item.hearing == .waitsForOwner, let index = failed.indices.last {
                 failed[index].hearing = .waitsForOwner
@@ -512,8 +536,9 @@ extension LibraryProblems {
 
     /// The saves that failed, which `leaving` now would lose, and what to
     /// do: "Still couldn't save Harbor Road's tuning and your goal. If you
-    /// quit now, these changes are lost. Check…". Nil with none.
-    public func lost(by leaving: Leaving) -> String? {
+    /// quit now, these changes are lost. Check…", each by the failure it
+    /// is, kept through every try. Nil with none.
+    public func lost(by leaving: Leaving) -> LeavingQuestion.Lost? {
         let unsaved = failed.filter(\.isFailedSave)
         guard !unsaved.isEmpty else { return nil }
         let plain = unsaved.filter(\.isPlainSave)
@@ -521,20 +546,25 @@ extension LibraryProblems {
         let said =
             (plain.isEmpty ? [] : [sentence(naming: plain)])
             + unsaved.filter { !$0.isPlainSave }.map { $0.sentence(practicing: practicing) }
-        return said.joined(separator: " ")
-            + " \(leaving.ifNow), \(Self.whatIsLost(of: unsaved)). \(Problem.freeSpace), then "
-            + "click Try Again."
+        return LeavingQuestion.Lost(
+            said.joined(separator: " ")
+                + " \(leaving.ifNow), \(Self.whatIsLost(of: unsaved)). \(Problem.freeSpace), "
+                + "then click Try Again.",
+            ids: Set(unsaved.map(\.id)))
     }
 
     /// The changes kept only until their song is left, which `leaving` now
     /// would lose and nothing can save, as what was saved before couldn't
     /// be read. Nil with none.
-    public func keptUntilLeft(by leaving: Leaving) -> String? {
-        let kept = failed.filter(\.isKeptUntilLeft).map(\.problem.what)
+    public func keptUntilLeft(by leaving: Leaving) -> LeavingQuestion.Lost? {
+        let kept = failed.filter(\.isKeptUntilLeft)
         guard !kept.isEmpty else { return nil }
         let (changes, lost) = kept.count == 1 ? ("change", "it's") : ("changes", "they're")
-        return "Your \(changes) to \(kept.formatted(.list(type: .and))) couldn't be saved, as "
-            + "what was saved before couldn't be read. \(leaving.ifNow), \(lost) lost."
+        let what = kept.map(\.problem.what).formatted(.list(type: .and))
+        return LeavingQuestion.Lost(
+            "Your \(changes) to \(what) couldn't be saved, as what was saved before couldn't "
+                + "be read. \(leaving.ifNow), \(lost) lost.",
+            ids: Set(kept.map(\.id)))
     }
 
     /// Stops keeping the changes over `files` that lasted until their song

@@ -91,18 +91,21 @@ final class QuitSaves {
 
     /// Ends what quitting ends, saving it: a take being recorded, the
     /// playing, a session, a quiz left part-way. Takes are saved off the
-    /// main actor (``takesSaved()``).
+    /// main actor (``takesStillSaving()``).
     func endWhatQuittingEnds() {
         takesEnded += windows.compactMap(\.part).compactMap { $0.endForQuit() }
     }
 
     /// Waits a while for every take being saved, then for each take
-    /// quitting ended to say its failure; returns whether all were saved.
-    func takesSaved() async -> Bool {
-        guard await TakeSaves.allSaved() else { return false }
+    /// quitting ended to say its failure; returns those still being
+    /// saved, by their saves' IDs, which one that then fails keeps: none
+    /// when all were.
+    func takesStillSaving() async -> Set<UUID> {
+        let saving = await TakeSaves.stillSaving()
+        guard saving.isEmpty else { return saving }
         for take in takesEnded { await take.value }
         takesEnded = []
-        return true
+        return []
     }
 
     /// The answer to what leaving would lose.
@@ -140,7 +143,7 @@ final class QuitSaves {
         _ leaving: LibraryProblems.Leaving, in phase: LeavingQuestion.Phase,
         _ library: OpenLibrary
     ) async -> LeavingQuestion {
-        let takesSaved = await takesSaved()
+        let takesSaving = await takesStillSaving()
         let problems = library.problems
         let open = reviews.all
         let notKept = open.filter(\.isNotKept)
@@ -156,8 +159,8 @@ final class QuitSaves {
             leaving,
             notSaved: problems.lost(by: leaving),
             keptUntilLeft: problems.keptUntilLeft(by: leaving),
-            isSavingATake: !takesSaved,
-            replies: open.compactMap(\.lostAtQuit),
+            takesSaving: takesSaving,
+            replies: open.compactMap(\.lostAtQuitByReport),
             songsImporting: songs.importing,
             songsWaiting: songs.waiting,
             isExporting: exports.compactMap(\.part).contains { exports in
@@ -196,6 +199,13 @@ final class QuitSaves {
 }
 
 extension ReviewModel {
+    /// What quitting now would lose of the reply, known by the report it
+    /// answers, whatever of it is lost; nil with nothing to lose.
+    fileprivate var lostAtQuitByReport: LeavingQuestion.Lost? {
+        guard let lost = lostAtQuit, let report else { return nil }
+        return LeavingQuestion.Lost(lost, ids: [report.id])
+    }
+
     /// Whether a reply sent, or the reply as written, couldn't be kept on
     /// this Mac, which trying again may keep.
     fileprivate var isNotKept: Bool {

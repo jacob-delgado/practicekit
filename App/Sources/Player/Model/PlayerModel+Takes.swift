@@ -285,7 +285,9 @@ extension PlayerModel {
     /// stopped there, and saves it off the main actor (``TakeSaves``);
     /// returns the work, for Quit to wait for (``QuitSaves``). One that
     /// can't be saved is said in the window's notice, Try Again saving
-    /// it, so neither leaving nor Quit loses it without a word.
+    /// it, so neither leaving nor Quit loses it without a word; known as
+    /// its save was, so a take the person accepted losing while it was
+    /// still being saved isn't asked about again.
     @discardableResult
     func finishRecording() -> Task<Void, Never>? {
         guard let player, endTakeAtOnce() else { return nil }
@@ -293,15 +295,18 @@ extension PlayerModel {
         guard let recording = player.stopRecording() else { return nil }
         // Neither the save nor its Try Again holds on to the player.
         let (song, problems, sampleRate) = (song, problems, player.sampleRate)
-        let notSaved = LibraryProblems.Problem.notSaved("the take recorded along with \(song.name)")
-        let saving = TakeSaves.save(recording, in: song.folder, sampleRate: sampleRate)
+        let notSaved = LibraryProblems.Problem.notSaved(
+            "the take recorded along with \(song.name)",
+            several: "takes recorded along with \(song.name)")
+        let take = UUID()
+        let saving = TakeSaves.save(recording, in: song.folder, sampleRate: sampleRate, as: take)
         return Task {
             do {
                 if let setAside = try await saving.value {
                     Self.noteTakesDamaged(keptAs: setAside, of: song, in: problems)
                 }
             } catch {
-                problems.say(notSaved, failedWith: error) {
+                problems.say(notSaved, as: take, failedWith: error) {
                     let setAside = try TakeFiles.save(
                         recording.take(), in: song.folder, sampleRate: sampleRate)
                     if let setAside {

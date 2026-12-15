@@ -36,11 +36,11 @@ struct TakeSavesTests {
 
         // Act
         let saving = TakeSaves.save(recording, in: song, sampleRate: 44_100)
-        let allSaved = await TakeSaves.allSaved()
+        let stillSaving = await TakeSaves.stillSaving()
         let listedOnceSaved = TakeFiles.list(in: song).count
 
         // Assert: written by the time the wait ends, not only by the task's
-        #expect(allSaved)
+        #expect(stillSaving.isEmpty)
         #expect(listedOnceSaved == 1)
         #expect(try await saving.value == nil)
     }
@@ -56,13 +56,36 @@ struct TakeSavesTests {
         }
 
         // Act
-        let inTime = await TakeSaves.allSaved(within: .milliseconds(100))
+        let inTime = await TakeSaves.stillSaving(after: .milliseconds(100))
         letGo.signal()
-        let onceLetGo = await TakeSaves.allSaved(within: .seconds(10))
+        let onceLetGo = await TakeSaves.stillSaving(after: .seconds(10))
 
         // Assert
-        #expect(!inTime)
-        #expect(onceLetGo)
+        #expect(!inTime.isEmpty)
+        #expect(onceLetGo.isEmpty)
         #expect(try await saving.value == nil)
+    }
+
+    /// Each take still being saved past the limit is known apart, by the
+    /// ID its save was given, so leaving asks about one it hasn't yet
+    /// (``LeavingQuestion/takesSaving``); one saved meanwhile isn't among
+    /// them.
+    @Test func eachTakeStillBeingSavedIsKnownByItsSave() async throws {
+        // Arrange: one save held until let go, another done
+        let (held, done) = (UUID(), UUID())
+        let letGo = DispatchSemaphore(value: 0)
+        let holding = TakeSaves.save(as: held) { () -> String? in
+            letGo.wait()
+            return nil
+        }
+        _ = try await TakeSaves.save(as: done) { () -> String? in nil }.value
+
+        // Act
+        let stillSaving = await TakeSaves.stillSaving(after: .milliseconds(100))
+        letGo.signal()
+        _ = try await holding.value
+
+        // Assert
+        #expect(stillSaving == [held])
     }
 }

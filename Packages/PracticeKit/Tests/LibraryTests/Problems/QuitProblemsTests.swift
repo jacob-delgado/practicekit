@@ -19,7 +19,7 @@ struct QuitProblemsTests {
         // Assert
         #expect(problems.wouldLoseSaves)
         #expect(
-            problems.lost(by: .quitting)
+            problems.lost(by: .quitting)?.said
                 == "Couldn't save Harbor Road's mix and speed. If you quit now, the change is "
                 + "lost. Check that your Mac has free space and, if your library is on an "
                 + "external drive, that it's connected, then click Try Again.")
@@ -31,7 +31,7 @@ struct QuitProblemsTests {
 
         // Assert
         #expect(
-            problems.lost(by: .choosingAnotherLibrary)
+            problems.lost(by: .choosingAnotherLibrary)?.said
                 == "Couldn't save Harbor Road's mix and speed. If you choose another library "
                 + "now, the change is lost. Check that your Mac has free space and, if your "
                 + "library is on an external drive, that it's connected, then click Try Again.")
@@ -56,7 +56,7 @@ struct QuitProblemsTests {
         // Assert: the notice names what Quit would lose, as Quit does, and
         // Quit says what quitting does to the song
         #expect(
-            problems.lost(by: .quitting)
+            problems.lost(by: .quitting)?.said
                 == "Couldn't save Song A's key name, speed and key setting. If you quit now, "
                 + "Song A opens next time as it was before these changes. Check that your Mac "
                 + "has free space and, if your library is on an external drive, that it's "
@@ -80,7 +80,7 @@ struct QuitProblemsTests {
 
         // Assert
         #expect(
-            problems.lost(by: .quitting)?.hasPrefix(
+            problems.lost(by: .quitting)?.said.hasPrefix(
                 "Couldn't save Song A's key name and Song B's key name. If you quit now, Song A "
                     + "and Song B open next time as they were before these changes.") == true)
     }
@@ -96,7 +96,7 @@ struct QuitProblemsTests {
 
         // Assert
         #expect(
-            problems.lost(by: .quitting)?.hasPrefix(
+            problems.lost(by: .quitting)?.said.hasPrefix(
                 "Saved Harbor Road's new tempo, but couldn't move its runs to match. If you quit "
                     + "now, the change is lost.") == true)
     }
@@ -115,7 +115,7 @@ struct QuitProblemsTests {
 
         // Assert
         #expect(
-            problems.lost(by: .quitting)?.hasPrefix(
+            problems.lost(by: .quitting)?.said.hasPrefix(
                 "Couldn't save Song A's chords and lyrics and your goal. If you quit") == true)
     }
 
@@ -172,7 +172,8 @@ struct QuitProblemsTests {
         #expect(problems.message == nil)
         #expect(problems.wouldLoseSaves)
         #expect(
-            problems.lost(by: .quitting)?.hasPrefix("Couldn't save Harbor Road's mix and speed.")
+            problems.lost(by: .quitting)?.said.hasPrefix(
+                "Couldn't save Harbor Road's mix and speed.")
                 == true)
     }
 
@@ -219,7 +220,7 @@ struct QuitProblemsTests {
             guard isDriveBack else { throw Failure() }
             saved += 1
         }
-        let lost = problems.lost(by: .quitting)
+        let lost = problems.lost(by: .quitting)?.said
         isDriveBack = true
 
         // Act
@@ -239,7 +240,7 @@ struct QuitProblemsTests {
         problems.dismiss()
 
         // Act
-        let lost = problems.lost(by: .quitting)
+        let lost = problems.lost(by: .quitting)?.said
 
         // Assert
         #expect(problems.wouldLoseSaves)
@@ -279,7 +280,7 @@ struct QuitProblemsTests {
         // Assert
         #expect(!isSaved)
         #expect(
-            problems.lost(by: .quitting)?.hasPrefix(
+            problems.lost(by: .quitting)?.said.hasPrefix(
                 "Still couldn't save Harbor Road's mix and speed and your goal. If you quit "
                     + "now, these changes are lost.") == true)
         #expect(
@@ -319,7 +320,7 @@ struct QuitProblemsTests {
         #expect(problems.wouldLoseSaves)
         #expect(problems.lost(by: .quitting) == nil)
         #expect(
-            problems.keptUntilLeft(by: .quitting)
+            problems.keptUntilLeft(by: .quitting)?.said
                 == "Your change to Song A's mix, speed and key setting couldn't be saved, as what "
                 + "was saved before couldn't be read. If you quit now, it's lost.")
         #expect(problems.saveBeforeLeaving() == false)
@@ -341,5 +342,24 @@ struct QuitProblemsTests {
         #expect(!problems.wouldLoseSaves)
         #expect(problems.keptUntilLeft(by: .quitting) == nil)
         #expect(problems.message == nil)
+    }
+
+    /// Each save lost is known apart from the sentence that says it, so a
+    /// question asked again knows it, said "Still" once tried again.
+    @Test func eachSaveLostIsKnownWhateverItsSentenceSays() {
+        // Arrange
+        let file = URL(filePath: "/Library/Song A/practice.json")
+        problems.attempt(.notSaved("speed", ofSong: "Song A", subject: file)) { throw Failure() }
+        problems.attempt(.notSaved("your goal")) { throw Failure() }
+        let before = problems.lost(by: .quitting)
+
+        // Act
+        _ = problems.saveBeforeLeaving()
+        let after = problems.lost(by: .quitting)
+
+        // Assert
+        #expect(before?.ids.count == 2)
+        #expect(after?.said.hasPrefix("Still couldn't save") == true)
+        #expect(after?.ids == before?.ids)
     }
 }

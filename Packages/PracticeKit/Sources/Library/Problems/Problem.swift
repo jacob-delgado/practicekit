@@ -27,6 +27,10 @@ extension LibraryProblems {
         var songPart: SongPart?
         /// How much of `subject` it sets.
         var extent = Extent.part
+        /// What several failing alike are named after their count, when
+        /// each is one of many alike: "takes recorded along with Harbor
+        /// Road".
+        var several: String?
 
         /// How much of its subject a save sets: all of it, from what is
         /// shown, so a later save stands in for an earlier one whatever
@@ -55,6 +59,17 @@ extension LibraryProblems {
         /// `what` couldn't be saved: "your goal", "the card's review".
         public static func notSaved(_ what: String) -> Problem {
             Problem(kind: .notSaved, what: what)
+        }
+
+        /// `one`, one of many alike, couldn't be saved: "the take recorded
+        /// along with Harbor Road". Several failing are named by their
+        /// count before `several`, "2 takes recorded along with Harbor
+        /// Road", so a second never reads as the first. Each is kept, as
+        /// ``notSaved(_:)`` is.
+        public static func notSaved(_ one: String, several: String) -> Problem {
+            var problem = notSaved(one)
+            problem.several = several
+            return problem
         }
 
         /// `what`, a value of `subject`, couldn't be saved: "the change to
@@ -246,30 +261,50 @@ extension LibraryProblems.Problem {
 
     /// Failed saves, `problems`, named in a list, as the person
     /// `practicing` reads it: each once, and each song once with what of
-    /// it wasn't saved, "Harbor Road's key name, speed and key setting".
+    /// it wasn't saved, "Harbor Road's key name, speed and key setting";
+    /// several of many alike by their count, "2 takes recorded along with
+    /// Harbor Road".
     static func names(of problems: [Self], practicing: LibraryProblems.Owner?) -> [String] {
         // Said as theirs only when someone else's, so a song's parts the
         // library's and the person's are said together.
         let saidOwner = { (problem: Self) in problem.owner == practicing ? nil : problem.owner }
-        var named: [(problem: Self, parts: [String])] = []
+        var named: [Named] = []
         for problem in problems {
             let isNamed = { (other: Self) in
                 saidOwner(other) == saidOwner(problem)
                     && (problem.songPart.map { $0.song == other.songPart?.song }
                         ?? (other.what == problem.what))
             }
-            guard let index = named.firstIndex(where: { isNamed($0.problem) }) else {
-                named.append((problem, problem.songPart.map { [$0.part] } ?? []))
+            guard let index = named.firstIndex(where: { isNamed($0.first) }) else {
+                named.append(Named(first: problem, parts: problem.songPart.map { [$0.part] } ?? []))
                 continue
             }
+            named[index].count += 1
             if let part = problem.songPart?.part, !named[index].parts.contains(part) {
                 named[index].parts.append(part)
             }
         }
-        return named.map { problem, parts in
-            let what = problem.songPart.map { "\($0.song)'s \(listed(parts))" } ?? problem.what
-            return said(what, as: saidOwner(problem))
+        return named.map { name in
+            let what =
+                name.first.songPart.map { "\($0.song)'s \(listed(name.parts))" }
+                ?? name.first.named(count: name.count)
+            return said(what, as: saidOwner(name.first))
         }
+    }
+
+    /// One name in a list of failed saves: the first it names, the parts
+    /// of its song it names, and how many it names.
+    private struct Named {
+        let first: LibraryProblems.Problem
+        var parts: [String]
+        var count = 1
+    }
+
+    /// What `count` failing alike are named: by their count when each is
+    /// one of many alike, as ``several`` names them; otherwise as one.
+    private func named(count: Int) -> String {
+        guard count > 1, let several else { return what }
+        return "\(count) \(several)"
     }
 
     /// A song's parts in a list: "chords and lyrics"; "key name, speed

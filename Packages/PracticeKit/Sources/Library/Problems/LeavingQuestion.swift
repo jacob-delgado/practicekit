@@ -1,3 +1,5 @@
+import Foundation
+
 /// What leaving the library now would lose, asked before it does, with
 /// what can be done about it: quitting, or choosing another library,
 /// whose notice starts afresh. Both ask in two phases (``Phase``): first
@@ -16,15 +18,17 @@ public struct LeavingQuestion: Equatable, Sendable {
     public var phase: Phase
     /// The saves that failed, said as the window's notice says them
     /// (``LibraryProblems/lost(by:)``); nil with none.
-    public var notSaved: String?
+    public var notSaved: Lost?
     /// The changes kept only until their song is left, which nothing can
     /// save (``LibraryProblems/keptUntilLeft(by:)``); nil with none.
-    public var keptUntilLeft: String?
-    /// Whether a take is still being saved, past leaving's wait for it.
-    public var isSavingATake: Bool
+    public var keptUntilLeft: Lost?
+    /// The takes still being saved, past leaving's wait for them, each
+    /// by its save's ID (``TakeSaves``), which one that then fails keeps
+    /// (``LibraryProblems/say(_:as:failedWith:retry:)``).
+    public var takesSaving: Set<UUID>
     /// What each review window would lose of its reply, which this Mac
-    /// couldn't keep and Try Again may.
-    public var replies: [String]
+    /// couldn't keep and Try Again may, known by the report it answers.
+    public var replies: [Lost]
     /// The songs importing, or waiting their turn behind one that is.
     public var songsImporting: [String]
     /// The songs waiting for the instrument separator, which isn't coming:
@@ -41,8 +45,8 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// `leaving` losing what is given, `everythingElseIsSaved` or not, and
     /// ending what is `goingOn`, in `phase`.
     public init(
-        _ leaving: Leaving, notSaved: String? = nil, keptUntilLeft: String? = nil,
-        isSavingATake: Bool = false, replies: [String] = [], songsImporting: [String] = [],
+        _ leaving: Leaving, notSaved: Lost? = nil, keptUntilLeft: Lost? = nil,
+        takesSaving: Set<UUID> = [], replies: [Lost] = [], songsImporting: [String] = [],
         songsWaiting: [String] = [], isExporting: Bool = false, goingOn: [String] = [],
         everythingElseIsSaved: Bool, phase: Phase = .beforeEnding
     ) {
@@ -50,13 +54,33 @@ public struct LeavingQuestion: Equatable, Sendable {
         self.phase = phase
         self.notSaved = notSaved
         self.keptUntilLeft = keptUntilLeft
-        self.isSavingATake = isSavingATake
+        self.takesSaving = takesSaving
         self.replies = replies
         self.songsImporting = songsImporting
         self.songsWaiting = songsWaiting
         self.isExporting = isExporting
         self.goingOn = goingOn
         self.everythingElseIsSaved = everythingElseIsSaved
+    }
+
+    /// Some of what leaving would lose, as the question says it, and each
+    /// thing in it by an identity it keeps however it is said, so a
+    /// question asked again knows what the person accepted whatever its
+    /// words are now: "Still couldn't…", or fewer once some were saved.
+    public struct Lost: Equatable, Sendable {
+        /// What the question says of it.
+        public let said: String
+        /// Each thing lost, one each, never one for all named alike: a
+        /// save that failed, as the failure it is through every try
+        /// (``LibraryProblems/lost(by:)``), or a reply, as the report it
+        /// answers.
+        public let ids: Set<UUID>
+
+        /// `said`, losing what `ids` are.
+        public init(_ said: String, ids: Set<UUID>) {
+            self.said = said
+            self.ids = ids
+        }
     }
 
     /// Where leaving is: it asks before it ends what it ends, and again
@@ -92,12 +116,35 @@ public struct LeavingQuestion: Equatable, Sendable {
     }
 
     /// Whether to ask it: leaving would lose or end something, and, once
-    /// it has ended what it ends, lose more than the person accepted.
+    /// it has ended what it ends, lose something the person didn't accept,
+    /// whatever the words: a save said again "Still", or fewer of them,
+    /// was accepted; so is everything else now known to be saved. A drive
+    /// that stopped answering may have lost more, so it is asked.
     public var needsAsking: Bool {
         guard !losses.isEmpty || !endsSaid.isEmpty else { return false }
         guard case .afterEnding(let accepted) = phase else { return true }
-        return savesLost != accepted.savesLost
-            || everythingElseIsSaved != accepted.everythingElseIsSaved
+        return !known.isSubset(of: accepted.known)
+            || (accepted.everythingElseIsSaved && !everythingElseIsSaved)
+    }
+
+    /// One thing leaving would lose, known whatever it is said as.
+    private enum Known: Hashable {
+        /// A save that failed, a change kept until its song is left, a
+        /// reply (``Lost/ids``), or a take still being saved, by its save's
+        /// ID, which it keeps should the save fail.
+        case lost(UUID)
+        /// A song still to import, importing or waiting to.
+        case toImport(String)
+        case export
+    }
+
+    /// Each thing leaving would lose, whatever it is said as.
+    private var known: Set<Known> {
+        let lost = [notSaved, keptUntilLeft].compactMap(\.self) + repliesLost
+        var known = Set((lost.flatMap(\.ids) + takesSaving).map(Known.lost))
+        known.formUnion((songsImporting + songsWaiting).map(Known.toImport))
+        if isExporting { known.insert(.export) }
+        return known
     }
 
     /// The alert's title: the first loss's, what can be put right first,
@@ -145,7 +192,7 @@ public struct LeavingQuestion: Equatable, Sendable {
                 + staying
         }
         // Waiting is what staying would do, and the take is kept.
-        if isSavingATake {
+        if !takesSaving.isEmpty {
             return [Choice(title: "Wait", answer: .tryAgain, isDestructive: false), anyway]
         }
         let stayNamed = Choice(title: first.stay, answer: .stay, isDestructive: false)
@@ -172,12 +219,12 @@ public struct LeavingQuestion: Equatable, Sendable {
 
     /// The replies lost: quitting closes their review windows; choosing
     /// another library leaves them open, with their replies.
-    private var repliesLost: [String] { leaving == .quitting ? replies : [] }
+    private var repliesLost: [Lost] { leaving == .quitting ? replies : [] }
 
     /// One thing leaving would lose: its title, said when it comes first,
     /// what follows that, the whole of it, said after another's title, and
     /// what staying does about it, when it comes first.
-    private struct Loss: Equatable {
+    private struct Loss {
         let title: String
         let followingTitle: String
         let inFull: String
@@ -204,22 +251,34 @@ public struct LeavingQuestion: Equatable, Sendable {
     private var savesLost: [Loss] {
         let changes = "Some changes couldn't be saved"
         var losses = [notSaved, keptUntilLeft].compactMap(\.self).map {
-            Loss(title: changes, said: $0)
+            Loss(title: changes, said: $0.said)
         }
-        if isSavingATake {
-            let title = "A take is still being saved"
-            losses.append(
-                Loss(
-                    title: title, followingTitle: leaving.takeLost,
-                    inFull: "\(title). \(leaving.takeLost)"))
+        if !takesSaving.isEmpty {
+            let (title, lost) = (takesSavingTitle, leaving.takesLost(takesSaving.count))
+            losses.append(Loss(title: title, followingTitle: lost, inFull: "\(title). \(lost)"))
         }
         if !repliesLost.isEmpty {
             let title =
                 repliesLost.count == 1
                 ? "Your reply isn't kept on this Mac" : "Your replies aren't kept on this Mac"
-            losses.append(Loss(title: title, said: repliesLost.joined(separator: "\n\n")))
+            losses.append(
+                Loss(title: title, said: repliesLost.map(\.said).joined(separator: "\n\n")))
         }
         return losses
+    }
+
+    /// The takes still being saved, as the question says them: "A take is
+    /// still being saved"; "Another…" once leaving has ended what it ends,
+    /// beyond the takes the person accepted losing, so it never reads as
+    /// one of those; "2 takes are still being saved".
+    private var takesSavingTitle: String {
+        guard takesSaving.count == 1 else {
+            return "\(takesSaving.count) takes are still being saved"
+        }
+        guard case .afterEnding(let accepted) = phase, !accepted.takesSaving.isEmpty,
+            !takesSaving.isSubset(of: accepted.takesSaving)
+        else { return "A take is still being saved" }
+        return "Another take is still being saved"
     }
 
     /// The work going on that leaving would stop: songs importing, songs
@@ -307,13 +366,14 @@ extension LibraryProblems.Leaving {
         }
     }
 
-    /// What becomes of a take still being saved: the app quitting loses
-    /// it; choosing another library saves it on, but says a failure only
-    /// in the library left.
-    fileprivate var takeLost: String {
-        switch self {
-        case .quitting: "\(ifNow), it's lost."
-        case .choosingAnotherLibrary: "\(ifNow) and it can't be saved, you won't be told."
+    /// What becomes of `count` takes still being saved: the app quitting
+    /// loses them; choosing another library saves them on, but says a
+    /// failure only in the library left.
+    fileprivate func takesLost(_ count: Int) -> String {
+        let (they, theyAre) = count == 1 ? ("it", "it's") : ("they", "they're")
+        return switch self {
+        case .quitting: "\(ifNow), \(theyAre) lost."
+        case .choosingAnotherLibrary: "\(ifNow) and \(they) can't be saved, you won't be told."
         }
     }
 }
