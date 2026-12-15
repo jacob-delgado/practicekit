@@ -39,6 +39,13 @@ struct ExportRunnerTests {
         var modes: [ExportRun.Mode] = []
     }
 
+    /// What a fake export made: `count` mixes of `total`, all of them
+    /// unless said.
+    nonisolated private static func made(_ count: Int, of total: Int? = nil) -> SongExporter.Made {
+        SongExporter.Made(
+            files: (0..<count).map { URL(filePath: "/mixes/\($0).flac") }, total: total ?? count)
+    }
+
     private static func options() -> SongExporter.Options {
         var options = SongExporter.Options()
         options.format = .flac
@@ -57,7 +64,7 @@ struct ExportRunnerTests {
         let runner = ExportRunner(library: workspace.library) { song, _, _ in
             await MainActor.run { exported.songs.append(song.name) }
             if song.name == "Night Drive" { throw SongExporter.Failure.mixesNotRead }
-            return 2
+            return Self.made(2)
         }
         runner.open()
 
@@ -87,13 +94,15 @@ struct ExportRunnerTests {
             if let mode = watched.runner?.run.mode { watched.modes.append(mode) }
             let mixes = song.name == "Harbor Road" ? 3 : 4
             progress(mixes, mixes)
-            return mixes
+            return Self.made(mixes)
         }
         watched.runner = runner
         runner.open()
 
         // Act
-        try await runner.start(songs, options: Self.options(), mixes: 7).value
+        try await runner.start(
+            songs, options: Self.options(), counted: ["Harbor Road": 3, "Night Drive": 4]
+        ).value
 
         // Assert
         #expect(
@@ -103,6 +112,46 @@ struct ExportRunnerTests {
                     .init(
                         song: "Night Drive", songNumber: 2, songCount: 2, madeBefore: 3,
                         mixCount: 7)),
+            ])
+    }
+
+    /// The mixes a song made before it failed stay counted, in the bar,
+    /// which never goes back, and in what the export made; its line says
+    /// how far it got.
+    @Test func mixesMadeBeforeASongFailedStayCounted() async throws {
+        // Arrange: 8 and 2 mixes counted; the first song's disk fills
+        // after 3
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = try ["Harbor Road", "Night Drive"].map { try Self.song($0, in: workspace) }
+        let watched = Watched()
+        let runner = ExportRunner(library: workspace.library) { @MainActor song, _, progress in
+            if let mode = watched.runner?.run.mode { watched.modes.append(mode) }
+            guard song.name == "Harbor Road" else { return Self.made(2) }
+            progress(3, 8)
+            throw SongExporter.Interrupted(
+                done: 3, kept: 3, total: 8, cause: CocoaError(.fileWriteOutOfSpace))
+        }
+        watched.runner = runner
+        runner.open()
+
+        // Act
+        try await runner.start(
+            songs, options: Self.options(), counted: ["Harbor Road": 8, "Night Drive": 2]
+        ).value
+
+        // Assert: Night Drive begun after 3 of 5, and 5 made in all
+        guard case .finished(let report, _) = runner.run.mode,
+            case .exporting(let second) = watched.modes.last
+        else {
+            Issue.record("Not finished: \(runner.run.mode), \(watched.modes)")
+            return
+        }
+        #expect(second.counted == "Song 2 of 2 · 3 of 5 mixes")
+        #expect(report.filesMade == 5)
+        #expect(
+            report.problems == [
+                ExportFailure.diskFull.explanation(for: "Harbor Road", made: 3, of: 8)
             ])
     }
 
@@ -117,7 +166,7 @@ struct ExportRunnerTests {
             await MainActor.run { exported.songs.append(song.name) }
             started.continuation.yield()
             while !Task.isCancelled { await Task.yield() }
-            return 1
+            return Self.made(1, of: 2)
         }
         runner.open()
         let work = try runner.start(songs, options: Self.options())
@@ -146,7 +195,7 @@ struct ExportRunnerTests {
         let makeMixes: ExportRunner.ExportSong = { song, _, _ in
             try FileManager.default.createDirectory(
                 at: song.folder.appending(path: "mixes"), withIntermediateDirectories: true)
-            return 1
+            return Self.made(1)
         }
         let one = ExportRunner(library: workspace.library, exportSong: makeMixes)
         let many = ExportRunner(library: workspace.library, exportSong: makeMixes)
@@ -254,7 +303,7 @@ struct ExportRunnerTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let song = try Self.song("Harbor Road", in: workspace)
-        let runner = ExportRunner(library: workspace.library) { _, _, _ in 1 }
+        let runner = ExportRunner(library: workspace.library) { _, _, _ in Self.made(1) }
 
         // Act & Assert
         #expect(throws: ExportRun.Refusal.notChoosing) {

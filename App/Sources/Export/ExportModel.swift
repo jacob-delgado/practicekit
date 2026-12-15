@@ -85,7 +85,7 @@ final class ExportModel {
         do {
             try runner.start(
                 targets(selected: selected, all: songs).all, options: options(),
-                mixes: plan?.filesToMake ?? 0)
+                counted: plan?.mixesEach ?? [:])
         } catch {
             Mistake.report("Export was refused off the sheet's choices: \(error)")
         }
