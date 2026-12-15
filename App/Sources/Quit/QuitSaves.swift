@@ -18,10 +18,7 @@ final class QuitSaves {
     static let shared = QuitSaves()
 
     private var windows: [Weak<WindowModels>] = []
-    private var reviews: [Weak<ReviewModel>] = []
-    /// The review windows closed with a reply that couldn't be kept,
-    /// held so Quit asks about it again.
-    private var closedReviews: [ReviewModel] = []
+    private var reviews = ReviewsAtQuit()
     private var imports: [Weak<ImportModel>] = []
     private var exports: [Weak<ExportModel>] = []
     /// The takes quitting ended, each saved off the main actor, then its
@@ -51,21 +48,12 @@ final class QuitSaves {
     }
 
     /// `review`, a review window's reply, takes part in Quit while its
-    /// window is open.
-    func join(_ review: ReviewModel) {
-        reviews.removeAll { $0.part == nil || $0.part === review }
-        reviews.append(Weak(part: review))
-    }
+    /// window is open (``ReviewsAtQuit/join(_:)``).
+    func join(_ review: ReviewModel) { reviews.join(review) }
 
     /// `review`'s window closed: held for Quit to ask about again while
-    /// its reply couldn't be kept, as the window's own question was
-    /// answered Close Anyway, or the keeping failed as it closed.
-    func closed(_ review: ReviewModel) {
-        guard review.lostAtQuit != nil, !closedReviews.contains(where: { $0 === review }) else {
-            return
-        }
-        closedReviews.append(review)
-    }
+    /// its reply couldn't be kept (``ReviewsAtQuit/closed(_:)``).
+    func closed(_ review: ReviewModel) { reviews.closed(review) }
 
     /// Saves everything, asking before losing anything, failed saves in
     /// `library`'s problems among it; returns whether to quit.
@@ -88,7 +76,7 @@ final class QuitSaves {
     /// Quit may yet be cancelled: a change waiting its half second.
     func saveWhatWaits() {
         for window in windows.compactMap(\.part) { window.saveForQuit() }
-        for review in reviews.compactMap(\.part) { review.keepWhatWaits() }
+        for review in reviews.showing { review.keepWhatWaits() }
     }
 
     /// Ends what quitting ends, saving it: a take being recorded, the
@@ -147,9 +135,7 @@ final class QuitSaves {
     private func tryAgain(_ library: OpenLibrary) async -> QuitQuestion {
         let takesSaved = await takesSaved()
         let problems = library.problems
-        let open =
-            reviews.compactMap(\.part)
-            + closedReviews.filter { closed in !reviews.contains { $0.part === closed } }
+        let open = reviews.all
         let notKept = open.filter(\.isNotKept)
         let drive = library.location.folder
         let isRetried = problems.wouldLoseSaves || !notKept.isEmpty
