@@ -35,7 +35,9 @@ again finishes, as it changes nothing already there.
 ## Two versions, raised by one rule
 
 - `LibraryBackup.currentVersion`: the file around the journal: the song
-  files it carries, rigs, replies.
+  files it carries, rigs, replies. `LibraryBackup.read` reads the
+  version alone first, so a newer format whose shape changed is refused
+  as newer, never called no backup.
 - `JournalArchive.currentVersion`: the journal's records.
 
 Raise the one whose content changed **whenever an older app would drop

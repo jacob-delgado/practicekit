@@ -79,8 +79,6 @@ enum BackupActions {
     }
 
     static func restore() {
-        let open = OpenLibrary.current()
-        guard let journal = open.journal else { return report("The journal could not be opened.") }
         let panel = NSOpenPanel()
         panel.title = "Restore from Backup"
         panel.allowedContentTypes = [
@@ -89,13 +87,19 @@ enum BackupActions {
         panel.message =
             "Adds what the backup has that this Mac doesn't. A song in another group there goes where it was moved last, and a reviewer's reply stands as last sent; nothing else here is replaced."
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        restore(from: url)
+    }
+
+    /// Restores the backup at `url`, saying what it added, or why not and
+    /// what to do.
+    private static func restore(from url: URL) {
+        let open = OpenLibrary.current()
+        guard let journal = open.journal else { return report("The journal could not be opened.") }
         let backup: LibraryBackup
         do {
             backup = try LibraryBackup.read(from: url)
         } catch {
-            return report(
-                "This file isn't a PracticeKit backup this version can read. Choose a file whose name ends in “.\(LibraryBackup.fileExtension)”."
-            )
+            return unread(url, failure: error)
         }
         let summary: LibraryBackup.Summary
         do {
@@ -111,6 +115,43 @@ enum BackupActions {
                 + takenBackSentence(summary.takenBack)
                 + " A backup holds no separated tracks or recordings: a song without its separated tracks can play again once you import it.",
             title: "Backup Restored")
+    }
+
+    /// Says why the backup at `url` couldn't be read, with what to do:
+    /// download it, try again once its drive is back, update, or choose
+    /// another file.
+    private static func unread(_ url: URL, failure: LibraryBackup.ReadFailure) {
+        switch failure {
+        case .notDownloaded:
+            guard
+                ask(
+                    "This backup is in iCloud Drive and isn't downloaded to this Mac yet. Download it, then restore it again once it's downloaded.",
+                    action: "Download")
+            else { return }
+            do {
+                try FileManager.default.startDownloadingUbiquitousItem(at: url)
+            } catch {
+                report(
+                    "Couldn't start the download. Open the backup's folder in Finder to download it, then restore it again."
+                )
+            }
+        case .notOpened:
+            if ask(
+                "Couldn't open the backup. Check that its drive is connected, then try again. The backup file may be fine.",
+                action: "Try Again")
+            {
+                restore(from: url)
+            }
+        case .newerVersion:
+            report(sentence(for: .newerVersion))
+        case .notABackup:
+            if ask(
+                "This file isn't a PracticeKit backup. Choose a file whose name ends in “.\(LibraryBackup.fileExtension)”.",
+                action: "Choose Another File…")
+            {
+                restore()
+            }
+        }
     }
 
     /// Why a backup wasn't restored, and what to do.
@@ -141,5 +182,16 @@ enum BackupActions {
         alert.messageText = title
         alert.informativeText = message
         alert.runModal()
+    }
+
+    /// Says `message` with `action` (Return) and Cancel (Escape); returns
+    /// whether the person chose `action`.
+    private static func ask(_ message: String, action: String) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "Couldn't Restore"
+        alert.informativeText = message
+        alert.addButton(withTitle: action)
+        alert.addButton(withTitle: "Cancel")
+        return alert.runModal() == .alertFirstButtonReturn
     }
 }

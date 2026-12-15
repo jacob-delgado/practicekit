@@ -3484,8 +3484,14 @@ so, never blaming the file: "Couldn't restore into your library. Check
 that your Mac has free space and, if your library is on an external
 drive, that it's connected, then try again. The backup file is fine."
 Song files written before such a failure stay, and restoring again
-finishes. Only a file that isn't a backup at all is "This file isn't a
-PracticeKit backup this version can read."
+finishes. A backup that can't be read says why, each with what to do:
+in iCloud Drive and not downloaded ("…Download it, then restore it
+again once it's downloaded.", *Download*), not opened ("Couldn't open
+the backup. Check that its drive is connected, then try again. The
+backup file may be fine.", *Try Again*), made by a newer PracticeKit,
+read from its version first, whatever else changed, and, only for a
+file that isn't a backup at all, "This file isn't a PracticeKit
+backup." with *Choose Another File…*.
 
 ## Report file
 
