@@ -24,10 +24,11 @@ struct WrittenHereTests {
     private static let next = Keep {}
 
     /// Every state, a keep waiting where one does, and each `over:` every
-    /// kind of one before. Each table below has a row for each, in this
-    /// order, which `eachTableHasARowForEveryStateInTurn` checks: a state
-    /// added here, or a kind of one before, names every table still
-    /// missing its row.
+    /// kind of one before: a state of every case, which
+    /// `everyKindHasAState` checks. Each table below has a row for each,
+    /// in this order, which `eachTableHasARowForEveryStateInTurn` checks:
+    /// a state added here, or a kind of one before, names every table
+    /// still missing its row.
     private static let states: [WrittenHere] = [
         .notReadYet, .unreadable, .waitingOverUnreadable(keep: waited), .notKeptOverUnreadable,
         .kept(over: .nothingToSay), .kept(over: damagedOne), .kept(over: .newerVersion),
@@ -168,7 +169,8 @@ struct WrittenHereTests {
         (.notKept(over: .newerVersion), (false, false)),
     ]
 
-    /// Each table's states, by its name.
+    /// Each table's states, by its name: Swift can't list a type's static
+    /// properties, so a table is checked only once it is named here.
     private static let tables: [(String, [WrittenHere])] = [
         ("takesARead", takesARead.map(\.0)), ("changes", changes.map(\.0)),
         ("keepsWorking", keepsWorking.map(\.0)), ("keepsFailing", keepsFailing.map(\.0)),
@@ -184,6 +186,14 @@ struct WrittenHereTests {
         (.failure(.damaged(setAside: "Sam.written.damaged.json")), .kept(over: damagedOne)),
         (.failure(.newerVersion), .kept(over: .newerVersion)),
     ]
+
+    @Test func everyKindHasAState() {
+        // Act
+        let kinds = Set(Self.states.map(WrittenHereKind.init))
+
+        // Assert
+        #expect(kinds == Set(WrittenHereKind.allCases))
+    }
 
     @Test(arguments: tables)
     func eachTableHasARowForEveryStateInTurn(_ table: String, rows: [WrittenHere]) {
@@ -332,5 +342,27 @@ struct WrittenHereTests {
         // Assert
         #expect(setsAsideFirst == keeps.setsAsideFirst)
         #expect(keepsUnasked == keeps.unasked)
+    }
+}
+
+/// Each case of the copy written here, without what it holds: Swift lists
+/// the cases of an enum only when they hold nothing.
+private enum WrittenHereKind: CaseIterable {
+    case notReadYet, unreadable, waitingOverUnreadable, notKeptOverUnreadable, kept, waiting,
+        notKept
+
+    /// `copy`'s case. With no `default`, a case added to the copy fails to
+    /// compile here until it is given a kind, which `everyKindHasAState`
+    /// then wants in `states`.
+    init(_ copy: ReviewModel.WrittenHere) {
+        switch copy {
+        case .notReadYet: self = .notReadYet
+        case .unreadable: self = .unreadable
+        case .waitingOverUnreadable: self = .waitingOverUnreadable
+        case .notKeptOverUnreadable: self = .notKeptOverUnreadable
+        case .kept: self = .kept
+        case .waiting: self = .waiting
+        case .notKept: self = .notKept
+        }
     }
 }
