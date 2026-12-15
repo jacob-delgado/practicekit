@@ -88,7 +88,8 @@ here, so a change to it starts from its type and its tests.
     finds the one before unreadable, though the window read it, keeps
     nothing over it (`foundUnreadable`, on each copy), and Try Again
     then sets it aside first, so it never waits on the copy reading
-    again.
+    again; one the window read as a newer version's still is, and is
+    never moved.
   - A new mode is a case on the copy it belongs to, and a new kind of
     one before a case on `Before`: the compiler then names every
     `switch` that must place it, the tests' own included, so

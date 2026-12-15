@@ -63,7 +63,7 @@ struct SentCopyTests {
 
     /// What each comes to when a reply sent, "Mind the bridge.", couldn't
     /// be kept: the copy before still set aside first if it couldn't be
-    /// read.
+    /// read; a newer version's was gone, as the keep found.
     private static let keepsFailing: [(SentCopy, SentCopy)] = [
         (.notReadYet, .notKept(mindTheBridge)),
         (.kept(steadyWeek), .notKept(mindTheBridge)),
@@ -71,6 +71,19 @@ struct SentCopyTests {
         (.damaged(keptAs: damaged), .notKept(mindTheBridge)),
         (.newerVersion, .notKept(mindTheBridge)),
         (.notKept(steadyWeek), .notKept(mindTheBridge)),
+        (.notKeptOverUnreadable(steadyWeek), .notKeptOverUnreadable(mindTheBridge)),
+    ]
+
+    /// What each comes to when a reply sent, "Mind the bridge.", wasn't
+    /// kept over a copy before it that couldn't be read: set aside first
+    /// next time, unless read as a newer version's, never moved.
+    private static let unreadablesFound: [(SentCopy, SentCopy)] = [
+        (.notReadYet, .notKeptOverUnreadable(mindTheBridge)),
+        (.kept(steadyWeek), .notKeptOverUnreadable(mindTheBridge)),
+        (.unreadable, .notKeptOverUnreadable(mindTheBridge)),
+        (.damaged(keptAs: damaged), .notKeptOverUnreadable(mindTheBridge)),
+        (.newerVersion, .newerVersion),
+        (.notKept(steadyWeek), .notKeptOverUnreadable(mindTheBridge)),
         (.notKeptOverUnreadable(steadyWeek), .notKeptOverUnreadable(mindTheBridge)),
     ]
 
@@ -101,7 +114,8 @@ struct SentCopyTests {
     /// properties, so a table is checked only once it is named here.
     private static let tables: [(String, [SentCopy])] = [
         ("takesARead", takesARead.map(\.0)), ("setsAside", setsAside.map(\.0)),
-        ("keepsFailing", keepsFailing.map(\.0)), ("problems", problems.map(\.0)),
+        ("keepsFailing", keepsFailing.map(\.0)),
+        ("unreadablesFound", unreadablesFound.map(\.0)), ("problems", problems.map(\.0)),
         ("goesOnFrom", goesOnFrom.map(\.0)),
     ]
 
@@ -189,11 +203,12 @@ struct SentCopyTests {
 
         // Assert
         #expect(copy == after)
-        #expect(copy.problem == .notKept(Self.mindTheBridge))
     }
 
-    @Test(arguments: states)
-    func anUnreadableCopyNotSetAsideIsSetAsideFirstWhenTriedAgain(_ copy: SentCopy) {
+    @Test(arguments: unreadablesFound)
+    func anUnreadableCopyNotSetAsideIsSetAsideFirstWhenTriedAgainUnlessANewerVersions(
+        _ copy: SentCopy, after: SentCopy
+    ) {
         // Arrange
         var copy = copy
 
@@ -201,9 +216,7 @@ struct SentCopyTests {
         copy.foundUnreadable(keeping: Self.mindTheBridge)
 
         // Assert
-        #expect(copy == .notKeptOverUnreadable(Self.mindTheBridge))
-        #expect(copy.setsAsideBeforeKeeping)
-        #expect(copy.problem == .notKept(Self.mindTheBridge))
+        #expect(copy == after)
     }
 
     @Test(arguments: states)

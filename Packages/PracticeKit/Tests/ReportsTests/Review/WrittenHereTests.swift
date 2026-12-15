@@ -107,6 +107,25 @@ struct WrittenHereTests {
         (.notKept(over: .newerVersion), .notKept(over: .newerVersion)),
     ]
 
+    /// What a keep that found the one before unreadable makes of each: set
+    /// aside first next time, unless read as a newer version's, never
+    /// moved.
+    private static let unreadablesFound: [(WrittenHere, WrittenHere)] = [
+        (.notReadYet, .notKeptOverUnreadable),
+        (.unreadable, .notKeptOverUnreadable),
+        (.waitingOverUnreadable(keep: waited), .notKeptOverUnreadable),
+        (.notKeptOverUnreadable, .notKeptOverUnreadable),
+        (.kept(over: .nothingToSay), .notKeptOverUnreadable),
+        (.kept(over: damagedOne), .notKeptOverUnreadable),
+        (.kept(over: .newerVersion), .notKept(over: .newerVersion)),
+        (.waiting(keep: waited, over: .nothingToSay), .notKeptOverUnreadable),
+        (.waiting(keep: waited, over: damagedOne), .notKeptOverUnreadable),
+        (.waiting(keep: waited, over: .newerVersion), .notKept(over: .newerVersion)),
+        (.notKept(over: .nothingToSay), .notKeptOverUnreadable),
+        (.notKept(over: damagedOne), .notKeptOverUnreadable),
+        (.notKept(over: .newerVersion), .notKept(over: .newerVersion)),
+    ]
+
     /// The keep waiting in each, which every event that ends a wait hands
     /// back to be cancelled: a change replaces it, and a keep that worked,
     /// failed, or found the one before a newer version's or unreadable,
@@ -167,6 +186,7 @@ struct WrittenHereTests {
     private static let tables: [(String, [WrittenHere])] = [
         ("takesARead", takesARead.map(\.0)), ("changes", changes.map(\.0)),
         ("keepsWorking", keepsWorking.map(\.0)), ("keepsFailing", keepsFailing.map(\.0)),
+        ("unreadablesFound", unreadablesFound.map(\.0)),
         ("keepsWaiting", keepsWaiting.map(\.0)), ("said", said.map(\.0)),
         ("keeps", keeps.map(\.0)),
     ]
@@ -295,20 +315,20 @@ struct WrittenHereTests {
         #expect(endedKeep == ended)
     }
 
-    @Test(arguments: keepsWaiting)
-    func anUnreadableOneFoundByAKeepEndsTheWaitAndIsSetAsideFirstNextTime(
-        _ copy: WrittenHere, ended: Keep?
+    @Test(arguments: zip(unreadablesFound, keepsWaiting.map(\.1)))
+    func anUnreadableOneFoundByAKeepEndsTheWaitAndIsSetAsideFirstUnlessANewerVersions(
+        _ event: (WrittenHere, WrittenHere), waited: Keep?
     ) {
         // Arrange
-        var copy = copy
+        var copy = event.0
 
         // Act
-        let endedKeep = copy.foundUnreadable()
+        let ended = copy.foundUnreadable()
 
         // Assert
-        #expect(copy == .notKeptOverUnreadable)
-        #expect(copy.setsAsideBeforeKeeping)
-        #expect(endedKeep == ended)
+        #expect(copy == event.1)
+        #expect(copy.keeping == .notKept)
+        #expect(ended == waited)
     }
 
     @Test(arguments: said)

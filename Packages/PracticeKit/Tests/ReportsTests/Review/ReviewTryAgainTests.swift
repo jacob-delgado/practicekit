@@ -223,4 +223,59 @@ struct ReviewTryAgainTests {
         #expect(try opened.drafts.draft(for: opened.report).onAllTheDays == "A steady week.")
         #expect(try Self.keptNames(opened).contains { $0.hasPrefix("\(id).2") })
     }
+
+    /// A copy read as a newer version's that can't be read by the time a
+    /// reply sent is kept over it is still a newer version's: never set
+    /// aside nor kept over, by Try Again either.
+    @Test func aNewerVersionsCopyThatTurnedUnreadableIsNeverSetAsideByTryAgain() throws {
+        // Arrange: a newer version's copy read as the window opened, then
+        // unreadable, its folder still taking changes, as a reply is sent
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.keepTheReplyAsANewerVersion()
+        let newer = try Data(contentsOf: opened.keptFile)
+        let model = opened.model()
+        model.read()
+        try opened.lockTheKeptReply()
+        model.draft.onAllTheDays = "A steady week."
+        try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+
+        // Act
+        model.retry()
+
+        // Assert: said, and left where that version goes on from it
+        try opened.lockTheKeptReply(readable: true)
+        let id = opened.report.id.uuidString
+        #expect(model.sentProblem == .newerVersion)
+        #expect(try Data(contentsOf: opened.keptFile) == newer)
+        #expect(try !Self.keptNames(opened).contains { $0.hasPrefix("\(id).2") })
+    }
+
+    /// A copy read as a newer version's that's gone by the time a reply
+    /// sent can't be kept is no newer version's to say: the reply waits
+    /// for Try Again, which keeps it.
+    @Test func aReplySentOnceANewerVersionsCopyIsGoneIsKeptByTryAgain() throws {
+        // Arrange: a newer version's copy read as the window opened, then
+        // gone, and a reply sent while its folder takes no changes
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.keepTheReplyAsANewerVersion()
+        let model = opened.model()
+        model.read()
+        try FileManager.default.removeItem(at: opened.keptFile)
+        model.draft.onAllTheDays = "A steady week."
+        try opened.lockTheRepliesFolder()
+        defer { try? opened.lockTheRepliesFolder(writable: true) }
+        try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+        let notKept = model.sentProblem
+        try opened.lockTheRepliesFolder(writable: true)
+
+        // Act
+        model.retry()
+
+        // Assert
+        #expect(notKept == .notKept(model.draft))
+        #expect(model.sentProblem == nil)
+        #expect(try opened.drafts.draft(for: opened.report).onAllTheDays == "A steady week.")
+    }
 }
