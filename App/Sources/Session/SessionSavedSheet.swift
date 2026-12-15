@@ -174,12 +174,16 @@ struct SessionSavedSheet: View {
         .frame(width: 420)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Session Saved")
+        // Saved as they change, not by Done: quitting, or switching who
+        // is practicing, with the sheet up loses neither.
+        .onChange(of: feeling) { model.save(feeling: feeling, note: note) }
+        .onChange(of: note) { model.save(feeling: feeling, note: note) }
     }
 }
 
 extension SessionSavedSheet {
+    /// Closes the sheet: what was picked and written is saved already.
     private func done() {
-        model.save(feeling: feeling, note: note)
         close()
     }
 

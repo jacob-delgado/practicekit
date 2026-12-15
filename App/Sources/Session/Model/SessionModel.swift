@@ -107,6 +107,9 @@ final class SessionModel {
     /// (``QuestionGate``): set as a mark or an answer shows a question or
     /// none, and opened once it has shown for the gate's delay.
     var questionGate = QuestionGate.noQuestion
+    /// How the session's song felt, as last saved: a note written after
+    /// leaves the song's rating as it is.
+    @ObservationIgnored var songFelt: PracticeSession.Feeling?
     /// Focus: the current step fills the window, with the step list at the side.
     var isFocused = false
 

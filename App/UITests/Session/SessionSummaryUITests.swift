@@ -109,4 +109,39 @@ final class SessionSummaryUITests: UITestCase {
                 "Marked as Able to Play"))
         XCTAssertTrue(marked.firstMatch.exists, "said marked, in place of the button")
     }
+
+    /// The rating and the note are saved as they change, not only by
+    /// Done: the app quitting with the summary up keeps them.
+    @MainActor
+    func testTheRatingAndNoteAreKeptThoughTheAppQuitsBeforeDone() throws {
+        // Arrange: Song 120 practiced, its summary rated and a note written
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession("5 min", song: "Song 120")
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
+        app.buttons["Clean"].click()
+        app.finishSession()
+        app.sheets.radioButtons["Too Hard"].click()
+        app.sheets.buttons["Add a Note…"].click()
+        let note = app.sheets.textFields.firstMatch
+        XCTAssertTrue(note.appears(within: 5))
+        app.typeText("Chorus change still slow")
+        XCTAssertTrue(
+            note.satisfies(within: 5) { ($0.value as? String) == "Chorus change still slow" })
+
+        // Act: quit before Done, then open the Journal's days
+        app.relaunch()
+        let journal = app.outlines["Songs"].staticTexts["Journal"]
+        XCTAssertTrue(journal.appears(within: 10))
+        journal.click()
+        XCTAssertTrue(app.staticTexts["Days"].appears(within: 10))
+        app.buttons["Expand All"].click()
+
+        // Assert
+        let felt = " · felt too hard"
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", felt, felt)
+            ).firstMatch.appears(within: 5))
+        XCTAssertTrue(app.staticTexts["“Chorus change still slow”"].exists)
+    }
 }
