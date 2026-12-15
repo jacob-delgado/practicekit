@@ -27,9 +27,12 @@ struct StorageSettingsView: View {
     var body: some View {
         Form {
             Section("Library") {
+                // A form draws a value gray, which fails the contrast
+                // audit at body size (App/CLAUDE.md).
                 LabeledContent("Folder") {
                     Text(model.location.folder.path(percentEncoded: false))
                         .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                        .foregroundStyle(.primary)
                 }
                 HStack {
                     Spacer()

@@ -269,8 +269,10 @@ The root's binding references apply; these are the decisions already made:
   decorative symbols hidden from accessibility, and for a drawn chart's axis
   labels (bar and fret numbers, string names), as Swift Charts draws its
   own. The system draws some body text gray on its own: a switch's
-  description (the second `Text` of its label) and a grouped form's
-  footer; give each `.foregroundStyle(.primary)`. Red or green text is
+  description (the second `Text` of its label), a grouped form's footer
+  and a `LabeledContent`'s value; give each `.foregroundStyle(.primary)`.
+  A label's second `Text` is drawn small as well: give it `.font(.body)`
+  too. Red or green text is
   fainter still: a problem or a success is `TintedIconLabel`, primary
   words behind a red or green symbol.
 - **A number stepped up and down is `PlusMinus`**: − and + buttons either
