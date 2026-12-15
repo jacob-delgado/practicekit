@@ -43,6 +43,14 @@ final class ExportModel {
         self.count = count
     }
 
+    /// Stops the export as the model goes, the window's content rebuilt
+    /// for another library: no sheet is left to show it or stop it, and
+    /// its mixes would go on into the library left. Quit then sees only
+    /// the new window's export, so none goes on unseen.
+    isolated deinit {
+        runner.stop()
+    }
+
     /// The sheet, and the export it runs.
     var run: ExportRun { runner.run }
 

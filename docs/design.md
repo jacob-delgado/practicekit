@@ -3179,7 +3179,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   choosing another while a save that failed waits for *Try Again* tries
   it again first, then asks as Quit does, "If you choose another library
   now, the change is lost.", with *Try Again*, *Choose Anyway* and
-  *Cancel*, as the other library's notice starts afresh); *Keep
+  *Cancel*, as the other library's notice starts afresh; songs
+  importing into the library left stop, and so does an export, once the
+  mix in hand is made, as no sheet is left to show it); *Keep
   this Mac awake while importing*; space used by separated tracks (the
   stems), exported mixes and the instrument separator (the model), in
   those plain words and the primary color, nothing yet said "None yet",
