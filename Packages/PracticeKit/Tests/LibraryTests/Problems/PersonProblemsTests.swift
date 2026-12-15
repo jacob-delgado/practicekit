@@ -159,6 +159,40 @@ struct PersonProblemsTests {
         #expect(saves == 0)
     }
 
+    /// A take ended by its recorder's removal fails to save only after
+    /// they are removed: neither Try Again nor Quit ever saves it.
+    @Test func workSaidAsItFailedAfterTheyAreRemovedIsNeverDone() {
+        // Arrange
+        problems.personSwitched(to: sam)
+        problems.personRemoved(alex.id)
+        var saves = 0
+
+        // Act
+        problems.owned(by: alex).say(
+            .notSaved("the take recorded along with Harbor Road"), as: UUID(),
+            failedWith: Failure()
+        ) { saves += 1 }
+        problems.tryAgain()
+        let nothingLost = problems.saveBeforeLeaving()
+
+        // Assert
+        #expect(problems.message == nil)
+        #expect(nothingLost)
+        #expect(saves == 0)
+    }
+
+    @Test func workDoneForSomeoneRemovedIsNotSaidWhenItFails() {
+        // Arrange
+        problems.personSwitched(to: sam)
+        problems.personRemoved(alex.id)
+
+        // Act
+        problems.owned(by: alex).attempt(.notSaved("your goal", of: day)) { throw Failure() }
+
+        // Assert
+        #expect(problems.message == nil)
+    }
+
     @Test func whatFailedForTheLibraryStaysWhoeverPractices() {
         // Arrange: a song's key, which is everyone's, not saved
         problems.personSwitched(to: alex)
