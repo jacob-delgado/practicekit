@@ -141,7 +141,7 @@ struct TakeSavesTests {
         let stopped = Date.now
         let removed = RemovedPeoplesTakes(in: LibraryLocation(folder: library))
         let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam", removedAt: .now)
-        try removed.add(sam)
+        _ = try removed.add(sam)
         let letGo = DispatchSemaphore(value: 0)
         let holding = TakeSaves.save(recordedBy: sam.id) {
             letGo.wait()
@@ -173,7 +173,7 @@ struct TakeSavesTests {
         defer { try? FileManager.default.removeItem(at: library) }
         let removed = RemovedPeoplesTakes(in: LibraryLocation(folder: library))
         let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam", removedAt: .now)
-        try removed.add(sam)
+        _ = try removed.add(sam)
         let letGo = DispatchSemaphore(value: 0)
         let alexs = TakeSaves.save(recordedBy: UUID()) { () -> String? in
             letGo.wait()

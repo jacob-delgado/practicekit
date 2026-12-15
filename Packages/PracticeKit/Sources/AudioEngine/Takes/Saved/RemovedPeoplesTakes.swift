@@ -45,16 +45,26 @@ public struct RemovedPeoplesTakes: Sendable {
     /// so no removal ever leaves takes of theirs that no record names.
     /// Someone on record already stays on it once, from the later removal,
     /// as one restored and removed again loses what they recorded since.
-    public func add(_ person: Removed) throws {
+    /// A record that can't be read as one is set aside, never saved over,
+    /// and begun anew, so it never stops a removal: returns the name it
+    /// was kept as beside it, to say, nil when none was.
+    public func add(_ person: Removed) throws -> String? {
         try Self.recordLock.withLock { _ in
-            var removed = try read()
+            var removed: [Removed]
+            var setAside: String?
+            do {
+                removed = try read()
+            } catch SongFile.Failure.damaged(let name) {
+                (removed, setAside) = ([], name)
+            }
             if let earlier = removed.firstIndex(where: { $0.id == person.id }) {
-                guard person.removedAt > removed[earlier].removedAt else { return }
+                guard person.removedAt > removed[earlier].removedAt else { return setAside }
                 removed[earlier] = person
             } else {
                 removed.append(person)
             }
             try write(removed)
+            return setAside
         }
     }
 
@@ -63,10 +73,11 @@ public struct RemovedPeoplesTakes: Sendable {
     /// be back (restored from a backup, under the ID they had) or still
     /// here (their removal failed once they were on record). None while
     /// nobody is present: the people weren't read, and anyone on record
-    /// could be among them.
-    public func toDelete(sparing present: Set<UUID>) throws -> [Removed] {
+    /// could be among them. Throws ``SongFile/Failure``: `damaged` for a
+    /// record set aside, said once, as the next look finds no one on it.
+    public func toDelete(sparing present: Set<UUID>) throws(SongFile.Failure) -> [Removed] {
         guard !present.isEmpty else { return [] }
-        return try Self.recordLock.withLock { _ in try read() }
+        return try Self.recordLock.withLock { _ throws(SongFile.Failure) in try read() }
             .filter { !present.contains($0.id) }
     }
 
@@ -118,20 +129,14 @@ public struct RemovedPeoplesTakes: Sendable {
         FileManager.default.fileExists(atPath: location.folder.path(percentEncoded: false))
     }
 
-    /// The record, in the library's own folder.
-    private var recordFile: URL {
+    /// The file the record is kept in, in the library's own folder.
+    public var recordFile: URL {
         location.folder.appending(path: ".practicekit/removed-people.json")
     }
 
-    private func read() throws -> [Removed] {
-        let data: Data
-        do {
-            data = try Data(contentsOf: recordFile)
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
-            // Nobody was removed.
-            return []
-        }
-        return try JSONDecoder().decode([Removed].self, from: data)
+    /// The people on record, none when nobody was removed.
+    private func read() throws(SongFile.Failure) -> [Removed] {
+        try SongFile.read([Removed].self, from: recordFile) ?? []
     }
 
     private func write(_ removed: [Removed]) throws {

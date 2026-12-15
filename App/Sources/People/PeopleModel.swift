@@ -211,7 +211,7 @@ final class PeopleModel {
             // On record first, so no removal leaves takes no record names;
             // as of now, once a take of theirs being recorded has stopped.
             let removed = RemovedPeoplesTakes.Removed(id: id, name: person.name, removedAt: .now)
-            try removedTakes.add(removed)
+            if let setAside = try removedTakes.add(removed) { notePeopleRemovedDamaged(setAside) }
             try journal.remove(person)
             problems.personRemoved(id)
             forgetSettings(of: id)
@@ -233,7 +233,7 @@ final class PeopleModel {
         let problem = LibraryProblems.Problem.notDeleted(
             "the recorded takes of people who were removed")
         problems.attempt(problem) { [self] in
-            for removed in try removedTakes.toDelete(sparing: everyone) {
+            for removed in try peopleRemoved() {
                 beginDeleting(removed)
             }
         }
@@ -244,10 +244,29 @@ final class PeopleModel {
     /// backup since is. Try Again does the same.
     private func deleteTakes(of removed: RemovedPeoplesTakes.Removed) {
         problems.attempt(Self.takesNotDeleted(of: removed)) { [self] in
-            for listed in try removedTakes.toDelete(sparing: everyone) where listed == removed {
+            for listed in try peopleRemoved() where listed == removed {
                 beginDeleting(listed)
             }
         }
+    }
+
+    /// The people removed whose takes to delete, all but anyone among the
+    /// people. A record found damaged is set aside and said, and holds no
+    /// one: what was on it is lost.
+    private func peopleRemoved() throws -> [RemovedPeoplesTakes.Removed] {
+        do {
+            return try removedTakes.toDelete(sparing: everyone)
+        } catch .damaged(let setAside) {
+            notePeopleRemovedDamaged(setAside)
+            return []
+        }
+    }
+
+    /// Says that the record of the people removed was damaged and set
+    /// aside as `name`, beside where it was.
+    private func notePeopleRemovedDamaged(_ name: String) {
+        problems.notePeopleRemovedDamaged(
+            keptAs: name, in: removedTakes.recordFile.deletingLastPathComponent())
     }
 
     /// Begins deleting `removed`'s takes from every song, away from the

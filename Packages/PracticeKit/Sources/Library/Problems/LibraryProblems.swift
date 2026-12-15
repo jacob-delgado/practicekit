@@ -459,6 +459,12 @@ extension LibraryProblems {
     public func noteDamaged(_ what: String, keptAs name: String, in folder: URL? = nil) {
         damaged.add(.init(what: what, name: name, folder: folder))
     }
+
+    /// Says that the library's list of people who were removed was
+    /// damaged and set aside as `name` in `folder`, and begun anew.
+    public func notePeopleRemovedDamaged(keptAs name: String, in folder: URL) {
+        noteDamaged(DamagedSongFiles.peopleRemoved, keptAs: name, in: folder)
+    }
 }
 
 /// Who practices, as a failure is said.

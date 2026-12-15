@@ -251,7 +251,10 @@ recorded, never listed, played, changed or sent for anyone else.
   may record into a library shared with this one. A take is dated as it
   stopped, not as its save ends. Never anyone's among the people
   (`toDelete(sparing:)`): one restored from a backup keeps their takes,
-  and none are deleted before the people are read.
+  and none are deleted before the people are read. A record that can't
+  be read is set aside (`SongFile.read`) and begun anew, said once
+  (`LibraryProblems.notePeopleRemovedDamaged`), so it never stops a
+  removal.
 - **Something new about a take** (a name, a mark) goes in the person's
   list, through `TakeFiles`, never in a file of its own beside it.
 
