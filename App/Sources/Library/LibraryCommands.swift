@@ -33,30 +33,23 @@ struct LibraryCommands: Commands {
     /// that would show another is dimmed by it (``SheetInFront``).
     private var windowShowsASheet: Bool { SheetInFront.shared.isShowing }
 
-    /// Does `show` unless the window in front shows a sheet already, as a
-    /// key may reach a command before its menu redraws.
-    private func unlessASheetShows(_ show: () -> Void) {
-        guard !SheetInFront.isShowingNow else { return }
-        show()
-    }
-
     var body: some Commands {
         CommandGroup(after: .newItem) {
             // From any screen: on to Setlists, which asks for its name.
             Button("New Setlist…") {
-                unlessASheetShows {
+                SheetInFront.unlessShowing {
                     library?.selection = .setlists
                     setlists?.isAskingForNewSetlist = true
                 }
             }
             .keyboardShortcut("n", modifiers: [.command, .option])
             .disabled(library == nil || setlists == nil || windowShowsASheet)
-            Button("Import Songs…") { unlessASheetShows { importer?.chooseFiles() } }
+            Button("Import Songs…") { SheetInFront.unlessShowing { importer?.chooseFiles() } }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
                 .disabled(importer == nil || windowShowsASheet)
             Button("Export Practice Mixes…") {
                 // While an export runs, its sheet shows it already.
-                unlessASheetShows { exporter?.present() }
+                SheetInFront.unlessShowing { exporter?.present() }
             }
             .keyboardShortcut("e", modifiers: .command)
             .disabled(exporter == nil || windowShowsASheet)
@@ -64,7 +57,7 @@ struct LibraryCommands: Commands {
             // The song the window shows; dimmed while a field types, as
             // ⌘⌫ there deletes to the start of the line.
             Button("Move to Trash…") {
-                unlessASheetShows {
+                SheetInFront.unlessShowing {
                     if let song = library?.selectedSong { songRemoval?.ask(about: song) }
                 }
             }
@@ -76,13 +69,17 @@ struct LibraryCommands: Commands {
             // Dimmed under a sheet as the commands that show one are: a
             // panel over a sheet would ask about the library while the
             // sheet waits on it.
-            Button("Back Up Library…") { unlessASheetShows { BackupActions.backUp() } }
+            Button("Back Up Library…") { SheetInFront.unlessShowing { BackupActions.backUp() } }
                 .disabled(windowShowsASheet)
-            Button("Restore from Backup…") { unlessASheetShows { BackupActions.restore() } }
-                .disabled(windowShowsASheet)
+            Button("Restore from Backup…") {
+                SheetInFront.unlessShowing { BackupActions.restore() }
+            }
+            .disabled(windowShowsASheet)
             Divider()
-            Button("Share Practice Report…") { unlessASheetShows { reportSharing?.open() } }
-                .disabled(reportSharing == nil || windowShowsASheet)
+            Button("Share Practice Report…") {
+                SheetInFront.unlessShowing { reportSharing?.open() }
+            }
+            .disabled(reportSharing == nil || windowShowsASheet)
             Button("Open Report or Reply…") {
                 ReportFiles.open { openWindow(id: "review", value: $0) }
             }

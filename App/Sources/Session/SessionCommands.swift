@@ -41,7 +41,7 @@ struct SessionCommands: Commands {
         CommandMenu("Session") {
             // Before a session: change the plan before approving it. Today
             // shows one sheet at a time, so these wait for an open one.
-            Button("Edit Plan…") { unlessASheetShows { today?.editPlan() } }
+            Button("Edit Plan…") { SheetInFront.unlessShowing { today?.editPlan() } }
                 .disabled(today?.draft == nil || todayShowsASheet || session != nil || sheetShows)
             // A long day: as one sitting, or as two again.
             Button("Plan as \((today?.daySittings?.other ?? .one).label)") {
@@ -59,7 +59,7 @@ struct SessionCommands: Commands {
             Divider()
             // The step's own, in a session; else Today's.
             Button("Choose Scale…") {
-                unlessASheetShows {
+                SheetInFront.unlessShowing {
                     if let session {
                         session.stepScales?.isChoosing = true
                     } else {
@@ -71,7 +71,7 @@ struct SessionCommands: Commands {
                 (session.map { !$0.canChooseScale } ?? (today == nil || todayShowsASheet))
                     || sheetShows)
             Button("Choose Changes…") {
-                unlessASheetShows {
+                SheetInFront.unlessShowing {
                     if let session {
                         session.isChoosingChanges = true
                     } else {
@@ -83,7 +83,7 @@ struct SessionCommands: Commands {
                 (session.map { !$0.canChooseChanges } ?? (today == nil || todayShowsASheet))
                     || sheetShows)
             // A long day's step on the part missed most.
-            Button("Choose Part…") { unlessASheetShows { session?.openChoosePart() } }
+            Button("Choose Part…") { SheetInFront.unlessShowing { session?.openChoosePart() } }
                 .disabled(session?.canChoosePart != true || sheetShows)
             Divider()
             Toggle(
@@ -153,13 +153,6 @@ struct SessionCommands: Commands {
     /// Whether the window in front shows a sheet, which dims a command
     /// that would show another (``SheetInFront``).
     private var sheetShows: Bool { SheetInFront.shared.isShowing }
-
-    /// Does `show` unless the window in front shows a sheet already, as a
-    /// key may reach a command before its menu redraws.
-    private func unlessASheetShows(_ show: () -> Void) {
-        guard !Self.isSheetInFront else { return }
-        show()
-    }
 
     /// Whether the run in front can be recorded for the teacher.
     private var canRecordTheRun: Bool {
