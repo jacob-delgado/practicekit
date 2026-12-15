@@ -159,11 +159,9 @@ public enum TakeFiles {
     public static func save(
         _ take: Take, ofPerson person: UUID, in songFolder: URL, sampleRate: Double
     ) throws -> String? {
-        guard FileManager.default.fileExists(atPath: songFolder.path(percentEncoded: false)) else {
-            throw SaveFailure.songFolderGone
-        }
         let folder = folder(ofPerson: person, in: songFolder)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try makeFolder(takesFolder(of: songFolder))
+        try makeFolder(folder)
         try AudioFile.write(
             AudioSamples(channels: [take.samples], sampleRate: sampleRate),
             to: sound(of: take.id, in: folder), as: .flac)
@@ -199,6 +197,21 @@ public enum TakeFiles {
             // Its sound is gone already: only its place in the list is left.
         }
         try changeList(in: folder) { all in all.removeAll { $0.id == id } }
+    }
+
+    /// Makes the folder at `url`, unless it's there, never the folder it is
+    /// in: there's no moment between a look at the song's folder and the
+    /// making of its takes folder in which it could go and be made again,
+    /// to hold a take and nothing else of the song. Throws
+    /// ``SaveFailure/songFolderGone`` when the folder it is in is gone.
+    private static func makeFolder(_ url: URL) throws {
+        do {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+        } catch let error as CocoaError where error.code == .fileWriteFileExists {
+            // There already: the song's takes were saved here before.
+        } catch let error as CocoaError where error.code == .fileNoSuchFile {
+            throw SaveFailure.songFolderGone
+        }
     }
 
     /// Reads the list of takes in `folder`, one person's, applies `change`
