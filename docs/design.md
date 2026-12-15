@@ -1780,7 +1780,14 @@ suggestion the user takes is recorded.
   open ending), which the next opening puts right again, or what a song
   works out as it opens (the key heard in it, its suggested sections,
   its tuning from the library's old transpose.txt), which its next
-  opening works out again: their banner says so.
+  opening works out again. The banner names the latest failure, by when
+  it first failed: what *Try Again* makes again and still can't keeps
+  its place, though a read it only begins (a song's takes), or one made
+  afresh once it saved something (the person's journal), that fails is
+  said as new. What the library or a song puts right as it opens it
+  names only when nothing else is said. *Try Again* makes the person's
+  saves first, so what a song works out, made again after them, never
+  writes over one.
 - **A song's own file found damaged** is set aside beside the song (its
   sections as `sections.damaged.json`), and said once with *Show in
   Finder*, which selects it. The banner says each song's in a sentence of
