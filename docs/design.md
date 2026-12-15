@@ -3163,8 +3163,11 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   of the reply you sent Sam before. The reply Sam has isn't affected,
   but comments you send again may show up twice for Sam." with *Try
   Again*, which goes on from it once it reads, keeping what was written
-  meanwhile. A damaged one, no reply at all, is set aside beside it,
-  as `<report>.damaged.json`, so the reply sent next never replaces it,
+  meanwhile. The notice beside *Try Again* adds "Check that your
+  library's drive is connected, then click Try Again." whenever a copy
+  couldn't be read, as an unplugged drive is the likeliest cause. A
+  damaged one, no reply at all, is set aside beside it, as
+  `<report>.damaged.json`, so the reply sent next never replaces it,
   and a backup carries it as it is; the window says "This Mac's copy of
   the reply you sent Sam before is damaged. …The damaged copy is kept,
   set aside." with *Show in Finder*. One a newer PracticeKit kept is
@@ -3182,9 +3185,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   lost without a word either: one this Mac can't read is left as it is
   and said ("This Mac couldn't read its copy of the reply you may have
   been writing to Sam. If there is one, it's kept beside what you write
-  here.") with *Try Again*, which goes on from it while
-  nothing has been written since, and it's set aside, dated, once
-  something written here is kept; a damaged one is said where it was
+  here.") with *Try Again*, which goes on from it while nothing has
+  been written since, and it's set aside, dated, once something
+  written here is kept; a damaged one is said where it was
   set aside, with *Show in Finder*; and one a newer PracticeKit kept is
   left as it is and never kept over, saying what's written here can't
   be kept, with *Check for Updates…*. Each session says its song's full speed and how it felt
