@@ -3,9 +3,12 @@ import Foundation
 import Library
 import Synchronization
 
-/// A song's takes, kept beside it: each take's sound as 24-bit FLAC in the
-/// song's `takes` folder, and `takes/takes.json` saying where each belongs,
-/// the speed it was recorded at, when, and whether it is heard.
+/// A song's takes, kept beside it, each person's apart in a folder of
+/// their own in the song's `takes` folder, named for their ID: each take's
+/// sound as 24-bit FLAC, and `takes.json` beside the sounds saying where
+/// each belongs, the speed it was recorded at, when, and whether it is
+/// heard. A take is only ever its own person's: none is listed, played,
+/// changed or shared for anyone else.
 public enum TakeFiles {
     /// A take as kept: the take and whether it plays along.
     public struct Kept: Sendable {
@@ -47,31 +50,34 @@ public enum TakeFiles {
         public let unreadable: [Listed]
     }
 
-    /// The song's takes; one that can't be played is left out. A take in
-    /// `known` (loaded before at `sampleRate`) comes back as itself, its
-    /// sound shared rather than read again. A damaged list of takes is set
-    /// aside (``SongFile/read(_:from:decoder:)``).
+    /// The takes of the song the person `person` recorded; one that can't
+    /// be played is left out. A take in `known` (loaded before at
+    /// `sampleRate`) comes back as itself, its sound shared rather than
+    /// read again. A damaged list of takes is set aside
+    /// (``SongFile/read(_:from:decoder:)``).
     public static func load(
-        from songFolder: URL, sampleRate: Double, reusing known: [UUID: Take] = [:]
+        ofPerson person: UUID, from songFolder: URL, sampleRate: Double,
+        reusing known: [UUID: Take] = [:]
     ) throws(SongFile.Failure) -> Loaded {
+        let folder = folder(ofPerson: person, in: songFolder)
         var kept: [Kept] = []
         var unreadable: [Listed] = []
-        for entry in try entries(in: songFolder) where entry.isPlayable {
-            if let take = known[entry.id] ?? take(entry, in: songFolder, at: sampleRate) {
+        for entry in try entries(in: folder) where entry.isPlayable {
+            if let take = known[entry.id] ?? take(entry, in: folder, at: sampleRate) {
                 kept.append(Kept(take: take, isHeard: entry.isHeard, recordedAt: entry.recordedAt))
             } else {
-                unreadable.append(listed(entry, in: songFolder))
+                unreadable.append(listed(entry, in: folder))
             }
         }
         return Loaded(kept: kept, unreadable: unreadable)
     }
 
-    /// The take `entry` lists, its sound read at `sampleRate`; nil when its
-    /// sound can't be read.
-    private static func take(_ entry: Entry, in songFolder: URL, at sampleRate: Double) -> Take? {
+    /// The take `entry` lists, its sound read from `folder` at
+    /// `sampleRate`; nil when its sound can't be read.
+    private static func take(_ entry: Entry, in folder: URL, at sampleRate: Double) -> Take? {
         let audio: AudioSamples
         do {
-            audio = try AudioFile.load(sound(of: entry.id, in: songFolder))
+            audio = try AudioFile.load(sound(of: entry.id, in: folder))
         } catch {
             return nil
         }
@@ -93,18 +99,46 @@ public enum TakeFiles {
         public let file: URL
     }
 
-    /// The song's takes that can be played, oldest first, without reading
-    /// their sound: for a list of songs, so a list of takes that can't be
-    /// read counts as none, and is left for the song's own screen to say.
-    public static func list(in songFolder: URL) -> [Listed] {
-        let entries = SongFile.peek([Entry].self, from: index(in: songFolder), decoder: decoder)
-        return (entries ?? []).filter(\.isPlayable).map { listed($0, in: songFolder) }
+    /// The takes of the song the person `person` recorded that can be
+    /// played, oldest first, without reading their sound: for a list of
+    /// songs, so a list of takes that can't be read counts as none, and is
+    /// left for the song's own screen to say.
+    public static func list(ofPerson person: UUID, in songFolder: URL) -> [Listed] {
+        let folder = folder(ofPerson: person, in: songFolder)
+        return playableEntries(in: folder).map { listed($0, in: folder) }
     }
 
-    private static func listed(_ entry: Entry, in songFolder: URL) -> Listed {
+    /// How many takes the song keeps, everyone's, as ``list(ofPerson:in:)``
+    /// lists each person's: all that go with its folder.
+    public static func count(in songFolder: URL) -> Int {
+        peopleFolders(in: songFolder).reduce(0) { $0 + playableEntries(in: $1).count }
+    }
+
+    /// The entries in `folder`'s list of takes that can be played.
+    private static func playableEntries(in folder: URL) -> [Entry] {
+        let entries = SongFile.peek([Entry].self, from: listFile(in: folder), decoder: decoder)
+        return (entries ?? []).filter(\.isPlayable)
+    }
+
+    /// The folder of each person who keeps takes of the song: those in its
+    /// takes folder named for a person's ID.
+    private static func peopleFolders(in songFolder: URL) -> [URL] {
+        let names: [String]
+        do {
+            names = try FileManager.default.contentsOfDirectory(
+                atPath: takesFolder(of: songFolder).path(percentEncoded: false))
+        } catch {
+            // No takes folder, or one that can't be read: no takes to count,
+            // as a list that can't be read counts as none.
+            return []
+        }
+        return names.compactMap(UUID.init(uuidString:)).map { folder(ofPerson: $0, in: songFolder) }
+    }
+
+    private static func listed(_ entry: Entry, in folder: URL) -> Listed {
         Listed(
             id: entry.id, recordedAt: entry.recordedAt, speed: entry.speed,
-            file: sound(of: entry.id, in: songFolder))
+            file: sound(of: entry.id, in: folder))
     }
 
     /// Why a take wasn't saved, when it is the song's doing rather than the
@@ -116,80 +150,94 @@ public enum TakeFiles {
         case songFolderGone
     }
 
-    /// Saves `take` (at `sampleRate`), heard, after the song's other takes.
-    /// A list of takes found damaged is set aside and the take starts a new
-    /// one, rather than being lost: returns the name the damaged list was
-    /// kept under, nil when the list was sound. Throws
-    /// ``SaveFailure/songFolderGone`` when the song's folder is gone.
+    /// Saves `take` (at `sampleRate`) as the person `person`'s, heard,
+    /// after their other takes of the song. A list of takes found damaged
+    /// is set aside and the take starts a new one, rather than being lost:
+    /// returns the name the damaged list was kept under, nil when the list
+    /// was sound. Throws ``SaveFailure/songFolderGone`` when the song's
+    /// folder is gone.
     public static func save(
-        _ take: Take, in songFolder: URL, sampleRate: Double
+        _ take: Take, ofPerson person: UUID, in songFolder: URL, sampleRate: Double
     ) throws -> String? {
         guard FileManager.default.fileExists(atPath: songFolder.path(percentEncoded: false)) else {
             throw SaveFailure.songFolderGone
         }
-        try FileManager.default.createDirectory(
-            at: folder(in: songFolder), withIntermediateDirectories: true)
+        let folder = folder(ofPerson: person, in: songFolder)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try AudioFile.write(
             AudioSamples(channels: [take.samples], sampleRate: sampleRate),
-            to: sound(of: take.id, in: songFolder), as: .flac)
+            to: sound(of: take.id, in: folder), as: .flac)
         let entry = Entry(
             id: take.id, sourceStart: take.sourceStart, speed: take.speed,
             recordedAt: .now, isHeard: true)
         do {
-            try changeList(in: songFolder) { $0.append(entry) }
+            try changeList(in: folder) { $0.append(entry) }
             return nil
         } catch SongFile.Failure.damaged(let setAside) {
-            try changeList(in: songFolder) { $0.append(entry) }
+            try changeList(in: folder) { $0.append(entry) }
             return setAside
         }
     }
 
-    /// Makes take `id` play along, or not.
-    public static func setHeard(_ heard: Bool, for id: UUID, in songFolder: URL) throws {
-        try changeList(in: songFolder) { all in
+    /// Makes the person `person`'s take `id` play along, or not.
+    public static func setHeard(
+        _ heard: Bool, for id: UUID, ofPerson person: UUID, in songFolder: URL
+    ) throws {
+        try changeList(in: folder(ofPerson: person, in: songFolder)) { all in
             for index in all.indices where all[index].id == id { all[index].isHeard = heard }
         }
     }
 
-    /// Deletes take `id` and its sound. The sound goes first: a take whose
-    /// sound can't be removed stays listed, rather than its sound staying
-    /// on the disk where no one can see it.
-    public static func delete(_ id: UUID, in songFolder: URL) throws {
+    /// Deletes the person `person`'s take `id` and its sound. The sound
+    /// goes first: a take whose sound can't be removed stays listed, rather
+    /// than its sound staying on the disk where no one can see it.
+    public static func delete(_ id: UUID, ofPerson person: UUID, in songFolder: URL) throws {
+        let folder = folder(ofPerson: person, in: songFolder)
         do {
-            try FileManager.default.removeItem(at: sound(of: id, in: songFolder))
+            try FileManager.default.removeItem(at: sound(of: id, in: folder))
         } catch let error as CocoaError where error.code == .fileNoSuchFile {
             // Its sound is gone already: only its place in the list is left.
         }
-        try changeList(in: songFolder) { all in all.removeAll { $0.id == id } }
+        try changeList(in: folder) { all in all.removeAll { $0.id == id } }
     }
 
-    /// Reads the song's list of takes, applies `change` and writes it back,
-    /// one change at a time.
-    private static func changeList(
-        in songFolder: URL, _ change: (inout [Entry]) -> Void
-    ) throws {
+    /// Reads the list of takes in `folder`, one person's, applies `change`
+    /// and writes it back, one change at a time.
+    private static func changeList(in folder: URL, _ change: (inout [Entry]) -> Void) throws {
         try listLock.withLock { _ in
-            var all = try entries(in: songFolder)
+            var all = try entries(in: folder)
             change(&all)
-            try write(all, in: songFolder)
+            try write(all, in: folder)
         }
     }
 
-    private static func folder(in songFolder: URL) -> URL {
+    /// The song's takes folder, which holds each person's.
+    private static func takesFolder(of songFolder: URL) -> URL {
         songFolder.appending(path: "takes", directoryHint: .isDirectory)
     }
 
-    private static func sound(of id: UUID, in songFolder: URL) -> URL {
-        folder(in: songFolder).appending(path: "\(id.uuidString).flac")
+    /// The folder holding the takes of the song in `songFolder` the person
+    /// `person` recorded: their sounds and the list of them.
+    public static func folder(ofPerson person: UUID, in songFolder: URL) -> URL {
+        takesFolder(of: songFolder).appending(path: person.uuidString, directoryHint: .isDirectory)
     }
 
-    /// The file listing the takes of the song in `songFolder`.
-    public static func index(in songFolder: URL) -> URL {
-        folder(in: songFolder).appending(path: "takes.json")
+    /// The file listing the takes of the song in `songFolder` the person
+    /// `person` recorded.
+    public static func listFile(ofPerson person: UUID, in songFolder: URL) -> URL {
+        listFile(in: folder(ofPerson: person, in: songFolder))
     }
 
-    private static func entries(in songFolder: URL) throws(SongFile.Failure) -> [Entry] {
-        try SongFile.read([Entry].self, from: index(in: songFolder), decoder: decoder) ?? []
+    private static func listFile(in folder: URL) -> URL {
+        folder.appending(path: "takes.json")
+    }
+
+    private static func sound(of id: UUID, in folder: URL) -> URL {
+        folder.appending(path: "\(id.uuidString).flac")
+    }
+
+    private static func entries(in folder: URL) throws(SongFile.Failure) -> [Entry] {
+        try SongFile.read([Entry].self, from: listFile(in: folder), decoder: decoder) ?? []
     }
 
     private static var decoder: JSONDecoder {
@@ -198,10 +246,10 @@ public enum TakeFiles {
         return decoder
     }
 
-    private static func write(_ entries: [Entry], in songFolder: URL) throws {
+    private static func write(_ entries: [Entry], in folder: URL) throws {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(entries).write(to: index(in: songFolder), options: .atomic)
+        try encoder.encode(entries).write(to: listFile(in: folder), options: .atomic)
     }
 }

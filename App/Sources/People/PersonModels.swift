@@ -18,6 +18,9 @@ final class PersonModels: Identifiable {
     let id = UUID()
     /// Who it's for, nil while nobody practices.
     let person: Person?
+    /// Who it's for, by ID and name, as read when it was built: whose takes
+    /// the window's songs record and list.
+    let practicing: LibraryProblems.Owner?
     let today: TodayModel
     let journalScreen: JournalModel
     let progress: ProgressModel
@@ -37,8 +40,10 @@ final class PersonModels: Identifiable {
     init(for person: Person?, on library: OpenLibrary, offline: Bool) {
         let journal = library.journal
         // What fails for them stays theirs once someone else practices.
-        let problems = library.problems.owned(by: person.map(LibraryProblems.Owner.init))
+        let practicing = person.map(LibraryProblems.Owner.init)
+        let problems = library.problems.owned(by: practicing)
         self.person = person
+        self.practicing = practicing
         today = TodayModel(for: person, journal: journal, problems: problems)
         journalScreen = JournalModel(for: person, journal: journal, problems: problems)
         progress = ProgressModel(for: person, journal: journal, problems: problems)

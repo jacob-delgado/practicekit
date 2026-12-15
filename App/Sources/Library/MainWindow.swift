@@ -555,8 +555,8 @@ extension MainWindow {
         case .today:
             if let session {
                 SessionView(
-                    model: session, problems: problems, songs: library.songs,
-                    importAgain: imports.chooseFile(of:))
+                    model: session, problems: problems, practicing: models.personal.practicing,
+                    songs: library.songs, importAgain: imports.chooseFile(of:))
             } else {
                 TodayView(
                     model: today, songs: library.songs, start: startSession,
@@ -619,6 +619,7 @@ extension MainWindow {
             if let stems = song.stems {
                 PlayerView(
                     song: song, stems: stems, problems: problems,
+                    practicing: models.personal.practicing,
                     guitarOff: models.personal.playingAlong == song.id,
                     importAgain: imports.chooseFile(of:),
                     // A song it couldn't open takes no runs, on any screen.

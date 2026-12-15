@@ -109,6 +109,9 @@ final class JournalUITests: UITestCase {
         }
     }
 
+    /// Also checks that a song plays but records no take, as a take is
+    /// kept for the person who recorded it and nobody can be read: the
+    /// player's own refusal (`PlayerModel.toggleRecording()`).
     @MainActor
     func testAJournalThatCantOpenSaysNothingIsBeingSaved() throws {
         // Arrange
@@ -130,6 +133,19 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(said.exists)
         XCTAssertFalse(problem.buttons["Dismiss"].exists, "nothing is saved until it opens")
         try app.auditAccessibility()
+
+        // Act: Record, with nobody practicing
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Record"].appears(within: 10), "the song opens")
+        app.typeKey("r", modifierFlags: [])
+
+        // Assert: no take, and why
+        let why = "A take can't be recorded now: each is kept for the person who recorded it"
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", why, why)
+            ).firstMatch.appears(within: 5), why)
+        XCTAssertFalse(app.buttons["Stop Recording"].exists, "nothing is recorded")
 
         // Act: the way to another folder
         problem.buttons["Choose Library Folder…"].click()

@@ -34,14 +34,18 @@ public enum TakeSaves {
         return allSaved ? [] : underWay.withLock { $0 }
     }
 
-    /// Converts `recording` to the song's rate and saves it beside the song
-    /// in `folder`, counted from now until it is written, as `id`. The
-    /// task gives the name a damaged list of takes was set aside as, if
-    /// one was.
+    /// Converts `recording` to the song's rate and saves it as the person
+    /// `person`'s beside the song in `folder`, counted from now until it is
+    /// written, as `id`. The task gives the name a damaged list of takes
+    /// was set aside as, if one was.
     public static func save(
-        _ recording: Recording, in folder: URL, sampleRate: Double, as id: UUID = UUID()
+        _ recording: Recording, ofPerson person: UUID, in folder: URL, sampleRate: Double,
+        as id: UUID = UUID()
     ) -> Task<String?, any Error> {
-        save(as: id) { try TakeFiles.save(recording.take(), in: folder, sampleRate: sampleRate) }
+        save(as: id) {
+            try TakeFiles.save(
+                recording.take(), ofPerson: person, in: folder, sampleRate: sampleRate)
+        }
     }
 
     /// Runs `work`, saving a take, off the main actor, counted from now

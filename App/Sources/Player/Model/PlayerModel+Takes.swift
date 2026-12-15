@@ -17,6 +17,10 @@ extension PlayerModel {
         guard let player else { return }
         if !playback.isRecording, !playback.isRunArmed {
             if !isPlaying, let playInstead { return playInstead() }
+            guard practicing != nil else {
+                takeProblem = Self.nobodyPracticing
+                return
+            }
             if let refused = InputProblem.refusedMicrophone {
                 recordingProblem = refused
                 return
@@ -193,17 +197,27 @@ extension PlayerModel {
         if ending == .takeEnds, let player { keepTake(from: player) }
     }
 
-    /// Plays take `id` along with the song, or not.
+    /// Why Record does nothing while nobody practices: a take is kept for
+    /// the person who recorded it.
+    static let nobodyPracticing =
+        "A take can't be recorded now: each is kept for the person who recorded it, and "
+        + "PracticeKit couldn't read who's practicing."
+
+    /// Plays the person's take `id` along with the song, or not.
     func setHeard(_ heard: Bool, take id: UUID) {
+        guard let person = practicing?.id else { return }
         attempt("Couldn't change the take") {
-            try TakeFiles.setHeard(heard, for: id, in: song.folder)
+            try TakeFiles.setHeard(heard, for: id, ofPerson: person, in: song.folder)
         }
         loadTakes()
     }
 
-    /// Deletes take `id`.
+    /// Deletes the person's take `id`.
     func deleteTake(_ id: UUID) {
-        attempt("Couldn't delete the take") { try TakeFiles.delete(id, in: song.folder) }
+        guard let person = practicing?.id else { return }
+        attempt("Couldn't delete the take") {
+            try TakeFiles.delete(id, ofPerson: person, in: song.folder)
+        }
         loadTakes()
     }
 
@@ -218,11 +232,12 @@ extension PlayerModel {
         }
     }
 
-    /// Reads the song's takes off the main actor and plays the heard ones
-    /// along; takes already read keep their sound rather than read it
-    /// again. A load asked for meanwhile lands instead of this one.
+    /// Reads the person's takes of the song off the main actor and plays
+    /// the heard ones along; takes already read keep their sound rather
+    /// than read it again. A load asked for meanwhile lands instead of this
+    /// one. With nobody practicing there are none.
     func loadTakes() {
-        guard let player else { return }
+        guard let player, let person = practicing?.id else { return }
         takesLoad += 1
         let load = takesLoad
         let known = Dictionary(takes.map { ($0.take.id, $0.take) }) { first, _ in first }
@@ -231,7 +246,8 @@ extension PlayerModel {
         Task { [self] in
             let loaded = await Task.detached(priority: .userInitiated) {
                 Result { () throws(SongFile.Failure) in
-                    try TakeFiles.load(from: folder, sampleRate: rate, reusing: known)
+                    try TakeFiles.load(
+                        ofPerson: person, from: folder, sampleRate: rate, reusing: known)
                 }
             }.value
             guard load == takesLoad, self.player === player else { return }
@@ -241,7 +257,8 @@ extension PlayerModel {
                 // A damaged list was set aside: the song has no takes now.
                 if case .damaged = failure { show([], unreadable: [], in: player) }
                 problems.songFileFailed(
-                    "\(song.name)'s takes", file: TakeFiles.index(in: song.folder), failure
+                    "\(song.name)'s takes",
+                    file: TakeFiles.listFile(ofPerson: person, in: song.folder), failure
                 ) { [weak self] in
                     self?.loadTakes()
                 }
@@ -292,25 +309,28 @@ extension PlayerModel {
     func finishRecording() -> Task<Void, Never>? {
         guard let player, endTakeAtOnce() else { return nil }
         pause()
-        guard let recording = player.stopRecording() else { return nil }
+        guard let recording = player.stopRecording(), let person = recorder else { return nil }
         // Neither the save nor its Try Again holds on to the player.
         let (song, problems, sampleRate) = (song, problems, player.sampleRate)
         let notSaved = LibraryProblems.Problem.notSaved(
             "the take recorded along with \(song.name)",
             several: "takes recorded along with \(song.name)")
         let take = UUID()
-        let saving = TakeSaves.save(recording, in: song.folder, sampleRate: sampleRate, as: take)
+        let saving = TakeSaves.save(
+            recording, ofPerson: person, in: song.folder, sampleRate: sampleRate, as: take)
         return Task {
             do {
                 if let setAside = try await saving.value {
-                    Self.noteTakesDamaged(keptAs: setAside, of: song, in: problems)
+                    Self.noteTakesDamaged(keptAs: setAside, of: song, by: person, in: problems)
                 }
             } catch {
                 problems.say(notSaved, as: take, failedWith: error) {
                     let setAside = try TakeFiles.save(
-                        recording.take(), in: song.folder, sampleRate: sampleRate)
+                        recording.take(), ofPerson: person, in: song.folder,
+                        sampleRate: sampleRate)
                     if let setAside {
-                        Self.noteTakesDamaged(keptAs: setAside, of: song, in: problems)
+                        Self.noteTakesDamaged(
+                            keptAs: setAside, of: song, by: person, in: problems)
                     }
                 }
             }
@@ -342,8 +362,19 @@ extension PlayerModel {
     @discardableResult
     private func keepRecordingAtOnce() throws -> String? {
         guard let player, endTakeAtOnce() else { return nil }
-        guard let recording = player.stopRecording() else { return nil }
-        return try TakeFiles.save(recording.take(), in: song.folder, sampleRate: player.sampleRate)
+        guard let recording = player.stopRecording(), let person = recorder else { return nil }
+        return try TakeFiles.save(
+            recording.take(), ofPerson: person, in: song.folder, sampleRate: player.sampleRate)
+    }
+
+    /// Whose a take being kept is, by ID: the person practicing's, as
+    /// Record refuses while nobody does.
+    private var recorder: UUID? {
+        guard let practicing else {
+            Mistake.report("A take was recorded while nobody was practicing")
+            return nil
+        }
+        return practicing.id
     }
 
     /// Ends the take being recorded, if one is, for the caller to stop the
@@ -360,20 +391,15 @@ extension PlayerModel {
         return true
     }
 
-    /// Says that the song's list of takes was damaged and set aside as
-    /// `name`, in its takes folder, where Show in Finder selects it.
-    private func noteTakesDamaged(keptAs name: String) {
-        Self.noteTakesDamaged(keptAs: name, of: song, in: problems)
-    }
-
-    /// Says in `problems` that `song`'s list of takes was damaged and set
-    /// aside as `name`, in its takes folder.
+    /// Says in `problems` that the person `person`'s list of `song`'s
+    /// takes was damaged and set aside as `name`, beside it, where Show in
+    /// Finder selects it.
     private static func noteTakesDamaged(
-        keptAs name: String, of song: Song, in problems: LibraryProblems
+        keptAs name: String, of song: Song, by person: UUID, in problems: LibraryProblems
     ) {
         problems.noteDamaged(
             "\(song.name)'s takes", keptAs: name,
-            in: TakeFiles.index(in: song.folder).deletingLastPathComponent())
+            in: TakeFiles.folder(ofPerson: person, in: song.folder))
     }
 
     /// Says in an alert that the take recorded along with the song `name`
@@ -405,12 +431,13 @@ extension PlayerModel {
     /// Converts `recording`, stopped on `player`, and saves it off the main
     /// actor, then reads the takes again.
     private func keep(_ recording: Recording?, from player: PracticePlayer) {
-        guard let recording else { return }
-        let saving = TakeSaves.save(recording, in: song.folder, sampleRate: player.sampleRate)
+        guard let recording, let person = recorder else { return }
+        let saving = TakeSaves.save(
+            recording, ofPerson: person, in: song.folder, sampleRate: player.sampleRate)
         Task {
             do {
                 if let setAside = try await saving.value {
-                    noteTakesDamaged(keptAs: setAside)
+                    Self.noteTakesDamaged(keptAs: setAside, of: song, by: person, in: problems)
                 }
                 takeProblem = nil
             } catch {

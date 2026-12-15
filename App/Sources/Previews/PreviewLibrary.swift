@@ -81,6 +81,9 @@ struct PreviewLibrary {
     /// The songs whose stems are all there.
     static var playableSongs: [Song] { songs.filter(\.isPlayable) }
 
+    /// The person a preview's player records and lists the takes of.
+    static let practicing = LibraryProblems.Owner(id: UUID(), name: "Sam")
+
     /// Where a sample song in `folder` keeps its stems: named, never read,
     /// as a preview's player starts loaded or failed, never loading.
     static func stems(in folder: URL) -> StemFiles {

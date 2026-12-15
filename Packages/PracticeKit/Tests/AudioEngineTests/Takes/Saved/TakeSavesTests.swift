@@ -33,11 +33,12 @@ struct TakeSavesTests {
         try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: song) }
         let recording = try Self.recording()
+        let sam = UUID()
 
         // Act
-        let saving = TakeSaves.save(recording, in: song, sampleRate: 44_100)
+        let saving = TakeSaves.save(recording, ofPerson: sam, in: song, sampleRate: 44_100)
         let stillSaving = await TakeSaves.stillSaving()
-        let listedOnceSaved = TakeFiles.list(in: song).count
+        let listedOnceSaved = TakeFiles.list(ofPerson: sam, in: song).count
 
         // Assert: written by the time the wait ends, not only by the task's
         #expect(stillSaving.isEmpty)
