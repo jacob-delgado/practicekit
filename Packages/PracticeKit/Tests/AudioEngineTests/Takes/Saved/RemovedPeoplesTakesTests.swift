@@ -431,4 +431,55 @@ extension RemovedPeoplesTakesTests {
             left.map { $0.folder.resolvingSymlinksInPath() } == [theirs.resolvingSymlinksInPath()])
         #expect(!Self.hasTakes(Self.sam.id, of: "Harbor Road", in: library))
     }
+
+    /// As the library opens, everyone on record is deleted from one read of
+    /// the songs: what couldn't be deleted is each person's own failure,
+    /// and everyone else's takes go.
+    @Test func everyoneOnRecordGoesTogetherEachFailingAlone() async throws {
+        // Arrange: Jo's folder of Harbor Road's takes can't be changed
+        let library = try Self.library(songs: ["Harbor Road", "Night Drive"])
+        let jo = RemovedPeoplesTakes.Removed(id: UUID(), name: "Jo", removedAt: Self.removal)
+        let harborRoad = library.folder.appending(path: "Harbor Road")
+        try Self.addSong("Harbor Road", recordedBy: [jo.id], to: library)
+        let locked = TakeFiles.folder(recordedBy: jo.id, in: harborRoad).path(percentEncoded: false)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked)
+            try? FileManager.default.removeItem(at: library.folder)
+        }
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: locked)
+        let removed = RemovedPeoplesTakes(in: library)
+
+        // Act
+        let failures = await removed.delete([Self.sam, jo])
+
+        // Assert
+        #expect(failures.keys.sorted() == [jo.id])
+        guard case .foldersLeft(let left) = failures[jo.id]?.cause else {
+            Issue.record("Jo's Harbor Road is named")
+            return
+        }
+        #expect(failures[jo.id]?.person == "Jo")
+        #expect(left.map(\.song) == ["Harbor Road"])
+        for song in ["Harbor Road", "Night Drive"] {
+            #expect(!Self.hasTakes(Self.sam.id, of: song, in: library), "\(song)")
+            #expect(Self.hasTakes(Self.alex, of: song, in: library), "\(song)")
+        }
+    }
+
+    @Test func everyoneOnRecordIsLeftWhileTheLibraryIsntThere() async throws {
+        // Arrange
+        let library = try Self.library(songs: ["Harbor Road"])
+        let jo = RemovedPeoplesTakes.Removed(id: UUID(), name: "Jo", removedAt: Self.removal)
+        try FileManager.default.removeItem(at: library.folder)
+
+        // Act
+        let failures = await RemovedPeoplesTakes(in: library).delete([Self.sam, jo])
+
+        // Assert
+        #expect(
+            failures == [
+                Self.sam.id: .init(of: "Sam", .libraryNotReached),
+                jo.id: .init(of: "Jo", .libraryNotReached),
+            ])
+    }
 }

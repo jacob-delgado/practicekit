@@ -233,9 +233,7 @@ final class PeopleModel {
         let problem = LibraryProblems.Problem.notDeleted(
             "the recorded takes of people who were removed")
         problems.attempt(problem) { [self] in
-            for removed in try peopleRemoved() {
-                beginDeleting(removed)
-            }
+            beginDeleting(try peopleRemoved())
         }
     }
 
@@ -246,9 +244,7 @@ final class PeopleModel {
     /// Try Again does the same.
     private func deleteTakes(of removed: RemovedPeoplesTakes.Removed) {
         problems.attempt(Self.takesNotDeleted(of: removed)) { [self] in
-            for listed in try peopleRemoved() where listed.id == removed.id {
-                beginDeleting(listed)
-            }
+            beginDeleting(try peopleRemoved().filter { $0.id == removed.id })
         }
     }
 
@@ -271,15 +267,22 @@ final class PeopleModel {
             keptAs: name, in: removedTakes.recordFile.deletingLastPathComponent())
     }
 
-    /// Begins deleting `removed`'s takes from every song, away from the
-    /// main actor. What couldn't be deleted is said, Try Again deleting it
-    /// again as ``deleteTakes(of:)`` does, as the library's next opening
-    /// does too.
-    private func beginDeleting(_ removed: RemovedPeoplesTakes.Removed) {
-        let deleteAgain: @MainActor () -> Void = { [weak self] in self?.deleteTakes(of: removed) }
+    /// Begins deleting the takes of everyone `removed` from every song,
+    /// away from the main actor, reading the songs once for them all. What
+    /// couldn't be deleted is said, each person's on its own, Try Again
+    /// deleting it again as ``deleteTakes(of:)`` does, as the library's
+    /// next opening does too.
+    private func beginDeleting(_ removed: [RemovedPeoplesTakes.Removed]) {
+        guard !removed.isEmpty else { return }
         Task { [removedTakes, problems] in
-            await problems.attempt(Self.takesNotDeleted(of: removed), beginAgain: deleteAgain) {
-                try await removedTakes.delete(removed)
+            let failures = await removedTakes.delete(removed)
+            for person in removed {
+                let deleteAgain: @MainActor () -> Void = { [weak self] in
+                    self?.deleteTakes(of: person)
+                }
+                await problems.attempt(Self.takesNotDeleted(of: person), beginAgain: deleteAgain) {
+                    if let failure = failures[person.id] { throw failure }
+                }
             }
         }
     }
