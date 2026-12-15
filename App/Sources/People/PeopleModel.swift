@@ -242,7 +242,7 @@ final class PeopleModel {
     /// never while they're among the people, as one restored from a
     /// backup since is. Try Again does the same.
     private func deleteTakes(of removed: RemovedPeoplesTakes.Removed) {
-        problems.attempt(.notDeleted("\(removed.name)'s recorded takes")) { [self] in
+        problems.attempt(Self.takesNotDeleted(of: removed)) { [self] in
             for listed in try removedTakes.toDelete(sparing: everyone) where listed == removed {
                 beginDeleting(listed)
             }
@@ -256,12 +256,18 @@ final class PeopleModel {
     private func beginDeleting(_ removed: RemovedPeoplesTakes.Removed) {
         let deleteAgain: @MainActor () -> Void = { [weak self] in self?.deleteTakes(of: removed) }
         Task { [removedTakes, problems] in
-            await problems.attempt(
-                .notDeleted("\(removed.name)'s recorded takes"), beginAgain: deleteAgain
-            ) {
+            await problems.attempt(Self.takesNotDeleted(of: removed), beginAgain: deleteAgain) {
                 try await removedTakes.delete(removed)
             }
         }
+    }
+
+    /// `removed`'s takes couldn't be deleted: their own problem, by their
+    /// ID, apart from anyone else's of the same name.
+    private static func takesNotDeleted(
+        of removed: RemovedPeoplesTakes.Removed
+    ) -> LibraryProblems.Problem {
+        .notDeleted("\(removed.name)'s recorded takes", of: removed.id)
     }
 
     /// The IDs of the people.

@@ -136,6 +136,39 @@ private func failedSave() -> LibraryProblems {
     return bannerPreview(problems)
 }
 
+/// Problems after Sam's recorded takes, Sam removed, couldn't be deleted,
+/// as `cause` says.
+@MainActor
+private func takesNotDeleted(
+    _ cause: LibraryProblems.TakesNotDeleted.Cause
+) -> LibraryProblems {
+    let problems = LibraryProblems()
+    problems.attempt(.notDeleted("Sam's recorded takes", of: "Sam's ID")) {
+        throw LibraryProblems.TakesNotDeleted(of: "Sam", cause)
+    }
+    return problems
+}
+
+/// Sam's takes of Harbor Road, which couldn't be deleted.
+private let samsTakesOfHarborRoad = LibraryProblems.TakesNotDeleted.Left(
+    song: "Harbor Road", folder: harborRoad("takes/Sam"))
+
+#Preview("A removed person's takes not deleted, the library not reached") {
+    bannerPreview(takesNotDeleted(.libraryNotReached))
+}
+
+#Preview("A removed person's takes of a song not deleted") {
+    bannerPreview(takesNotDeleted(.foldersLeft([samsTakesOfHarborRoad])))
+}
+
+#Preview("A removed person's takes of two songs not deleted, in Settings' width") {
+    let nightDrive = LibraryProblems.TakesNotDeleted.Left(
+        song: "Old/Night Drive",
+        folder: URL(filePath: "/Music/PracticeKit/Old/Night Drive/takes/Sam"))
+    return bannerPreview(
+        takesNotDeleted(.foldersLeft([samsTakesOfHarborRoad, nightDrive])), width: 480)
+}
+
 /// Harbor Road's folder, in a preview's library.
 private let harborRoadFolder = URL(
     filePath: "/Music/PracticeKit/Harbor Road", directoryHint: .isDirectory)

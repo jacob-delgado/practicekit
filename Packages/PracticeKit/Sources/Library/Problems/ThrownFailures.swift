@@ -6,9 +6,8 @@ extension LibraryProblems {
     /// A failure work throws to be said in words of its own, in place of
     /// the problem the work was attempted as; Try Again redoes the work.
     protocol WordedFailure: Error {
-        /// The sentence, for the work attempted as `problem`, beginning
-        /// "Still" when it failed `again`.
-        func sentence(again: Bool, for problem: Problem) -> String
+        /// The sentence, beginning "Still" when it failed `again`.
+        func sentence(again: Bool) -> String
         /// What to do about it, for the work attempted as `problem`.
         func advice(for problem: Problem) -> String
         /// What to show in Finder: none, to show what the problem names.
@@ -31,7 +30,7 @@ extension LibraryProblems {
             self.notDone = notDone
         }
 
-        func sentence(again: Bool, for problem: Problem) -> String {
+        func sentence(again: Bool) -> String {
             "Saved \(saved), but \(again ? "still couldn't" : "couldn't") \(notDone)."
         }
 
@@ -41,9 +40,8 @@ extension LibraryProblems {
     }
 
     /// Folders in the library that couldn't be opened as it was read, so
-    /// their songs aren't listed, or in which what was to be deleted
-    /// couldn't be: thrown by the work, they are said, shown in Finder,
-    /// and Try Again does the work again.
+    /// their songs aren't listed: thrown by the work that read it, they
+    /// are said, shown in Finder, and Try Again reads it again.
     public struct FoldersNotOpened: WordedFailure {
         /// The folders, relative to the library: "Old/Locked".
         public let folders: [String]
@@ -56,19 +54,9 @@ extension LibraryProblems {
             self.library = library
         }
 
-        /// The sentence, for the work attempted as `problem`, beginning
-        /// "Still" when it failed `again`.
-        func sentence(again: Bool, for problem: Problem) -> String {
+        func sentence(again: Bool) -> String {
             let couldnt = again ? "Still couldn't" : "Couldn't"
             let names = folders.map { "“\($0)”" }
-            if problem.kind == .notDeleted {
-                let folders =
-                    self.folders.count > 1
-                    ? "\(self.folders.count) folders in your library, "
-                        + names.formatted(.list(type: .and))
-                    : "the folder \(names.joined()) in your library"
-                return "\(couldnt) delete \(problem.what) in \(folders); the rest are deleted."
-            }
             let kept = "They haven't been deleted, and your practice with them is kept."
             guard folders.count > 1 else {
                 return "\(couldnt) open the folder \(names.joined()) in your library, so any "
@@ -79,18 +67,96 @@ extension LibraryProblems {
                 + kept
         }
 
-        /// What to do about it, for the work attempted as `problem`.
         func advice(for problem: Problem) -> String {
             let them = folders.count > 1 ? "them" : "it"
-            let advice =
-                "Check that you can open \(them) in Finder. If Finder can't either, select "
+            return "Check that you can open \(them) in Finder. If Finder can't either, select "
                 + "\(them), choose File > Get Info and give yourself Read & Write, then click "
                 + "Try Again."
-            guard problem.kind == .notDeleted else { return advice }
-            return "\(advice) \(Problem.triedAsItOpens)"
         }
 
         /// The folders, to show in Finder.
         var urls: [URL] { folders.map { library.appending(path: $0) } }
+    }
+
+    /// A removed person's recorded takes that couldn't all be deleted:
+    /// thrown by the deletion, said beginning with the removal, which
+    /// worked, so it never reads as the removal failing. Show in Finder
+    /// selects each folder of theirs left, and Try Again deletes again, as
+    /// the library's next opening does.
+    public struct TakesNotDeleted: WordedFailure, Equatable {
+        /// Why their takes weren't all deleted.
+        public enum Cause: Equatable, Sendable {
+            /// The library couldn't be reached: its folder isn't there, or
+            /// couldn't be read. None of their takes was deleted.
+            case libraryNotReached
+            /// Their takes of these songs couldn't be deleted; every other
+            /// song's were.
+            case foldersLeft([Left])
+        }
+
+        /// The folder of a removed person's takes of a song, which couldn't
+        /// be deleted.
+        public struct Left: Equatable, Sendable {
+            /// The song's folder, relative to the library: "Old/Night Drive".
+            public let song: String
+            /// Their folder in the song's `takes` folder.
+            public let folder: URL
+
+            /// The folder `folder` of a removed person's takes of `song`.
+            public init(song: String, folder: URL) {
+                self.song = song
+                self.folder = folder
+            }
+        }
+
+        /// The name of the person removed.
+        public let person: String
+        /// Why their takes weren't all deleted.
+        public let cause: Cause
+
+        /// The takes of `person`, removed, weren't all deleted, as `cause`
+        /// says.
+        public init(of person: String, _ cause: Cause) {
+            self.person = person
+            self.cause = cause
+        }
+
+        func sentence(again: Bool) -> String {
+            let couldnt = again ? "still couldn't" : "couldn't"
+            switch cause {
+            case .libraryNotReached:
+                return "\(person) is removed, but PracticeKit \(couldnt) reach your library to "
+                    + "delete \(person)'s recorded takes."
+            case .foldersLeft(let left):
+                let songs = left.map { "“\($0.song)”" }
+                let named =
+                    left.count > 1
+                    ? "\(left.count) songs, \(songs.formatted(.list(type: .and))),"
+                    : songs.joined()
+                return "\(person) is removed, but \(person)'s recorded takes of \(named) "
+                    + "\(couldnt) be deleted. Those of every other song are deleted."
+            }
+        }
+
+        func advice(for problem: Problem) -> String {
+            switch cause {
+            case .libraryNotReached:
+                return "\(LibraryLocation.connectTheDrive), then click Try Again. "
+                    + Problem.triedAsItOpens
+            case .foldersLeft(let left):
+                let selects = left.count > 1 ? "each folder it selects" : "the folder it selects"
+                return "Click Show in Finder, then for \(selects) and the “takes” folder it's "
+                    + "in, choose File > Get Info, turn Locked off and give yourself Read & "
+                    + "Write. Then click Try Again. \(Problem.triedAsItOpens)"
+            }
+        }
+
+        /// The folders of theirs left, to show in Finder.
+        var urls: [URL] {
+            switch cause {
+            case .libraryNotReached: []
+            case .foldersLeft(let left): left.map(\.folder)
+            }
+        }
     }
 }

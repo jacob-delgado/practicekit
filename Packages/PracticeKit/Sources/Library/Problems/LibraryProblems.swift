@@ -43,7 +43,7 @@ public final class LibraryProblems {
         let work: Work
         /// What the work threw to be said in words of its own, when it
         /// did: what it saved before it failed, the folders a read of the
-        /// library couldn't open.
+        /// library couldn't open, a removed person's takes not deleted.
         var worded: (any WordedFailure)?
         /// Whether it failed when tried again.
         var isAgain = false
@@ -55,7 +55,7 @@ public final class LibraryProblems {
         var unsaved: (any Sendable)?
 
         func sentence(practicing: Owner?) -> String {
-            worded?.sentence(again: isAgain, for: problem)
+            worded?.sentence(again: isAgain)
                 ?? problem.sentence(again: isAgain, practicing: practicing)
         }
 

@@ -407,7 +407,7 @@ extension LibraryProblemsTests {
         let problems = LibraryProblems()
 
         // Act
-        problems.attempt(.notDeleted("Sam's recorded takes")) { throw DiskFull() }
+        problems.attempt(.notDeleted("Sam's recorded takes", of: UUID())) { throw DiskFull() }
 
         // Assert
         #expect(
@@ -418,42 +418,86 @@ extension LibraryProblemsTests {
         #expect(problems.canTryAgain)
     }
 
-    /// The folders a deletion couldn't reach are named and shown, as a
-    /// read's are, and said as what wasn't deleted in them.
-    @Test func aDeletionInAFolderThatCouldNotBeOpenedNamesIt() {
+    /// Said beginning with the removal, which worked, so a deletion that
+    /// failed doesn't read as the removal failing.
+    @Test func aRemovedPersonsTakesNotReachedSayTheyAreRemoved() {
         // Arrange
         let problems = LibraryProblems()
 
         // Act
-        problems.attempt(.notDeleted("Sam's recorded takes")) {
-            throw LibraryProblems.FoldersNotOpened(["Old"], in: Self.library)
+        problems.attempt(.notDeleted("Sam's recorded takes", of: UUID())) {
+            throw LibraryProblems.TakesNotDeleted(of: "Sam", .libraryNotReached)
         }
 
         // Assert
         #expect(
             problems.message
-                == "Couldn't delete Sam's recorded takes in the folder “Old” in your library; "
-                + "the rest are deleted. Check that you can open it in Finder. If Finder can't "
-                + "either, select it, choose File > Get Info and give yourself Read & Write, "
-                + "then click Try Again. Otherwise, PracticeKit tries again the next time it "
-                + "opens.")
-        #expect(problems.toShowInFinder == [Self.library.appending(path: "Old")])
+                == "Sam is removed, but PracticeKit couldn't reach your library to delete "
+                + "Sam's recorded takes. Check that your library's drive is connected, then "
+                + "click Try Again. Otherwise, PracticeKit tries again the next time it opens.")
     }
 
-    @Test func aDeletionInFoldersThatCouldNotBeOpenedNamesThemTogether() {
+    /// The folder of a removed person's takes of a song that couldn't be
+    /// deleted is named by its song, and shown in Finder itself, not the
+    /// song's, as what needs putting right is in it.
+    @Test func aRemovedPersonsTakesLeftInASongNameItAndShowTheirFolder() {
         // Arrange
         let problems = LibraryProblems()
+        let theirs = Self.library.appending(path: "Harbor Road/takes/Sam")
 
         // Act
-        problems.attempt(.notDeleted("Sam's recorded takes")) {
-            throw LibraryProblems.FoldersNotOpened(["Old", "Harbor Road"], in: Self.library)
+        problems.attempt(.notDeleted("Sam's recorded takes", of: UUID())) {
+            throw LibraryProblems.TakesNotDeleted(
+                of: "Sam", .foldersLeft([.init(song: "Harbor Road", folder: theirs)]))
         }
 
         // Assert
         #expect(
+            problems.message
+                == "Sam is removed, but Sam's recorded takes of “Harbor Road” couldn't be "
+                + "deleted. Those of every other song are deleted. Click Show in Finder, then "
+                + "for the folder it selects and the “takes” folder it's in, choose File > Get "
+                + "Info, turn Locked off and give yourself Read & Write. Then click Try Again. "
+                + "Otherwise, PracticeKit tries again the next time it opens.")
+        #expect(problems.toShowInFinder == [theirs])
+    }
+
+    @Test func aRemovedPersonsTakesLeftInSongsNameThemTogether() {
+        // Arrange
+        let problems = LibraryProblems()
+        let left = ["Old/Night Drive", "Harbor Road"].map { song in
+            LibraryProblems.TakesNotDeleted.Left(
+                song: song, folder: Self.library.appending(path: "\(song)/takes/Sam"))
+        }
+        let problem = LibraryProblems.Problem.notDeleted("Sam's recorded takes", of: UUID())
+        problems.attempt(problem) {
+            throw LibraryProblems.TakesNotDeleted(of: "Sam", .foldersLeft(left))
+        }
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(
             problems.message?.hasPrefix(
-                "Couldn't delete Sam's recorded takes in 2 folders in your library, “Old” and "
-                    + "“Harbor Road”; the rest are deleted. Check that you can open them") == true)
+                "Sam is removed, but Sam's recorded takes of 2 songs, “Old/Night Drive” and "
+                    + "“Harbor Road”, still couldn't be deleted. Those of every other song are "
+                    + "deleted. Click Show in Finder, then for each folder it selects and the "
+                    + "“takes” folder it's in,") == true)
+        #expect(problems.toShowInFinder == left.map(\.folder))
+    }
+
+    /// Two removed people of one name are two problems, said apart.
+    @Test func twoRemovedOfOneNameAreSaidApart() {
+        // Arrange
+        let problems = LibraryProblems()
+        problems.attempt(.notDeleted("Sam's recorded takes", of: UUID())) { throw DiskFull() }
+
+        // Act
+        problems.attempt(.notDeleted("Sam's recorded takes", of: UUID())) {}
+
+        // Assert
+        #expect(problems.canTryAgain)
     }
 
     @Test func theLibraryReadInFullClearsTheFoldersNotOpened() {
