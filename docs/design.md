@@ -2393,9 +2393,11 @@ suggestion the user takes is recorded.
   for meanwhile kept the first from closing, and so are Session's *Edit
   Plan…*, *Choose Scale…*, *Choose Changes…* and *Choose Part…*, File ›
   *Who's Practicing*, whose switch can ask a question of its own, and
-  the Playback and File items acting on the song behind; the question
-  whether to download the instrument separator, which comes unasked,
-  waits until no sheet shows, is put away as it is answered, and goes
+  the Playback and File items acting on the song behind; the questions
+  that come unasked, whether to download the instrument separator and
+  about online lookups for someone chosen in another window, wait until
+  their own window shows no sheet, whichever window is in front or
+  none is; the separator's is put away as it is answered, and goes
   unanswered once another window downloads it; an export the sheet were
   opened on again would show running, never a second one's choices.
 

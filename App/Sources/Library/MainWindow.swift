@@ -25,6 +25,9 @@ struct MainWindow: View {
     @State private var removal: SongRemoval
     private let tempoCorrector: TempoCorrector
     @State private var columns = NavigationSplitViewVisibility.all
+    /// Whether the window shows a sheet, for the questions it asks with
+    /// nothing done in it to wait for.
+    @State private var sheetInWindow = SheetInWindow()
     /// The tuner this window opens on, if it is the first of a launch and
     /// Settings didn't turn it off, until it is left.
     @State private var launchTuner: LaunchTunerScreen
@@ -83,9 +86,10 @@ struct MainWindow: View {
             }
             .onDisappear { people.leave(models) }
             .background(
-                WindowReader { [models, imports] window in
+                WindowReader { [models, imports, sheetInWindow] window in
                     models.window = window
                     imports.endImports(whenClosing: window)
+                    sheetInWindow.follow(window)
                 }
             )
             .onChange(of: problems.retriesThatWorked) { models.personal.readAgain() }
@@ -175,7 +179,10 @@ struct MainWindow: View {
                 }
             }
             .focusedSceneValue(\.reportSharing, journal == nil ? nil : reportSharing)
-            .modifier(AsksAboutOnlineLookups(people: people, personal: models.personal))
+            .modifier(
+                AsksAboutOnlineLookups(
+                    people: people, personal: models.personal, sheet: sheetInWindow)
+            )
             .modifier(FindsCoverArt(library: library, allowed: people.currentLookups.coverArt))
             .environment(\.onlineLookups, people.currentLookups)
             .modifier(
@@ -210,7 +217,7 @@ struct MainWindow: View {
                 if case .success(let files) = result { queue(files) }
             }
             .fileDialogMessage(imports.panelMessage.map { Text($0) })
-            .modifier(AsksToDownload(imports: imports))
+            .modifier(AsksToDownload(imports: imports, sheet: sheetInWindow))
     }
 
     /// Whether the window's play, listen and looper models run offline:

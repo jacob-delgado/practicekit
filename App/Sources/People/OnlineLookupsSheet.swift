@@ -133,15 +133,22 @@ struct OnlineLookupsSheet: View {
 
 /// Asks the person using the window about online lookups, the first time
 /// each person is chosen. Every open window asks, as each builds what it
-/// keeps for them; answered in one, the question closes in the rest.
+/// keeps for them; answered in one, the question closes in the rest. It
+/// comes with nothing done in the window, a person chosen in another, so
+/// it waits until the window shows no sheet (``SheetInWindow``).
 struct AsksAboutOnlineLookups: ViewModifier {
     let people: PeopleModel
     /// What the window keeps for the person practicing, built anew for
     /// each one chosen.
     let personal: PersonModels
-    /// Who this window is asking, by ID, until they answer: asked only
+    /// Whether the window shows a sheet, which the question waits for.
+    let sheet: SheetInWindow
+    /// Who this window is to ask, by ID, until they answer: asked only
     /// while they are the one practicing, so never once removed.
     @State private var asking: UUID?
+    /// Who the question shows for: the one to ask, once the window showed
+    /// no sheet.
+    @State private var shown: UUID?
     /// Off in UI tests, which ask for it only when testing it.
     @AppStorage("asksAboutOnlineLookups", store: AppSettings.store) private var asks = true
 
@@ -157,6 +164,9 @@ struct AsksAboutOnlineLookups: ViewModifier {
             .onChange(of: hasAnswered) { _, answered in
                 if answered { asking = nil }
             }
+            .onChange(of: isDue, initial: true) { _, due in
+                if due { shown = asking }
+            }
             .sheet(item: unanswered) { person in
                 OnlineLookupsSheet { people.setLookups($0, for: person) }
             }
@@ -167,16 +177,25 @@ struct AsksAboutOnlineLookups: ViewModifier {
         people.current.map { people.lookups(for: $0) != nil } ?? false
     }
 
-    /// The person being asked, while they are the one practicing and
-    /// haven't answered.
+    /// Whether someone is to be asked, and the window shows nothing to
+    /// wait for.
+    private var isDue: Bool {
+        asking != nil && shown == nil && !sheet.isShowing
+    }
+
+    /// The person the question shows for, while they are the one
+    /// practicing and haven't answered. Put away, it is no longer shown;
+    /// someone chosen since, still to ask, is asked next.
     private var unanswered: Binding<Person?> {
         Binding {
-            guard let person = people.current, person.id == asking, !hasAnswered else {
+            guard let person = people.current, person.id == shown, !hasAnswered else {
                 return nil
             }
             return person
-        } set: {
-            asking = $0?.id
+        } set: { person in
+            guard person == nil else { return }
+            if asking == shown { asking = nil }
+            shown = nil
         }
     }
 }

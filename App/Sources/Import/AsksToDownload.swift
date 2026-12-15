@@ -2,11 +2,12 @@ import SwiftUI
 
 /// The window's "Download the instrument separator?" question, asked once
 /// an import needs the separator and it is missing. It comes with no
-/// action of the person's, so it waits until no sheet is in front: one
-/// asked for under another sheet would stay asked for, and come up as
-/// that one closed, or keep it from closing (``SheetInFront``).
+/// action of the person's, so it waits until the window shows no sheet
+/// (``SheetInWindow``).
 struct AsksToDownload: ViewModifier {
     @Bindable var imports: ImportModel
+    /// Whether the window shows a sheet, which the question waits for.
+    let sheet: SheetInWindow
     /// Whether the question shows: asked, once no other sheet was in front.
     @State private var isAsking = false
 
@@ -41,6 +42,6 @@ struct AsksToDownload: ViewModifier {
     /// Whether the question is asked and nothing is in front of the
     /// window to wait for.
     private var isDue: Bool {
-        imports.isAskingToDownload && !SheetInFront.shared.isShowing
+        imports.isAskingToDownload && !sheet.isShowing
     }
 }
