@@ -23,6 +23,14 @@ final class SheetInFront {
     /// action, which a key can reach before the menu redraws.
     static var isShowingNow: Bool { NSApp.keyWindow?.sheetParent != nil }
 
+    /// Does `show`, a command's action, unless the key window shows a
+    /// sheet already, as a key may reach a command before its menu
+    /// redraws.
+    static func unlessShowing(_ show: () -> Void) {
+        guard !isShowingNow else { return }
+        show()
+    }
+
     private init() {
         let changes = [
             NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification,
