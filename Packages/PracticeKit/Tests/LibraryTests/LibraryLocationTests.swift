@@ -54,4 +54,17 @@ struct LibraryLocationTests {
         // Assert
         #expect((free ?? 0) > 0)
     }
+
+    @Test func aLibraryOnTheStartupDiskHasATrash() async throws {
+        // Arrange: a library not yet made
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+
+        // Act
+        let hasTrash = await LibraryLocation(folder: folder.url.appending(path: "Library"))
+            .hasTrash()
+
+        // Assert
+        #expect(hasTrash)
+    }
 }

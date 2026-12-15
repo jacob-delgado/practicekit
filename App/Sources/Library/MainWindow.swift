@@ -689,6 +689,7 @@ extension MainWindow {
         if let sentence = swept.sentence { problems.tell(sentence, showing: swept.trashed) }
         library.reload()
         imports.onImported = { [library] in library.reload() }
+        await imports.lookForTheTrash()
         #if DEBUG
             if UITestLibrary.isActive {
                 if UITestImport.downloadsTheModelAtLaunch {
