@@ -310,9 +310,11 @@ Two strips stay visible on every screen, and the bar holds the click:
   window says how to fix that.") and announces it; its tooltip says
   recording needs someone practicing. A take that couldn't be saved stays its
   recorder's: said with their name once someone else practices, and
-  gone when they're removed. Removing someone asks first, naming what
-  goes ("Sam's sessions, goals, journal and recorded takes are deleted
-  from this Mac. This can't be undone."), and deletes their takes of
+  gone when they're removed. Removing someone asks first, with the
+  caution badge, naming what goes and counting their takes in every song
+  ("Sam's practice sessions, goals, journal and 12 recorded takes are
+  deleted from this Mac, and can't be brought back."; "recorded takes",
+  uncounted, when the library can't be read), and deletes their takes of
   every song once any still being saved are. A deletion that couldn't
   finish (the library's drive gone, a folder that couldn't be opened)
   says so, naming the folders, with Try Again, and goes on the next

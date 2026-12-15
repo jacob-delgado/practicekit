@@ -9,6 +9,22 @@ extension XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Who's practicing")).firstMatch
     }
 
+    /// Removes `name` in Settings › People, shown: clicks their Remove,
+    /// then, once the question shows, as the takes going with them are
+    /// counted first, its Remove. A failure names whom, at the caller's
+    /// `file` and `line`.
+    @MainActor
+    func remove(
+        _ name: String, in app: XCUIApplication, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        app.buttons["Remove \(name)"].click()
+        let confirm = app.sheets.buttons["Remove \(name)"].firstMatch
+        XCTAssertTrue(
+            confirm.appears(within: 5), "removing \(name) asks first", file: file, line: line)
+        confirm.click()
+    }
+
     /// The speed trainer's count of clean runs in a row, read as `start`.
     @MainActor
     func count(beginning start: String, in window: XCUIElement) -> XCUIElement {

@@ -306,8 +306,7 @@ final class PersonSwitchUITests: UITestCase {
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(app.toolbars.buttons["People"].appears(within: 10))
         app.toolbars.buttons["People"].click()
-        app.buttons["Remove Sam"].click()
-        app.sheets.buttons["Remove Sam"].firstMatch.click()
+        remove("Sam", in: app)
         app.windows["com_apple_SwiftUI_Settings_window"].buttons[XCUIIdentifierCloseWindow].click()
 
         // Assert: the first person, the only one left, practices, the song

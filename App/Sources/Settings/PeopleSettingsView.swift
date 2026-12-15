@@ -11,7 +11,18 @@ struct PeopleSettingsView: View {
     let showLibrary: () -> Void
     @State private var isAdding = false
     @State private var editing: Person?
-    @State private var removing: Person?
+    /// Who Remove was clicked for, until the takes going with them are
+    /// counted.
+    @State private var counting: Person?
+    @State private var removing: Removing?
+
+    /// Someone asked about removing, and how many takes go with them, nil
+    /// when they couldn't be counted.
+    struct Removing: Identifiable {
+        let person: Person
+        let takes: Int?
+        var id: Person.ID { person.id }
+    }
 
     var body: some View {
         Form {
@@ -21,7 +32,7 @@ struct PeopleSettingsView: View {
                         HStack {
                             Button("Edit…") { editing = person }
                                 .accessibilityLabel("Edit \(person.name)")
-                            Button("Remove…") { removing = person }
+                            Button("Remove…") { counting = person }
                                 .accessibilityLabel("Remove \(person.name)")
                                 .disabled(model.people.count < 2)
                         }
@@ -55,15 +66,43 @@ struct PeopleSettingsView: View {
                 model.update(person, name: $0, role: $1)
             }
         }
-        .confirmationDialog(
-            "Remove \(removing?.name ?? "")?", isPresented: isConfirming, presenting: removing
-        ) { person in
-            Button("Remove \(person.name)", role: .destructive) { model.remove(person) }
-        } message: { person in
-            Text(
-                "\(person.name)'s sessions, goals, journal and recorded takes are deleted from this Mac. This can't be undone."
-            )
+        .task(id: counting?.id) {
+            guard let person = counting else { return }
+            let takes = await model.takesRecorded(by: person)
+            removing = Removing(person: person, takes: takes)
+            counting = nil
         }
+        .confirmationDialog(
+            removing.map(Self.question) ?? "", isPresented: isConfirming, presenting: removing
+        ) { asked in
+            Button("Remove \(asked.person.name)", role: .destructive) {
+                model.remove(asked.person)
+            }
+        } message: { asked in
+            Text(Self.consequence(asked))
+        }
+        // Their recordings go for good, with their journal.
+        .dialogSeverity(.critical)
+    }
+
+    /// "Remove Sam?"
+    static func question(_ asked: Removing) -> String {
+        "Remove \(asked.person.name)?"
+    }
+
+    /// What goes, and that it goes for good: their practice, and the takes
+    /// they recorded, counted, which are deleted outright, never to the
+    /// Trash.
+    static func consequence(_ asked: Removing) -> String {
+        let name = asked.person.name
+        let practice =
+            switch asked.takes {
+            case nil: "practice sessions, goals, journal and recorded takes"
+            case 0: "practice sessions, goals and journal"
+            case 1: "practice sessions, goals, journal and one recorded take"
+            case let takes?: "practice sessions, goals, journal and \(takes) recorded takes"
+            }
+        return "\(name)'s \(practice) are deleted from this Mac, and can't be brought back."
     }
 
     private var isConfirming: Binding<Bool> {
@@ -87,6 +126,34 @@ private func peoplePreview(_ library: PreviewLibrary) -> some View {
         problems: library.problems, showLibrary: {}
     )
     .settingsPane()
+}
+
+/// The Remove question's words in a plain view: a dialog presented in a
+/// preview crashes the preview's host. Sam, with `takes` recorded.
+@MainActor
+private func removeWords(takes: Int?) -> some View {
+    let asked = PeopleSettingsView.Removing(
+        person: Person(name: "Sam", role: .student, color: "blue"), takes: takes)
+    return VStack(spacing: 8) {
+        Text(PeopleSettingsView.question(asked)).font(.headline)
+        Text(PeopleSettingsView.consequence(asked))
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(width: 260)
+    .padding(20)
+}
+
+#Preview("Remove, with 12 recorded takes") {
+    removeWords(takes: 12)
+}
+
+#Preview("Remove, with no takes") {
+    removeWords(takes: 0)
+}
+
+#Preview("Remove, the takes not counted") {
+    removeWords(takes: nil)
 }
 
 #Preview("One student") {

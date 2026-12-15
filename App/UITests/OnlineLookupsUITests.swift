@@ -192,8 +192,7 @@ final class OnlineLookupsUITests: UITestCase {
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(app.toolbars.buttons["People"].appears(within: 10))
         app.toolbars.buttons["People"].click()
-        app.buttons["Remove Alex"].click()
-        app.sheets.buttons["Remove Alex"].firstMatch.click()
+        remove("Alex", in: app)
         XCTAssertTrue(app.buttons["Edit Alex"].disappears(within: 10))
 
         // Assert: the windows back on the first person, the one practicing

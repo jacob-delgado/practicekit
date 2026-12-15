@@ -293,6 +293,13 @@ final class PeopleModel {
     /// The IDs of the people.
     private var everyone: Set<UUID> { Set(people.map(\.id)) }
 
+    /// How many takes `person` recorded, which go with them if they're
+    /// removed: counted in every song, away from the main actor; nil when
+    /// the library couldn't be read.
+    func takesRecorded(by person: Person) async -> Int? {
+        await removedTakes.count(recordedBy: person.id)
+    }
+
     /// Who's practicing and everyone among the people, whose the takes a
     /// song moved to the Trash takes with it are.
     var takeOwners: SongRemoval.People {
