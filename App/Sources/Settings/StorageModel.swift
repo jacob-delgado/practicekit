@@ -130,7 +130,7 @@ final class StorageModel {
             }
             switch deletion.part {
             case .stems:
-                try SongStorage.trashStems(of: song, ifStill: folder, trash: SongRemoval.trash)
+                try SongStorage.trashStems(of: song, ifStill: folder, trash: AppTrash.move)
             case .mixes: try SongStorage.deleteMixes(of: song, ifStill: folder)
             }
         } catch SongStorage.DeletionFailure.songChanged {

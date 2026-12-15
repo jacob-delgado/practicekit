@@ -92,13 +92,14 @@
             let file = folder.appending(path: "Song Caught.wav")
             try writeTone(to: file, sampleRate: 44_100, seconds: 2)
             _ = try await SongImporter(
-                library: library, separator: CopySeparator(), trashItem: SongImporter.systemTrash
+                library: library, separator: CopySeparator(), trashItem: UITestLibrary.trash,
+                trashHolds: UITestLibrary.trashHolds
             ).importSong(from: file)
             let crash = MovesStopAfterTheFirst()
             let earlierRun = SongImporter(
                 library: library, separator: CopySeparator(),
                 launch: ImportLaunch(on: ImportLaunch.current.mac), moveItem: crash.move,
-                trashItem: SongImporter.systemTrash)
+                trashItem: UITestLibrary.trash, trashHolds: UITestLibrary.trashHolds)
             do {
                 _ = try await earlierRun.importSong(from: file)
             } catch {

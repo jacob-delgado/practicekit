@@ -40,7 +40,7 @@ final class ExportModel {
     ) {
         self.library = library
         self.runner =
-            runner ?? ExportRunner(library: library, trashItem: SongImporter.systemTrash)
+            runner ?? ExportRunner(library: library, trashItem: AppTrash.moveItem)
         self.count = count
     }
 

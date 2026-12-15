@@ -49,7 +49,8 @@ final class ImportModel {
     ) {
         self.init(
             runner: ImportRunner(
-                library: library, separation: separation, trashItem: SongImporter.systemTrash
+                library: library, separation: separation, trashItem: AppTrash.moveItem,
+                trashHolds: AppTrash.holds
             ) {
                 AppSettings.store.object(forKey: Setting.keepAwake) as? Bool ?? true
             }, library: library, notifier: notifier)
