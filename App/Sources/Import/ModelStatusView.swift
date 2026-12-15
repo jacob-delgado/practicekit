@@ -1,3 +1,4 @@
+import Library
 import Pipeline
 import SwiftUI
 
@@ -94,7 +95,7 @@ struct ModelStatusView: View {
         let total = model.separation.downloadBytes
         let come = Int64((fraction * Double(total)).rounded())
         let amount =
-            "\(come.formatted(.byteCount(style: .file))) of \(total.formatted(.byteCount(style: .file)))"
+            "\(come.formatted(.fileSize)) of \(total.formatted(.fileSize))"
         return switch estimate {
         case .left(let timeLeft): "\(amount), \(Self.words(for: timeLeft))"
         case .waitingForConnection: "\(amount), waiting for the connection…"

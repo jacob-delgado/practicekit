@@ -79,7 +79,7 @@ final class SeparatorUITests: UITestCase {
         let app = FixtureLibrary(
             songs: ["Song A"], imports: ["Song One"], importHolds: .modelDownloadFails
         ).launch()
-        let download = app.buttons["Download 1 MB"]
+        let download = app.buttons["Download 1\u{00A0}MB"]
         XCTAssertTrue(download.appears(within: 10), "asked, the size on the button")
 
         // Act

@@ -95,7 +95,7 @@ final class SongRemoval {
             case 1: ", and your recorded take"
             default: ", and your \(asked.takes) recorded takes"
             }
-        let frees = asked.bytes.formatted(.byteCount(style: .file))
+        let frees = asked.bytes.formatted(.fileSize)
         let home = asked.song.folder.deletingLastPathComponent().lastPathComponent
         return "Everything in its folder goes with it: its separated tracks, mixes, sections, "
             + "chords, lyrics and tab\(takes). Emptying the Trash frees \(frees). Your practice "
