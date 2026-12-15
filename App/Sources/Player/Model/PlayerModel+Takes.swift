@@ -2,6 +2,7 @@ import AppKit
 import AudioEngine
 import Foundation
 import Library
+import SwiftUI
 
 /// Recording the person playing along with the song, and the takes kept
 /// beside it (#5).
@@ -19,6 +20,8 @@ extension PlayerModel {
             if !isPlaying, let playInstead { return playInstead() }
             guard practicing != nil else {
                 takeProblem = Self.nobodyPracticing
+                // Said, as the takes it shows with may be out of sight.
+                AccessibilityNotification.Announcement(Self.nobodyPracticing).post()
                 return
             }
             if let refused = InputProblem.refusedMicrophone {
@@ -197,11 +200,19 @@ extension PlayerModel {
         if ending == .takeEnds, let player { keepTake(from: player) }
     }
 
-    /// Why Record does nothing while nobody practices: a take is kept for
-    /// the person who recorded it.
+    /// Why Record does nothing while nobody practices, and what to do: a
+    /// take is kept for the person who recorded it, and the window's
+    /// notice says why nobody does (the journal didn't open, or the people
+    /// couldn't be read) and how to put it right.
     static let nobodyPracticing =
-        "A take can't be recorded now: each is kept for the person who recorded it, and "
-        + "PracticeKit couldn't read who's practicing."
+        "Can't record until PracticeKit knows who's practicing: each take is kept for the "
+        + "person who played it. The notice at the bottom of the window says how to fix that."
+
+    /// What the takes area says while nobody practices, as it lists none:
+    /// the person's are kept, not gone.
+    static let takesKeptForTheirPlayer =
+        "Any takes recorded along with this song are kept, and show here again once "
+        + "PracticeKit knows who's practicing."
 
     /// Plays the person's take `id` along with the song, or not.
     func setHeard(_ heard: Bool, take id: UUID) {
