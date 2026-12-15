@@ -354,7 +354,10 @@ the flow, and its doc comment lists what else it checks along the way.
   warning, after ten seconds. Its fields set the state a test starts
   from; a new one needs a `PRACTICEKIT_UI_TEST_*` hook in
   `App/Sources/Testing/`. `relaunch()` restarts the app within a test;
-  never end it yourself.
+  never end it yourself. It always shows scroll bars, as CI's runners
+  do, whatever this Mac's setting or mouse: each takes width from what
+  it lays out, so a layout that fits only beside overlay scroll bars
+  would pass here and fail there.
 - A test starts from seeded state, not from clicks: a click costs most
   of a second, so what several tests set up before their flow begins
   (people added, the click's tempo) is a `FixtureLibrary` field
