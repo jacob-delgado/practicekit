@@ -108,10 +108,49 @@ public enum TakeFiles {
         return playableEntries(in: folder).map { listed($0, in: folder) }
     }
 
+    /// The takes a song keeps, all of which go with its folder, by who
+    /// recorded them.
+    public struct Count: Equatable, Sendable {
+        /// Every take, whoever's.
+        public let all: Int
+        /// The person practicing's.
+        public let yours: Int
+        /// The other people's, among the people now.
+        public let others: Int
+        /// How many of the other people recorded them.
+        public let otherPeople: Int
+
+        /// `all` takes, `yours` of them the person practicing's, `others`
+        /// by `otherPeople` other people among the people now.
+        public init(all: Int, yours: Int, others: Int, otherPeople: Int) {
+            self.all = all
+            self.yours = yours
+            self.others = others
+            self.otherPeople = otherPeople
+        }
+    }
+
     /// How many takes the song keeps, everyone's, as ``list(recordedBy:in:)``
-    /// lists each person's: all that go with its folder.
-    public static func count(in songFolder: URL) -> Int {
-        peopleFolders(in: songFolder).reduce(0) { $0 + playableEntries(in: $1).count }
+    /// lists each person's: all that go with its folder. Those of the
+    /// person `practicing` are theirs, and those of the rest of `people`,
+    /// the people now, others'; anyone else's (someone removed) and, with
+    /// nobody practicing, everyone's, are nobody's in particular.
+    public static func count(
+        in songFolder: URL, practicing: UUID?, among people: Set<UUID>
+    ) -> Count {
+        var (all, yours, others, otherPeople) = (0, 0, 0, 0)
+        for person in peopleIn(songFolder) {
+            let count = playableEntries(in: folder(recordedBy: person, in: songFolder)).count
+            all += count
+            guard let practicing, count > 0 else { continue }
+            if person == practicing {
+                yours = count
+            } else if people.contains(person) {
+                others += count
+                otherPeople += 1
+            }
+        }
+        return Count(all: all, yours: yours, others: others, otherPeople: otherPeople)
     }
 
     /// The entries in `folder`'s list of takes that can be played.
@@ -120,9 +159,9 @@ public enum TakeFiles {
         return (entries ?? []).filter(\.isPlayable)
     }
 
-    /// The folder of each person who keeps takes of the song: those in its
+    /// Each person who keeps takes of the song: by the folders in its
     /// takes folder named for a person's ID.
-    private static func peopleFolders(in songFolder: URL) -> [URL] {
+    private static func peopleIn(_ songFolder: URL) -> [UUID] {
         let names: [String]
         do {
             names = try FileManager.default.contentsOfDirectory(
@@ -132,9 +171,7 @@ public enum TakeFiles {
             // as a list that can't be read counts as none.
             return []
         }
-        return names.compactMap(UUID.init(uuidString:)).map {
-            folder(recordedBy: $0, in: songFolder)
-        }
+        return names.compactMap(UUID.init(uuidString:))
     }
 
     private static func listed(_ entry: Entry, in folder: URL) -> Listed {

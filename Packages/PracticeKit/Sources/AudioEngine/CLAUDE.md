@@ -229,8 +229,10 @@ recorded, never listed, played, changed or sent for anyone else.
   song's takes are in `takes/<person ID>/` beside it: `takes.json`
   listing them, and each take's sound, `<take ID>.flac`. Every read,
   change and delete names the person (`recordedBy:`); only
-  `TakeFiles.count(in:)` counts everyone's, for what goes with the
-  song's folder.
+  `TakeFiles.count(in:practicing:among:)` counts everyone's, in one
+  read, for what goes with the song's folder, split into the person
+  practicing's, the other people's and how many they are, and the rest,
+  nobody's in particular.
 - **A take is saved off the main actor, through `TakeSaves`**, which
   counts it until it is written, so Quit and a person's removal wait
   for it (`stillSaving(after:)`). A save makes the song's `takes` folder
