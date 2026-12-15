@@ -169,6 +169,28 @@ private let samsTakesOfHarborRoad = LibraryProblems.TakesNotDeleted.Left(
         takesNotDeleted(.foldersLeft([samsTakesOfHarborRoad, nightDrive])), width: 480)
 }
 
+#Preview("Someone else's take not saved") {
+    let problems = LibraryProblems()
+    let alex = LibraryProblems.Owner(id: UUID(), name: "Alex")
+    problems.personSwitched(to: alex)
+    problems.owned(by: alex).say(
+        .notSaved(
+            "your take recorded along with Harbor Road",
+            several: "of your takes recorded along with Harbor Road"),
+        as: UUID(), failedWith: CocoaError(.fileWriteOutOfSpace)
+    ) {}
+    problems.personSwitched(to: LibraryProblems.Owner(id: UUID(), name: "Sam"))
+    return bannerPreview(problems)
+}
+
+#Preview("The list of people removed set aside as damaged") {
+    let problems = LibraryProblems()
+    problems.notePeopleRemovedDamaged(
+        keptAs: "removed-people.damaged.json",
+        in: URL(filePath: "/Music/PracticeKit/.practicekit", directoryHint: .isDirectory))
+    return bannerPreview(problems)
+}
+
 /// Harbor Road's folder, in a preview's library.
 private let harborRoadFolder = URL(
     filePath: "/Music/PracticeKit/Harbor Road", directoryHint: .isDirectory)
