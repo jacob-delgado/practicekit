@@ -5,8 +5,8 @@ import Reports
 import Tabs
 
 /// One file that holds what a person has made with their library: each
-/// song's info, practice setup, sections, chords, lyrics and tab, the whole
-/// journal, each person's rigs, and the replies sent from it. The
+/// song's own work (``whatEachSongCarries``), the whole journal, each
+/// person's rigs, and the replies sent from it. The
 /// separated tracks are not in it (they can be separated again from the
 /// songs), nor the recordings, too large for it; it is for moving to a new
 /// Mac or recovering after a bad update.
@@ -67,19 +67,48 @@ public struct LibraryBackup: Codable, Sendable {
 
     /// This format's version, raised when an older app would drop or
     /// misread something in it. Version 2 carries the songs' lyrics and
-    /// tab, which version 1's app would drop.
-    public static let currentVersion = 2
+    /// tab, which version 1's app would drop; version 3 the chord lane,
+    /// tuning and capo, and lyrics removed, and the replies as bytes
+    /// under a key of their own, which version 2's app would drop.
+    public static let currentVersion = 3
+
+    /// A song file a backup carries, and what it holds, in a person's
+    /// words.
+    private struct SongFile {
+        let name: String
+        let holds: [String]
+    }
+
     /// The song files a backup carries as text: the person's own work,
     /// never what is worked out again from the stems. `key.json` carries
-    /// the key the person chose, `lyrics.lrc` the lyrics as corrected, and
-    /// `tab.json` the tab's part and start.
-    public static let songFileNames = [
-        "info.json", "practice.json", "sections.json", "chords.json", "key.json", "lyrics.lrc",
-        "tab.json",
+    /// the key the person chose, `chord-timeline.json` the chord lane as
+    /// corrected, `lyrics.lrc` the lyrics as corrected and
+    /// `.lyrics-removed` that they were removed, and `tab.json` the tab's
+    /// part and start.
+    private static let songTextFiles = [
+        SongFile(name: "info.json", holds: ["info"]),
+        SongFile(name: "practice.json", holds: ["practice setup"]),
+        SongFile(name: "sections.json", holds: ["sections"]),
+        SongFile(name: "chords.json", holds: ["chords"]),
+        SongFile(name: "chord-timeline.json", holds: ["chord lane"]),
+        SongFile(name: "key.json", holds: ["key"]),
+        SongFile(name: "lyrics.lrc", holds: ["lyrics"]),
+        SongFile(name: ".lyrics-removed", holds: ["lyrics"]),
+        SongFile(name: "tab.json", holds: ["tab"]),
+        SongFile(name: "tuning.json", holds: ["tuning", "capo"]),
     ]
+    /// The song files a backup carries as text.
+    public static let songFileNames = songTextFiles.map(\.name)
     /// The song files a backup carries as they came: the tab file the
     /// person added, in whichever of its formats.
     public static let songDataFileNames = TabFile.extensions.map { "tab.\($0)" }
+    /// What a backup carries of each song, in a person's words, each once,
+    /// from the files it carries: what the save panel says, so the two
+    /// never disagree.
+    public static let whatEachSongCarries = songTextFiles.flatMap(\.holds).reduce(into: [String]())
+    { words, word in
+        if !words.contains(word) { words.append(word) }
+    }
     /// The file extension, so the Finder and the app know the file.
     public static let fileExtension = "practicekitbackup"
 
@@ -106,12 +135,13 @@ public struct LibraryBackup: Codable, Sendable {
         set { savedRigs = newValue }
     }
     private var savedRigs: [String: String]?
-    /// The replies sent from the library, each as last sent, by file name
-    /// as ``ReplyDrafts`` keeps them: a report opened again after a restore
-    /// goes on from its reply, so nothing in it is taken in twice. Empty
-    /// in a backup made before replies were carried.
-    public var replies: [String: String] { savedReplies ?? [:] }
-    private var savedReplies: [String: String]?
+    /// The replies sent from the library, each as last sent and as
+    /// written since, by file name as ``ReplyDrafts`` keeps them, as they
+    /// are: a report opened again after a restore goes on from its reply,
+    /// so nothing in it is taken in twice. Empty in a backup made before
+    /// replies were carried.
+    public var replies: [String: Data] { savedReplyFiles ?? [:] }
+    private var savedReplyFiles: [String: Data]?
     /// The songs, by folder relative to the library, with a file that
     /// couldn't be read as the backup was made: their other files are in
     /// it. Said when the backup is made; never written into it.
@@ -120,13 +150,41 @@ public struct LibraryBackup: Codable, Sendable {
     /// the backup was made, so none of the songs in them is in it. Said
     /// when the backup is made; never written into it.
     public private(set) var unopenedFolders: [String] = []
+    /// The reply files that couldn't be read as the backup was made, so
+    /// aren't in it (``ReplyDrafts/Carried/unread``). Said when the backup
+    /// is made; never written into it.
+    public private(set) var unreadReplies: [String] = []
 
     // A property left out of the keys is never written, without a word:
     // LibraryBackupTests' aFullBackupWritesEveryField finds one.
     private enum CodingKeys: String, CodingKey {
         case version, createdAt, songs, journal
         case savedRigs = "rigs"
-        case savedReplies = "replies"
+        case savedReplyFiles = "replyFiles"
+    }
+
+    /// The key a backup before version 3 carried its replies under, as
+    /// text.
+    private enum TextRepliesKey: String, CodingKey {
+        case replies
+    }
+
+    /// The backup `decoder` holds; its replies read as text from a backup
+    /// made before they were carried as bytes.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        version = try container.decode(Int.self, forKey: .version)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        songs = try container.decode([SongFiles].self, forKey: .songs)
+        journal = try container.decode(JournalArchive.self, forKey: .journal)
+        savedRigs = try container.decodeIfPresent([String: String].self, forKey: .savedRigs)
+        savedReplyFiles = try container.decodeIfPresent(
+            [String: Data].self, forKey: .savedReplyFiles)
+        if savedReplyFiles == nil {
+            let older = try decoder.container(keyedBy: TextRepliesKey.self)
+            savedReplyFiles = try older.decodeIfPresent([String: String].self, forKey: .replies)?
+                .mapValues { Data($0.utf8) }
+        }
     }
 
     /// A backup of the songs in `library`, of `journal`, and of `rigs`.
@@ -165,7 +223,9 @@ public struct LibraryBackup: Codable, Sendable {
         songsWithUnreadFiles = unread
         unopenedFolders = scan.unopenedFolders
         self.journal = try journal.archive()
-        savedReplies = try ReplyDrafts(inLibrary: library.folder).allKept()
+        let replies = ReplyDrafts(inLibrary: library.folder).allKept()
+        savedReplyFiles = replies.files
+        unreadReplies = replies.unread
     }
 
     /// The text of the song file at `url`, or nil when there is none.

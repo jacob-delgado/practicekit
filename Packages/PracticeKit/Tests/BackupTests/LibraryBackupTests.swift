@@ -283,7 +283,7 @@ struct LibraryBackupTests {
         let leftOut = Encoded.fieldsLeftOut(of: backup, from: json).filter {
             !$0.hasPrefix("journal.")
         }
-        #expect(leftOut == ["songsWithUnreadFiles", "unopenedFolders"])
+        #expect(leftOut == ["songsWithUnreadFiles", "unopenedFolders", "unreadReplies"])
     }
 
     @Test func aBackupFromBeforeRigsStillOpens() throws {
