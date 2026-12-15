@@ -118,10 +118,18 @@ final class PeopleUITests: UITestCase {
         app.buttons["Remove Alex"].click()
         app.sheets.buttons["Remove Alex"].firstMatch.click()
         XCTAssertTrue(app.buttons["Edit Alex"].disappears(within: 10), "Alex is removed")
-        let askedAgain = askToMoveSongAToTheTrash(in: app)
 
-        // Assert: no take of Song A is left to name
-        XCTAssertFalse(askedAgain.contains("recorded"), "Alex's take was deleted with Alex")
+        // Assert: no take of Song A is left to name, once the deletion,
+        // begun after the removal and away from the main actor, is done
+        var askedAgain = askToMoveSongAToTheTrash(in: app)
+        let deleted = eventually(within: 10, for: "Alex's take to be deleted") {
+            guard askedAgain.contains("recorded") else { return true }
+            app.typeKey(.escape, modifierFlags: [])
+            XCTAssertTrue(app.buttons["Move to Trash"].disappears(within: 5), "the move is put off")
+            askedAgain = askToMoveSongAToTheTrash(in: app)
+            return !askedAgain.contains("recorded")
+        }
+        XCTAssertTrue(deleted, "Alex's take was deleted with Alex")
     }
 
     /// Asks to move Song A to the Trash from Settings › Library, and
