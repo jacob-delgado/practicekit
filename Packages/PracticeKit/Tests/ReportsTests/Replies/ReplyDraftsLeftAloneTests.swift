@@ -1,0 +1,71 @@
+import Foundation
+import Reports
+import Testing
+
+/// The copies of a reply `ReplyDrafts` leaves as they are: one it can't
+/// read, or see, may be anything, a newer version's among them, so it is
+/// never kept over, nor taken for none.
+@MainActor
+struct ReplyDraftsLeftAloneTests {
+    /// Keeps `draft` in `opened`'s drafts as `copy` of the reply.
+    private static func keep(
+        _ draft: ReplyDraft, as copy: ReplyDrafts.Copy, in opened: OpenedReport
+    ) throws {
+        switch copy {
+        case .sent: try opened.drafts.keep(draft, for: opened.report)
+        case .written: try opened.drafts.keepWritten(draft, for: opened.report)
+        }
+    }
+
+    /// Lets no one search `opened`'s replies folder, so what's in it
+    /// can't be seen, or, `searchable`, lets it be again.
+    private static func hideTheRepliesFolder(
+        of opened: OpenedReport, searchable: Bool = false
+    ) throws {
+        try FileManager.default.setAttributes(
+            [.posixPermissions: searchable ? 0o755 : 0o644],
+            ofItemAtPath: opened.drafts.folder.path(percentEncoded: false))
+    }
+
+    @Test(arguments: [ReplyDrafts.Copy.sent, .written])
+    func aReplyIsNeverKeptOverACopyThatCantBeRead(_ copy: ReplyDrafts.Copy) throws {
+        // Arrange: a copy kept, then unreadable, as on a drive gone
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        var before = ReplyDraft()
+        before.onAllTheDays = "Lovely tone."
+        try Self.keep(before, as: copy, in: opened)
+        let kept = try Data(contentsOf: opened.file(of: copy))
+        try opened.lockTheKeptReply(copy)
+        var next = ReplyDraft()
+        next.onAllTheDays = "A steady week."
+
+        // Act & Assert
+        #expect(throws: ReplyDrafts.Failure.unreadable) {
+            try Self.keep(next, as: copy, in: opened)
+        }
+        try opened.lockTheKeptReply(copy, readable: true)
+        #expect(try Data(contentsOf: opened.file(of: copy)) == kept)
+    }
+
+    /// A folder that can't be searched hides whether a copy is in it, so
+    /// none is taken to be there: setting one aside fails, to try again.
+    @Test(arguments: [ReplyDrafts.Copy.sent, .written])
+    func aCopyInAFolderThatCantBeSearchedIsNeverTakenForNone(_ copy: ReplyDrafts.Copy) throws {
+        // Arrange: a copy kept, then its folder unsearchable
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.keep(ReplyDraft(), as: copy, in: opened)
+        try Self.hideTheRepliesFolder(of: opened)
+        defer { try? Self.hideTheRepliesFolder(of: opened, searchable: true) }
+
+        // Act & Assert
+        #expect(throws: ReplyDrafts.Failure.unreadable) {
+            try opened.drafts.setAside(copy, of: opened.report)
+        }
+        try Self.hideTheRepliesFolder(of: opened, searchable: true)
+        #expect(
+            FileManager.default.fileExists(
+                atPath: opened.file(of: copy).path(percentEncoded: false)))
+    }
+}

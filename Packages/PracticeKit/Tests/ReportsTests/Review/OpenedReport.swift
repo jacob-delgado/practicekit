@@ -3,7 +3,8 @@ import Journal
 import Reports
 
 /// A report on Sam's week with one session, and a folder of its own for
-/// the replies kept, under `root`: the review window's tests open it.
+/// the replies kept, under `root`: the replies' and the review window's
+/// tests open it.
 @MainActor
 struct OpenedReport {
     /// The Monday of Sam's session.
