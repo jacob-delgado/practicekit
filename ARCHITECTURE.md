@@ -53,7 +53,7 @@ Python script wrote, so an existing library opens as-is:
   replies/              each report's replies (`ReplyDrafts`): <report>.json as last sent,
                         <report>.written.json as written since, and copies set aside,
                         <report>[.written].<date and time>.json and <report>[.written].damaged.json
-  removed-people.json   the people removed, for good, whose takes are deleted wherever found (`RemovedPeoplesTakes`)
+  removed-people.json   the people removed and when, for good: their takes from before are deleted wherever found (`RemovedPeoplesTakes`)
 .importing/<Mac>/<launch>/
   launch.lock           locked by the run of the app that made it, while it runs (`ImportLaunch`)
   <import>/             one import's work: song (the name of the folder it goes to), replaced/, stems/

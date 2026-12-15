@@ -125,9 +125,9 @@ struct TakeSavesTests {
     }
 
     /// A removed person's takes are deleted once theirs being saved are:
-    /// one still being saved past the wait, landing after, is deleted as
-    /// the library next opens. Here, as each person's saves are counted
-    /// in one count for the app.
+    /// one recorded before they went but still being saved past the wait,
+    /// landing after, is deleted as the library next opens. Here, as each
+    /// person's saves are counted in one count for the app.
     @Test func aTakeOfTheirsSavedAfterTheWaitGoesTheNextTime() async throws {
         // Arrange: Sam on record as removed, and a take of Sam's whose save
         // is held until let go
@@ -137,14 +137,16 @@ struct TakeSavesTests {
         try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
         try Data("{}".utf8).write(to: song.appending(path: "info.json"))
         defer { try? FileManager.default.removeItem(at: library) }
+        let take = Take(samples: [Float](repeating: 0.1, count: 4_410), sourceStart: 0, speed: 1)
+        let stopped = Date.now
         let removed = RemovedPeoplesTakes(in: LibraryLocation(folder: library))
-        let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam")
+        let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam", removedAt: .now)
         try removed.add(sam)
         let letGo = DispatchSemaphore(value: 0)
-        let take = Take(samples: [Float](repeating: 0.1, count: 4_410), sourceStart: 0, speed: 1)
         let holding = TakeSaves.save(recordedBy: sam.id) {
             letGo.wait()
-            return try TakeFiles.save(take, recordedBy: sam.id, in: song, sampleRate: 44_100)
+            return try TakeFiles.save(
+                take, recordedBy: sam.id, at: stopped, in: song, sampleRate: 44_100)
         }
 
         // Act: deleted past the wait, the take saved, the library opened again
@@ -170,7 +172,7 @@ struct TakeSavesTests {
         try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: library) }
         let removed = RemovedPeoplesTakes(in: LibraryLocation(folder: library))
-        let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam")
+        let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam", removedAt: .now)
         try removed.add(sam)
         let letGo = DispatchSemaphore(value: 0)
         let alexs = TakeSaves.save(recordedBy: UUID()) { () -> String? in

@@ -18,11 +18,16 @@ public struct RemovedPeoplesTakes: Sendable {
         public let id: UUID
         /// Their name, to say whose takes couldn't be deleted.
         public let name: String
+        /// When they were removed: only what they recorded until then is
+        /// deleted, as someone restored on another Mac under the same ID
+        /// may record into this library since.
+        public let removedAt: Date
 
-        /// `name`, whose ID was `id`.
-        public init(id: UUID, name: String) {
+        /// `name`, whose ID was `id`, removed at `removedAt`.
+        public init(id: UUID, name: String, removedAt: Date) {
             self.id = id
             self.name = name
+            self.removedAt = removedAt
         }
     }
 
@@ -38,12 +43,17 @@ public struct RemovedPeoplesTakes: Sendable {
 
     /// Puts `person`, to be removed, on record: before they are removed,
     /// so no removal ever leaves takes of theirs that no record names.
-    /// Someone on record already stays on it once.
+    /// Someone on record already stays on it once, from the later removal,
+    /// as one restored and removed again loses what they recorded since.
     public func add(_ person: Removed) throws {
         try Self.recordLock.withLock { _ in
             var removed = try read()
-            guard !removed.contains(where: { $0.id == person.id }) else { return }
-            removed.append(person)
+            if let earlier = removed.firstIndex(where: { $0.id == person.id }) {
+                guard person.removedAt > removed[earlier].removedAt else { return }
+                removed[earlier] = person
+            } else {
+                removed.append(person)
+            }
             try write(removed)
         }
     }
@@ -60,10 +70,12 @@ public struct RemovedPeoplesTakes: Sendable {
             .filter { !present.contains($0.id) }
     }
 
-    /// Deletes `person`'s takes from every song in the library, once every
-    /// take of theirs being saved is (`limit` at most). A take of theirs
-    /// saved after, or in a folder that couldn't be opened, is deleted as
-    /// the library next opens; the library's list says the folder. Throws
+    /// Deletes the takes `person` recorded until they were removed from
+    /// every song in the library, once every take of theirs being saved
+    /// is (`limit` at most): each song's as its list is then, so one they
+    /// recorded since, restored elsewhere, is kept. A take of theirs saved
+    /// after, or in a folder that couldn't be opened, is deleted as the
+    /// library next opens; the library's list says the folder. Throws
     /// ``LibraryProblems/TakesNotDeleted``, to say: when the library's
     /// folder isn't there (gone, it is never taken for one with no songs)
     /// or can't be read, deleting nothing, and when a song's takes of
@@ -85,7 +97,8 @@ public struct RemovedPeoplesTakes: Sendable {
         var left: [LibraryProblems.TakesNotDeleted.Left] = []
         for song in songs {
             do {
-                try TakeFiles.deleteAll(recordedBy: person.id, in: song.folder)
+                try TakeFiles.deleteTakes(
+                    recordedBy: person.id, until: person.removedAt, in: song.folder)
             } catch {
                 // Named in the failure, to delete again; the rest go on.
                 left.append(

@@ -310,6 +310,9 @@ extension PlayerModel {
         guard let player, endTakeAtOnce() else { return nil }
         pause()
         guard let recording = player.stopRecording(), let person = recorder else { return nil }
+        // When it stopped, kept through a save that ends after its
+        // recorder's removal, and through Try Again.
+        let stopped = Date.now
         // Neither the save nor its Try Again holds on to the player.
         let (song, problems, sampleRate) = (song, problems, player.sampleRate)
         // The recorder's, so it goes with them if they're removed, and
@@ -321,7 +324,8 @@ extension PlayerModel {
             several: "takes recorded along with \(song.name)")
         let take = UUID()
         let saving = TakeSaves.save(
-            recording, recordedBy: person, in: song.folder, sampleRate: sampleRate, as: take)
+            recording, recordedBy: person, at: stopped, in: song.folder, sampleRate: sampleRate,
+            as: take)
         return Task {
             do {
                 if let setAside = try await saving.value {
@@ -331,7 +335,7 @@ extension PlayerModel {
             } catch {
                 theirs.say(notSaved, as: take, failedWith: error) {
                     let setAside = try TakeFiles.save(
-                        recording.take(), recordedBy: person, in: song.folder,
+                        recording.take(), recordedBy: person, at: stopped, in: song.folder,
                         sampleRate: sampleRate)
                     if let setAside {
                         Self.noteTakesDamaged(

@@ -152,14 +152,16 @@ public enum TakeFiles {
         case songFolderGone
     }
 
-    /// Saves `take` (at `sampleRate`) as the person `person`'s, heard,
-    /// after their other takes of the song. A list of takes found damaged
+    /// Saves `take` (at `sampleRate`) as the person `person`'s, recorded
+    /// at `recordedAt` (as it stopped, though saved after), heard, after
+    /// their other takes of the song. A list of takes found damaged
     /// is set aside and the take starts a new one, rather than being lost:
     /// returns the name the damaged list was kept under, nil when the list
     /// was sound. Throws ``SaveFailure/songFolderGone`` when the song's
     /// folder is gone.
     public static func save(
-        _ take: Take, recordedBy person: UUID, in songFolder: URL, sampleRate: Double
+        _ take: Take, recordedBy person: UUID, at recordedAt: Date = .now, in songFolder: URL,
+        sampleRate: Double
     ) throws -> String? {
         let folder = folder(recordedBy: person, in: songFolder)
         try makeFolder(takesFolder(of: songFolder))
@@ -169,7 +171,7 @@ public enum TakeFiles {
             to: sound(of: take.id, in: folder), as: .flac)
         let entry = Entry(
             id: take.id, sourceStart: take.sourceStart, speed: take.speed,
-            recordedAt: .now, isHeard: true)
+            recordedAt: recordedAt, isHeard: true)
         do {
             try changeList(in: folder) { $0.append(entry) }
             return nil
@@ -216,13 +218,69 @@ public enum TakeFiles {
         }
     }
 
-    /// Deletes every take of the song the person `person` recorded, their
-    /// folder of takes and all in it, if they have one.
-    static func deleteAll(recordedBy person: UUID, in songFolder: URL) throws {
+    /// Deletes the takes of the song the person `person` recorded until
+    /// `date`, as they were removed then, with everything else in their
+    /// folder from before it (a list set aside as damaged, the sound of a
+    /// take whose save failed), and their folder once it's empty. The list
+    /// is read as it is now, under the lock, so a take saved since is
+    /// kept, as one recorded since `date` is: someone restored on another
+    /// Mac under the same ID may record into this library. A sound goes
+    /// before its place in the list, as ``delete(_:recordedBy:in:)`` does.
+    static func deleteTakes(recordedBy person: UUID, until date: Date, in songFolder: URL) throws {
+        let folder = folder(recordedBy: person, in: songFolder)
+        try listLock.withLock { _ in
+            let names: [String]
+            do {
+                names = try FileManager.default.contentsOfDirectory(
+                    atPath: folder.path(percentEncoded: false))
+            } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+                // They recorded none along with this song.
+                return
+            }
+            let listed = SongFile.peek([Entry].self, from: listFile(in: folder), decoder: decoder)
+            let going = Set((listed ?? []).filter { $0.recordedAt <= date }.map(\.id))
+            let kept = (listed ?? []).filter { !going.contains($0.id) }
+            let keptSounds = Set(kept.map { sound(of: $0.id, in: folder).lastPathComponent })
+            let listName = listFile(in: folder).lastPathComponent
+            for name in names where !keptSounds.contains(name) && name != listName {
+                let file = folder.appending(path: name)
+                let isListedGoing = going.contains { sound(of: $0, in: folder) == file }
+                if try isListedGoing || isFromBefore(date, file) { try removeIfThere(file) }
+            }
+            if let listed, kept.count < listed.count {
+                if kept.isEmpty {
+                    try removeIfThere(listFile(in: folder))
+                } else {
+                    try write(kept, in: folder)
+                }
+            } else if listed == nil, try isFromBefore(date, listFile(in: folder)) {
+                try removeIfThere(listFile(in: folder))
+            }
+            // Only an empty folder goes: one holding a take since, or that
+            // can't go, is left, and holds nothing of theirs from before.
+            _ = rmdir(folder.path(percentEncoded: false))
+        }
+    }
+
+    /// Whether the file at `url` was last changed before `date`; false when
+    /// it isn't there or its date can't be read, so it's kept.
+    private static func isFromBefore(_ date: Date, _ url: URL) throws -> Bool {
+        let changed: Date?
         do {
-            try FileManager.default.removeItem(at: folder(recordedBy: person, in: songFolder))
+            changed = try url.resourceValues(forKeys: [.contentModificationDateKey])
+                .contentModificationDate
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return false
+        }
+        return changed.map { $0 <= date } ?? false
+    }
+
+    /// Removes the file at `url`, if it's there.
+    private static func removeIfThere(_ url: URL) throws {
+        do {
+            try FileManager.default.removeItem(at: url)
         } catch let error as CocoaError where error.code == .fileNoSuchFile {
-            // They recorded none along with this song.
+            // Gone already.
         }
     }
 
