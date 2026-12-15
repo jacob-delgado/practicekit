@@ -79,13 +79,13 @@ final class ReportReviewUITests: UITestCase {
             .firstMatch
         let send = review.buttons["Send Reply…"]
         XCTAssertTrue(send.appears(within: 10))
-        let copy = "This Mac couldn't read its copy"
+        let copy = "This Mac couldn't read its copy of the reply you sent"
         let said = review.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", copy, copy)
         ).firstMatch
         XCTAssertTrue(said.appears(within: 5))
         XCTAssertLessThan(said.frame.maxY, send.frame.minY, "the warning is above Send Reply…")
-        let writing = "This Mac couldn't read the reply you may have been writing"
+        let writing = "This Mac couldn't read its copy of the reply you may have been writing"
         let written = review.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", writing, writing)
         ).firstMatch

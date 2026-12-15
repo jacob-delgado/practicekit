@@ -36,8 +36,8 @@ struct ReviewWrittenProblemTests {
         #expect(FileManager.default.fileExists(atPath: written.path(percentEncoded: false)))
         #expect(
             model.writtenProblem?.sentence(writtenTo: "Sam")
-                == "This Mac couldn't read the reply you may have been writing to Sam before, so "
-                + "none is shown. If there is one, it's kept beside what you write here.")
+                == "This Mac couldn't read its copy of the reply you may have been writing to Sam. "
+                + "If there is one, it's kept beside what you write here.")
 
         // Act: readable again, then Try Again
         try opened.lockTheKeptReply(.written, readable: true)

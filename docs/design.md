@@ -3180,9 +3180,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   you open Sam's report again.", whose *Try Again* is the one beside
   the copy's when that has one. The reply as written before is never
   lost without a word either: one this Mac can't read is left as it is
-  and said ("This Mac couldn't read the reply you may have been writing
-  to Sam before, so none is shown. If there is one, it's kept beside
-  what you write here.") with *Try Again*, which goes on from it while
+  and said ("This Mac couldn't read its copy of the reply you may have
+  been writing to Sam. If there is one, it's kept beside what you write
+  here.") with *Try Again*, which goes on from it while
   nothing has been written since, and it's set aside, dated, once
   something written here is kept; a damaged one is said where it was
   set aside, with *Show in Finder*; and one a newer PracticeKit kept is
