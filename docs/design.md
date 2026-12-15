@@ -3341,9 +3341,13 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   three ask alike, titled for the button: "Move “Harbor Road” to the
   Trash?", with *Move to Trash* and *Cancel*. It says everything in the
   folder goes (its separated tracks, mixes, sections, chords, lyrics and
-  tab, and "your 7 recorded takes", or with other people's "10 recorded
-  takes, 3 of them by other people who practice here"), what emptying
-  the Trash frees, counting all of it, that the practice stays in the journal, and that
+  tab, and "your 7 recorded takes", or with others' "10 recorded takes,
+  3 of them by someone else who practices here", "by other people" for
+  two or more, never named; with nobody practicing, "4 recorded takes",
+  nobody's in particular, and a removed person's left, if any, nobody's
+  either), what emptying the Trash frees, counting all of it, that the
+  practice stays in the journal ("Everyone's practice with it stays in
+  their journal" where others practice here too), and that
   dragging its folder from the Trash back into the folder it was in
   (named: "PracticeKit", or an album's folder) brings the song back, its
   practice with it, as the song's place in the library is what the

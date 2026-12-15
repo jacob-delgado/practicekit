@@ -12,14 +12,15 @@ struct StorageSettingsView: View {
         true
     @State private var isChoosingFolder = false
 
-    /// The library `model` reads, moving a song to the Trash saying which
-    /// takes are those of the person `practicing` names.
-    init(model: StorageModel, practicing: @escaping () -> UUID?) {
+    /// The library `model` reads, moving a song to the Trash saying whose
+    /// the takes that go are, as `people` names who's practicing and
+    /// everyone else.
+    init(model: StorageModel, people: @escaping () -> SongRemoval.People) {
         _model = State(initialValue: model)
         let forget: (Song) -> Void = { [weak model] in model?.forget($0) }
         _removal = State(
             initialValue: SongRemoval(
-                location: model.location, practicing: practicing, removed: forget))
+                location: model.location, people: people, removed: forget))
     }
 
     var body: some View {
@@ -62,7 +63,7 @@ struct StorageSettingsView: View {
                 Text("Songs")
             } footer: {
                 Text(
-                    "A song's separated tracks are what the player plays: its drums, bass, vocals and everything else, where the guitar is, each apart. Deleting them moves them to the Trash and keeps the song in your library, but it can't play until you import it again from its original song file. Deleting exported mixes removes only files Export can make again. Moving a song to the Trash takes everything in its folder, everyone's recorded takes too; your practice with it stays in your journal, and dragging its folder back from the Trash brings the song back."
+                    "A song's separated tracks are what the player plays: its drums, bass, vocals and everything else, where the guitar is, each apart. Deleting them moves them to the Trash and keeps the song in your library, but it can't play until you import it again from its original song file. Deleting exported mixes removes only files Export can make again. Moving a song to the Trash moves its whole folder there, including every take recorded along with it, whoever recorded it; everyone's practice with it stays in their journal, and dragging its folder back from the Trash brings the song back."
                 )
                 .foregroundStyle(.primary)
             }
@@ -224,7 +225,13 @@ extension SongStorageRow {
 private func storagePreview(_ model: StorageModel) -> some View {
     [AppSettings.libraryFolder, ImportModel.Setting.keepAwake].forEach(
         UserDefaults.previews.removeObject(forKey:))
-    return StorageSettingsView(model: model) { PreviewLibrary.practicing.id }.settingsPane()
+    return StorageSettingsView(
+        model: model,
+        people: {
+            SongRemoval.People(
+                practicing: PreviewLibrary.practicing.id, everyone: [PreviewLibrary.practicing.id])
+        }
+    ).settingsPane()
 }
 
 #Preview("Songs and the separation model") {

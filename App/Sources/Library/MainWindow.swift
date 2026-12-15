@@ -53,9 +53,9 @@ struct MainWindow: View {
         _library = State(initialValue: library)
         _exports = State(initialValue: ExportModel(library: library.location))
         _removal = State(
-            initialValue: SongRemoval(location: library.location) { [people = open.people] in
-                people.current?.id
-            })
+            initialValue: SongRemoval(
+                location: library.location, people: { [people = open.people] in people.takeOwners })
+        )
         let journal = open.journal
         self.journal = journal
         tempoCorrector = open.tempoCorrector

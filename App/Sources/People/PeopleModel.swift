@@ -293,6 +293,12 @@ final class PeopleModel {
     /// The IDs of the people.
     private var everyone: Set<UUID> { Set(people.map(\.id)) }
 
+    /// Who's practicing and everyone among the people, whose the takes a
+    /// song moved to the Trash takes with it are.
+    var takeOwners: SongRemoval.People {
+        SongRemoval.People(practicing: current?.id, everyone: everyone)
+    }
+
     /// Forgets what the app's settings keep for the person `id`, removed:
     /// their rigs, pedals, a second sitting waiting and Keys or Modes.
     private func forgetSettings(of id: UUID) {

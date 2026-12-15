@@ -312,20 +312,44 @@ struct TakeFilesTests {
                 == "/Library/Harbor Road/takes/\(id.uuidString)/takes.json")
     }
 
-    @Test func aSongCountsEveryPersonsTakes() throws {
-        // Arrange: two takes of Sam's and one of Alex's
-        let song = try Self.folder()
-        defer { try? FileManager.default.removeItem(at: song) }
-        for person in [Self.sam, Self.sam, Self.alex] {
+    /// Saves a take of each of `people`'s, in turn, in `song`.
+    private static func save(recordedBy people: [UUID], in song: URL) throws {
+        for person in people {
             _ = try TakeFiles.save(
-                Take(samples: Self.tone, sourceStart: 0, speed: 1), recordedBy: person, in: song,
+                Take(samples: tone, sourceStart: 0, speed: 1), recordedBy: person, in: song,
                 sampleRate: 44_100)
         }
+    }
+
+    /// Every take goes with the song's folder: the person's own, those of
+    /// the others among the people and how many they are, and the rest,
+    /// of people not among them (removed), said as nobody's.
+    @Test func aSongsTakesAreCountedByWhoRecordedThem() throws {
+        // Arrange: Sam practicing, with Alex and Jo; one of a removed person's
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let (jo, removed) = (UUID(), UUID())
+        try Self.save(recordedBy: [Self.sam, Self.sam, Self.alex, jo, removed], in: song)
 
         // Act
-        let count = TakeFiles.count(in: song)
+        let count = TakeFiles.count(
+            in: song, practicing: Self.sam, among: [Self.sam, Self.alex, jo])
 
-        // Assert: all that would go with the song's folder
-        #expect(count == 3)
+        // Assert
+        #expect(count == TakeFiles.Count(all: 5, yours: 2, others: 2, otherPeople: 2))
+    }
+
+    /// With nobody practicing, no take is said to be anyone's.
+    @Test func withNobodyPracticingNoTakeIsAnyones() throws {
+        // Arrange
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        try Self.save(recordedBy: [Self.sam, Self.alex, Self.alex], in: song)
+
+        // Act
+        let count = TakeFiles.count(in: song, practicing: nil, among: [Self.sam, Self.alex])
+
+        // Assert
+        #expect(count == TakeFiles.Count(all: 3, yours: 0, others: 0, otherPeople: 0))
     }
 }

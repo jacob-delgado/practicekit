@@ -12,16 +12,24 @@ import SwiftUI
 @MainActor
 @Observable
 final class SongRemoval {
+    /// Who the takes that go are whose: the person practicing, nil while
+    /// nobody is, and everyone among the people.
+    struct People {
+        let practicing: UUID?
+        let everyone: Set<UUID>
+    }
+
     /// A song asked about, its folder measured.
     struct Asked: Identifiable {
         let song: Song
         /// What everything in its folder takes: what emptying the Trash frees.
         let bytes: Int64
-        /// The takes the person practicing recorded along with it.
-        let yourTakes: Int
-        /// The takes other people who practice here recorded along with
-        /// it, which go too, as they are kept in its folder.
-        let othersTakes: Int
+        /// The takes recorded along with it, by whom: every one goes, as
+        /// they are kept in its folder.
+        let takes: TakeFiles.Count
+        /// Whether anyone else practices here, whose practice with it
+        /// stays in their journal too.
+        let isShared: Bool
         var id: Song.ID { song.id }
     }
 
@@ -30,43 +38,45 @@ final class SongRemoval {
     /// Why the last song confirmed wasn't moved, to say so.
     var problem: String?
     @ObservationIgnored private let location: LibraryLocation
-    /// Who's practicing now, nil while nobody is: whose takes are theirs.
-    @ObservationIgnored private let practicing: () -> UUID?
+    /// Who's practicing now, and everyone among the people: whose the
+    /// takes are.
+    @ObservationIgnored private let people: () -> People
     @ObservationIgnored private let removed: (Song) -> Void
     @ObservationIgnored private var measuring: Task<Void, Never>?
 
     /// Removal from the library at `location`, telling `removed` of each
-    /// song moved to the Trash, and saying which takes that go are those
-    /// of the person `practicing` names.
+    /// song moved to the Trash, and saying whose the takes that go are, as
+    /// `people` names who's practicing and everyone else.
     init(
-        location: LibraryLocation, practicing: @escaping () -> UUID?,
+        location: LibraryLocation, people: @escaping () -> People,
         removed: @escaping (Song) -> Void = { _ in }
     ) {
         self.location = location
-        self.practicing = practicing
+        self.people = people
         self.removed = removed
     }
 
     /// Asks about moving `song` to the Trash, once its folder is measured.
     func ask(about song: Song) {
         measuring?.cancel()
-        let person = practicing()
+        let people = people()
         measuring = Task {
-            let asked = await Self.measure(song, practicing: person)
+            let asked = await Self.measure(song, people: people)
             guard !Task.isCancelled else { return }
             self.asked = asked
         }
     }
 
-    /// `song` with what its folder takes and its takes, the person
-    /// `practicing`'s apart, read away from the main actor: every file of
-    /// its folder is measured.
+    /// `song` with what its folder takes and its takes, by whom of
+    /// `people`, read away from the main actor: every file of its folder
+    /// is measured, and its takes read once.
     @concurrent
-    private nonisolated static func measure(_ song: Song, practicing: UUID?) async -> Asked {
-        let yours = practicing.map { TakeFiles.list(recordedBy: $0, in: song.folder).count } ?? 0
-        return Asked(
-            song: song, bytes: FolderSize.bytes(in: song.folder), yourTakes: yours,
-            othersTakes: TakeFiles.count(in: song.folder) - yours)
+    private nonisolated static func measure(_ song: Song, people: People) async -> Asked {
+        Asked(
+            song: song, bytes: FolderSize.bytes(in: song.folder),
+            takes: TakeFiles.count(
+                in: song.folder, practicing: people.practicing, among: people.everyone),
+            isShared: people.everyone.count > 1)
     }
 
     /// Moves `asked`'s song to the Trash, every window showing it closing
@@ -102,31 +112,41 @@ final class SongRemoval {
     /// brings its practice back with it. Not Finder's Put Back, which an
     /// app's move to the Trash doesn't reliably offer.
     static func consequence(_ asked: Asked) -> String {
-        let takes = takesGoing(yours: asked.yourTakes, others: asked.othersTakes)
+        let takes = takesGoing(asked.takes)
         let frees = asked.bytes.formatted(.fileSize)
         let home = asked.song.folder.deletingLastPathComponent().lastPathComponent
+        let practice =
+            asked.isShared
+            ? "Everyone's practice with it stays in their journal."
+            : "Your practice with it stays in your journal."
         return "Everything in its folder goes with it: its separated tracks, mixes, sections, "
-            + "chords, lyrics and tab\(takes). Emptying the Trash frees \(frees). Your practice "
-            + "with it stays in your journal. To bring the song back, drag its folder from the "
-            + "Trash back into the “\(home)” folder."
+            + "chords, lyrics and tab\(takes). Emptying the Trash frees \(frees). \(practice) "
+            + "To bring the song back, drag its folder from the Trash back into the "
+            + "“\(home)” folder."
     }
 
     /// The takes that go with the song, at the end of the list of what
     /// goes: the person's own, and those of the other people who practice
-    /// here, which they may not know go too.
-    private static func takesGoing(yours: Int, others: Int) -> String {
-        switch (yours, others) {
-        case (0, 0): ""
-        case (1, 0): ", and your recorded take"
-        case (_, 0): ", and your \(yours) recorded takes"
-        case (0, 1): ", and a take recorded by someone else who practices here"
-        case (0, _): ", and \(others) takes recorded by other people who practice here"
-        case (_, 1):
-            ", and \(yours + others) recorded takes, one of them by someone else who "
-                + "practices here"
+    /// here, who may not know theirs go too, never named; with nobody
+    /// practicing, nobody's in particular.
+    private static func takesGoing(_ takes: TakeFiles.Count) -> String {
+        let all = takes.all
+        let byOthers =
+            takes.otherPeople == 1
+            ? "someone else who practices here" : "other people who practice here"
+        switch all {
+        case 0: return ""
+        case takes.yours:
+            return all == 1 ? ", and your recorded take" : ", and your \(all) recorded takes"
+        case takes.others:
+            return all == 1
+                ? ", and a take recorded by \(byOthers)"
+                : ", and \(all) takes recorded by \(byOthers)"
+        case 1: return ", and a recorded take"
         default:
-            ", and \(yours + others) recorded takes, \(others) of them by other people who "
-                + "practice here"
+            guard takes.others > 0 else { return ", and \(all) recorded takes" }
+            let others = takes.others == 1 ? "one" : "\(takes.others)"
+            return ", and \(all) recorded takes, \(others) of them by \(byOthers)"
         }
     }
 }
@@ -178,13 +198,16 @@ struct ConfirmsSongRemoval: ViewModifier {
 }
 
 /// The dialog's words in a plain view: a dialog presented in a preview
-/// crashes the preview's host. Harbor Road with `yours` and `others`
-/// recorded.
+/// crashes the preview's host. Harbor Road with `takes` recorded, on a
+/// Mac `isShared` with others.
 @MainActor
-private func removalWords(yours: Int, others: Int = 0) -> some View {
+private func removalWords(
+    all: Int, yours: Int = 0, others: Int = 0, otherPeople: Int = 0, isShared: Bool = true
+) -> some View {
     let asked = SongRemoval.Asked(
-        song: PreviewLibrary.typicalSong, bytes: 231_000_000, yourTakes: yours,
-        othersTakes: others)
+        song: PreviewLibrary.typicalSong, bytes: 231_000_000,
+        takes: TakeFiles.Count(all: all, yours: yours, others: others, otherPeople: otherPeople),
+        isShared: isShared)
     return VStack(spacing: 8) {
         Text(SongRemoval.question(asked)).font(.headline)
         Text(SongRemoval.consequence(asked))
@@ -195,18 +218,26 @@ private func removalWords(yours: Int, others: Int = 0) -> some View {
     .padding(20)
 }
 
-#Preview("Move to the Trash, with 7 recorded takes") {
-    removalWords(yours: 7)
+#Preview("Move to the Trash, with 7 recorded takes, practicing alone") {
+    removalWords(all: 7, yours: 7, isShared: false)
 }
 
-#Preview("Move to the Trash, with takes of other people's") {
-    removalWords(yours: 7, others: 3)
+#Preview("Move to the Trash, with takes of someone else's") {
+    removalWords(all: 10, yours: 7, others: 3, otherPeople: 1)
 }
 
-#Preview("Move to the Trash, with only another person's take") {
-    removalWords(yours: 0, others: 1)
+#Preview("Move to the Trash, with takes of two other people's") {
+    removalWords(all: 10, yours: 7, others: 3, otherPeople: 2)
+}
+
+#Preview("Move to the Trash, with only someone else's takes") {
+    removalWords(all: 3, others: 3, otherPeople: 1)
+}
+
+#Preview("Move to the Trash, with nobody practicing") {
+    removalWords(all: 4)
 }
 
 #Preview("Move to the Trash, with no takes") {
-    removalWords(yours: 0)
+    removalWords(all: 0, isShared: false)
 }

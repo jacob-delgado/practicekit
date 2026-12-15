@@ -24,7 +24,7 @@ struct SettingsView: View {
                 GeneralSettingsView(updates: updates, people: people).settingsPane()
             }
             Tab("Library", systemImage: "externaldrive", value: .library) {
-                StorageSettingsView(model: storage) { [people] in people.current?.id }
+                StorageSettingsView(model: storage, people: { [people] in people.takeOwners })
                     .settingsPane()
             }
             Tab("People", systemImage: "person.2", value: .people) {
