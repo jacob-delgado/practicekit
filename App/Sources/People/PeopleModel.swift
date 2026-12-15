@@ -22,7 +22,8 @@ final class PeopleModel {
     /// The one writer of who's practicing.
     private let switcher = PersonSwitcher(practicing: nil)
     private let journal: Journal?
-    /// The takes of the people removed, deleted from every song with them.
+    /// The takes of the people removed, deleted from every song with them,
+    /// and those people, on record for good.
     private let removedTakes: RemovedPeoplesTakes
     private let problems: LibraryProblems
     /// Where the person practicing is remembered across launches.
@@ -36,7 +37,7 @@ final class PeopleModel {
     /// says, remembering who is practicing in `defaults`: the app's
     /// settings, a UI test's or a preview's own (``AppSettings/store``).
     /// The takes of those removed go with them, from `removedTakes`'
-    /// library, and a deletion cut short goes on as it opens.
+    /// library, and any of theirs left are deleted as it opens.
     init(
         journal: Journal?, removedTakes: RemovedPeoplesTakes, problems: LibraryProblems,
         defaults: UserDefaults = AppSettings.store
@@ -49,7 +50,6 @@ final class PeopleModel {
         // First, so whose failures are said changes before any part builds.
         switcher.join(problemsPart)
         load()
-        deleteTakesLeft()
     }
 
     /// Who's practicing, nil while nobody is: the people couldn't be read.
@@ -209,7 +209,7 @@ final class PeopleModel {
                 // Still theirs if the switch was refused: they stay.
                 guard current?.id == next.id else { return }
             }
-            // Listed first, so no removal leaves takes that no list names.
+            // On record first, so no removal leaves takes no record names.
             try removedTakes.add(removed)
             try journal.remove(person)
             problems.personRemoved(id)
@@ -223,13 +223,40 @@ final class PeopleModel {
         }
     }
 
-    /// Deletes the takes of `removed`, gone from the people, from every
-    /// song, away from the main actor. What couldn't be deleted is said,
-    /// Try Again deleting it again, as the library's next opening does.
+    /// Deletes the takes of everyone removed, but anyone among the people
+    /// (``RemovedPeoplesTakes/toDelete(sparing:)``), as the people are
+    /// first read: each time the library opens, so any of theirs left (a
+    /// song dragged back from the Trash, a take saved after they went)
+    /// go too.
+    private func deleteRemovedPeoplesTakes() {
+        let problem = LibraryProblems.Problem.notDeleted(
+            "the recorded takes of people who were removed")
+        problems.attempt(problem) { [self] in
+            for removed in try removedTakes.toDelete(sparing: everyone) {
+                beginDeleting(removed)
+            }
+        }
+    }
+
+    /// Deletes the takes of `removed` as the record says whose to delete:
+    /// never while they're among the people, as one restored from a
+    /// backup since is. Try Again does the same.
     private func deleteTakes(of removed: RemovedPeoplesTakes.Removed) {
+        problems.attempt(.notDeleted("\(removed.name)'s recorded takes")) { [self] in
+            for listed in try removedTakes.toDelete(sparing: everyone) where listed == removed {
+                beginDeleting(listed)
+            }
+        }
+    }
+
+    /// Begins deleting `removed`'s takes from every song, away from the
+    /// main actor. What couldn't be deleted is said, Try Again deleting it
+    /// again as ``deleteTakes(of:)`` does, as the library's next opening
+    /// does too.
+    private func beginDeleting(_ removed: RemovedPeoplesTakes.Removed) {
         let deleteAgain: @MainActor () -> Void = { [weak self] in self?.deleteTakes(of: removed) }
         Task { [removedTakes, problems] in
-            _ = await problems.attempt(
+            await problems.attempt(
                 .notDeleted("\(removed.name)'s recorded takes"), beginAgain: deleteAgain
             ) {
                 try await removedTakes.delete(removed)
@@ -237,19 +264,8 @@ final class PeopleModel {
         }
     }
 
-    /// Goes on deleting the takes of the people removed before, whose
-    /// deletion was cut short: by Quit, a crash or a drive that went. Only
-    /// once the people are read, and never for anyone still here, whose
-    /// removal failed after they were listed.
-    private func deleteTakesLeft() {
-        guard !people.isEmpty else { return }
-        problems.attempt(.notDeleted("the recorded takes of people removed")) { [self] in
-            for removed in try removedTakes.waiting()
-            where !people.contains(where: { $0.id == removed.id }) {
-                deleteTakes(of: removed)
-            }
-        }
-    }
+    /// The IDs of the people.
+    private var everyone: Set<UUID> { Set(people.map(\.id)) }
 
     /// Forgets what the app's settings keep for the person `id`, removed:
     /// their rigs, pedals, a second sitting waiting and Keys or Modes.
@@ -267,11 +283,15 @@ final class PeopleModel {
     }
 
     /// Reads the people, and what each lets PracticeKit look up online. A
-    /// journal that didn't open has said so already.
+    /// journal that didn't open has said so already. Once they are first
+    /// read, as the library opens or by Try Again, the takes of those
+    /// removed before are deleted, if any are left.
     private func load() {
         guard let journal else { return }
         problems.attempt(.notRead("the people who practice here")) { [self] in
+            let isFirstRead = people.isEmpty
             try load(from: journal)
+            if isFirstRead { deleteRemovedPeoplesTakes() }
         }
     }
 

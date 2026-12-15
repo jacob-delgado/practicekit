@@ -241,9 +241,13 @@ recorded, never listed, played, changed or sent for anyone else.
   each other, and a list that can't be read is set aside, never saved
   over (`SongFile.read`).
 - **A removed person's takes go with them** (`RemovedPeoplesTakes`):
-  listed in the library before they're removed, deleted from every song
-  once the takes being saved are, and listed until all are, so a
-  deletion cut short goes on as the library next opens.
+  put on record in the library before they're removed, and kept there
+  for good; deleted from every song once theirs being saved are, and
+  again each time the library opens, so a take of theirs found later (a
+  song dragged back from the Trash, a take saved after they went) goes
+  too. Never anyone's among the people (`toDelete(sparing:)`): one
+  restored from a backup keeps their takes, and none are deleted before
+  the people are read.
 - **Something new about a take** (a name, a mark) goes in the person's
   list, through `TakeFiles`, never in a file of its own beside it.
 
