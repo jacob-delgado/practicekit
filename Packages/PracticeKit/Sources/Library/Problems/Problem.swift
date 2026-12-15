@@ -7,8 +7,8 @@ extension LibraryProblems {
     public struct Problem: Hashable {
         enum Kind: Hashable {
             case notSaved, notRead, songFileNotRead, notListed, other
-            /// A deletion the library goes on with as it next opens.
-            case notDeleted
+            /// A deletion done again, unasked, as `Redone` says.
+            case notDeleted(Redone)
             /// A save done again, unasked, as `Redone` says.
             case notTidied(Redone)
             /// A change to a song file that couldn't be read first.
@@ -43,12 +43,21 @@ extension LibraryProblems {
             case whole, part
         }
 
-        /// When a save that failed is done again, unasked.
+        /// When work that failed is done again, unasked.
         enum Redone: Hashable {
             /// As the library next opens: a session left open ending.
             case asTheLibraryOpens
             /// As the song next opens: the key heard in it.
             case asTheSongOpens
+
+            /// When, said after the advice.
+            var triedAgain: String {
+                switch self {
+                case .asTheLibraryOpens: Problem.triedAsItOpens
+                case .asTheSongOpens:
+                    "Otherwise, PracticeKit tries again the next time you open the song."
+                }
+            }
         }
 
         /// A part of a song: one of its files, or what the journal keeps
@@ -124,11 +133,20 @@ extension LibraryProblems {
             return problem
         }
 
-        /// `what` couldn't be deleted: "Sam's recorded takes", of someone
-        /// removed. The library goes on deleting it as it next opens, so
+        /// `what` couldn't be deleted: "the recorded takes of people who
+        /// were removed". The library deletes it again as it next opens, so
         /// quitting loses nothing.
         public static func notDeleted(_ what: String) -> Problem {
-            Problem(kind: .notDeleted, what: what)
+            Problem(kind: .notDeleted(.asTheLibraryOpens), what: what)
+        }
+
+        /// `what`, of `subject`, couldn't be deleted: "Sam's recorded
+        /// takes", of the person removed by their ID, so two of one name
+        /// are two problems. The library deletes it again as it next
+        /// opens; a later attempt of the same replaces this one.
+        public static func notDeleted(_ what: String, of subject: some Hashable) -> Problem {
+            Problem(
+                kind: .notDeleted(.asTheLibraryOpens), what: what, subject: AnyHashable(subject))
         }
 
         /// `what` couldn't be read: "today's goals", "this week".
@@ -245,13 +263,10 @@ extension LibraryProblems {
             case .notSaved:
                 "\(Self.freeSpace), then click Try Again. Until then, PracticeKit keeps what "
                     + "wasn't saved while it's open."
-            case .notTidied(.asTheLibraryOpens):
-                "\(Self.freeSpace), then click Try Again. \(Self.triedAsItOpens)"
-            case .notTidied(.asTheSongOpens):
-                "\(Self.freeSpace), then click Try Again. Otherwise, PracticeKit tries again the "
-                    + "next time you open the song."
-            case .notDeleted:
-                "\(LibraryLocation.connectTheDrive), then click Try Again. \(Self.triedAsItOpens)"
+            case .notTidied(let redone):
+                "\(Self.freeSpace), then click Try Again. \(redone.triedAgain)"
+            case .notDeleted(let redone):
+                "\(LibraryLocation.connectTheDrive), then click Try Again. \(redone.triedAgain)"
             case .other: "\(Self.freeSpace), then try again."
             }
         }

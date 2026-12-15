@@ -155,7 +155,7 @@ struct RemovedPeoplesTakesTests {
         try FileManager.default.removeItem(at: library.folder)
 
         // Act & Assert: never taken for a library with no songs
-        await #expect(throws: RemovedPeoplesTakes.DeleteFailure.libraryGone) {
+        await #expect(throws: LibraryProblems.TakesNotDeleted(of: "Sam", .libraryNotReached)) {
             try await removed.delete(Self.sam)
         }
     }
@@ -187,9 +187,11 @@ struct RemovedPeoplesTakesTests {
         #expect(!Self.hasTakes(Self.sam.id, of: "Old/Night Drive", in: library))
     }
 
-    @Test func aSongWhoseTakesCantBeDeletedIsNamedAndKeepsThemListed() async throws {
+    /// The folder of their takes that couldn't be deleted is named by its
+    /// song, and given for Show in Finder to select.
+    @Test func aSongWhoseTakesCantBeDeletedIsNamed() async throws {
         // Arrange: Harbor Road's takes folder can't be changed
-        let library = try Self.library(songs: ["Harbor Road"])
+        let library = try Self.library(songs: ["Harbor Road", "Night Drive"])
         let takes = library.folder.appending(path: "Harbor Road/takes")
             .path(percentEncoded: false)
         defer {
@@ -199,16 +201,25 @@ struct RemovedPeoplesTakesTests {
         let removed = RemovedPeoplesTakes(in: library)
         try removed.add(Self.sam)
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: takes)
+        let theirs = TakeFiles.folder(
+            recordedBy: Self.sam.id, in: library.folder.appending(path: "Harbor Road"))
 
         // Act
-        var notReached: [String] = []
+        var cause: LibraryProblems.TakesNotDeleted.Cause?
         do {
             try await removed.delete(Self.sam)
-        } catch let failure as LibraryProblems.FoldersNotOpened {
-            notReached = failure.folders
+        } catch {
+            cause = error.cause
         }
 
-        // Assert
-        #expect(notReached == ["Harbor Road"])
+        // Assert: the temporary folder's link, as the scan finds it, aside
+        guard case .foldersLeft(let left) = cause else {
+            Issue.record("Not said as takes left: \(String(describing: cause))")
+            return
+        }
+        #expect(left.map(\.song) == ["Harbor Road"])
+        #expect(
+            left.map { $0.folder.resolvingSymlinksInPath() } == [theirs.resolvingSymlinksInPath()])
+        #expect(!Self.hasTakes(Self.sam.id, of: "Night Drive", in: library))
     }
 }

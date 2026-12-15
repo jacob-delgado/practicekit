@@ -26,15 +26,6 @@ public struct RemovedPeoplesTakes: Sendable {
         }
     }
 
-    /// Why a removed person's takes weren't all deleted, to delete again.
-    /// A song's takes of theirs that couldn't be deleted throw
-    /// ``LibraryProblems/FoldersNotOpened`` instead, naming the song.
-    public enum DeleteFailure: Error, Equatable {
-        /// The library's folder isn't there: its drive was disconnected,
-        /// most likely. Nothing was deleted, as no song could be seen.
-        case libraryGone
-    }
-
     private let location: LibraryLocation
     /// Held while the record is read, changed and written, so two
     /// removals never write over each other's change.
@@ -73,28 +64,45 @@ public struct RemovedPeoplesTakes: Sendable {
     /// take of theirs being saved is (`limit` at most). A take of theirs
     /// saved after, or in a folder that couldn't be opened, is deleted as
     /// the library next opens; the library's list says the folder. Throws
-    /// when the library's folder isn't there, deleting nothing, or can't
-    /// be read, and when a song's takes of theirs can't be deleted, the
-    /// rest deleted all the same.
+    /// ``LibraryProblems/TakesNotDeleted``, to say: when the library's
+    /// folder isn't there (gone, it is never taken for one with no songs)
+    /// or can't be read, deleting nothing, and when a song's takes of
+    /// theirs can't be deleted, naming the folder, the rest deleted all
+    /// the same.
     @concurrent
     public func delete(
         _ person: Removed, waitingAtMost limit: DispatchTimeInterval = .seconds(10)
-    ) async throws {
+    ) async throws(LibraryProblems.TakesNotDeleted) {
         _ = await TakeSaves.stillSaving(recordedBy: person.id, after: limit)
-        guard FileManager.default.fileExists(atPath: location.folder.path(percentEncoded: false))
-        else { throw DeleteFailure.libraryGone }
-        var notDeleted: [String] = []
-        for song in try LibraryScanner.scan(in: location).songs {
+        let notReached = LibraryProblems.TakesNotDeleted(of: person.name, .libraryNotReached)
+        guard isLibraryThere else { throw notReached }
+        let songs: [Song]
+        do {
+            songs = try LibraryScanner.scan(in: location).songs
+        } catch {
+            throw notReached
+        }
+        var left: [LibraryProblems.TakesNotDeleted.Left] = []
+        for song in songs {
             do {
                 try TakeFiles.deleteAll(recordedBy: person.id, in: song.folder)
             } catch {
                 // Named in the failure, to delete again; the rest go on.
-                notDeleted.append(song.relativePath)
+                left.append(
+                    .init(
+                        song: song.relativePath,
+                        folder: TakeFiles.folder(recordedBy: person.id, in: song.folder)))
             }
         }
-        guard notDeleted.isEmpty else {
-            throw LibraryProblems.FoldersNotOpened(notDeleted, in: location.folder)
+        guard left.isEmpty else {
+            // A drive gone as they were deleted fails every song alike.
+            throw isLibraryThere ? .init(of: person.name, .foldersLeft(left)) : notReached
         }
+    }
+
+    /// Whether the library's folder is there: a drive disconnected takes it.
+    private var isLibraryThere: Bool {
+        FileManager.default.fileExists(atPath: location.folder.path(percentEncoded: false))
     }
 
     /// The record, in the library's own folder.
