@@ -143,8 +143,8 @@ struct SentCopyTests {
                 nil, nil, .notRead,
                 .damaged(keptAs: folder.appending(path: "Sam.damaged.json")), .newerVersion,
                 .notKept(steadyWeek), .notKept(steadyWeek),
-            ] as [ReviewModel.DraftProblem?]))
-    func eachCopyIsSaidAsItsTroubleIs(_ copy: SentCopy, said: ReviewModel.DraftProblem?) {
+            ] as [ReviewModel.SentProblem?]))
+    func eachCopyIsSaidAsItsTroubleIs(_ copy: SentCopy, said: ReviewModel.SentProblem?) {
         // Act
         let problem = copy.problem
 

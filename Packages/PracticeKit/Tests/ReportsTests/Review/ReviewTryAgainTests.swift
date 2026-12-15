@@ -59,7 +59,7 @@ struct ReviewTryAgainTests {
 
         // Assert: the one written left for Try Again to read, not set aside
         let id = opened.report.id.uuidString
-        #expect(model.draftProblem == nil)
+        #expect(model.sentProblem == nil)
         #expect(model.writtenProblem == .notRead)
         #expect(try Self.keptNames(opened).sorted() == ["\(id).json", "\(id).written.json"])
     }
@@ -80,7 +80,7 @@ struct ReviewTryAgainTests {
         model.retry()
 
         // Assert: nothing tried, so nothing more to lose than before
-        #expect(model.draftProblem == nil)
+        #expect(model.sentProblem == nil)
         #expect(model.writtenKeeping == .kept)
         #expect(model.lostOnClosing == nil)
     }
@@ -103,7 +103,7 @@ struct ReviewTryAgainTests {
         try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
 
         // Assert: said, and left as it is, where that version goes on from it
-        #expect(model.draftProblem == .newerVersion)
+        #expect(model.sentProblem == .newerVersion)
         #expect(try Data(contentsOf: opened.keptFile) == newer)
     }
 
@@ -120,7 +120,7 @@ struct ReviewTryAgainTests {
         try opened.lockTheRepliesFolder()
         defer { try? opened.lockTheRepliesFolder(writable: true) }
         try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
-        let notKept = model.draftProblem
+        let notKept = model.sentProblem
         try opened.lockTheRepliesFolder(writable: true)
 
         // Act
@@ -129,7 +129,7 @@ struct ReviewTryAgainTests {
         // Assert: the one before kept beside it, under its date
         let id = opened.report.id.uuidString
         #expect(notKept == .notKept(model.draft))
-        #expect(model.draftProblem == nil)
+        #expect(model.sentProblem == nil)
         #expect(try Self.keptNames(opened).contains { $0.hasPrefix("\(id).2") })
         #expect(try opened.drafts.draft(for: opened.report).onAllTheDays == "A steady week.")
     }

@@ -24,7 +24,7 @@ struct ReviewModelTests {
         reopened.read()
 
         // Assert: the comment, under the identity it was sent with
-        #expect(reopened.draftProblem == nil)
+        #expect(reopened.sentProblem == nil)
         #expect(opened.comments(of: reopened.draft) == opened.comments(of: sending.draft))
     }
 
@@ -55,7 +55,7 @@ struct ReviewModelTests {
         try opened.lockTheKeptReply()
         let model = opened.model()
         model.read()
-        let problem = model.draftProblem
+        let problem = model.sentProblem
 
         // Act: Monday's comment written again, the reply read again once
         // it can be
@@ -65,7 +65,7 @@ struct ReviewModelTests {
 
         // Assert: what was written stays, under the identities sent before
         #expect(problem == .notRead)
-        #expect(model.draftProblem == nil)
+        #expect(model.sentProblem == nil)
         let comments = opened.comments(of: model.draft)
         #expect(comments.map(\.text) == ["A steady week.", "Lovely tone. Mind the bridge."])
         #expect(comments.map(\.id) == sentIDs)
@@ -84,8 +84,8 @@ struct ReviewModelTests {
 
         // Assert: what is sent again may still arrive twice, and trying
         // again can't change that
-        #expect(model.draftProblem != nil)
-        #expect(model.draftProblem?.canTryAgain == false)
+        #expect(model.sentProblem != nil)
+        #expect(model.sentProblem?.canTryAgain == false)
     }
 
     @Test func aKeptReplySetAsideIsNamedWhereItIs() throws {
@@ -101,7 +101,7 @@ struct ReviewModelTests {
         // Assert: where it was set aside, there for Show in Finder
         let aside = opened.drafts.folder.appending(
             path: "\(opened.report.id.uuidString).damaged.json")
-        #expect(model.draftProblem == .damaged(keptAs: aside))
+        #expect(model.sentProblem == .damaged(keptAs: aside))
         #expect(FileManager.default.fileExists(atPath: aside.path(percentEncoded: false)))
     }
 
@@ -118,7 +118,7 @@ struct ReviewModelTests {
         try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
 
         // Assert: kept in its place, to go on from
-        #expect(model.draftProblem == nil)
+        #expect(model.sentProblem == nil)
         #expect(try opened.drafts.draft(for: opened.report)[day: Self.monday] == "Lovely tone.")
     }
 
@@ -136,8 +136,8 @@ struct ReviewModelTests {
         try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
 
         // Assert: said, with no Try Again, and the newer version's reply kept as it was
-        #expect(model.draftProblem == .newerVersion)
-        #expect(model.draftProblem?.canTryAgain == false)
+        #expect(model.sentProblem == .newerVersion)
+        #expect(model.sentProblem?.canTryAgain == false)
         #expect(try Data(contentsOf: opened.keptFile) == kept)
     }
 
@@ -151,7 +151,7 @@ struct ReviewModelTests {
         let sent = model.draft
         try "in the way".write(to: opened.drafts.folder, atomically: true, encoding: .utf8)
         try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
-        let problem = model.draftProblem
+        let problem = model.sentProblem
 
         // Act: more written, the folder free again, then Try Again
         model.draft[day: Self.monday] = "Lovely tone. Not sent yet."
@@ -160,7 +160,7 @@ struct ReviewModelTests {
 
         // Assert: the reply kept is the one sent
         #expect(problem == .notKept(sent))
-        #expect(model.draftProblem == nil)
+        #expect(model.sentProblem == nil)
         #expect(try opened.drafts.draft(for: opened.report)[day: Self.monday] == "Lovely tone.")
         #expect(model.draft[day: Self.monday] == "Lovely tone. Not sent yet.")
     }

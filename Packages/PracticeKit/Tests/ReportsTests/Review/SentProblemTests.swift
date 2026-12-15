@@ -5,7 +5,7 @@ import Testing
 /// What the review window says when its copy of the reply sent before
 /// can't be gone on from: this Mac's copy is the trouble, the reply sent
 /// is as it was, and what that means for what is sent next.
-struct DraftProblemTests {
+struct SentProblemTests {
     private static let unaffected: String =
         "The reply Sam has isn't affected, but comments you send again may show up twice for Sam."
     private static let notRead: String =
@@ -16,7 +16,7 @@ struct DraftProblemTests {
     private static let newerVersion: String =
         "This Mac's copy of the reply you sent Sam before was kept by a newer PracticeKit, so it "
         + "can't be changed here. " + unaffected + " Update PracticeKit to go on from it."
-    private static let cases: [(ReviewModel.DraftProblem, String)] = [
+    private static let cases: [(ReviewModel.SentProblem, String)] = [
         (.notRead, notRead),
         (.damaged(keptAs: URL(filePath: "/Replies/Sam.damaged.json")), damaged),
         (.newerVersion, newerVersion),
@@ -24,7 +24,7 @@ struct DraftProblemTests {
 
     @Test(arguments: cases)
     func aCopyHereThatCantBeGoneOnFromSaysTheReplySentIsUnaffected(
-        problem: ReviewModel.DraftProblem, said: String
+        problem: ReviewModel.SentProblem, said: String
     ) {
         // Act
         let sentence = problem.sentence(sentTo: "Sam")
@@ -35,7 +35,7 @@ struct DraftProblemTests {
 
     @Test func aReplyNotKeptHereSaysWhatOpeningTheReportAgainMisses() {
         // Arrange
-        let problem = ReviewModel.DraftProblem.notKept(ReplyDraft())
+        let problem = ReviewModel.SentProblem.notKept(ReplyDraft())
 
         // Act
         let sentence = problem.sentence(sentTo: "Sam")

@@ -34,7 +34,7 @@ extension ReviewModel {
     }
 
     /// What went wrong keeping the reply as sent.
-    public enum DraftProblem: Equatable, Sendable {
+    public enum SentProblem: Equatable, Sendable {
         /// The reply sent before couldn't be read: a comment sent again
         /// would come in twice.
         case notRead
@@ -86,7 +86,7 @@ extension ReviewModel {
 extension ReviewModel.SentCopy {
     /// What the window says of it, with what can be done; nil while
     /// there's nothing to say.
-    public var problem: ReviewModel.DraftProblem? {
+    public var problem: ReviewModel.SentProblem? {
         switch self {
         case .notReadYet, .kept: nil
         case .unreadable: .notRead

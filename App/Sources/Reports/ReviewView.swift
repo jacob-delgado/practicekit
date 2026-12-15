@@ -211,7 +211,7 @@ struct ReviewView: View {
     private func sendSection(_ report: PracticeReport) -> some View {
         Section {
             ReplyCopyNotices(
-                name: report.personName, sent: model.draftProblem, written: model.writtenProblem,
+                name: report.personName, sent: model.sentProblem, written: model.writtenProblem,
                 writtenKeeping: model.writtenKeeping, tryAgain: model.retry,
                 checkForUpdates: checkForUpdates)
             HStack {

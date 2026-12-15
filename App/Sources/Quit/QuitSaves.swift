@@ -209,7 +209,7 @@ extension ReviewModel {
     /// Whether a reply sent, or the reply as written, couldn't be kept on
     /// this Mac, which trying again may keep.
     fileprivate var isNotKept: Bool {
-        if case .notKept = draftProblem { return true }
+        if case .notKept = sentProblem { return true }
         return writtenKeeping == .notKept
     }
 }

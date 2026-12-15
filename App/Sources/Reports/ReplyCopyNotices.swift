@@ -8,7 +8,7 @@ import SwiftUI
 /// Try Again tries them all, beside the first that can.
 struct ReplyCopyNotices: View {
     let name: String
-    let sent: ReviewModel.DraftProblem?
+    let sent: ReviewModel.SentProblem?
     let written: ReviewModel.WrittenProblem?
     let writtenKeeping: ReviewModel.WrittenKeeping
     let tryAgain: () -> Void
@@ -58,7 +58,7 @@ struct ReplyCopyNotices: View {
         }
     }
 
-    private func action(for problem: ReviewModel.DraftProblem) -> Action? {
+    private func action(for problem: ReviewModel.SentProblem) -> Action? {
         switch problem {
         case .notRead, .notKept: .tryAgain
         case .damaged(let keptAs): .showInFinder(keptAs)

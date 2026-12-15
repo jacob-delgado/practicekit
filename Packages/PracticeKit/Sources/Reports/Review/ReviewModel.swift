@@ -50,7 +50,7 @@ public final class ReviewModel {
     /// What went wrong with this Mac's copy of the reply as sent: the one
     /// sent before couldn't be gone on from, or the one just sent
     /// couldn't be kept.
-    public var draftProblem: DraftProblem? { sentCopy.problem }
+    public var sentProblem: SentProblem? { sentCopy.problem }
 
     /// Whether the reply as written is kept.
     public var writtenKeeping: WrittenKeeping { writtenHere.keeping }
