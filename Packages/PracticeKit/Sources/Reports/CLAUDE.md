@@ -40,7 +40,7 @@ here, so a change to it starts from its type and its tests.
   `ReviewModel+SentCopy.swift`, and `ReviewModel.WrittenHere`, in
   `ReviewModel+WrittenHere.swift`): the model holds one of each, and
   the window and Quit read only what is worked out from them
-  (`draftProblem`, `writtenProblem`, `writtenKeeping`, said by the app's
+  (`sentProblem`, `writtenProblem`, `writtenKeeping`, said by the app's
   `ReplyCopyNotices`). Each moves by what a read, a change or a keep
   comes to, with an answer in every state, so none throws; the model
   does the file work (`ReplyDrafts`) and tells the copy how it went.
@@ -71,7 +71,7 @@ here, so a change to it starts from its type and its tests.
     take a row for it. Tests: `SentCopyTests`, `WrittenHereTests`
     (each event and query, state by state), `ReviewTryAgainTests`,
     `ReviewKeepsWrittenTests`, `ReviewWrittenProblemTests` (the
-    model's file work), `DraftProblemTests` (what is said); UI tests:
+    model's file work), `SentProblemTests` (what is said); UI tests:
     `ReportReviewUITests`, `ReplyDraftUITests`.
 - **A shared session's ending** (`PracticeReport.Session.ending`): the
   journal's `PracticeSession.Ending`, read leniently, so an ending a
