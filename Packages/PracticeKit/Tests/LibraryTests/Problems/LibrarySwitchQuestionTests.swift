@@ -55,7 +55,7 @@ struct LibrarySwitchQuestionTests {
             question.text
                 == "\(Self.notSaved)\n\nChoosing another library also ends your practice "
                 + "session and the take being recorded along with Song A, saved as if you "
-                + "stopped them.")
+                + "stopped them.\n\nEverything else is saved.")
         #expect(titles == ["Try Again", "Choose Anyway", "Cancel"])
         #expect(question.choices.filter(\.isDestructive).map(\.title) == ["Choose Anyway"])
     }
@@ -87,7 +87,8 @@ struct LibrarySwitchQuestionTests {
         #expect(question.title == "A take is still being saved")
         #expect(
             question.text
-                == "If you choose another library now and it can't be saved, you won't be told.")
+                == "If you choose another library now and it can't be saved, you won't be told."
+                + "\n\nEverything else is saved.")
         #expect(answers == [.tryAgain, .leave])
         #expect(question.choices.map(\.title) == ["Wait", "Choose Anyway"])
     }
@@ -123,5 +124,64 @@ struct LibrarySwitchQuestionTests {
         // Assert
         #expect(accepted.needsAsking)
         #expect(!again.needsAsking)
+    }
+
+    /// The switch rebuilds every window for the other library, which
+    /// stops the songs importing into this one: asked about as Quit asks.
+    @Test func songsStillImportingAreAskedAboutWithKeepImportingFirst() {
+        // Arrange
+        let question = LeavingQuestion(
+            .choosingAnotherLibrary, songsImporting: ["Song One"], everythingElseIsSaved: true)
+
+        // Act
+        let choices = question.choices
+
+        // Assert
+        #expect(question.needsAsking)
+        #expect(question.title == "1 song is still importing")
+        #expect(
+            question.text
+                == "If you choose another library now, Song One stops, and you'll need to "
+                + "import it again.\n\nEverything else is saved.")
+        #expect(choices.map(\.title) == ["Keep Importing", "Choose Anyway"])
+        #expect(question.escapeChoice?.answer == .stay)
+    }
+
+    @Test func songsWaitingAndAnExportAreAskedAboutAfterWhatTheSwitchEnds() {
+        // Arrange
+        let question = LeavingQuestion(
+            .choosingAnotherLibrary, songsWaiting: ["Song Three"], isExporting: true,
+            goingOn: [Self.session], everythingElseIsSaved: true)
+
+        // Act
+        let text = question.text
+
+        // Assert
+        #expect(question.title == "1 song is waiting to import")
+        #expect(
+            text
+                == "Song Three is waiting for the instrument separator. If you choose another "
+                + "library now, you'll need to import it again.\n\nPractice mixes are still "
+                + "being made. If you choose another library now, the export stops. The mixes "
+                + "made so far are kept, and exporting again goes on from them.\n\nChoosing "
+                + "another library also ends your practice session, saved as if you stopped "
+                + "it.\n\nEverything else is saved.")
+        #expect(question.choices.map(\.title) == ["Cancel", "Choose Anyway"])
+    }
+
+    /// A reply this Mac couldn't keep stays in its window as the library
+    /// changes, so it isn't lost; but it isn't saved either.
+    @Test func aReplyNotKeptLeavesEverythingElseUnsaid() {
+        // Arrange
+        let question = LeavingQuestion(
+            .choosingAnotherLibrary, notSaved: Self.notSaved,
+            replies: ["Your reply to Ana's report was sent, but this Mac couldn't keep its copy."],
+            everythingElseIsSaved: true)
+
+        // Act
+        let text = question.text
+
+        // Assert
+        #expect(text == Self.notSaved)
     }
 }
