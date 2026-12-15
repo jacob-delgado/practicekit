@@ -114,7 +114,7 @@ public struct RemovedPeoplesTakes: Sendable {
                 // Named in the failure, to delete again; the rest go on.
                 left.append(
                     .init(
-                        song: song.relativePath,
+                        song: song.name,
                         folder: TakeFiles.folder(recordedBy: person.id, in: song.folder)))
             }
         }
