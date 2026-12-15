@@ -105,4 +105,41 @@ struct RestoreFailureTests {
             try backedUp.backup.restore(into: backedUp.elsewhere, journal: Journal(url: nil))
         }
     }
+
+    /// A backup that can't be opened is told apart from a file that isn't
+    /// one, so no one deletes their only backup for a drive unplugged.
+    @Test func aBackupThatCantBeOpenedIsToldApartFromOneThatIsntABackup() throws {
+        // Arrange: a backup gone, as its drive is, and a file of another kind
+        let backedUp = try BackedUp()
+        defer { try? FileManager.default.removeItem(at: backedUp.root) }
+        let gone = backedUp.root.appending(path: "gone.\(LibraryBackup.fileExtension)")
+        let other = backedUp.root.appending(path: "notes.\(LibraryBackup.fileExtension)")
+        try "Practice notes".write(to: other, atomically: true, encoding: .utf8)
+
+        // Act & Assert
+        #expect(throws: LibraryBackup.ReadFailure.notOpened) {
+            try LibraryBackup.read(from: gone)
+        }
+        #expect(throws: LibraryBackup.ReadFailure.notABackup) {
+            try LibraryBackup.read(from: other)
+        }
+    }
+
+    /// A newer format whose shape changed is said to be newer, not to be
+    /// no backup at all: its version is read first.
+    @Test func aBackupOfANewerShapeIsSaidToBeNewer() throws {
+        // Arrange: a newer version whose songs read differently
+        let backedUp = try BackedUp()
+        defer { try? FileManager.default.removeItem(at: backedUp.root) }
+        let file = backedUp.root.appending(path: "newer.\(LibraryBackup.fileExtension)")
+        let json: [String: Any] = [
+            "version": LibraryBackup.currentVersion + 1, "songs": ["changed": true],
+        ]
+        try JSONSerialization.data(withJSONObject: json).write(to: file)
+
+        // Act & Assert
+        #expect(throws: LibraryBackup.ReadFailure.newerVersion) {
+            try LibraryBackup.read(from: file)
+        }
+    }
 }

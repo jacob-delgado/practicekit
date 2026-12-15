@@ -52,6 +52,19 @@ public struct LibraryBackup: Codable, Sendable {
         case notWritten
     }
 
+    /// Why a backup couldn't be read.
+    public enum ReadFailure: Error, Equatable {
+        /// It is in iCloud Drive and not downloaded to this Mac yet.
+        case notDownloaded
+        /// It couldn't be opened: its drive is gone, say. The file may be
+        /// fine.
+        case notOpened
+        /// It was made by a newer PracticeKit, which this one can't read.
+        case newerVersion
+        /// It isn't a PracticeKit backup at all.
+        case notABackup
+    }
+
     /// What a restore added.
     public struct Summary: Equatable, Sendable {
         /// Song files written because they were missing.
@@ -272,9 +285,43 @@ public struct LibraryBackup: Codable, Sendable {
         return folder
     }
 
+    /// The version a backup says it is, alone: read first, so a newer
+    /// one whose shape changed is said to be newer, not to be no backup.
+    private struct VersionOnly: Decodable {
+        let version: Int
+    }
+
     /// The backup in the file at `url`.
-    public static func read(from url: URL) throws -> LibraryBackup {
-        return try FileCoding.decoder.decode(LibraryBackup.self, from: Data(contentsOf: url))
+    public static func read(from url: URL) throws(ReadFailure) -> LibraryBackup {
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            throw isInICloudNotDownloaded(url) ? .notDownloaded : .notOpened
+        }
+        do {
+            let version = try FileCoding.decoder.decode(VersionOnly.self, from: data).version
+            guard version <= currentVersion else { throw ReadFailure.newerVersion }
+            return try FileCoding.decoder.decode(LibraryBackup.self, from: data)
+        } catch ReadFailure.newerVersion {
+            throw .newerVersion
+        } catch {
+            throw .notABackup
+        }
+    }
+
+    /// Whether the file at `url` is in iCloud Drive and not on this Mac.
+    private static func isInICloudNotDownloaded(_ url: URL) -> Bool {
+        do {
+            let values = try url.resourceValues(forKeys: [
+                .isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey,
+            ])
+            return values.isUbiquitousItem == true
+                && values.ubiquitousItemDownloadingStatus != .current
+        } catch {
+            // Not even its iCloud state reads: it couldn't be opened.
+            return false
+        }
     }
 
     /// Puts the backup back: journal records that are missing are added,
