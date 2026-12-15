@@ -24,7 +24,7 @@ struct ReviewKeepsWrittenTests {
         reopened.read()
 
         // Assert: nothing to lose, and the reply goes on from what was written
-        #expect(closing.writtenCopy == .kept)
+        #expect(closing.writtenKeeping == .kept)
         #expect(closing.lostOnClosing == nil)
         #expect(closing.lostAtQuit == nil)
         #expect(reopened.draft[day: Self.monday] == "Lovely tone.")
@@ -40,8 +40,8 @@ struct ReviewKeepsWrittenTests {
 
         // Act: a comment written, then a wait until it is kept
         model.draft[day: Self.monday] = "Lovely tone."
-        let waiting = model.writtenCopy
-        for await isKept in Observations({ model.writtenCopy == .kept }) where isKept { break }
+        let waiting = model.writtenKeeping
+        for await isKept in Observations({ model.writtenKeeping == .kept }) where isKept { break }
 
         // Assert
         #expect(waiting == .waiting)
@@ -114,7 +114,7 @@ struct ReviewKeepsWrittenTests {
             lost
                 == "This Mac couldn't keep your reply to Sam's report as you wrote it. If you "
                 + "close this window now, what you wrote since it was last kept is lost.")
-        #expect(model.writtenCopy == .kept)
+        #expect(model.writtenKeeping == .kept)
         #expect(model.lostOnClosing == nil)
         #expect(try opened.drafts.written(for: opened.report)?[day: Self.monday] == "Lovely tone.")
     }

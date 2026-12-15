@@ -40,7 +40,7 @@ here, so a change to it starts from its type and its tests.
   `ReviewModel+SentCopy.swift`, and `ReviewModel.WrittenHere`, in
   `ReviewModel+WrittenHere.swift`): the model holds one of each, and
   the window and Quit read only what is worked out from them
-  (`draftProblem`, `writtenProblem`, `writtenCopy`, said by the app's
+  (`draftProblem`, `writtenProblem`, `writtenKeeping`, said by the app's
   `ReplyCopyNotices`). Each moves by what a read, a change or a keep
   comes to, with an answer in every state, so none throws; the model
   does the file work (`ReplyDrafts`) and tells the copy how it went.

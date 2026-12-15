@@ -39,7 +39,7 @@ struct ReviewTryAgainTests {
         let written = try #require(try opened.drafts.written(for: opened.report))
         #expect(written[day: Self.monday] == "Lovely tone.")
         #expect(opened.comments(of: written) == opened.comments(of: model.draft))
-        #expect(model.writtenCopy == .kept)
+        #expect(model.writtenKeeping == .kept)
     }
 
     @Test func theReplySentReadLeavesTheOneWrittenThatCantBeReadWhereItIs() throws {
@@ -81,7 +81,7 @@ struct ReviewTryAgainTests {
 
         // Assert: nothing tried, so nothing more to lose than before
         #expect(model.draftProblem == nil)
-        #expect(model.writtenCopy == .kept)
+        #expect(model.writtenKeeping == .kept)
         #expect(model.lostOnClosing == nil)
     }
 

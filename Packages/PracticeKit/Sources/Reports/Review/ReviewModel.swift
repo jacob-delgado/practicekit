@@ -53,7 +53,7 @@ public final class ReviewModel {
     public var draftProblem: DraftProblem? { sentCopy.problem }
 
     /// Whether the reply as written is kept.
-    public var writtenCopy: WrittenCopy { writtenHere.keeping }
+    public var writtenKeeping: WrittenKeeping { writtenHere.keeping }
 
     /// The reply as written before, when it couldn't be gone on from.
     public var writtenProblem: WrittenProblem? { writtenHere.problem }

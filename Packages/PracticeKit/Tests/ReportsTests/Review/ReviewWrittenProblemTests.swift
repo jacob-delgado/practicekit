@@ -77,7 +77,7 @@ struct ReviewWrittenProblemTests {
         #expect(try opened.drafts.written(for: opened.report)?.onAllTheDays == "A steady week.")
         #expect(names.contains("\(id).written.json"))
         #expect(model.writtenProblem == nil)
-        #expect(model.writtenCopy == .kept)
+        #expect(model.writtenKeeping == .kept)
     }
 
     /// What was typed while the reply written before couldn't be read,
@@ -96,7 +96,7 @@ struct ReviewWrittenProblemTests {
         defer { try? opened.lockTheRepliesFolder(writable: true) }
         model.draft.onAllTheDays = "A steady week."
         model.keepWhatWaits()
-        let notKept = model.writtenCopy
+        let notKept = model.writtenKeeping
         try opened.lockTheRepliesFolder(writable: true)
         try opened.lockTheKeptReply(.written, readable: true)
 
@@ -107,7 +107,7 @@ struct ReviewWrittenProblemTests {
         #expect(notKept == .notKept)
         #expect(model.draft.onAllTheDays == "A steady week.")
         #expect(try opened.drafts.written(for: opened.report)?.onAllTheDays == "A steady week.")
-        #expect(model.writtenCopy == .kept)
+        #expect(model.writtenKeeping == .kept)
         #expect(model.writtenProblem == nil)
     }
 
@@ -148,7 +148,7 @@ struct ReviewWrittenProblemTests {
         let aside = opened.drafts.folder.appending(
             path: "\(opened.report.id.uuidString).written.damaged.json")
         #expect(model.writtenProblem == .damaged(keptAs: aside))
-        #expect(model.writtenCopy == .kept)
+        #expect(model.writtenKeeping == .kept)
         #expect(try opened.drafts.written(for: opened.report)?.onAllTheDays == "A steady week.")
     }
 
@@ -168,7 +168,7 @@ struct ReviewWrittenProblemTests {
         // Assert: left as it is, and closing asks before losing what's written
         #expect(try Data(contentsOf: opened.file(of: .written)) == newer)
         #expect(model.writtenProblem == .newerVersion)
-        #expect(model.writtenCopy == .notKept)
+        #expect(model.writtenKeeping == .notKept)
         #expect(model.lostOnClosing != nil)
         #expect(
             model.writtenProblem?.sentence(writtenTo: "Sam")

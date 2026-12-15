@@ -83,8 +83,11 @@ extension ReviewModel {
         public var canTryAgain: Bool { self == .notRead }
     }
 
-    /// Where the reply as written stands on this Mac.
-    public enum WrittenCopy: Equatable, Sendable {
+    /// Whether the reply as written here is kept, as the window and Quit
+    /// say it: worked out from ``WrittenHere``'s `keeping`, not a machine
+    /// of its own, so a new mode of the copy written here is a case on
+    /// `WrittenHere`.
+    public enum WrittenKeeping: Equatable, Sendable {
         /// Kept as it is written: closing the window loses nothing.
         case kept
         /// A change waits its half second to be kept, so typing writes
@@ -96,7 +99,7 @@ extension ReviewModel {
     }
 }
 
-extension ReviewModel.WrittenCopy {
+extension ReviewModel.WrittenKeeping {
     /// What went wrong keeping the reply written to `name`, said plainly;
     /// nil while nothing did.
     public func sentence(writtenTo name: String) -> String? {
@@ -109,7 +112,7 @@ extension ReviewModel.WrittenCopy {
 /// What the copy written here is, said, and how it is kept.
 extension ReviewModel.WrittenHere {
     /// Whether what's written here is kept, waits to be, or couldn't be.
-    public var keeping: ReviewModel.WrittenCopy {
+    public var keeping: ReviewModel.WrittenKeeping {
         switch self {
         case .notReadYet, .unreadable, .kept: .kept
         case .waitingOverUnreadable, .waiting: .waiting

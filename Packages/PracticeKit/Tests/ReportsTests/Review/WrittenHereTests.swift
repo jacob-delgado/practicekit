@@ -168,9 +168,9 @@ struct WrittenHereTests {
                 (.kept, nil), (.kept, .damaged(keptAs: damaged)), (.kept, .newerVersion),
                 (.waiting, .damaged(keptAs: damaged)), (.waiting, .newerVersion), (.notKept, nil),
                 (.notKept, .newerVersion),
-            ] as [(ReviewModel.WrittenCopy, ReviewModel.WrittenProblem?)]))
+            ] as [(ReviewModel.WrittenKeeping, ReviewModel.WrittenProblem?)]))
     func eachIsSaidAsItIsKeptAndAsTheOneBeforeWasFound(
-        _ copy: WrittenHere, said: (ReviewModel.WrittenCopy, ReviewModel.WrittenProblem?)
+        _ copy: WrittenHere, said: (ReviewModel.WrittenKeeping, ReviewModel.WrittenProblem?)
     ) {
         // Act
         let keeping = copy.keeping
