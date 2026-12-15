@@ -330,3 +330,75 @@ struct PersonProblemsTests {
         #expect(problems.retriesThatWorked == 0)
     }
 }
+
+/// A person's own song files (their takes): a read that failed is theirs,
+/// and a list set aside is said to them alone.
+@MainActor
+struct PersonSongFileProblemsTests {
+    private let problems = LibraryProblems()
+    private let alex = LibraryProblems.Owner(id: UUID(), name: "Alex")
+    private let sam = LibraryProblems.Owner(id: UUID(), name: "Sam")
+    private let samsTakes = URL(
+        filePath: "/Library/Harbor Road/takes/Sam", directoryHint: .isDirectory)
+
+    @Test func aReadOfTheirFileThatFailedGoesAsSomeoneElseIsChosen() {
+        // Arrange
+        problems.personSwitched(to: sam)
+        problems.owned(by: sam).songFileFailed(
+            "Harbor Road's takes", file: samsTakes.appending(path: "takes.json"),
+            SongFile.Failure.unreadable
+        ) {}
+
+        // Act
+        problems.personSwitched(to: alex)
+
+        // Assert
+        #expect(problems.message == nil)
+        #expect(problems.toShowInFinder.isEmpty)
+    }
+
+    @Test func aReadOfTheirFileFailingAsSomeoneElsePracticesIsNotSaid() {
+        // Arrange
+        problems.personSwitched(to: alex)
+
+        // Act: a read of Sam's takes, whose screen has gone
+        problems.owned(by: sam).songFileFailed(
+            "Harbor Road's takes", file: samsTakes.appending(path: "takes.json"),
+            SongFile.Failure.unreadable
+        ) {}
+
+        // Assert
+        #expect(problems.message == nil)
+    }
+
+    @Test func theirFileSetAsideWaitsUntilTheyPractice() {
+        // Arrange: Sam's list set aside as a save of theirs ends, Alex practicing
+        problems.personSwitched(to: alex)
+        problems.owned(by: sam).noteDamaged(
+            "Harbor Road's takes", keptAs: "takes.damaged.json", in: samsTakes)
+
+        // Act & Assert: unsaid to Alex, and kept through Alex's dismissing
+        #expect(problems.message == nil)
+        #expect(problems.toShowInFinder.isEmpty)
+        problems.dismiss()
+        problems.personSwitched(to: sam)
+        #expect(problems.message == "Couldn't read Harbor Road's takes, so they start empty.")
+        #expect(problems.toShowInFinder == [samsTakes.appending(path: "takes.damaged.json")])
+    }
+
+    @Test func theirFileSetAsideGoesWithThemWhenTheyAreRemoved() {
+        // Arrange
+        problems.personSwitched(to: sam)
+        problems.owned(by: sam).noteDamaged(
+            "Harbor Road's takes", keptAs: "takes.damaged.json", in: samsTakes)
+
+        // Act: Sam removed, then back under the same ID, from a backup
+        problems.personRemoved(sam.id)
+        problems.owned(by: sam).noteDamaged(
+            "Night Drive's takes", keptAs: "takes.damaged.json", in: samsTakes)
+        problems.personSwitched(to: sam)
+
+        // Assert: neither said, the folder of both gone with them
+        #expect(problems.message == nil)
+    }
+}

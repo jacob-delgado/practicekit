@@ -10,8 +10,13 @@ struct DamagedSongFiles {
         let what: String
         let name: String
         let folder: URL?
+        /// Whose it was (their takes), said to them alone; nil for the
+        /// song's or the library's own, said to whoever practices.
+        var owner: UUID?
 
         var url: URL? { folder?.appending(path: name) }
+
+        func isHeard(by practicing: UUID?) -> Bool { owner.map { $0 == practicing } ?? true }
     }
 
     /// One song's files: its name, when what they held names it, and what
@@ -27,6 +32,25 @@ struct DamagedSongFiles {
     /// Notes `file`, set aside.
     mutating func add(_ file: File) {
         files.append(file)
+    }
+
+    /// The files said to the person `practicing`, nil for nobody: the
+    /// song's and the library's own, and their own.
+    func heard(by practicing: UUID?) -> DamagedSongFiles {
+        var heard = self
+        heard.files.removeAll { !$0.isHeard(by: practicing) }
+        return heard
+    }
+
+    /// Forgets the files said to the person `practicing`, leaving the rest
+    /// for whoever they're for.
+    mutating func forget(heardBy practicing: UUID?) {
+        files.removeAll { $0.isHeard(by: practicing) }
+    }
+
+    /// Forgets the person `id`'s files: they're gone.
+    mutating func forget(ownedBy id: UUID) {
+        files.removeAll { $0.owner == id }
     }
 
     /// Where the files were kept, to show in Finder.

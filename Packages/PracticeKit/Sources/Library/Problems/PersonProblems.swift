@@ -67,4 +67,25 @@ public struct PersonProblems {
     ) {
         library.say(problem.owned(by: owner), as: id, failedWith: error, retry: retry)
     }
+
+    /// Says that reading `what`, one of their own files beside a song
+    /// (their takes), `file`, failed with `error`, as
+    /// ``LibraryProblems/songFileFailed(_:file:_:retry:)`` does, for them:
+    /// a read, it goes once someone else practices, as what it read into
+    /// has, and one set aside is said to them alone.
+    public func songFileFailed(
+        _ what: String, file: URL, _ error: any Error,
+        retry: @escaping @MainActor () throws -> Void
+    ) {
+        library.songFileFailed(what, file: file, error, for: owner, retry: retry)
+    }
+
+    /// Says that `what`, one of their own files beside a song (their
+    /// takes), was damaged and set aside as `name` in `folder`, as
+    /// ``LibraryProblems/noteDamaged(_:keptAs:in:)`` does, to them alone:
+    /// it waits while someone else practices, and goes with them when
+    /// they're removed.
+    public func noteDamaged(_ what: String, keptAs name: String, in folder: URL) {
+        library.noteDamaged(what, keptAs: name, in: folder, for: owner)
+    }
 }
