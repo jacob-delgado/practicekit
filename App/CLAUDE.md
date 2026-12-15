@@ -124,7 +124,9 @@ Where a failure is said:
   export's (`ExportFailure.explanation(for:)`, each song's line in
   `ExportReport.problems`, which the sheet shows as the export ends).
 - **An alert**, for what failed after its screen went:
-  `PlayerModel.sayTakeNotSaved`; and at Quit (`QuitSaves`), once every
+  `PlayerModel.sayTakeNotSaved`, for a take whose song went to the
+  Trash as it was recorded (one whose song was only left is said in
+  the banner, Try Again saving it); and at Quit (`QuitSaves`), once every
   save waiting is made, for a save the banner still holds
   (`LibraryProblems.lost(by:)`) and a reply a review window would
   lose (`ReviewModel.lostAtQuit`).

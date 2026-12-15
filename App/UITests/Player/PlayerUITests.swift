@@ -298,6 +298,43 @@ final class PlayerUITests: UITestCase {
         XCTAssertTrue(problem.appears(within: 10))
     }
 
+    /// A take that can't be saved as its song is left is said in the
+    /// library's notice, with Try Again, not in an alert that loses it.
+    @MainActor
+    func testATakeThatCantBeSavedAsTheSongIsLeftIsKeptToTryAgain() throws {
+        // Arrange: recording along with a song whose takes can't be
+        // written, a minute long, so the song is left before it ends the
+        // take itself, however slowly the click arrives
+        let app = FixtureLibrary(songs: ["Long Song Unsaved"]).launch()
+        app.outlines["Songs"].staticTexts["Long Song Unsaved"].click()
+        XCTAssertTrue(app.buttons["Record"].appears(within: 10))
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
+        // Recording a moment, so the take holds sound to keep.
+        sleep(1)
+
+        // Act: to Today, without stopping first
+        app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Assert: said in the notice, and no alert. The notice already
+        // says the takes couldn't be read as the song opened, so it is the
+        // take's own sentence that is waited for.
+        let banner = app.descendants(matching: .any)["Library problem"]
+        let take = "the take recorded along with Long Song Unsaved"
+        let notSaved = banner.staticTexts.matching(.text(beginning: "Couldn't save \(take)"))
+        XCTAssertTrue(notSaved.firstMatch.appears(within: 10))
+        XCTAssertFalse(app.dialogs.firstMatch.exists)
+
+        // Act: Quit
+        app.typeKey("q", modifierFlags: .command)
+
+        // Assert: asked about the take, kept to try again, which Quit did
+        let alert = app.dialogs.firstMatch
+        XCTAssertTrue(alert.buttons["Try Again"].appears(within: 10))
+        let still = alert.staticTexts.matching(.text(beginning: "Still couldn't save \(take)"))
+        XCTAssertTrue(still.firstMatch.exists)
+    }
+
     @MainActor
     func testADamagedFileBesideTheSongIsSetAsideAndSaid() throws {
         // Arrange: a song whose sections file is damaged

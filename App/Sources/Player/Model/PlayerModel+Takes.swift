@@ -281,31 +281,14 @@ extension PlayerModel {
         }
     }
 
-    /// Keeps the take being recorded as the song is left, as if recording
-    /// had been stopped there: the song stops at once, and the take is
-    /// saved after the screen has gone, an alert saying if it couldn't be.
-    func finishRecordingOnLeaving() {
-        guard let player, endTakeAtOnce() else { return }
-        pause()
-        guard let recording = player.stopRecording() else { return }
-        let name = song.name
-        let saving = TakeSaves.save(recording, in: song.folder, sampleRate: player.sampleRate)
-        Task {
-            do {
-                if let setAside = try await saving.value {
-                    noteTakesDamaged(keptAs: setAside)
-                }
-            } catch {
-                Self.sayTakeNotSaved(error, recordedWith: name)
-            }
-        }
-    }
-
-    /// Ends the take being recorded as the app quits, and saves it off
-    /// the main actor (``TakeSaves``); returns the work, for Quit to wait
-    /// for (``QuitSaves``). One that can't be saved is said in the
-    /// window's notice, Try Again saving it, so Quit asks before it's lost.
-    func finishRecordingForQuit() -> Task<Void, Never>? {
+    /// Ends the take being recorded as the song is left, the person
+    /// practicing changes or the app quits, as if recording had been
+    /// stopped there, and saves it off the main actor (``TakeSaves``);
+    /// returns the work, for Quit to wait for (``QuitSaves``). One that
+    /// can't be saved is said in the window's notice, Try Again saving
+    /// it, so neither leaving nor Quit loses it without a word.
+    @discardableResult
+    func finishRecording() -> Task<Void, Never>? {
         guard let player, endTakeAtOnce() else { return nil }
         pause()
         guard let recording = player.stopRecording() else { return nil }
