@@ -27,7 +27,8 @@ struct LossesAcceptedTests {
     @Test func aSecondTakeLostAfterTheFirstWasAcceptedIsAsked() {
         // Arrange: the first take's loss accepted
         let take = LibraryProblems.Problem.notSaved(
-            "the take recorded along with Song A", several: "takes recorded along with Song A")
+            "your take recorded along with Song A",
+            several: "of your takes recorded along with Song A")
         problems.say(take, failedWith: Failure()) { throw Failure() }
         _ = problems.saveBeforeLeaving()
         let accepted = question()
@@ -42,14 +43,14 @@ struct LossesAcceptedTests {
         #expect(again.needsAsking)
         #expect(
             again.notSaved?.said.hasPrefix(
-                "Still couldn't save 2 takes recorded along with Song A.") == true)
+                "Still couldn't save 2 of your takes recorded along with Song A.") == true)
     }
 
     /// A loss accepted, tried again as quitting ended things and said
     /// "Still", is the same loss: not asked about again.
     @Test func aLossSaidStillAfterItWasAcceptedIsntAskedAgain() {
         // Arrange
-        problems.attempt(.notSaved("the take recorded along with Song A")) { throw Failure() }
+        problems.attempt(.notSaved("your take recorded along with Song A")) { throw Failure() }
         let accepted = question()
 
         // Act
@@ -65,7 +66,7 @@ struct LossesAcceptedTests {
     /// asked about again, though both are named alike.
     @Test func oneOfTwoAcceptedLossesSavingIsntAskedAgain() {
         // Arrange: two takes of a song lost, accepted
-        let take = LibraryProblems.Problem.notSaved("the take recorded along with Song A")
+        let take = LibraryProblems.Problem.notSaved("your take recorded along with Song A")
         var isFull = true
         problems.say(take, failedWith: Failure()) { throw Failure() }
         problems.say(take, failedWith: Failure()) {
@@ -128,7 +129,7 @@ struct LossesAcceptedTests {
 
         // Act: its save fails, and is tried again
         problems.say(
-            .notSaved("the take recorded along with Song A"), as: take, failedWith: Failure()
+            .notSaved("your take recorded along with Song A"), as: take, failedWith: Failure()
         ) { throw Failure() }
         _ = problems.saveBeforeLeaving()
         let again = question(after: accepted)

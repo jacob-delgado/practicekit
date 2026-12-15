@@ -30,8 +30,8 @@ extension LibraryProblems {
         /// How much of `subject` it sets.
         var extent = Extent.part
         /// What several failing alike are named after their count, when
-        /// each is one of many alike: "takes recorded along with Harbor
-        /// Road".
+        /// each is one of many alike: "of your takes recorded along with
+        /// Harbor Road".
         var several: String?
 
         /// How much of its subject a save sets: all of it, from what is
@@ -72,11 +72,11 @@ extension LibraryProblems {
             Problem(kind: .notSaved, what: what)
         }
 
-        /// `one`, one of many alike, couldn't be saved: "the take recorded
+        /// `one`, one of many alike, couldn't be saved: "your take recorded
         /// along with Harbor Road". Several failing are named by their
-        /// count before `several`, "2 takes recorded along with Harbor
-        /// Road", so a second never reads as the first. Each is kept, as
-        /// ``notSaved(_:)`` is.
+        /// count before `several`, "2 of your takes recorded along with
+        /// Harbor Road", so a second never reads as the first. Each is
+        /// kept, as ``notSaved(_:)`` is.
         public static func notSaved(_ one: String, several: String) -> Problem {
             var problem = notSaved(one)
             problem.several = several
@@ -308,8 +308,8 @@ extension LibraryProblems.Problem {
     /// Failed saves, `problems`, named in a list, as the person
     /// `practicing` reads it: each once, and each song once with what of
     /// it wasn't saved, "Harbor Road's key name, speed and key setting";
-    /// several of many alike by their count, "2 takes recorded along with
-    /// Harbor Road".
+    /// several of many alike by their count, "2 of your takes recorded
+    /// along with Harbor Road".
     static func names(of problems: [Self], practicing: LibraryProblems.Owner?) -> [String] {
         // Said as theirs only when someone else's, so a song's parts the
         // library's and the person's are said together.

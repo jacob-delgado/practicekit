@@ -332,8 +332,8 @@ extension PlayerModel {
         // chosen; so does a list of theirs set aside.
         let theirs = problems.owned(by: practicing)
         let notSaved = LibraryProblems.Problem.notSaved(
-            "the take recorded along with \(song.name)",
-            several: "takes recorded along with \(song.name)")
+            "your take recorded along with \(song.name)",
+            several: "of your takes recorded along with \(song.name)")
         let take = UUID()
         let saving = TakeSaves.save(
             recording, recordedBy: person, at: stopped, in: song.folder, sampleRate: sampleRate,
