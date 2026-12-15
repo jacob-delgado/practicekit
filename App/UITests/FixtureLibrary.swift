@@ -156,6 +156,8 @@ struct FixtureLibrary {
         // ends without AppKit saving them (it exits itself as a test ends,
         // or XCTest ends it), and macOS may then restore it with no window.
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
+        // CI's runners always show scroll bars: a layout that fits only without them fails there.
+        app.launchArguments += ["-AppleShowScrollBars", "Always"]
         app.launchArguments += ["-opensOnTuner", opensOnTuner ? "YES" : "NO"]
         app.launchArguments += [
             "-asksAboutOnlineLookups", asksAboutOnlineLookups ? "YES" : "NO",

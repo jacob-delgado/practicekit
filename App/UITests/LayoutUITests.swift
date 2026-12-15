@@ -15,16 +15,6 @@ final class LayoutUITests: UITestCase {
         continueAfterFailure = true
     }
 
-    /// The app with scroll bars always showing, as on CI's Mac and any Mac
-    /// with a mouse: each takes a page's width from what it lays out, so
-    /// a page that fits beside overlay scroll bars can overflow there.
-    @MainActor
-    private static var withScrollBars: XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments += ["-AppleShowScrollBars", "Always"]
-        return app
-    }
-
     /// A window opens at its first size, whatever the launch before left:
     /// AppKit keeps a window's frame in the app's settings and opens the
     /// next window at it, so each launch but a relaunch forgets it
@@ -57,7 +47,7 @@ final class LayoutUITests: UITestCase {
     @MainActor
     func testEveryScreenFitsTheUsualWindow() throws {
         // Act: launched, no song open
-        let app = FixtureLibrary(songs: ["Song A"]).launch(Self.withScrollBars)
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
 
         // Assert: the bar says what to do in the words that fit, not
         // "Choose a song in the sidebar to…"
@@ -76,8 +66,7 @@ final class LayoutUITests: UITestCase {
     func testEveryScreenFitsTheSmallestWindow() throws {
         // Arrange: 90% of 800 by 600 is under the window's minimum, so the
         // window opens at that minimum
-        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch(
-            Self.withScrollBars)
+        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch()
 
         // Act & Assert
         try checkEveryScreen(in: app)
@@ -86,8 +75,7 @@ final class LayoutUITests: UITestCase {
     @MainActor
     func testEveryScreenFitsTheSmallestWindowWithTheRigOn() throws {
         // Arrange: the bar at its fullest, the rig's controls in it
-        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch(
-            Self.withScrollBars)
+        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch()
         let play = app.outlines["Songs"].staticTexts["Play"]
         XCTAssertTrue(play.appears(within: 10))
         // The window settles at its minimum size before the click lands.
