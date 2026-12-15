@@ -49,10 +49,11 @@ here, so a change to it starts from its type and its tests.
   not machines; said by the app's `ReplyCopyNotices`, and asked by
   `QuitSaves`). Each is driven by events, as `PlayedOnCount` is: a
   read, a change, a keep that worked or failed, a newer version's copy
-  found. Every event has an answer in every state, so none throws, and
-  one that doesn't concern a state leaves it as it is; which event
-  follows which is the model's to get right. The model does the file
-  work (`ReplyDrafts`) and tells the copy how it went.
+  or an unreadable one found. Every event has an answer in every
+  state, so none throws, and one that doesn't concern a state leaves
+  it as it is; which event follows which is the model's to get right.
+  The model does the file work (`ReplyDrafts`) and tells the copy how
+  it went.
   - The copy sent: `notReadYet`, `kept(reply)` (read, blank when none
     was sent, or kept as sent since), `unreadable` (left as it is,
     read again by Try Again), `damaged(keptAs:)` (set aside by the
@@ -83,7 +84,11 @@ here, so a change to it starts from its type and its tests.
   - A copy set aside before a keep is read first: one that reads by
     then as a newer version's is left where it is, and said
     (`foundANewerVersion()`, on each copy), whether the set-aside
-    comes at a send, a keep, Try Again or Quit's retry.
+    comes at a send, a keep, Try Again or Quit's retry. A keep that
+    finds the one before unreadable, though the window read it, keeps
+    nothing over it (`foundUnreadable`, on each copy), and Try Again
+    then sets it aside first, so it never waits on the copy reading
+    again.
   - A new mode is a case on the copy it belongs to, and a new kind of
     one before a case on `Before`: the compiler then names every
     `switch` that must place it. Each copy's tests list every state in

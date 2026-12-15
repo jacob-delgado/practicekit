@@ -264,4 +264,37 @@ struct ReviewWrittenProblemTests {
         #expect(try aside.map { try Data(contentsOf: $0) } == [before])
         #expect(model.writtenKeeping == .kept)
     }
+
+    /// A copy read as the window opened that can't be read by the time
+    /// what's typed is kept is never kept over: once it reads again, Try
+    /// Again sets it aside, dated, and keeps what was typed.
+    @Test func whatIsTypedOverOneThatTurnedUnreadableIsKeptByTryAgain() throws {
+        // Arrange: written before, gone on from as the window opened, then
+        // unreadable as a comment typed is kept, then readable again
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.writtenBefore(opened)
+        let model = opened.model()
+        model.read()
+        try opened.lockTheKeptReply(.written)
+        model.draft.onAllTheDays = "A steady week."
+        model.keepWhatWaits()
+        let notKept = model.writtenKeeping
+        try opened.lockTheKeptReply(.written, readable: true)
+        let before = try Data(contentsOf: opened.file(of: .written))
+
+        // Act
+        model.retry()
+
+        // Assert: what was typed shown and kept, the one before beside it
+        let dated = /.+\.written\.[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{6}\.json/
+        let aside = try FileManager.default.contentsOfDirectory(
+            at: opened.drafts.folder, includingPropertiesForKeys: nil
+        ).filter { $0.lastPathComponent.wholeMatch(of: dated) != nil }
+        #expect(notKept == .notKept)
+        #expect(model.draft.onAllTheDays == "A steady week.")
+        #expect(try opened.drafts.written(for: opened.report)?.onAllTheDays == "A steady week.")
+        #expect(try aside.map { try Data(contentsOf: $0) } == [before])
+        #expect(model.writtenKeeping == .kept)
+    }
 }

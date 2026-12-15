@@ -201,7 +201,8 @@ public final class ReviewModel {
 
     /// Keeps `sent`, to go on from when `report` opens again, setting
     /// aside first the one kept before if it couldn't be read; never over
-    /// one a newer version kept, found as it is set aside or kept.
+    /// one a newer version kept, found as it is set aside or kept, nor
+    /// over one found unreadable, which Try Again sets aside first.
     private func keep(_ sent: ReplyDraft, of report: PracticeReport) {
         guard let drafts else { return }
         if sentCopy.setsAsideBeforeKeeping {
@@ -220,6 +221,8 @@ public final class ReviewModel {
             sentCopy.keptAsSent(sent)
         } catch ReplyDrafts.Failure.newerVersion {
             sentCopy.foundANewerVersion()
+        } catch ReplyDrafts.Failure.unreadable {
+            sentCopy.foundUnreadable(keeping: sent)
         } catch {
             sentCopy.couldNotKeep(sent)
         }
@@ -245,7 +248,8 @@ public final class ReviewModel {
     /// Keeps the reply as written, to go on from when the report opens
     /// again, setting aside first, dated, the one written before if it
     /// couldn't be read; never over one a newer version kept, found as it
-    /// is set aside or kept.
+    /// is set aside or kept, nor over one found unreadable, which Try
+    /// Again sets aside first.
     private func keepWritten() {
         guard case .reviewing(let report, let draft) = state, let drafts else { return }
         do {
@@ -254,6 +258,8 @@ public final class ReviewModel {
             writtenHere.keepSucceeded()?.cancel()
         } catch ReplyDrafts.Failure.newerVersion {
             writtenHere.foundANewerVersion()?.cancel()
+        } catch ReplyDrafts.Failure.unreadable {
+            writtenHere.foundUnreadable()?.cancel()
         } catch {
             writtenHere.keepFailed()?.cancel()
         }
