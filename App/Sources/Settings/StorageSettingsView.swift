@@ -10,11 +10,7 @@ struct StorageSettingsView: View {
     @State private var removal: SongRemoval
     @AppStorage(ImportModel.Setting.keepAwake, store: AppSettings.store) private var keepAwake =
         true
-    @AppStorage(AppSettings.libraryFolder, store: AppSettings.store) private var libraryFolder = ""
     @State private var isChoosingFolder = false
-    /// The folder chosen while a save that failed would be lost by moving
-    /// to it, asked about first.
-    @State private var folderAskedAbout: URL?
 
     init(model: StorageModel) {
         _model = State(initialValue: model)
@@ -79,24 +75,7 @@ struct StorageSettingsView: View {
             Task { await model.load() }
         }
         .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
-            if case .success(let folder) = result { choose(folder) }
-        }
-        .alert(
-            "Some changes couldn't be saved", isPresented: isAskingAboutLosses,
-            presenting: folderAskedAbout
-        ) { folder in
-            // After the alert has closed, so asking again shows it again.
-            Button("Try Again") { Task { choose(folder) } }
-            Button("Choose Anyway", role: .destructive) { open(folder) }
-            Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            let problems = OpenLibrary.current().problems
-            Text(
-                [
-                    problems.lost(by: .choosingAnotherLibrary),
-                    problems.keptUntilLeft(by: .choosingAnotherLibrary),
-                ]
-                .compactMap(\.self).joined(separator: "\n\n"))
+            if case .success(let folder) = result { Task { await model.choose(folder) } }
         }
         .confirmationDialog(
             model.pending.map(Self.question) ?? "", isPresented: isConfirming,
@@ -152,33 +131,6 @@ struct StorageSettingsView: View {
         case .pending: "Measuring…"
         case .read: count == 0 ? "None yet" : Self.bytes(count)
         case .failed: "Unknown"
-        }
-    }
-
-    /// Moves to the library in `folder`, unless that would lose a save
-    /// that failed in this one, which is tried again first, as Quit does,
-    /// and asked about if it still fails: the new library's notice starts
-    /// afresh.
-    private func choose(_ folder: URL) {
-        let problems = OpenLibrary.current().problems
-        guard !problems.wouldLoseSaves || problems.saveBeforeLeaving() else {
-            folderAskedAbout = folder
-            return
-        }
-        open(folder)
-    }
-
-    /// Opens the library in `folder`: the main window reopens its library
-    /// when this changes.
-    private func open(_ folder: URL) {
-        libraryFolder = folder.path(percentEncoded: false)
-    }
-
-    private var isAskingAboutLosses: Binding<Bool> {
-        Binding {
-            folderAskedAbout != nil
-        } set: {
-            if !$0 { folderAskedAbout = nil }
         }
     }
 

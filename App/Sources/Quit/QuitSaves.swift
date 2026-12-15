@@ -9,7 +9,8 @@ import Reports
 /// fails is asked about rather than lost without a word, a take still
 /// being saved is waited for or given up only when the person says, and
 /// Cancel at the first question leaves a session running and a take
-/// recording.
+/// recording. Choosing another library takes the same steps, as the
+/// other library's notice starts afresh (``StorageModel/choose(_:)``).
 @MainActor
 final class QuitSaves {
     /// The app's one, which every window joins.
@@ -72,6 +73,14 @@ final class QuitSaves {
         guard case .quit(let accepted) = await ask(library, accepting: nil) else { return false }
         endWhatQuittingEnds()
         return await ask(library, accepting: accepted) != .stay
+    }
+
+    /// What leaving the library would end in every window, each once: a
+    /// session under way, a take being recorded (``WindowModels/goingOn``).
+    var goingOn: [String] {
+        windows.compactMap(\.part).flatMap(\.goingOn).reduce(into: []) { going, name in
+            if !going.contains(name) { going.append(name) }
+        }
     }
 
     /// Saves what waits to be saved, changing nothing the person sees, as
