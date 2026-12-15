@@ -51,7 +51,7 @@ struct TakeSavesTests {
     @Test func aSaveHeldPastTheLimitIsNotWaitedForBeyondIt() async throws {
         // Arrange: a save that ends only once let go
         let letGo = DispatchSemaphore(value: 0)
-        let saving = TakeSaves.save { () -> String? in
+        let saving = TakeSaves.save(recordedBy: UUID()) { () -> String? in
             letGo.wait()
             return nil
         }
@@ -75,11 +75,11 @@ struct TakeSavesTests {
         // Arrange: one save held until let go, another done
         let (held, done) = (UUID(), UUID())
         let letGo = DispatchSemaphore(value: 0)
-        let holding = TakeSaves.save(as: held) { () -> String? in
+        let holding = TakeSaves.save(as: held, recordedBy: UUID()) { () -> String? in
             letGo.wait()
             return nil
         }
-        _ = try await TakeSaves.save(as: done) { () -> String? in nil }.value
+        _ = try await TakeSaves.save(as: done, recordedBy: UUID()) { () -> String? in nil }.value
 
         // Act
         let stillSaving = await TakeSaves.stillSaving(after: .milliseconds(100))
@@ -88,6 +88,40 @@ struct TakeSavesTests {
 
         // Assert
         #expect(stillSaving == [held])
+    }
+
+    /// Someone's takes still being saved are waited for, and only theirs:
+    /// another person's save, held up, holds up no wait for theirs.
+    @Test func onlyAPersonsOwnSavesAreWaitedForThem() async throws {
+        // Arrange: Alex's save and one of Sam's, each held until let go
+        let (alex, sam) = (UUID(), UUID())
+        let (alexsSave, samsSave) = (UUID(), UUID())
+        let letAlexGo = DispatchSemaphore(value: 0)
+        let letSamGo = DispatchSemaphore(value: 0)
+        let alexs = TakeSaves.save(as: alexsSave, recordedBy: alex) { () -> String? in
+            letAlexGo.wait()
+            return nil
+        }
+        let sams = TakeSaves.save(as: samsSave, recordedBy: sam) { () -> String? in
+            letSamGo.wait()
+            return nil
+        }
+
+        // Act
+        let samsInTime = await TakeSaves.stillSaving(recordedBy: sam, after: .milliseconds(100))
+        letSamGo.signal()
+        _ = try await sams.value
+        var waited = Set<UUID>()
+        let wait = await ContinuousClock().measure {
+            waited = await TakeSaves.stillSaving(recordedBy: sam, after: .seconds(30))
+        }
+        letAlexGo.signal()
+        _ = try await alexs.value
+
+        // Assert
+        #expect(samsInTime == [samsSave])
+        #expect(waited.isEmpty)
+        #expect(wait < .seconds(10))
     }
 
     /// A removed person's takes are deleted once the takes being saved
@@ -104,7 +138,7 @@ struct TakeSavesTests {
         let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam")
         try removed.add(sam)
         let letGo = DispatchSemaphore(value: 0)
-        let holding = TakeSaves.save { () -> String? in
+        let holding = TakeSaves.save(recordedBy: sam.id) { () -> String? in
             letGo.wait()
             return nil
         }
@@ -118,5 +152,33 @@ struct TakeSavesTests {
 
         // Assert
         #expect(try removed.waiting() == [sam])
+    }
+
+    /// Someone else's save, held up on a slow drive, neither holds up the
+    /// deletion of a removed person's takes nor fails it.
+    @Test func someoneElsesSaveHoldsUpNoDeletionOfARemovedPersonsTakes() async throws {
+        // Arrange: Sam noted as removed, and Alex's save held until let go
+        let library = FileManager.default.temporaryDirectory.appending(
+            path: "TakeSaves-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: library) }
+        let removed = RemovedPeoplesTakes(in: LibraryLocation(folder: library))
+        let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam")
+        try removed.add(sam)
+        let letGo = DispatchSemaphore(value: 0)
+        let alexs = TakeSaves.save(recordedBy: UUID()) { () -> String? in
+            letGo.wait()
+            return nil
+        }
+
+        // Act
+        let deleting = Task { try await removed.delete(sam, waitingAtMost: .seconds(5)) }
+        let deleted = await deleting.result
+        letGo.signal()
+        _ = try await alexs.value
+
+        // Assert
+        #expect(throws: Never.self) { try deleted.get() }
+        #expect(try removed.waiting().isEmpty)
     }
 }

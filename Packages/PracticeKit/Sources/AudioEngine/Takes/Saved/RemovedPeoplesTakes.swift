@@ -30,7 +30,7 @@ public struct RemovedPeoplesTakes: Sendable {
         /// The library's folder isn't there: its drive was disconnected,
         /// most likely. Nothing was deleted, as no song could be seen.
         case libraryGone
-        /// A take was still being saved after the wait, and could be theirs,
+        /// A take of theirs was still being saved after the wait, to be
         /// written after their folders went.
         case stillSaving
     }
@@ -64,7 +64,8 @@ public struct RemovedPeoplesTakes: Sendable {
     }
 
     /// Deletes `person`'s takes from every song in the library, once every
-    /// take being saved is (`limit` at most), then stops listing them.
+    /// take of theirs being saved is (`limit` at most), then stops listing
+    /// them.
     /// Throws, listing them still, when the library's folder isn't there,
     /// a folder in it can't be opened, a song's takes of theirs can't be
     /// deleted, or a take is still being saved: the rest are deleted all
@@ -73,7 +74,7 @@ public struct RemovedPeoplesTakes: Sendable {
     public func delete(
         _ person: Removed, waitingAtMost limit: DispatchTimeInterval = .seconds(10)
     ) async throws {
-        let stillSaving = await TakeSaves.stillSaving(after: limit)
+        let stillSaving = await TakeSaves.stillSaving(recordedBy: person.id, after: limit)
         guard FileManager.default.fileExists(atPath: location.folder.path(percentEncoded: false))
         else { throw DeleteFailure.libraryGone }
         let scan = try LibraryScanner.scan(in: location)
