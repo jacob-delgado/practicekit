@@ -27,8 +27,9 @@ struct SentCopyTests {
         return sent
     }()
 
-    /// Every state, each with a reply where it holds one. Each table
-    /// below has a row for each, in this order, which
+    /// Every state, each with a reply where it holds one, and a state of
+    /// every case, which `everyKindHasAState` checks. Each table below has
+    /// a row for each, in this order, which
     /// `eachTableHasARowForEveryStateInTurn` checks: a state added here
     /// names every table still missing its row.
     private static let states: [SentCopy] = [
@@ -96,7 +97,8 @@ struct SentCopyTests {
         (.notKeptOverUnreadable(steadyWeek), nil),
     ]
 
-    /// Each table's states, by its name.
+    /// Each table's states, by its name: Swift can't list a type's static
+    /// properties, so a table is checked only once it is named here.
     private static let tables: [(String, [SentCopy])] = [
         ("takesARead", takesARead.map(\.0)), ("setsAside", setsAside.map(\.0)),
         ("keepsFailing", keepsFailing.map(\.0)), ("problems", problems.map(\.0)),
@@ -110,6 +112,14 @@ struct SentCopyTests {
         (.failure(.damaged(setAside: "Sam.damaged.json")), .damaged(keptAs: damaged)),
         (.failure(.newerVersion), .newerVersion),
     ]
+
+    @Test func everyKindHasAState() {
+        // Act
+        let kinds = Set(Self.states.map(SentCopyKind.init))
+
+        // Assert
+        #expect(kinds == Set(SentCopyKind.allCases))
+    }
 
     @Test(arguments: tables)
     func eachTableHasARowForEveryStateInTurn(_ table: String, rows: [SentCopy]) {
@@ -242,5 +252,26 @@ struct SentCopyTests {
 
         // Assert: the comment under the identity sent, if one was read
         #expect(going == sent.map(written.goingOn(from:)) ?? written)
+    }
+}
+
+/// Each case of the sent copy, without what it holds: Swift lists
+/// the cases of an enum only when they hold nothing.
+private enum SentCopyKind: CaseIterable {
+    case notReadYet, kept, unreadable, damaged, newerVersion, notKept, notKeptOverUnreadable
+
+    /// `copy`'s case. With no `default`, a case added to the copy fails to
+    /// compile here until it is given a kind, which `everyKindHasAState`
+    /// then wants in `states`.
+    init(_ copy: ReviewModel.SentCopy) {
+        switch copy {
+        case .notReadYet: self = .notReadYet
+        case .kept: self = .kept
+        case .unreadable: self = .unreadable
+        case .damaged: self = .damaged
+        case .newerVersion: self = .newerVersion
+        case .notKept: self = .notKept
+        case .notKeptOverUnreadable: self = .notKeptOverUnreadable
+        }
     }
 }

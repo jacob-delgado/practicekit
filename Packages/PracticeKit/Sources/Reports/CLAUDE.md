@@ -91,10 +91,13 @@ here, so a change to it starts from its type and its tests.
     again.
   - A new mode is a case on the copy it belongs to, and a new kind of
     one before a case on `Before`: the compiler then names every
-    `switch` that must place it. Each copy's tests list every state in
-    `states`, with every `Before` under each `over:` case, and take
-    each as a row in every table, in that order;
-    `eachTableHasARowForEveryStateInTurn` names a table missing one.
+    `switch` that must place it, the tests' own included, so
+    `everyKindHasAState` then wants a state of it. Each copy's tests
+    list every state in `states`, with every `Before` under each
+    `over:` case, and take each as a row in every table named in
+    `tables`, in that order; `eachTableHasARowForEveryStateInTurn` names
+    a table missing one. A new table goes in `tables` by hand: Swift
+    can't list a type's static properties.
     Tests: `SentCopyTests`, `WrittenHereTests` (each event and query,
     state by state), `ReviewTryAgainTests`, `ReviewKeepsWrittenTests`,
     `ReviewWrittenProblemTests`, `ReviewModelTests`,
