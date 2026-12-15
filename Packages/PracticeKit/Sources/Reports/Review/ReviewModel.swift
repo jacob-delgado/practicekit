@@ -261,9 +261,12 @@ public final class ReviewModel {
             isSentCopyUnread = false
             draftProblem = nil
         } catch {
+            // One damaged was set aside by the read, and one a newer
+            // version kept is never kept over: only one unread is set
+            // aside before a reply sent is kept.
+            isSentCopyUnread = error == .unreadable
             switch error {
             case .unreadable:
-                isSentCopyUnread = true
                 draftProblem = .notRead
             case .damaged(let name):
                 draftProblem = .damaged(keptAs: drafts.folder.appending(path: name))
