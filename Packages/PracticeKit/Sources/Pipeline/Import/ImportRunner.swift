@@ -156,6 +156,12 @@ public final class ImportRunner {
         importer.sweepEarlierLaunches()
     }
 
+    /// Whether the window's run ended as the window closed: its songs
+    /// left waiting never import.
+    public var isClosed: Bool {
+        if case .closed = run { true } else { false }
+    }
+
     /// Ends the window's run, as the window closes: the songs waiting stay
     /// unimported, and the song importing stops as Stop stops it, unless
     /// it is being saved, which finishes. Nothing is imported after.

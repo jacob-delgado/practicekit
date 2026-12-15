@@ -65,6 +65,8 @@ final class ImportModel {
 
     /// The songs, and what has happened to each.
     var queue: ImportQueue { runner.queue }
+    /// Whether the window's import ended as the window closed.
+    var isClosed: Bool { runner.isClosed }
     var separation: SeparationModel { runner.separation }
 
     var isAskingToDownload: Bool {

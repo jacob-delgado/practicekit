@@ -226,6 +226,32 @@ struct ImportRunnerTests {
         #expect(!FileManager.default.fileExists(atPath: Self.song("Song", in: workspace)))
     }
 
+    /// A run says it is closed, so what counts the songs to import, as
+    /// Quit does, passes over its songs left waiting, which never import.
+    @Test func aClosedRunSaysSoWithItsSongsLeftWaiting() async throws {
+        // Arrange: a song separating, another waiting
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let separator = HeldSeparator()
+        let runner = try await Self.runner(in: workspace, separator: separator)
+        runner.add([
+            try workspace.writeSong(named: "Song.wav"), try workspace.writeSong(named: "Next.wav"),
+        ])
+        let run = runner.start()
+        await separator.untilStarted()
+        let wasClosed = runner.isClosed
+
+        // Act
+        runner.close()
+        separator.letGo()
+        await run?.value
+
+        // Assert
+        #expect(!wasClosed)
+        #expect(runner.isClosed)
+        #expect(runner.queue.items.map(\.status) == [.stopped, .waiting])
+    }
+
     @Test func dontImportOnASongImportingStopsIt() async throws {
         // Arrange: a song separating, its row's Don't Import pressed as it
         // began
