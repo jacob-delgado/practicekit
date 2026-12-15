@@ -1,12 +1,15 @@
+import Foundation
 import Library
 import Testing
 
 /// What Quit asks before it loses anything, and what it offers
 /// (``LeavingQuestion``, quitting).
 struct QuitQuestionTests {
-    private let notSaved =
+    private let notSaved = LeavingQuestion.Lost(
         "Couldn't save Song A's mix and speed. If you quit now, Song A opens next time as it "
-        + "was before these changes. Check that your Mac has free space, then click Try Again."
+            + "was before these changes. Check that your Mac has free space, then click Try "
+            + "Again.",
+        ids: [UUID()])
 
     @Test func quittingThatLosesNothingAsksNothing() {
         // Arrange
@@ -26,7 +29,7 @@ struct QuitQuestionTests {
 
         // Assert: Return tries again; Escape cancels
         #expect(question.title == "Some changes couldn't be saved")
-        #expect(question.text == notSaved + "\n\nEverything else is saved.")
+        #expect(question.text == notSaved.said + "\n\nEverything else is saved.")
         #expect(choices.map(\.title) == ["Try Again", "Quit Anyway", "Cancel"])
         #expect(choices.map(\.answer) == [.tryAgain, .leave, .stay])
     }
@@ -40,7 +43,7 @@ struct QuitQuestionTests {
         let text = question.text
 
         // Assert
-        #expect(text == notSaved)
+        #expect(text == notSaved.said)
     }
 
     /// Once quitting has ended the take, the playing and the session,
@@ -62,9 +65,10 @@ struct QuitQuestionTests {
     /// trying again: Quit asks with Cancel first.
     @Test func aChangeKeptUntilLeftIsAskedWithoutTryAgain() {
         // Arrange
-        let kept =
+        let kept = LeavingQuestion.Lost(
             "Your change to Song A's speed couldn't be saved, as what was saved before "
-            + "couldn't be read. If you quit now, it's lost."
+                + "couldn't be read. If you quit now, it's lost.",
+            ids: [UUID()])
         let question = LeavingQuestion(.quitting, keptUntilLeft: kept, everythingElseIsSaved: true)
 
         // Act
@@ -72,7 +76,7 @@ struct QuitQuestionTests {
 
         // Assert
         #expect(question.title == "Some changes couldn't be saved")
-        #expect(question.text == kept + "\n\nEverything else is saved.")
+        #expect(question.text == kept.said + "\n\nEverything else is saved.")
         #expect(choices.map(\.title) == ["Cancel", "Quit Anyway"])
     }
 
@@ -80,7 +84,8 @@ struct QuitQuestionTests {
     /// asks, waiting again by default.
     @Test func aTakeStillBeingSavedIsAskedWithWaitFirst() {
         // Arrange
-        let question = LeavingQuestion(.quitting, isSavingATake: true, everythingElseIsSaved: true)
+        let question = LeavingQuestion(
+            .quitting, takesSaving: [UUID()], everythingElseIsSaved: true)
 
         // Act
         let choices = question.choices
@@ -94,9 +99,10 @@ struct QuitQuestionTests {
 
     @Test func aReplyNotKeptIsAskedWithTryAgainFirst() {
         // Arrange
-        let reply =
+        let reply = LeavingQuestion.Lost(
             "This Mac couldn't keep your reply to Sam's report as you wrote it. If you quit "
-            + "now, what you wrote since it was last kept is lost."
+                + "now, what you wrote since it was last kept is lost.",
+            ids: [UUID()])
         let question = LeavingQuestion(.quitting, replies: [reply], everythingElseIsSaved: true)
 
         // Act
@@ -104,7 +110,7 @@ struct QuitQuestionTests {
 
         // Assert
         #expect(question.title == "Your reply isn't kept on this Mac")
-        #expect(question.text == reply + "\n\nEverything else is saved.")
+        #expect(question.text == reply.said + "\n\nEverything else is saved.")
         #expect(choices.map(\.title) == ["Try Again", "Quit Anyway", "Cancel"])
         #expect(choices.map(\.answer) == [.tryAgain, .leave, .stay])
     }
@@ -205,7 +211,7 @@ struct QuitQuestionTests {
         // Assert: each said with its fact, as the title says another;
         // Try Again first, as it can save some of it
         #expect(question.title == "Some changes couldn't be saved")
-        #expect(text.hasPrefix(notSaved + "\n\nSong One is still importing. If you quit now,"))
+        #expect(text.hasPrefix(notSaved.said + "\n\nSong One is still importing. If you quit now,"))
         #expect(text.contains("\n\nPractice mixes are still being made. If you quit now,"))
         #expect(text.hasSuffix("\n\nEverything else is saved."))
         #expect(question.choices.first?.answer == .tryAgain)
@@ -227,7 +233,8 @@ struct QuitQuestionTests {
         LeavingQuestion(.quitting, songsImporting: ["Song One"], everythingElseIsSaved: true),
         LeavingQuestion(.quitting, isExporting: true, everythingElseIsSaved: true),
         LeavingQuestion(
-            .quitting, replies: ["Your reply isn't kept."], everythingElseIsSaved: true),
+            .quitting, replies: [LeavingQuestion.Lost("Your reply isn't kept.", ids: [UUID()])],
+            everythingElseIsSaved: true),
     ])
     func escapeStays(question: LeavingQuestion) {
         // Act
@@ -270,5 +277,88 @@ struct QuitQuestionTests {
         // Assert
         #expect(again.needsAsking)
         #expect(again.choices.map(\.title) == ["Try Again", "Quit Anyway"])
+    }
+
+    /// The failed save of each song's speed, as the failure it is.
+    private static let speedSaves = ["Song A": UUID(), "Song B": UUID()]
+
+    /// The saves of `songs` that failed, said as `couldnt` ("Still
+    /// couldn't") says them.
+    private static func speed(of songs: [String], _ couldnt: String) -> LeavingQuestion.Lost {
+        let named = songs.map { "\($0)'s speed" }
+        return LeavingQuestion.Lost(
+            "\(couldnt) save \(named.formatted(.list(type: .and))). If you quit now, these "
+                + "changes are lost.",
+            ids: Set(songs.compactMap { speedSaves[$0] }))
+    }
+
+    /// A loss the person accepted, said again "Still" once tried again
+    /// after quitting ended things, and with everything else now known to
+    /// be saved, isn't asked about again.
+    @Test func aLossSaidAgainAfterQuittingEndedThingsIsntAskedAgain() {
+        // Arrange: the drive didn't answer the first time
+        let accepted = LeavingQuestion(
+            .quitting, notSaved: Self.speed(of: ["Song A"], "Couldn't"),
+            everythingElseIsSaved: false)
+
+        // Act
+        let again = LeavingQuestion(
+            .quitting, notSaved: Self.speed(of: ["Song A"], "Still couldn't"),
+            everythingElseIsSaved: true, phase: .afterEnding(accepted: accepted))
+
+        // Assert
+        #expect(accepted.needsAsking)
+        #expect(!again.needsAsking)
+    }
+
+    /// Fewer saves lost than the person accepted, some saved once tried
+    /// again, isn't asked about again.
+    @Test func aLossThatShrankAfterQuittingEndedThingsIsntAskedAgain() {
+        // Arrange
+        let accepted = LeavingQuestion(
+            .quitting, notSaved: Self.speed(of: ["Song A", "Song B"], "Couldn't"),
+            everythingElseIsSaved: true)
+
+        // Act
+        let again = LeavingQuestion(
+            .quitting, notSaved: Self.speed(of: ["Song B"], "Still couldn't"),
+            everythingElseIsSaved: true, phase: .afterEnding(accepted: accepted))
+
+        // Assert
+        #expect(!again.needsAsking)
+    }
+
+    /// A save lost that the person didn't accept is asked about, though
+    /// it is said in one sentence with one they did.
+    @Test func anotherSaveLostAfterQuittingEndedThingsIsAsked() {
+        // Arrange
+        let accepted = LeavingQuestion(
+            .quitting, notSaved: Self.speed(of: ["Song A"], "Couldn't"),
+            everythingElseIsSaved: true)
+
+        // Act
+        let again = LeavingQuestion(
+            .quitting, notSaved: Self.speed(of: ["Song A", "Song B"], "Still couldn't"),
+            everythingElseIsSaved: true, phase: .afterEnding(accepted: accepted))
+
+        // Assert
+        #expect(again.needsAsking)
+    }
+
+    /// The person accepted a loss with everything else saved; a drive
+    /// that no longer answers may have lost more, so it is asked.
+    @Test func aDriveThatStoppedAnsweringAfterQuittingEndedThingsIsAsked() {
+        // Arrange
+        let accepted = LeavingQuestion(
+            .quitting, notSaved: Self.speed(of: ["Song A"], "Couldn't"),
+            everythingElseIsSaved: true)
+
+        // Act
+        let again = LeavingQuestion(
+            .quitting, notSaved: Self.speed(of: ["Song A"], "Still couldn't"),
+            everythingElseIsSaved: false, phase: .afterEnding(accepted: accepted))
+
+        // Assert
+        #expect(again.needsAsking)
     }
 }

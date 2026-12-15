@@ -1,3 +1,4 @@
+import Foundation
 import Library
 import Testing
 
@@ -5,7 +6,8 @@ import Testing
 /// the other library's notice afresh (``LeavingQuestion``): what it ends
 /// first, then what would be lost once it has.
 struct LibrarySwitchQuestionTests {
-    private static let notSaved = "If you choose another library now, the change is lost."
+    private static let notSaved = LeavingQuestion.Lost(
+        "If you choose another library now, the change is lost.", ids: [UUID()])
     private static let session = "your practice session"
     private static let take = "the take being recorded along with Song A"
     /// What was accepted before the switch ended what it ends: nothing
@@ -53,7 +55,7 @@ struct LibrarySwitchQuestionTests {
         #expect(question.title == "Some changes couldn't be saved")
         #expect(
             question.text
-                == "\(Self.notSaved)\n\nChoosing another library also ends your practice "
+                == "\(Self.notSaved.said)\n\nChoosing another library also ends your practice "
                 + "session and the take being recorded along with Song A, saved as if you "
                 + "stopped them.\n\nEverything else is saved.")
         #expect(titles == ["Try Again", "Choose Anyway", "Cancel"])
@@ -77,7 +79,7 @@ struct LibrarySwitchQuestionTests {
     @Test func aTakeStillBeingSavedIsWaitedFor() {
         // Arrange
         let question = LeavingQuestion(
-            .choosingAnotherLibrary, isSavingATake: true, everythingElseIsSaved: true,
+            .choosingAnotherLibrary, takesSaving: [UUID()], everythingElseIsSaved: true,
             phase: .afterEnding(accepted: Self.nothing))
 
         // Act
@@ -95,7 +97,9 @@ struct LibrarySwitchQuestionTests {
 
     @Test func aChangeKeptOnlyUntilItsSongIsLeftKeepsReturnForStaying() {
         // Arrange
-        let kept = "Your change to Song A's chords is kept only until you leave Song A."
+        let kept = LeavingQuestion.Lost(
+            "Your change to Song A's chords is kept only until you leave Song A.",
+            ids: [UUID()])
         let question = LeavingQuestion(
             .choosingAnotherLibrary, keptUntilLeft: kept, goingOn: [Self.session],
             everythingElseIsSaved: true)
@@ -123,6 +127,29 @@ struct LibrarySwitchQuestionTests {
 
         // Assert
         #expect(accepted.needsAsking)
+        #expect(!again.needsAsking)
+    }
+
+    /// A save the switch couldn't try as its drive didn't answer, tried
+    /// once the switch ended things and failing again, is the loss the
+    /// person accepted, said "Still", with everything else saved: not
+    /// asked about again.
+    @Test func aLossTriedAgainAfterTheSwitchEndedThingsIsntAskedAgain() {
+        // Arrange
+        let lost = "save Song A's speed. If you choose another library now, the change is lost."
+        let speed = UUID()
+        let accepted = LeavingQuestion(
+            .choosingAnotherLibrary,
+            notSaved: LeavingQuestion.Lost("Couldn't \(lost)", ids: [speed]),
+            goingOn: [Self.session], everythingElseIsSaved: false)
+
+        // Act
+        let again = LeavingQuestion(
+            .choosingAnotherLibrary,
+            notSaved: LeavingQuestion.Lost("Still couldn't \(lost)", ids: [speed]),
+            everythingElseIsSaved: true, phase: .afterEnding(accepted: accepted))
+
+        // Assert
         #expect(!again.needsAsking)
     }
 
@@ -175,13 +202,17 @@ struct LibrarySwitchQuestionTests {
         // Arrange
         let question = LeavingQuestion(
             .choosingAnotherLibrary, notSaved: Self.notSaved,
-            replies: ["Your reply to Ana's report was sent, but this Mac couldn't keep its copy."],
+            replies: [
+                LeavingQuestion.Lost(
+                    "Your reply to Ana's report was sent, but this Mac couldn't keep its copy.",
+                    ids: [UUID()])
+            ],
             everythingElseIsSaved: true)
 
         // Act
         let text = question.text
 
         // Assert
-        #expect(text == Self.notSaved)
+        #expect(text == Self.notSaved.said)
     }
 }

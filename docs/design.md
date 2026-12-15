@@ -1694,7 +1694,9 @@ suggestion the user takes is recorded.
   library's old transpose.txt) is said once, and no more once it works.
   Saves that failed are named together, as *Try Again* makes them all,
   and each song once with what of it wasn't saved ("Couldn't save Song
-  A's key name and speed and your goal."). A save of the player's
+  A's key name and speed and your goal."); several takes of a song are
+  counted ("2 takes recorded along with Song A"), so a second never
+  reads as the first. A save of the player's
   settings names only what changed since the last one kept ("speed",
   "mix and key setting"), in lowercase words mid-sentence, so moving
   *Slower* alone never reads as the whole mix; the key the song is in is
@@ -1738,7 +1740,10 @@ suggestion the user takes is recorded.
   alone, as trying again can't save it; leaving the song ends it. A
   take still being saved past the wait is asked about under "A take is
   still being saved" ("If you quit now, it's lost.") with *Wait*
-  (Return), which waits again and asks again, and *Quit Anyway*. A
+  (Return), which waits again and asks again, and *Quit Anyway*;
+  several are counted ("2 takes are still being saved", "they're
+  lost"), and one quitting ended, beyond those the person accepted
+  losing, is "Another take is still being saved". A
   review window's reply is kept as it is written, so Quit asks only
   about what this Mac couldn't keep, under "Your reply isn't kept on
   this Mac", with *Try Again*: one sent ("…If you quit now, comments

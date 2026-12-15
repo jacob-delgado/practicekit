@@ -36,7 +36,7 @@
             Task {
                 QuitSaves.shared.saveWhatWaits()
                 QuitSaves.shared.endWhatQuittingEnds()
-                _ = await QuitSaves.shared.takesSaved()
+                _ = await QuitSaves.shared.takesStillSaving()
                 NotificationCenter.default.post(
                     name: NSApplication.willTerminateNotification, object: NSApp)
                 exit(0)
