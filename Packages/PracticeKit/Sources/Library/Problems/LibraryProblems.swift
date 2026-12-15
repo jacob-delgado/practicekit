@@ -34,6 +34,11 @@ public final class LibraryProblems {
         /// asked about, whatever the words, and a save that fails anew is
         /// another, though it is named alike (a second take of a song).
         let id: UUID
+        /// When it first failed, counted among every failure: kept, as
+        /// `id` is, through each try, so it keeps its place, and the
+        /// notice names what it named before, whatever order Try Again
+        /// redid the work in.
+        let firstFailed: Int
         var problem: Problem
         let work: Work
         /// What the work saved before it failed, when it says so.
@@ -73,18 +78,30 @@ public final class LibraryProblems {
         /// saved, no folder named.
         var isPlainSave: Bool { isFailedSave && partly == nil && unopened == nil }
 
+        /// Whether it is work the library or a song does again, unasked,
+        /// as it next opens: nothing the person did.
+        var isTidy: Bool {
+            if case .notTidied = problem.kind { true } else { false }
+        }
+
         /// Whether it is a failed save of the whole of `subject`.
         func isWholeSave(of subject: AnyHashable) -> Bool {
             isFailedSave && problem.extent == .whole && problem.subject == subject
         }
     }
 
-    /// Work that failed, oldest first; a read, or a save of a subject, only
-    /// once, its latest.
+    /// Work that failed, by when each first failed, oldest first; a read,
+    /// or a save of a subject, only once, its latest.
     private var failed: [Failed] = []
+    /// How many failures have been said, each counted as it first failed.
+    private var failuresCounted = 0
     /// What failed and is said, oldest first: all but what waits for its
     /// owner or was put away.
     private var said: [Failed] { failed.filter { $0.hearing == .said } }
+    /// The failure the notice names: the latest said, passing over work
+    /// the library or a song does again on its own, which loses nothing,
+    /// unless nothing else is said.
+    private var named: Failed? { said.last { !$0.isTidy } ?? said.last }
     /// Whether the journal didn't open, so nothing is saved at all.
     public private(set) var isNotOpened = false
     /// Who practices, nil while nobody does: what failed for someone else
@@ -96,7 +113,7 @@ public final class LibraryProblems {
     /// Work Try Again began anew through its caller and not yet attempted,
     /// each with the failure it tries again: if it fails, it is that
     /// failure still, said beginning "Still".
-    private var begunAgain: [Problem: UUID] = [:]
+    private var begunAgain: [Problem: Failed] = [:]
 
     /// The song files set aside, each said until dismissed.
     private var damaged = DamagedSongFiles()
@@ -108,15 +125,16 @@ public final class LibraryProblems {
     public init() {}
 
     /// What to tell the person, or nil when all is well: the latest
-    /// failure, and what to do about it; with none, the files set aside
-    /// and what was done.
+    /// failure, by when each first failed, and what to do about it (work
+    /// the library or a song does again on its own only when nothing else
+    /// failed); with none, the files set aside and what was done.
     public var message: String? {
         if isNotOpened {
             return "Your practice journal couldn't be opened, so what you practice isn't being "
                 + "saved. Connect the drive your library is on and reopen PracticeKit, or choose "
                 + "another library folder."
         }
-        guard let latest = said.last else { return notes }
+        guard let latest = named else { return notes }
         guard latest.isPlainSave else {
             return latest.sentence(practicing: practicing) + " " + latest.advice
         }
@@ -136,7 +154,7 @@ public final class LibraryProblems {
     /// otherwise.
     public var toShowInFinder: [URL] {
         guard !isNotOpened else { return [] }
-        guard let latest = said.last else { return damaged.urls + told.flatMap(\.urls) }
+        guard let latest = named else { return damaged.urls + told.flatMap(\.urls) }
         if let unopened = latest.unopened { return unopened.urls }
         return latest.problem.songFile.map { [$0] } ?? []
     }
@@ -164,18 +182,17 @@ public final class LibraryProblems {
     /// again, which, failing again, it still is.
     @discardableResult
     private func attempt(
-        _ problem: Problem, _ work: @escaping @MainActor () throws -> Void, retrying earlier: UUID?,
-        keeping unsaved: (any Sendable)? = nil
+        _ problem: Problem, _ work: @escaping @MainActor () throws -> Void,
+        retrying earlier: Failed?, keeping unsaved: (any Sendable)? = nil
     ) -> Bool {
         clear(problem)
+        let id = earlier?.id ?? UUID()
         do {
             try work()
             return true
         } catch {
-            say(
-                problem, failedWith: error, retry: work, as: earlier ?? UUID(),
-                isAgain: earlier != nil)
-            if let unsaved, let index = failed.indices.last, failed[index].problem == problem {
+            say(problem, failedWith: error, work: .atOnce(work), as: id, retrying: earlier)
+            if let unsaved, let index = failed.firstIndex(where: { $0.id == id }) {
                 failed[index].unsaved = unsaved
             }
             return false
@@ -210,7 +227,7 @@ public final class LibraryProblems {
         _ problem: Problem, failedWith error: any Error,
         retry: @escaping @MainActor () throws -> Void
     ) {
-        say(problem, failedWith: error, retry: retry, as: UUID(), isAgain: false)
+        say(problem, failedWith: error, work: .atOnce(retry), as: UUID(), retrying: nil)
     }
 
     /// Says `problem`, whose work failed with `error`, as the loss `id`
@@ -221,24 +238,37 @@ public final class LibraryProblems {
         _ problem: Problem, as id: UUID, failedWith error: any Error,
         retry: @escaping @MainActor () throws -> Void
     ) {
-        say(problem, failedWith: error, retry: retry, as: id, isAgain: false)
+        say(problem, failedWith: error, work: .atOnce(retry), as: id, retrying: nil)
     }
 
-    /// Says `problem`, whose work failed with `error`, as the failure
-    /// `id`, beginning "Still" when it `isAgain`, a failure tried again;
-    /// Try Again runs `retry`.
+    /// Says `problem`, whose `work` failed with `error`, as the failure
+    /// `id`: when it tries `earlier` again, beginning "Still", in that
+    /// failure's place.
     private func say(
-        _ problem: Problem, failedWith error: any Error,
-        retry: @escaping @MainActor () throws -> Void, as id: UUID, isAgain: Bool
+        _ problem: Problem, failedWith error: any Error, work: Work, as id: UUID,
+        retrying earlier: Failed?
     ) {
         clear(problem)
         // A read for someone not practicing read into screens nobody sees.
         if problem.kind == .notRead, let owner = problem.owner, owner != practicing { return }
-        failed.append(
+        keep(
             Failed(
-                id: id, problem: problem, work: .atOnce(retry),
-                partly: error as? PartlySaved, unopened: error as? FoldersNotOpened,
-                isAgain: isAgain))
+                id: id, firstFailed: earlier?.firstFailed ?? countFailure(), problem: problem,
+                work: work, partly: error as? PartlySaved, unopened: error as? FoldersNotOpened,
+                isAgain: earlier != nil))
+    }
+
+    /// Counts a failure said for the first time: the latest yet.
+    private func countFailure() -> Int {
+        failuresCounted += 1
+        return failuresCounted
+    }
+
+    /// Keeps `item` in its place among the failures: by when it first
+    /// failed.
+    private func keep(_ item: Failed) {
+        let place = failed.firstIndex { $0.firstFailed > item.firstFailed }
+        failed.insert(item, at: place ?? failed.endIndex)
     }
 
     /// Says that a change to `what`, kept in `file`, was refused, as
@@ -250,26 +280,33 @@ public final class LibraryProblems {
     ) {
         let problem = Problem(kind: .refused(refused), what: what, subject: AnyHashable(file))
         clear(problem)
-        failed.append(Failed(id: UUID(), problem: problem, work: .atOnce(readAgain)))
+        keep(
+            Failed(
+                id: UUID(), firstFailed: countFailure(), problem: problem,
+                work: .atOnce(readAgain)))
     }
 
-    /// Redoes every failed work said, oldest first; what fails again is
-    /// said again, beginning "Still". Work that waits on other work is
-    /// begun anew by its caller, and said when it ends; what waits for its
-    /// owner to practice waits on.
+    /// Redoes every failed work said, the person's saves first, then the
+    /// rest, each oldest first; what fails again is said again, beginning
+    /// "Still", in its place, so the notice names what it named before.
+    /// Each is taken out only as it is redone, so work that saves what a
+    /// song works out as it opens, redone after, finds the person's save
+    /// written or waiting, never gone (``isSaveWaiting(of:)``). Work that
+    /// waits on other work is begun anew by its caller, and said when it
+    /// ends; what waits for its owner to practice waits on.
     public func tryAgain() {
-        let redo = said
-        failed.removeAll { $0.hearing == .said }
+        let redo = said.filter(\.isFailedSave) + said.filter { !$0.isFailedSave }
         var worked = false
         defer { if worked { retriesThatWorked += 1 } }
         for item in redo {
+            failed.removeAll { $0.id == item.id }
             switch item.work {
             case .atOnce(let work):
                 let retried = attempt(
-                    item.problem.retried, work, retrying: item.id, keeping: item.unsaved)
+                    item.problem.retried, work, retrying: item, keeping: item.unsaved)
                 if retried { worked = true }
             case .begunAgain(let begin):
-                begunAgain[item.problem] = item.id
+                begunAgain[item.problem] = item
                 begin()
             }
         }
@@ -324,6 +361,13 @@ extension LibraryProblems {
         failed.last { $0.isWholeSave(of: AnyHashable(subject)) }?.unsaved
     }
 
+    /// Whether a failed save of the whole of `subject` waits for Try
+    /// Again: a screen opened on it again changes nothing over it on its
+    /// own, as that save would stand in for the person's.
+    public func isSaveWaiting(of subject: some Hashable) -> Bool {
+        failed.contains { $0.isWholeSave(of: AnyHashable(subject)) }
+    }
+
     /// Saves again, with `work`, the failed save of the whole of
     /// `subject` waiting for Try Again, as a screen opened on it again
     /// shows `unsaved`, what it would have written: one that works is
@@ -336,10 +380,10 @@ extension LibraryProblems {
         let subject = AnyHashable(subject)
         guard let index = failed.lastIndex(where: { $0.isWholeSave(of: subject) }) else { return }
         let item = failed.remove(at: index)
-        if attempt(item.problem, work, retrying: item.id, keeping: unsaved) {
+        if attempt(item.problem, work, retrying: item, keeping: unsaved) {
             retriesThatWorked += 1
-        } else if let last = failed.indices.last, failed[last].problem == item.problem {
-            failed[last].hearing = item.hearing
+        } else if let again = failed.firstIndex(where: { $0.id == item.id }) {
+            failed[again].hearing = item.hearing
         }
     }
 }
@@ -364,12 +408,9 @@ extension LibraryProblems {
             try await work()
             return true
         } catch {
-            clear(problem)
-            failed.append(
-                Failed(
-                    id: earlier ?? UUID(), problem: problem, work: .begunAgain(beginAgain),
-                    partly: error as? PartlySaved, unopened: error as? FoldersNotOpened,
-                    isAgain: earlier != nil))
+            say(
+                problem, failedWith: error, work: .begunAgain(beginAgain),
+                as: earlier?.id ?? UUID(), retrying: earlier)
             return false
         }
     }
@@ -521,13 +562,15 @@ extension LibraryProblems {
         var worked = false
         for item in unsaved {
             guard case .atOnce(let work) = item.work else {
-                failed.append(item)
+                keep(item)
                 continue
             }
-            if attempt(item.problem, work, retrying: item.id, keeping: item.unsaved) {
+            if attempt(item.problem, work, retrying: item, keeping: item.unsaved) {
                 worked = true
-            } else if item.hearing == .waitsForOwner, let index = failed.indices.last {
-                failed[index].hearing = .waitsForOwner
+            } else if item.hearing == .waitsForOwner,
+                let again = failed.firstIndex(where: { $0.id == item.id })
+            {
+                failed[again].hearing = .waitsForOwner
             }
         }
         if worked { retriesThatWorked += 1 }

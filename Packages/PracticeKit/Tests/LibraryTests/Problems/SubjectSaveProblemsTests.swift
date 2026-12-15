@@ -148,6 +148,48 @@ struct SubjectSaveProblemsTests {
         #expect(problems.unsaved(of: Self.settings) as? String == "75%")
     }
 
+    @Test func aChangeWaitingIsKeptThroughATryAgainThatFailsBesideANewerFailure() {
+        // Arrange: Slower moved while the disk was full, then the goal
+        let problems = LibraryProblems()
+        problems.attempt(Self.speed, keeping: "75%") { throw DiskFull() }
+        problems.attempt(.notSaved("your goal")) { throw DiskFull() }
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(problems.unsaved(of: Self.settings) as? String == "75%")
+    }
+
+    @Test func aChangeWaitingIsKeptThroughLeavingBesideANewerFailure() {
+        // Arrange: Slower moved while the disk was full, then a read
+        let problems = LibraryProblems()
+        problems.attempt(Self.speed, keeping: "75%") { throw DiskFull() }
+        problems.attempt(.notRead("this week")) { throw DiskFull() }
+
+        // Act
+        _ = problems.saveBeforeLeaving()
+
+        // Assert
+        #expect(problems.unsaved(of: Self.settings) as? String == "75%")
+    }
+
+    @Test func aChangePutAwayThatStillCantBeSavedAsItsSongOpensStaysPutAway() {
+        // Arrange: Slower moved while the disk was full, put away; then
+        // the goal
+        let problems = LibraryProblems()
+        problems.attempt(Self.speed, keeping: "75%") { throw DiskFull() }
+        problems.dismiss()
+        problems.attempt(.notSaved("your goal")) { throw DiskFull() }
+
+        // Act: the song opens again, the disk still full
+        problems.redoWaitingSave(of: Self.settings, keeping: "75%") { throw DiskFull() }
+
+        // Assert: still kept, but not said again
+        #expect(problems.unsaved(of: Self.settings) as? String == "75%")
+        #expect(problems.message?.hasPrefix("Couldn't save your goal.") == true)
+    }
+
     @Test func aChangeWaitingIsKeptThroughLeavingThatFailsToSaveIt() {
         // Arrange
         let problems = LibraryProblems()
@@ -158,5 +200,19 @@ struct SubjectSaveProblemsTests {
 
         // Assert: the song opened again still plays it
         #expect(problems.unsaved(of: Self.settings) as? String == "75%")
+    }
+
+    @Test func aFailedSaveOfTheFileWaitsUntilALaterOneWorks() {
+        // Arrange
+        let problems = LibraryProblems()
+        problems.attempt(Self.speed) { throw DiskFull() }
+        let waited = problems.isSaveWaiting(of: Self.settings)
+
+        // Act
+        problems.attempt(.notSaved("mix", ofSong: "Song A", subject: Self.settings)) {}
+
+        // Assert
+        #expect(waited)
+        #expect(!problems.isSaveWaiting(of: Self.settings))
     }
 }

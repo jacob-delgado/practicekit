@@ -303,6 +303,22 @@ struct QuitProblemsTests {
         #expect(problems.message == nil)
     }
 
+    @Test func aSaveWaitingForSomeoneElseThatFailsAgainLeavesTheNoticeAsItWas() {
+        // Arrange: Alex's goal not saved, put away while Sam practices;
+        // then Sam's setlists couldn't be read
+        problems.personSwitched(to: alex)
+        problems.owned(by: alex).attempt(.notSaved("your goal")) { throw Failure() }
+        problems.personSwitched(to: sam)
+        problems.dismiss()
+        problems.owned(by: sam).attempt(.notRead("your setlists")) { throw Failure() }
+
+        // Act
+        _ = problems.saveBeforeLeaving()
+
+        // Assert: Sam's read still said, Alex's goal still Alex's to see
+        #expect(problems.message?.hasPrefix("Couldn't read your setlists") == true)
+    }
+
     /// A change kept only until the song is left, as what was saved
     /// couldn't be read, is lost by quitting: said apart, as Try Again
     /// can't save it, and kept though put away.
