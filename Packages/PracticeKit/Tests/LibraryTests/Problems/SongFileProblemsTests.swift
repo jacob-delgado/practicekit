@@ -180,6 +180,27 @@ struct SongFileProblemsTests {
         #expect(!problems.canTryAgain)
     }
 
+    /// The library's list of people who were removed, damaged, is one list
+    /// begun anew, with nothing to do again in a song.
+    @Test func aDamagedListOfPeopleRemovedIsSaidAsOne() {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act
+        problems.notePeopleRemovedDamaged(
+            keptAs: "removed-people.damaged.json", in: Self.file(".practicekit"))
+
+        // Assert
+        #expect(
+            problems.message
+                == "Couldn't read the list of people who were removed, so it starts empty.")
+        #expect(problems.help == "The damaged file is kept as removed-people.damaged.json.")
+        #expect(
+            problems.toShowInFinder == [
+                Self.file(".practicekit").appending(path: "removed-people.damaged.json")
+            ])
+    }
+
     @Test func dismissingAFailureSaysAFileSetAsideBehindIt() {
         // Arrange: a save failed, and a damaged file was set aside meanwhile
         let problems = LibraryProblems()

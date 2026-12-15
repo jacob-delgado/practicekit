@@ -54,7 +54,7 @@ struct RemovedPeoplesTakesTests {
         let library = try Self.library(songs: ["Harbor Road", "Old/Night Drive"])
         defer { try? FileManager.default.removeItem(at: library.folder) }
         let removed = RemovedPeoplesTakes(in: library)
-        try removed.add(Self.sam)
+        _ = try removed.add(Self.sam)
 
         // Act
         try await removed.delete(Self.sam)
@@ -74,7 +74,7 @@ struct RemovedPeoplesTakesTests {
         try Self.addSong("Night Drive", recordedBy: [Self.alex], to: library)
         try Self.addSong("Low Tide", recordedBy: [], to: library)
         let removed = RemovedPeoplesTakes(in: library)
-        try removed.add(Self.sam)
+        _ = try removed.add(Self.sam)
 
         // Act
         try await removed.delete(Self.sam)
@@ -88,8 +88,8 @@ struct RemovedPeoplesTakesTests {
         // Arrange: noted twice, as Try Again notes them again
         let library = try Self.library(songs: ["Harbor Road"])
         defer { try? FileManager.default.removeItem(at: library.folder) }
-        try RemovedPeoplesTakes(in: library).add(Self.sam)
-        try RemovedPeoplesTakes(in: library).add(Self.sam)
+        _ = try RemovedPeoplesTakes(in: library).add(Self.sam)
+        _ = try RemovedPeoplesTakes(in: library).add(Self.sam)
 
         // Act
         try await RemovedPeoplesTakes(in: library).delete(Self.sam)
@@ -105,7 +105,7 @@ struct RemovedPeoplesTakesTests {
         let library = try Self.library(songs: ["Harbor Road"])
         defer { try? FileManager.default.removeItem(at: library.folder) }
         let removed = RemovedPeoplesTakes(in: library)
-        try removed.add(Self.sam)
+        _ = try removed.add(Self.sam)
         try await removed.delete(Self.sam)
         try Self.addSong("Night Drive", recordedBy: [Self.sam.id], to: library)
 
@@ -127,10 +127,10 @@ struct RemovedPeoplesTakesTests {
         let removed = RemovedPeoplesTakes(in: library)
         let again = RemovedPeoplesTakes.Removed(
             id: Self.sam.id, name: "Sam", removedAt: Self.removal.addingTimeInterval(600))
-        try removed.add(Self.sam)
+        _ = try removed.add(Self.sam)
 
         // Act
-        try removed.add(again)
+        _ = try removed.add(again)
 
         // Assert
         #expect(try removed.toDelete(sparing: [Self.me]) == [again])
@@ -149,7 +149,7 @@ struct RemovedPeoplesTakesTests {
             since, recordedBy: Self.sam.id, at: Self.removal.addingTimeInterval(60),
             in: harborRoad, sampleRate: 44_100)
         let removed = RemovedPeoplesTakes(in: library)
-        try removed.add(Self.sam)
+        _ = try removed.add(Self.sam)
 
         // Act
         try await removed.delete(Self.sam)
@@ -173,7 +173,7 @@ struct RemovedPeoplesTakesTests {
             recordedBy: Self.sam.id, in: library.folder.appending(path: "Harbor Road"))
         try Data("[".utf8).write(to: theirs.appending(path: "takes.damaged.json"))
         let removed = RemovedPeoplesTakes(in: library)
-        try removed.add(Self.sam)
+        _ = try removed.add(Self.sam)
 
         // Act
         try await removed.delete(Self.sam)
@@ -190,8 +190,8 @@ struct RemovedPeoplesTakesTests {
         let library = try Self.library(songs: ["Harbor Road"])
         defer { try? FileManager.default.removeItem(at: library.folder) }
         let removed = RemovedPeoplesTakes(in: library)
-        try removed.add(Self.sam)
-        try removed.add(
+        _ = try removed.add(Self.sam)
+        _ = try removed.add(
             RemovedPeoplesTakes.Removed(id: Self.alex, name: "Alex", removedAt: Self.removal))
 
         // Act
@@ -201,13 +201,53 @@ struct RemovedPeoplesTakesTests {
         #expect(toDelete == [Self.sam])
     }
 
+    /// A record that can't be read as one is set aside, never saved over,
+    /// and the removal goes on from a record begun anew.
+    @Test func aDamagedRecordNeverBlocksARemoval() throws {
+        // Arrange
+        let library = try Self.library(songs: ["Harbor Road"])
+        defer { try? FileManager.default.removeItem(at: library.folder) }
+        let removed = RemovedPeoplesTakes(in: library)
+        try FileManager.default.createDirectory(
+            at: removed.recordFile.deletingLastPathComponent(), withIntermediateDirectories: false)
+        try Data("{".utf8).write(to: removed.recordFile)
+
+        // Act
+        let setAside = try removed.add(Self.sam)
+
+        // Assert: said as set aside, kept, and Sam on the record begun anew
+        #expect(setAside == "removed-people.damaged.json")
+        let kept = removed.recordFile.deletingLastPathComponent().appending(
+            path: "removed-people.damaged.json")
+        #expect(try Data(contentsOf: kept) == Data("{".utf8))
+        #expect(try removed.toDelete(sparing: [Self.me]) == [Self.sam])
+    }
+
+    /// A damaged record found as the library opens is set aside, said once:
+    /// the next look finds no one on record.
+    @Test func aDamagedRecordFoundAsTheLibraryOpensIsSaidOnce() throws {
+        // Arrange
+        let library = try Self.library(songs: ["Harbor Road"])
+        defer { try? FileManager.default.removeItem(at: library.folder) }
+        let removed = RemovedPeoplesTakes(in: library)
+        try FileManager.default.createDirectory(
+            at: removed.recordFile.deletingLastPathComponent(), withIntermediateDirectories: false)
+        try Data("{".utf8).write(to: removed.recordFile)
+
+        // Act & Assert: set aside, then nobody on record
+        #expect(throws: SongFile.Failure.damaged(setAside: "removed-people.damaged.json")) {
+            try removed.toDelete(sparing: [Self.me])
+        }
+        #expect(try removed.toDelete(sparing: [Self.me]).isEmpty)
+    }
+
     /// No people read means none known: anyone on record could be back.
     @Test func nobodysTakesAreDeletedUntilThePeopleAreRead() throws {
         // Arrange
         let library = try Self.library(songs: ["Harbor Road"])
         defer { try? FileManager.default.removeItem(at: library.folder) }
         let removed = RemovedPeoplesTakes(in: library)
-        try removed.add(Self.sam)
+        _ = try removed.add(Self.sam)
 
         // Act
         let toDelete = try removed.toDelete(sparing: [])
@@ -220,7 +260,7 @@ struct RemovedPeoplesTakesTests {
         // Arrange: noted, then the library's drive disconnected
         let library = try Self.library(songs: ["Harbor Road"])
         let removed = RemovedPeoplesTakes(in: library)
-        try removed.add(Self.sam)
+        _ = try removed.add(Self.sam)
         try FileManager.default.removeItem(at: library.folder)
 
         // Act & Assert: never taken for a library with no songs
@@ -240,7 +280,7 @@ struct RemovedPeoplesTakesTests {
             try? FileManager.default.removeItem(at: library.folder)
         }
         let removed = RemovedPeoplesTakes(in: library)
-        try removed.add(Self.sam)
+        _ = try removed.add(Self.sam)
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: old)
 
         // Act: deleted, then the folder opens, and the library opens again
@@ -269,7 +309,7 @@ struct RemovedPeoplesTakesTests {
             try? FileManager.default.removeItem(at: library.folder)
         }
         let removed = RemovedPeoplesTakes(in: library)
-        try removed.add(Self.sam)
+        _ = try removed.add(Self.sam)
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: locked)
 
         // Act

@@ -73,8 +73,13 @@ struct DamagedSongFiles {
         return (String(what[..<possessive.lowerBound]), String(what[possessive.upperBound...]))
     }
 
-    /// The parts a song's file holds that are one thing, not many.
-    private static let singular: Set<String> = ["key name", "tab", "tuning"]
+    /// The library's list of people who were removed, whose takes are
+    /// deleted wherever found: no song's, and one list.
+    static let peopleRemoved = "the list of people who were removed"
+
+    /// The parts a song's file holds that are one thing, not many, and the
+    /// library's own files that are.
+    private static let singular: Set<String> = ["key name", "tab", "tuning", peopleRemoved]
 
     /// What the person does in the song to have each part back; none for
     /// parts they can't make again (takes) or the app finds itself.
