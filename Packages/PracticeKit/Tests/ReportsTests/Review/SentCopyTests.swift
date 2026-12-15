@@ -188,7 +188,7 @@ struct SentCopyTests {
         var copy = copy
 
         // Act
-        copy.couldNotSetAside(keeping: Self.mindTheBridge)
+        copy.foundUnreadable(keeping: Self.mindTheBridge)
 
         // Assert
         #expect(copy == .notKeptOverUnreadable(Self.mindTheBridge))

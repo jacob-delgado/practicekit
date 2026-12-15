@@ -211,7 +211,7 @@ public final class ReviewModel {
                 sentCopy.foundANewerVersion()
                 return
             } catch {
-                sentCopy.couldNotSetAside(keeping: sent)
+                sentCopy.foundUnreadable(keeping: sent)
                 return
             }
         }
