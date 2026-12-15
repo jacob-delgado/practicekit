@@ -1,0 +1,29 @@
+import Foundation
+import Pipeline
+
+/// The Trash the app moves things to: a song, its separated tracks, and
+/// what import and export put there rather than delete. The Mac's, where
+/// Finder can put them back, or under UI test one in the test's library,
+/// so no test run reaches the Mac's.
+enum AppTrash {
+    /// Moves an item to the Trash and returns where it went.
+    static var moveItem: @Sendable (URL) throws -> URL {
+        #if DEBUG
+            if UITestLibrary.isActive { return UITestLibrary.trash }
+        #endif
+        return SongImporter.systemTrash
+    }
+
+    /// Whether an item is in the Trash ``moveItem`` moves to.
+    static var holds: @Sendable (URL) -> Bool {
+        #if DEBUG
+            if UITestLibrary.isActive { return UITestLibrary.trashHolds }
+        #endif
+        return SongImporter.trashHolds
+    }
+
+    /// Moves `item` to the Trash.
+    static func move(_ item: URL) throws {
+        _ = try moveItem(item)
+    }
+}

@@ -357,16 +357,27 @@
     }
 
     extension UITestLibrary {
-        /// Where a song moved to the Trash goes under UI test: a hidden
-        /// folder of the test's library, which the library lists no songs
-        /// from and is swept away with it, never the Mac's own Trash.
-        static func trash(_ item: URL) throws {
-            guard let folder else { return }
+        /// Where what the app moves to the Trash goes under UI test, and
+        /// returns where it went (``AppTrash``): a hidden folder of the
+        /// test's library, which the library lists no songs from and is
+        /// swept away with it, never the Mac's own Trash.
+        @Sendable
+        static func trash(_ item: URL) throws -> URL {
+            guard let folder else { throw CocoaError(.fileNoSuchFile) }
             let trash = folder.appending(path: ".Trash", directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
-            try FileManager.default.moveItem(
-                at: item,
-                to: trash.appending(path: "\(UUID().uuidString) \(item.lastPathComponent)"))
+            let moved = trash.appending(path: "\(UUID().uuidString) \(item.lastPathComponent)")
+            try FileManager.default.moveItem(at: item, to: moved)
+            return moved
+        }
+
+        /// Whether `item` is in the test's Trash (``trash(_:)``).
+        @Sendable
+        static func trashHolds(_ item: URL) -> Bool {
+            guard let folder else { return false }
+            let trash = folder.appending(path: ".Trash", directoryHint: .isDirectory)
+            return item.resolvingSymlinksInPath().pathComponents
+                .starts(with: trash.resolvingSymlinksInPath().pathComponents)
         }
     }
 

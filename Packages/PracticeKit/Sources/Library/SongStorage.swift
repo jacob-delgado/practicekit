@@ -32,7 +32,7 @@ public struct SongStorage: Equatable, Sendable {
     /// (``DeletionFailure/songChanged``). A song without stems is a no-op.
     /// The song keeps an `info.json` (written if it had none), so it stays
     /// listed. The Trash is asked for, never a default, so no test's
-    /// reaches the Mac's (``macTrash`` in the app).
+    /// reaches the Mac's.
     public static func trashStems(
         of song: Song, ifStill folder: FolderIdentity, trash: (URL) throws -> Void
     ) throws {
@@ -58,11 +58,6 @@ public struct SongStorage: Equatable, Sendable {
             return
         }
         try FileManager.default.removeItem(at: mixes)
-    }
-
-    /// The Mac's Trash, where Finder can put back what is moved there.
-    public static let macTrash: @Sendable (URL) throws -> Void = {
-        try FileManager.default.trashItem(at: $0, resultingItemURL: nil)
     }
 
     /// Why a song's files weren't deleted.
