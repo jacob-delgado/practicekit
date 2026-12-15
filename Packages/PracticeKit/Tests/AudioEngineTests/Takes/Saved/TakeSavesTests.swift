@@ -124,34 +124,41 @@ struct TakeSavesTests {
         #expect(wait < .seconds(10))
     }
 
-    /// A removed person's takes are deleted once the takes being saved
-    /// are: one still being saved past the wait could be theirs, landing
-    /// after, so they stay listed, to delete again as the library next
-    /// opens. Here, as the saves Quit waits for are one count for all.
-    @Test func aTakeStillBeingSavedKeepsARemovedPersonListed() async throws {
-        // Arrange: Sam noted as removed, and a save held until let go
+    /// A removed person's takes are deleted once theirs being saved are:
+    /// one still being saved past the wait, landing after, is deleted as
+    /// the library next opens. Here, as each person's saves are counted
+    /// in one count for the app.
+    @Test func aTakeOfTheirsSavedAfterTheWaitGoesTheNextTime() async throws {
+        // Arrange: Sam on record as removed, and a take of Sam's whose save
+        // is held until let go
         let library = FileManager.default.temporaryDirectory.appending(
             path: "TakeSaves-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
+        let song = library.appending(path: "Harbor Road", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: song.appending(path: "info.json"))
         defer { try? FileManager.default.removeItem(at: library) }
         let removed = RemovedPeoplesTakes(in: LibraryLocation(folder: library))
         let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam")
         try removed.add(sam)
         let letGo = DispatchSemaphore(value: 0)
-        let holding = TakeSaves.save(recordedBy: sam.id) { () -> String? in
+        let take = Take(samples: [Float](repeating: 0.1, count: 4_410), sourceStart: 0, speed: 1)
+        let holding = TakeSaves.save(recordedBy: sam.id) {
             letGo.wait()
-            return nil
+            return try TakeFiles.save(take, recordedBy: sam.id, in: song, sampleRate: 44_100)
         }
 
-        // Act
-        await #expect(throws: RemovedPeoplesTakes.DeleteFailure.stillSaving) {
-            try await removed.delete(sam, waitingAtMost: .milliseconds(100))
-        }
+        // Act: deleted past the wait, the take saved, the library opened again
+        try await removed.delete(sam, waitingAtMost: .milliseconds(100))
         letGo.signal()
         _ = try await holding.value
+        let landedAfter = TakeFiles.list(recordedBy: sam.id, in: song).count
+        for person in try removed.toDelete(sparing: [UUID()]) {
+            try await removed.delete(person)
+        }
 
         // Assert
-        #expect(try removed.waiting() == [sam])
+        #expect(landedAfter == 1)
+        #expect(TakeFiles.list(recordedBy: sam.id, in: song).isEmpty)
     }
 
     /// Someone else's save, held up on a slow drive, neither holds up the
@@ -172,13 +179,16 @@ struct TakeSavesTests {
         }
 
         // Act
-        let deleting = Task { try await removed.delete(sam, waitingAtMost: .seconds(5)) }
-        let deleted = await deleting.result
+        var deleted: Result<Void, any Error> = .success(())
+        let wait = await ContinuousClock().measure {
+            deleted = await Task { try await removed.delete(sam, waitingAtMost: .seconds(5)) }
+                .result
+        }
         letGo.signal()
         _ = try await alexs.value
 
         // Assert
         #expect(throws: Never.self) { try deleted.get() }
-        #expect(try removed.waiting().isEmpty)
+        #expect(wait < .seconds(4))
     }
 }
