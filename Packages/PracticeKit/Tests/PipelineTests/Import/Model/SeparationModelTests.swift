@@ -265,4 +265,22 @@ struct SeparationModelTests {
         // Assert
         #expect(transport.downloads == 2)
     }
+
+    nonisolated private static let folder = URL(filePath: "/Models/test.aimodel")
+
+    /// Songs waiting for the separator import once it is here or on its
+    /// way; otherwise they only wait, as Quit says.
+    @Test(arguments: [
+        (SeparationModel.State.checking, true), (.downloading(0.5), true),
+        (.ready(Self.folder), true), (.verifying(Self.folder), true),
+        (.missing, false), (.paused(0.5), false), (.wontStart(Self.folder), false),
+        (.downloadFailed, false), (.noFolder, false),
+    ])
+    func theSeparatorComesWhenItIsHereOrOnItsWay(state: SeparationModel.State, comes: Bool) {
+        // Act
+        let isComing = state.isComing
+
+        // Assert
+        #expect(isComing == comes)
+    }
 }

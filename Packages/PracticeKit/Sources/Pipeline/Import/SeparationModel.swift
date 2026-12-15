@@ -46,6 +46,16 @@ public final class SeparationModel {
             }
         }
 
+        /// Whether the separator comes for the songs waiting for it: here,
+        /// or on its way. Its download put off, paused or failed, or the
+        /// model not starting, they only wait.
+        public var isComing: Bool {
+            switch self {
+            case .checking, .downloading, .ready, .verifying: true
+            case .missing, .paused, .wontStart, .downloadFailed, .noFolder: false
+            }
+        }
+
         /// A download began: from the start, or from where it was paused.
         func downloadBegan() -> State {
             if case .paused(let fraction) = self { .downloading(fraction) } else { .downloading(0) }
