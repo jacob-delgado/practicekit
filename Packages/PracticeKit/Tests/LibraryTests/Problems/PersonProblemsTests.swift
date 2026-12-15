@@ -193,6 +193,24 @@ struct PersonProblemsTests {
         #expect(problems.message == nil)
     }
 
+    /// Someone removed by mistake and restored from a backup at once, in
+    /// the same session, is one of the people again: what fails for them
+    /// is said and kept, never lost unsaid.
+    @Test func workForSomeoneRemovedAndReadAgainIsSaidWhenItFails() {
+        // Arrange
+        problems.personSwitched(to: sam)
+        problems.personRemoved(alex.id)
+        problems.peopleRead([alex.id, sam.id])
+        problems.personSwitched(to: alex)
+
+        // Act
+        problems.owned(by: alex).attempt(.notSaved("your goal", of: day)) { throw Failure() }
+
+        // Assert
+        #expect(problems.message?.hasPrefix("Couldn't save your goal") == true)
+        #expect(problems.canTryAgain)
+    }
+
     @Test func whatFailedForTheLibraryStaysWhoeverPractices() {
         // Arrange: a song's key, which is everyone's, not saved
         problems.personSwitched(to: alex)
@@ -388,11 +406,11 @@ struct PersonSongFileProblemsTests {
 
     @Test func theirFileSetAsideGoesWithThemWhenTheyAreRemoved() {
         // Arrange
-        problems.personSwitched(to: sam)
+        problems.personSwitched(to: alex)
         problems.owned(by: sam).noteDamaged(
             "Harbor Road's takes", keptAs: "takes.damaged.json", in: samsTakes)
 
-        // Act: Sam removed, then back under the same ID, from a backup
+        // Act
         problems.personRemoved(sam.id)
         problems.owned(by: sam).noteDamaged(
             "Night Drive's takes", keptAs: "takes.damaged.json", in: samsTakes)
@@ -400,5 +418,22 @@ struct PersonSongFileProblemsTests {
 
         // Assert: neither said, the folder of both gone with them
         #expect(problems.message == nil)
+    }
+
+    @Test func theirFileSetAsideOnceTheyAreReadAgainIsSaid() {
+        // Arrange
+        problems.personSwitched(to: alex)
+        problems.owned(by: sam).noteDamaged(
+            "Harbor Road's takes", keptAs: "takes.damaged.json", in: samsTakes)
+        problems.personRemoved(sam.id)
+
+        // Act: Sam back under the same ID, from a backup
+        problems.peopleRead([alex.id, sam.id])
+        problems.owned(by: sam).noteDamaged(
+            "Night Drive's takes", keptAs: "takes.damaged.json", in: samsTakes)
+        problems.personSwitched(to: sam)
+
+        // Assert: only the list set aside since
+        #expect(problems.message == "Couldn't read Night Drive's takes, so they start empty.")
     }
 }
