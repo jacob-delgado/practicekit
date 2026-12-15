@@ -247,7 +247,8 @@ extension PlayerModel {
     /// the heard ones along; takes already read keep their sound rather
     /// than read it again. A load asked for meanwhile lands instead of this
     /// one. With nobody practicing there are none. Notes whether anyone
-    /// else keeps takes of the song, to say theirs show only to them.
+    /// else among the people keeps takes of the song, to say theirs show
+    /// only to them.
     func loadTakes() {
         guard let player, let person = practicing?.id else { return }
         takesLoad += 1
@@ -256,13 +257,16 @@ extension PlayerModel {
         let folder = song.folder
         let rate = player.sampleRate
         let theirs = problems.owned(by: practicing)
+        let people = people()
         Task { [self] in
             let (loaded, othersRecorded) = await Task.detached(priority: .userInitiated) {
                 let loaded = Result { () throws(SongFile.Failure) in
                     try TakeFiles.load(
                         recordedBy: person, from: folder, sampleRate: rate, reusing: known)
                 }
-                return (loaded, TakeFiles.othersRecorded(besides: person, in: folder))
+                return (
+                    loaded, TakeFiles.othersRecorded(besides: person, among: people, in: folder)
+                )
             }.value
             guard load == takesLoad, self.player === player else { return }
             self.othersRecorded = othersRecorded

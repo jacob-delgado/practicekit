@@ -232,8 +232,9 @@ recorded, never listed, played, changed or sent for anyone else.
   everyone's, and neither lists a take: `TakeFiles.count(in:practicing:among:)`,
   in one read, for what goes with the song's folder, split into the
   person practicing's, the other people's and how many they are, and
-  the rest, nobody's in particular; and `othersRecorded(besides:in:)`,
-  for the person's list to say others' show only to them.
+  the rest, nobody's in particular; and
+  `othersRecorded(besides:among:in:)`, for the person's list to say the
+  other people's show only to them, a removed person's left not counted.
 - **A take is saved off the main actor, through `TakeSaves`**, which
   counts it, by its recorder, until it is written, so Quit waits for
   every save (`stillSaving(after:)`) and a person's removal for theirs

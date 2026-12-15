@@ -30,6 +30,10 @@ final class PlayerModel {
     /// (`.id(models.personal.id)` in MainWindow), which keeps it so. Nil
     /// while nobody practices, when there are none, and Record says why.
     @ObservationIgnored let practicing: LibraryProblems.Owner?
+    /// The people now, by ID, read as the takes are: whether anyone else
+    /// keeps takes of the song counts only them, never what's left of
+    /// someone removed.
+    @ObservationIgnored let people: @MainActor () -> Set<UUID>
     private(set) var phase = Phase.loading {
         didSet { songClick.use(player) }
     }
@@ -199,8 +203,8 @@ final class PlayerModel {
     var takes: [TakeFiles.Kept] = []
     /// The takes whose sound couldn't be read, to delete.
     var unreadableTakes: [TakeFiles.Listed] = []
-    /// Whether anyone else keeps takes of the song, which show only to
-    /// them.
+    /// Whether anyone else among the people keeps takes of the song,
+    /// which show only to them.
     var othersRecorded = false
     /// Why recording could not start, to say so.
     var recordingProblem: InputProblem?
@@ -323,15 +327,16 @@ final class PlayerModel {
 
     /// The player for `song`, set up as the person last left it (#29),
     /// recording and listing the takes of `practicing`, the person
-    /// practicing.
+    /// practicing, among `people`, the people now.
     init(
         song: Song, stems: StemFiles, problems: LibraryProblems,
-        practicing: LibraryProblems.Owner?
+        practicing: LibraryProblems.Owner?, people: @escaping @MainActor () -> Set<UUID>
     ) {
         self.song = song
         self.stems = stems
         self.problems = problems
         self.practicing = practicing
+        self.people = people
         let reads = SongFileReads(problems: problems)
         self.reads = reads
         chordLane = ChordLane(folder: song.folder, name: song.name, reads: reads)
@@ -735,7 +740,7 @@ extension PlayerModel {
     /// player it looks beside `song` for its sections, lyrics, chords, tab
     /// and mix as it is made; a sample song's folder has none
     /// (``PreviewLibrary/folder``). Its takes are `practicing`'s, nobody's
-    /// with nil.
+    /// with nil, and nobody else is among the people.
     static func loaded(
         _ song: Song, problems: LibraryProblems, stemPeaks: [Stem: [Float]],
         durationSeconds: Double, sections: [SongSection] = [],
@@ -744,7 +749,7 @@ extension PlayerModel {
     ) -> PlayerModel {
         let model = PlayerModel(
             song: song, stems: PreviewLibrary.stems(in: song.folder), problems: problems,
-            practicing: practicing)
+            practicing: practicing, people: { Set(practicing.map { [$0.id] } ?? []) })
         model.stemPeaks = stemPeaks
         model.peaks =
             WaveformPeaks(combining: Stem.allCases.compactMap { stemPeaks[$0] }, into: 800).values
@@ -778,7 +783,7 @@ extension PlayerModel {
     static func failed(_ song: Song, _ failure: LoadFailure) -> PlayerModel {
         let model = PlayerModel(
             song: song, stems: PreviewLibrary.stems(in: song.folder), problems: LibraryProblems(),
-            practicing: PreviewLibrary.practicing)
+            practicing: PreviewLibrary.practicing, people: { [] })
         model.phase = .failed(failure)
         return model
     }

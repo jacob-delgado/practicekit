@@ -339,9 +339,16 @@ struct TakeFilesTests {
         #expect(count == TakeFiles.Count(all: 5, yours: 2, others: 2, otherPeople: 2))
     }
 
-    /// Whether anyone else keeps takes of a song, for the person's list
-    /// to say theirs show only to them: their own, none counted.
-    @Test(arguments: [([sam, sam], false), ([sam, alex], true), ([alex], true), ([], false)])
+    /// Someone not among the people: removed, their takes left.
+    private static let removed = UUID()
+
+    /// Whether anyone else among the people keeps takes of a song, for the
+    /// person's list to say theirs show only to them: their own, and those
+    /// left of someone removed, none counted.
+    @Test(arguments: [
+        ([sam, sam], false), ([sam, alex], true), ([alex], true), ([], false),
+        ([sam, removed], false),
+    ])
     func othersTakesAreFoundBesidesTheirOwn(recorded: [UUID], isFound: Bool) throws {
         // Arrange
         let song = try Self.folder()
@@ -349,7 +356,8 @@ struct TakeFilesTests {
         try Self.save(recordedBy: recorded, in: song)
 
         // Act
-        let found = TakeFiles.othersRecorded(besides: Self.sam, in: song)
+        let found = TakeFiles.othersRecorded(
+            besides: Self.sam, among: [Self.sam, Self.alex], in: song)
 
         // Assert
         #expect(found == isFound)

@@ -291,7 +291,7 @@ final class PeopleModel {
     }
 
     /// The IDs of the people.
-    private var everyone: Set<UUID> { Set(people.map(\.id)) }
+    var everyone: Set<UUID> { Set(people.map(\.id)) }
 
     /// How many takes `person` recorded, which go with them if they're
     /// removed: counted in every song, away from the main actor; nil when

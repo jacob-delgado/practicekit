@@ -10,6 +10,9 @@ struct SessionView: View {
     let problems: LibraryProblems
     /// Who practices: a step's song records and lists their takes.
     let practicing: LibraryProblems.Owner?
+    /// The people now, by ID, whose takes a step's song says show only to
+    /// them.
+    let people: @MainActor () -> Set<UUID>
     /// The library's songs, for the steps that play one.
     let songs: [Song]
     /// Opens the files to import, for a song step whose song can't play.
@@ -151,7 +154,7 @@ struct SessionView: View {
         if let song = song(focus), let stems = song.stems {
             PlayerView(
                 song: song, stems: stems, problems: problems, practicing: practicing,
-                recordsPlaying: false, part: focus.part, importAgain: importAgain,
+                people: people, recordsPlaying: false, part: focus.part, importAgain: importAgain,
                 loaded: { model.playerLoaded(focus.path, phase: $0) },
                 closing: { model.sessionScreenPlayerClosing($0) }
             )
@@ -592,8 +595,8 @@ private func sessionPreview(
         if let session = flow.session {
             SessionView(
                 model: session, problems: library.problems,
-                practicing: PreviewLibrary.practicing, songs: songs ?? PreviewLibrary.songs,
-                importAgain: { _ in })
+                practicing: PreviewLibrary.practicing, people: { [] },
+                songs: songs ?? PreviewLibrary.songs, importAgain: { _ in })
         } else {
             Text(flow.problem ?? "The session didn't start.")
         }
