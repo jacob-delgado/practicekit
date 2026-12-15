@@ -320,7 +320,7 @@ final class PlayerUITests: UITestCase {
         // says the takes couldn't be read as the song opened, so it is the
         // take's own sentence that is waited for.
         let banner = app.descendants(matching: .any)["Library problem"]
-        let take = "the take recorded along with Long Song Unsaved"
+        let take = "your take recorded along with Long Song Unsaved"
         let notSaved = banner.staticTexts.matching(.text(beginning: "Couldn't save \(take)"))
         XCTAssertTrue(notSaved.firstMatch.appears(within: 10))
         XCTAssertFalse(app.dialogs.firstMatch.exists)

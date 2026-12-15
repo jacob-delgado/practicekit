@@ -216,7 +216,7 @@ struct QuitProblemsTests {
         // Arrange: a take that couldn't be saved off the main actor
         var isDriveBack = false
         var saved = 0
-        problems.say(.notSaved("the take recorded along with Song A"), failedWith: Failure()) {
+        problems.say(.notSaved("your take recorded along with Song A"), failedWith: Failure()) {
             guard isDriveBack else { throw Failure() }
             saved += 1
         }
@@ -227,7 +227,7 @@ struct QuitProblemsTests {
         let isSaved = problems.saveBeforeLeaving()
 
         // Assert
-        #expect(lost?.hasPrefix("Couldn't save the take recorded along with Song A.") == true)
+        #expect(lost?.hasPrefix("Couldn't save your take recorded along with Song A.") == true)
         #expect(isSaved)
         #expect(saved == 1)
     }

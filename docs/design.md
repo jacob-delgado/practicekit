@@ -1719,8 +1719,9 @@ suggestion the user takes is recorded.
   Saves that failed are named together, as *Try Again* makes them all,
   and each song once with what of it wasn't saved ("Couldn't save Song
   A's key name and speed and your goal."); several takes of a song are
-  counted ("2 takes recorded along with Song A"), so a second never
-  reads as the first. A save of the player's
+  counted ("2 of your takes recorded along with Song A", and "Alex's
+  take recorded along with Song A" once someone else practices), so a
+  second never reads as the first. A save of the player's
   settings names only what changed since the last one kept ("speed",
   "mix and key setting"), in lowercase words mid-sentence, so moving
   *Slower* alone never reads as the whole mix; the key the song is in is

@@ -126,7 +126,7 @@ struct PersonProblemsTests {
         // Arrange
         problems.personSwitched(to: alex)
         problems.owned(by: alex).say(
-            .notSaved("the take recorded along with Harbor Road"), as: UUID(),
+            .notSaved("your take recorded along with Harbor Road"), as: UUID(),
             failedWith: Failure()
         ) {}
 
@@ -136,7 +136,7 @@ struct PersonProblemsTests {
         // Assert
         #expect(
             problems.message?.hasPrefix(
-                "Couldn't save the take recorded along with Harbor Road for Alex.") == true)
+                "Couldn't save Alex's take recorded along with Harbor Road.") == true)
     }
 
     /// Try Again never saves a take into the folder of someone removed.
@@ -145,7 +145,7 @@ struct PersonProblemsTests {
         problems.personSwitched(to: alex)
         var saves = 0
         problems.owned(by: alex).say(
-            .notSaved("the take recorded along with Harbor Road"), as: UUID(),
+            .notSaved("your take recorded along with Harbor Road"), as: UUID(),
             failedWith: Failure()
         ) { saves += 1 }
         problems.personSwitched(to: sam)
@@ -169,7 +169,7 @@ struct PersonProblemsTests {
 
         // Act
         problems.owned(by: alex).say(
-            .notSaved("the take recorded along with Harbor Road"), as: UUID(),
+            .notSaved("your take recorded along with Harbor Road"), as: UUID(),
             failedWith: Failure()
         ) { saves += 1 }
         problems.tryAgain()
