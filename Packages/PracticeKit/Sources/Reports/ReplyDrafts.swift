@@ -56,15 +56,36 @@ public struct ReplyDrafts: Sendable {
         try read(file(for: report, .written))
     }
 
+    /// A kept reply's file, as it reads now.
+    private enum Reading {
+        /// It surely isn't there, its folder searched, or gone too.
+        case absent
+        /// It may be there, but it can't be read, or its folder searched:
+        /// its drive is gone, say.
+        case unreadable
+        /// Its bytes.
+        case read(Data)
+    }
+
+    /// The file at `file`, as it reads now: absent only when it surely
+    /// isn't there, so one that can't be seen is never taken for none.
+    private static func reading(_ file: URL) -> Reading {
+        do {
+            return .read(try Data(contentsOf: file))
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return .absent
+        } catch {
+            return .unreadable
+        }
+    }
+
     /// The reply kept at `file`; nil when there is none.
     private func read(_ file: URL) throws(Failure) -> ReplyDraft? {
         let data: Data
-        do {
-            data = try Data(contentsOf: file)
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
-            return nil
-        } catch {
-            throw .unreadable
+        switch Self.reading(file) {
+        case .absent: return nil
+        case .unreadable: throw .unreadable
+        case .read(let bytes): data = bytes
         }
         do {
             return try FileCoding.decoder.decode(ReplyDraft.self, from: data)
@@ -116,23 +137,25 @@ public struct ReplyDrafts: Sendable {
     }
 
     /// Keeps `draft` as the reply to `report` last sent; never over one
-    /// a newer version kept (``Failure/newerVersion``).
+    /// a newer version kept (``Failure/newerVersion``), nor one that can't
+    /// be read (``Failure/unreadable``), which may be one.
     public func keep(_ draft: ReplyDraft, for report: PracticeReport) throws {
         try keep(draft, at: file(for: report, .sent))
     }
 
     /// Keeps `draft` as the reply to `report` as last written, to go on
     /// from when the report opens again; never over one a newer version
-    /// kept (``Failure/newerVersion``).
+    /// kept (``Failure/newerVersion``), nor one that can't be read
+    /// (``Failure/unreadable``), which may be one.
     public func keepWritten(_ draft: ReplyDraft, for report: PracticeReport) throws {
         try keep(draft, at: file(for: report, .written))
     }
 
     private func keep(_ draft: ReplyDraft, at file: URL) throws {
-        if let kept = FileManager.default.contents(atPath: file.path(percentEncoded: false)),
-            Self.isNewerVersion(kept)
-        {
-            throw Failure.newerVersion
+        switch Self.reading(file) {
+        case .absent: break
+        case .unreadable: throw Failure.unreadable
+        case .read(let kept): if Self.isNewerVersion(kept) { throw Failure.newerVersion }
         }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try FileCoding.encoder.encode(draft).write(to: file, options: .atomic)
@@ -141,12 +164,12 @@ public struct ReplyDrafts: Sendable {
     /// Moves the `copy` kept of the reply to `report` aside, under its
     /// name with the day and time it was last changed added, so a reply
     /// kept next never replaces one that wasn't read; returns its new
-    /// name, nil when there was none. A backup carries it as it is.
+    /// name, nil when there surely is none. One that can't be moved, nor
+    /// seen, as when its folder can't be searched, is
+    /// ``Failure/unreadable``. A backup carries it as it is.
     public func setAside(_ copy: Copy, of report: PracticeReport) throws(Failure) -> String? {
         let file = file(for: report, copy)
-        guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
-            return nil
-        }
+        if case .absent = Self.reading(file) { return nil }
         let changed: Date
         do {
             changed =
