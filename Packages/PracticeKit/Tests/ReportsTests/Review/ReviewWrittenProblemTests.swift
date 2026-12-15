@@ -112,8 +112,11 @@ struct ReviewWrittenProblemTests {
     }
 
     /// What's typed over a reply written before that couldn't be read is
-    /// never replaced by it once it can be, though its keep still waits:
-    /// the copy written here takes no read with something written.
+    /// never replaced by it once it can be, though its keep still waits.
+    /// A pin, through the window, of two guards that each hold it alone:
+    /// the model reads only while the copy `awaitsRead`, and goes on only
+    /// from a read the copy took. It fails only with both gone; the
+    /// copy's side of each is tested state by state in `WrittenHereTests`.
     @Test func tryAgainNeverReplacesWhatIsTypedWhileItWaitsToBeKept() throws {
         // Arrange: written before, unreadable, a comment typed over it,
         // its keep waiting, and the one before readable again
