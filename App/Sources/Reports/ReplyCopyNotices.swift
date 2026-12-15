@@ -10,7 +10,7 @@ struct ReplyCopyNotices: View {
     let name: String
     let sent: ReviewModel.DraftProblem?
     let written: ReviewModel.WrittenProblem?
-    let writtenCopy: ReviewModel.WrittenCopy
+    let writtenKeeping: ReviewModel.WrittenKeeping
     let tryAgain: () -> Void
     let checkForUpdates: (() -> Void)?
 
@@ -47,7 +47,7 @@ struct ReplyCopyNotices: View {
             notices.append(
                 Notice(sentence: written.sentence(writtenTo: name), action: action(for: written)))
         }
-        if written != .newerVersion, let notKept = writtenCopy.sentence(writtenTo: name) {
+        if written != .newerVersion, let notKept = writtenKeeping.sentence(writtenTo: name) {
             notices.append(Notice(sentence: notKept, action: .tryAgain))
         }
         var isTryAgainOffered = false
@@ -92,7 +92,7 @@ struct ReplyCopyNotices: View {
             ReplyCopyNotices(
                 name: "Sam", sent: .notRead,
                 written: .damaged(keptAs: URL(filePath: "/tmp/reply.written.damaged.json")),
-                writtenCopy: .notKept, tryAgain: {}, checkForUpdates: {})
+                writtenKeeping: .notKept, tryAgain: {}, checkForUpdates: {})
         }
     }
     .formStyle(.grouped)
@@ -103,7 +103,7 @@ struct ReplyCopyNotices: View {
     Form {
         Section {
             ReplyCopyNotices(
-                name: "Sam", sent: nil, written: .newerVersion, writtenCopy: .notKept,
+                name: "Sam", sent: nil, written: .newerVersion, writtenKeeping: .notKept,
                 tryAgain: {}, checkForUpdates: {})
         }
     }

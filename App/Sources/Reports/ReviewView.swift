@@ -212,7 +212,7 @@ struct ReviewView: View {
         Section {
             ReplyCopyNotices(
                 name: report.personName, sent: model.draftProblem, written: model.writtenProblem,
-                writtenCopy: model.writtenCopy, tryAgain: model.retry,
+                writtenKeeping: model.writtenKeeping, tryAgain: model.retry,
                 checkForUpdates: checkForUpdates)
             HStack {
                 Text(

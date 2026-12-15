@@ -210,6 +210,6 @@ extension ReviewModel {
     /// this Mac, which trying again may keep.
     fileprivate var isNotKept: Bool {
         if case .notKept = draftProblem { return true }
-        return writtenCopy == .notKept
+        return writtenKeeping == .notKept
     }
 }
