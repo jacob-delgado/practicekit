@@ -137,6 +137,17 @@ extension ReviewModel.WrittenHere {
         }
     }
 
+    /// Whether a read concerns it: only one not read yet, or one
+    /// unreadable with nothing written over it, which Try Again reads
+    /// again. Any other has what's written here to keep, which a read
+    /// would replace.
+    public var awaitsRead: Bool {
+        switch self {
+        case .notReadYet, .unreadable: true
+        case .waitingOverUnreadable, .notKeptOverUnreadable, .kept, .waiting, .notKept: false
+        }
+    }
+
     /// Whether what's written here is kept only once the one written
     /// before, which couldn't be read, is set aside, dated, so it is
     /// never kept over unread.
@@ -183,25 +194,24 @@ extension ReviewModel.WrittenHere {
 /// How the copy written here changes, as the one before is read, and
 /// what's written here changes and is kept.
 extension ReviewModel.WrittenHere {
-    /// The reply written before, read, as `read` says: the reply kept,
-    /// nil when none was, or why it couldn't be read; one damaged was set
-    /// aside under a name in `folder`. It concerns only one not read yet,
-    /// or one unreadable with nothing written here, read again by Try
-    /// Again: any other has what's written here to keep, which a read
-    /// would replace.
-    public mutating func read(_ read: Result<ReplyDraft?, ReplyDrafts.Failure>, in folder: URL) {
-        switch self {
-        case .notReadYet, .unreadable: break
-        case .waitingOverUnreadable, .notKeptOverUnreadable, .kept, .waiting, .notKept: return
-        }
+    /// The reply written before, read, as `outcome` says: the reply
+    /// kept, nil when none was, or why it couldn't be read; one damaged
+    /// was set aside under a name in `folder`. Returns whether it took
+    /// the read, which it does only while it ``awaitsRead``, so what's
+    /// written here is replaced by a reply read only then.
+    public mutating func read(
+        _ outcome: Result<ReplyDraft?, ReplyDrafts.Failure>, in folder: URL
+    ) -> Bool {
+        guard awaitsRead else { return false }
         self =
-            switch read {
+            switch outcome {
             case .success: .kept(over: .nothingToSay)
             case .failure(.unreadable): .unreadable
             case .failure(.damaged(let name)):
                 .kept(over: .damaged(keptAs: folder.appending(path: name)))
             case .failure(.newerVersion): .kept(over: .newerVersion)
             }
+        return true
     }
 
     /// A change written here, which `keep` keeps half a second on: it

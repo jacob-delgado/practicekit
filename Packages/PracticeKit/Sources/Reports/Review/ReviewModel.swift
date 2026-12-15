@@ -138,12 +138,12 @@ public final class ReviewModel {
         keepWritten()
     }
 
-    /// Tries again what went wrong keeping the reply, or reading it: the
-    /// reply as written before is read again only while nothing has been
-    /// written here, which it would replace.
+    /// Tries again what went wrong keeping the reply, or reading it: each
+    /// copy is read again only while it awaits a read, so the reply as
+    /// written before is never read over what's written here.
     public func retry() {
         guard case .reviewing(let report, _) = state else { return }
-        if case .unreadable = writtenHere { readWritten(of: report) }
+        readWritten(of: report)
         switch sentCopy {
         case .unreadable:
             readSent(of: report)
@@ -156,25 +156,30 @@ public final class ReviewModel {
 
     /// Goes on from the reply to `report` sent before, if one was, with
     /// whatever was written while it couldn't be read, or kept as written
-    /// since.
+    /// since: only while the sent copy awaits a read, as its machine says.
     private func readSent(of report: PracticeReport) {
-        guard let drafts else { return }
-        sentCopy.read(
-            Result { () throws(ReplyDrafts.Failure) in try drafts.draft(for: report) },
-            in: drafts.folder)
-        if case .kept(let kept) = sentCopy { replaceDraft(draft.goingOn(from: kept)) }
+        guard let drafts, sentCopy.awaitsRead else { return }
+        let read = Result { () throws(ReplyDrafts.Failure) in try drafts.draft(for: report) }
+        guard sentCopy.read(read, in: drafts.folder), case .success(let kept) = read else {
+            return
+        }
+        replaceDraft(draft.goingOn(from: kept))
     }
 
     /// Goes on from the reply to `report` as written before, if one was
-    /// kept, and from the reply sent, if it was read. One that can't be
-    /// gone on from is said (`writtenProblem`): one unread, or kept by a
-    /// newer version, is left as it is, and one damaged was set aside by
-    /// the read; the window goes on from the reply sent.
+    /// kept, and from the reply sent, if it was read: only while the copy
+    /// written here awaits a read, as its machine says, so what's written
+    /// here is never replaced. One that can't be gone on from is said
+    /// (`writtenProblem`): one unread, or kept by a newer version, is left
+    /// as it is, and one damaged was set aside by the read; the window
+    /// goes on from the reply sent.
     private func readWritten(of report: PracticeReport) {
-        guard let drafts else { return }
+        guard let drafts, writtenHere.awaitsRead else { return }
         let read = Result { () throws(ReplyDrafts.Failure) in try drafts.written(for: report) }
-        writtenHere.read(read, in: drafts.folder)
-        if case .success(let written?) = read { replaceDraft(sentCopy.goingOn(written)) }
+        guard writtenHere.read(read, in: drafts.folder), case .success(let written?) = read else {
+            return
+        }
+        replaceDraft(sentCopy.goingOn(written))
     }
 
     /// Keeps `sent`, to go on from when `report` opens again, setting

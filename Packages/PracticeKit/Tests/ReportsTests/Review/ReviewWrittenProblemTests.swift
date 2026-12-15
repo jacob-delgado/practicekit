@@ -111,6 +111,30 @@ struct ReviewWrittenProblemTests {
         #expect(model.writtenProblem == nil)
     }
 
+    /// What's typed over a reply written before that couldn't be read is
+    /// never replaced by it once it can be, though its keep still waits:
+    /// the copy written here takes no read with something written.
+    @Test func tryAgainNeverReplacesWhatIsTypedWhileItWaitsToBeKept() throws {
+        // Arrange: written before, unreadable, a comment typed over it,
+        // its keep waiting, and the one before readable again
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try Self.writtenBefore(opened)
+        try opened.lockTheKeptReply(.written)
+        let model = opened.model()
+        model.read()
+        model.draft.onAllTheDays = "A steady week."
+        try opened.lockTheKeptReply(.written, readable: true)
+
+        // Act
+        model.retry()
+
+        // Assert: what was typed shown, still waiting to be kept
+        #expect(model.draft.onAllTheDays == "A steady week.")
+        #expect(model.draft[day: Self.monday].isEmpty)
+        #expect(model.writtenKeeping == .waiting)
+    }
+
     @Test func aDamagedReplyWrittenIsSaidWhereItWasSetAside() throws {
         // Arrange
         let opened = try OpenedReport()
