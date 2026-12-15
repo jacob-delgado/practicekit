@@ -3268,7 +3268,8 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   library now?", "Your practice session ends here, saved as if you
   stopped it.", *Choose Library* and *Cancel*); then it ends and saves
   those, and asks again about a save of theirs that failed, without
-  *Cancel*, as staying wouldn't bring them back. Songs
+  *Cancel*, as staying wouldn't bring them back, never again about what
+  the person chose to lose already, as Quit asks in the same words. Songs
   importing into the library left stop, and so does an export, once the
   mix in hand is made, as no sheet is left to show it); *Keep
   this Mac awake while importing*; space used by separated tracks (the

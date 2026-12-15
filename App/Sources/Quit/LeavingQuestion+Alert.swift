@@ -1,6 +1,6 @@
 import Library
 
-extension LibrarySwitchQuestion {
+extension LeavingQuestion {
     /// Asks it in an alert, its first choice Return's, and Escape staying.
     @MainActor
     func ask() -> Answer {

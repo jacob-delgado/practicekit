@@ -10,8 +10,9 @@ import Reports
 /// fails is asked about rather than lost without a word, a take still
 /// being saved is waited for or given up only when the person says, and
 /// Cancel at the first question leaves a session running and a take
-/// recording. Choosing another library takes the same steps, as the
-/// other library's notice starts afresh (``StorageModel/choose(_:)``).
+/// recording. Choosing another library takes the same steps, asking the
+/// same question, as the other library's notice starts afresh
+/// (``StorageModel/choose(_:)``).
 @MainActor
 final class QuitSaves {
     /// The app's one, which every window joins.
@@ -55,13 +56,22 @@ final class QuitSaves {
     /// its reply couldn't be kept (``ReviewsAtQuit/closed(_:)``).
     func closed(_ review: ReviewModel) { reviews.closed(review) }
 
-    /// Saves everything, asking before losing anything, failed saves in
-    /// `library`'s problems among it; returns whether to quit.
+    /// Saves everything, asking before quitting loses anything, failed
+    /// saves in `library`'s problems among it; returns whether to quit.
     func mayQuit(library: OpenLibrary) async -> Bool {
+        await mayLeave(.quitting, library: library)
+    }
+
+    /// Saves everything, asking before `leaving` loses anything, failed
+    /// saves in `library`'s problems among it: first as things are, then,
+    /// once it has ended what it ends, again, about any more that lost
+    /// (``LeavingQuestion/Phase``). Returns whether to leave.
+    func mayLeave(_ leaving: LibraryProblems.Leaving, library: OpenLibrary) async -> Bool {
         saveWhatWaits()
-        guard case .quit(let accepted) = await ask(library, accepting: nil) else { return false }
+        let first = await ask(leaving, in: .beforeEnding, library)
+        guard case .leave(let accepted) = first else { return false }
         endWhatQuittingEnds()
-        return await ask(library, accepting: accepted) != .stay
+        return await ask(leaving, in: .afterEnding(accepted: accepted), library) != .stay
     }
 
     /// What leaving the library would end in every window, each once: a
@@ -95,32 +105,25 @@ final class QuitSaves {
         return true
     }
 
-    /// Quit's answer to what it would lose.
+    /// The answer to what leaving would lose.
     private enum Answer: Equatable {
-        /// Quit, losing what `accepting` names, if anything.
-        case quit(accepting: QuitQuestion)
+        /// Leave, losing what `accepting` names, if anything.
+        case leave(accepting: LeavingQuestion)
         case stay
     }
 
-    /// Tries again what failed, then asks about what would still be lost,
-    /// unless it is what the person `accepting` losing already, which
-    /// they did before quitting ended what it ends.
-    private func ask(_ library: OpenLibrary, accepting accepted: QuitQuestion?) async -> Answer {
+    /// Tries again what failed, then asks about what `leaving` in `phase`
+    /// would still lose, until nothing needs asking or the person answers.
+    private func ask(
+        _ leaving: LibraryProblems.Leaving, in phase: LeavingQuestion.Phase,
+        _ library: OpenLibrary
+    ) async -> Answer {
         while true {
-            var question = await tryAgain(library)
-            if var accepted {
-                // The work going on was asked about already, and accepted.
-                question.songsImporting = accepted.songsImporting
-                question.songsWaiting = accepted.songsWaiting
-                question.isExporting = accepted.isExporting
-                question.hasEndedWhatQuittingEnds = true
-                accepted.hasEndedWhatQuittingEnds = true
-                if question == accepted { return .quit(accepting: question) }
-            }
-            guard !question.isEmpty else { return .quit(accepting: question) }
+            let question = await tryAgain(leaving, in: phase, library)
+            guard question.needsAsking else { return .leave(accepting: question) }
             switch question.ask() {
             case .tryAgain: continue
-            case .quitAnyway: return .quit(accepting: question)
+            case .leave: return .leave(accepting: question)
             case .stay: return .stay
             }
         }
@@ -131,8 +134,12 @@ final class QuitSaves {
     /// answers: a save tried on a drive that hangs would hang the app.
     /// The saves run here, on the main actor, where the models they save
     /// live; only the drive's answer is waited for off it. Returns what
-    /// would still be lost, the work going on among it.
-    private func tryAgain(_ library: OpenLibrary) async -> QuitQuestion {
+    /// `leaving` in `phase` would still lose, the work going on among it,
+    /// and what it would end.
+    private func tryAgain(
+        _ leaving: LibraryProblems.Leaving, in phase: LeavingQuestion.Phase,
+        _ library: OpenLibrary
+    ) async -> LeavingQuestion {
         let takesSaved = await takesSaved()
         let problems = library.problems
         let open = reviews.all
@@ -145,9 +152,10 @@ final class QuitSaves {
             for review in notKept { review.retry() }
         }
         let songs = songsToImport()
-        return QuitQuestion(
-            notSaved: problems.lost(by: .quitting),
-            keptUntilLeft: problems.keptUntilLeft(by: .quitting),
+        return LeavingQuestion(
+            leaving,
+            notSaved: problems.lost(by: leaving),
+            keptUntilLeft: problems.keptUntilLeft(by: leaving),
             isSavingATake: !takesSaved,
             replies: open.compactMap(\.lostAtQuit),
             songsImporting: songs.importing,
@@ -155,9 +163,11 @@ final class QuitSaves {
             isExporting: exports.compactMap(\.part).contains { exports in
                 if case .exporting = exports.run.mode { true } else { false }
             },
+            goingOn: goingOn,
             // A drive that doesn't answer may not have kept what was
             // written to it.
-            everythingElseIsSaved: driveAnswers)
+            everythingElseIsSaved: driveAnswers,
+            phase: phase)
     }
 
     /// The songs still to import, by name: those importing, or waiting
