@@ -63,7 +63,7 @@ final class SongRemoval {
     /// its folder is measured.
     @concurrent
     private nonisolated static func measure(_ song: Song, practicing: UUID?) async -> Asked {
-        let yours = practicing.map { TakeFiles.list(ofPerson: $0, in: song.folder).count } ?? 0
+        let yours = practicing.map { TakeFiles.list(recordedBy: $0, in: song.folder).count } ?? 0
         return Asked(
             song: song, bytes: FolderSize.bytes(in: song.folder), yourTakes: yours,
             othersTakes: TakeFiles.count(in: song.folder) - yours)

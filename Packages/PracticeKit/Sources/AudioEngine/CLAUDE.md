@@ -228,7 +228,7 @@ recorded, never listed, played, changed or sent for anyone else.
 - **`TakeFiles` is the only reader and writer of takes on disk.** A
   song's takes are in `takes/<person ID>/` beside it: `takes.json`
   listing them, and each take's sound, `<take ID>.flac`. Every read,
-  change and delete names the person (`ofPerson:`); only
+  change and delete names the person (`recordedBy:`); only
   `TakeFiles.count(in:)` counts everyone's, for what goes with the
   song's folder.
 - **A take is saved off the main actor, through `TakeSaves`**, which

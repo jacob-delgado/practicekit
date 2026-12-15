@@ -39,12 +39,12 @@ public enum TakeSaves {
     /// written, as `id`. The task gives the name a damaged list of takes
     /// was set aside as, if one was.
     public static func save(
-        _ recording: Recording, ofPerson person: UUID, in folder: URL, sampleRate: Double,
+        _ recording: Recording, recordedBy person: UUID, in folder: URL, sampleRate: Double,
         as id: UUID = UUID()
     ) -> Task<String?, any Error> {
         save(as: id) {
             try TakeFiles.save(
-                recording.take(), ofPerson: person, in: folder, sampleRate: sampleRate)
+                recording.take(), recordedBy: person, in: folder, sampleRate: sampleRate)
         }
     }
 

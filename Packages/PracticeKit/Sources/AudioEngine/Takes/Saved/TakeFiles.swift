@@ -56,10 +56,10 @@ public enum TakeFiles {
     /// read again. A damaged list of takes is set aside
     /// (``SongFile/read(_:from:decoder:)``).
     public static func load(
-        ofPerson person: UUID, from songFolder: URL, sampleRate: Double,
+        recordedBy person: UUID, from songFolder: URL, sampleRate: Double,
         reusing known: [UUID: Take] = [:]
     ) throws(SongFile.Failure) -> Loaded {
-        let folder = folder(ofPerson: person, in: songFolder)
+        let folder = folder(recordedBy: person, in: songFolder)
         var kept: [Kept] = []
         var unreadable: [Listed] = []
         for entry in try entries(in: folder) where entry.isPlayable {
@@ -103,12 +103,12 @@ public enum TakeFiles {
     /// played, oldest first, without reading their sound: for a list of
     /// songs, so a list of takes that can't be read counts as none, and is
     /// left for the song's own screen to say.
-    public static func list(ofPerson person: UUID, in songFolder: URL) -> [Listed] {
-        let folder = folder(ofPerson: person, in: songFolder)
+    public static func list(recordedBy person: UUID, in songFolder: URL) -> [Listed] {
+        let folder = folder(recordedBy: person, in: songFolder)
         return playableEntries(in: folder).map { listed($0, in: folder) }
     }
 
-    /// How many takes the song keeps, everyone's, as ``list(ofPerson:in:)``
+    /// How many takes the song keeps, everyone's, as ``list(recordedBy:in:)``
     /// lists each person's: all that go with its folder.
     public static func count(in songFolder: URL) -> Int {
         peopleFolders(in: songFolder).reduce(0) { $0 + playableEntries(in: $1).count }
@@ -132,7 +132,9 @@ public enum TakeFiles {
             // as a list that can't be read counts as none.
             return []
         }
-        return names.compactMap(UUID.init(uuidString:)).map { folder(ofPerson: $0, in: songFolder) }
+        return names.compactMap(UUID.init(uuidString:)).map {
+            folder(recordedBy: $0, in: songFolder)
+        }
     }
 
     private static func listed(_ entry: Entry, in folder: URL) -> Listed {
@@ -157,9 +159,9 @@ public enum TakeFiles {
     /// was sound. Throws ``SaveFailure/songFolderGone`` when the song's
     /// folder is gone.
     public static func save(
-        _ take: Take, ofPerson person: UUID, in songFolder: URL, sampleRate: Double
+        _ take: Take, recordedBy person: UUID, in songFolder: URL, sampleRate: Double
     ) throws -> String? {
-        let folder = folder(ofPerson: person, in: songFolder)
+        let folder = folder(recordedBy: person, in: songFolder)
         try makeFolder(takesFolder(of: songFolder))
         try makeFolder(folder)
         try AudioFile.write(
@@ -179,9 +181,9 @@ public enum TakeFiles {
 
     /// Makes the person `person`'s take `id` play along, or not.
     public static func setHeard(
-        _ heard: Bool, for id: UUID, ofPerson person: UUID, in songFolder: URL
+        _ heard: Bool, for id: UUID, recordedBy person: UUID, in songFolder: URL
     ) throws {
-        try changeList(in: folder(ofPerson: person, in: songFolder)) { all in
+        try changeList(in: folder(recordedBy: person, in: songFolder)) { all in
             for index in all.indices where all[index].id == id { all[index].isHeard = heard }
         }
     }
@@ -189,8 +191,8 @@ public enum TakeFiles {
     /// Deletes the person `person`'s take `id` and its sound. The sound
     /// goes first: a take whose sound can't be removed stays listed, rather
     /// than its sound staying on the disk where no one can see it.
-    public static func delete(_ id: UUID, ofPerson person: UUID, in songFolder: URL) throws {
-        let folder = folder(ofPerson: person, in: songFolder)
+    public static func delete(_ id: UUID, recordedBy person: UUID, in songFolder: URL) throws {
+        let folder = folder(recordedBy: person, in: songFolder)
         do {
             try FileManager.default.removeItem(at: sound(of: id, in: folder))
         } catch let error as CocoaError where error.code == .fileNoSuchFile {
@@ -214,12 +216,13 @@ public enum TakeFiles {
         }
     }
 
-    /// Removes the folder at `url` and all in it, if it's there.
-    static func removeFolder(_ url: URL) throws {
+    /// Deletes every take of the song the person `person` recorded, their
+    /// folder of takes and all in it, if they have one.
+    static func deleteAll(recordedBy person: UUID, in songFolder: URL) throws {
         do {
-            try FileManager.default.removeItem(at: url)
+            try FileManager.default.removeItem(at: folder(recordedBy: person, in: songFolder))
         } catch let error as CocoaError where error.code == .fileNoSuchFile {
-            // Nothing there: nothing to remove.
+            // They recorded none along with this song.
         }
     }
 
@@ -240,14 +243,14 @@ public enum TakeFiles {
 
     /// The folder holding the takes of the song in `songFolder` the person
     /// `person` recorded: their sounds and the list of them.
-    public static func folder(ofPerson person: UUID, in songFolder: URL) -> URL {
+    public static func folder(recordedBy person: UUID, in songFolder: URL) -> URL {
         takesFolder(of: songFolder).appending(path: person.uuidString, directoryHint: .isDirectory)
     }
 
     /// The file listing the takes of the song in `songFolder` the person
     /// `person` recorded.
-    public static func listFile(ofPerson person: UUID, in songFolder: URL) -> URL {
-        listFile(in: folder(ofPerson: person, in: songFolder))
+    public static func listFile(recordedBy person: UUID, in songFolder: URL) -> URL {
+        listFile(in: folder(recordedBy: person, in: songFolder))
     }
 
     private static func listFile(in folder: URL) -> URL {

@@ -23,7 +23,7 @@ struct RemovedPeoplesTakesTests {
             for person in [sam.id, alex] {
                 _ = try TakeFiles.save(
                     Take(samples: [Float](repeating: 0.1, count: 4_410), sourceStart: 0, speed: 1),
-                    ofPerson: person, in: songFolder, sampleRate: 44_100)
+                    recordedBy: person, in: songFolder, sampleRate: 44_100)
             }
         }
         return LibraryLocation(folder: folder)
@@ -33,7 +33,7 @@ struct RemovedPeoplesTakesTests {
     private static func hasTakes(
         _ id: UUID, of song: String, in library: LibraryLocation
     ) -> Bool {
-        !TakeFiles.list(ofPerson: id, in: library.folder.appending(path: song)).isEmpty
+        !TakeFiles.list(recordedBy: id, in: library.folder.appending(path: song)).isEmpty
     }
 
     @Test func aRemovedPersonsTakesGoFromEverySongAndNoOneElsesDo() async throws {

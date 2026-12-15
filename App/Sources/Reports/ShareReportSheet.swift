@@ -304,7 +304,7 @@ struct ReportDraft {
         of songs: [Song], recordedBy person: Person, in interval: DateInterval
     ) -> [Take] {
         songs.flatMap { song in
-            TakeFiles.list(ofPerson: person.id, in: song.folder).filter {
+            TakeFiles.list(recordedBy: person.id, in: song.folder).filter {
                 interval.contains($0.recordedAt)
             }.map {
                 (
