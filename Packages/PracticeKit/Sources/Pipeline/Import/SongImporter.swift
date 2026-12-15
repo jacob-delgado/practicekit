@@ -41,6 +41,10 @@ public struct SongImporter: Sendable {
         /// The file isn't there: moved, deleted, or on a disk since
         /// disconnected.
         case missing
+        /// The song being separated again was moved to the Trash, or out
+        /// of the library, as it was: its tracks aren't made again in a
+        /// folder made anew, which would hold nothing else of the song.
+        case songGone
     }
 
     private static let audioExtensions: Set<String> = [
@@ -269,6 +273,9 @@ public struct SongImporter: Sendable {
         stemSaved: @escaping @Sendable (Stem) -> Void = { _ in }
     ) async throws -> URL {
         let place = place(for: file)
+        // A song separated again, or whose tracks were deleted: gone by the
+        // save, it was moved to the Trash meanwhile.
+        let hadSong = Self.exists(place.folder)
         stage(.reading)
         let audio = try read(file)
         let tags = await SongTags.read(from: file)
@@ -284,9 +291,14 @@ public struct SongImporter: Sendable {
         let stems = try await separator.separate(audio) { stage(.separating($0)) }
         try Task.checkCancellation()
         stage(.saving)
+        guard !hadSong || Self.exists(place.folder) else { throw Failure.songGone }
         return try save(
             stems, info: info, artwork: tags.artwork, in: placeAtSave(place, for: file),
             stemSaved: stemSaved)
+    }
+
+    private static func exists(_ folder: URL) -> Bool {
+        FileManager.default.fileExists(atPath: folder.path(percentEncoded: false))
     }
 
     private func read(_ file: URL) throws -> AudioSamples {

@@ -501,6 +501,7 @@ private let previewSeparating = ImportModel.PreviewSong(
         .init(file: "Notes.pdf", status: .failed(.notAudio)),
         .init(file: "Silence.aiff", status: .failed(.silent)),
         .init(file: "Interrupted.m4a", status: .failed(.unexpected)),
+        .init(file: "Moved Away.m4a", status: .failed(.songGone)),
     ]
     return importPreview(.preview(songs), height: 960)
 }
