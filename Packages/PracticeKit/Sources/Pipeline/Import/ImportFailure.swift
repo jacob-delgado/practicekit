@@ -1,4 +1,5 @@
 import Foundation
+import Library
 import Separation
 
 /// Why a song could not be imported, and whether importing it again can
@@ -16,9 +17,16 @@ public enum ImportFailure: Error, Equatable, Sendable {
     case missing
     /// The library's disk filled up.
     case diskFull
-    /// The song being separated again was moved to the Trash meanwhile:
-    /// its new tracks weren't saved.
-    case songGone
+    /// The library couldn't be reached to save the song: its disk
+    /// disconnected, most likely.
+    case libraryGone
+    /// The song whose tracks were being made again was moved to the Trash
+    /// meanwhile: its new tracks weren't saved.
+    case songInTheTrash
+    /// The song `name`, whose tracks were being made again, was moved or
+    /// renamed meanwhile, to `now`, or deleted (nil): its new tracks
+    /// weren't saved.
+    case songGone(String, now: URL?)
     /// The separation model was damaged, and was put aside to be
     /// downloaded again.
     case modelUnavailable
@@ -43,7 +51,9 @@ public enum ImportFailure: Error, Equatable, Sendable {
         switch failure {
         case .unreadable: self = .unreadable
         case .missing: self = .missing
-        case .songGone: self = .songGone
+        case .libraryGone: self = .libraryGone
+        case .songInTheTrash: self = .songInTheTrash
+        case .songGone(let name, let now): self = .songGone(name, now: now)
         // Never said as a failure: the runner says the song is in, partly.
         case .tracksInWithout: self = .unexpected
         }
@@ -78,8 +88,11 @@ public enum ImportFailure: Error, Equatable, Sendable {
             "PracticeKit can't find this file. If it's on a disk that was disconnected, connect it, then choose \(command)."
         case .diskFull:
             "There isn't enough free space on the disk for this song. Make room, then choose \(command)."
-        case .songGone:
-            "The song was moved to the Trash as it was separated again, so its new tracks weren't saved. Choose \(command) to import this file as a new song."
+        case .libraryGone:
+            "PracticeKit couldn't reach your library to save this song's new tracks. \(LibraryLocation.connectTheDrive), then choose \(command)."
+        case .songInTheTrash:
+            "The song was moved to the Trash while PracticeKit made its tracks, so the new tracks weren't saved. Choose \(command) to import this file as a new song."
+        case .songGone(let name, let now): Self.whereSongWent(name, now: now, command: command)
         case .modelUnavailable:
             "The instrument separator was damaged, so PracticeKit deleted it. Choose \(command) to download it again."
         case .unexpected:
@@ -87,11 +100,38 @@ public enum ImportFailure: Error, Equatable, Sendable {
         }
     }
 
+    /// What is said of the song `name`, gone from the library to `now`,
+    /// or nowhere to be found (nil), as its tracks were made: where it
+    /// is, or how to look, then `command`.
+    private static func whereSongWent(_ name: String, now: URL?, command: String) -> String {
+        guard let now else {
+            return
+                "“\(name)” was moved or deleted while PracticeKit made its tracks, so the new tracks weren't saved. To find it, search Finder for “\(name)”. Choose \(command) to import this file again."
+        }
+        let folder = now.deletingLastPathComponent().lastPathComponent
+        return
+            "“\(name)” was moved or renamed while PracticeKit made its tracks, so the new tracks weren't saved. It's now “\(now.lastPathComponent)”, in “\(folder)”. Choose \(command) to import this file again."
+    }
+
     /// Whether importing the same file again could end differently.
     public var canTryAgain: Bool {
         switch self {
         case .notAudio, .unreadable, .silent: false
-        case .missing, .diskFull, .songGone, .modelUnavailable, .unexpected: true
+        case .missing, .diskFull, .libraryGone, .songInTheTrash, .songGone, .modelUnavailable,
+            .unexpected:
+            true
+        }
+    }
+
+    /// Whether the song it was importing into left the library, so
+    /// importing the file again starts anew: it was moved, renamed or
+    /// deleted, not its disk disconnected.
+    public var songLeftTheLibrary: Bool {
+        switch self {
+        case .songInTheTrash, .songGone: true
+        case .notAudio, .unreadable, .silent, .missing, .diskFull, .libraryGone,
+            .modelUnavailable, .unexpected:
+            false
         }
     }
 }

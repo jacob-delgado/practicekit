@@ -326,7 +326,7 @@ public struct ImportQueue: Equatable, Sendable {
         case .importing:
             items[index].status = .failed(failure)
             // Gone from the library: importing the file again makes it anew.
-            if failure == .songGone { items[index].songInLibrary = nil }
+            if failure.songLeftTheLibrary { items[index].songInLibrary = nil }
         case .stopping: items[index].status = .stopped
         case .waiting, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: return
         }

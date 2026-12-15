@@ -272,7 +272,13 @@ struct ImportQueueTests {
                 + "Choose Separate Again to try once more.")
     }
 
-    @Test func aSongGoneAsItIsSeparatedAgainOffersToImportTheFileAnew() throws {
+    @Test(arguments: [
+        (ImportFailure.songInTheTrash, false), (.songGone("First", now: nil), false),
+        (.libraryGone, true),
+    ])
+    func aSongThatLeftAsItWasSeparatedAgainIsImportedAnew(
+        failure: ImportFailure, stillInTheLibrary: Bool
+    ) throws {
         // Arrange: separating a song in the library again
         var queue = ImportQueue()
         queue.add([first]) { _ in "First" }
@@ -280,16 +286,12 @@ struct ImportQueueTests {
         try queue.importAgain(listed.id)
         let song = try queue.beginRequired()
 
-        // Act: the song moved to the Trash meanwhile
-        queue.noteFailed(song.id, because: .songGone)
+        // Act: the song, or its library, gone meanwhile
+        queue.noteFailed(song.id, because: failure)
 
-        // Assert: imported anew, if at all
+        // Assert: imported anew, if at all, unless only its disk is away
         let item = try #require(queue.items.first)
-        #expect(item.again == .importAgain)
-        #expect(
-            ImportFailure.songGone.explanation(naming: item.again)
-                == "The song was moved to the Trash as it was separated again, so its new "
-                + "tracks weren't saved. Choose Import Again to import this file as a new song.")
+        #expect(item.again == (stillInTheLibrary ? .separateAgain(song: "First") : .importAgain))
     }
 
     @Test func aSongTheLibraryCameToHaveWhileItWaitedIsLeftAlone() throws {

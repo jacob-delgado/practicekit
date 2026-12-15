@@ -41,10 +41,17 @@ public struct SongImporter: Sendable {
         /// The file isn't there: moved, deleted, or on a disk since
         /// disconnected.
         case missing
-        /// The song being separated again was moved to the Trash, or out
-        /// of the library, as it was: its tracks aren't made again in a
-        /// folder made anew, which would hold nothing else of the song.
-        case songGone
+        /// The library couldn't be reached to save the song: its disk
+        /// disconnected, most likely.
+        case libraryGone
+        /// The song whose tracks were being made again was moved to the
+        /// Trash meanwhile: they aren't saved in a folder made anew, which
+        /// would hold nothing else of the song.
+        case songInTheTrash
+        /// The song `name`, whose tracks were being made again, left the
+        /// library meanwhile, though not for the Trash: moved or renamed
+        /// to `now`, or deleted (nil). Nothing is saved in its place.
+        case songGone(String, now: URL?)
         /// The new tracks are in `song`, but what goes with them, as
         /// `unsaved` says, couldn't be saved.
         case tracksInWithout(Unsaved, song: URL)
@@ -83,11 +90,12 @@ public struct SongImporter: Sendable {
     private let launch: ImportLaunch
     private let moveItem: ImportStaging.Move
     private let trashItem: ImportStaging.Trash
+    private let trashHolds: @Sendable (URL) -> Bool
 
     /// An importer adding songs to `library`, separating them with
     /// `separator`, in `launch`, the app's run, moving its files into place
     /// with `moveItem`, and to the Trash with `trashItem`, which returns
-    /// where each went.
+    /// where each went; `trashHolds` says whether an item is in the Trash.
     public init(
         library: LibraryLocation, separator: any StemSeparating, launch: ImportLaunch = .current,
         moveItem: @escaping @Sendable (URL, URL) throws -> Void = {
@@ -97,13 +105,15 @@ public struct SongImporter: Sendable {
             var trashed: NSURL?
             try FileManager.default.trashItem(at: item, resultingItemURL: &trashed)
             return (trashed as URL?) ?? item
-        }
+        },
+        trashHolds: @escaping @Sendable (URL) -> Bool = SongImporter.trashHolds
     ) {
         self.library = library
         self.separator = separator
         self.launch = launch
         self.moveItem = moveItem
         self.trashItem = trashItem
+        self.trashHolds = trashHolds
     }
 
     /// Clears away, at `now`, what imports left in the library as Quit, a
@@ -300,9 +310,7 @@ public struct SongImporter: Sendable {
         stemSaved: @escaping @Sendable (Stem) -> Void = { _ in }
     ) async throws -> URL {
         let place = place(for: file)
-        // A song separated again, or whose tracks were deleted: gone by the
-        // save, it was moved to the Trash meanwhile.
-        let hadSong = Self.exists(place.folder)
+        let held = HeldPlaces(library: library.folder, song: place.folder)
         stage(.reading)
         let audio = try read(file)
         let tags = await SongTags.read(from: file)
@@ -318,14 +326,9 @@ public struct SongImporter: Sendable {
         let stems = try await separator.separate(audio) { stage(.separating($0)) }
         try Task.checkCancellation()
         stage(.saving)
-        guard !hadSong || Self.exists(place.folder) else { throw Failure.songGone }
         return try save(
-            stems, info: info, artwork: tags.artwork, in: placeAtSave(place, for: file),
-            stemSaved: stemSaved)
-    }
-
-    private static func exists(_ folder: URL) -> Bool {
-        FileManager.default.fileExists(atPath: folder.path(percentEncoded: false))
+            stems, beside: BesideTracks(info: info, artwork: tags.artwork),
+            in: placeAtSave(place, for: file), held: held, stemSaved: stemSaved)
     }
 
     private func read(_ file: URL) throws -> AudioSamples {
@@ -339,21 +342,26 @@ public struct SongImporter: Sendable {
         }
     }
 
-    /// Saves the song into `song`. Once its new tracks are in, what goes
+    /// Saves the song into `song`, its tracks `stems` then what goes
+    /// `beside` them, unless the library, or the song the import began on
+    /// (`held`), went as it was imported, checked again just before the
+    /// folder could be made anew. Once its new tracks are in, what goes
     /// with them is each tried, and what couldn't be saved is said apart
-    /// (``Failure/tracksInWithout(_:)``), as the song has changed.
+    /// (``Failure/tracksInWithout(_:song:)``), as the song has changed.
     private func save(
-        _ stems: [Stem: AudioSamples], info: SongInfo, artwork: Data?, in song: URL,
+        _ stems: [Stem: AudioSamples], beside: BesideTracks, in song: URL, held: HeldPlaces,
         stemSaved: (Stem) -> Void
     ) throws -> URL {
+        try held.checkStillThere(trashHolds: trashHolds)
         let staging = ImportStaging(in: library, launch: launch, move: moveItem, trash: trashItem)
         defer { staging.clear() }
         try StemWriter.write(stems, to: staging.newStems, written: stemSaved)
+        try held.checkStillThere(trashHolds: trashHolds)
         try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
         try staging.moveStems(into: song)
-        let detailsSaved = Self.saved { try info.save(to: SongInfo.url(in: song)) }
+        let detailsSaved = Self.saved { try beside.info.save(to: SongInfo.url(in: song)) }
         let artworkSaved = Self.saved {
-            if let artwork {
+            if let artwork = beside.artwork {
                 try artwork.write(
                     to: song.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)
             }
@@ -375,5 +383,86 @@ public struct SongImporter: Sendable {
             // Said as what the new tracks are in without.
             return false
         }
+    }
+}
+
+extension SongImporter {
+    /// Whether `item` is in the Trash of its disk.
+    public static let trashHolds: @Sendable (URL) -> Bool = { item in
+        var relationship = FileManager.URLRelationship.other
+        do {
+            try FileManager.default.getRelationship(
+                &relationship, of: .trashDirectory, in: .userDomainMask, toItemAt: item)
+        } catch {
+            // A disk without a Trash, or the item gone again: not in one.
+            return false
+        }
+        return relationship == .contains
+    }
+}
+
+/// What is saved beside a song's tracks once they are in: its details,
+/// and its cover art, if it has any.
+private struct BesideTracks {
+    let info: SongInfo
+    let artwork: Data?
+}
+
+/// The library, and the song, an import began on, held to say where
+/// either went should it go before the import saves.
+private struct HeldPlaces {
+    /// The library's folder; nil when the import began before it was
+    /// made, as a first import makes it.
+    let library: URL?
+    /// The song's folder; nil when the import began on no song.
+    let song: URL?
+    /// Finds the song's folder wherever it is moved on its disk; nil when
+    /// it couldn't be made.
+    private let songBookmark: Data?
+
+    init(library: URL, song: URL) {
+        self.library = Self.exists(library) ? library : nil
+        self.song = Self.exists(song) ? song : nil
+        guard self.song != nil else {
+            songBookmark = nil
+            return
+        }
+        do {
+            songBookmark = try song.bookmarkData()
+        } catch {
+            // Where it goes can't be followed: should it go, it is said
+            // to be gone.
+            songBookmark = nil
+        }
+    }
+
+    /// Throws unless the library and the song are still there: the
+    /// library gone, as its disk is disconnected; or the song gone, to the
+    /// Trash, as `trashHolds` says, or elsewhere, so a folder made for it
+    /// would hold nothing else of it.
+    func checkStillThere(trashHolds: (URL) -> Bool) throws {
+        if let library, !Self.exists(library) { throw SongImporter.Failure.libraryGone }
+        guard let song, !Self.exists(song) else { return }
+        let now = songNow
+        if let now, trashHolds(now) { throw SongImporter.Failure.songInTheTrash }
+        throw SongImporter.Failure.songGone(song.lastPathComponent, now: now)
+    }
+
+    /// Where the song's folder is now; nil when it can't be found.
+    private var songNow: URL? {
+        guard let songBookmark else { return nil }
+        var isStale = false
+        do {
+            return try URL(
+                resolvingBookmarkData: songBookmark, options: [.withoutUI, .withoutMounting],
+                bookmarkDataIsStale: &isStale)
+        } catch {
+            // Deleted, or on a disk not connected: nowhere to be found.
+            return nil
+        }
+    }
+
+    private static func exists(_ item: URL) -> Bool {
+        FileManager.default.fileExists(atPath: item.path(percentEncoded: false))
     }
 }
