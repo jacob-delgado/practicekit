@@ -54,7 +54,7 @@ final class WindowModels: PersonSwitchParticipant {
     /// recorded, returned as its save off the main actor for Quit to wait
     /// for, the playing so far, the session and a quiz left part-way.
     func endForQuit() -> Task<Void, Never>? {
-        let take = player?.finishRecordingForQuit()
+        let take = player?.finishRecording()
         player?.reportPlaying()
         sessions.interrupt()
         personal.quiz.leave()
@@ -115,9 +115,9 @@ final class WindowModels: PersonSwitchParticipant {
 
     /// Stops all the window sounds. A take being recorded is ended as on
     /// leaving its song, whose screen is about to go: if it can't be
-    /// saved, an alert says so, not the screen thrown away.
+    /// saved, the notice says so, with Try Again.
     private func stop() {
-        player?.finishRecordingOnLeaving()
+        player?.finishRecording()
         player?.pause()
         personal.setlistRun?.stop()
         personal.setlistRun = nil

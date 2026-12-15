@@ -160,7 +160,7 @@ struct PlayerView: View {
                 windowModels?.songClosed(model)
                 metronome?.close(model)
                 closing?(model)
-                model.finishRecordingOnLeaving()
+                model.finishRecording()
                 model.reportPlaying()
                 model.saveNow()
                 // Undo can't show what it changed once the song is closed.
