@@ -263,7 +263,10 @@ recorded, never listed, played, changed or sent for anyone else.
   went) goes too. Only what they recorded until their removal goes,
   take by take, each song's list read as it is then, and their folder
   once it's empty: someone restored on another Mac under the same ID
-  may record into a library shared with this one. A take is dated as it
+  may record into a library shared with this one. A list of theirs that
+  can't be read, or isn't one, can't say when its takes were recorded,
+  so nothing of theirs in that song goes; the song is named, and the
+  next opening tries again. A take is dated as it
   stopped, not as its save ends. Never anyone's among the people
   (`toDelete(sparing:)`): one restored from a backup keeps their takes,
   and none are deleted before the people are read. A record that can't

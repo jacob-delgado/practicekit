@@ -327,7 +327,9 @@ Two strips stay visible on every screen, and the bar holds the click:
   dragged back from the Trash, a folder that couldn't be opened, a take
   saved after they went), but only those recorded before their removal:
   someone restored on another Mac under the same ID may record into a
-  library shared with this one. Never anyone's among the people, so one
+  library shared with this one. A list of theirs that can't be read
+  keeps all of theirs in that song until the next opening, as it can't
+  say when its takes were recorded. Never anyone's among the people, so one
   restored from a backup keeps theirs. A deletion that couldn't finish
   says so after the removal, with Try Again, and goes on the next time
   the library opens: "Sam is removed, but PracticeKit couldn't reach
