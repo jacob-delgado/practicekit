@@ -96,31 +96,65 @@ public struct RemovedPeoplesTakes: Sendable {
     public func delete(
         _ person: Removed, waitingAtMost limit: DispatchTimeInterval = .seconds(10)
     ) async throws(LibraryProblems.TakesNotDeleted) {
-        _ = await TakeSaves.stillSaving(recordedBy: person.id, after: limit)
-        let notReached = LibraryProblems.TakesNotDeleted(of: person.name, .libraryNotReached)
-        guard isLibraryThere else { throw notReached }
-        let songs: [Song]
-        do {
-            songs = try LibraryScanner.scan(in: location).songs
-        } catch {
-            throw notReached
+        if let failure = await delete([person], waitingAtMost: limit)[person.id] { throw failure }
+    }
+
+    /// Deletes the takes of each of `people` as ``delete(_:waitingAtMost:)``
+    /// does, from one read of the library's songs for them all, as the
+    /// library opens with everyone on record. Returns what couldn't be
+    /// deleted, each person's by their ID; none when everything went.
+    @concurrent
+    public func delete(
+        _ people: [Removed], waitingAtMost limit: DispatchTimeInterval = .seconds(10)
+    ) async -> [UUID: LibraryProblems.TakesNotDeleted] {
+        for person in people {
+            _ = await TakeSaves.stillSaving(recordedBy: person.id, after: limit)
         }
-        var left: [LibraryProblems.TakesNotDeleted.Left] = []
-        for song in songs {
+        let notReached = { (person: Removed) in
+            LibraryProblems.TakesNotDeleted(of: person.name, .libraryNotReached)
+        }
+        guard let songs = songsIfThere() else {
+            return Dictionary(people.map { ($0.id, notReached($0)) }) { first, _ in first }
+        }
+        var failures: [UUID: LibraryProblems.TakesNotDeleted] = [:]
+        for person in people {
+            let left = deleteTakes(of: person, from: songs)
+            guard !left.isEmpty else { continue }
+            // A drive gone as they were deleted fails every song alike.
+            failures[person.id] =
+                isLibraryThere ? .init(of: person.name, .foldersLeft(left)) : notReached(person)
+        }
+        return failures
+    }
+
+    /// The library's songs, nil when its folder isn't there (gone, it is
+    /// never taken for one with no songs) or can't be read.
+    private func songsIfThere() -> [Song]? {
+        guard isLibraryThere else { return nil }
+        do {
+            return try LibraryScanner.scan(in: location).songs
+        } catch {
+            // Said as the library not reached.
+            return nil
+        }
+    }
+
+    /// Deletes what `person` recorded until they were removed from each of
+    /// `songs`, returning the folders of theirs that couldn't be: named in
+    /// the failure, to delete again, the rest gone all the same.
+    private func deleteTakes(
+        of person: Removed, from songs: [Song]
+    ) -> [LibraryProblems.TakesNotDeleted.Left] {
+        songs.compactMap { song in
             do {
                 try TakeFiles.deleteTakes(
                     recordedBy: person.id, until: person.removedAt, in: song.folder)
+                return nil
             } catch {
-                // Named in the failure, to delete again; the rest go on.
-                left.append(
-                    .init(
-                        song: song.name,
-                        folder: TakeFiles.folder(recordedBy: person.id, in: song.folder)))
+                return .init(
+                    song: song.name,
+                    folder: TakeFiles.folder(recordedBy: person.id, in: song.folder))
             }
-        }
-        guard left.isEmpty else {
-            // A drive gone as they were deleted fails every song alike.
-            throw isLibraryThere ? .init(of: person.name, .foldersLeft(left)) : notReached
         }
     }
 
