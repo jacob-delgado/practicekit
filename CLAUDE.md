@@ -313,7 +313,7 @@ Simple-UX principles that hold everywhere:
 | `Packages/PracticeKit/Sources/AudioEngine/CLAUDE.md` | playback, the click (its hand-off in `Sources/Metronome` too), takes or the rig: what the audio threads may do, how state reaches them, the playback machines |
 | `Packages/PracticeKit/Sources/Practice/CLAUDE.md` | the flash cards' state machines (the deal, the standings), and Today's and the session's the app holds |
 | `Packages/PracticeKit/Sources/Quiz/CLAUDE.md` | the Daily Quiz's run and results |
-| `Packages/PracticeKit/Sources/Reports/CLAUDE.md` | a report, its reply as written, and the review window's state |
+| `Packages/PracticeKit/Sources/Reports/CLAUDE.md` | a report, its reply as written, the review window's state and its copies of the reply |
 | `Packages/PracticeKit/Sources/Backup/CLAUDE.md` | a backup: what it carries, how a restore merges it, which version to raise, adding to it |
 | `docs/design.md` | any screen, the practice method's rules, or the journal data model |
 | `scripts/CLAUDE.md` | a gate script, its test, or a data file a gate reads |
