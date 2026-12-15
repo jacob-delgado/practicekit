@@ -62,7 +62,8 @@ final class ReportReviewUITests: UITestCase {
     }
 
     /// A reply sent before that this Mac can't read is said above Send
-    /// Reply…, as a caution comes before what it's about, with Try Again.
+    /// Reply…, as a caution comes before what it's about, with Try Again;
+    /// so is the reply that may have been written since, sharing it.
     @MainActor
     func testAReplySentBeforeThatCantBeReadIsSaidAboveSendReply() throws {
         // Arrange
@@ -84,7 +85,14 @@ final class ReportReviewUITests: UITestCase {
         ).firstMatch
         XCTAssertTrue(said.appears(within: 5))
         XCTAssertLessThan(said.frame.maxY, send.frame.minY, "the warning is above Send Reply…")
-        XCTAssertTrue(review.buttons["Try Again"].exists)
+        let writing = "This Mac couldn't read the reply you may have been writing"
+        let written = review.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", writing, writing)
+        ).firstMatch
+        XCTAssertTrue(written.exists, "the reply as written said too")
+        XCTAssertLessThan(written.frame.maxY, send.frame.minY, "also above Send Reply…")
+        let tryAgain = review.buttons.matching(NSPredicate(format: "label == 'Try Again'"))
+        XCTAssertEqual(tryAgain.count, 1, "one Try Again")
     }
 
     /// A suggested goal has Today's kinds, so the person's Today can

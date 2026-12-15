@@ -210,24 +210,10 @@ struct ReviewView: View {
 
     private func sendSection(_ report: PracticeReport) -> some View {
         Section {
-            // Above Send Reply…, as a caution comes before what it's about.
-            if let draftProblem = model.draftProblem {
-                HStack(alignment: .firstTextBaseline) {
-                    TintedIconLabel.problem(draftProblem.sentence(sentTo: report.personName))
-                    Spacer()
-                    draftProblemAction(draftProblem)
-                }
-            }
-            if let notKept = model.writtenCopy.sentence(writtenTo: report.personName) {
-                HStack(alignment: .firstTextBaseline) {
-                    TintedIconLabel.problem(notKept)
-                    Spacer()
-                    // One Try Again tries both: no second beside the first.
-                    if model.draftProblem?.canTryAgain != true {
-                        Button("Try Again") { model.retry() }
-                    }
-                }
-            }
+            ReplyCopyNotices(
+                name: report.personName, sent: model.draftProblem, written: model.writtenProblem,
+                writtenCopy: model.writtenCopy, tryAgain: model.retry,
+                checkForUpdates: checkForUpdates)
             HStack {
                 Text(
                     peopleUnreadable
@@ -238,24 +224,6 @@ struct ReviewView: View {
                 Spacer()
                 Button("Send Reply…") { send(report) }
                     .keyboardShortcut(.defaultAction)
-            }
-        }
-    }
-
-    /// What can be done about `problem`: try again, find the reply set
-    /// aside, or update to go on from a newer version's.
-    @ViewBuilder
-    private func draftProblemAction(_ problem: ReviewModel.DraftProblem) -> some View {
-        switch problem {
-        case .notRead, .notKept:
-            Button("Try Again") { model.retry() }
-        case .damaged(let keptAs):
-            Button("Show in Finder") {
-                NSWorkspace.shared.activateFileViewerSelecting([keptAs])
-            }
-        case .newerVersion:
-            if let checkForUpdates {
-                Button("Check for Updates…", action: checkForUpdates)
             }
         }
     }
