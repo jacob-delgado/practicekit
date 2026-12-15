@@ -493,4 +493,26 @@ struct LibraryProblemsRepeatedWorkTests {
         // Assert
         #expect(problems.message == nil)
     }
+
+    @Test func whatWasDoneIsSaidWithWhereItIsUntilDismissed() {
+        // Arrange
+        let problems = LibraryProblems()
+        let trashed = URL(filePath: "/Users/someone/.Trash/Earlier tracks of Harbor Road")
+        let sentence = "Tracks an interrupted import left are in the Trash."
+
+        // Act: told
+        problems.tell(sentence, showing: [trashed])
+
+        // Assert: said, shown in Finder, with nothing to try again
+        #expect(problems.message == sentence)
+        #expect(problems.toShowInFinder == [trashed])
+        #expect(!problems.canTryAgain)
+
+        // Act: dismissed
+        problems.dismiss()
+
+        // Assert
+        #expect(problems.message == nil)
+        #expect(problems.toShowInFinder.isEmpty)
+    }
 }

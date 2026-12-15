@@ -160,15 +160,23 @@ final class ImportUITests: UITestCase {
 
     /// A song's tracks that a crash caught aside as an earlier run
     /// separated it again are put back as the window opens, so the song
-    /// plays. The app's only check that a window sweeps what earlier runs
-    /// left; ImportStagingTests pins the sweep's rules.
+    /// plays, and the window says so once. The app's only check that a
+    /// window sweeps what earlier runs left; ImportSweepTests and
+    /// ImportSweepRunTests pin the sweep's rules.
     @MainActor
     func testTracksAnEarlierRunLeftAsideAreBackAsTheWindowOpens() throws {
         // Arrange: an earlier run's crash caught Song Caught's tracks aside
         let fixture = FixtureLibrary(songs: ["Song A"], importHolds: .tracksCaughtAside)
 
-        // Act: the window opens, and the song is chosen
+        // Act: the window opens
         let app = fixture.launch()
+
+        // Assert: said
+        let said = app.staticTexts.matching(
+            .words(beginning: "An import that was interrupted had set Song Caught's tracks aside"))
+        XCTAssertTrue(said.firstMatch.appears(within: 20), "the tracks put back, said")
+
+        // Act: the song chosen
         let song = app.outlines["Songs"].staticTexts["Song Caught"]
         XCTAssertTrue(song.appears(within: 20), "Song Caught listed")
         song.click()
@@ -379,16 +387,12 @@ final class ImportUITests: UITestCase {
 extension ImportUITests {
     /// A row's words as its song waits for another window's to separate.
     fileprivate static var waitingForAnotherWindow: NSPredicate {
-        beginning("Waiting for the song importing in another window")
+        .words(beginning: "Waiting for the song importing in another window")
     }
 
     /// A row's words as its song separates.
-    fileprivate static var separating: NSPredicate { beginning("Separating the instruments") }
-
-    /// Words beginning `start`, as a label or a value: macOS 27.2.1 moves
-    /// some labels to values.
-    private static func beginning(_ start: String) -> NSPredicate {
-        NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
+    fileprivate static var separating: NSPredicate {
+        .words(beginning: "Separating the instruments")
     }
 
     /// Opens another window, in front, which queues its own copies of the
@@ -403,8 +407,21 @@ extension ImportUITests {
 
 extension XCUIElement {
     /// The import queue, whose name goes on to say how many songs it holds.
-    fileprivate var importQueue: XCUIElement {
+    var importQueue: XCUIElement {
         descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Import Queue'"))
             .firstMatch
+    }
+}
+
+extension NSPredicate {
+    /// Words beginning `start`, as a label or a value: macOS 27.2.1 moves
+    /// some labels to values.
+    static func words(beginning start: String) -> NSPredicate {
+        NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
+    }
+
+    /// Words holding `part`, as a label or a value.
+    static func words(containing part: String) -> NSPredicate {
+        NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", part, part)
     }
 }

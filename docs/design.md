@@ -2171,7 +2171,11 @@ suggestion the user takes is recorded.
   without asking: *Separate Again* on a song in the library asks first, and
   makes only its separated tracks again, its old ones kept until the
   new are whole, so Quit, a crash or a power loss partway leaves it
-  playable, put right as PracticeKit next opens; everything added to it stays
+  playable, put right as a window next opens, which says so once in the
+  library's banner (seen at launch in every window, as an alert or the
+  Import screen isn't), naming the song and, for tracks it could only
+  put in the Trash, the name they went under, with *Show in Finder*;
+  everything added to it stays
   (sections, chords, tab, lyrics, recordings, mix and speed, Key and
   tuning, a tempo set, practice), at the same times, so it lines up only
   with the same recording, which the question says. Its practice mixes,

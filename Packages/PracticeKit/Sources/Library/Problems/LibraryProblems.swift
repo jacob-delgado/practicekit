@@ -251,18 +251,22 @@ public final class LibraryProblems {
     /// The song files set aside, each said until dismissed.
     private var damaged = DamagedSongFiles()
 
+    /// What was done, each said until dismissed, after the files set aside.
+    private var told: [Told] = []
+
     /// Nothing has gone wrong.
     public init() {}
 
     /// What to tell the person, or nil when all is well: the latest
-    /// failure, and what to do about it.
+    /// failure, and what to do about it; with none, the files set aside
+    /// and what was done.
     public var message: String? {
         if isNotOpened {
             return "Your practice journal couldn't be opened, so what you practice isn't being "
                 + "saved. Connect the drive your library is on and reopen PracticeKit, or choose "
                 + "another library folder."
         }
-        guard let latest = said.last else { return damaged.sentence }
+        guard let latest = said.last else { return notes }
         return latest.sentence(practicing: practicing) + " " + latest.advice
     }
 
@@ -274,10 +278,11 @@ public final class LibraryProblems {
 
     /// What to show in Finder, as what's said is there: the folders of the
     /// library that couldn't be opened, the song file that couldn't be
-    /// read, or the damaged files set aside; none otherwise.
+    /// read, or the damaged files set aside and what was told of; none
+    /// otherwise.
     public var toShowInFinder: [URL] {
         guard !isNotOpened else { return [] }
-        guard let latest = said.last else { return damaged.urls }
+        guard let latest = said.last else { return damaged.urls + told.flatMap(\.urls) }
         if let unopened = latest.unopened { return unopened.urls }
         return latest.problem.songFile.map { [$0] } ?? []
     }
@@ -385,8 +390,8 @@ public final class LibraryProblems {
     public var canDismiss: Bool { !isNotOpened }
 
     /// Stops saying what is said: the failures and the work that failed,
-    /// or, once none is left, the song files set aside, so a file set aside
-    /// behind a failure is still said before it is forgotten. What failed
+    /// or, once none is left, the song files set aside and what was told,
+    /// so either, behind a failure, is still said before it is forgotten. What failed
     /// for someone not practicing isn't the one practicing's to put away:
     /// it waits, unsaid, until they practice. A journal that didn't open
     /// stays said.
@@ -394,6 +399,7 @@ public final class LibraryProblems {
         guard canDismiss else { return }
         guard !said.isEmpty else {
             damaged = DamagedSongFiles()
+            told = []
             return
         }
         failed = failed.compactMap { failed in
@@ -551,5 +557,27 @@ extension LibraryProblems.Problem {
         var owned = self
         owned.owner = owner
         return owned
+    }
+}
+
+/// What was done in the library that the person should know, said with
+/// the files set aside while no failure is.
+extension LibraryProblems {
+    /// What was done, and where to find it in Finder.
+    fileprivate struct Told {
+        let sentence: String
+        let urls: [URL]
+    }
+
+    /// Says `sentence`, what was done in the library that the person
+    /// should know, with `urls` to show in Finder, until dismissed.
+    public func tell(_ sentence: String, showing urls: [URL]) {
+        told.append(Told(sentence: sentence, urls: urls))
+    }
+
+    /// The files set aside, then what was done; nil with neither.
+    private var notes: String? {
+        let notes = ([damaged.sentence] + told.map(\.sentence)).compactMap { $0 }
+        return notes.isEmpty ? nil : notes.joined(separator: " ")
     }
 }

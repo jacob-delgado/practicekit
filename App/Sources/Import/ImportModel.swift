@@ -93,9 +93,9 @@ final class ImportModel {
         runner.add(files)
     }
 
-    /// Puts back, or clears away, what imports left in the library as an
-    /// earlier run of the app quit, crashed or lost power.
-    func sweepEarlierLaunches() async {
+    /// Puts back, or clears away, what imports left in the library as the
+    /// app quit, crashed or lost power, and returns what it did.
+    func sweepEarlierLaunches() async -> SweptTracks {
         await runner.sweepEarlierLaunches()
     }
 

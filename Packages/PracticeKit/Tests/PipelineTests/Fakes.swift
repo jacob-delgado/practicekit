@@ -147,14 +147,15 @@ struct Workspace {
     var library: LibraryLocation { LibraryLocation(folder: url.appending(path: "Library")) }
 
     /// The files left in the library's hidden working folder, where imports
-    /// assemble their songs.
+    /// assemble their songs: all but the runs' lock files, which this run,
+    /// the tests', keeps while it runs.
     var leftovers: [String] {
         let folder = library.folder.appending(path: ".importing").path(percentEncoded: false)
         let paths = FileManager.default.enumerator(atPath: folder)?.allObjects as? [String] ?? []
         return paths.filter { path in
             var isFolder: ObjCBool = false
             FileManager.default.fileExists(atPath: folder + "/" + path, isDirectory: &isFolder)
-            return !isFolder.boolValue
+            return !isFolder.boolValue && !path.hasSuffix("/" + ImportLaunch.lockFileName)
         }
     }
 
