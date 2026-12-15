@@ -81,11 +81,11 @@ final class PeopleUITests: UITestCase {
     /// (`PeopleModel.remove`) is the glue. Along the way, moving the song
     /// to the Trash says Alex's take goes too, as someone else's, and
     /// Remove counts it (`PeopleModel.takesRecorded(by:)`; the count is
-    /// RemovedPeoplesTakesTests').
+    /// RemovedPeoplesTakesTests'), and Song A, open for the first person,
+    /// says others' takes show to them (`PlayerModel.loadTakes()`).
     @MainActor
     func testRemovingSomeoneDeletesTheTakesTheyRecorded() throws {
-        // Arrange: Alex records a take of Song A, then the first person
-        // practices
+        // Arrange: Alex records a take of Song A
         let app = FixtureLibrary(songs: ["Song A"], people: ["Alex"]).launch()
         let menu = personMenu(in: app)
         waitUntil(menu, reads: "Who's practicing: Alex")
@@ -98,14 +98,23 @@ final class PeopleUITests: UITestCase {
         app.typeKey("r", modifierFlags: [])
         let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
         XCTAssertTrue(take.firstMatch.appears(within: 5), "Alex's take is kept")
+
+        // Act: the first person practices
         let first = NSFullUserName().split(separator: " ").first.map(String.init) ?? "Me"
         menu.click()
         app.popovers.buttons[first].click()
         waitUntil(menu, reads: "Who's practicing: \(first)")
-        app.typeKey(",", modifierFlags: .command)
-        XCTAssertTrue(app.toolbars.buttons["Library"].appears(within: 10), "Settings opens")
+
+        // Assert: Song A says others' takes show to them
+        let others = "Takes others recorded show when they're practicing."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", others, others)
+            ).firstMatch.appears(within: 5), "Song A says Alex's take shows to Alex")
 
         // Act: Song A's move to the Trash asked
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.toolbars.buttons["Library"].appears(within: 10), "Settings opens")
         let asked = askToMoveSongAToTheTrash(in: app)
 
         // Assert: it names Alex's take, as someone else's

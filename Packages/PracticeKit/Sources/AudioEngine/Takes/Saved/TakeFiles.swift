@@ -153,6 +153,15 @@ public enum TakeFiles {
         return Count(all: all, yours: yours, others: others, otherPeople: otherPeople)
     }
 
+    /// Whether anyone but the person `person` keeps takes of the song in
+    /// `songFolder`, which only they see.
+    public static func othersRecorded(besides person: UUID, in songFolder: URL) -> Bool {
+        peopleIn(songFolder).contains { other in
+            other != person
+                && !playableEntries(in: folder(recordedBy: other, in: songFolder)).isEmpty
+        }
+    }
+
     /// The entries in `folder`'s list of takes that can be played.
     private static func playableEntries(in folder: URL) -> [Entry] {
         let entries = SongFile.peek([Entry].self, from: listFile(in: folder), decoder: decoder)
