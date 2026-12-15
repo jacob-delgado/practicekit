@@ -32,6 +32,8 @@ struct FixtureLibrary {
     /// What looking lyrics up answers, in place of LRCLIB: tests never go
     /// online.
     var lookedUpLyrics: String?
+    /// What every lookup after the first answers, if not the same.
+    var laterLookedUpLyrics: String?
     /// The screen to lay windows out for. Windows open at 90% of it, and
     /// never below the main window's minimum (760 by 560), so a small
     /// screen gives the smallest window a 13-inch laptop could show.
@@ -148,6 +150,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_PEOPLE": people.isEmpty ? nil : people.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_CLICK_BPM": clickBPM.map(String.init),
             "PRACTICEKIT_UI_TEST_LYRICS": lookedUpLyrics,
+            "PRACTICEKIT_UI_TEST_LATER_LYRICS": laterLookedUpLyrics,
             "PRACTICEKIT_UI_TEST_JOURNAL": journalWontOpen ? "unopenable" : nil,
             "PRACTICEKIT_UI_TEST_LOCKED_FOLDER": lockedFolder,
             "PRACTICEKIT_UI_TEST_LOCKED_FILE": lockedFile,

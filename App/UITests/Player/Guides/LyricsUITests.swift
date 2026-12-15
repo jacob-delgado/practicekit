@@ -6,8 +6,11 @@ final class LyricsUITests: UITestCase {
     /// has (or hasn't) allowed looking lyrics up: allowed, they're looked
     /// up on their own.
     @MainActor
-    private func openLyrics(allowingLookup: Bool) -> XCUIApplication {
-        var library = FixtureLibrary(songs: ["Song Tagged"])
+    private func openLyrics(
+        allowingLookup: Bool, readOnly: Bool = false
+    ) -> XCUIApplication {
+        var library = FixtureLibrary(
+            songs: ["Song Tagged"], readOnlySong: readOnly ? "Song Tagged" : nil)
         library.asksAboutOnlineLookups = true
         library.lookedUpLyrics = "[00:00.00]First line\n[00:30.00]Second line\n"
         let app = library.launch()
@@ -154,6 +157,72 @@ final class LyricsUITests: UITestCase {
         XCTAssertTrue(lookUp.appears(within: 5))
         XCTAssertTrue(lookUp.isEnabled, "not looking them up")
         XCTAssertFalse(app.staticTexts["First line"].exists)
+    }
+
+    /// Lyrics whose save failed wait for Try Again, which writes them:
+    /// the song opened again doesn't look lyrics up on its own, whose
+    /// save would stand in for the person's.
+    @MainActor
+    func testLyricsWaitingToBeSavedArentLookedUpOverOnTheirOwn() throws {
+        // Arrange: looked up on their own where the song's folder can't
+        // be written to, so their save failed
+        let app = openLyrics(allowingLookup: true, readOnly: true)
+        let notSaved = "Couldn't save Song Tagged's "
+        let banner = app.descendants(matching: .any)["Library problem"]
+        XCTAssertTrue(
+            banner.staticTexts.matching(
+                NSPredicate(
+                    format: "label BEGINSWITH %@ OR value BEGINSWITH %@", notSaved, notSaved)
+            ).firstMatch.appears(within: 10), "not saved")
+
+        // Act: leave the song for Today, near the sidebar's top, as the
+        // notice leaves a later row under Settings…, then come back and
+        // show its lyrics
+        app.outlines["Songs"].staticTexts["Today"].click()
+        XCTAssertTrue(app.staticTexts["First line"].disappears(within: 10), "the song closes")
+        app.outlines["Songs"].staticTexts["Song Tagged"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+        app.typeKey("l", modifierFlags: [.command, .option])
+
+        // Assert: not looked up, which stays the person's to choose
+        XCTAssertTrue(app.staticTexts["First line"].staysAway(for: 3))
+        XCTAssertTrue(app.buttons["Look Up Lyrics"].appears(within: 5))
+    }
+
+    /// Lyrics saved beside the song since it opened without them, by
+    /// another window or by Try Again, aren't looked up over as its
+    /// lyrics show: those saved show.
+    @MainActor
+    func testLyricsSavedSinceTheSongOpenedArentLookedUpOver() throws {
+        // Arrange: the song open, its lyrics hidden, then open in a second
+        // window, where its lyrics are looked up on their own and saved
+        var library = FixtureLibrary(songs: ["Song Tagged"])
+        library.asksAboutOnlineLookups = true
+        library.lookedUpLyrics = "[00:00.00]First line\n"
+        library.laterLookedUpLyrics = "[00:00.00]Later line\n"
+        let app = library.launch()
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].appears(within: 10))
+        app.switches["Look up lyrics"].click()
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
+        app.outlines["Songs"].staticTexts["Song Tagged"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+        app.typeKey("n", modifierFlags: .command)
+        XCTAssertTrue(app.windows.element(boundBy: 1).appears(within: 10))
+        let second = app.windows.element(boundBy: 0)
+        second.outlines["Songs"].staticTexts["Song Tagged"].click()
+        XCTAssertTrue(second.buttons["Play"].appears(within: 10))
+        app.typeKey("l", modifierFlags: [.command, .option])
+        XCTAssertTrue(second.staticTexts["First line"].appears(within: 5))
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(app.windows.element(boundBy: 1).disappears(within: 5))
+
+        // Act: the first window shows its lyrics
+        app.typeKey("l", modifierFlags: [.command, .option])
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Later line"].staysAway(for: 3), "not looked up over")
+        XCTAssertTrue(app.staticTexts["First line"].exists, "those saved show")
     }
 
     /// Remove Lyrics, from the lines' menu: the window's, not the File
