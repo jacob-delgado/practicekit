@@ -4,7 +4,9 @@ import Journal
 /// Each report's reply as it was last sent, kept in the reviewer's library
 /// by the report's identity: a report opened again goes on from it, so
 /// every comment and mark keeps the identity it was first sent with, and
-/// the reply sent again is taken in once.
+/// the reply sent again is taken in once. Beside it, the reply as written
+/// since, sent or not, as a Mac app keeps a draft: the window closing or
+/// the app quitting loses nothing written.
 public struct ReplyDrafts: Sendable {
     /// Where the replies are kept.
     public let folder: URL
@@ -35,14 +37,32 @@ public struct ReplyDrafts: Sendable {
         case newerVersion
     }
 
+    /// Which of a report's replies is kept.
+    public enum Copy: Sendable {
+        /// The reply as last sent.
+        case sent
+        /// The reply as written since it was opened, sent or not.
+        case written
+    }
+
     /// The reply to `report` as last sent; a blank one when none was.
     public func draft(for report: PracticeReport) throws(Failure) -> ReplyDraft {
-        let file = file(for: report)
+        try read(file(for: report, .sent)) ?? ReplyDraft()
+    }
+
+    /// The reply to `report` as last written, sent or not; nil when
+    /// nothing was written since it was last opened.
+    public func written(for report: PracticeReport) throws(Failure) -> ReplyDraft? {
+        try read(file(for: report, .written))
+    }
+
+    /// The reply kept at `file`; nil when there is none.
+    private func read(_ file: URL) throws(Failure) -> ReplyDraft? {
         let data: Data
         do {
             data = try Data(contentsOf: file)
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
-            return ReplyDraft()
+            return nil
         } catch {
             throw .unreadable
         }
@@ -50,7 +70,7 @@ public struct ReplyDrafts: Sendable {
             return try FileCoding.decoder.decode(ReplyDraft.self, from: data)
         } catch {
             if Self.isNewerVersion(data) { throw .newerVersion }
-            throw .damaged(setAside: try Self.setAside(file))
+            throw .damaged(setAside: try Self.setAside(file, as: "damaged"))
         }
     }
 
@@ -70,15 +90,15 @@ public struct ReplyDrafts: Sendable {
         }
     }
 
-    /// Moves the kept reply at `file` to a free name beside it, and
-    /// returns the name: "<report>.damaged.json", then "<report>.damaged
-    /// 2.json". Neither is a kept reply's name, so no report goes on from
-    /// it, but a backup carries it as it is.
-    private static func setAside(_ file: URL) throws(Failure) -> String {
+    /// Moves the kept reply at `file` to a free name beside it, `label`
+    /// added, and returns the name: "<report>.damaged.json", then
+    /// "<report>.damaged 2.json". None is a kept reply's name, so no
+    /// report goes on from it, but a backup carries it as it is.
+    private static func setAside(_ file: URL, as label: String) throws(Failure) -> String {
         let folder = file.deletingLastPathComponent()
         let base = file.deletingPathExtension().lastPathComponent
         let name = { (number: Int) in
-            number == 1 ? "\(base).damaged.json" : "\(base).damaged \(number).json"
+            number == 1 ? "\(base).\(label).json" : "\(base).\(label) \(number).json"
         }
         var number = 1
         while FileManager.default.fileExists(
@@ -98,7 +118,17 @@ public struct ReplyDrafts: Sendable {
     /// Keeps `draft` as the reply to `report` last sent; never over one
     /// a newer version kept (``Failure/newerVersion``).
     public func keep(_ draft: ReplyDraft, for report: PracticeReport) throws {
-        let file = file(for: report)
+        try keep(draft, at: file(for: report, .sent))
+    }
+
+    /// Keeps `draft` as the reply to `report` as last written, to go on
+    /// from when the report opens again; never over one a newer version
+    /// kept (``Failure/newerVersion``).
+    public func keepWritten(_ draft: ReplyDraft, for report: PracticeReport) throws {
+        try keep(draft, at: file(for: report, .written))
+    }
+
+    private func keep(_ draft: ReplyDraft, at file: URL) throws {
         if let kept = FileManager.default.contents(atPath: file.path(percentEncoded: false)),
             Self.isNewerVersion(kept)
         {
@@ -106,6 +136,36 @@ public struct ReplyDrafts: Sendable {
         }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try FileCoding.encoder.encode(draft).write(to: file, options: .atomic)
+    }
+
+    /// Moves the `copy` kept of the reply to `report` aside, under its
+    /// name with the day and time it was last changed added, so a reply
+    /// kept next never replaces one that wasn't read; returns its new
+    /// name, nil when there was none. A backup carries it as it is.
+    public func setAside(_ copy: Copy, of report: PracticeReport) throws(Failure) -> String? {
+        let file = file(for: report, copy)
+        guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
+            return nil
+        }
+        let changed: Date
+        do {
+            changed =
+                try file.resourceValues(forKeys: [.contentModificationDateKey])
+                .contentModificationDate ?? .now
+        } catch {
+            // Its date unread, the time it is set aside names it.
+            changed = .now
+        }
+        return try Self.setAside(file, as: Self.label(changed))
+    }
+
+    /// "2026-12-14 195812": a day and time a name can hold, sorting as
+    /// they do.
+    private static func label(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HHmmss"
+        return formatter.string(from: date)
     }
 
     /// Every reply kept, and every one set aside, as its file's text, by
@@ -141,16 +201,24 @@ public struct ReplyDrafts: Sendable {
         return restored
     }
 
-    private func file(for report: PracticeReport) -> URL {
-        folder.appending(path: "\(report.id.uuidString).json")
+    private func file(for report: PracticeReport, _ copy: Copy) -> URL {
+        switch copy {
+        case .sent: folder.appending(path: "\(report.id.uuidString).json")
+        case .written: folder.appending(path: "\(report.id.uuidString).written.json")
+        }
     }
 
-    /// Whether `name` is a reply's file, "<report>.json", or one set
-    /// aside, "<report>.damaged.json" or "<report>.damaged 2.json": a
-    /// report's identity first, so nothing else is carried and no name
-    /// leaves the folder.
+    /// Whether `name` is a reply's file, "<report>.json" or
+    /// "<report>.written.json", or one set aside, "<report>.damaged.json",
+    /// "<report>.written.2026-12-14 195812.json" or either with " 2"
+    /// added: a report's identity first, so nothing else is carried and
+    /// no name leaves the folder.
     private static func isCarried(_ name: String) -> Bool {
-        guard let match = name.wholeMatch(of: /(?<report>[^.]+)(\.damaged( [0-9]+)?)?\.json/)
+        guard
+            let match = name.wholeMatch(
+                of:
+                    /(?<report>[^.]+)(\.written)?(\.(damaged|[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{6})( [0-9]+)?)?\.json/
+            )
         else { return false }
         return UUID(uuidString: String(match.report)) != nil
     }

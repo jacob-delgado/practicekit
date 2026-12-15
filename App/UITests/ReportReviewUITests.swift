@@ -61,41 +61,6 @@ final class ReportReviewUITests: UITestCase {
         XCTAssertEqual(field.value as? String, "q")
     }
 
-    /// A reply written and not sent is asked about at Quit, as a
-    /// document's unsaved changes are; Cancel keeps it.
-    @MainActor
-    func testQuittingWithAReplyNotSentAsksFirst() throws {
-        // Arrange: a comment written in this week's report's review
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
-        app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
-        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
-            .firstMatch
-        let open = review.buttons["Comment on All These Days…"]
-        XCTAssertTrue(open.appears(within: 10))
-        open.click()
-        let field = review.textFields["Comment on all these days"]
-        XCTAssertTrue(field.appears(within: 5))
-        app.typeText("Lovely tone")
-        XCTAssertTrue(field.satisfies(within: 5) { ($0.value as? String) == "Lovely tone" })
-
-        // Act
-        app.typeKey("q", modifierFlags: .command)
-
-        // Assert: asked, and Cancel keeps the reply
-        let alert = app.dialogs.firstMatch
-        XCTAssertTrue(alert.buttons["Quit Anyway"].appears(within: 10))
-        let unsent = "Your reply to "
-        XCTAssertTrue(
-            alert.staticTexts.matching(
-                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", unsent, unsent)
-            ).firstMatch.exists)
-        alert.buttons["Cancel"].click()
-        XCTAssertTrue(alert.disappears(within: 5))
-        XCTAssertEqual(field.value as? String, "Lovely tone")
-    }
-
     /// A reply sent before that this Mac can't read is said above Send
     /// Reply…, as a caution comes before what it's about, with Try Again.
     @MainActor

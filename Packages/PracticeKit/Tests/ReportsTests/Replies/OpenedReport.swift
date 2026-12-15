@@ -1,0 +1,68 @@
+import Foundation
+import Journal
+import Reports
+
+/// A report on Sam's week with one session, and a folder of its own for
+/// the replies kept, under `root`: the review window's tests open it.
+@MainActor
+struct OpenedReport {
+    /// The Monday of Sam's session.
+    static let monday = Date(timeIntervalSince1970: 1_796_040_000)
+    /// The week the report is of.
+    static let week = DateInterval(start: monday - 86_400, duration: 8 * 86_400)
+
+    let root: URL
+    let report: PracticeReport
+    let drafts: ReplyDrafts
+
+    init() throws {
+        root = FileManager.default.temporaryDirectory.appending(
+            path: "ReviewModel-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let journal = try Journal(url: nil)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, plannedMinutes: 10, songPath: "Green Day/Basket Case",
+            steps: [("song", 10)], at: OpenedReport.monday)
+        try journal.finish(session, at: OpenedReport.monday + 600, pausedSeconds: 0)
+        report = try PracticeReport.make(from: journal, for: sam, in: OpenedReport.week)
+        drafts = ReplyDrafts(
+            folder: root.appending(path: "replies", directoryHint: .isDirectory))
+    }
+
+    /// The window on the report, its replies kept in `drafts`.
+    func model() -> ReviewModel {
+        ReviewModel(url: root, readReport: { [report] _ in report }, drafts: drafts)
+    }
+
+    /// Where the reply to the report is kept.
+    var keptFile: URL { drafts.folder.appending(path: "\(report.id.uuidString).json") }
+
+    /// Leaves a kept reply no version can read.
+    func damageTheKeptReply() throws {
+        try FileManager.default.createDirectory(
+            at: drafts.folder, withIntermediateDirectories: true)
+        try "not a reply".write(to: keptFile, atomically: true, encoding: .utf8)
+    }
+
+    /// Leaves a kept reply a newer version wrote.
+    func keepTheReplyAsANewerVersion() throws {
+        try FileManager.default.createDirectory(
+            at: drafts.folder, withIntermediateDirectories: true)
+        try #"{ "version" : 99, "written" : [] }"#.write(
+            to: keptFile, atomically: true, encoding: .utf8)
+    }
+
+    /// Lets no one read the kept reply, as on a drive that is gone,
+    /// or, `readable`, lets it be read again.
+    func lockTheKeptReply(readable: Bool = false) throws {
+        try FileManager.default.setAttributes(
+            [.posixPermissions: readable ? 0o644 : 0],
+            ofItemAtPath: keptFile.path(percentEncoded: false))
+    }
+
+    /// The comments a send of `draft` would carry.
+    func comments(of draft: ReplyDraft) throws -> [PracticeReport.Comment] {
+        try draft.reply(to: report, by: "Ms. Lee", at: OpenedReport.monday).comments
+    }
+}

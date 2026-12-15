@@ -3,7 +3,8 @@ import Observation
 
 /// A report opened for review, and the reply written to it (docs/design.md,
 /// *Reports*): read once as the window opens, then reviewed with the
-/// reply as written, which goes on from the one sent before.
+/// reply as written, which goes on from the one sent before, and is kept
+/// as it is written, as a Mac app keeps a draft.
 @MainActor
 @Observable
 public final class ReviewModel {
@@ -73,14 +74,30 @@ public final class ReviewModel {
         }
     }
 
+    /// Where the reply as written stands on this Mac.
+    public enum WrittenCopy: Equatable, Sendable {
+        /// Kept as it is written: closing the window loses nothing.
+        case kept
+        /// A change waits its half second to be kept, so typing writes
+        /// once a pause, not on every key.
+        case waiting
+        /// It couldn't be kept: closing the window would lose what was
+        /// written since it last was.
+        case notKept
+    }
+
     /// The mode the window is in.
     public private(set) var state = State.reading
     /// The reply kept from an earlier send that couldn't be read, or the
     /// one just sent that couldn't be kept.
     public private(set) var draftProblem: DraftProblem?
-    /// The reply as last sent, or as kept from a send before: what is
-    /// written beyond it isn't sent.
-    private var sent = ReplyDraft()
+    /// Whether the reply as written is kept.
+    public private(set) var writtenCopy = WrittenCopy.kept
+    /// Whether the reply kept as last sent is there and couldn't be read:
+    /// one kept next sets it aside first, never replacing it unread.
+    @ObservationIgnored private var isSentCopyUnread = false
+    /// The change waiting its half second to be kept.
+    @ObservationIgnored private var pendingKeep: Task<Void, Never>?
     @ObservationIgnored private let url: URL
     @ObservationIgnored private let readReport: (URL) throws -> PracticeReport
     @ObservationIgnored private let drafts: ReplyDrafts?
@@ -101,7 +118,8 @@ public final class ReviewModel {
     }
 
     /// The reply as written: comments, goals and marks, each keeping its
-    /// identity however often it is sent. Written only while reviewing.
+    /// identity however often it is sent. Written only while reviewing,
+    /// and kept half a second after the last change.
     public var draft: ReplyDraft {
         get {
             if case .reviewing(_, let draft) = state { draft } else { ReplyDraft() }
@@ -109,42 +127,49 @@ public final class ReviewModel {
         set {
             guard case .reviewing(let report, _) = state else { return }
             state = .reviewing(report, newValue)
+            keepWrittenSoon()
         }
     }
 
     /// What quitting now would lose of the reply, said for Quit's
-    /// question: one sent that couldn't be kept, whose next send would
-    /// then arrive twice, and what is written and not sent. Nil with
-    /// nothing to lose.
-    public var lostAtQuit: String? {
+    /// question; nil with nothing to lose.
+    public var lostAtQuit: String? { lost(ifNow: "you quit") }
+
+    /// What closing the window now would lose of the reply, said in the
+    /// question it asks first; nil with nothing to lose.
+    public var lostOnClosing: String? { lost(ifNow: "you close this window") }
+
+    /// What leaving `ifNow`, "you quit", would lose: a reply sent that
+    /// couldn't be kept, whose next send would then arrive twice, and the
+    /// reply as written since that couldn't be kept.
+    private func lost(ifNow leaving: String) -> String? {
         guard let report else { return nil }
         let name = report.personName
         var lost: [String] = []
         if case .notKept = draftProblem {
             lost.append(
                 "Your reply to \(name)'s report was sent, but this Mac couldn't keep its copy to "
-                    + "go on from. If you quit now, comments you send \(name) next may show up "
+                    + "go on from. If \(leaving) now, comments you send \(name) next may show up "
                     + "twice for \(name).")
         }
-        if draft != sent {
+        // Written as sent, the sentence before says it all.
+        if writtenCopy == .notKept, draftProblem != .notKept(draft) {
             lost.append(
-                sent == ReplyDraft()
-                    ? "Your reply to \(name)'s report isn't sent. If you quit now, what you "
-                        + "wrote is lost."
-                    : "Your latest changes to your reply to \(name)'s report aren't sent. If "
-                        + "you quit now, they're lost.")
+                "This Mac couldn't keep your reply to \(name)'s report as you wrote it. If "
+                    + "\(leaving) now, what you wrote since it was last kept is lost.")
         }
         return lost.isEmpty ? nil : lost.joined(separator: " ")
     }
 
-    /// Reads the report, then the reply sent to it before, if one was:
-    /// once, as the window opens, so its showing again never replaces
-    /// what is being written.
+    /// Reads the report, then the reply as written to it before, if one
+    /// was, going on from the reply sent: once, as the window opens, so
+    /// its showing again never replaces what is being written.
     public func read() {
         guard case .reading = state else { return }
         do {
             let report = try readReport(url)
             state = .reviewing(report, ReplyDraft())
+            readWritten(of: report)
             readDraft(of: report)
         } catch {
             state = .unreadable(error is DecodingError ? .notUnderstood : .notOpened)
@@ -156,32 +181,45 @@ public final class ReviewModel {
     public func send(by reviewer: String, to file: URL) throws {
         guard case .reviewing(let report, let draft) = state else { return }
         try draft.reply(to: report, by: reviewer).write(to: file)
-        sent = draft
         keep(draft, of: report)
+        keepWritten()
+    }
+
+    /// Keeps the reply as written now, if a change waits its half second:
+    /// the window is closing, or the app quitting.
+    public func keepWhatWaits() {
+        guard pendingKeep != nil else { return }
+        keepWritten()
     }
 
     /// Tries again what went wrong keeping the reply.
     public func retry() {
-        guard case .reviewing(let report, _) = state, let draftProblem else { return }
+        guard case .reviewing(let report, _) = state else { return }
         switch draftProblem {
-        case .notRead: readDraft(of: report)
-        case .damaged, .newerVersion: break
+        case .notRead:
+            readDraft(of: report)
+            if draftProblem == nil { keepWritten() }
         case .notKept(let sent): keep(sent, of: report)
+        case .damaged, .newerVersion, nil: break
         }
+        if writtenCopy == .notKept { keepWritten() }
     }
 
     /// Goes on from the reply to `report` sent before, if one was, with
-    /// whatever was written while it couldn't be read.
+    /// whatever was written while it couldn't be read, or kept as written
+    /// since.
     private func readDraft(of report: PracticeReport) {
         guard let drafts else { return }
         do {
             let kept = try drafts.draft(for: report)
-            draft = draft.goingOn(from: kept)
-            sent = kept
+            replaceDraft(draft.goingOn(from: kept))
+            isSentCopyUnread = false
             draftProblem = nil
         } catch {
             switch error {
-            case .unreadable: draftProblem = .notRead
+            case .unreadable:
+                isSentCopyUnread = true
+                draftProblem = .notRead
             case .damaged(let name):
                 draftProblem = .damaged(keptAs: drafts.folder.appending(path: name))
             case .newerVersion: draftProblem = .newerVersion
@@ -189,10 +227,36 @@ public final class ReviewModel {
         }
     }
 
-    /// Keeps `draft` as sent, to go on from when `report` opens again.
+    /// Goes on from the reply to `report` as written before, if one was
+    /// kept. One that can't be gone on from, unread, damaged or kept by a
+    /// newer version, is set aside, never kept over, for a backup to
+    /// carry: the window goes on from the reply sent.
+    private func readWritten(of report: PracticeReport) {
+        guard let drafts else { return }
+        do {
+            if let written = try drafts.written(for: report) { replaceDraft(written) }
+        } catch .damaged {
+            // Set aside already, by the read.
+        } catch {
+            do {
+                _ = try drafts.setAside(.written, of: report)
+            } catch {
+                // Left where it is, and so never kept over: keeping what
+                // is written fails until it can be set aside.
+                writtenCopy = .notKept
+            }
+        }
+    }
+
+    /// Keeps `draft` as sent, to go on from when `report` opens again,
+    /// setting aside first the one kept before if it couldn't be read.
     private func keep(_ draft: ReplyDraft, of report: PracticeReport) {
         guard let drafts else { return }
         do {
+            if isSentCopyUnread {
+                _ = try drafts.setAside(.sent, of: report)
+                isSentCopyUnread = false
+            }
             try drafts.keep(draft, for: report)
             draftProblem = nil
         } catch ReplyDrafts.Failure.newerVersion {
@@ -200,5 +264,47 @@ public final class ReviewModel {
         } catch {
             draftProblem = .notKept(draft)
         }
+    }
+
+    /// The reply as written, in place of what is, not kept as a change.
+    private func replaceDraft(_ draft: ReplyDraft) {
+        guard case .reviewing(let report, _) = state else { return }
+        state = .reviewing(report, draft)
+    }
+
+    /// Keeps the reply as written half a second after the last change.
+    private func keepWrittenSoon() {
+        guard drafts != nil else { return }
+        pendingKeep?.cancel()
+        writtenCopy = .waiting
+        pendingKeep = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            self?.keepWritten()
+        }
+    }
+
+    /// Keeps the reply as written, to go on from when the report opens
+    /// again.
+    private func keepWritten() {
+        pendingKeep?.cancel()
+        pendingKeep = nil
+        guard case .reviewing(let report, let draft) = state, let drafts else { return }
+        do {
+            try drafts.keepWritten(draft, for: report)
+            writtenCopy = .kept
+        } catch {
+            writtenCopy = .notKept
+        }
+    }
+}
+
+extension ReviewModel.WrittenCopy {
+    /// What went wrong keeping the reply written to `name`, said plainly;
+    /// nil while nothing did.
+    public func sentence(writtenTo name: String) -> String? {
+        guard self == .notKept else { return nil }
+        return "This Mac couldn't keep your reply to \(name) as you wrote it, to go on from "
+            + "when you open \(name)'s report again."
     }
 }

@@ -15,8 +15,12 @@ here, so a change to it starts from its type and its tests.
   person already answered it (`ReplyImport`; the journal's side is
   `Journal.receive` and `Journal.takeBack`, in
   `Journal/Skills/ReportReplies.swift`). `ReplyDrafts` keeps each report's
-  reply as sent in the library (`.practicekit/replies/`), so a report
-  opened again goes on from it; a backup carries them
+  reply as sent in the library (`.practicekit/replies/`), and beside it
+  the reply as written since (`<report>.written.json`), so a report
+  opened again goes on from both (`goingOn(from:)`: a comment cleared
+  or a goal removed since a send keeps the identity it was sent with,
+  and so stays gone); a copy that couldn't be read is set aside under
+  a dated name before one is kept over it; a backup carries them
   (`LibraryBackup.replies`), or a restored library would send each item
   again under a new identity. Tests: `ReplyDraftTests`, `ReplyDraftsTests`,
   `ReplyTakeBackTests`, `ReplyTests`.
@@ -32,10 +36,14 @@ here, so a change to it starts from its type and its tests.
   backup as it is), and left as it is, never kept over, when a newer
   version kept it (`.newerVersion`); either is said without Try Again
   (`DraftProblem.damaged(keptAs:)`, with Show in Finder, and
-  `.newerVersion`, with Check for Updates…). What quitting would lose
-  (`lostAtQuit`), which Quit asks about: a reply sent but not kept, and
-  what is written beyond the reply as last sent or kept. Tests:
-  `ReviewModelTests`; UI tests: `ReportReviewUITests`, `ReportsUITests`.
+  `.newerVersion`, with Check for Updates…). The reply as written is
+  kept half a second after each change (`WrittenCopy`: `kept`,
+  `waiting` or `notKept`), and at once as the window closes or the app
+  quits (`keepWhatWaits()`). What closing or quitting would lose
+  (`lostOnClosing`, `lostAtQuit`), which the window and Quit ask
+  about: a reply sent but not kept, and the reply as written that
+  couldn't be kept. Tests: `ReviewModelTests`, `ReviewKeepsWrittenTests`;
+  UI tests: `ReportReviewUITests`, `ReportsUITests`.
 - **A shared session's ending** (`PracticeReport.Session.ending`): the
   journal's `PracticeSession.Ending`, read leniently, so an ending a
   newer version names reads as not known rather than failing the
