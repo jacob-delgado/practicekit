@@ -194,8 +194,8 @@ struct SongFileProblemsTests {
         // Assert
         #expect(
             problems.message
-                == "Couldn't read PracticeKit's record of the people who were removed, so any "
-                + "of their takes still in your songs won't be deleted.")
+                == "Couldn't read PracticeKit's record of the people removed before, so any of "
+                + "their takes still in your songs won't be deleted.")
         #expect(problems.help == "The damaged file is kept as removed-people.damaged.json.")
         #expect(
             problems.toShowInFinder == [
