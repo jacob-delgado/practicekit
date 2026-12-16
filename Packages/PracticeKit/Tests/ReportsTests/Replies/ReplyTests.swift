@@ -213,6 +213,27 @@ struct ReplyTests {
         #expect(comment.subject == .session(session.id))
     }
 
+    @Test func aCommentOnAnotherPersonsSessionIsRefused() throws {
+        // Arrange: Sam's reply names Alex's session, as a reply edited by
+        // hand might
+        let (journal, sam) = try Self.journal()
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        let alexs = try journal.startSession(
+            for: alex, song: basketCase, steps: [(.song, 10)], at: Self.monday)
+        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week)
+            .reply(by: "Ms. Lee")
+        reply.comments = [.init(sessionID: alexs.id, day: nil, text: "Nice and even")]
+
+        // Act
+        let taken = try reply.takeIn(to: journal, songs: [])
+
+        // Assert: nothing taken in, for either of them
+        #expect(taken == .nothing)
+        #expect(try journal.comments(for: sam).isEmpty)
+        #expect(try journal.comments(for: alex).isEmpty)
+        #expect(try journal.invariantViolations() == [])
+    }
+
     @Test func removingAPersonRemovesTheirRepliesAlone() async throws {
         // Arrange: a reply to Sam's week and one to Ana's, each with a
         // comment, a mark and a goal taken back

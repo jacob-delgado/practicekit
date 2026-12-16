@@ -385,6 +385,12 @@ combinations their face reads.
 - `face ReportComment.subject`: about one session, one day or one period
   (both its ends), or none of them, which is the report's days.
 
+**People.** A row about another row of the journal is its person's.
+
+- `person ReportComment.aboutSessionID`: a comment about a session in
+  this journal is about one of its person's. A session a reply names may
+  be in another Mac's journal alone, and that breaks nothing.
+
 ## Files beside the store
 
 - **The store** is `journal.store` in the journal's own folder,

@@ -37,7 +37,8 @@ extension Journal {
     /// (``ReplyItemState``): new, it is added; held already, a later send
     /// gives it its text; taken back, a later send brings it back. Another
     /// person's item of its identity is theirs: the comment is refused and
-    /// theirs left alone. Returns whether anything was added or changed.
+    /// theirs left alone; so is a comment about another person's session.
+    /// Returns whether anything was added or changed.
     @discardableResult
     public func receive(
         _ comment: ReportComment.Incoming, for person: Person, sentAt: Date, at date: Date = .now
@@ -45,6 +46,9 @@ extension Journal {
         try write {
             let id = comment.replyItemID
             guard try !isAnotherPersons(id, besides: person) else { return false }
+            if case .session(let session) = comment.subject {
+                guard try !isAnotherPersonsSession(session, besides: person) else { return false }
+            }
             let rows = try replyRows(of: id, for: person)
             let old = rows.state
             let new = old.receiving(.comment(text: comment.text), sentAt: sentAt)
@@ -236,6 +240,17 @@ extension Journal {
                     $0.replyItemID == replyItemID && $0.person.persistentModelID != personID
                 }))
         return comments + suggestions > 0
+    }
+
+    /// Whether `sessionID` names a session of someone other than
+    /// `person`: a reply comes from outside, and may name one.
+    private func isAnotherPersonsSession(_ sessionID: UUID, besides person: Person) throws -> Bool {
+        let personID = person.persistentModelID
+        return try context.fetchCount(
+            FetchDescriptor<PracticeSession>(
+                predicate: #Predicate {
+                    $0.id == sessionID && $0.person.persistentModelID != personID
+                })) > 0
     }
 
     /// Keeps what `proposal` proposes in `kept`, cleared of what it
