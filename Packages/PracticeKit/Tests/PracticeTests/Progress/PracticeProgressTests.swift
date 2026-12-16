@@ -1,4 +1,5 @@
 import Practice
+import PracticeVocabulary
 import Testing
 
 struct PracticeProgressTests {

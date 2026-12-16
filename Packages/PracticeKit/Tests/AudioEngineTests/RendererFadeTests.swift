@@ -2,6 +2,7 @@ import Audio
 import AudioEngine
 import Foundation
 import Library
+import PracticeVocabulary
 import Testing
 
 /// Starting, stopping and jumping never click: the sound never steps from

@@ -3,6 +3,7 @@ import Journal
 import Library
 import Observation
 import Practice
+import PracticeVocabulary
 import Quiz
 
 /// The Daily Quiz: ten questions once a day, each chosen as it is reached

@@ -1,3 +1,5 @@
+import PracticeVocabulary
+
 /// One try at an item.
 public enum Rep: Equatable, Sendable {
     /// Played cleanly.

@@ -1,6 +1,7 @@
 import Foundation
 import Journal
 import Practice
+import PracticeVocabulary
 import SwiftData
 
 /// Are you getting better? (docs/design.md, *Progress*): the last 7 days

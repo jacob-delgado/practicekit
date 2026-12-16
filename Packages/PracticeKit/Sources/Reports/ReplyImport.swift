@@ -1,6 +1,7 @@
 import Foundation
 import Journal
 import Practice
+import PracticeVocabulary
 
 extension PracticeReport {
     /// Why a reply could not be taken in.

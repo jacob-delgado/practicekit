@@ -4,6 +4,7 @@ import Journal
 import Library
 import Observation
 import Practice
+import PracticeVocabulary
 import Theory
 
 /// Today's plan before a session: the song, the length, the goals, and how

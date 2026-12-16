@@ -2,6 +2,7 @@ import Coaching
 import Foundation
 import Journal
 import Practice
+import PracticeVocabulary
 import SongTempo
 import Theory
 

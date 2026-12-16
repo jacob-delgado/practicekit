@@ -1,6 +1,7 @@
 @preconcurrency import AVFoundation
 import Audio
 import Library
+import PracticeVocabulary
 import Synchronization
 
 /// Plays a song's four stems live through `AVAudioEngine`.

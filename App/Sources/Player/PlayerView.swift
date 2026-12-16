@@ -2,6 +2,7 @@ import AudioEngine
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 import SongTempo
 import SwiftUI
 import Theory

@@ -3,6 +3,7 @@ import Journal
 import Library
 import Observation
 import Practice
+import PracticeVocabulary
 
 /// Saves a song's tempo, confirmed or corrected, everywhere it counts: in
 /// the song's info beside it and, for everyone, in the journal's runs and

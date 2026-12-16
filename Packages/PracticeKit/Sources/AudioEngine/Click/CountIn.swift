@@ -1,5 +1,6 @@
 import Audio
 import Metronome
+import PracticeVocabulary
 
 /// Clicks counting the person in before the song plays, played in the
 /// song's own callback: each click and the song's first frame land on the

@@ -7,6 +7,7 @@ let package = Package(
     platforms: [.macOS("27.0")],
     products: [
         .library(name: "Audio", targets: ["Audio"]),
+        .library(name: "PracticeVocabulary", targets: ["PracticeVocabulary"]),
         .library(name: "Library", targets: ["Library"]),
         .library(name: "Analysis", targets: ["Analysis"]),
         .library(name: "Stretch", targets: ["Stretch"]),
@@ -41,7 +42,11 @@ let package = Package(
     targets: [
         .target(name: "Audio"),
         .testTarget(name: "AudioTests", dependencies: ["Audio"]),
-        .target(name: "Library", dependencies: ["Audio", "Theory"]),
+        // What the journal stores, in words every module shares: no
+        // dependency, so the journal can name it without Practice or Library.
+        .target(name: "PracticeVocabulary"),
+        .testTarget(name: "PracticeVocabularyTests", dependencies: ["PracticeVocabulary"]),
+        .target(name: "Library", dependencies: ["Audio", "PracticeVocabulary", "Theory"]),
         .testTarget(name: "LibraryTests", dependencies: ["Library", "Audio", "Theory"]),
         .target(name: "Analysis", dependencies: ["Audio"]),
         .testTarget(name: "AnalysisTests", dependencies: ["Analysis", "Audio"]),
@@ -62,39 +67,51 @@ let package = Package(
         .testTarget(name: "StretchTests", dependencies: ["Stretch", "Audio"]),
         .target(
             name: "AudioEngine",
-            dependencies: ["Audio", "Library", "Stretch", "Metronome", "Theory", "Tuner"]),
+            dependencies: [
+                "Audio", "Library", "PracticeVocabulary", "Stretch", "Metronome", "Theory", "Tuner",
+            ]),
         .testTarget(
             name: "AudioEngineTests",
-            dependencies: ["AudioEngine", "Audio", "Library", "Metronome", "Theory", "Tuner"]),
+            dependencies: [
+                "AudioEngine", "Audio", "Library", "Metronome", "PracticeVocabulary", "Theory",
+                "Tuner",
+            ]),
         .target(
             name: "Separation",
             dependencies: [
-                "Audio", "Library",
+                "Audio", "Library", "PracticeVocabulary",
                 .product(name: "VocalIsolation", package: "swift-vocal-isolation"),
             ]),
-        .testTarget(name: "SeparationTests", dependencies: ["Separation", "Audio", "Library"]),
+        .testTarget(
+            name: "SeparationTests",
+            dependencies: ["Separation", "Audio", "Library", "PracticeVocabulary"]),
         .target(
             name: "Pipeline",
-            dependencies: ["Audio", "Library", "Analysis", "Separation", "Stretch"]),
+            dependencies: [
+                "Audio", "Library", "Analysis", "PracticeVocabulary", "Separation", "Stretch",
+            ]),
         // The tests link LAME's code, so MP3Encoder finds it as it finds the
         // app's embedded libLAME.
         .testTarget(
             name: "PipelineTests",
-            dependencies: ["Pipeline", "Audio", "Library", "Separation", "CLAME"]),
+            dependencies: [
+                "Pipeline", "Audio", "Library", "PracticeVocabulary", "Separation", "CLAME",
+            ]),
         .target(name: "Journal"),
         .testTarget(name: "JournalTests", dependencies: ["Journal"]),
         .target(name: "Navigation"),
         .testTarget(name: "NavigationTests", dependencies: ["Navigation"]),
-        .target(name: "Practice", dependencies: ["Theory"]),
-        .testTarget(name: "PracticeTests", dependencies: ["Practice", "Theory"]),
+        .target(name: "Practice", dependencies: ["PracticeVocabulary", "Theory"]),
+        .testTarget(
+            name: "PracticeTests", dependencies: ["Practice", "PracticeVocabulary", "Theory"]),
         .target(name: "Metronome"),
         .testTarget(name: "MetronomeTests", dependencies: ["Metronome"]),
         .target(name: "Tuner", dependencies: ["Theory"]),
         .testTarget(name: "TunerTests", dependencies: ["Tuner", "Theory"]),
         .target(name: "Theory"),
         .testTarget(name: "TheoryTests", dependencies: ["Theory"]),
-        .target(name: "Quiz", dependencies: ["Practice", "Theory"]),
-        .testTarget(name: "QuizTests", dependencies: ["Quiz", "Theory"]),
+        .target(name: "Quiz", dependencies: ["Practice", "PracticeVocabulary", "Theory"]),
+        .testTarget(name: "QuizTests", dependencies: ["Quiz", "PracticeVocabulary", "Theory"]),
         .target(name: "Tabs", dependencies: ["Library"]),
         .testTarget(name: "TabsTests", dependencies: ["Tabs", "Library"]),
         .target(name: "Backup", dependencies: ["Library", "Journal", "Reports", "Tabs"]),
@@ -102,12 +119,15 @@ let package = Package(
             name: "BackupTests", dependencies: ["Backup", "Library", "Journal", "Reports"]),
         .target(name: "Controllers"),
         .testTarget(name: "ControllersTests", dependencies: ["Controllers"]),
-        .target(name: "Reports", dependencies: ["Journal", "Practice", "Theory"]),
+        .target(
+            name: "Reports", dependencies: ["Journal", "Practice", "PracticeVocabulary", "Theory"]),
         .testTarget(name: "ReportsTests", dependencies: ["Reports", "Journal"]),
         .target(name: "Coaching", dependencies: ["Journal", "Practice", "Theory"]),
         .testTarget(
             name: "CoachingTests", dependencies: ["Coaching", "Journal", "Practice", "Theory"]),
-        .target(name: "SongTempo", dependencies: ["Library", "Journal", "Practice"]),
+        .target(
+            name: "SongTempo",
+            dependencies: ["Library", "Journal", "Practice", "PracticeVocabulary"]),
         .testTarget(
             name: "SongTempoTests", dependencies: ["SongTempo", "Library", "Journal", "Practice"]),
         .target(name: "Updates", dependencies: [.product(name: "Sparkle", package: "Sparkle")]),

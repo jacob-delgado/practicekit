@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import PracticeVocabulary
 
 /// The songs waiting to be imported, in order, and what has happened to
 /// each: a song's modes, moved only by the transitions below. Imports run
