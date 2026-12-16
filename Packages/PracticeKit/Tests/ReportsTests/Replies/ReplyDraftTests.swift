@@ -27,7 +27,7 @@ struct ReplyDraftTests {
             journal = try Journal(storage: .inMemory)
             sam = try journal.addPerson(named: "Sam", role: .student)
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, song: song, steps: [(.song, 10)], at: monday)
+                for: sam, song: song, steps: [(.song, 10)], at: monday)
             try journal.finish(session, at: monday + 600, pausedSeconds: 0)
             try journal.setStatus(.workingOn, of: song, for: sam, at: monday)
             report = try PracticeReport.make(

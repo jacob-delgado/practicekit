@@ -15,11 +15,11 @@ struct LastTempoTests {
     /// A session in `journal` of `steps`, on Song A unless `song` is nil.
     private static func session(
         in journal: Journal, song: SongID? = songA,
-        steps: [(kind: StepKind, minutes: Int)] = [(.song, 10), (.song, 10)]
+        steps: [(step: MethodStep, minutes: Int)] = [(.song, 10), (.song, 10)]
     ) throws -> PracticeSession {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         return try journal.startSession(
-            for: sam, plannedMinutes: 20, song: song, steps: steps, at: monday)
+            for: sam, song: song, steps: steps, at: monday)
     }
 
     /// Plays a clean rep at each of `tempos` in `steps`, a minute apart.

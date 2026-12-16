@@ -74,8 +74,8 @@ struct PlayedSong {
         journal = try Journal(storage: .inMemory, beforeSaving: disk.beforeSaving)
         sam = try journal.addPerson(named: "Sam", role: .student)
         session = try journal.startSession(
-            for: sam, plannedMinutes: 20, song: song.id,
-            steps: [.init(kind: .song, minutes: 10)], at: Self.played)
+            for: sam, song: song.id,
+            steps: [.init(step: .song, minutes: 10)], at: Self.played)
         try play([70, 84], at: Self.played)
     }
 

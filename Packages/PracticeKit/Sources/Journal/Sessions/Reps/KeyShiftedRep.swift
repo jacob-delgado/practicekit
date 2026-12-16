@@ -47,7 +47,8 @@ extension Journal {
     /// Keeps how far Key moved the song for `rep`, by `step`'s person,
     /// unless it was played as recorded.
     func markKeyShift(_ semitones: Int, of rep: RepRecord, in step: SessionStep) {
-        guard semitones != 0, let personID = step.session?.person.id else { return }
+        guard semitones != 0 else { return }
+        let personID = step.session.person.id
         context.insert(KeyShiftedRep(repID: rep.id, personID: personID, semitones: semitones))
     }
 

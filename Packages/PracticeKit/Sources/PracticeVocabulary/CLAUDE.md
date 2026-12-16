@@ -1,7 +1,8 @@
 # PracticeVocabulary (`Sources/PracticeVocabulary/`)
 
-The words the journal stores and every module shares: what a step of a
-session is (`StepKind`), what a step or a goal works on (`PracticeItem`),
+The words the journal stores and every module shares: the step of the
+method a session's step played (`MethodStep`) and the kind it is shown as
+(`StepKind`), what a step or a goal works on (`PracticeItem`),
 why the coach offered help and what it suggested (`HelpReason`,
 `CoachSuggestion`), how a quiz question went (`QuizOutcome`), the four
 stems (`Stem`), a stem's fader strip (`StemSettings`, `Placement`) and a

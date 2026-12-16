@@ -22,7 +22,7 @@ struct ReplyTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, song: basketCase,
+            for: sam, song: basketCase,
             steps: [(.song, 10)], at: monday)
         try journal.finish(session, at: monday + 600, pausedSeconds: 0)
         try journal.setStatus(.workingOn, of: basketCase, for: sam, at: monday)

@@ -231,7 +231,10 @@ struct ReviewView: View {
 
     /// "Scale, F major, position 3": the step's kind, and what it worked on.
     private static func title(of step: PracticeReport.Step) -> String {
-        let kind = StepKind.title(ofKept: step.kind, runThrough: step.runThrough)
+        let kind =
+            StepKind(rawValue: step.kind).map {
+                StepKind.title(ofKept: $0, runThrough: step.runThrough)
+            } ?? step.kind
         return step.title.map { "\(kind), \($0)" } ?? kind
     }
 

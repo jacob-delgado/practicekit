@@ -9,19 +9,19 @@ public enum PracticeStep: Hashable, Sendable {
     /// Listen to the song (or its part) before playing it.
     case hearIt(SongFocus)
     /// The song's (or its part's) cold run alone, before its own chord
-    /// changes are drilled, so the drill doesn't warm it up. The journal
-    /// keeps it as a song step.
+    /// changes are drilled, so the drill doesn't warm it up. Shown as a
+    /// song step.
     case coldRun(SongFocus)
     /// Play the song (or its part).
     case song(SongFocus)
     /// The whole song, played through after a day on it: the
     /// song step of a long plan's last stretch, which puts the parts
-    /// worked on back together. The journal keeps it as a song step.
+    /// worked on back together. Shown as a song step.
     case putBackTogether(SongID)
     /// The song's part missed most today, once found as the step starts,
     /// or the one chosen in it; until then, and with none missed, the
-    /// whole song: the song step of a long plan's middle stretch. The
-    /// journal keeps it as a song step.
+    /// whole song: the song step of a long plan's middle stretch. Shown
+    /// as a song step.
     case partMissedMost(SongFocus)
     /// Something learned before, played again.
     case review
@@ -32,25 +32,32 @@ public enum PracticeStep: Hashable, Sendable {
     /// The scale `choice` names, played once from memory, the neck hidden,
     /// then as short phrases over a drone, each ending on home: the scale
     /// step of a long plan's last stretch, the same scale on another job.
-    /// The journal keeps it as a scale step.
+    /// Shown as a scale step.
     case scaleFromMemory(Drill.ScaleChoice)
     /// Off the guitar.
     case rest
 
-    /// The kind of step, as the journal keeps it.
-    public var kind: StepKind {
+    /// The step of the method it is, as the journal keeps it.
+    public var methodStep: MethodStep {
         switch self {
         case .tune: .tune
         case .hearIt: .hearIt
-        case .coldRun, .song, .putBackTogether, .partMissedMost: .song
+        case .coldRun: .coldRun
+        case .song: .song
+        case .putBackTogether: .putBackTogether
+        case .partMissedMost: .partMissedMost
         case .review: .review
         case .eyesClosed: .eyesClosed
         case .drill(.warmUp): .warmUp
-        case .drill(.scale), .scaleFromMemory: .scale
+        case .drill(.scale): .scale
+        case .scaleFromMemory: .scaleFromMemory
         case .drill(.changes): .chordChanges
         case .rest: .rest
         }
     }
+
+    /// The kind of step it is shown as.
+    public var kind: StepKind { methodStep.kind }
 
     /// The song it works on, if any: what the player shows.
     public var song: SongFocus? {

@@ -17,84 +17,79 @@ extension PracticeSession {
     }
 }
 
-/// What one step of a session was, in words: "F major, position 3",
-/// "Song A, Chorus", "G to D". Kept beside the step, which holds only its
-/// kind.
-@Model
-public final class StepDetail {
-    /// The identity.
-    public var id = UUID()
-    /// The session: a ``PracticeSession/id``.
-    public var sessionID = UUID()
-    /// Whose session: a ``Person/id``.
-    public var personID = UUID()
-    /// The step's place in the session, from 0.
-    public var order = 0
-    /// What the step was, as shown.
-    public var title = ""
-    /// What it worked on, by identity (a scale's or a chord change's id),
-    /// read according to the step's kind.
-    public var item: String?
-
-    /// Step `order` of `sessionID` was `title`.
-    public init(sessionID: UUID, personID: UUID, order: Int, title: String, item: String?) {
-        self.sessionID = sessionID
-        self.personID = personID
-        self.order = order
-        self.title = title
-        self.item = item
-    }
-}
-
 extension SessionStep {
-    /// A step as planned: its kind, minutes, and what it is in words when
-    /// that's more than its kind.
+    /// A step as planned: the step of the method, its minutes, and what
+    /// it works on.
     public struct Plan: Equatable, Sendable {
-        /// What the step is for.
-        public var kind: StepKind
+        /// The step of the method.
+        public var step: MethodStep
         /// Minutes planned.
         public var minutes: Int
-        /// What it is, as shown ("F major, position 3"); nil when the kind
-        /// says it all.
-        public var title: String?
-        /// What it works on; nil for a step on no one item.
+        /// What it works on: a part or a song, a scale or a chord change;
+        /// nil for a step on no one item. A song is kept only for a
+        /// review, which plays its own; another step on a song plays its
+        /// session's.
         public var item: PracticeItem?
+        /// The name of the part `item` names: "Chorus".
+        public var sectionName: String?
+        /// The warm-up's exercise, by its id in Practice's catalog.
+        public var exerciseID: String?
 
-        /// A step of `kind` for `minutes`.
+        /// `step` for `minutes`, on `item` (the part called
+        /// `sectionName`), or the warm-up exercise `exerciseID`.
         public init(
-            kind: StepKind, minutes: Int, title: String? = nil, item: PracticeItem? = nil
+            step: MethodStep, minutes: Int, item: PracticeItem? = nil,
+            sectionName: String? = nil, exerciseID: String? = nil
         ) {
-            self.kind = kind
+            self.step = step
             self.minutes = minutes
-            self.title = title
             self.item = item
+            self.sectionName = sectionName
+            self.exerciseID = exerciseID
         }
     }
 }
 
 extension Journal {
-    /// Starts a session for `person` with its planned steps, and what each
-    /// is when it has a title, in one save.
+    /// Starts a session for `person` on `song` with its planned steps, in
+    /// one save. It is planned for their minutes.
     public func startSession(
-        for person: Person, plannedMinutes: Int, song: SongID?, steps: [SessionStep.Plan],
-        at date: Date
+        for person: Person, song: SongID?, steps: [SessionStep.Plan], at date: Date
     ) throws -> PracticeSession {
         return try write {
             let session = PracticeSession(
-                person: person, plannedMinutes: plannedMinutes, song: try song.map(record(of:)),
-                startedAt: date)
+                person: person, song: try song.map(record(of:)), startedAt: date)
             context.insert(session)
-            session.steps = steps.enumerated().map { order, step in
-                SessionStep(order: order, kind: step.kind.rawValue, plannedMinutes: step.minutes)
-            }
-            for (order, step) in steps.enumerated() {
-                guard let title = step.title else { continue }
-                context.insert(
-                    StepDetail(
-                        sessionID: session.id, personID: person.id, order: order, title: title,
-                        item: step.item?.stepItem(for: step.kind)))
+            for (order, plan) in steps.enumerated() {
+                let step = SessionStep(
+                    session: session, order: order, step: plan.step, plannedMinutes: plan.minutes)
+                context.insert(step)
+                try keep(plan.item, sectionName: plan.sectionName, in: step)
+                if plan.step == .warmUp { step.itemID = plan.exerciseID }
             }
             return session
+        }
+    }
+
+    /// Keeps `item` as what `step` works on, the part being called
+    /// `sectionName`: a part, a scale or a change by its identity, and a
+    /// review's song. Another step's song is its session's.
+    private func keep(_ item: PracticeItem?, sectionName: String?, in step: SessionStep) throws {
+        step.itemSectionID = nil
+        step.itemSectionName = nil
+        step.itemID = nil
+        step.reviewedSong = nil
+        switch (step.kind, item) {
+        case (.review, .song(let song)):
+            step.reviewedSong = try record(of: song)
+        case (.hearIt, .section(let id)), (.song, .section(let id)),
+            (.eyesClosed, .section(let id)):
+            step.itemSectionID = id
+            step.itemSectionName = sectionName
+        case (.scale, .scale(let id)), (.chordChanges, .change(let id)):
+            step.itemID = id
+        default:
+            break
         }
     }
 
@@ -110,58 +105,28 @@ extension Journal {
             session.endedAt = date
             session.endingValue = ending.rawValue
             session.pausedSeconds = pausedSeconds
-            let id = session.id
-            let person = session.person
-            if !stepSeconds.isEmpty {
-                try context.delete(model: StepTime.self, where: #Predicate { $0.sessionID == id })
-            }
-            for (step, spent) in zip(session.orderedSteps, stepSeconds) {
-                guard let spent else { continue }
-                context.insert(
-                    StepTime(
-                        personID: person.id, sessionID: id, order: step.order, kind: step.kind,
-                        plannedSeconds: Double(step.plannedMinutes * 60), actualSeconds: spent))
+            guard !stepSeconds.isEmpty else { return }
+            for step in session.orderedSteps {
+                step.actualSeconds =
+                    stepSeconds.indices.contains(step.order) ? stepSeconds[step.order] : nil
             }
         }
     }
 
-    /// What each step of `session` was, by its order, where it has a title.
-    public func details(of session: PracticeSession) throws -> [Int: StepDetail] {
-        let id = session.id
-        let details = try context.fetch(
-            FetchDescriptor<StepDetail>(predicate: #Predicate { $0.sessionID == id }))
-        return Dictionary(details.map { ($0.order, $0) }, uniquingKeysWith: { first, _ in first })
-    }
-
-    /// Keeps that step `order` of `session` worked on `title` (`item`)
-    /// after all: a scale changed in its step. Once the step has
-    /// runs, they stay what they were played on: the step becomes "F
-    /// major, position 3, then D Dorian, position 1", on no one item. Kept
-    /// by the session's person, as its other details are.
+    /// Keeps that step `order` of `session` works on `item` (the part
+    /// called `sectionName`) after all: a scale changed in its step. Once
+    /// the step has runs, they stay what they were played on, so the step
+    /// is left on no one item.
     public func change(
-        stepAt order: Int, of session: PracticeSession, to title: String, item: PracticeItem?
+        stepAt order: Int, of session: PracticeSession, to item: PracticeItem?,
+        sectionName: String? = nil
     ) throws {
         try write {
-            let steps = session.orderedSteps
-            let step = steps.indices.contains(order) ? steps[order] : nil
-            let kept = step.flatMap { StepKind(rawValue: $0.kind) }.flatMap {
-                item?.stepItem(for: $0)
+            guard let step = session.orderedSteps.first(where: { $0.order == order }) else {
+                return
             }
-            let hasRuns = !(step?.orderedReps.isEmpty ?? true)
-            if let detail = try details(of: session)[order] {
-                if hasRuns, detail.title != title {
-                    detail.title = "\(detail.title), then \(title)"
-                    detail.item = nil
-                } else {
-                    detail.title = title
-                    detail.item = kept
-                }
-            } else {
-                context.insert(
-                    StepDetail(
-                        sessionID: session.id, personID: session.person.id, order: order,
-                        title: title, item: hasRuns ? nil : kept))
-            }
+            try keep(
+                step.orderedReps.isEmpty ? item : nil, sectionName: sectionName, in: step)
         }
     }
 
@@ -187,11 +152,5 @@ extension Journal {
             }
             return open.count
         }
-    }
-
-    /// Removes `person`'s step details, with the person.
-    func removeStepDetails(of person: Person) throws {
-        let id = person.id
-        try context.delete(model: StepDetail.self, where: #Predicate { $0.personID == id })
     }
 }

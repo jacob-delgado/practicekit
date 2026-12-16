@@ -123,10 +123,9 @@ final class JournalModel {
             if !episodes.isEmpty { read.help[session.id] = episodes }
         }
         for session in sessions {
-            let titles = try journal.details(of: session).mapValues(\.title)
             let tallies = zip(session.orderedSteps.map(\.order), try journal.tallies(of: session))
             read.details[session.id] = SessionDetails(
-                ending: session.ending ?? .finished, titles: titles,
+                ending: session.ending ?? .finished,
                 tallies: Dictionary(tallies, uniquingKeysWith: { first, _ in first }))
         }
         read.block = try journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)
@@ -243,8 +242,6 @@ struct MonthRead {
 struct SessionDetails: Equatable {
     /// Finished, stopped early, or interrupted.
     let ending: PracticeSession.Ending
-    /// What each step was, by its order, where it says more than its kind.
-    let titles: [Int: String]
     /// What each step came to, by its order.
     let tallies: [Int: StepTally]
 }

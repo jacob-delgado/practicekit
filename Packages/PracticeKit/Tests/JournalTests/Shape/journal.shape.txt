@@ -1,4 +1,4 @@
-schema version 3
+schema version 4
 
 model CardAnswer
   -- owner: person's own
@@ -189,7 +189,6 @@ model PracticeSession
   id: UUID
   note: String
   pausedSeconds: Double
-  plannedMinutes: Int
   startedAt: Date
 
 model QuizAnswer
@@ -281,14 +280,20 @@ model SessionStep
   -- owner: person's own
   reps -> RepRecord, to-many, inverse step
   -- delete rule: cascade
-  session -> PracticeSession, to-one, inverse steps, optional
+  reviewedSong -> SongRecord, to-one, one way, optional
   -- delete rule: nullify
+  session -> PracticeSession, to-one, inverse steps, required
+  -- delete rule: nullify
+  actualSeconds: Double?
   endedAt: Date?
   id: UUID
-  kind: String
+  itemID: String?
+  itemSectionID: String?
+  itemSectionName: String?
   order: Int
   plannedMinutes: Int
   startedAt: Date?
+  stepValue: String
 
 model Setlist
   -- owner: person's own
@@ -326,25 +331,6 @@ model SongRecord
   index: (binary, id)
   id: UUID
 
-model StepDetail
-  -- owner: person's own
-  id: UUID
-  item: String?
-  order: Int
-  personID: UUID
-  sessionID: UUID
-  title: String
-
-model StepTime
-  -- owner: person's own
-  actualSeconds: Double
-  id: UUID
-  kind: String
-  order: Int
-  personID: UUID
-  plannedSeconds: Double
-  sessionID: UUID
-
 model SuggestedGoalTarget
   -- owner: person's own
   item: String?
@@ -373,7 +359,6 @@ enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy
 enum ReportSuggestion.answerValue: pending, accepted, declined
 enum ReportSuggestion.kindValue: goal, status
 enum ReportSuggestion.status: wantToLearn, workingOn, ableToPlay, fullyLearned
-enum SessionStep.kind: tune, hearIt, warmUp, scale, song, chordChanges, review, eyesClosed, rest, oneItem
+enum SessionStep.stepValue: tune, hearIt, coldRun, song, putBackTogether, partMissedMost, review, eyesClosed, warmUp, scale, scaleFromMemory, chordChanges, rest
 enum SongProgress.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
-enum StepTime.kind: tune, hearIt, warmUp, scale, song, chordChanges, review, eyesClosed, rest, oneItem
 enum SuggestedGoalTarget.kindValue: tempo, streak, time, text

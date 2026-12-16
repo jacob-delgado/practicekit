@@ -104,4 +104,23 @@ struct ChordChangesTests {
         // Assert
         #expect(loop?.map(\.symbol) == ["G", "D", "G", "C"])
     }
+
+    @Test func aChangeIsNamedByItsIDAndSaysItsChords() throws {
+        // Arrange
+        let change = ChordChange(
+            from: try #require(Chord(symbol: "G")), to: try #require(Chord(symbol: "Em")))
+
+        // Act
+        let read = ChordChange(id: change.id)
+
+        // Assert
+        #expect(read == change)
+        #expect(change.name == "G to Em")
+    }
+
+    @Test(arguments: ["", "G", "G→", "G→H", "G→D→A"])
+    func anIDThatNamesNoChangeReadsAsNone(id: String) {
+        // Act & Assert
+        #expect(ChordChange(id: id) == nil)
+    }
 }

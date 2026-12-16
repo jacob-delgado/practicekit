@@ -26,7 +26,7 @@ struct ColdRunTests {
         of song: SongID, by person: Person, in journal: Journal, at date: Date
     ) throws {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 30, song: song, steps: [(.song, 30)], at: date)
+            for: person, song: song, steps: [(.song, 30)], at: date)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(clean: true, coldRun: true, tempoBPM: 80, in: step, at: date + 60)
     }
@@ -88,7 +88,7 @@ struct ColdRunTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 30, song: songA, steps: [(.song, 30)],
+            for: sam, song: songA, steps: [(.song, 30)],
             at: Self.monday + 9 * Self.hour)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(

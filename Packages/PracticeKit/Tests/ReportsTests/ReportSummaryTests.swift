@@ -41,7 +41,7 @@ struct ReportSummaryTests {
     {
         let start = sitting.start
         let session = try journal.startSession(
-            for: person, plannedMinutes: sitting.planned, song: songA,
+            for: person, song: songA,
             steps: [(.song, sitting.planned / 2), (.chordChanges, sitting.planned / 2)],
             at: start)
         let song = session.orderedSteps[0]
@@ -144,7 +144,7 @@ struct ReportSummaryTests {
         for sitting in 0..<4 {
             let start = Self.monday + Double(sitting) * 3_600
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)], at: start)
+                for: sam, song: songA, steps: [(.song, 10)], at: start)
             try journal.finish(session, at: start + 450, pausedSeconds: 0)
         }
         let report = try PracticeReport.make(

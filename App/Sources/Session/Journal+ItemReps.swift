@@ -12,20 +12,14 @@ extension Journal {
     /// section's.
     func itemReps(of session: PracticeSession) throws -> [(item: PracticeItem?, reps: [RepRecord])]
     {
-        let details = try details(of: session)
-        return try stretches(in: [session]).compactMap { group in
+        try stretches(in: [session]).compactMap { group in
             switch group.coverage {
             case .section(let id, _):
                 return (.section(id: id), group.reps)
             case .loop, .clickAlone:
                 return nil
             case .wholeSong, nil:
-                let item = StepKind(rawValue: group.step.kind).flatMap {
-                    PracticeItem(
-                        step: $0, item: details[group.step.order]?.item,
-                        song: session.songID)
-                }
-                return (item, group.reps)
+                return (group.step.item, group.reps)
             }
         }
     }

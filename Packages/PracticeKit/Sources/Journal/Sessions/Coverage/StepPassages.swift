@@ -24,7 +24,8 @@ extension Journal {
     /// What the runs of `step`'s session covered, when it plays the
     /// session's song; nil for any other step, which has no need.
     func songCoverages(of step: SessionStep) throws -> Coverages? {
-        guard step.playsTheSessionsSong, let session = step.session else { return nil }
+        guard step.playsTheSessionsSong else { return nil }
+        let session = step.session
         return try coverages(in: [session])
     }
 

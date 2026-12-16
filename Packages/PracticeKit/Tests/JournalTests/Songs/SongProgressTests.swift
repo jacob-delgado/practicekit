@@ -55,13 +55,13 @@ struct SongProgressTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)], at: Self.start)
+            for: sam, song: songA, steps: [(.song, 10)], at: Self.start)
         try journal.finish(session, at: Self.start + 600, pausedSeconds: 0)
         try journal.recordPlay(of: songA, for: sam, from: Self.start + 1_000, seconds: 180)
         try journal.recordPlay(of: songB, for: sam, from: Self.start + 2_000, seconds: 999)
         try journal.recordPlay(of: nil, for: sam, from: Self.start + 3_000, seconds: 777)
         let other = try journal.startSession(
-            for: sam, plannedMinutes: 10, song: songB, steps: [(.song, 10)], at: Self.start + 4_000)
+            for: sam, song: songB, steps: [(.song, 10)], at: Self.start + 4_000)
         try journal.finish(other, at: Self.start + 4_900, pausedSeconds: 0)
 
         // Act

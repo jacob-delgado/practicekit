@@ -48,6 +48,35 @@ public enum WarmUp: Equatable, Sendable {
         }
     }
 
+    /// The exercise as the journal keeps it beside the warm-up step:
+    /// "spider", "fingerOrder-2-1-3-4", "independence-3", "loosening".
+    public var id: String {
+        switch self {
+        case .spider: "spider"
+        case .fingerOrder(let order):
+            (["fingerOrder"] + order.map(String.init)).joined(separator: "-")
+        case .independence(let finger): "independence-\(finger)"
+        case .loosening: "loosening"
+        }
+    }
+
+    /// The exercise `id` names, as ``id`` writes it; nil for an id that
+    /// names none the rotation deals.
+    public init?(id: String) {
+        let parts = id.split(separator: "-", omittingEmptySubsequences: false)
+        let numbers = parts.dropFirst().compactMap { Int($0) }
+        guard numbers.count == parts.count - 1 else { return nil }
+        switch (parts.first, numbers.count) {
+        case ("spider", 0): self = .spider
+        case ("loosening", 0): self = .loosening
+        case ("fingerOrder", _) where Self.fingerOrders.contains(numbers):
+            self = .fingerOrder(numbers)
+        case ("independence", 1) where (1...4).contains(numbers[0]):
+            self = .independence(lifting: numbers[0])
+        default: return nil
+        }
+    }
+
     /// The exercise's name.
     public var title: String {
         switch self {
