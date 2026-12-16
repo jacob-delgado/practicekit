@@ -49,9 +49,10 @@ class UITestCase: XCTestCase {
     /// failed test's, before any click), in SkyLight's
     /// SLSGetActiveDisplayList, or a key typed to the app, in
     /// SLGetDisplaysWithRect. Asking for the main display connects it.
-    /// Run alone, JournalUITests' testAJournalThatCantOpenSaysNothingIsBeingSaved
-    /// and LaunchTunerUITests' testEscapeSkipsTheLaunchTuner crash without
-    /// it, so a later Xcode can be checked for whether it is still needed.
+    /// Run alone, LaunchTunerUITests' testEscapeSkipsTheLaunchTuner crashed
+    /// without it (as did a test since removed, of a journal that couldn't
+    /// open), so a later Xcode can be checked for whether it is still
+    /// needed.
     private static func connectToWindowServer() {
         _ = CGMainDisplayID()
     }

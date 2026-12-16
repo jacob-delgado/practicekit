@@ -8,14 +8,15 @@ import Tuner
 /// a bare app instead.
 struct PracticeKitApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
-    @State private var metronome = Self.makeMetronome()
-    @State private var tuner = TunerModel(
-        source: Self.tunerInput(), pitchOfA: AppSettings.tuningPitchOfA,
-        silentReference: Self.isUITest)
+    @State private var metronome: MetronomeModel
+    @State private var tuner: TunerModel
     @AppStorage(AppSettings.libraryFolder, store: AppSettings.store) private var libraryFolder = ""
     @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var tuningPitch =
         PitchOfA.standard.hertz
-    @State private var pedals = PedalsModel()
+    @State private var pedals: PedalsModel
+    /// The app's journal, open or not, for every window, Settings and the
+    /// menu bar.
+    @State private var host: JournalHost
     @State private var updates = AppUpdates(enabled: !Self.isUITest)
     /// The separation model, one for every window: one download, which
     /// Pause in any window pauses, and one model loaded.
@@ -26,20 +27,21 @@ struct PracticeKitApp: App {
             UITestLayouts.forgetUnlessRelaunched()
             UITestQuit.listen()
         #endif
-    }
-
-    /// Joins what follows who's practicing for the whole app, the
-    /// metronome, the pedals and the tuner, to the open library's switch,
-    /// as a window or Settings opens on it: from a window or Settings
-    /// alike, someone else chosen stops the click, moves the pedals to
-    /// theirs and tells the tuner, as the guitar tuned at launch counts
-    /// only for whoever tuned it. Joining again changes nothing; the app
-    /// keeps each, as the switch holds its parts weakly.
-    private func joinAppWideParts() {
-        let people = OpenLibrary.current().people
-        people.join(metronome)
-        people.join(pedals)
-        people.join(tuner)
+        let metronome = Self.makeMetronome()
+        let tuner = TunerModel(
+            source: Self.tunerInput(), pitchOfA: AppSettings.tuningPitchOfA,
+            silentReference: Self.isUITest)
+        let pedals = PedalsModel()
+        _metronome = State(initialValue: metronome)
+        _tuner = State(initialValue: tuner)
+        _pedals = State(initialValue: pedals)
+        // What follows who's practicing for the whole app joins each
+        // journal's people as it opens: someone else chosen, in a window
+        // or Settings alike, stops the click, moves the pedals to theirs
+        // and tells the tuner, as the guitar tuned at launch counts only
+        // for whoever tuned it. The app keeps each, as the switch holds its
+        // parts weakly.
+        _host = State(initialValue: JournalHost(appWideParts: [metronome, pedals, tuner]))
     }
 
     var body: some Scene {
@@ -47,22 +49,22 @@ struct PracticeKitApp: App {
         // scene's name outlast a change to the window's modifiers: unnamed,
         // the name is the content's type.
         WindowGroup(id: "main") {
-            // A new library folder chosen in Settings gives the window new
-            // models: its songs, journal, people and imports belong to the
-            // library. Who's practicing is the library's, one for every
-            // window.
-            MainWindow(open: .current(), separation: separation)
-                .id(libraryFolder)
-                .environment(tuner)
-                .environment(pedals)
-                .environment(metronome)
-                .onAppear {
-                    joinAppWideParts()
-                    Appearance.saved.apply()
-                    // Mapped pedals work from launch; with none, MIDI waits
-                    // until Settings asks for it.
-                    if !pedals.map.actions.isEmpty { pedals.start() }
-                }
+            // Each journal opened gives the window new models, and so does
+            // a new library folder chosen in Settings, which opens the
+            // journal kept in it. Who's practicing is the journal's, one
+            // for every window.
+            WhileJournalOpen(host: host) { opened in
+                MainWindow(open: .current(), journal: opened, separation: separation)
+            }
+            .environment(tuner)
+            .environment(pedals)
+            .environment(metronome)
+            .onAppear {
+                Appearance.saved.apply()
+                // Mapped pedals work from launch; with none, MIDI waits
+                // until Settings asks for it.
+                if !pedals.map.actions.isEmpty { pedals.start() }
+            }
         }
         .defaultWindowPlacement { _, context in
             WindowPlacement(size: Self.firstSize(1200, 800, on: context))
@@ -70,11 +72,12 @@ struct PracticeKitApp: App {
         // The tuner, in every window, tunes to the pitch of A set in
         // Settings › Advanced as soon as it changes.
         .onChange(of: tuningPitch) { tuner.pitchOfA = AppSettings.tuningPitchOfA }
+        .onChange(of: libraryFolder) { host.libraryChanged() }
         .commands {
             UpdateCommands(updates: updates)
             // First after New Window, before the library's commands.
-            PeopleCommands(people: OpenLibrary.current().people)
-            LibraryCommands()
+            PeopleCommands(people: host.opened?.people)
+            LibraryCommands(journal: host.opened)
             PlaybackCommands(metronome: metronome)
             GuideCommands()
             RigCommands()
@@ -85,21 +88,21 @@ struct PracticeKitApp: App {
         // A report opened for review, in its own window.
         WindowGroup("Review", id: "review", for: URL.self) { $url in
             if let url {
-                let library = OpenLibrary.current()
-                ReviewView(
-                    url: url, people: library.people,
-                    checkForUpdates: updates.isAvailable ? { updates.check() } : nil,
-                    drafts: ReplyDrafts(inLibrary: library.location.folder))
+                WhileJournalOpen(host: host) { opened in
+                    ReviewView(
+                        url: url, people: opened.people,
+                        checkForUpdates: updates.isAvailable ? { updates.check() } : nil,
+                        drafts: ReplyDrafts(inLibrary: OpenLibrary.current().location.folder))
+                }
             }
         }
         Settings {
-            let open = OpenLibrary.current()
-            SettingsView(
-                storage: StorageModel(location: open.location), people: open.people,
-                problems: open.problems, pedals: pedals, updates: updates
-            )
-            .onAppear { joinAppWideParts() }
-            .id(libraryFolder)
+            WhileJournalOpen(host: host) { opened in
+                let open = OpenLibrary.current()
+                SettingsView(
+                    storage: StorageModel(location: open.location), people: opened.people,
+                    problems: open.problems, pedals: pedals, updates: updates)
+            }
         }
         // In the Window menu, with Shift-Command-M; Space starts and stops it.
         Window("Metronome", id: "metronome") {

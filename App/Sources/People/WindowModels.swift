@@ -26,16 +26,20 @@ final class WindowModels: PersonSwitchParticipant {
     /// The song open in the window, while it is.
     @ObservationIgnored private weak var player: PlayerModel?
     @ObservationIgnored private let library: OpenLibrary
+    @ObservationIgnored private let journal: OpenJournal
     @ObservationIgnored private let offline: Bool
 
-    /// The window's part on `library`, silent and away from devices when
-    /// `offline`: nothing is read until the window joins the switch.
-    init(on library: OpenLibrary, offline: Bool) {
+    /// The window's part on `library` and `journal`, silent and away from
+    /// devices when `offline`: nothing is read until the window joins the
+    /// switch.
+    init(on library: OpenLibrary, journal: OpenJournal, offline: Bool) {
         self.library = library
+        self.journal = journal
         self.offline = offline
-        personal = PersonModels(for: library.people.current, on: library, offline: offline)
-        sessions = SessionFlow(journal: library.journal, corrector: library.tempoCorrector)
-        let play = PlayModel(journal: library.journal, problems: library.problems, offline: offline)
+        personal = PersonModels(
+            for: journal.people.current, on: library, journal: journal.journal, offline: offline)
+        sessions = SessionFlow(journal: journal.journal, corrector: journal.tempoCorrector)
+        let play = PlayModel(journal: journal.journal, problems: library.problems, offline: offline)
         self.play = play
         looper = LooperModel(play: play, offline: offline)
         playAlong = PlayAlongModel(offline: offline)
@@ -152,7 +156,8 @@ final class WindowModels: PersonSwitchParticipant {
         if personal.person?.id != person?.id {
             // The launch tuning was someone else's: the tuner says if it
             // is this person's too.
-            personal = PersonModels(for: person, on: library, offline: offline)
+            personal = PersonModels(
+                for: person, on: library, journal: journal.journal, offline: offline)
         }
         personal.read()
         play.follow(person)

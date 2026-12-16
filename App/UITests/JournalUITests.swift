@@ -109,68 +109,6 @@ final class JournalUITests: UITestCase {
         }
     }
 
-    /// Also checks that a song plays but records no take, as a take is
-    /// kept for the person who recorded it and nobody can be read: the
-    /// player's own refusal (`PlayerModel.toggleRecording()`), naming the
-    /// journal and saying the takes are safe, in place of its takes area's
-    /// line that says they're kept.
-    @MainActor
-    func testAJournalThatCantOpenSaysNothingIsBeingSaved() throws {
-        // Arrange
-        var library = FixtureLibrary(songs: ["Song A"])
-        library.journalWontOpen = true
-
-        // Act
-        let app = library.launch()
-
-        // Assert: said in the window, with the way to another folder
-        let problem = app.groups["Library problem"]
-        XCTAssertTrue(problem.appears(within: 10))
-        let said = problem.staticTexts.matching(
-            NSPredicate(
-                format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
-                "Your practice journal couldn't be opened",
-                "Your practice journal couldn't be opened")
-        ).firstMatch
-        XCTAssertTrue(said.exists)
-        XCTAssertFalse(problem.buttons["Dismiss"].exists, "nothing is saved until it opens")
-        try app.auditAccessibility()
-
-        // Act: a song, with nobody practicing
-        app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Record"].appears(within: 10), "the song opens")
-
-        // Assert: the takes kept
-        let kept = app.staticTexts.matching(
-            NSPredicate(
-                format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
-                "Any takes recorded along with this song are kept",
-                "Any takes recorded along with this song are kept")
-        ).firstMatch
-        XCTAssertTrue(kept.appears(within: 5), "the takes area says the takes are kept")
-
-        // Act: Record
-        app.typeKey("r", modifierFlags: [])
-
-        // Assert: no take, and why, pointing at the notice, the takes safe, said once
-        let why = "Can't record while your practice journal isn't open"
-        let safe = "Your takes are safe, and show here again then."
-        let refusal = app.staticTexts.matching(
-            NSPredicate(
-                format: "(label BEGINSWITH %@ OR value BEGINSWITH %@) "
-                    + "AND (label ENDSWITH %@ OR value ENDSWITH %@)", why, why, safe, safe)
-        ).firstMatch
-        XCTAssertTrue(refusal.appears(within: 5), why)
-        XCTAssertFalse(app.buttons["Stop Recording"].exists, "nothing is recorded")
-        XCTAssertFalse(kept.exists, "the takes said to be kept once, in the refusal")
-
-        // Act: the way to another folder
-        problem.buttons["Choose Library Folder…"].click()
-
-        // Assert: Settings, on the library's pane
-        XCTAssertTrue(app.windows["Library"].appears(within: 10))
-    }
-
     /// The calendar marks today's cell, and only today's, with its short
     /// practice, and clicking a day with practice opens it. Which day is
     /// today, gone or to come, and what its mark says, is JournalDayTests';

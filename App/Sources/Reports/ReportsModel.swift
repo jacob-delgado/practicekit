@@ -11,8 +11,8 @@ import UniformTypeIdentifiers
 /// Today.
 @MainActor
 enum ReportFiles {
-    /// Asks for a report or reply and opens it.
-    static func open(reviewReport: (URL) -> Void) {
+    /// Asks for a report or reply and opens it, a reply into `journal`.
+    static func open(into journal: OpenJournal?, reviewReport: (URL) -> Void) {
         let panel = NSOpenPanel()
         panel.title = "Open Report or Reply"
         panel.canChooseDirectories = true
@@ -21,10 +21,12 @@ enum ReportFiles {
             UTType(filenameExtension: PracticeReport.fileExtension) ?? .folder
         ]
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        open(url, reviewReport: reviewReport)
+        open(url, into: journal, reviewReport: reviewReport)
     }
 
-    static func open(_ url: URL, reviewReport: (URL) -> Void) {
+    /// Opens `url`: a report for review, by `reviewReport`; a reply into
+    /// `journal`, which says so when it isn't open.
+    static func open(_ url: URL, into journal: OpenJournal?, reviewReport: (URL) -> Void) {
         let file: PracticeReport
         do {
             file = try PracticeReport.read(from: url)
@@ -36,7 +38,11 @@ enum ReportFiles {
             reviewReport(url)
         case .reply:
             let open = OpenLibrary.current()
-            guard let journal = open.journal else { return }
+            guard let journal else {
+                return alert(
+                    "Your practice history isn't open, so this reply wasn't taken in. Click Try Again in the PracticeKit window, then open the reply again."
+                )
+            }
             let paths: [String]
             do {
                 paths = try LibraryScanner.songs(in: open.location).map(\.relativePath)
@@ -54,8 +60,8 @@ enum ReportFiles {
                 )
             }
             do {
-                let taken = try file.takeIn(to: journal, songPaths: paths)
-                open.people.reload()
+                let taken = try file.takeIn(to: journal.journal, songPaths: paths)
+                journal.people.reload()
                 if taken != .nothing {
                     NotificationCenter.default.post(name: .replyTakenIn, object: file.personID)
                 }

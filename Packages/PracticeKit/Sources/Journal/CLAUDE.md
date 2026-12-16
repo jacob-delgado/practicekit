@@ -67,6 +67,16 @@ maps the rest.
 
 ## State machines
 
+- **The app's journal** (`Store/JournalState.swift`,
+  `Store/JournalLock.swift`): `JournalState` is open, unavailable for a
+  `JournalProblem`, or `noLocation`, and each event is a function
+  returning the next state (`launch`, `journalClosed`, `tryAgain`,
+  `reopened`), the opening itself passed in, so the rule is tested
+  without a store. `JournalLock` is `journal.lock`, held with `flock`
+  for the run's life, so a second copy is told apart (`heldElsewhere`).
+  The app's `JournalHost` holds both. Tests: `JournalStateTests`,
+  `JournalLockTests`.
+
 - **A song past full speed** (`Sessions/ColdRuns.swift`):
   `FullSpeedStage`, `belowFullSpeed`, `atFullSpeed(since:,
   coldRunDays:)` or `ready`, built afresh from each day's held tempo and

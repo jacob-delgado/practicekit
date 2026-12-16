@@ -50,6 +50,32 @@ anything that can be tested without a window belongs in
   says where it lives and how it takes part in a switch.
 - **Previews** for every view; *Previews* below says what they cover.
 
+## The journal
+
+One journal for the whole app, held by `JournalHost` (`Sources/Store/`),
+which `PracticeKitApp` makes once: open, unavailable for a
+`JournalProblem`, or with nowhere to keep one (`JournalState`, in the
+package's Journal module, where its transitions are tested).
+
+- **A scene reaches the journal through the host,** never through
+  `OpenLibrary`, which holds only the library's own parts. Its content
+  is `WhileJournalOpen`: the scene on `OpenJournal` (the journal, its
+  people, the tempo corrector) while it's open, keyed by the host's
+  `generation` so each open builds every model anew, and the journal
+  screen while it isn't. A command reads `host.opened` and shows
+  nothing of a journal without one.
+- **A failed save closes the journal** (the Journal module's
+  `CLAUDE.md`, *Writes and reads*); the host hears it (`onClose`), and
+  every window shows the journal screen until Try Again opens it
+  afresh. Nothing reloads in place.
+- **The host holds `journal.lock`** in the app's own folder for as
+  long as the app runs, so a second copy says the journal is open
+  elsewhere instead of opening it.
+- **Where it's tested:** the state's transitions and the lock in the
+  package (`JournalStateTests`, `JournalLockTests`); the screen in every
+  scene, Try Again and a failed save in `JournalUnavailableUITests`
+  (`PRACTICEKIT_UI_TEST_JOURNAL=save-fails`, `unopenable`).
+
 ## Who's practicing
 
 One person practices at a time, in the whole app. Choosing someone
@@ -74,8 +100,8 @@ builds anew for the one chosen (`PersonSwitchParticipant.take`).
   too, and a read outside it keys on `models.personal.id`, as
   `AsksAboutOnlineLookups` does.
 - **An app-wide part joins on its own:** the metronome, the pedals and
-  the tuner are kept by `PracticeKitApp` and joined in
-  `joinAppWideParts()`; another scene's part joins as its view appears
+  the tuner are kept by `PracticeKitApp` and joined by `JournalHost` to
+  each journal's people as it opens; another scene's part joins as its view appears
   and leaves as it goes (`ReviewTakes`). A part is held weakly, so keep
   it; a stage runs synchronously and never posts a notification or runs
   a modal.
@@ -202,9 +228,10 @@ and checks the picture against the HIG. A view without one ships unseen.
   audio device or model download: build models with their offline or silent
   initializers, as `ModePanel`'s preview does. A screen that needs a
   library opens an empty one in a temporary folder (`OpenLibrary.empty()`),
-  because opening a library tidies its journal; that function is debug-only,
-  and Swift type-checks a preview in every build, so the preview goes in
-  `#if DEBUG`. Sample data two features share goes in
+  and one that needs the open journal's models a journal in memory
+  (`OpenJournal.preview(on:setUp:)`), never the person's own; those
+  functions are debug-only, and Swift type-checks a preview in every build,
+  so the preview goes in `#if DEBUG`. Sample data two features share goes in
   `App/Sources/Previews/`.
 - **Frame what isn't a window.** A row, panel or sheet gets the size it has
   in the app (`.frame(width:)`), so the preview shows its real layout.
