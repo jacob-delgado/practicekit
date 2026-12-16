@@ -139,6 +139,29 @@ struct PersonProblemsTests {
                 "Couldn't save Alex's take recorded along with Harbor Road.") == true)
     }
 
+    /// A song's title is said as it is, never as anyone's, though it says
+    /// "you": one take of it not saved, or several.
+    @Test(arguments: [
+        (1, "Couldn't save Alex's take recorded along with love you to."),
+        (2, "Couldn't save 2 of Alex's takes recorded along with love you to."),
+    ])
+    func aSongsTitleIsNeverSaidAsSomeonesOwn(takes: Int, said: String) {
+        // Arrange
+        problems.personSwitched(to: alex)
+        let take = LibraryProblems.Problem.notSaved(
+            "your take recorded along with love you to",
+            several: "of your takes recorded along with love you to", naming: "love you to")
+        for _ in 0..<takes {
+            problems.owned(by: alex).say(take, as: UUID(), failedWith: Failure()) {}
+        }
+
+        // Act
+        problems.personSwitched(to: sam)
+
+        // Assert
+        #expect(problems.message?.hasPrefix(said) == true)
+    }
+
     /// Try Again never saves a take into the folder of someone removed.
     @Test func workSaidAsItFailedGoesWithThemWhenTheyAreRemoved() {
         // Arrange

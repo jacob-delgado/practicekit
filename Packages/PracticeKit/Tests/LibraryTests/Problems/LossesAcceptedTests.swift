@@ -28,7 +28,7 @@ struct LossesAcceptedTests {
         // Arrange: the first take's loss accepted
         let take = LibraryProblems.Problem.notSaved(
             "your take recorded along with Song A",
-            several: "of your takes recorded along with Song A")
+            several: "of your takes recorded along with Song A", naming: "Song A")
         problems.say(take, failedWith: Failure()) { throw Failure() }
         _ = problems.saveBeforeLeaving()
         let accepted = question()
