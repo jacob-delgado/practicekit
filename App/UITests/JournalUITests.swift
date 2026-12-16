@@ -112,7 +112,8 @@ final class JournalUITests: UITestCase {
     /// Also checks that a song plays but records no take, as a take is
     /// kept for the person who recorded it and nobody can be read: the
     /// player's own refusal (`PlayerModel.toggleRecording()`), naming the
-    /// journal, and its takes area saying any takes are kept.
+    /// journal and saying the takes are safe, in place of its takes area's
+    /// line that says they're kept.
     @MainActor
     func testAJournalThatCantOpenSaysNothingIsBeingSaved() throws {
         // Arrange
@@ -135,23 +136,33 @@ final class JournalUITests: UITestCase {
         XCTAssertFalse(problem.buttons["Dismiss"].exists, "nothing is saved until it opens")
         try app.auditAccessibility()
 
-        // Act: Record, with nobody practicing
+        // Act: a song, with nobody practicing
         app.outlines["Songs"].staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Record"].appears(within: 10), "the song opens")
+
+        // Assert: the takes kept
+        let kept = app.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
+                "Any takes recorded along with this song are kept",
+                "Any takes recorded along with this song are kept")
+        ).firstMatch
+        XCTAssertTrue(kept.appears(within: 5), "the takes area says the takes are kept")
+
+        // Act: Record
         app.typeKey("r", modifierFlags: [])
 
-        // Assert: no take, and why, pointing at the notice; the takes kept
+        // Assert: no take, and why, pointing at the notice, the takes safe, said once
         let why = "Can't record while your practice journal isn't open"
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", why, why)
-            ).firstMatch.appears(within: 5), why)
+        let safe = "Your takes are safe, and show here again then."
+        let refusal = app.staticTexts.matching(
+            NSPredicate(
+                format: "(label BEGINSWITH %@ OR value BEGINSWITH %@) "
+                    + "AND (label ENDSWITH %@ OR value ENDSWITH %@)", why, why, safe, safe)
+        ).firstMatch
+        XCTAssertTrue(refusal.appears(within: 5), why)
         XCTAssertFalse(app.buttons["Stop Recording"].exists, "nothing is recorded")
-        let kept = "Any takes recorded along with this song are kept"
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", kept, kept)
-            ).firstMatch.exists, kept)
+        XCTAssertFalse(kept.exists, "the takes said to be kept once, in the refusal")
 
         // Act: the way to another folder
         problem.buttons["Choose Library Folder…"].click()

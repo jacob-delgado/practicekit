@@ -310,8 +310,9 @@ Two strips stay visible on every screen, and the bar holds the click:
   knows who's practicing, and Record, left enabled so R answers, says
   why ("Can't record while your practice journal isn't open, as each
   take is kept for the person who played it. The notice at the bottom of
-  the window says how to fix that."; "Can't record until PracticeKit
-  knows who's practicing: …" when the people can't be read)
+  the window says how to fix that. Your takes are safe, and show here
+  again then.", in place of the takes area's line; "Can't record until
+  PracticeKit knows who's practicing: …" when the people can't be read)
   and announces it; its tooltip says recording needs someone practicing.
   Neither notice can be dismissed while nobody practices, so the words
   always lead to it. A take that couldn't be saved stays its

@@ -380,7 +380,8 @@ private struct TakesList: View {
             TintedIconLabel.problem(problem)
         }
         if model.practicing == nil {
-            Text(PlayerModel.takesKeptForTheirPlayer)
+            // Record's refusal, the only take problem then, says so too.
+            if model.takeProblem == nil { Text(PlayerModel.takesKeptForTheirPlayer) }
         } else if model.othersRecorded {
             // Theirs, which this person may have heard recorded, aren't
             // gone: each person's takes show only to them.
