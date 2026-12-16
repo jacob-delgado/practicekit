@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// Whether a measure is getting better (docs/design.md, *Progress*): the
 /// last 7 days against the 30 before them, judged against the person's

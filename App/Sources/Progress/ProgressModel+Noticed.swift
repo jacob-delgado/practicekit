@@ -1,6 +1,7 @@
 import Foundation
 import Journal
 import Practice
+import PracticeVocabulary
 
 /// What we noticed, from the sessions' reps, the lesson days and the
 /// slow-downs taken.

@@ -6,6 +6,7 @@ import Library
 import Metronome
 import Observation
 import Practice
+import PracticeVocabulary
 import SongTempo
 
 /// A guided session as it runs: the steps, the coach for each, the clock,

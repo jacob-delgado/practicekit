@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Quiz
 
 /// The journal's quiz answers as the quiz's records.

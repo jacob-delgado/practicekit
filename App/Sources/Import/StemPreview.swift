@@ -2,6 +2,7 @@ import Analysis
 import Audio
 import Library
 import Observation
+import PracticeVocabulary
 import SwiftUI
 
 /// A just-imported song's instruments: each one's waveform, and Listen to

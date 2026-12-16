@@ -3,6 +3,7 @@ import Audio
 import Foundation
 import Library
 import Pipeline
+import PracticeVocabulary
 import Synchronization
 
 /// Splits a song into four quieter copies of itself, counting its calls.

@@ -1,5 +1,6 @@
 import Foundation
 import Practice
+import PracticeVocabulary
 import Testing
 
 struct TrendTests {

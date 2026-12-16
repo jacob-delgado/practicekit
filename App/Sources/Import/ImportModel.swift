@@ -4,6 +4,7 @@ import Foundation
 import Library
 import Observation
 import Pipeline
+import PracticeVocabulary
 
 /// One window's importing: the songs it imports (``ImportRunner``), the
 /// panel to choose them, each imported song's instruments to hear, and

@@ -2,6 +2,7 @@ import Accelerate
 import Audio
 import Foundation
 import Library
+import PracticeVocabulary
 
 /// Stores a song's four stems the way the library reads them: 24-bit FLAC in
 /// the song's `stems` folder, with `headroom.json` recording the gain applied.

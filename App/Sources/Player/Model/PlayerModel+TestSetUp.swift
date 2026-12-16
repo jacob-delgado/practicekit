@@ -1,6 +1,7 @@
 import AudioEngine
 import Library
 import Practice
+import PracticeVocabulary
 import Theory
 
 /// A session step's set-up for a run that tests the song, as the player

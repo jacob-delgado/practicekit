@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import PracticeVocabulary
 
 /// One stereo stretch of a stem to read: equal-length left and right samples.
 public struct StereoSource {

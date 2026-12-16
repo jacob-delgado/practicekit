@@ -6,6 +6,7 @@ import Library
 import Metronome
 import Observation
 import Practice
+import PracticeVocabulary
 import SongTempo
 import Tabs
 import Theory

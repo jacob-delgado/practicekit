@@ -1,3 +1,5 @@
+import PracticeVocabulary
+
 #if DEBUG
     import AVFoundation
     import Audio

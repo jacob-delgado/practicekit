@@ -1,3 +1,5 @@
+import PracticeVocabulary
+
 #if DEBUG
     import Foundation
     import Journal
