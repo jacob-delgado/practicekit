@@ -66,15 +66,15 @@ struct ReplyGoalTests {
             day: Self.nextMonday, target: target, cleanInARow: 5)
 
         // Act
-        let (journal, goals) = try Self.accept(goal, songs: library)
+        let (_, goals) = try Self.accept(goal, songs: library)
 
         // Assert: the teacher's, of its kind, with its number and its song
         let accepted = try #require(goals.first)
         #expect(goals.count == 1)
         #expect(accepted.text == text)
         #expect(accepted.kind == kind && accepted.source == .teacher)
-        #expect(try journal.targets(of: goals) == [accepted.id: number])
-        #expect(try journal.items(of: goals)[accepted.id] == item)
+        #expect(accepted.target == number)
+        #expect(accepted.item?.key == item)
     }
 
     @Test func aGoalForASongThisLibraryLacksComesInWords() throws {
@@ -83,13 +83,13 @@ struct ReplyGoalTests {
             day: Self.nextMonday, target: .tempo(song: "Basket Case", bpm: 90), cleanInARow: 5)
 
         // Act: taken in where no song is called Basket Case
-        let (journal, goals) = try Self.accept(goal, songs: [(SongID(), "Song B")])
+        let (_, goals) = try Self.accept(goal, songs: [(SongID(), "Song B")])
 
         // Assert: its words, checked off by hand
         let accepted = try #require(goals.first)
         #expect(accepted.text == "Basket Case: 5 clean in a row at 90 BPM")
         #expect(accepted.kind == .text)
-        #expect(try journal.targets(of: goals).isEmpty)
+        #expect(accepted.target == nil)
     }
 
     /// `goal`, suggested in a reply to Sam's week, taken in and accepted
@@ -122,11 +122,8 @@ struct ReplyGoalTests {
         let shown = try days.map { try journal.goals(for: sam, on: $0).map(\.text) }
         #expect(shown == [[]] + Array(repeating: ["Verse by heart"], count: 7) + [[]])
         let accepted = try #require(try journal.goals(for: sam, on: tuesday).first)
-        #expect(
-            try journal.days(of: [accepted])[accepted.id]
-                == .until(
-                    from: calendar.startOfDay(for: tuesday),
-                    by: calendar.startOfDay(for: Self.nextMonday)))
+        #expect(accepted.day == DayNumber(tuesday, in: calendar))
+        #expect(accepted.dueBy == DayNumber(Self.nextMonday, in: calendar))
     }
 
     @Test func aTeachersGoalTakenInAfterItsDateIsForThatDayAlone() throws {
@@ -141,9 +138,8 @@ struct ReplyGoalTests {
         let accepted = try #require(try journal.goals(for: sam, on: wednesday).first)
         #expect(try journal.goals(for: sam, on: Self.monday).isEmpty)
         #expect(try journal.goals(for: sam, on: wednesday + 86_400).isEmpty)
-        #expect(
-            try journal.days(of: [accepted])[accepted.id]
-                == .day(Calendar.current.startOfDay(for: wednesday)))
+        #expect(accepted.day == DayNumber(wednesday, in: .current))
+        #expect(accepted.dueBy == nil)
     }
 
     @Test func aGoalIsOnTheSongTheReportPracticedWhenTwoShareItsName() throws {
@@ -152,11 +148,11 @@ struct ReplyGoalTests {
             day: Self.nextMonday, target: .tempo(song: "Basket Case", bpm: 90), cleanInARow: 5)
 
         // Act
-        let (journal, goals) = try Self.accept(
+        let (_, goals) = try Self.accept(
             goal, songs: [(basketCaseCover, "Basket Case")] + library)
 
         // Assert: on the song whose sessions the reviewer read
-        #expect(try journal.items(of: goals).values.first == PracticeItem.song(basketCase).key)
+        #expect(goals.map(\.item) == [.song(basketCase)])
     }
 
     @Test func aMarkIsOnTheSongTheReportPracticedWhenTwoShareItsName() throws {
@@ -219,11 +215,11 @@ struct ReplyGoalTests {
             day: Self.nextMonday, target: target, cleanInARow: 5)
 
         // Act
-        let (journal, goals) = try Self.accept(goal, songs: library)
+        let (_, goals) = try Self.accept(goal, songs: library)
 
         // Assert: said as Today says a part's, and only its reps count
         #expect(goals.map(\.text) == [text])
-        #expect(try journal.items(of: goals).values.first == "section:chorus-id")
+        #expect(goals.map(\.item) == [.section(id: "chorus-id")])
     }
 
     @Test(arguments: [

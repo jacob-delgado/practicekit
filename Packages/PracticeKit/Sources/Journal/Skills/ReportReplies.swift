@@ -433,7 +433,8 @@ extension Journal {
                 ).first
                 try insertGoal(
                     suggestion.text, kind: target?.kind ?? .text, target: target?.value,
-                    item: target?.item, source: .teacher, for: person, on: date, by: suggestion.day)
+                    item: target?.item.flatMap(PracticeItem.init(key:)), source: .teacher,
+                    for: person, on: date, by: suggestion.day)
             case .status:
                 if let status = SongProgress.Status(rawValue: suggestion.status),
                     let song = suggestion.song

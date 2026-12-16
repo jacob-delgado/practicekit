@@ -107,19 +107,12 @@ final class TodayModel {
     var newGoalTarget: Int?
     /// What the tempo or streak goal being added is for.
     var newGoalFor: GoalChoice?
-    /// The item each of today's goals is for, by goal identity.
-    var goalItems: [UUID: PracticeItem] = [:]
     private(set) var goals: [Goal] = []
-    /// The targets of today's goals that have one, by goal.
-    var targets: [UUID: Int] = [:]
     /// Today's practice, as the goals measure it.
     var todayTotals = PracticeProgress.DayTotals(steps: [], minutes: 0)
-    /// The days each of today's goals runs, by goal: a teacher's from the
-    /// day it was taken in until its date.
-    var goalDays: [UUID: GoalDays] = [:]
     /// The practice since each first day of a goal running longer than
     /// today, as its goal measures it, by that day.
-    var practiceSince: [Date: PracticeProgress.DayTotals] = [:]
+    var practiceSince: [DayNumber: PracticeProgress.DayTotals] = [:]
     /// This week's days and what each was or will be.
     private(set) var week = PracticeWeek.empty
     /// The start of today, which the week strip rings.

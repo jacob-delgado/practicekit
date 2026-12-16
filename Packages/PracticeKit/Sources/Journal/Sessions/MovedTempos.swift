@@ -31,7 +31,7 @@ public struct MovedTempos: Sendable {
     /// they move by `change`. A run with no tempo has none to move.
     init(
         song: SongID, items: Set<String>, change: FullSpeedChange, runs: [RepRecord],
-        goals: [(Goal, GoalTarget)]
+        goals: [Goal]
     ) {
         self.song = song
         self.items = items
@@ -40,8 +40,8 @@ public struct MovedTempos: Sendable {
             runs.compactMap { run in run.tempoBPM.map { (run.id, $0) } },
             uniquingKeysWith: { first, _ in first })
         goalTempos = Dictionary(
-            goals.map { goal, target in
-                (goal.id, GoalTempo(text: goal.text, target: target.value))
+            goals.compactMap { goal in
+                goal.target.map { (goal.id, GoalTempo(text: goal.text, target: $0)) }
             },
             uniquingKeysWith: { first, _ in first })
     }

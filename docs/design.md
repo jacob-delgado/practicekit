@@ -3609,7 +3609,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `ScaleProgress` | scale, position, gates passed with dates, passed date | `Person` |
 | `ScaleColdRun` | a passed scale played once from memory: when, and clean or missed; a check, or a review's first run; for the miss that slipped, the part it put back to pass again, so the Journal's block counts that part unpassed until it passes again | `Person` |
 | `WarmUpProgress` | exercise, finger order, even at 60 BPM date | `Person` |
-| `Goal` | kind (tempo, streak, time/items, free text), target, the song, part, scale or chord change it is for, source (person, teacher, suggested), day, done, and for a teacher's goal the day it is due by (`GoalDueDay`), running from its day until then; a teacher's suggestion waiting to be accepted keeps its kind, target and song beside it | `Person` |
+| `Goal` | kind (tempo, streak, time/items, free text), target, the song, part, scale or chord change it is for, source (person, teacher, suggested), day, done, and for a teacher's goal the day it is due by, running from its day until then; a teacher's suggestion waiting to be accepted keeps its kind, target and song beside it | `Person` |
 | `Lesson` | date, teacher, rating, notes | `Person` |
 | `Note` | day, what broke, what fixed it, how it felt, tags (relaxed, sore, tense, recorded) | `Person` |
 | `HelpTaken` | the coach's suggestion taken, by its id in the coach's catalog, and for slowing down its amount; with `HelpShown`, the help's reason (misses, stuck, tense) | `Session` |
