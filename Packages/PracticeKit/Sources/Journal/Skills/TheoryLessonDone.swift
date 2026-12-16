@@ -1,22 +1,23 @@
 import Foundation
 import SwiftData
 
-/// A Theory page lesson a person marked done. Named by its person's ID, as
-/// ``CardReview`` is, so adding it did not change ``Person``.
+/// A Theory page lesson a person marked done.
 @Model
 public final class TheoryLessonDone {
+    #Index<TheoryLessonDone>([\.person, \.lessonID])
+
     /// The identity.
     public var id = UUID()
-    /// Whose lesson: a ``Person/id``.
-    public var personID = UUID()
+    /// Who marked it done.
+    public var person: Person
     /// The lesson, by its stable ID.
     public var lessonID = ""
     /// When it was marked done.
     public var doneAt = Date.now
 
-    /// `lessonID` marked done by `personID` at `date`.
-    public init(personID: UUID, lessonID: String, at date: Date) {
-        self.personID = personID
+    /// `lessonID` marked done by `person` at `date`.
+    init(person: Person, lessonID: String, at date: Date) {
+        self.person = person
         self.lessonID = lessonID
         doneAt = date
     }
@@ -25,35 +26,36 @@ public final class TheoryLessonDone {
 extension Journal {
     /// The Theory lessons `person` has marked done, by ID.
     public func theoryLessonsDone(for person: Person) throws -> Set<String> {
-        Set(try lessonsDone(by: person).map(\.lessonID))
+        let id = person.persistentModelID
+        return Set(
+            try context.fetch(
+                FetchDescriptor<TheoryLessonDone>(
+                    predicate: #Predicate { $0.person.persistentModelID == id })
+            ).map(\.lessonID))
     }
 
     /// Marks `lessonID` done for `person`; marking it again changes nothing.
     public func markTheoryLessonDone(_ lessonID: String, for person: Person, at date: Date) throws {
         try write {
-            guard try !theoryLessonsDone(for: person).contains(lessonID) else { return }
-            context.insert(TheoryLessonDone(personID: person.id, lessonID: lessonID, at: date))
+            guard try doneMarks(of: lessonID, by: person).isEmpty else { return }
+            context.insert(TheoryLessonDone(person: person, lessonID: lessonID, at: date))
         }
     }
 
     /// Marks `lessonID` not done for `person` again.
     public func markTheoryLessonNotDone(_ lessonID: String, for person: Person) throws {
         try write {
-            for done in try lessonsDone(by: person) where done.lessonID == lessonID {
-                context.delete(done)
-            }
+            for done in try doneMarks(of: lessonID, by: person) { context.delete(done) }
         }
     }
 
-    /// Removes `person`'s lessons done, with the person.
-    func removeTheoryLessonsDone(of person: Person) throws {
-        let id = person.id
-        try context.delete(model: TheoryLessonDone.self, where: #Predicate { $0.personID == id })
-    }
-
-    private func lessonsDone(by person: Person) throws -> [TheoryLessonDone] {
-        let id = person.id
+    /// `person`'s marks of `lessonID` done.
+    private func doneMarks(of lessonID: String, by person: Person) throws -> [TheoryLessonDone] {
+        let id = person.persistentModelID
         return try context.fetch(
-            FetchDescriptor<TheoryLessonDone>(predicate: #Predicate { $0.personID == id }))
+            FetchDescriptor<TheoryLessonDone>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == id && $0.lessonID == lessonID
+                }))
     }
 }

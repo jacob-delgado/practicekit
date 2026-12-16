@@ -65,7 +65,8 @@ struct QuizDayTests {
 
         // Assert
         let answers = try journal.quizAnswers(
-            for: sam, in: DateInterval(start: Self.noon - 3_600, duration: 86_400),
+            for: sam,
+            in: DateInterval(start: Self.calendar.startOfDay(for: Self.noon), duration: 86_400),
             calendar: Self.calendar)
         #expect(answers.map(\.order) == [0, 1])
         #expect(answers.map(\.outcome) == [.right, .wrong])
@@ -87,7 +88,8 @@ struct QuizDayTests {
 
         // Act
         let answers = try journal.quizAnswers(
-            for: sam, in: DateInterval(start: Self.noon - 3_600, duration: 2 * 86_400),
+            for: sam,
+            in: DateInterval(start: Self.calendar.startOfDay(for: Self.noon), duration: 2 * 86_400),
             calendar: Self.calendar)
 
         // Assert

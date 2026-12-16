@@ -1,4 +1,4 @@
-schema version 9
+schema version 10
 
 model CardAnswer
   -- owner: person's own
@@ -79,11 +79,13 @@ model HelpTaken
 
 model LessonDay
   -- owner: person's own
-  day: Date
+  index: (binary, person, dayValue)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  dayValue: Int
   feelingValue: String?
   id: UUID
   note: String
-  personID: UUID
 
 model OnlineLookups
   -- owner: person's own
@@ -316,10 +318,12 @@ model SuggestedGoalTarget
 
 model TheoryLessonDone
   -- owner: person's own
+  index: (binary, person, lessonID)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
   doneAt: Date
   id: UUID
   lessonID: String
-  personID: UUID
 
 enum Goal.itemKindValue: song, section, scale, change
 enum Goal.kindValue: tempo, streak, time, text

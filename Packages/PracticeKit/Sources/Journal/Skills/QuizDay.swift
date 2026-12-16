@@ -186,21 +186,21 @@ extension Journal {
         }
     }
 
-    /// `person`'s quiz answers on the days `interval` touches in
-    /// `calendar`, by day, then in the order asked.
+    /// `person`'s quiz answers on the days that begin within `interval`
+    /// in `calendar`, by day, then in the order asked.
     public func quizAnswers(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> [QuizAnswer] {
         let id = person.persistentModelID
-        let first = DayNumber(interval.start, in: calendar).rawValue
-        let last = DayNumber(interval.end, in: calendar).rawValue
+        let days = DayNumber.rawValues(beginningIn: interval, in: calendar)
+        let (first, end) = (days.lowerBound, days.upperBound)
         // One fetch of the answers, not each day's answers in turn: one
         // fault a day made ten years of quizzes take 1.7 s, against 0.9.
         return try context.fetch(
             FetchDescriptor<QuizAnswer>(
                 predicate: #Predicate {
                     $0.quizDay.person.persistentModelID == id && $0.quizDay.dayValue >= first
-                        && $0.quizDay.dayValue < last
+                        && $0.quizDay.dayValue < end
                 },
                 sortBy: [SortDescriptor(\.quizDay.dayValue), SortDescriptor(\.order)]))
     }

@@ -246,8 +246,8 @@ extension Journal {
         var kinds = Dictionary(
             uniqueKeysWithValues: try days(for: person, in: interval, calendar: calendar)
                 .map { ($0.day, $0.kind) })
-        for lesson in try lessonDays(for: person, in: interval) {
-            kinds[calendar.startOfDay(for: lesson)] = .full
+        for lesson in try lessonDays(for: person, in: interval, calendar: calendar) {
+            kinds[lesson] = .full
         }
         return kinds
     }
