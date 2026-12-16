@@ -42,15 +42,18 @@ struct TheoryLessonDoneTests {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        _ = try journal.addPerson(named: "Alex", role: .student)
-        try journal.markTheoryLessonDone("keys.notes", for: sam, at: Self.noon)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        for person in [sam, alex] {
+            try journal.markTheoryLessonDone("keys.notes", for: person, at: Self.noon)
+        }
 
         // Act
         try journal.remove(sam)
 
-        // Assert
+        // Assert: Alex's alone is left
         let context = journal.container.mainContext
-        #expect(try context.fetchCount(FetchDescriptor<TheoryLessonDone>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<TheoryLessonDone>()) == 1)
+        #expect(try journal.theoryLessonsDone(for: alex) == ["keys.notes"])
     }
 
 }

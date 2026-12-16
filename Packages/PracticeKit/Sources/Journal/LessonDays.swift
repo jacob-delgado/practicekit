@@ -5,32 +5,38 @@ import SwiftData
 /// A day the person had a lesson, and how the lesson went.
 @Model
 public final class LessonDay {
+    #Index<LessonDay>([\.person, \.dayValue])
+
     /// The identity.
     public var id = UUID()
-    /// Whose lesson: a ``Person/id``.
-    public var personID = UUID()
-    /// The start of the lesson's day.
-    public var day = Date.now
+    /// Whose lesson it was.
+    public var person: Person
+    /// The lesson's day, as a ``DayNumber`` raw value.
+    var dayValue = 0
     /// How the lesson felt, as a ``PracticeSession/Feeling`` raw value.
-    public var feelingValue: String?
+    var feelingValue: String?
     /// The person's note about the lesson.
-    public var note = ""
+    public internal(set) var note = ""
 
-    /// A lesson on `day` for `personID`.
-    public init(personID: UUID, day: Date) {
-        self.personID = personID
-        self.day = day
+    /// `person`'s lesson on `day`.
+    init(person: Person, day: DayNumber) {
+        self.person = person
+        dayValue = day.rawValue
     }
 
-    /// How the lesson felt.
-    public var feeling: PracticeSession.Feeling? {
+    /// The lesson's day.
+    public var day: DayNumber { DayNumber(kept: dayValue) }
+
+    /// How the lesson felt; nil until rated.
+    public internal(set) var feeling: PracticeSession.Feeling? {
         get { feelingValue.flatMap(PracticeSession.Feeling.init) }
         set { feelingValue = newValue?.rawValue }
     }
 }
 
 extension Journal {
-    /// Marks or unmarks `date`'s day as a lesson day for `person`.
+    /// Marks or unmarks `date`'s day in `calendar` as a lesson day for
+    /// `person`.
     public func setLessonDay(
         _ isLesson: Bool, on date: Date, for person: Person, calendar: Calendar = .current
     ) throws {
@@ -41,37 +47,53 @@ extension Journal {
     func markLessonDay(
         _ isLesson: Bool, on date: Date, for person: Person, calendar: Calendar = .current
     ) throws {
-        let day = calendar.startOfDay(for: date)
-        let existing = try lesson(on: day, for: person, calendar: calendar)
+        let existing = try lesson(on: date, for: person, calendar: calendar)
         if isLesson, existing == nil {
-            context.insert(LessonDay(personID: person.id, day: day))
+            context.insert(LessonDay(person: person, day: DayNumber(date, in: calendar)))
         } else if !isLesson, let existing {
             context.delete(existing)
         }
     }
 
-    /// `person`'s lesson on `date`'s day, if it was a lesson day.
+    /// `person`'s lesson on `date`'s day in `calendar`, if it was a lesson
+    /// day.
     public func lesson(
         on date: Date, for person: Person, calendar: Calendar = .current
-    ) throws
-        -> LessonDay?
-    {
-        let id = person.id
-        let day = calendar.startOfDay(for: date)
-        return try context.fetch(
-            FetchDescriptor<LessonDay>(predicate: #Predicate { $0.personID == id && $0.day == day })
-        ).first
+    ) throws -> LessonDay? {
+        let id = person.persistentModelID
+        let day = DayNumber(date, in: calendar).rawValue
+        var descriptor = FetchDescriptor<LessonDay>(
+            predicate: #Predicate { $0.person.persistentModelID == id && $0.dayValue == day })
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
     }
 
-    /// The starts of `person`'s lesson days within `interval`.
-    public func lessonDays(for person: Person, in interval: DateInterval) throws -> Set<Date> {
-        let id = person.id
-        let start = interval.start
-        let end = interval.end
-        let lessons = try context.fetch(
+    /// `person`'s lessons on the days that begin within `interval` in
+    /// `calendar`, oldest first.
+    public func lessons(
+        for person: Person, in interval: DateInterval, calendar: Calendar = .current
+    ) throws -> [LessonDay] {
+        let id = person.persistentModelID
+        let days = DayNumber.rawValues(beginningIn: interval, in: calendar)
+        let (first, end) = (days.lowerBound, days.upperBound)
+        return try context.fetch(
             FetchDescriptor<LessonDay>(
-                predicate: #Predicate { $0.personID == id && $0.day >= start && $0.day < end }))
-        return Set(lessons.map(\.day))
+                predicate: #Predicate {
+                    $0.person.persistentModelID == id && $0.dayValue >= first
+                        && $0.dayValue < end
+                },
+                sortBy: [SortDescriptor(\.dayValue)]))
+    }
+
+    /// The starts of `person`'s lesson days that begin within `interval`
+    /// in `calendar`.
+    public func lessonDays(
+        for person: Person, in interval: DateInterval, calendar: Calendar = .current
+    ) throws -> Set<Date> {
+        Set(
+            try lessons(for: person, in: interval, calendar: calendar).map {
+                $0.day.start(in: calendar)
+            })
     }
 
     /// Rates the lesson on `date`'s day, marking it a lesson day if needed.
@@ -85,11 +107,5 @@ extension Journal {
             lesson.feeling = feeling
             lesson.note = note
         }
-    }
-
-    /// Removes `person`'s lesson days.
-    func removeLessons(of person: Person) throws {
-        let id = person.id
-        try context.delete(model: LessonDay.self, where: #Predicate { $0.personID == id })
     }
 }

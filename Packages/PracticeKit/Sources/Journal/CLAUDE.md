@@ -29,8 +29,8 @@ maps the rest.
   a read that only looks uses `existingRecord(of:)`. A record is never
   deleted. A model links to its song one way, with no relationship back.
 - **A person's songs, play time, change drills, setlists, sessions,
-  goals, card reviews, quiz days and scale progress link to them one
-  way** (`person: Person`, no inverse). They are found by a predicate
+  goals, card reviews, quiz days, scale progress, lesson days and Theory
+  lessons done link to them one way** (`person: Person`, no inverse). They are found by a predicate
   on that link (`$0.person.persistentModelID == personID`), and
   `remove(_:)` deletes each kind with `delete(model:where:)` before the
   person, in the same write; a new model linked so joins that list.

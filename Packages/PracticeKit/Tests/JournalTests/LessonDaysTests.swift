@@ -23,12 +23,31 @@ struct LessonDaysTests {
         try journal.setLessonDay(true, on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
         try journal.setLessonDay(
             true, on: Self.tuesdayNoon + 3_600, for: sam, calendar: Self.calendar)
-        let marked = try journal.lessonDays(for: sam, in: week)
+        let marked = try journal.lessonDays(for: sam, in: week, calendar: Self.calendar)
         try journal.setLessonDay(false, on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
 
         // Assert
         #expect(marked == [Self.calendar.startOfDay(for: Self.tuesdayNoon)])
-        #expect(try journal.lessonDays(for: sam, in: week).isEmpty)
+        #expect(try journal.lessonDays(for: sam, in: week, calendar: Self.calendar).isEmpty)
+    }
+
+    @Test func aLessonDayIsTheDayInTheCalendarsTimeZone() throws {
+        // Arrange: 23:30 on Monday in UTC is Tuesday in Tokyo
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        var tokyo = Calendar(identifier: .gregorian)
+        tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo") ?? .gmt
+        let lateMonday = Self.calendar.startOfDay(for: Self.tuesdayNoon) - 1_800
+
+        // Act
+        try journal.setLessonDay(true, on: lateMonday, for: sam, calendar: tokyo)
+
+        // Assert
+        let week = DateInterval(start: lateMonday - 3 * 86_400, duration: 7 * 86_400)
+        #expect(
+            try journal.lessonDays(for: sam, in: week, calendar: tokyo)
+                == [tokyo.startOfDay(for: lateMonday)])
+        #expect(try journal.lesson(on: lateMonday, for: sam, calendar: Self.calendar) == nil)
     }
 
     @Test func ratingALessonMarksTheDay() throws {
@@ -47,6 +66,46 @@ struct LessonDaysTests {
         #expect(lesson?.note == "Barre chords clicked")
     }
 
+    @Test func lessonsComeOldestFirstWithHowEachFelt() throws {
+        // Arrange: Thursday's rated, then Tuesday's marked
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let thursday = Self.tuesdayNoon + 2 * 86_400
+        try journal.rateLesson(
+            on: thursday, for: sam, feeling: .tooHard, note: "", calendar: Self.calendar)
+        try journal.setLessonDay(true, on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
+        let week = DateInterval(
+            start: Self.calendar.startOfDay(for: Self.tuesdayNoon), duration: 7 * 86_400)
+
+        // Act
+        let lessons = try journal.lessons(for: sam, in: week, calendar: Self.calendar)
+
+        // Assert
+        #expect(
+            lessons.map { $0.day } == [
+                DayNumber(Self.tuesdayNoon, in: Self.calendar),
+                DayNumber(thursday, in: Self.calendar),
+            ])
+        #expect(lessons.map(\.feeling) == [nil, .tooHard])
+    }
+
+    @Test func aWeekFromMiddayLeavesOutTheDayItStartsIn() throws {
+        // Arrange: lessons on Tuesday and on the next Tuesday
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for date in [Self.tuesdayNoon, Self.tuesdayNoon + 7 * 86_400] {
+            try journal.setLessonDay(true, on: date, for: sam, calendar: Self.calendar)
+        }
+
+        // Act: from Tuesday noon for a week
+        let days = try journal.lessonDays(
+            for: sam, in: DateInterval(start: Self.tuesdayNoon, duration: 7 * 86_400),
+            calendar: Self.calendar)
+
+        // Assert: the next Tuesday's begins within it; this one's didn't
+        #expect(days == [Self.calendar.startOfDay(for: Self.tuesdayNoon + 7 * 86_400)])
+    }
+
     @Test func aPersonsLessonDaysGoWithThem() throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
@@ -62,5 +121,6 @@ struct LessonDaysTests {
 
         // Assert
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<LessonDay>()) == 1)
+        #expect(try journal.lesson(on: Self.tuesdayNoon, for: alex, calendar: Self.calendar) != nil)
     }
 }

@@ -7,8 +7,11 @@ import Journal
 /// file deleted under it, so deleting it fails nothing for sure.
 @MainActor
 public protocol DaysToShareSource {
-    /// The starts of `person`'s lesson days within `interval`.
-    func lessonDays(for person: Person, in interval: DateInterval) throws -> Set<Date>
+    /// The starts of `person`'s lesson days that begin within `interval`
+    /// in `calendar`.
+    func lessonDays(
+        for person: Person, in interval: DateInterval, calendar: Calendar
+    ) throws -> Set<Date>
     /// The finished sessions of `person` that started in `interval`,
     /// oldest first.
     func sessions(for person: Person, in interval: DateInterval) throws -> [PracticeSession]
@@ -46,7 +49,7 @@ public struct DaysToShare: Equatable, Sendable {
         calendar: Calendar = .current
     ) throws -> DaysToShare {
         let lastLesson = try journal.lessonDays(
-            for: person, in: DateInterval(start: .distantPast, end: now)
+            for: person, in: DateInterval(start: .distantPast, end: now), calendar: calendar
         ).max()
         let resolved: ReportDays =
             if case .sinceLesson = days { .sinceLesson(lastLesson) } else { days }
