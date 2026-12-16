@@ -89,7 +89,6 @@ public final class Journal {
             }
             try removeOneWayRows(of: person)
             try removeReportReplies(of: person)
-            try removeOnlineLookups(of: person)
             context.delete(person)
         }
     }

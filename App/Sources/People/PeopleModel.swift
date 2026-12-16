@@ -16,9 +16,6 @@ final class PeopleModel {
     static let currentKey = "currentPersonID"
 
     private(set) var people: [Person] = []
-    /// What each person lets PracticeKit look up online, by their ID; a
-    /// person not here hasn't been asked yet.
-    private var choices: [UUID: OnlineChoice] = [:]
     /// The one writer of who's practicing.
     private let switcher = PersonSwitcher(practicing: nil)
     private let journal: Journal
@@ -68,8 +65,8 @@ final class PeopleModel {
 
     /// What the person practicing lets PracticeKit look up online: nothing
     /// until they're asked.
-    var currentLookups: OnlineChoice {
-        current.flatMap { choices[$0.id] } ?? OnlineChoice()
+    var currentLookups: OnlineLookups {
+        current?.onlineLookups ?? OnlineLookups()
     }
 
     /// Switches to `person`, remembered across launches, and says so to
@@ -161,26 +158,19 @@ final class PeopleModel {
     }
 
     /// Keeps the choice of the person practicing, if anyone is.
-    func setCurrentLookups(_ choice: OnlineChoice) {
+    func setCurrentLookups(_ choice: OnlineLookups) {
         if let current { setLookups(choice, for: current) }
-    }
-
-    /// What `person` lets PracticeKit look up online; nil until they're asked.
-    func lookups(for person: Person) -> OnlineChoice? {
-        choices[person.id]
     }
 
     /// Keeps `person`'s choice of what to look up online; nothing for
     /// someone removed, whose choices went with them.
-    func setLookups(_ choice: OnlineChoice, for person: Person) {
+    func setLookups(_ choice: OnlineLookups, for person: Person) {
         guard people.contains(where: { $0.id == person.id }) else { return }
         let date = Date.now
         let what = "your choice of what to look up online"
         let theirs = problems.owned(by: LibraryProblems.Owner(person))
         theirs.attempt(.notSaved(what, of: person.id)) { [self] in
-            try journal.setOnlineLookups(
-                coverArt: choice.coverArt, lyrics: choice.lyrics, for: person, at: date)
-            choices[person.id] = choice
+            try journal.setOnlineLookups(choice, for: person, at: date)
         }
     }
 
@@ -211,7 +201,6 @@ final class PeopleModel {
             // Gone from the list as soon as the removal is saved, so a read
             // of the people that fails next can't list or choose them.
             people.removeAll { $0.id == id }
-            choices[id] = nil
             load()
             deleteTakes(of: removed)
         }
@@ -332,15 +321,8 @@ final class PeopleModel {
 
     private func load(from journal: Journal) throws {
         let everyone = try journal.peopleAddingFirst(named: Self.firstName())
-        var choices: [UUID: OnlineChoice] = [:]
-        for person in everyone {
-            if let choice = try journal.onlineLookups(for: person) {
-                choices[person.id] = OnlineChoice(coverArt: choice.coverArt, lyrics: choice.lyrics)
-            }
-        }
         people = everyone
         problems.peopleRead(Set(everyone.map(\.id)))
-        self.choices = choices
         // Who's practicing stays while they're here; the one remembered
         // from the last launch only when nobody is yet.
         guard !everyone.contains(where: { $0.id == current?.id }) else { return }

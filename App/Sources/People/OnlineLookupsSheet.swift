@@ -1,21 +1,15 @@
 import Journal
 import SwiftUI
 
-/// What a person lets PracticeKit look up online for their songs.
-struct OnlineChoice: Equatable {
-    var coverArt = false
-    var lyrics = false
-}
-
 extension EnvironmentValues {
     /// What the person practicing lets PracticeKit look up online.
-    @Entry var onlineLookups = OnlineChoice()
+    @Entry var onlineLookups = OnlineLookups()
 }
 
 /// The two switches, each saying where it looks and what it sends. Shared by
 /// the first-use question and Settings › General.
 struct OnlineLookupToggles: View {
-    @Binding var choice: OnlineChoice
+    @Binding var choice: OnlineLookups
 
     var body: some View {
         Toggle(isOn: $choice.coverArt) {
@@ -72,9 +66,9 @@ struct OnlineLookupsSection: View {
 /// Asked the first time each person uses PracticeKit: may it look things up
 /// online for their songs? Both are off until they say yes.
 struct OnlineLookupsSheet: View {
-    let save: (OnlineChoice) -> Void
+    let save: (OnlineLookups) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var choice = OnlineChoice()
+    @State private var choice = OnlineLookups()
     /// Whether a switch was changed: once one was, the default button keeps
     /// what is set, even both off.
     @State private var isTouched = false
@@ -98,13 +92,13 @@ struct OnlineLookupsSheet: View {
                 Spacer()
                 // Named for what it keeps: "Not Now" promised asking
                 // again, which it never does; Settings changes it.
-                Button("Leave Both Off", role: .cancel) { finish(OnlineChoice()) }
+                Button("Leave Both Off", role: .cancel) { finish(OnlineLookups()) }
                     .keyboardShortcut(.cancelAction)
                 // Untouched, it turns both on, so Return answers yes, as the
                 // keyboard-first rule asks; once a switch was changed, it
                 // keeps what is set.
                 Button(defaultTitle) {
-                    finish(isTouched ? choice : OnlineChoice(coverArt: true, lyrics: true))
+                    finish(isTouched ? choice : OnlineLookups(coverArt: true, lyrics: true))
                 }
                 .keyboardShortcut(.defaultAction)
             }
@@ -117,7 +111,7 @@ struct OnlineLookupsSheet: View {
 
     /// The default button, named for what it does.
     private var defaultTitle: String {
-        switch (isTouched, choice == OnlineChoice()) {
+        switch (isTouched, choice == OnlineLookups()) {
         case (false, _): "Turn On Both"
         case (true, true): "Done"
         case (true, false): "Turn On"
@@ -125,7 +119,7 @@ struct OnlineLookupsSheet: View {
     }
 
     /// Keeps the choice, so they aren't asked again, and closes.
-    private func finish(_ choice: OnlineChoice) {
+    private func finish(_ choice: OnlineLookups) {
         save(choice)
         dismiss()
     }
@@ -155,7 +149,7 @@ struct AsksAboutOnlineLookups: ViewModifier {
     func body(content: Content) -> some View {
         content
             .task(id: personal.id) {
-                guard asks, let person = personal.person, people.lookups(for: person) == nil
+                guard asks, let person = personal.person, person.onlineLookups == nil
                 else { return }
                 asking = person.id
             }
@@ -174,7 +168,7 @@ struct AsksAboutOnlineLookups: ViewModifier {
 
     /// Whether the person practicing has answered, here or in another window.
     private var hasAnswered: Bool {
-        people.current.map { people.lookups(for: $0) != nil } ?? false
+        people.current?.onlineLookups != nil
     }
 
     /// Whether someone is to be asked, and the window shows nothing to
@@ -205,7 +199,7 @@ struct AsksAboutOnlineLookups: ViewModifier {
 }
 
 #Preview("In a profile, both on") {
-    @Previewable @State var choice = OnlineChoice(coverArt: true, lyrics: true)
+    @Previewable @State var choice = OnlineLookups(coverArt: true, lyrics: true)
     Form {
         OnlineLookupToggles(choice: $choice)
     }

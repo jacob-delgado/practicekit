@@ -40,12 +40,16 @@ the journal keeps in the product's words.
 
 Someone who practices or teaches on this Mac. Each person's practice is
 their own, and nothing of one person's points at another's; the library of
-songs is shared. Their goals hang from them by relationship. Their
-sessions, songs' progress, play time, change drills and setlists link to
-them one way, with no relationship back, and are found by a predicate on
-that link; removing the person deletes them in the same save, a session
-with its steps, reps and help. Every other model names its person by
-`personID`.
+songs is shared. Their sessions, songs' progress, play time, change
+drills, setlists, goals, card reviews, quiz days, scale progress, lesson
+days and Theory lessons done link to them one way, with no relationship
+back, and are found by a predicate on that link; removing the person
+deletes them in the same save, each with its own children. A reply's
+comments and suggestions still name their person by `personID`.
+
+What they let PracticeKit look up online for their songs (cover art,
+lyrics) is kept on them: each off until they say yes, and no choice at all
+until they are asked.
 
 ### `PracticeSession`
 
@@ -202,12 +206,6 @@ them when asked (the bank is tuned between versions), and how it went.
 
 A Theory page lesson the person marked done.
 
-### `OnlineLookups`
-
-What a person lets PracticeKit look up online for their songs (cover art,
-lyrics). Each is off until they say yes; a person with none hasn't been
-asked.
-
 ### `ReportComment`
 
 A reviewer's comment from a report reply: on a session, a day, or the
@@ -238,6 +236,8 @@ identity.
 Each face below spans columns, or models kept side by side, whose values
 are allowed only in the combinations listed.
 
+- **A person's online lookups** (`Person`): not asked, with no time
+  chosen (both lookups off); or chosen at a time, each on or off.
 - **A goal** (`Goal`): a `text` goal has words, and neither a target nor
   an item; a `tempo`, `streak` or `time` goal has a target (the tempo, the
   clean reps in a row, the minutes) and may name the item whose reps
