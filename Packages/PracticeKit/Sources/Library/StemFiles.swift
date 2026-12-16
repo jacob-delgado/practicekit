@@ -38,7 +38,33 @@ public struct StemFiles: Equatable, Sendable {
         }
     }
 
-    /// The complete stem set in a `stems` folder: FLAC if all four exist,
+    /// The folder the four files are in.
+    public var folder: URL { drums.deletingLastPathComponent() }
+
+    /// The newest complete set of stems among `folders`, a song's folders
+    /// of tracks: the one made last, should a set made again be found
+    /// beside the one it replaced. None when no folder holds all four.
+    public static func newest(
+        among folders: [URL], fileManager: FileManager = .default
+    )
+        -> StemFiles?
+    {
+        folders.sorted { created($0) > created($1) }.lazy
+            .compactMap { find(in: $0, fileManager: fileManager) }.first
+    }
+
+    /// When `folder` was made; long ago when that can't be read.
+    private static func created(_ folder: URL) -> Date {
+        do {
+            return try folder.resourceValues(forKeys: [.creationDateKey]).creationDate
+                ?? .distantPast
+        } catch {
+            // Unknown: counted oldest, so a folder dated is preferred.
+            return .distantPast
+        }
+    }
+
+    /// The complete stem set in a folder of tracks: FLAC if all four exist,
     /// otherwise WAV if all four exist, otherwise none.
     public static func find(in folder: URL, fileManager: FileManager = .default) -> StemFiles? {
         for format in ["flac", "wav"] {

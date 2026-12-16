@@ -3,6 +3,7 @@ import PracticeVocabulary
 #if DEBUG
     import Foundation
     import Journal
+    import Library
     import Practice
 
     /// Practice before today under UI test and in previews: a song held
@@ -44,7 +45,7 @@ import PracticeVocabulary
             let parts = spec.split(separator: "@")
             guard parts.count >= 2, let bpm = Int(parts[1]) else { return nil }
             let after = parts.dropFirst(2).first.flatMap { Held.After(rawValue: String($0)) }
-            return Held(path: String(parts[0]), bpm: bpm, after: after ?? .nothing)
+            return Held(path: path(ofSong: String(parts[0])), bpm: bpm, after: after ?? .nothing)
         }
 
         /// What a test can ask for: "Song 120@100", the song played on
@@ -53,20 +54,28 @@ import PracticeVocabulary
             guard let spec = ProcessInfo.processInfo.environment[stuckVariable] else { return nil }
             let parts = spec.split(separator: "@")
             guard parts.count == 2, let bpm = Int(parts[1]) else { return nil }
-            return (String(parts[0]), bpm)
+            return (path(ofSong: String(parts[0])), bpm)
+        }
+
+        /// The journal's path of the sample song `name`, by its folder
+        /// (``UITestLibrary/songFolder(_:in:)``).
+        private static func path(ofSong name: String) -> String {
+            "\(SongFolder.songsFolderName)/\(SongID(sampleNamed: name).folderName)"
         }
 
         /// What a test can ask for: "Song B", a song learned a week
         /// before, whose review the day before stopped.
-        private static var askedReviewStopped: String? {
-            ProcessInfo.processInfo.environment[reviewStoppedVariable]
+        private static var askedReviewStopped: (name: String, path: String)? {
+            ProcessInfo.processInfo.environment[reviewStoppedVariable].map {
+                ($0, path(ofSong: $0))
+            }
         }
 
         /// What a test can ask for: "Song B", a song played on five days
         /// two weeks before and on the two days before: enough days for
         /// Progress to compare the last 7 days against the 30 before them.
         private static var askedComparable: String? {
-            ProcessInfo.processInfo.environment[comparableVariable]
+            ProcessInfo.processInfo.environment[comparableVariable].map(path(ofSong:))
         }
 
         /// What a test can ask for: "20", a session with a note on each of
@@ -95,7 +104,9 @@ import PracticeVocabulary
                     askedStuck.path, at: askedStuck.bpm, by: person, in: journal, before: date)
             }
             if let askedReviewStopped {
-                try reviewStopped(askedReviewStopped, by: person, in: journal, before: date)
+                try reviewStopped(
+                    askedReviewStopped.path, titled: askedReviewStopped.name, by: person,
+                    in: journal, before: date)
             }
             if let askedComparable {
                 try practiceComparable(askedComparable, by: person, in: journal, before: date)
@@ -136,15 +147,16 @@ import PracticeVocabulary
             }
         }
 
-        /// Records the song at `path` learned by `person` a week before
-        /// `date`, and its review the day before, which stopped: one more
-        /// stop makes it fading.
+        /// Records the song at `path`, titled `title`, learned by `person` a
+        /// week before `date`, and its review the day before, which
+        /// stopped: one more stop makes it fading.
         private static func reviewStopped(
-            _ path: String, by person: Person, in journal: Journal, before date: Date
+            _ path: String, titled title: String, by person: Person, in journal: Journal,
+            before date: Date
         ) throws {
             try journal.setStatus(.ableToPlay, of: path, for: person, at: noon(7, before: date))
             let review = SessionStep.Plan(
-                kind: .review, minutes: 4, title: path, item: .song(path: path))
+                kind: .review, minutes: 4, title: title, item: .song(path: path))
             let session = try journal.startSession(
                 for: person, plannedMinutes: 4, songPath: nil, steps: [review],
                 at: noon(1, before: date))

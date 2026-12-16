@@ -1,12 +1,14 @@
 import Foundation
 import Library
+import PracticeVocabulary
 import Synchronization
 
-/// Where one import assembles its song's tracks, out of sight, and how
-/// they replace the song's own: the old are moved aside, the new moved in,
-/// and only then the old deleted. A failure between puts the old back; a
-/// crash between leaves them aside, with the name of their song, for a
-/// sweep to put back. The song keeps its old tracks or its new, never
+/// Where one import assembles its song, or its song's tracks, out of
+/// sight, and how they come into the library: a new song's folder is
+/// moved in whole; tracks made again replace the song's own as the old
+/// are moved aside, the new moved in, and only then the old deleted. A
+/// failure between puts the old back; a crash between leaves them aside,
+/// with their song's ID, for a sweep to put back. The song keeps its old tracks or its new, never
 /// neither, and tracks set aside are never deleted unless their song has
 /// tracks again: ones whose song can't be found go to the Trash. A
 /// sweep (``ImportSweep``) settles what imports left.
@@ -19,7 +21,8 @@ struct ImportStaging {
 
     /// How a song's tracks set aside were put back.
     enum PutBack {
-        case putBack
+        /// Into the song with the title.
+        case putBack(String)
         case songHasTracks
         case songNotFound
         case failed
@@ -58,27 +61,45 @@ struct ImportStaging {
         Self.inUse.withLock { _ = $0.insert(name) }
     }
 
-    /// Where the new tracks are written.
-    var newStems: URL { folder.appending(path: "stems", directoryHint: .isDirectory) }
+    /// Where the song `id` is assembled: whole, for a new song, or its
+    /// new tracks, for one of the library's. The working folder keeps the
+    /// ID, so a sweep after a crash knows the song.
+    func song(_ id: SongID) throws -> URL {
+        try Self.fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(id.folderName.utf8).write(to: Self.nameFile(in: folder), options: .atomic)
+        return folder.appending(path: id.folderName, directoryHint: .isDirectory)
+    }
 
-    /// Moves the new tracks into `song`, the song's own moved aside first.
-    /// The song's mixes, made from the old tracks, are put aside in its
-    /// folder before the new tracks come, so an export never counts them
-    /// as made, then go to the Trash; a disk without one keeps them aside.
-    /// A failure before the new tracks are in puts the mixes back.
-    func moveStems(into song: URL) throws {
-        let stems = song.appending(path: "stems", directoryHint: .isDirectory)
-        guard Self.exists(stems) else {
-            try move(newStems, stems)
+    /// Moves the new song assembled at `song` into the library's songs,
+    /// made if need be, and returns where it went.
+    func moveIn(_ song: URL) throws -> URL {
+        let songs = SongFolder.songs(in: library)
+        try Self.fileManager.createDirectory(at: songs, withIntermediateDirectories: true)
+        let placed = songs.appending(path: song.lastPathComponent, directoryHint: .isDirectory)
+        try move(song, placed)
+        return placed
+    }
+
+    /// Moves the tracks `newStems` into `song`, the song's own moved aside
+    /// first. The song's mixes, made from the old tracks, are put aside in
+    /// its folder before the new tracks come, so an export never counts
+    /// them as made, then go to the Trash; a disk without one keeps them
+    /// aside. A failure before the new tracks are in puts the mixes back.
+    func moveStems(_ newStems: URL, into song: URL) throws {
+        let placed = song.appending(path: newStems.lastPathComponent, directoryHint: .isDirectory)
+        let old = SongFolder.stemsFolders(in: song)
+        guard !old.isEmpty else {
+            try move(newStems, placed)
             return
         }
-        try Data(song.lastPathComponent.utf8).write(to: Self.nameFile(in: folder), options: .atomic)
-        try move(stems, Self.oldStems(in: folder))
+        let aside = Self.oldStems(in: folder)
+        try Self.fileManager.createDirectory(at: aside, withIntermediateDirectories: true)
+        for stems in old { try move(stems, aside.appending(path: stems.lastPathComponent)) }
         let mixes = SongFolder.mixes(in: song)
         let earlierMixes = Self.exists(mixes) ? SongFolder.earlierMixes(in: song) : nil
         if let earlierMixes { try move(mixes, earlierMixes) }
         do {
-            try move(newStems, stems)
+            try move(newStems, placed)
         } catch {
             if let earlierMixes { putBack(earlierMixes, to: mixes) }
             throw error
@@ -86,8 +107,14 @@ struct ImportStaging {
         if let earlierMixes {
             // A disk without a Trash keeps them aside: never deleted unasked.
             _ = Self.putInTheTrash(
-                earlierMixes, named: "Earlier mixes of \(song.lastPathComponent)", trash: trash)
+                earlierMixes, named: "Earlier mixes of \(Self.title(of: song))", trash: trash)
         }
+    }
+
+    /// The title of the song in `song`, as its banners and the Trash name
+    /// it.
+    static func title(of song: URL) -> String {
+        SongInfo.load(from: SongInfo.url(in: song)).title ?? Song.untitled
     }
 
     /// Puts the mixes put aside at `earlier` back at `mixes`, as the old
@@ -119,15 +146,16 @@ struct ImportStaging {
         _ folder: URL, in library: LibraryLocation, move: Move, trash: Trash
     ) -> SweptTracks {
         var swept = SweptTracks()
-        let name = songName(in: folder)
+        let id = songID(in: folder)
         let old = oldStems(in: folder)
         if exists(old) {
-            switch putBack(old, toSongNamed: name, in: library, move: move) {
-            case .putBack: swept.putBack.append(name ?? "")
+            switch putBack(old, toSong: id, in: library, move: move) {
+            case .putBack(let title): swept.putBack.append(title)
             case .songHasTracks: break
             case .songNotFound:
-                let named = name.map { "Earlier tracks of \($0)" } ?? "Earlier tracks of a song"
-                guard let went = putInTheTrash(old, named: named, trash: trash) else {
+                guard
+                    let went = putInTheTrash(old, named: "Earlier tracks of a song", trash: trash)
+                else {
                     return swept
                 }
                 swept.trashed.append(went)
@@ -138,19 +166,20 @@ struct ImportStaging {
         return swept
     }
 
-    /// Puts the tracks `old` back into the song `name`, unless it has
-    /// tracks (the new, moved in) or can't be found, renamed since or its
-    /// name lost.
+    /// Puts the tracks set aside in `old` back into the song `id`, unless
+    /// it has tracks (the new, moved in) or can't be found: gone since, or
+    /// its ID lost.
     static func putBack(
-        _ old: URL, toSongNamed name: String?, in library: LibraryLocation, move: Move
+        _ old: URL, toSong id: SongID?, in library: LibraryLocation, move: Move
     ) -> PutBack {
-        let song = name.map { library.folder.appending(path: $0, directoryHint: .isDirectory) }
+        let song = id.map { SongFolder.folder(of: $0, in: library) }
         guard let song, exists(song) else { return .songNotFound }
-        let stems = song.appending(path: "stems", directoryHint: .isDirectory)
-        guard !exists(stems) else { return .songHasTracks }
+        guard SongFolder.stemsFolders(in: song).isEmpty else { return .songHasTracks }
         do {
-            try move(old, stems)
-            return .putBack
+            for stems in listing(of: old) ?? [] {
+                try move(stems, song.appending(path: stems.lastPathComponent))
+            }
+            return .putBack(title(of: song))
         } catch {
             // The song's only tracks: kept aside for a later sweep.
             return .failed
@@ -183,19 +212,16 @@ struct ImportStaging {
         inUse.withLock { $0.contains(folder.lastPathComponent) }
     }
 
-    /// The name of the song whose tracks were moved aside into `folder`;
-    /// nil when it can't be read, or isn't a song folder's: lost with the
-    /// power, say.
-    static func songName(in folder: URL) -> String? {
-        let name: String
+    /// The ID of the song whose tracks were moved aside into `folder`;
+    /// nil when it can't be read, or isn't a song's: lost with the power,
+    /// say.
+    static func songID(in folder: URL) -> SongID? {
         do {
-            name = try String(contentsOf: nameFile(in: folder), encoding: .utf8)
+            return SongID(folderName: try String(contentsOf: nameFile(in: folder), encoding: .utf8))
         } catch {
             // Written before the tracks were moved aside: lost since.
             return nil
         }
-        guard !name.isEmpty, !name.contains("/"), name != ".", name != ".." else { return nil }
-        return name
     }
 
     /// Where imports assemble songs in `library`.

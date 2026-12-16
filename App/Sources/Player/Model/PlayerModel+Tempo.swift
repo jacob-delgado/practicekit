@@ -52,9 +52,7 @@ extension PlayerModel {
 
     /// Plays `song` with `info`, as saved.
     private func show(_ info: SongInfo, of song: Song) {
-        self.song = Song(
-            name: song.name, relativePath: song.relativePath, folder: song.folder,
-            stems: song.stems, info: info, coverArt: song.coverArt)
+        self.song = song.with(info)
     }
 }
 

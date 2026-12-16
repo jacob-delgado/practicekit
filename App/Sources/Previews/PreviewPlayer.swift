@@ -37,8 +37,10 @@ extension PlayerModel {
         withFilesIn name: String, write: @escaping @MainActor (URL) throws -> Void = { _ in }
     ) -> PlayerModel {
         let files = FileManager.default
+        let typical = PreviewLibrary.typicalSong
         let folder = files.temporaryDirectory.appending(
-            path: "PracticeKit Previews/\(name)", directoryHint: .isDirectory)
+            path: "PracticeKit Previews/\(name)/Songs/\(typical.id.folderName)",
+            directoryHint: .isDirectory)
         let problems = LibraryProblems()
         problems.attempt(.couldNot("write the files of the \(name) preview")) {
             if files.fileExists(atPath: folder.path(percentEncoded: false)) {
@@ -47,11 +49,10 @@ extension PlayerModel {
             try files.createDirectory(at: folder, withIntermediateDirectories: true)
             try write(folder)
         }
-        let typical = PreviewLibrary.typicalSong
         return preview(
             Song(
-                name: typical.name, relativePath: typical.relativePath, folder: folder,
-                stems: typical.stems, info: typical.info, coverArt: nil),
+                id: typical.id, folder: folder, stems: typical.stems, info: typical.info,
+                coverArt: nil),
             problems: problems)
     }
 

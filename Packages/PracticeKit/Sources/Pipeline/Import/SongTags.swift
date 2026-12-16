@@ -1,4 +1,5 @@
 import AVFoundation
+import AudioToolbox
 import Foundation
 
 /// What a song file says about itself: its title, artist, album and
@@ -25,6 +26,7 @@ public struct SongTags: Equatable, Sendable {
 
     /// The tags in `file`. A file without tags, or one AVFoundation cannot
     /// read, has none: tags are a nicety, never a reason to fail an import.
+    /// The title is ``title(of:)``'s.
     public static func read(from file: URL) async -> SongTags {
         let items: [AVMetadataItem]
         do {
@@ -32,10 +34,9 @@ public struct SongTags: Equatable, Sendable {
         } catch {
             return SongTags()
         }
-        var tags = SongTags()
+        var tags = SongTags(title: title(of: file))
         for item in items {
             switch item.commonKey {
-            case .commonKeyTitle: tags.title = await value(of: item, .stringValue)
             case .commonKeyArtist: tags.artist = await value(of: item, .stringValue)
             case .commonKeyAlbumName: tags.album = await value(of: item, .stringValue)
             case .commonKeyArtwork: tags.artwork = await value(of: item, .dataValue)
@@ -43,6 +44,26 @@ public struct SongTags: Equatable, Sendable {
             }
         }
         return tags
+    }
+
+    /// The title tag of `file`, read at once, as the library is searched
+    /// for the song a file holds before it is imported; nil when it has
+    /// none, or it can't be read. Read by Audio Toolbox, which reads it
+    /// in place, never by AVFoundation, which loads it asynchronously.
+    public static func title(of file: URL) -> String? {
+        var opened: AudioFileID?
+        guard AudioFileOpenURL(file as CFURL, .readPermission, 0, &opened) == noErr,
+            let audio = opened
+        else { return nil }
+        defer { AudioFileClose(audio) }
+        var size = UInt32(MemoryLayout<Unmanaged<CFDictionary>?>.size)
+        var info: Unmanaged<CFDictionary>?
+        guard AudioFileGetProperty(audio, kAudioFilePropertyInfoDictionary, &size, &info) == noErr,
+            let dictionary = info?.takeRetainedValue() as? [String: Any],
+            let title = dictionary[kAFInfoDictionary_Title] as? String
+        else { return nil }
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     /// The value of one tag, or nil when it can't be read: that tag is

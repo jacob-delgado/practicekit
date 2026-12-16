@@ -2,9 +2,9 @@ import Foundation
 
 /// The disk space a song's stems and practice mixes take, and deleting
 /// either. Stems go to the Trash, leaving the song in the library (its
-/// `info.json` and mixes stay), but it can't play until it is imported
-/// again from its original file; deleting mixes only removes files
-/// Export can make again.
+/// info and mixes stay), but it can't play until it is imported again
+/// from its original file; deleting mixes only removes files Export can
+/// make again.
 public struct SongStorage: Equatable, Sendable {
     /// Bytes on disk taken by the stems.
     public var stems: Int64
@@ -20,32 +20,24 @@ public struct SongStorage: Equatable, Sendable {
     /// The space `song` takes now.
     public static func measure(_ song: Song, fileManager: FileManager = .default) -> SongStorage {
         SongStorage(
-            stems: FolderSize.bytes(
-                in: song.folder.appending(path: "stems"), fileManager: fileManager),
-            mixes: FolderSize.bytes(
-                in: song.folder.appending(path: "mixes"), fileManager: fileManager))
+            stems: SongFolder.stemsFolders(in: song.folder).reduce(0) {
+                $0 + FolderSize.bytes(in: $1, fileManager: fileManager)
+            },
+            mixes: FolderSize.bytes(in: SongFolder.mixes(in: song.folder), fileManager: fileManager)
+        )
     }
 
-    /// Moves the song's stems to the Trash with `trash`, where Finder can
-    /// put them back, if its folder is still `folder`: one moved or gone
-    /// since, another song perhaps made under its name, is left alone
-    /// (``DeletionFailure/songChanged``). A song without stems is a no-op.
-    /// The song keeps an `info.json` (written if it had none), so it stays
-    /// listed. The Trash is asked for, never a default, so no test's
-    /// reaches the Mac's.
+    /// Moves the song's stems, every folder of its tracks, to the Trash
+    /// with `trash`, where Finder can put them back, if its folder is still
+    /// `folder`: one moved or gone since is left alone
+    /// (``DeletionFailure/songChanged``). A song without stems is a no-op,
+    /// and the song stays listed by its folder. The Trash is asked for,
+    /// never a default, so no test's reaches the Mac's.
     public static func trashStems(
         of song: Song, ifStill folder: FolderIdentity, trash: (URL) throws -> Void
     ) throws {
         try check(song, is: folder)
-        let info = SongInfo.url(in: song.folder)
-        if !FileManager.default.fileExists(atPath: info.path(percentEncoded: false)) {
-            try song.info.save(to: info)
-        }
-        let stems = song.folder.appending(path: "stems")
-        guard FileManager.default.fileExists(atPath: stems.path(percentEncoded: false)) else {
-            return
-        }
-        try trash(stems)
+        for stems in SongFolder.stemsFolders(in: song.folder) { try trash(stems) }
     }
 
     /// Deletes the song's practice mixes, which Export can make again, if
@@ -53,7 +45,7 @@ public struct SongStorage: Equatable, Sendable {
     /// song without mixes is a no-op.
     public static func deleteMixes(of song: Song, ifStill folder: FolderIdentity) throws {
         try check(song, is: folder)
-        let mixes = song.folder.appending(path: "mixes")
+        let mixes = SongFolder.mixes(in: song.folder)
         guard FileManager.default.fileExists(atPath: mixes.path(percentEncoded: false)) else {
             return
         }
@@ -63,8 +55,7 @@ public struct SongStorage: Equatable, Sendable {
     /// Why a song's files weren't deleted.
     public enum DeletionFailure: Error, Equatable {
         /// The song's folder isn't the one the person chose from: moved
-        /// or gone since, another song perhaps made under its name, whose
-        /// files aren't theirs to delete.
+        /// or gone since, whose files aren't theirs to delete.
         case songChanged
     }
 
@@ -80,28 +71,16 @@ public struct SongStorage: Equatable, Sendable {
         guard now == folder else { throw DeletionFailure.songChanged }
     }
 
-    /// Why a song wasn't moved to the Trash.
-    public enum RemovalFailure: Error, Equatable {
-        /// The song is the library's own folder, whose tracks sit at its
-        /// top: moving it would take every song and the journal with it.
-        case isTheLibrary
-    }
-
-    /// Moves `song`'s folder, everything kept beside it, to the Trash with
-    /// `trash`, where Finder can put it back. Its practice is in the
-    /// journal, which stays, and is its again once the folder is back or
-    /// the song is imported again. Never the folder of `library` itself.
-    /// The Trash is asked for, as for ``trashStems(of:ifStill:trash:)``.
+    /// Moves `song`'s folder in `library`, everything kept beside it, to
+    /// the Trash with `trash`, where Finder can put it back. Its practice
+    /// is in the journal, which stays, and is its again once the folder
+    /// is back. Only ever a song's own folder in `Songs/`, never the
+    /// library's. The Trash is asked for, as for
+    /// ``trashStems(of:ifStill:trash:)``.
     public static func moveToTrash(
         _ song: Song, in library: LibraryLocation, trash: (URL) throws -> Void
     ) throws {
-        let folder = song.folder.standardizedFileURL.path(percentEncoded: false)
-        let top = library.folder.standardizedFileURL.path(percentEncoded: false)
-        let inside = top.hasSuffix("/") ? top : top + "/"
-        guard folder.hasPrefix(inside), folder.count > inside.count else {
-            throw RemovalFailure.isTheLibrary
-        }
-        try trash(song.folder)
+        try trash(SongFolder.folder(of: song.id, in: library))
     }
 }
 

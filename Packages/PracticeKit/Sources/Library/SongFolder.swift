@@ -1,8 +1,77 @@
 import Foundation
+import PracticeVocabulary
 
-/// What a song's folder holds, and where: the layout
-/// `make_practice_tracks.py` began, which the app keeps.
+/// Where a library keeps its songs, and what a song's folder holds: the
+/// songs in `Songs/`, each in a folder named for its ID, holding its
+/// tracks in `stems-<uuid>/`, its mixes, its info and its artwork.
 public enum SongFolder {
+    /// The name of the library's folder of songs.
+    public static let songsFolderName = "Songs"
+
+    /// The library's folder of songs, `Songs/`.
+    public static func songs(in library: LibraryLocation) -> URL {
+        library.folder.appending(path: songsFolderName, directoryHint: .isDirectory)
+    }
+
+    /// The folders in `library`'s `Songs/` named for a song's ID, with the
+    /// ID, in the order of their names; none before the first song. Throws
+    /// when `Songs/` can't be listed.
+    public static func songFolders(
+        in library: LibraryLocation, fileManager: FileManager = .default
+    ) throws -> [(id: SongID, folder: URL)] {
+        let songs = songs(in: library)
+        guard fileManager.fileExists(atPath: songs.path(percentEncoded: false)) else { return [] }
+        return try fileManager.contentsOfDirectory(
+            at: songs, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]
+        )
+        .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        .compactMap { folder in
+            guard isDirectory(folder), let id = SongID(folderName: folder.lastPathComponent)
+            else { return nil }
+            return (id, folder)
+        }
+    }
+
+    /// Whether `url` is a folder. One gone since its folder was listed, or
+    /// whose kind can't be read, is no song's.
+    private static func isDirectory(_ url: URL) -> Bool {
+        do {
+            return try url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true
+        } catch {
+            return false
+        }
+    }
+
+    /// The folder of the song `id` in `library`, `Songs/<id>/`.
+    public static func folder(of id: SongID, in library: LibraryLocation) -> URL {
+        songs(in: library).appending(path: id.folderName, directoryHint: .isDirectory)
+    }
+
+    /// A folder of a song's tracks, `stems-<uuid>/`, in its folder `song`.
+    public static func stems(_ id: UUID, in song: URL) -> URL {
+        song.appending(path: "\(stemsPrefix)\(id.uuidString)", directoryHint: .isDirectory)
+    }
+
+    /// Whether `folder` is a folder of a song's tracks, by its name.
+    public static func isStems(_ folder: URL) -> Bool {
+        folder.lastPathComponent.hasPrefix(stemsPrefix)
+    }
+
+    /// The folders of tracks in the song folder `song`, whole or not; none
+    /// when it can't be listed.
+    public static func stemsFolders(in song: URL) -> [URL] {
+        do {
+            return try FileManager.default.contentsOfDirectory(
+                at: song, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]
+            ).filter(isStems)
+        } catch {
+            // Not a folder, gone, or not ours to list: no tracks known in it.
+            return []
+        }
+    }
+
+    private static let stemsPrefix = "stems-"
+
     /// The practice mixes Export makes, which it counts as made.
     public static func mixes(in song: URL) -> URL {
         song.appending(path: "mixes", directoryHint: .isDirectory)

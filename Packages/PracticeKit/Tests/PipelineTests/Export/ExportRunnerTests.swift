@@ -1,6 +1,7 @@
 import Foundation
 import Library
 import Pipeline
+import PracticeVocabulary
 import Testing
 
 /// One window's export: the songs chosen, one after another, a song's
@@ -14,14 +15,14 @@ struct ExportRunnerTests {
         var songs: [String] = []
     }
 
-    /// A song named `name` with a folder of its own in `workspace`'s
+    /// A song titled `name` with a folder of its own in `workspace`'s
     /// library, and no stems: what a fake export needs.
     private static func song(_ name: String, in workspace: Workspace) throws -> Song {
-        let folder = workspace.library.folder.appending(path: name, directoryHint: .isDirectory)
+        let id = SongID()
+        let folder = SongFolder.folder(of: id, in: workspace.library)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return Song(
-            name: name, relativePath: name, folder: folder, stems: nil, info: SongInfo(),
-            coverArt: nil)
+            id: id, folder: folder, stems: nil, info: SongInfo(title: name), coverArt: nil)
     }
 
     /// A song imported from a synthesized recording, as the library holds it.
@@ -101,7 +102,7 @@ struct ExportRunnerTests {
 
         // Act
         try await runner.start(
-            songs, options: Self.options(), counted: ["Harbor Road": 3, "Night Drive": 4]
+            songs, options: Self.options(), counted: [songs[0].id: 3, songs[1].id: 4]
         ).value
 
         // Assert
@@ -137,7 +138,7 @@ struct ExportRunnerTests {
 
         // Act
         try await runner.start(
-            songs, options: Self.options(), counted: ["Harbor Road": 8, "Night Drive": 2]
+            songs, options: Self.options(), counted: [songs[0].id: 8, songs[1].id: 2]
         ).value
 
         // Assert: Night Drive begun after 3 of 5, and 5 made in all

@@ -8,7 +8,7 @@ struct StemFilesTests {
         // Arrange
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        try folder.writeStems(in: "Song", fileExtension: "flac")
+        try folder.writeStems(in: "Song/stems", fileExtension: "flac")
         try folder.write(#"{"gain_db": -0.5}"#, at: "Song/stems/headroom.json")
 
         // Act
@@ -24,7 +24,7 @@ struct StemFilesTests {
         // Arrange
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        try folder.writeStems(in: "Song", fileExtension: "flac")
+        try folder.writeStems(in: "Song/stems", fileExtension: "flac")
 
         // Act
         let stems = StemFiles.find(in: folder.url.appending(path: "Song/stems"))
@@ -37,7 +37,7 @@ struct StemFilesTests {
         // Arrange
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        try folder.writeStems(in: "Song", fileExtension: "wav")
+        try folder.writeStems(in: "Song/stems", fileExtension: "wav")
         try folder.write(#"{"gain_db": -3}"#, at: "Song/stems/headroom.json")
 
         // Act
@@ -53,7 +53,7 @@ struct StemFilesTests {
         // Arrange: a conversion to FLAC interrupted after one stem
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        try folder.writeStems(in: "Song", fileExtension: "wav")
+        try folder.writeStems(in: "Song/stems", fileExtension: "wav")
         try folder.write(at: "Song/stems/drums.flac")
 
         // Act
@@ -67,7 +67,7 @@ struct StemFilesTests {
         // Arrange
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        try folder.writeStems(in: "Song", fileExtension: "flac")
+        try folder.writeStems(in: "Song/stems", fileExtension: "flac")
         try FileManager.default.removeItem(at: folder.url.appending(path: "Song/stems/other.flac"))
 
         // Act

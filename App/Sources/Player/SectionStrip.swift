@@ -135,10 +135,13 @@ struct SectionActions: View {
     }
 }
 
-/// Asks for a section's name, to save the loop as a section or rename one.
-struct SectionNameSheet: View {
+/// Asks for a name: a section's, to save the loop as one or rename one; a
+/// setlist's; or a song's title.
+struct NameSheet: View {
     let title: String
     let initial: String
+    /// An example that reads as one, for the field while it's empty.
+    var prompt = "Such as Verse or Chorus"
     let save: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
@@ -148,7 +151,7 @@ struct SectionNameSheet: View {
             Text(title).font(.title2.bold())
             // An example that reads as one: a bare "Chorus" looked
             // already typed in.
-            TextField("Name", text: $name, prompt: Text("Such as Verse or Chorus"))
+            TextField("Name", text: $name, prompt: Text(prompt))
                 .onSubmit(commit)
             HStack {
                 Spacer()
@@ -206,9 +209,9 @@ struct SectionNameSheet: View {
 }
 
 #Preview("Save the loop as a section") {
-    SectionNameSheet(title: "Save Loop as Section", initial: "") { _ in }
+    NameSheet(title: "Save Loop as Section", initial: "") { _ in }
 }
 
 #Preview("Rename a section") {
-    SectionNameSheet(title: "Rename Section", initial: "Chorus") { _ in }
+    NameSheet(title: "Rename Section", initial: "Chorus") { _ in }
 }

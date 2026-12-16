@@ -143,12 +143,12 @@ struct PlayerView: View {
                 if let song { model.song = song }
             }
             .sheet(item: $renaming) { section in
-                SectionNameSheet(title: "Rename Section", initial: section.name) {
+                NameSheet(title: "Rename Section", initial: section.name) {
                     model.rename(section, to: $0)
                 }
             }
             .sheet(isPresented: $model.isNamingLoop) {
-                SectionNameSheet(title: "Save Loop as Section", initial: "") {
+                NameSheet(title: "Save Loop as Section", initial: "") {
                     model.saveLoop(as: $0)
                 }
             }

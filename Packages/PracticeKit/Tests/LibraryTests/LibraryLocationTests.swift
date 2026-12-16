@@ -14,6 +14,19 @@ struct LibraryLocationTests {
         #expect(location.folder.path(percentEncoded: false) == "/Users/someone/Music/PracticeKit/")
     }
 
+    @Test func aDebugBuildsLibraryIsItsOwn() {
+        // Arrange: a build being worked on, beside the person's own
+        let music = URL(filePath: "/Users/someone/Music", directoryHint: .isDirectory)
+
+        // Act
+        let location = LibraryLocation.standard(musicFolder: music, build: .debug)
+
+        // Assert: never the person's songs
+        #expect(
+            location.folder.path(percentEncoded: false)
+                == "/Users/someone/Music/PracticeKit Debug/")
+    }
+
     @Test func explicitFolderIsStandardized() {
         // Arrange
         let messy = URL(filePath: "/Volumes/Audio/./Songs/../Practice", directoryHint: .isDirectory)

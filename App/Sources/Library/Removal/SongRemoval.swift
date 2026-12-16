@@ -87,11 +87,6 @@ final class SongRemoval {
         NotificationCenter.default.post(name: .songWillBeRemoved, object: song.id)
         do {
             try SongStorage.moveToTrash(song, in: location, trash: AppTrash.move)
-        } catch SongStorage.RemovalFailure.isTheLibrary {
-            problem =
-                "\(song.name) is your library folder itself, so it can't be moved to the Trash. "
-                + "Move its files into a folder of their own in Finder, then try again."
-            return
         } catch {
             problem =
                 "\(song.name) couldn't be moved to the Trash. Check that you can open its folder "
@@ -114,15 +109,15 @@ final class SongRemoval {
     static func consequence(_ asked: Asked) -> String {
         let takes = takesGoing(asked.takes)
         let frees = asked.bytes.formatted(.fileSize)
-        let home = asked.song.folder.deletingLastPathComponent().lastPathComponent
+        let folder = asked.song.folder.lastPathComponent
         let practice =
             asked.isShared
             ? "Everyone's practice with it stays in their journal."
             : "Your practice with it stays in your journal."
         return "Everything in its folder goes with it: its separated tracks, mixes, sections, "
             + "chords, lyrics and tab\(takes). Emptying the Trash frees \(frees). \(practice) "
-            + "To bring the song back, drag its folder from the Trash back into the "
-            + "“\(home)” folder."
+            + "To bring the song back, drag its folder, “\(folder)”, from the Trash back into "
+            + "the Songs folder in your library."
     }
 
     /// The takes that go with the song, at the end of the list of what

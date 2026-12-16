@@ -46,7 +46,9 @@ let package = Package(
         .target(name: "PracticeVocabulary"),
         .testTarget(name: "PracticeVocabularyTests", dependencies: ["PracticeVocabulary"]),
         .target(name: "Library", dependencies: ["Audio", "PracticeVocabulary", "Theory"]),
-        .testTarget(name: "LibraryTests", dependencies: ["Library", "Audio", "Theory"]),
+        .testTarget(
+            name: "LibraryTests",
+            dependencies: ["Library", "Audio", "PracticeVocabulary", "Theory"]),
         .target(name: "Analysis", dependencies: ["Audio"]),
         .testTarget(name: "AnalysisTests", dependencies: ["Analysis", "Audio"]),
         // Signalsmith Stretch (MIT, vendored in ThirdParty/) behind a C interface.
@@ -128,7 +130,8 @@ let package = Package(
             name: "SongTempo",
             dependencies: ["Library", "Journal", "Practice", "PracticeVocabulary"]),
         .testTarget(
-            name: "SongTempoTests", dependencies: ["SongTempo", "Library", "Journal", "Practice"]),
+            name: "SongTempoTests",
+            dependencies: ["SongTempo", "Library", "Journal", "Practice", "PracticeVocabulary"]),
         .target(name: "Updates", dependencies: [.product(name: "Sparkle", package: "Sparkle")]),
         // LAME 3.100's encoder, verbatim (ThirdParty/README.md); its
         // configuration is Config/lame/config.h. Nothing links it: the

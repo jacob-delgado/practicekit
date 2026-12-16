@@ -225,14 +225,19 @@ final class ImportModel {
         return "Songs are saved in the “\(name)” folder in \(within)."
     }
 
+    /// The title of the song imported into `folder`.
+    private static func title(of folder: URL) -> String {
+        SongInfo.load(from: SongInfo.url(in: folder)).title ?? Song.untitled
+    }
+
     /// Shows an imported song's instruments and tells the person how a
     /// song's import ended, then measures the space left.
     private func ended(_ item: ImportQueue.Item, _ ending: ImportEnding) async {
         switch ending {
         case .imported(let folder):
-            await arrived(item, in: folder, said: "\(folder.lastPathComponent) is in your library.")
+            await arrived(item, in: folder, said: "\(Self.title(of: folder)) is in your library.")
         case .partlyImported(let folder, let unsaved):
-            let song = folder.lastPathComponent
+            let song = Self.title(of: folder)
             await arrived(
                 item, in: folder,
                 said: "\(song) is in your library. "

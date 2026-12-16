@@ -2,6 +2,7 @@ import Audio
 import Foundation
 import Library
 import Pipeline
+import PracticeVocabulary
 import Testing
 
 /// Songs for the export's plan to count, and what it says of them.
@@ -14,18 +15,20 @@ enum ExportFixtures {
     static func song(
         _ name: String, in workspace: Workspace, mixesMade: Int = 0, tuningOffset: Double? = nil
     ) throws -> Song {
-        let folder = workspace.library.folder.appending(path: name, directoryHint: .isDirectory)
+        let id = SongID()
+        let folder = SongFolder.folder(of: id, in: workspace.library)
         let mixes = folder.appending(path: "mixes")
         try FileManager.default.createDirectory(at: mixes, withIntermediateDirectories: true)
         let variants = ExportVariant.all(transpose: Semitones(0), speeds: [0.75])
         for variant in variants.prefix(mixesMade) {
             let file = variant.fileName(
-                song: name, tempo: nil, fileExtension: AudioFileFormat.aac.fileExtension)
+                title: name, tempo: nil, fileExtension: AudioFileFormat.aac.fileExtension)
             try Data().write(to: mixes.appending(path: file))
         }
         return Song(
-            name: name, relativePath: name, folder: folder, stems: nil,
-            info: SongInfo(tuningOffset: tuningOffset.map(Semitones.init)), coverArt: nil)
+            id: id, folder: folder, stems: nil,
+            info: SongInfo(tuningOffset: tuningOffset.map(Semitones.init), title: name),
+            coverArt: nil)
     }
 }
 
@@ -54,7 +57,7 @@ struct ExportPlanTests {
         let plan = await SongExporter.plan(.every(songs), in: workspace.library, options: options)
 
         // Assert
-        #expect(plan.mixesEach == ["Harbor Road": every - 8, "Night Drive": every])
+        #expect(plan.mixesEach == [songs[0].id: every - 8, songs[1].id: every])
     }
 
     @Test func aSongWithNoMixesYetSaysHowManyItMakesAndWhere() async throws {
@@ -262,12 +265,13 @@ struct ExportPlanTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let readable = try ExportFixtures.song("Harbor Road", in: workspace)
-        let folder = workspace.library.folder.appending(path: "Morning Tone")
+        let id = SongID()
+        let folder = workspace.library.folder.appending(path: "Songs/\(id.folderName)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Data().write(to: folder.appending(path: "mixes"))
         let unreadable = Song(
-            name: "Morning Tone", relativePath: "Morning Tone", folder: folder, stems: nil,
-            info: SongInfo(), coverArt: nil)
+            id: id, folder: folder, stems: nil, info: SongInfo(title: "Morning Tone"),
+            coverArt: nil)
 
         // Act
         let plan = await SongExporter.plan(

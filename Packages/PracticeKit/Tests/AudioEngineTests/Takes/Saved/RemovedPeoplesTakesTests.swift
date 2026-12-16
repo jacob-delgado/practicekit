@@ -1,6 +1,7 @@
 import AudioEngine
 import Foundation
 import Library
+import PracticeVocabulary
 import Testing
 
 /// A removed person's takes, deleted from every song, and the person kept
@@ -27,14 +28,23 @@ struct RemovedPeoplesTakesTests {
         return library
     }
 
-    /// Adds the song `song` to `library`, a folder with its info, with a
-    /// take of each of `people`'s.
+    /// The songs the tests title, each with an ID of its own.
+    private static let ids = [
+        "Harbor Road": SongID(), "Night Drive": SongID(), "Low Tide": SongID(),
+    ]
+
+    /// The folder in `library` of the song titled `song`.
+    private static func folder(of song: String, in library: LibraryLocation) -> URL {
+        SongFolder.folder(of: ids[song] ?? SongID(), in: library)
+    }
+
+    /// Adds the song titled `song` to `library`, a folder with its info,
+    /// with a take of each of `people`'s.
     private static func addSong(
         _ song: String, recordedBy people: [UUID], to library: LibraryLocation
     ) throws {
-        let songFolder = library.folder.appending(path: song, directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: songFolder, withIntermediateDirectories: true)
-        try Data("{}".utf8).write(to: songFolder.appending(path: "info.json"))
+        let songFolder = folder(of: song, in: library)
+        try SongInfo(title: song).save(to: SongInfo.url(in: songFolder))
         for person in people {
             _ = try TakeFiles.save(
                 Take(samples: [Float](repeating: 0.1, count: 4_410), sourceStart: 0, speed: 1),
@@ -46,14 +56,14 @@ struct RemovedPeoplesTakesTests {
     private static func hasTakes(
         _ id: UUID, of song: String, in library: LibraryLocation
     ) -> Bool {
-        !TakeFiles.list(recordedBy: id, in: library.folder.appending(path: song)).isEmpty
+        !TakeFiles.list(recordedBy: id, in: folder(of: song, in: library)).isEmpty
     }
 
     /// Before someone is removed, the takes that go with them are counted,
     /// to say how many: theirs in every song, no one else's.
     @Test func theTakesThatGoWithSomeoneAreCountedFirst() async throws {
         // Arrange
-        let library = try Self.library(songs: ["Harbor Road", "Old/Night Drive"])
+        let library = try Self.library(songs: ["Harbor Road", "Night Drive"])
         defer { try? FileManager.default.removeItem(at: library.folder) }
 
         // Act
@@ -78,7 +88,7 @@ struct RemovedPeoplesTakesTests {
 
     @Test func aRemovedPersonsTakesGoFromEverySongAndNoOneElsesDo() async throws {
         // Arrange
-        let library = try Self.library(songs: ["Harbor Road", "Old/Night Drive"])
+        let library = try Self.library(songs: ["Harbor Road", "Night Drive"])
         defer { try? FileManager.default.removeItem(at: library.folder) }
         let removed = RemovedPeoplesTakes(in: library)
         _ = try removed.add(Self.sam)
@@ -87,7 +97,7 @@ struct RemovedPeoplesTakesTests {
         try await removed.delete(Self.sam)
 
         // Assert: Sam's gone from both, Alex's kept
-        for song in ["Harbor Road", "Old/Night Drive"] {
+        for song in ["Harbor Road", "Night Drive"] {
             #expect(!Self.hasTakes(Self.sam.id, of: song, in: library), "\(song)")
             #expect(Self.hasTakes(Self.alex, of: song, in: library), "\(song)")
         }
@@ -170,7 +180,7 @@ struct RemovedPeoplesTakesTests {
         // Arrange: a take of Sam's recorded a minute after the removal
         let library = try Self.library(songs: ["Harbor Road"])
         defer { try? FileManager.default.removeItem(at: library.folder) }
-        let harborRoad = library.folder.appending(path: "Harbor Road")
+        let harborRoad = Self.folder(of: "Harbor Road", in: library)
         let since = Take(samples: [Float](repeating: 0.1, count: 4_410), sourceStart: 0, speed: 1)
         _ = try TakeFiles.save(
             since, recordedBy: Self.sam.id, at: Self.removal.addingTimeInterval(60),
@@ -197,7 +207,7 @@ struct RemovedPeoplesTakesTests {
         let library = try Self.library(songs: ["Harbor Road"])
         defer { try? FileManager.default.removeItem(at: library.folder) }
         let theirs = TakeFiles.folder(
-            recordedBy: Self.sam.id, in: library.folder.appending(path: "Harbor Road"))
+            recordedBy: Self.sam.id, in: Self.folder(of: "Harbor Road", in: library))
         try Data("[".utf8).write(to: theirs.appending(path: "takes.damaged.json"))
         let removed = RemovedPeoplesTakes(in: library)
         _ = try removed.add(Self.sam)
@@ -296,7 +306,7 @@ extension RemovedPeoplesTakesTests {
         // Arrange: Sam's list damaged, and a second take's sound from since
         let library = try Self.library(songs: ["Harbor Road"])
         defer { try? FileManager.default.removeItem(at: library.folder) }
-        let harborRoad = library.folder.appending(path: "Harbor Road")
+        let harborRoad = Self.folder(of: "Harbor Road", in: library)
         let theirs = TakeFiles.folder(recordedBy: Self.sam.id, in: harborRoad)
         let since = Take(samples: [Float](repeating: 0.1, count: 4_410), sourceStart: 0, speed: 1)
         _ = try TakeFiles.save(since, recordedBy: Self.sam.id, in: harborRoad, sampleRate: 44_100)
@@ -325,7 +335,7 @@ extension RemovedPeoplesTakesTests {
         // Arrange
         let library = try Self.library(songs: ["Harbor Road", "Night Drive"])
         let theirs = TakeFiles.folder(
-            recordedBy: Self.sam.id, in: library.folder.appending(path: "Harbor Road"))
+            recordedBy: Self.sam.id, in: Self.folder(of: "Harbor Road", in: library))
         let list = theirs.appending(path: "takes.json").path(percentEncoded: false)
         defer {
             try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: list)
@@ -372,9 +382,9 @@ extension RemovedPeoplesTakesTests {
     /// A folder that can't be opened is the library's list's to say; its
     /// songs are seen to as the library next opens.
     @Test func aFolderThatCantBeOpenedIsLeftForTheNextTime() async throws {
-        // Arrange: Night Drive's folder of songs can't be opened
-        let library = try Self.library(songs: ["Harbor Road", "Old/Night Drive"])
-        let old = library.folder.appending(path: "Old").path(percentEncoded: false)
+        // Arrange: Night Drive's folder can't be opened
+        let library = try Self.library(songs: ["Harbor Road", "Night Drive"])
+        let old = Self.folder(of: "Night Drive", in: library).path(percentEncoded: false)
         defer {
             try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: old)
             try? FileManager.default.removeItem(at: library.folder)
@@ -393,17 +403,17 @@ extension RemovedPeoplesTakesTests {
 
         // Assert
         #expect(harborRoadsDeleted)
-        #expect(!Self.hasTakes(Self.sam.id, of: "Old/Night Drive", in: library))
+        #expect(!Self.hasTakes(Self.sam.id, of: "Night Drive", in: library))
     }
 
     /// The folder of their takes that couldn't be deleted is named by its
     /// song's title, as the library lists it, and given for Show in Finder
     /// to select.
     @Test func aSongWhoseTakesCantBeDeletedIsNamed() async throws {
-        // Arrange: Sam's folder of Night Drive's takes, in a folder of songs, can't be changed
-        let library = try Self.library(songs: ["Old/Night Drive", "Harbor Road"])
+        // Arrange: Sam's folder of Night Drive's takes can't be changed
+        let library = try Self.library(songs: ["Night Drive", "Harbor Road"])
         let theirs = TakeFiles.folder(
-            recordedBy: Self.sam.id, in: library.folder.appending(path: "Old/Night Drive"))
+            recordedBy: Self.sam.id, in: Self.folder(of: "Night Drive", in: library))
         let locked = theirs.path(percentEncoded: false)
         defer {
             try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked)
@@ -439,7 +449,7 @@ extension RemovedPeoplesTakesTests {
         // Arrange: Jo's folder of Harbor Road's takes can't be changed
         let library = try Self.library(songs: ["Harbor Road", "Night Drive"])
         let jo = RemovedPeoplesTakes.Removed(id: UUID(), name: "Jo", removedAt: Self.removal)
-        let harborRoad = library.folder.appending(path: "Harbor Road")
+        let harborRoad = Self.folder(of: "Harbor Road", in: library)
         try Self.addSong("Harbor Road", recordedBy: [jo.id], to: library)
         let locked = TakeFiles.folder(recordedBy: jo.id, in: harborRoad).path(percentEncoded: false)
         defer {

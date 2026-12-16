@@ -238,8 +238,10 @@ final class JournalUITests: UITestCase {
         let notice = Self.text("PracticeKit started a new practice history.", in: app)
         XCTAssertTrue(notice.appears(within: 10), "the launch says practice starts fresh")
         XCTAssertTrue(
-            Self.text(startingWith: "This version keeps practice history in a new way", in: app)
-                .exists, "it says why")
+            Self.text(
+                startingWith: "This version keeps practice history and songs in a new way", in: app
+            )
+            .exists, "it says why")
 
         // Act: Escape
         app.typeKey(.escape, modifierFlags: [])

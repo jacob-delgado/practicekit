@@ -1,6 +1,7 @@
 import Foundation
 import Journal
 import Library
+import PracticeVocabulary
 import SongTempo
 
 /// The disk the journal and the songs are on: while it is full the
@@ -67,15 +68,13 @@ struct PlayedSong {
             .appending(path: "SongTempoTests-\(UUID().uuidString)/\(name)")
         let info = SongInfo(tempoBPM: tempoBPM, title: name)
         try info.save(to: SongInfo.url(in: folder))
-        song = Song(
-            name: name, relativePath: name, folder: folder, stems: nil, info: info,
-            coverArt: nil)
+        song = Song(id: SongID(), folder: folder, stems: nil, info: info, coverArt: nil)
         let disk = Disk()
         self.disk = disk
         journal = try Journal(storage: .inMemory, beforeSaving: disk.beforeSaving)
         sam = try journal.addPerson(named: "Sam", role: .student)
         session = try journal.startSession(
-            for: sam, plannedMinutes: 20, songPath: name,
+            for: sam, plannedMinutes: 20, songPath: song.relativePath,
             steps: [.init(kind: .song, minutes: 10)], at: Self.played)
         try play([70, 84], at: Self.played)
     }

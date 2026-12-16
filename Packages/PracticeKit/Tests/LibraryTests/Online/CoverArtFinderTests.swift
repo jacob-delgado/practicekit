@@ -10,11 +10,14 @@ struct CoverArtFinderTests {
     /// (Apple has it) and "Missing" (Apple doesn't).
     private static func library() throws -> TemporaryFolder {
         let library = try TemporaryFolder()
-        try library.write("x", at: "Has Art/cover.jpg")
-        try library.write("{}", at: "No Artist/info.json")
+        try library.writeSong(title: "No Artist")
         for title in ["Has Art", "Found", "Missing"] {
+            let id = try library.writeSong()
             try SongInfo(title: title, artist: "The Band").save(
-                to: library.url.appending(path: "\(title)/info.json"))
+                to: library.url.appending(path: "\(library.songPath(id))/info.json"))
+            if title == "Has Art" {
+                try library.write("x", at: "\(library.songPath(id))/cover.jpg")
+            }
         }
         return library
     }

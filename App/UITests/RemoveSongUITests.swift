@@ -31,7 +31,7 @@ final class RemoveSongUITests: UITestCase {
         }
         return app.staticTexts["Move “Song B” to the Trash?"].appears(within: 5)
             && said("Your practice with it stays in your journal").exists
-            && said("drag its folder from the Trash back into").exists
+            && said("from the Trash back into the Songs folder in your library").exists
             && app.buttons["Move to Trash"].exists
     }
 
