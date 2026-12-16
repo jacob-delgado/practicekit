@@ -30,6 +30,10 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         public var practicedSeconds: Double?
         /// The song, by its name, if it had one.
         public let song: String?
+        /// The song, by its ID in the person's library, which tells two
+        /// songs of one title apart; nil with no song, and in a report
+        /// from before it was kept.
+        public var songID: SongID?
         /// Its steps.
         public let steps: [Step]
         /// How it felt, as written: kept as text, so a report from a newer
@@ -77,7 +81,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         }
 
         private enum CodingKeys: String, CodingKey {
-            case id, startedAt, plannedMinutes, practicedMinutes, practicedSeconds, song, steps
+            case id, startedAt, plannedMinutes, practicedMinutes, practicedSeconds, song, songID,
+                steps
             case note, fullSpeedBPM, help, heldBPM, sections
             case savedFeeling = "feeling"
             case savedEnding = "ending"
@@ -343,18 +348,15 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         case savedTakenBack = "takenBack"
     }
 
-    /// What a report calls a song the library open doesn't hold, whose
-    /// title it can't read.
-    public static let songNotInTheLibrary = "A song no longer in the library"
-
-    /// A report on `person` for `interval`. Notes are left out on the days
-    /// in `privateDays` (start of day). `titles` are the library's songs'
-    /// titles, which the report names them by, `fullSpeeds` their tempos at
-    /// full speed, in BPM, and `sections` their sections.
+    /// A report on `person` for `interval`, naming each song by the title
+    /// the journal keeps, in the library or gone from it. Notes are left
+    /// out on the days in `privateDays` (start of day). `fullSpeeds` are
+    /// the library's songs' tempos at full speed, in BPM, and `sections`
+    /// their sections.
     @MainActor
     public static func make(
         from journal: Journal, for person: Person, in interval: DateInterval,
-        privateDays: Set<Date> = [], titles: [SongID: String] = [:],
+        privateDays: Set<Date> = [],
         fullSpeeds: [SongID: Int] = [:], sections: [SongID: [Part]] = [:],
         cleanInARow: Int = PracticeRules().cleanToPass, calendar: Calendar = .current,
         at date: Date = .now
@@ -365,6 +367,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
             to: interval.end, createdAt: date)
         report.timeZone = calendar.timeZone.identifier
         report.cleanInARow = cleanInARow
+        let names = SongNames(try journal.songTitles())
         let sessions = try journal.sessions(for: person, in: interval)
         let lastHeld = try journal.lastHeldTempos(
             for: person, in: interval, inARow: cleanInARow, calendar: calendar)
@@ -374,9 +377,10 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                 plannedMinutes: session.plannedMinutes,
                 practicedMinutes: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
                 practicedSeconds: session.practicedSeconds ?? 0,
-                song: session.songID.map { titles[$0] ?? Self.songNotInTheLibrary },
+                song: session.songID.map { names[$0] },
+                songID: session.songID,
                 steps: try session.orderedSteps.map { step in
-                    var shared = try Step(step, songTitles: titles, in: journal)
+                    var shared = try Step(step, names: names, in: journal)
                     if step.playsTheSessionsSong { shared.lastHeldBPM = lastHeld[session.id] }
                     return shared
                 },
@@ -397,7 +401,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         report.lessons = try lessons(of: person, in: interval, from: journal, calendar: calendar)
         report.songs = try journal.statuses(for: person).map { song, status in
             SongStatus(
-                id: UUID(), song: titles[song] ?? Self.songNotInTheLibrary, status: status.rawValue)
+                id: UUID(), song: names[song], status: status.rawValue)
         }
         .sorted { $0.song < $1.song }
         return report
@@ -439,12 +443,12 @@ public struct PracticeReport: Codable, Equatable, Sendable {
 }
 
 extension PracticeReport.Step {
-    /// `step` as shared, its song named as `songTitles` title it: what
-    /// it worked on, its tally, and every rep with what else it was over
-    /// and how far Key moved the song, from `journal`.
+    /// `step` as shared, its song named as `names` name it: what it
+    /// worked on, its tally, and every rep with what else it was over and
+    /// how far Key moved the song, from `journal`.
     @MainActor
-    init(_ step: SessionStep, songTitles: [SongID: String], in journal: Journal) throws {
-        let song = step.song.map { songTitles[$0] ?? PracticeReport.songNotInTheLibrary }
+    init(_ step: SessionStep, names: SongNames, in journal: Journal) throws {
+        let song = step.song.map { names[$0] }
         let title = step.step.detail(song: song, section: step.itemSectionName, itemID: step.itemID)
         let tally = try journal.tally(of: step)
         let passageOf = journal.passageOfEachRep(in: step)

@@ -21,7 +21,8 @@ struct ReplyGoalTests {
 
     /// A journal with Sam's session on Monday, on Basket Case.
     private static func journal() throws -> (Journal, Person) {
-        let journal = try Journal.inMemory(knowing: basketCase, basketCaseCover)
+        let journal = try Journal.inMemory(
+            knowing: [basketCase: "Basket Case", basketCaseCover: "Basket Case"])
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: basketCase, steps: [(.song, 10)], at: monday)
@@ -185,8 +186,7 @@ struct ReplyGoalTests {
 
         // Act: shared, and opened
         try PracticeReport.make(
-            from: journal, for: sam, in: Self.week, titles: [basketCase: "Basket Case"],
-            sections: [basketCase: parts]
+            from: journal, for: sam, in: Self.week, sections: [basketCase: parts]
         ).write(to: package)
         let read = try PracticeReport.read(from: package)
 
@@ -235,7 +235,7 @@ struct ReplyGoalTests {
         // Arrange: a week on Basket Case
         let (journal, sam) = try Self.journal()
         var report = try PracticeReport.make(
-            from: journal, for: sam, in: Self.week, titles: [basketCase: "Basket Case"])
+            from: journal, for: sam, in: Self.week)
         report.sessions[0].heldBPM = heldBPM
         report.sessions[0].fullSpeedBPM = fullSpeedBPM
 
@@ -315,7 +315,7 @@ struct ReplyGoalTests {
         // Arrange: Basket Case twice, Song B once, and a session of no song
         let (journal, sam) = try Self.journal()
         let songB = SongID()
-        try journal.know(songB)
+        try journal.know(songB, titled: "Song B")
         for (offset, song) in [basketCase, songB, nil].enumerated() {
             let start = Self.monday + Double(offset + 1) * 3_600
             let session = try journal.startSession(
@@ -325,8 +325,7 @@ struct ReplyGoalTests {
 
         // Act
         let report = try PracticeReport.make(
-            from: journal, for: sam, in: Self.week,
-            titles: [basketCase: "Basket Case", songB: "Song B"])
+            from: journal, for: sam, in: Self.week)
 
         // Assert: each once, A to Z
         #expect(report.songsPracticed == ["Basket Case", "Song B"])

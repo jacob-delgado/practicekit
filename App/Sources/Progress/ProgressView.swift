@@ -11,8 +11,10 @@ import SwiftUI
 /// with the way to start, where nine empty charts gave none.
 struct PracticeProgressView: View {
     let model: ProgressModel
-    /// The library's songs, for the tempo chart's names and full speeds.
+    /// The library's songs, for the tempo chart's full speeds.
     var songs: [Song] = []
+    /// What each song is called, listed or gone from the library.
+    var names = SongNames()
     /// Goes to Today to start a session.
     let startSession: () -> Void
 
@@ -61,7 +63,7 @@ struct PracticeProgressView: View {
                 rangeHeader
                 if model.rangeRead?.isShown == true { ReadingProgress(model: model) }
                 totals
-                BestTempoChart(model: model, songs: songs) { model.refresh() }
+                BestTempoChart(model: model, songs: songs, names: names) { model.refresh() }
                 MinutesChart(
                     days: model.minutesByDay,
                     axis: model.dayAxis(for: model.minutesByDay.map(\.day)))
@@ -313,14 +315,18 @@ private struct Total: View {
 
 #Preview("Three weeks of practice") {
     ProgressPreview(.practiced()) { model in
-        PracticeProgressView(model: model, songs: PreviewLibrary.songs, startSession: {})
+        PracticeProgressView(
+            model: model, songs: PreviewLibrary.songs, names: PreviewLibrary.names,
+            startSession: {})
     }
     .frame(width: 900, height: 900)
 }
 
 #Preview("Three weeks of practice, dark") {
     ProgressPreview(.practiced()) { model in
-        PracticeProgressView(model: model, songs: PreviewLibrary.songs, startSession: {})
+        PracticeProgressView(
+            model: model, songs: PreviewLibrary.songs, names: PreviewLibrary.names,
+            startSession: {})
     }
     .frame(width: 900, height: 900)
     .preferredColorScheme(.dark)
@@ -331,14 +337,18 @@ private struct Total: View {
     let library = PreviewLibrary.empty()
     library.practice(.warmUp, minutes: 5, at: .now.addingTimeInterval(-3_600))
     return ProgressPreview(library) { model in
-        PracticeProgressView(model: model, songs: PreviewLibrary.songs, startSession: {})
+        PracticeProgressView(
+            model: model, songs: PreviewLibrary.songs, names: PreviewLibrary.names,
+            startSession: {})
     }
     .frame(width: 900, height: 900)
 }
 
 #Preview("No practice yet") {
     ProgressPreview(.empty()) { model in
-        PracticeProgressView(model: model, songs: PreviewLibrary.songs, startSession: {})
+        PracticeProgressView(
+            model: model, songs: PreviewLibrary.songs, names: PreviewLibrary.names,
+            startSession: {})
     }
     .frame(width: 900, height: 900)
 }

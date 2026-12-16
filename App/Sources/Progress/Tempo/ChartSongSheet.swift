@@ -129,7 +129,7 @@ struct ChartSongSheet: View {
                 choices: TempoLineChoice.choices(
                     for: lines,
                     songName: { song in
-                        PreviewLibrary.songs.first { $0.id == song }?.name ?? Song.untitled
+                        PreviewLibrary.names[song]
                     },
                     sectionName: { sections[$0.sectionID ?? ""]?.name ?? "" },
                     sectionStart: { sections[$0.sectionID ?? ""]?.start }),

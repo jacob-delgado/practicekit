@@ -10,7 +10,10 @@ import SwiftUI
 /// *Journal*).
 struct JournalView: View {
     @Bindable var model: JournalModel
+    /// The library's songs, for their full speeds.
     let songs: [Song]
+    /// What each song is called, listed or gone from the library.
+    let names: SongNames
     /// Goes to Today to start a session.
     let startSession: () -> Void
 
@@ -42,7 +45,7 @@ struct JournalView: View {
                             weeks: model.blockWeeks, daysToCome: model.blockDaysToCome,
                             scales: model.blockScales,
                             current: model.block?.week, goalDays: model.rules.weeklyDays,
-                            inARow: model.rules.cleanToPass, songs: songs)
+                            inARow: model.rules.cleanToPass, songs: songs, names: names)
                     }
                 }
                 daysHeader
@@ -68,7 +71,7 @@ struct JournalView: View {
     private func entry(_ date: Date) -> some View {
         if let day = model.day(date) {
             DayRow(
-                day: day, songs: songs,
+                day: day, names: names,
                 lesson: model.isLessonDay(day.day)
                     ? .marked(model.lessonFeeling(day.day)) : .notMarked,
                 comments: model.comments,
@@ -274,7 +277,8 @@ enum LessonMark: Equatable {
 /// A day that opens to show its sessions.
 private struct DayRow: View {
     let day: JournalDay
-    let songs: [Song]
+    /// What each song is called, listed or gone from the library.
+    let names: SongNames
     /// Whether the day is a lesson day, and how the lesson went.
     let lesson: LessonMark
     /// Reviewers' comments, by session.
@@ -393,7 +397,7 @@ private struct DayRow: View {
     }
 
     private func songName(_ song: SongID?) -> String? {
-        song.map { song in songs.first { $0.id == song }?.name ?? Song.untitled }
+        song.map { names[$0] }
     }
 }
 
@@ -478,7 +482,7 @@ private struct QuizDayRow: View {
 #Preview("A month of practice") {
     let library = PreviewLibrary.practiced()
     return JournalView(
-        model: .preview(library), songs: PreviewLibrary.songs,
+        model: .preview(library), songs: PreviewLibrary.songs, names: PreviewLibrary.names,
         startSession: {}
     )
     .frame(width: 760, height: 900)
@@ -487,7 +491,7 @@ private struct QuizDayRow: View {
 #Preview("A month of practice, dark") {
     let library = PreviewLibrary.practiced()
     return JournalView(
-        model: .preview(library), songs: PreviewLibrary.songs,
+        model: .preview(library), songs: PreviewLibrary.songs, names: PreviewLibrary.names,
         startSession: {}
     )
     .frame(width: 760, height: 900)
@@ -499,7 +503,7 @@ private struct QuizDayRow: View {
     let model = JournalModel.preview(library)
     model.expandAll()
     return JournalView(
-        model: model, songs: PreviewLibrary.songs, startSession: {}
+        model: model, songs: PreviewLibrary.songs, names: PreviewLibrary.names, startSession: {}
     )
     .frame(width: 760, height: 900)
 }
@@ -512,7 +516,19 @@ private struct QuizDayRow: View {
     }
     model.expandAll()
     return JournalView(
-        model: model, songs: PreviewLibrary.songs, startSession: {}
+        model: model, songs: PreviewLibrary.songs, names: PreviewLibrary.names, startSession: {}
+    )
+    .frame(width: 760, height: 900)
+}
+
+#Preview("Two songs moved to the Trash, every day open") {
+    let library = PreviewLibrary.practiced()
+    let model = JournalModel.preview(library)
+    model.expandAll()
+    let gone = [PreviewLibrary.typicalSong.id, PreviewLibrary.lessFamiliarSong.id]
+    return JournalView(
+        model: model, songs: PreviewLibrary.songs.filter { !gone.contains($0.id) },
+        names: PreviewLibrary.names, startSession: {}
     )
     .frame(width: 760, height: 900)
 }
@@ -521,7 +537,7 @@ private struct QuizDayRow: View {
     let library = PreviewLibrary.practiced()
     addCommentOnTwoWeeks(to: library)
     return JournalView(
-        model: .preview(library), songs: PreviewLibrary.songs,
+        model: .preview(library), songs: PreviewLibrary.songs, names: PreviewLibrary.names,
         startSession: {}
     )
     .frame(width: 760, height: 900)
@@ -548,7 +564,7 @@ private func addCommentOnTwoWeeks(to library: PreviewLibrary) {
 #Preview("No practice yet") {
     let library = PreviewLibrary.empty()
     return JournalView(
-        model: .preview(library), songs: PreviewLibrary.songs,
+        model: .preview(library), songs: PreviewLibrary.songs, names: PreviewLibrary.names,
         startSession: {}
     )
     .frame(width: 760, height: 900)

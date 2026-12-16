@@ -589,17 +589,17 @@ extension MainWindow {
                 })
         case .setlists:
             SetlistsView(
-                model: setlists, songs: library.songs,
+                model: setlists, songs: library.songs, names: library.names,
                 play: { playThrough($0, at: $1) }, importAgain: imports.chooseFile(of:))
         case .quiz:
             QuizView(model: quiz)
         case .progress:
             PracticeProgressView(
-                model: progress, songs: library.songs,
+                model: progress, songs: library.songs, names: library.names,
                 startSession: planSession)
         case .journal:
             JournalView(
-                model: journalScreen, songs: library.songs,
+                model: journalScreen, songs: library.songs, names: library.names,
                 startSession: planSession)
         case .importSongs:
             ImportView(model: imports)

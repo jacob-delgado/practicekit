@@ -134,7 +134,9 @@ no longer keeps:
 - `title`, `artist` and `album`: the title as the person last named it,
   first its file's title tag or name; the artist and album from its tags.
   Import Again never changes the title, and keeps an artist or album its
-  file no longer has.
+  file no longer has. The title names the song's practice wherever it
+  shows (the Journal page, Progress, a setlist, a shared report), in the
+  library or gone from it (`SongNames`).
 - `recordingSeconds`: how long the recording is, measured as it was
   imported; it tells one recording of a title from another, even once
   its tracks are deleted.

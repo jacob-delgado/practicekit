@@ -29,6 +29,9 @@ final class LibraryModel {
     /// The songs, once the library is first read: until then a screen
     /// waits rather than say there are none.
     private(set) var listing = SongListing.notYetRead
+    /// What each song the journal knows is called, listed or gone from
+    /// the library, as its practice still names it: read with the songs.
+    private(set) var names = SongNames()
     private let problems: LibraryProblems
     private(set) var history: History<SidebarItem>
     /// The read of the songs under way, given up for a later one.
@@ -118,7 +121,10 @@ final class LibraryModel {
             }
             guard let self, !Task.isCancelled else { return }
             try journal.syncSongs(scan.ids, scanStartedAt: scanStartedAt)
-            listing = .listed(scan.songs(knowing: try journal.songs(withIDs: scan.ids)))
+            let known = try journal.songs(withIDs: scan.ids)
+            let names = SongNames(try journal.songTitles())
+            listing = .listed(scan.songs(knowing: known))
+            self.names = names
             guard scan.unopenedFolders.isEmpty else {
                 throw LibraryProblems.FoldersNotOpened(scan.unopenedFolders, in: location.folder)
             }

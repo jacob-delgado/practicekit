@@ -26,7 +26,7 @@ struct ReportTempoTrendTests {
     /// Tuesday five clean at 66, a miss, then four clean at 70; Wednesday
     /// a scale five clean at 80 and the song three clean at 74.
     private static func report(fullSpeed: Int? = 92) throws -> PracticeReport {
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Journal.inMemory(knowing: [songA: "Song A"])
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let cold = { Rep(isClean: true, isColdRun: true, tempoBPM: $0) }
         let clean = { Rep(isClean: true, isColdRun: false, tempoBPM: $0) }
@@ -59,9 +59,42 @@ struct ReportTempoTrendTests {
         }
         return try PracticeReport.make(
             from: journal, for: sam, in: DateInterval(start: monday, duration: 3 * 86_400),
-            titles: [songA: "Song A"], fullSpeeds: fullSpeed.map { [songA: $0] } ?? [:],
+            fullSpeeds: fullSpeed.map { [songA: $0] } ?? [:],
             cleanInARow: 5,
             calendar: calendar)
+    }
+
+    /// Two songs of one title, gone from the library, both played five
+    /// clean at 60 on Monday.
+    @Test func twoSongsOfOneTitleKeepATrendEach() throws {
+        // Arrange
+        let (first, second) = (SongID(), SongID())
+        let journal = try Journal(storage: .inMemory)
+        try journal.know(first, titled: "Intro")
+        try journal.know(second, titled: "Intro")
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for (offset, song) in [first, second].enumerated() {
+            let start = Self.monday + Double(offset) * 3_600
+            let session = try journal.startSession(
+                for: sam, song: song, steps: [(.song, 5)], at: start)
+            let step = try #require(session.orderedSteps.first)
+            for rep in 1...5 {
+                try journal.recordRep(
+                    clean: true, coldRun: false, tempoBPM: 60, in: step,
+                    at: start + Double(rep) * 20)
+            }
+            try journal.finish(session, at: start + 600, pausedSeconds: 0)
+        }
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 86_400),
+            cleanInARow: 5, calendar: Self.calendar)
+
+        // Act
+        let trends = report.tempoTrends()
+
+        // Assert
+        let line = "Intro: 60 BPM on \(Self.said(Self.monday))"
+        #expect(trends.map(\.line) == [line, line])
     }
 
     /// "Nov 30", as the review names a day.

@@ -22,7 +22,7 @@ struct ReportTakesTests {
     private static func report(in zone: String) throws -> PracticeReport {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: zone))
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Journal.inMemory(knowing: [songA: "Song A"])
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for hour in [0.0, 4] {
             let start = monday + hour * 3_600
@@ -33,7 +33,7 @@ struct ReportTakesTests {
         }
         var report = try PracticeReport.make(
             from: journal, for: sam, in: DateInterval(start: monday - 86_400, duration: 259_200),
-            titles: [songA: "Song A"], calendar: calendar)
+            calendar: calendar)
         report.recordings = [
             ("Song A", -10), ("Song A", 20), ("Song B", 30), ("Song A", 270), ("Song A", 1_440),
         ].map { song, minutes in
