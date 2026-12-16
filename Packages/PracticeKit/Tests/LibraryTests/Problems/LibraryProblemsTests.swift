@@ -487,17 +487,38 @@ extension LibraryProblemsTests {
         #expect(problems.toShowInFinder == left.map(\.folder))
     }
 
-    /// Two removed people of one name are two problems, said apart.
-    @Test func twoRemovedOfOneNameAreSaidApart() {
-        // Arrange
+    /// Two removed people of one name are two problems, said apart: Try
+    /// Again begins each anew, and each failing again is still its own.
+    @Test func twoRemovedOfOneNameAreSaidApart() async {
+        // Arrange: two Sams' takes not deleted, each begun again
         let problems = LibraryProblems()
-        problems.attempt(.notDeleted("Sam's recorded takes", of: UUID())) { throw DiskFull() }
+        let notReached = LibraryProblems.TakesNotDeleted(of: "Sam", .libraryNotReached)
+        var begun: [UUID] = []
+        for sam in [UUID(), UUID()] {
+            let beginAgain: @MainActor () -> Void = { begun.append(sam) }
+            await problems.attempt(
+                .notDeleted("Sam's recorded takes", of: sam), beginAgain: beginAgain
+            ) {
+                throw notReached
+            }
+        }
+        problems.tryAgain()
 
-        // Act
-        problems.attempt(.notDeleted("Sam's recorded takes", of: UUID())) {}
+        // Act: each fails again
+        let beginNoMore: @MainActor () -> Void = {}
+        for sam in begun {
+            await problems.attempt(
+                .notDeleted("Sam's recorded takes", of: sam), beginAgain: beginNoMore
+            ) {
+                throw notReached
+            }
+        }
 
         // Assert
-        #expect(problems.canTryAgain)
+        #expect(begun.count == 2)
+        #expect(
+            problems.message?.hasPrefix(
+                "Sam is removed, but PracticeKit still couldn't reach your library") == true)
     }
 
     @Test func theLibraryReadInFullClearsTheFoldersNotOpened() {
