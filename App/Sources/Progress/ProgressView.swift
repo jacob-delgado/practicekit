@@ -18,13 +18,27 @@ struct PracticeProgressView: View {
 
     var body: some View {
         Group {
-            if model.hasNothingYet {
-                nothingYet
-            } else {
-                page
+            switch model.shown {
+            case .notRead: notRead
+            case .read(let figures) where figures.hasNothingYet: nothingYet
+            case .read: page
             }
         }
         .task { model.refresh() }
+        .onDisappear { model.stopReading() }
+    }
+
+    /// Before the first read ends: the title alone, never figures not
+    /// read, and once the read has run long enough, how far it has come
+    /// where the totals go.
+    private var notRead: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            Text("Progress").font(.pageTitle).accessibilityAddTraits(.isHeader)
+            if model.rangeRead?.isShown == true { ReadingProgress(model: model) }
+        }
+        .padding(24)
+        .frame(maxWidth: 860, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var nothingYet: some View {
@@ -45,6 +59,7 @@ struct PracticeProgressView: View {
                 Text("Progress").font(.pageTitle).accessibilityAddTraits(.isHeader)
                 gettingBetter
                 rangeHeader
+                if model.rangeRead?.isShown == true { ReadingProgress(model: model) }
                 totals
                 BestTempoChart(model: model, songs: songs) { model.refresh() }
                 MinutesChart(
@@ -182,7 +197,8 @@ struct PracticeProgressView: View {
             Spacer()
             Picker(
                 "Range",
-                selection: Binding(get: { model.range }, set: { model.choose($0) })
+                selection: Binding(
+                    get: { model.rangeRead?.range ?? model.range }, set: { model.choose($0) })
             ) {
                 ForEach(ProgressModel.Range.allCases) { Text($0.rawValue).tag($0) }
             }
@@ -296,20 +312,16 @@ private struct Total: View {
 }
 
 #Preview("Three weeks of practice") {
-    let library = PreviewLibrary.practiced()
-    return PracticeProgressView(
-        model: .preview(library), songs: PreviewLibrary.songs,
-        startSession: {}
-    )
+    ProgressPreview(.practiced()) { model in
+        PracticeProgressView(model: model, songs: PreviewLibrary.songs, startSession: {})
+    }
     .frame(width: 900, height: 900)
 }
 
 #Preview("Three weeks of practice, dark") {
-    let library = PreviewLibrary.practiced()
-    return PracticeProgressView(
-        model: .preview(library), songs: PreviewLibrary.songs,
-        startSession: {}
-    )
+    ProgressPreview(.practiced()) { model in
+        PracticeProgressView(model: model, songs: PreviewLibrary.songs, startSession: {})
+    }
     .frame(width: 900, height: 900)
     .preferredColorScheme(.dark)
 }
@@ -318,18 +330,91 @@ private struct Total: View {
     // A page, though most charts have too little to draw
     let library = PreviewLibrary.empty()
     library.practice(.warmUp, minutes: 5, at: .now.addingTimeInterval(-3_600))
-    return PracticeProgressView(
-        model: .preview(library), songs: PreviewLibrary.songs,
-        startSession: {}
-    )
+    return ProgressPreview(library) { model in
+        PracticeProgressView(model: model, songs: PreviewLibrary.songs, startSession: {})
+    }
     .frame(width: 900, height: 900)
 }
 
 #Preview("No practice yet") {
-    let library = PreviewLibrary.empty()
-    return PracticeProgressView(
-        model: .preview(library), songs: PreviewLibrary.songs,
-        startSession: {}
-    )
+    ProgressPreview(.empty()) { model in
+        PracticeProgressView(model: model, songs: PreviewLibrary.songs, startSession: {})
+    }
     .frame(width: 900, height: 900)
+}
+
+/// `content` on a Progress model for `library`'s person once its figures
+/// are read, for previews: a model's read ends after the first frame.
+struct ProgressPreview<Content: View>: View {
+    let library: PreviewLibrary
+    /// The tempo line charted once read, as a person would choose it;
+    /// nil for the one the chart picks.
+    let line: TempoLine?
+    let content: (ProgressModel) -> Content
+    @State private var model: ProgressModel?
+
+    init(
+        _ library: PreviewLibrary, charting line: TempoLine? = nil,
+        @ViewBuilder content: @escaping (ProgressModel) -> Content
+    ) {
+        self.library = library
+        self.line = line
+        self.content = content
+    }
+
+    var body: some View {
+        Group {
+            if let model { content(model) } else { Color.clear }
+        }
+        .task {
+            let read = await ProgressModel.preview(library)
+            if let line { read.chart(line) }
+            model = read
+        }
+    }
+}
+
+/// The reading bar, reading the model's progress in a view of its own,
+/// so only it is drawn again as each slice is read.
+private struct ReadingProgress: View {
+    let model: ProgressModel
+
+    var body: some View {
+        ReadingBar(read: model.sessionsRead)
+    }
+}
+
+/// How far Progress's read has come, by the sessions read, named by the
+/// month it is in: the tempo chart reads every rep ever played. Before a
+/// slice is read, a bar that doesn't say how far.
+private struct ReadingBar: View {
+    let read: SessionsRead?
+
+    var body: some View {
+        Group {
+            if let read {
+                ProgressView(value: Double(read.done), total: Double(read.total)) {
+                    Text(
+                        "Reading your practice from \(read.month.formatted(.dateTime.month(.wide).year()))…"
+                    )
+                }
+            } else {
+                ProgressView { Text("Reading your practice…") }
+            }
+        }
+        .progressViewStyle(.linear)
+    }
+}
+
+#Preview("Reading a long history") {
+    let march = Calendar.current.date(from: DateComponents(year: 2025, month: 3)) ?? .now
+    return ReadingBar(read: SessionsRead(done: 241, total: 730, month: march))
+        .frame(width: 812)
+        .padding()
+}
+
+#Preview("Reading, before a slice") {
+    ReadingBar(read: nil)
+        .frame(width: 812)
+        .padding()
 }

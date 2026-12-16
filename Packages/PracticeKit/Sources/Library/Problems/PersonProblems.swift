@@ -56,6 +56,16 @@ public struct PersonProblems {
         library.attempt(problem.owned(by: owner), work)
     }
 
+    /// Runs `work`, which waits between its parts, as
+    /// ``LibraryProblems/attempt(_:beginAgain:_:)`` does, for them.
+    @discardableResult
+    public func attempt(
+        _ problem: LibraryProblems.Problem, beginAgain: @escaping @MainActor () -> Void,
+        _ work: @MainActor () async throws -> Void
+    ) async -> Bool {
+        await library.attempt(problem.owned(by: owner), beginAgain: beginAgain, work)
+    }
+
     /// Says `problem`, whose work failed with `error` where its failure
     /// couldn't be said at once (a take saved off the main actor), for
     /// them, as ``LibraryProblems/say(_:as:failedWith:retry:)`` does. Once

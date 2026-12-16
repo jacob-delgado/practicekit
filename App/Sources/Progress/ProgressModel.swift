@@ -101,8 +101,34 @@ final class ProgressModel {
         let sessions: Int
         var id: String { "\(week.timeIntervalSince1970)-\(feeling.rawValue)" }
     }
-    /// Everything shown, read whole for one person over one range.
-    private(set) var figures: ProgressFigures
+    /// What the page shows: nothing of the figures until the first read
+    /// ends, so a person with a history never sees zeros meanwhile; then
+    /// the figures read, kept through each later read until it ends.
+    enum Shown {
+        case notRead
+        /// Everything shown, read whole for one person over one range.
+        case read(ProgressFigures)
+    }
+    private(set) var shown = Shown.notRead
+    /// The read of the figures under way, if one is.
+    private(set) var rangeRead: RangeRead?
+    /// How far the read under way has come, once it shows: the reading bar
+    /// alone reads it, so the page isn't drawn again at each slice.
+    private(set) var sessionsRead: SessionsRead?
+    @ObservationIgnored private var sessionsReadSoFar: SessionsRead?
+    @ObservationIgnored private var reader: Task<Void, Never>?
+    /// How long a read goes before its progress shows: a short one never
+    /// flashes a bar.
+    static let readingShowsAfter = Duration.milliseconds(500)
+
+    /// A read of the figures over a range, under way.
+    struct RangeRead: Equatable {
+        let id = UUID()
+        /// The range it reads, shown picked at once.
+        let range: Range
+        /// Whether it has run long enough to show how far it has come.
+        var isShown = false
+    }
     /// Where the sections that share a name with another of their song's
     /// start, in seconds, by line, to tell them apart.
     private(set) var sectionStarts: [TempoLine: Double] = [:]
@@ -116,16 +142,12 @@ final class ProgressModel {
         self.person = person
         self.journal = journal
         self.problems = problems
-        figures = ProgressFigures(person: person?.id, range: .month, readAt: .now)
+        unread = ProgressFigures(person: person?.id, range: .month, readAt: .now)
     }
 
-    /// A figure shown, by name: `streak` is `figures.streak`.
-    subscript<Value>(dynamicMember keyPath: KeyPath<ProgressFigures, Value>) -> Value {
-        figures[keyPath: keyPath]
-    }
-
-    /// The range the figures shown cover.
-    var range: Range { figures.range }
+    /// Nothing read, before a first read: a figure's default, which the
+    /// page never shows, and the range a first read covers.
+    @ObservationIgnored fileprivate let unread: ProgressFigures
 
     /// Reads everything again, over the range shown, up to now.
     func refresh() {
@@ -138,20 +160,63 @@ final class ProgressModel {
         load(over: range)
     }
 
+    /// Stops the read under way, as the screen goes: the figures shown
+    /// stay.
+    func stopReading() {
+        reader?.cancel()
+    }
+
     /// Reads everything over `range`, up to now, and shows it once all of
-    /// it is read. A read that fails keeps the figures shown.
+    /// it is read, in place of a read under way. A read that fails keeps
+    /// the figures shown.
     private func load(over range: Range) {
         guard let person else { return }
-        problems.attempt(.notRead("your progress")) { [self] in
-            figures = try readFigures(for: person, over: range, from: journal, now: .now)
+        reader?.cancel()
+        let read = RangeRead(range: range)
+        rangeRead = read
+        sessionsRead = nil
+        sessionsReadSoFar = nil
+        reader = Task { [weak self] in
+            await self?.read(over: range, for: person, as: read.id)
+            guard let self, rangeRead?.id == read.id else { return }
+            rangeRead = nil
+            sessionsRead = nil
         }
+    }
+
+    /// Reads `range` for `person`, the read `id`, saying how far it has
+    /// come once it has taken ``readingShowsAfter``.
+    private func read(over range: Range, for person: Person, as id: UUID) async {
+        let showing = Task { [weak self] in
+            try await Task.sleep(for: Self.readingShowsAfter)
+            guard let self, rangeRead?.id == id else { return }
+            rangeRead?.isShown = true
+            sessionsRead = sessionsReadSoFar
+        }
+        defer { showing.cancel() }
+        let readAgain: @MainActor () -> Void = { [weak self] in self?.load(over: range) }
+        await problems.attempt(.notRead("your progress"), beginAgain: readAgain) { [self] in
+            do {
+                shown = .read(try await readFigures(for: person, over: range, now: .now))
+            } catch is CancellationError {
+                // A newer read, the screen gone or a removal took over:
+                // nothing went wrong, and the figures shown stay.
+            }
+        }
+    }
+
+    /// Notes that the read under way has read `read`, shown once the read
+    /// has taken long enough.
+    private func noteRead(_ read: SessionsRead) {
+        sessionsReadSoFar = read
+        if rangeRead?.isShown == true { sessionsRead = read }
     }
 
     /// Everything Progress shows for `person` over `range`, read up to
     /// `now`.
     private func readFigures(
-        for person: Person, over range: Range, from journal: Journal, now: Date
-    ) throws -> ProgressFigures {
+        for person: Person, over range: Range, now: Date
+    ) async throws -> ProgressFigures {
         var figures = ProgressFigures(person: person.id, range: range, readAt: now)
         let all = DateInterval(start: .distantPast, end: now)
         // The range's whole days, as its charts draw them; All, every day.
@@ -161,19 +226,13 @@ final class ProgressModel {
             : DayAxis(lastDays: range.days, dataDays: [], today: now, calendar: calendar)
                 .domain.lowerBound
         let span = DateInterval(start: start, end: now)
-        let days = try journal.days(for: person, in: span)
-        let sessions = days.flatMap(\.sessions)
-        figures.feelingsByWeek = Self.feelings(of: sessions, calendar: calendar)
-        figures.minutesPracticed = Int((days.map(\.practicedSeconds).reduce(0, +) / 60).rounded())
-        figures.sessionCount = sessions.count
-        figures.minutesByDay = Self.minutesByDay(days)
-        figures.cleanBySession = Self.cleanBySession(sessions)
+        let (history, sessions) = try await readSessions(into: &figures, for: person, in: span)
         let practiced = Array(try journal.practiceDays(for: person, in: all).keys)
         figures.streak = Streak.days(practiced: Set(practiced), today: now, calendar: calendar)
         let lessonDays = try journal.lessonDays(for: person, in: span, calendar: calendar)
         figures.lessons = lessonDays.count
         figures.songsByStatus = Self.byStatus(try journal.statuses(for: person))
-        figures.tempo = try readTempo(for: person, from: journal, in: span)
+        figures.tempo = try readTempo(history, for: person, in: span)
         figures.scaleStages = Self.scaleStages(
             try journal.scaleProgress(for: person),
             histories: try journal.scaleHistories(for: person))
@@ -188,7 +247,7 @@ final class ProgressModel {
         let paced = try journal.pacedSteps(of: person)
         figures.paces = StepPace.counts(
             paced.compactMap { step in step.actualSeconds.map { (step.plannedSeconds, $0) } })
-        figures.bestTimes = bestTimes(in: sessions, from: journal)
+        figures.bestTimes = bestTimes(of: sessions.itemReps)
         figures.measures = try measuresOfGettingBetter(for: person, now: now)
         figures.firstComparison = Self.firstComparison(
             after: practiced, now: now, measures: figures.measures, calendar: calendar)
@@ -199,28 +258,44 @@ final class ProgressModel {
             Self.noticed(
                 paced: paced, paces: figures.paces, bestTimes: figures.bestTimes,
                 calendar: calendar)
-            + (try noticed(sessions: sessions, lessonDays: Array(lessonDays), for: person, in: span))
+            + (try noticed(
+                reps: sessions.reps, lessonDays: Array(lessonDays), for: person, in: span))
         return figures
     }
 
-    /// Each day's minutes practiced and planned.
-    private static func minutesByDay(_ days: [JournalDay]) -> [DayMinutes] {
-        days.map { day in
-            DayMinutes(
-                day: day.day, practiced: day.practicedSeconds / 60,
-                planned: Double(day.sessions.map(\.plannedMinutes).reduce(0, +)))
-        }
+    /// `person`'s tempo history, ever, and their sessions in `span`, read a
+    /// few sessions at a time; the sessions' totals and charts into
+    /// `figures`.
+    private func readSessions(
+        into figures: inout ProgressFigures, for person: Person, in span: DateInterval
+    ) async throws -> (TempoHistory, RangeSessions) {
+        var sessions = RangeSessions(span: span, calendar: calendar)
+        let history = try await journal.tempoHistory(
+            of: person, before: span.end, inARow: AppSettings.rules.cleanToPass,
+            calendar: calendar, each: { [journal] in sessions.add($0, from: journal) },
+            sessionsRead: { [weak self] in self?.noteRead($0) })
+        let minutes = Self.minutesByDay(
+            sessions,
+            playedSeconds: try journal.countedPlaySeconds(
+                for: person, in: span, calendar: calendar))
+        figures.feelingsByWeek = Self.feelings(of: sessions.feelings, calendar: calendar)
+        figures.minutesPracticed = Int(minutes.map(\.practiced).reduce(0, +).rounded())
+        figures.sessionCount = sessions.count
+        figures.minutesByDay = minutes
+        figures.cleanBySession = sessions.clean
+        return (history, sessions)
     }
 
-    /// Each session's share of reps played clean, cold runs aside; none
-    /// for a session without a rep.
-    private static func cleanBySession(_ sessions: [PracticeSession]) -> [SessionClean] {
-        sessions.compactMap { session in
-            let reps = Self.reps(in: session).filter { !$0.isColdRun }
-            guard !reps.isEmpty else { return nil }
-            return SessionClean(
-                date: session.startedAt,
-                share: Double(reps.filter(\.isClean).count) / Double(reps.count))
+    /// Each day's minutes practiced, in `sessions` and the plays counted
+    /// on it (`playedSeconds`), and planned, newest first.
+    private static func minutesByDay(
+        _ sessions: RangeSessions, playedSeconds: [Date: Double]
+    ) -> [DayMinutes] {
+        Set(sessions.days.keys).union(playedSeconds.keys).sorted(by: >).map { day in
+            let practiced = (sessions.days[day]?.seconds ?? 0) + (playedSeconds[day] ?? 0)
+            return DayMinutes(
+                day: day, practiced: practiced / 60,
+                planned: Double(sessions.days[day]?.plannedMinutes ?? 0))
         }
     }
 
@@ -236,17 +311,10 @@ final class ProgressModel {
         figures.quizDays = Set(quiz.map(\.day)).count
     }
 
-    /// Each slot of the week's grid with reps in `sessions`, each rep read
-    /// against its item.
-    private func bestTimes(
-        in sessions: [PracticeSession], from journal: Journal
-    ) -> [BestSlot] {
-        let reps = sessions.flatMap { journal.itemReps(of: $0) }.flatMap { item, reps in
-            reps.filter { !$0.isColdRun }.map {
-                BestTimes.Rep(at: $0.playedAt, isClean: $0.isClean, item: item)
-            }
-        }
-        return BestTimes.grid(reps, calendar: calendar).flatMap { weekday, slots in
+    /// Each slot of the week's grid with `reps`, each read against its
+    /// item.
+    private func bestTimes(of reps: [BestTimes.Rep]) -> [BestSlot] {
+        BestTimes.grid(reps, calendar: calendar).flatMap { weekday, slots in
             slots.map {
                 BestSlot(weekday: weekday, part: $0.key, share: $0.value.clean, reps: $0.value.reps)
             }
@@ -257,19 +325,18 @@ final class ProgressModel {
         session.orderedSteps.flatMap(\.orderedReps)
     }
 
-    /// The tempo chart read for `person` over `interval`, charting the
-    /// line charted now if it still has a day in the range.
+    /// The tempo chart for `person` over `interval` from their `history`,
+    /// ever, charting the line charted now if it still has a day in the
+    /// range.
     private func readTempo(
-        for person: Person, from journal: Journal, in interval: DateInterval
+        _ history: TempoHistory, for person: Person, in interval: DateInterval
     ) throws -> TempoChart {
-        // Read once, ever, whatever the range: how far past full speed a
-        // song is takes every day, and the range is a part of it.
-        let ever = DateInterval(start: .distantPast, end: interval.end)
+        // The history is every day's, whatever the range: how far past
+        // full speed a song is takes every day, and the range is a part
+        // of it.
         let firstDay = calendar.startOfDay(for: interval.start)
         let read = TempoChart.Read(
-            held: try journal.heldTempoLines(
-                for: person, in: ever, inARow: AppSettings.rules.cleanToPass, calendar: calendar),
-            coldRuns: try journal.coldRuns(for: person, in: ever, calendar: calendar),
+            held: history.held, coldRuns: history.coldRuns,
             coldRunsOverALoop: try journal.coldRunsOverALoop(
                 for: person, in: DateInterval(start: firstDay, end: interval.end),
                 calendar: calendar),
@@ -280,7 +347,9 @@ final class ProgressModel {
     /// Charts `line` from what was read, or the most recent line if it
     /// has no day in the range.
     func chart(_ line: TempoLine) {
+        guard case .read(var figures) = shown else { return }
         figures.tempo = figures.tempo.charting(line, calendar: calendar)
+        shown = .read(figures)
     }
 
 }
@@ -297,13 +366,15 @@ extension ProgressModel {
         }
     }
 
-    /// Rated sessions counted by week and feeling, weeks oldest first.
-    static func feelings(of sessions: [PracticeSession], calendar: Calendar) -> [WeekFeeling] {
+    /// Rated sessions, by their start, counted by week and feeling, weeks
+    /// oldest first.
+    static func feelings(
+        of sessions: [(start: Date, feeling: PracticeSession.Feeling)], calendar: Calendar
+    ) -> [WeekFeeling] {
         let rated = sessions.compactMap { session -> (Date, PracticeSession.Feeling)? in
-            guard let feeling = session.feeling,
-                let week = calendar.dateInterval(of: .weekOfYear, for: session.startedAt)?.start
+            guard let week = calendar.dateInterval(of: .weekOfYear, for: session.start)?.start
             else { return nil }
-            return (week, feeling)
+            return (week, session.feeling)
         }
         let counts = Dictionary(grouping: rated) {
             "\($0.0.timeIntervalSince1970)-\($0.1.rawValue)"
@@ -347,6 +418,24 @@ extension ProgressModel {
     }
 }
 
+/// The figures shown, by name.
+extension ProgressModel {
+    /// The figures shown, or nothing read before a first read.
+    var figures: ProgressFigures {
+        guard case .read(let figures) = shown else { return unread }
+        return figures
+    }
+
+    /// A figure shown, by name: `streak` is `figures.streak`. Before a
+    /// first read, nothing read's: the page shows none of them then.
+    subscript<Value>(dynamicMember keyPath: KeyPath<ProgressFigures, Value>) -> Value {
+        figures[keyPath: keyPath]
+    }
+
+    /// The range the figures shown cover, or a first read will.
+    var range: Range { figures.range }
+}
+
 extension ProgressModel {
     /// A chart's days: the range shown, ending the day it was read, or
     /// over All, every day from the first of `days`.
@@ -358,12 +447,13 @@ extension ProgressModel {
 }
 
 extension ProgressModel {
-    /// A model read for `library`'s person, for previews.
-    static func preview(_ library: PreviewLibrary) -> ProgressModel {
+    /// A model for `library`'s person, its figures read, for previews.
+    static func preview(_ library: PreviewLibrary) async -> ProgressModel {
         let model = ProgressModel(
             for: library.person, journal: library.journal,
             problems: library.problems.owned(by: nil))
         model.refresh()
+        await model.reader?.value
         return model
     }
 }
