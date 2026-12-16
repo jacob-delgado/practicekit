@@ -486,7 +486,7 @@ extension LibraryProblems {
         damaged.add(.init(what: what, name: name, folder: folder, owner: owner?.id))
     }
 
-    /// Says that the library's list of people who were removed was
+    /// Says that the library's record of the people who were removed was
     /// damaged and set aside as `name` in `folder`, and begun anew.
     public func notePeopleRemovedDamaged(keptAs name: String, in folder: URL) {
         noteDamaged(DamagedSongFiles.peopleRemoved, keptAs: name, in: folder)
