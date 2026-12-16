@@ -90,20 +90,10 @@ extension SessionModel {
         wakeLock.hold(false)
     }
 
-    /// Saves how the session felt and its note, as either changes, and
-    /// how its song felt when it has one and `feeling` is new for it: one
-    /// question asks about both, and the song's rating sets the tempo it
-    /// starts at next time.
+    /// Saves how the session felt and its note, as either changes.
     func save(feeling: PracticeSession.Feeling?, note: String) {
         problems.attempt(.notSaved("how the session felt", of: record.id)) { [journal, record] in
             try journal.rate(record, feeling: feeling, note: note)
-        }
-        guard let feeling, feeling != songFelt, let person = record.person,
-            let song = record.songID
-        else { return }
-        problems.attempt(.notSaved("how the song felt", of: record.id)) { [self, journal, record] in
-            try journal.rate(song: song, in: record, for: person, feeling: feeling)
-            songFelt = feeling
         }
     }
 }

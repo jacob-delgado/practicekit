@@ -2,10 +2,13 @@ import Foundation
 import PracticeVocabulary
 import SwiftData
 
-/// One guided practice session: what was planned, when it ran, and how it
-/// felt. Totals (time, streaks) are computed from its steps and reps.
+/// One guided practice session: what was planned, when it ran, how it
+/// ended and how it felt. Totals (time, streaks) are computed from its
+/// steps and reps.
 @Model
 public final class PracticeSession {
+    #Index<PracticeSession>([\.person, \.startedAt])
+
     /// How hard a session, a song or a lesson felt: about right is hard
     /// but doable, some runs clean and some not, which is where practice
     /// works.
@@ -29,16 +32,19 @@ public final class PracticeSession {
     /// The identity, also sent in reports so a session imported twice is
     /// stored once.
     public var id = UUID()
-    /// Who practiced.
-    public var person: Person?
+    /// Who practiced, one way.
+    public var person: Person
     /// The minutes the person said they would practice.
     public var plannedMinutes = 0
     /// The song worked on, one way.
     var song: SongRecord?
     /// When the session started.
     public var startedAt = Date.now
-    /// When it was finished or stopped; nil while it runs.
+    /// When it ended; nil while it runs.
     public var endedAt: Date?
+    /// How it ended, as an ``Ending`` raw value: set exactly when
+    /// ``endedAt`` is.
+    public var endingValue: String?
     /// Seconds spent paused.
     public var pausedSeconds = 0.0
     /// How it felt, as a ``Feeling`` raw value.
@@ -48,6 +54,12 @@ public final class PracticeSession {
     /// Its steps, in order.
     @Relationship(deleteRule: .cascade, inverse: \SessionStep.session)
     public var steps: [SessionStep]? = []
+    /// Each time the coach offered help in it.
+    @Relationship(deleteRule: .cascade, inverse: \HelpShown.session)
+    var helpShown: [HelpShown]? = []
+    /// Each suggestion taken in it.
+    @Relationship(deleteRule: .cascade, inverse: \HelpTaken.session)
+    var helpTaken: [HelpTaken]? = []
 
     /// A session for `person` of `plannedMinutes` on `song`.
     init(person: Person, plannedMinutes: Int, song: SongRecord?, startedAt: Date) {
@@ -59,6 +71,17 @@ public final class PracticeSession {
 
     /// The song worked on.
     public var songID: SongID? { song?.songID }
+
+    /// Whether it runs, or how and when it ended.
+    public var state: State {
+        guard let endedAt, let ending = endingValue.flatMap(Ending.init) else { return .running }
+        return .ended(ending, at: endedAt)
+    }
+
+    /// How it ended; nil while it runs.
+    public var ending: Ending? {
+        if case .ended(let ending, _) = state { ending } else { nil }
+    }
 
     /// How it felt.
     public var feeling: Feeling? {

@@ -80,9 +80,8 @@ extension SessionModel {
     /// session has held over the step's own stretch, against the best held
     /// on each earlier day.
     func noteLadder() {
-        guard run.step.kind.chartsRuns, let line = stepLine, let person = record.person else {
-            return
-        }
+        guard run.step.kind.chartsRuns, let line = stepLine else { return }
+        let person = record.person
         let calendar = Calendar.current
         // Try Again may come after the session has moved on: the ladder is
         // still the step's that passed, against its song's full speed.

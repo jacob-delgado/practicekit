@@ -40,16 +40,19 @@ the journal keeps in the product's words.
 
 Someone who practices or teaches on this Mac. Each person's practice is
 their own, and nothing of one person's points at another's; the library of
-songs is shared. Their sessions and goals hang from them by relationship.
-Their songs' progress, play time, change drills and setlists link to them
-one way, with no relationship back, and are found by a predicate on that
-link; removing the person deletes them in the same save. Every other model
-names its person by `personID`.
+songs is shared. Their goals hang from them by relationship. Their
+sessions, songs' progress, play time, change drills and setlists link to
+them one way, with no relationship back, and are found by a predicate on
+that link; removing the person deletes them in the same save, a session
+with its steps, reps and help. Every other model names its person by
+`personID`.
 
 ### `PracticeSession`
 
-One guided practice session: what was planned, when it ran, and how it
-felt. Its time and every streak are worked out from its steps and reps,
+One guided practice session: what was planned, when it ran, how it ended
+(finished, stopped early, or interrupted: the app or window closed, the
+person removed) and how it felt. How it ended is set exactly when its end
+is. Its time and every streak are worked out from its steps and reps,
 never stored.
 
 ### `SessionStep`
@@ -66,11 +69,6 @@ key, kept beside the step, which holds only its kind.
 
 How long a step was planned for and how long it took with the pauses left
 out: what Progress counts as early, on time or over.
-
-### `SessionEnding`
-
-How a session ended: finished, stopped early, or interrupted (the app or
-window closed, the person removed). A session with none finished.
 
 ### `RepRecord`
 
@@ -127,10 +125,6 @@ reached Can play, and when it last came into Can play from outside it,
 which its reviews count from: a song moved back to Working On and learned
 again starts over.
 
-### `SongRating`
-
-How one song felt in one session.
-
 ### `Setlist`
 
 A person's ordered list of songs to play through, one after another.
@@ -162,13 +156,16 @@ teacher's "by Dec 18" means every day until then.
 
 ### `HelpShown`
 
-A time the coach offered help, and why ("Three misses in a row",
-"Stuck"). With the suggestions taken, it shows which troubles come up and
-what was tried for each.
+A time the coach offered help in a session, and why ("Three misses in a
+row", "Stuck"), by the reason's id. With the suggestions taken, it shows
+which troubles come up and what was tried for each.
 
 ### `HelpTaken`
 
-A suggestion from the coach the person took ("Slow down 10 BPM").
+A suggestion from the coach the person took in a session, by its id in
+the coach's catalog, with the amount for "Slow down 10 BPM." Its words are
+the catalog's as it is read, so rewording a suggestion never changes what
+was taken.
 
 ### `LessonDay`
 

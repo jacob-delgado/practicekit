@@ -50,8 +50,8 @@ extension SessionModel {
     /// player handed over must show the song: a step before can leave
     /// another's.
     private func findThePartMissedMost(inSong song: SongID) {
-        guard let player = stepPlayer, player.songID == song, let person = record.person
-        else { return }
+        guard let player = stepPlayer, player.songID == song else { return }
+        let person = record.person
         let parts = player.songParts
         let index = run.index
         workOn(.whole(song))
@@ -169,9 +169,9 @@ extension SessionModel {
     /// Opens Choose Part, today's misses in each part read again, so each
     /// says those played since the step began.
     func openChoosePart() {
-        guard canChoosePart, case .partMissedMost(let focus) = run.step.step,
-            let person = record.person
+        guard canChoosePart, case .partMissedMost(let focus) = run.step.step
         else { return }
+        let person = record.person
         readMisses(in: focus.song, parts: partsToChoose, forStep: run.index, by: person) { _ in }
         isChoosingPart = true
     }

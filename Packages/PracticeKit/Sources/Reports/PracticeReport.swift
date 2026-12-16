@@ -366,7 +366,6 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         report.timeZone = calendar.timeZone.identifier
         report.cleanInARow = cleanInARow
         let sessions = try journal.sessions(for: person, in: interval)
-        let endings = try journal.endings(of: sessions)
         let lastHeld = try journal.lastHeldTempos(
             for: person, in: interval, inARow: cleanInARow, calendar: calendar)
         report.sessions = try sessions.map { session in
@@ -385,7 +384,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                 savedFeeling: session.feelingValue,
                 note: privateDays.contains(calendar.startOfDay(for: session.startedAt))
                     ? "" : session.note,
-                savedEnding: endings[session.id]?.rawValue,
+                savedEnding: session.ending?.rawValue,
                 fullSpeedBPM: session.songID.flatMap { fullSpeeds[$0] },
                 help: try journal.help(in: session),
                 heldBPM: try session.songID.flatMap { song in

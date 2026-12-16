@@ -195,7 +195,8 @@ extension Journal {
             guard let run = step.orderedReps.first, run.playedAt == playedAt else {
                 throw ReviewRun.Failure.runNotSaved
             }
-            guard let session = step.session, let personID = session.person?.id else { return }
+            guard let session = step.session else { return }
+            let personID = session.person.id
             let runID = run.id
             if let kept = try context.fetch(
                 FetchDescriptor<KeptRunThrough>(predicate: #Predicate { $0.repID == runID })

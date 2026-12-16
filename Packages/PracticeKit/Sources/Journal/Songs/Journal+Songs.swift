@@ -256,13 +256,13 @@ extension Journal {
     /// once: in a finished session, or played outside one. For "Continue
     /// Harbor Road" with no song chosen.
     public func songsByLastTime(for person: Person) throws -> [SongID] {
-        let personID = person.id
-        let sessions = try context.fetch(
-            FetchDescriptor<PracticeSession>(predicate: #Predicate { $0.endedAt != nil })
-        )
-        .filter { $0.person?.id == personID }
-        .compactMap { session in session.songID.map { (song: $0, at: session.startedAt) } }
         let player = person.persistentModelID
+        let sessions = try context.fetch(
+            FetchDescriptor<PracticeSession>(
+                predicate: #Predicate { $0.person.persistentModelID == player && $0.endedAt != nil }
+            )
+        )
+        .compactMap { session in session.songID.map { (song: $0, at: session.startedAt) } }
         let plays = try context.fetch(
             FetchDescriptor<PlayTime>(
                 predicate: #Predicate { $0.person.persistentModelID == player && $0.song != nil })
@@ -282,7 +282,7 @@ extension Journal {
         }
         let personID = person.id
         let sessions = try sessions(on: song).filter {
-            $0.endedAt != nil && $0.person?.id == personID
+            $0.endedAt != nil && $0.person.id == personID
         }
         let (player, recordID) = (person.persistentModelID, record.persistentModelID)
         let plays = try context.fetch(

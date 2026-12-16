@@ -122,12 +122,11 @@ final class JournalModel {
             let episodes = try journal.help(in: session)
             if !episodes.isEmpty { read.help[session.id] = episodes }
         }
-        let endings = try journal.endings(of: sessions)
         for session in sessions {
             let titles = try journal.details(of: session).mapValues(\.title)
             let tallies = zip(session.orderedSteps.map(\.order), try journal.tallies(of: session))
             read.details[session.id] = SessionDetails(
-                ending: endings[session.id] ?? .finished, titles: titles,
+                ending: session.ending ?? .finished, titles: titles,
                 tallies: Dictionary(tallies, uniquingKeysWith: { first, _ in first }))
         }
         read.block = try journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)

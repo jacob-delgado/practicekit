@@ -156,21 +156,28 @@ struct SessionTests {
         #expect(today.first?.source == .teacher)
     }
 
-    @Test func removingAPersonRemovesTheirJournal() throws {
-        // Arrange
+    @Test func removingAPersonRemovesTheirSessionsStepsAndRepsAlone() throws {
+        // Arrange: a session each, each with a rep
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
-        try journal.finish(
-            try Self.start(journal, sam, at: Self.monday), at: Self.monday + 60, pausedSeconds: 0)
+        for person in [sam, alex] {
+            let session = try Self.start(journal, person, at: Self.monday)
+            let step = try #require(session.orderedSteps.first)
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: 80, in: step, at: Self.monday + 30)
+            try journal.finish(session, at: Self.monday + 60, pausedSeconds: 0)
+        }
+        let context = journal.container.mainContext
+        let stepsEach = try context.fetchCount(FetchDescriptor<SessionStep>()) / 2
 
         // Act
         try journal.remove(sam)
 
-        // Assert
-        let context = journal.container.mainContext
-        #expect(try context.fetchCount(FetchDescriptor<PracticeSession>()) == 0)
-        #expect(try context.fetchCount(FetchDescriptor<SessionStep>()) == 0)
+        // Assert: Alex's alone remain
+        #expect(try context.fetchCount(FetchDescriptor<PracticeSession>()) == 1)
+        #expect(try context.fetchCount(FetchDescriptor<SessionStep>()) == stepsEach)
+        #expect(try context.fetchCount(FetchDescriptor<RepRecord>()) == 1)
         #expect(try journal.people().map(\.id) == [alex.id])
     }
 

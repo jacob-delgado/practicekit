@@ -62,7 +62,7 @@ final class SessionModel {
     /// Read as the summary draws, so goals ticked off as the session ended
     /// count.
     var goalsToday: (met: Int, total: Int)? {
-        guard let person = record.person else { return nil }
+        let person = record.person
         // Read while the summary draws, where saying a problem would change
         // state mid-draw; the line is left out, and the session's own saves
         // say when the journal fails.
@@ -108,9 +108,6 @@ final class SessionModel {
     /// (``QuestionGate``): set as a mark or an answer shows a question or
     /// none, and opened once it has shown for the gate's delay.
     var questionGate = QuestionGate.noQuestion
-    /// How the session's song felt, as last saved: a note written after
-    /// leaves the song's rating as it is.
-    @ObservationIgnored var songFelt: PracticeSession.Feeling?
     /// Focus: the current step fills the window, with the step list at the side.
     var isFocused = false
 
@@ -208,7 +205,7 @@ final class SessionModel {
             case .pair(let change): Self.chordStepKey(.pair(change), songID: nil)
             }
         if let existing = chordSteps[key] { return existing }
-        guard let person = record.person else { return nil }
+        let person = record.person
         let model = ChordStepModel(
             journal: journal, problems: problems, person: person, source: source,
             silent: Self.isSilent)
@@ -483,8 +480,9 @@ extension SessionModel {
     private func carryRuns(from earlier: PlayedStretch) {
         let now = songPlaying.covering
         guard case .section(let id, let name, let loop) = now, now.isSaved(from: earlier),
-            let song = song(ofStep: run.index)?.song, let person = record.person
+            let song = song(ofStep: run.index)?.song
         else { return }
+        let person = record.person
         run.carryRuns(from: earlier, to: now)
         problems.attempt(.notSaved("your runs as \(name)'s")) { [journal] in
             try journal.markLoopRuns(
@@ -547,8 +545,9 @@ extension SessionModel {
     /// last scale step is first entered.
     private func recallTheScaleIfDue() {
         guard case .scaleFromMemory = run.step.step, scalesFromMemory == nil,
-            let step = scales?.step, let person = record.person
+            let step = scales?.step
         else { return }
+        let person = record.person
         let recall = ScaleModel(
             journal: journal, person: person, recalling: step, rules: rules, on: now)
         clickFollows(recall)
@@ -630,11 +629,10 @@ extension SessionModel {
 
 /// The chord changes step's changes, chosen again in the step.
 extension SessionModel {
-    /// Whether Choose Changes… opens: on a chord changes step, running,
-    /// with someone practicing to keep its minutes for.
+    /// Whether Choose Changes… opens: on a chord changes step, running.
     var canChooseChanges: Bool {
         guard case .drill(.changes) = run.step.step else { return false }
-        return !isPaused && !isEnded && record.person != nil
+        return !isPaused && !isEnded
     }
 
     /// Drills `choice` in the chord changes step for the rest of the
@@ -724,7 +722,7 @@ extension SessionModel {
     /// song's: as it starts, and again once a correction of a tempo moves
     /// the tempos it was held at.
     func readSongBefore() {
-        guard let person = record.person else { return }
+        let person = record.person
         if let songID {
             problems.attempt(.notRead("how far this song is past full speed")) { [self] in
                 songBefore = try SongPracticed(
