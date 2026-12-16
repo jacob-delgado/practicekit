@@ -45,24 +45,6 @@ public enum JournalSchemaV5: VersionedSchema {
 }
 
 extension Journal {
-    /// Records the seconds spent in each step of `session`, in step order;
-    /// a step never entered is recorded as 0. Replaces earlier records.
-    public func recordStepTimes(
-        _ seconds: [Double], of session: PracticeSession, for person: Person
-    )
-        throws
-    {
-        let id = session.id
-        try context.delete(model: StepTime.self, where: #Predicate { $0.sessionID == id })
-        for (step, spent) in zip(session.orderedSteps, seconds) {
-            context.insert(
-                StepTime(
-                    personID: person.id, sessionID: id, order: step.order, kind: step.kind,
-                    plannedSeconds: Double(step.plannedMinutes * 60), actualSeconds: spent))
-        }
-        try commit()
-    }
-
     /// `person`'s step times, oldest session first, in step order.
     public func stepTimes(for person: Person) throws -> [StepTime] {
         let id = person.id

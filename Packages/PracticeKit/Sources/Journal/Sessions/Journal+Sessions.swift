@@ -100,16 +100,6 @@ extension Journal {
         return try context.fetch(descriptor).filter { $0.person?.id == personID }
     }
 
-    /// Each song's tempo held for `inARow` clean runs in a row of the
-    /// whole song, each day in `interval`, oldest first, by song path, as
-    /// ``heldTempoLines(for:in:inARow:calendar:)`` reads them.
-    public func cleanStreakTempos(
-        for person: Person, in interval: DateInterval, inARow: Int,
-        calendar: Calendar = .current
-    ) throws -> [String: [DayTempo]] {
-        try heldTempoLines(for: person, in: interval, inARow: inARow, calendar: calendar).songs
-    }
-
     /// Each song's tempo held for `inARow` clean runs in a row, each day
     /// in `interval`, oldest first: the method's measure, where one lucky
     /// run would overstate it. A run of five is held at its slowest rep's
@@ -143,7 +133,7 @@ extension Journal {
     /// The tempo each of `person`'s finished sessions in `interval` began
     /// from, by session: its song's, held for `inARow` clean runs in a row
     /// of the whole song, on the latest day held before the session
-    /// started, as ``cleanStreakTempos(for:in:inARow:calendar:)`` reads
+    /// started, as ``heldTempoLines(for:in:inARow:calendar:)`` reads
     /// the sessions before it. None for a session without a song, or whose
     /// song wasn't held before it. The history is read once, however many
     /// sessions.

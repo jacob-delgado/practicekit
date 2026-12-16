@@ -320,7 +320,7 @@ extension Journal {
 
     /// The days each of `person`'s comments on a report's days as a whole
     /// is about, by the comment's identity.
-    public func commentPeriods(for person: Person) throws -> [UUID: DateInterval] {
+    private func commentPeriods(for person: Person) throws -> [UUID: DateInterval] {
         let id = person.id
         return try context.fetch(
             FetchDescriptor<ReportCommentPeriod>(predicate: #Predicate { $0.personID == id })

@@ -70,7 +70,8 @@ struct JournalArchiveTests {
         try journal.recordHelpShown("Stuck", in: session, for: sam, at: noon)
         try journal.recordHelpTaken("Slow down.", in: session, for: sam, at: noon)
         try journal.rate(song: "Song", in: session, for: sam, feeling: .aboutRight)
-        try journal.recordStepTimes([610], of: session, for: sam)
+        try journal.end(
+            session, as: .finished, at: noon + 600, pausedSeconds: 0, stepSeconds: [610])
         try journal.review(card: "circle-G", wasRight: true, box: 2, for: sam, at: noon)
         if let quiz = try journal.startQuiz(for: sam, at: noon) {
             try journal.record(

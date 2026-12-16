@@ -37,8 +37,9 @@ struct BestTempoTests {
     }
 
     private static func lines(_ journal: Journal, _ person: Person) throws -> [String: [DayTempo]] {
-        try journal.cleanStreakTempos(
-            for: person, in: week, inARow: 5, calendar: calendar)
+        try journal.heldTempoLines(
+            for: person, in: week, inARow: 5, calendar: calendar
+        ).songs
     }
 
     @Test func eachDayKeepsTheFastestTempoHeldForFiveCleanInARow() throws {
