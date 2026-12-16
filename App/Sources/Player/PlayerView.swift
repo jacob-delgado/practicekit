@@ -533,9 +533,17 @@ private struct FollowsPitchOfA: ViewModifier {
     .frame(width: 900, height: 640)
 }
 
-#Preview("Takes: nobody practicing, Record pressed") {
+#Preview("Takes: nobody practicing, the journal not open, Record pressed") {
     let model = PlayerModel.preview(practicing: nil)
-    model.takeProblem = PlayerModel.nobodyPracticing
+    model.takeProblem = PlayerModel.nobodyPracticing(journalOpened: false)
+    return TakesList(model: model)
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("Takes: nobody practicing, the people not read, Record pressed") {
+    let model = PlayerModel.preview(practicing: nil)
+    model.takeProblem = PlayerModel.nobodyPracticing(journalOpened: true)
     return TakesList(model: model)
         .frame(width: 720)
         .padding()

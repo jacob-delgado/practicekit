@@ -308,12 +308,13 @@ Two strips stay visible on every screen, and the bar holds the click:
   the journal didn't open or the people can't be read, the takes area
   says any takes of the song are kept and show again once PracticeKit
   knows who's practicing, and Record, left enabled so R answers, says
-  ("Can't record until PracticeKit knows who's practicing: each take is
-  kept for the person who played it. The notice at the bottom of the
-  window says how to fix that.") and announces it; its tooltip says
-  recording needs someone practicing. That notice can't be dismissed
-  while nobody practices, the people not read as the journal not
-  opened, so the words always lead to it. A take that couldn't be saved stays its
+  why ("Can't record while your practice journal isn't open, as each
+  take is kept for the person who played it. The notice at the bottom of
+  the window says how to fix that."; "Can't record until PracticeKit
+  knows who's practicing: …" when the people can't be read)
+  and announces it; its tooltip says recording needs someone practicing.
+  Neither notice can be dismissed while nobody practices, so the words
+  always lead to it. A take that couldn't be saved stays its
   recorder's: said with their name ("Couldn't save Alex's take recorded
   along with Harbor Road.") once someone else practices, and gone when
   they're removed, never saved for them after. So does a read of their
