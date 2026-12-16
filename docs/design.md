@@ -3598,9 +3598,8 @@ verdicts and charts are derived from them, never stored as the truth.
 | `Rig` | slot, name, blocks and their settings, cabinet, mic | `Person` |
 | `SongRigPlan` | section → rig, switching mode (automatic or pedal) | `Person`, `Song` |
 | `PedalMapping` | device, input (left, right, both, long press), action | `Person` |
-| `Session` | planned minutes, started, ended, paused time, plan template, rating, note | `Person` |
+| `Session` | planned minutes, started, ended and how (finished, stopped early, or interrupted: app or window closed, person removed), paused time, plan template, rating, note | `Person` |
 | `Step` | kind, name, planned minutes, actual start and end | `Session` |
-| `SessionEnding` | finished, stopped early, or interrupted (app or window closed, person removed); none means finished | `Session` |
 | `StepDetail` | what a step was in words ("F major, position 3"), and its item's identity | `Step` |
 | `PlayTime` | song or rig, minutes, counted as practice or not, revisit flag | `Person` |
 | `Rep` | clean or miss, cold run flag, tempo, timestamp | `Step` or `PlayTime` |
@@ -3616,7 +3615,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `Goal` | kind (tempo, streak, time/items, free text), target, the song, part, scale or chord change it is for, source (person, teacher, suggested), day, done, and for a teacher's goal the day it is due by (`GoalDueDay`), running from its day until then; a teacher's suggestion waiting to be accepted keeps its kind, target and song beside it | `Person` |
 | `Lesson` | date, teacher, rating, notes | `Person` |
 | `Note` | day, what broke, what fixed it, how it felt, tags (relaxed, sore, tense, recorded) | `Person` |
-| `HelpTaken` | trigger (misses, stuck, tense, no progress), suggestion taken | `Step` |
+| `HelpTaken` | the coach's suggestion taken, by its id in the coach's catalog, and for slowing down its amount; with `HelpShown`, the help's reason (misses, stuck, tense) | `Session` |
 | `Card` | deck, prompt, answer, sound, generated from | the app (shared) |
 | `CardReview` | right or wrong, box after | `Person`, `Card` |
 | `TheoryLessonDone` | lesson, when the person marked it done | `Person` |

@@ -44,7 +44,7 @@ extension Journal {
 
     /// Marks `rep` as played with the guitar off, by `step`'s person.
     func markGuitarOff(_ rep: RepRecord, in step: SessionStep) {
-        guard let personID = step.session?.person?.id else { return }
+        guard let personID = step.session?.person.id else { return }
         context.insert(GuitarOffRep(repID: rep.id, personID: personID))
     }
 

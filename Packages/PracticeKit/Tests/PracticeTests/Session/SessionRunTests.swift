@@ -285,19 +285,19 @@ struct SessionRunTests {
             Issue.record("no help offered")
             return
         }
-        #expect(suggestions.contains(Suggestion("Slow down 18 BPM.", action: .slowDown(bpm: 18))))
+        #expect(suggestions.contains(Suggestion(.slowDownBy, action: .slowDown(bpm: 18))))
     }
 
     @Test func aSuggestionIsTakenOnceAndOnlyWhenOffered() throws {
         // Arrange
         var coach = RepCoach(for: .song)
-        let suggestion = Suggestion("Slow down.")
+        let suggestion = Suggestion(.slowDown)
 
         // Act & Assert
         #expect(throws: RepCoach.HelpFailure.noHelpOffered) { try coach.take(suggestion) }
         coach.ask(.tense)
         #expect(throws: RepCoach.HelpFailure.notOffered) {
-            try coach.take(Suggestion("Not one of them."))
+            try coach.take(Suggestion(.hearItFirst))
         }
         try coach.take(suggestion)
         #expect(throws: RepCoach.HelpFailure.alreadyTaken) { try coach.take(suggestion) }

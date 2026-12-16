@@ -115,6 +115,11 @@ maps the rest.
   household's history. An optional link on the fetched entity itself is
   fine: fetch the entity that holds the link, or its ids first, then the
   rows that point at them.
+- **An optional link or column in a predicate is chained**
+  (`$0.song?.persistentModelID == recordID`), never unwrapped with `!`,
+  which swift-format refuses, and never `if let` or `??`, which SwiftData
+  can't translate. A row whose link is nil fails the test, as SQL's NULL
+  does. Every predicate has a test that runs it with such a row beside.
 
 ## State machines
 

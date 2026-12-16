@@ -1,4 +1,4 @@
-schema version 2
+schema version 3
 
 model CardAnswer
   -- owner: person's own
@@ -85,19 +85,20 @@ model GuitarOffRep
 
 model HelpShown
   -- owner: person's own
+  session -> PracticeSession, to-one, inverse helpShown, required
+  -- delete rule: nullify
   at: Date
   id: UUID
-  personID: UUID
-  reason: String
-  sessionID: UUID
+  reasonValue: String
 
 model HelpTaken
   -- owner: person's own
+  session -> PracticeSession, to-one, inverse helpTaken, required
+  -- delete rule: nullify
   at: Date
   id: UUID
-  personID: UUID
-  sessionID: UUID
-  suggestion: String
+  slowDownBPM: Int?
+  suggestionValue: String
 
 model KeptRunThrough
   -- owner: person's own
@@ -151,8 +152,6 @@ model Person
   -- owner: the Mac's record
   goals -> Goal, to-many, inverse person
   -- delete rule: cascade
-  sessions -> PracticeSession, to-many, inverse person
-  -- delete rule: cascade
   color: String
   createdAt: Date
   id: UUID
@@ -173,13 +172,19 @@ model PlayTime
 
 model PracticeSession
   -- owner: person's own
-  person -> Person, to-one, inverse sessions, optional
+  index: (binary, person, startedAt)
+  helpShown -> HelpShown, to-many, inverse session
+  -- delete rule: cascade
+  helpTaken -> HelpTaken, to-many, inverse session
+  -- delete rule: cascade
+  person -> Person, to-one, one way, required
   -- delete rule: nullify
   song -> SongRecord, to-one, one way, optional
   -- delete rule: nullify
   steps -> SessionStep, to-many, inverse session
   -- delete rule: cascade
   endedAt: Date?
+  endingValue: String?
   feelingValue: String?
   id: UUID
   note: String
@@ -272,14 +277,6 @@ model ScaleProgress
   reviewedAt: Date?
   scaleID: String
 
-model SessionEnding
-  -- owner: person's own
-  at: Date
-  id: UUID
-  personID: UUID
-  reasonValue: String
-  sessionID: UUID
-
 model SessionStep
   -- owner: person's own
   reps -> RepRecord, to-many, inverse step
@@ -324,15 +321,6 @@ model SongProgress
   id: UUID
   statusValue: String
 
-model SongRating
-  -- owner: person's own
-  song -> SongRecord, to-one, one way, required
-  -- delete rule: nullify
-  feelingValue: String
-  id: UUID
-  personID: UUID
-  sessionID: UUID
-
 model SongRecord
   -- owner: a song's fact
   index: (binary, id)
@@ -374,17 +362,18 @@ model TheoryLessonDone
 
 enum Goal.kindValue: tempo, streak, time, text
 enum Goal.sourceValue: person, teacher, suggested
+enum HelpShown.reasonValue: missesInARow, stuck, tense
+enum HelpTaken.suggestionValue: slowDownBy, slowDownUntilClean, smallerLoop, justTheHardPart, hearItFirst, findWhatBreaks, leastPressure, dropYourShoulders, slowDown, stopForPain
 enum KeptRunThrough.ending: clean, missed, keptGoing, stopped
 enum KeptRunThrough.kind: review, playThrough
 enum LessonDay.feelingValue: tooHard, aboutRight, tooEasy
 enum Person.roleValue: student, teacher
+enum PracticeSession.endingValue: finished, stopped, interrupted
 enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy
 enum ReportSuggestion.answerValue: pending, accepted, declined
 enum ReportSuggestion.kindValue: goal, status
 enum ReportSuggestion.status: wantToLearn, workingOn, ableToPlay, fullyLearned
-enum SessionEnding.reasonValue: finished, stopped, interrupted
 enum SessionStep.kind: tune, hearIt, warmUp, scale, song, chordChanges, review, eyesClosed, rest, oneItem
 enum SongProgress.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
-enum SongRating.feelingValue: tooHard, aboutRight, tooEasy
 enum StepTime.kind: tune, hearIt, warmUp, scale, song, chordChanges, review, eyesClosed, rest, oneItem
 enum SuggestedGoalTarget.kindValue: tempo, streak, time, text

@@ -9,34 +9,11 @@ extension PracticeSession {
     public enum Ending: String, Sendable, CaseIterable {
         case finished, stopped, interrupted
     }
-}
 
-/// How one session ended, kept beside it (sessions from before version 13
-/// have none, and read as finished).
-@Model
-public final class SessionEnding {
-    /// The identity.
-    public var id = UUID()
-    /// The session: a ``PracticeSession/id``.
-    public var sessionID = UUID()
-    /// Whose session: a ``Person/id``.
-    public var personID = UUID()
-    /// The ending's raw value.
-    public var reasonValue = PracticeSession.Ending.finished.rawValue
-    /// When it ended.
-    public var at = Date.now
-
-    /// How it ended.
-    public var reason: PracticeSession.Ending {
-        PracticeSession.Ending(rawValue: reasonValue) ?? .finished
-    }
-
-    /// `sessionID` ended as `reason` at `date`.
-    public init(sessionID: UUID, personID: UUID, reason: PracticeSession.Ending, at date: Date) {
-        self.sessionID = sessionID
-        self.personID = personID
-        reasonValue = reason.rawValue
-        at = date
+    /// Whether a session runs, or how and when it ended.
+    public enum State: Equatable, Sendable {
+        case running
+        case ended(Ending, at: Date)
     }
 }
 
@@ -131,12 +108,10 @@ extension Journal {
     ) throws {
         try write {
             session.endedAt = date
+            session.endingValue = ending.rawValue
             session.pausedSeconds = pausedSeconds
             let id = session.id
-            guard let person = session.person else { return }
-            try context.delete(model: SessionEnding.self, where: #Predicate { $0.sessionID == id })
-            context.insert(
-                SessionEnding(sessionID: id, personID: person.id, reason: ending, at: date))
+            let person = session.person
             if !stepSeconds.isEmpty {
                 try context.delete(model: StepTime.self, where: #Predicate { $0.sessionID == id })
             }
@@ -148,16 +123,6 @@ extension Journal {
                         plannedSeconds: Double(step.plannedMinutes * 60), actualSeconds: spent))
             }
         }
-    }
-
-    /// How each of `sessions` ended, by session; one with no record (from
-    /// before version 13) finished.
-    public func endings(of sessions: [PracticeSession]) throws -> [UUID: PracticeSession.Ending] {
-        let ids = Set(sessions.map(\.id))
-        let known = try context.fetch(FetchDescriptor<SessionEnding>())
-            .filter { ids.contains($0.sessionID) }
-        let byID = Dictionary(known.map { ($0.sessionID, $0.reason) }, uniquingKeysWith: { $1 })
-        return Dictionary(uniqueKeysWithValues: sessions.map { ($0.id, byID[$0.id] ?? .finished) })
     }
 
     /// What each step of `session` was, by its order, where it has a title.
@@ -191,11 +156,11 @@ extension Journal {
                     detail.title = title
                     detail.item = kept
                 }
-            } else if let personID = session.person?.id {
+            } else {
                 context.insert(
                     StepDetail(
-                        sessionID: session.id, personID: personID, order: order, title: title,
-                        item: hasRuns ? nil : kept))
+                        sessionID: session.id, personID: session.person.id, order: order,
+                        title: title, item: hasRuns ? nil : kept))
             }
         }
     }
@@ -218,21 +183,15 @@ extension Journal {
                     + steps.flatMap(\.orderedReps).map(\.playedAt)
                 let last = times.max() ?? session.startedAt
                 session.endedAt = last
-                if let person = session.person {
-                    context.insert(
-                        SessionEnding(
-                            sessionID: session.id, personID: person.id, reason: .interrupted,
-                            at: last))
-                }
+                session.endingValue = PracticeSession.Ending.interrupted.rawValue
             }
             return open.count
         }
     }
 
-    /// Removes `person`'s endings and step details, with the person.
-    func removeEndingsAndDetails(of person: Person) throws {
+    /// Removes `person`'s step details, with the person.
+    func removeStepDetails(of person: Person) throws {
         let id = person.id
-        try context.delete(model: SessionEnding.self, where: #Predicate { $0.personID == id })
         try context.delete(model: StepDetail.self, where: #Predicate { $0.personID == id })
     }
 }

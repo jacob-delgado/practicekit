@@ -337,9 +337,8 @@ extension Journal {
             return StepTally.FirstRun(isDaysColdRun: true, isClean: cold.isClean)
         }
         guard let session = step.session, let song = session.songID,
-            let person = session.person,
             try hasPlayedColdRun(
-                ofSong: song, for: person, onDayOf: first.playedAt, calendar: calendar)
+                ofSong: song, for: session.person, onDayOf: first.playedAt, calendar: calendar)
         else { return nil }
         return StepTally.FirstRun(isDaysColdRun: false, isClean: first.isClean)
     }
