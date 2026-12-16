@@ -112,7 +112,7 @@ every window afresh.
 
 **When the journal started afresh,** the main window says so once, as an
 alert titled "PracticeKit started a new practice history." whatever the
-cause, with *OK* (Return or Escape) and *Show in Finder*, by a flag in
+cause, with *OK* (Return) and *Show in Finder*, by a flag in
 the app's settings. After a change of shape set the earlier journal
 aside, once per journal version: "This version can't read your earlier
 practice history, so everyone starts again. Your earlier history is kept
