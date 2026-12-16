@@ -95,8 +95,9 @@ struct PeopleSettingsView: View {
     /// What goes, and that it goes for good: their practice, and the takes
     /// they recorded, counted, which are deleted outright, never to the
     /// Trash; and, unless they recorded none, how to keep them all first,
-    /// step by step: the report sheet opens on This Week, which would keep
-    /// only that week's.
+    /// step by step: from closing Settings, where Share Practice Report is
+    /// dimmed, to a span from before they started, as the report sheet
+    /// opens on This Week, which would keep only that week's.
     static func consequence(_ asked: Removing) -> String {
         let name = asked.person.name
         let practice =
@@ -108,9 +109,9 @@ struct PeopleSettingsView: View {
             }
         let gone = "\(name)'s \(practice) are deleted from this Mac, and can't be brought back."
         guard asked.takes != 0 else { return gone }
-        return gone + " To keep \(name)'s recordings, first choose File > Who's Practicing > "
-            + "\(name), then File > Share Practice Report. Choose Days I Choose, set From to "
-            + "\(name)'s first day, and click Save Report."
+        return gone + " To keep \(name)'s recordings, close Settings, then choose File › Who's "
+            + "Practicing › \(name) and File › Share Practice Report. Select “Days I Choose”, set "
+            + "From to any day before \(name) started, and click Save Report."
     }
 
     private var isConfirming: Binding<Bool> {

@@ -322,15 +322,17 @@ Two strips stay visible on every screen, and the bar holds the click:
   recorder's: said with their name ("Couldn't save Alex's take recorded
   along with Harbor Road.") once someone else practices, and gone when
   they're removed, never saved for them after. So does a read of their
-  takes that failed, or their list of takes found damaged. Removing someone asks first, with the
-  caution badge, naming what goes and counting their takes in every song
-  ("Sam's practice sessions, goals, journal and 12 recorded takes are
-  deleted from this Mac, and can't be brought back. To keep Sam's
-  recordings, first choose File > Who's Practicing > Sam, then File >
-  Share Practice Report. Choose Days I Choose, set From to Sam's first
-  day, and click Save Report."; "recorded takes", uncounted, when the
-  library can't be read; the steps left out when they recorded none,
-  and naming the report's span, as the sheet opens on This Week, which
+  takes that failed, or their list of takes found damaged. Removing
+  someone asks first, with the caution badge, naming what goes and
+  counting their takes in every song ("Sam's practice sessions, goals,
+  journal and 12 recorded takes are deleted from this Mac, and can't be
+  brought back. To keep Sam's recordings, close Settings, then choose
+  File › Who's Practicing › Sam and File › Share Practice Report.
+  Select “Days I Choose”, set From to any day before Sam started, and
+  click Save Report."; "recorded takes", uncounted, when the library
+  can't be read; the steps left out when they recorded none; they
+  start by closing Settings, where Share Practice Report is dimmed,
+  and set the report's span, as the sheet opens on This Week, which
   would keep only that week's), and deletes their takes of
   every song outright, never to the Trash, once any still being saved
   are (ten seconds at most). The library keeps the people removed, and
