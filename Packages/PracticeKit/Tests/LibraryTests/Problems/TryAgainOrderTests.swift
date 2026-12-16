@@ -12,8 +12,7 @@ struct TryAgainOrderTests {
 
     private static let song = URL(filePath: "/Users/sam/Music/PracticeKit/Song A")
     private static let sections = song.appending(path: "sections.json")
-    private static let tuning = song.appending(path: "transpose.txt")
-    private static let rules = URL(filePath: "/Users/sam/Music/PracticeKit/transpose.txt")
+    private static let tuning = song.appending(path: "tuning.json")
 
     private let problems = LibraryProblems()
 
@@ -27,12 +26,10 @@ struct TryAgainOrderTests {
     /// A save of the person's, tried again first, still takes the notice
     /// when it fails again: older work that failed again doesn't.
     @Test func thePersonsSaveStillTakesTheNoticeFromOlderWorkFailingAgain() {
-        // Arrange: the tuning from the library's old rules couldn't be
-        // set, then the person's own tuning couldn't be saved
+        // Arrange: older work couldn't be done, then the person's own
+        // tuning couldn't be saved
         let reads = reads("Song A's tuning", file: Self.tuning)
-        problems.attempt(
-            .couldNot("set Song A's tuning from your library's transpose.txt", of: Self.rules)
-        ) { throw Failure() }
+        problems.attempt(.couldNot("remove the setlist")) { throw Failure() }
         reads.save("tuning", ofSong: "Song A", file: Self.tuning) { throw Failure() }
 
         // Act

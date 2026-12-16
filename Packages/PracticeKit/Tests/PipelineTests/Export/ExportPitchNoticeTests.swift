@@ -18,7 +18,7 @@ struct ExportPitchNoticeTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .chosen(song), in: workspace.library, options: SongExporter.Options())
+            .chosen(song), options: SongExporter.Options())
 
         // Assert: apart from what the mixes are
         #expect(
@@ -39,7 +39,7 @@ struct ExportPitchNoticeTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .chosen(song), in: workspace.library, options: SongExporter.Options())
+            .chosen(song), options: SongExporter.Options())
 
         // Assert
         #expect(
@@ -64,7 +64,7 @@ struct ExportPitchNoticeTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .every(songs), in: workspace.library, options: SongExporter.Options())
+            .every(songs), options: SongExporter.Options())
 
         // Assert
         #expect(
@@ -86,7 +86,7 @@ struct ExportPitchNoticeTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .chosen(song), in: workspace.library, options: SongExporter.Options())
+            .chosen(song), options: SongExporter.Options())
 
         // Assert
         #expect(
@@ -105,7 +105,7 @@ struct ExportPitchNoticeTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .every(songs), in: workspace.library, options: SongExporter.Options())
+            .every(songs), options: SongExporter.Options())
 
         // Assert: those named
         #expect(
@@ -126,7 +126,7 @@ struct ExportPitchNoticeTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .every(songs), in: workspace.library, options: SongExporter.Options())
+            .every(songs), options: SongExporter.Options())
 
         // Assert
         #expect(
@@ -142,7 +142,7 @@ struct ExportPitchNoticeTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .chosen(song), in: workspace.library, options: SongExporter.Options())
+            .chosen(song), options: SongExporter.Options())
 
         // Assert
         #expect(!plan.sentence.contains("440"))

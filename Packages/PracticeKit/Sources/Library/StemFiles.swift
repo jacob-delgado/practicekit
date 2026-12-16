@@ -14,12 +14,12 @@ public struct StemFiles: Equatable, Sendable {
     private let other: URL
     private let vocals: URL
 
-    /// The gain applied to every stem when it was stored (0 dB for WAV).
+    /// The gain applied to every stem when it was stored.
     public let storedGain: Decibels
 
     /// The four stems' files, stored scaled by `storedGain`, taken as
     /// given: nothing is read or checked. ``find(in:)`` finds them in a
-    /// song's `stems` folder instead.
+    /// folder of a song's tracks instead.
     public init(drums: URL, bass: URL, other: URL, vocals: URL, storedGain: Decibels) {
         self.drums = drums
         self.bass = bass
@@ -64,22 +64,17 @@ public struct StemFiles: Equatable, Sendable {
         }
     }
 
-    /// The complete stem set in a folder of tracks: FLAC if all four exist,
-    /// otherwise WAV if all four exist, otherwise none.
+    /// The complete stem set in a folder of tracks: all four in FLAC, as
+    /// the app writes them, or none.
     public static func find(in folder: URL, fileManager: FileManager = .default) -> StemFiles? {
-        for format in ["flac", "wav"] {
-            func file(_ stem: Stem) -> URL { folder.appending(path: "\(stem.rawValue).\(format)") }
-            let complete = Stem.allCases.allSatisfy {
-                fileManager.fileExists(atPath: file($0).path(percentEncoded: false))
-            }
-            if complete {
-                return StemFiles(
-                    drums: file(.drums), bass: file(.bass), other: file(.other),
-                    vocals: file(.vocals),
-                    storedGain: format == "flac" ? storedGain(in: folder) : Decibels(0))
-            }
+        func file(_ stem: Stem) -> URL { folder.appending(path: "\(stem.rawValue).flac") }
+        let complete = Stem.allCases.allSatisfy {
+            fileManager.fileExists(atPath: file($0).path(percentEncoded: false))
         }
-        return nil
+        guard complete else { return nil }
+        return StemFiles(
+            drums: file(.drums), bass: file(.bass), other: file(.other), vocals: file(.vocals),
+            storedGain: storedGain(in: folder))
     }
 
     private struct Headroom: Decodable {

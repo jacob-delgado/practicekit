@@ -2,7 +2,7 @@ import Audio
 import Foundation
 
 /// One file export makes for a song: a recipe at a speed and a
-/// transposition, named as `make_practice_tracks.py` named it.
+/// transposition, named by ``MixFileName``.
 public struct ExportVariant: Equatable, Sendable {
     /// The mix.
     public let recipe: MixRecipe
@@ -35,7 +35,8 @@ public struct ExportVariant: Equatable, Sendable {
         }
     }
 
-    /// The tempo at this speed, rounded as Python rounds (half to even).
+    /// The tempo at this speed, rounded half to even, as a mix's name
+    /// gives it.
     public func beatsPerMinute(from tempo: Double) -> Int {
         Int((tempo * speed).rounded(.toNearestOrEven))
     }

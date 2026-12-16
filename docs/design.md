@@ -987,8 +987,7 @@ played Harbor Road clean 5 times in a row at full speed. Now the test: a
 clean cold run on 2 different days means you can play it.", which says
 the day too. The band's key is the song's own, or Key moved by just what the
 song's tuning or capo asks of the person's guitar: Tuning and Capo's
-Shift the Song, or the shift the library's transpose rules set (a song
-in E♭ standard up a fret on a standard-tuned guitar, one recorded with
+Shift the Song (a song in E♭ standard up a fret on a standard-tuned guitar, one recorded with
 capo 2 down two frets without it). The hands play the band's part fret
 for fret, so such a run counts as one in the band's key, and the set-up
 moves Key there, not to the recording's key; the recording's would put
@@ -1822,8 +1821,8 @@ suggestion the user takes is recorded.
   leaves the song, said once, and again after a *Try Again* that still
   fails; a *Try Again* that reads it puts back what was saved. What still
   fails when tried again begins "Still couldn't", so the click is seen to
-  have tried. Work done each time a song opens (its tuning taken from the
-  library's old transpose.txt) is said once, and no more once it works.
+  have tried. Work done each time a song opens (its sections suggested)
+  is said once, and no more once it works.
   Saves that failed are named together, as *Try Again* makes them all,
   and each song once with what of it wasn't saved ("Couldn't save Song
   A's key name and speed and your goal."); several takes of a song are
@@ -1909,9 +1908,8 @@ suggestion the user takes is recorded.
   again, nor does a change refused and not made, work begun again by
   *Try Again*, what opening the library puts right (a session left
   open ending), which the next opening puts right again, or what a song
-  works out as it opens (the key heard in it, its suggested sections,
-  its tuning from the library's old transpose.txt), which its next
-  opening works out again. The banner names the latest failure, by when
+  works out as it opens (the key heard in it, its suggested sections),
+  which its next opening works out again. The banner names the latest failure, by when
   it first failed: what *Try Again* makes again and still can't keeps
   its place, though a read it only begins (a song's takes), or one made
   afresh once it saved something (the person's journal), that fails is
@@ -2027,10 +2025,8 @@ suggestion the user takes is recorded.
 - **Tuning and capo** (#35): a song carries the tuning it was recorded in
   (standard, E♭/D/C♯/B standard, Drop D/C♯/C, Open G/D/E/A/C, DADGAD;
   Drop C♯ spelled in flats as E♭ standard is, "Drop C♯ (D♭)") and the
-  band's capo, in `tuning.json` beside it; an old `transpose.txt` rule is
-  read into it once: shown even where it can't be saved, which Quit
-  doesn't ask about, and never over the person's tuning waiting for
-  *Try Again*. *Shift the Song Up 2 Frets* shifts the song so the band's
+  band's capo, in `tuning.json` beside it; standard until the person
+  says otherwise. *Shift the Song Up 2 Frets* shifts the song so the band's
   shapes fit the person's guitar with no capo or the band's (by −offset −
   band's capo + your capo), and says what it makes up for (the song's
   tuning, the band's capo). A capo of the person's own, at another fret,
@@ -2511,7 +2507,7 @@ suggestion the user takes is recorded.
   bottom left, where a Mac dialog keeps its help, *What the file names
   mean* opens a popover (Escape closes it, never the sheet behind) on
   what the files' names say that isn't plain
-  words (the names stay the script's), a sentence a line, in
+  words (the names keep their short forms), a sentence a line, in
   smaller text, as the people who read the names mostly never see the
   sheet: "“Guitar” in these names means the Guitar
   & Other track, so keys, horns, strings and anything else that isn't
@@ -3133,8 +3129,7 @@ player's words, "Key: A (up 2 frets) · about 78 BPM (85%)". The guitar is
 the one that plays the band's shapes along with the song as Key moved it:
 the band's capo moved with the song (none below the nut), and standard
 wherever Key makes up for the song's tuning (an E♭-standard song moved up
-2 frets is standard with capo 1). A library's old `transpose.txt` is read
-for a song not yet opened, without saving.
+2 frets is standard with capo 1).
 *Play Setlist* opens each song with its own mix, speed and key and plays
 it, and *Play at Full Speed* plays every song at 100%, as at a gig,
 keeping the speed saved for each (a speed changed during the run is for

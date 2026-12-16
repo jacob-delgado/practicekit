@@ -50,7 +50,7 @@ struct ExportFailureTests {
     @Test func eachSentenceNamesTheSongAndWhatToDo() {
         // Arrange
         let failures: [ExportFailure] = [
-            .tuningDamaged(setAside: "transpose.damaged.txt"), .tuningUnread, .mixesNotRead,
+            .tuningDamaged(setAside: "tuning.damaged.json"), .tuningUnread, .mixesNotRead,
             .songGone, .songChanged, .diskFull, .notAllowed, .unexpected,
         ]
 
