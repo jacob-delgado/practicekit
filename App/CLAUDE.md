@@ -64,16 +64,23 @@ package's Journal module, where its transitions are tested).
   `generation` so each open builds every model anew, and the journal
   screen while it isn't. A command reads `host.opened` and shows
   nothing of a journal without one.
+- **The journal is the app's, not the library's:** the host opens
+  `Journal/` in the app's own folder in Application Support (a UI
+  test's, `UITestJournal.appFolder`, in its library's temporary
+  folder). Why it didn't open is the journal's `OpenFailure`, which the
+  screen says in a sentence, with Show in Finder.
 - **A failed save closes the journal** (the Journal module's
-  `CLAUDE.md`, *Writes and reads*); the host hears it (`onClose`), and
-  every window shows the journal screen until Try Again opens it
-  afresh. Nothing reloads in place.
+  `CLAUDE.md`, *Writes and reads*); the host hears it (`onClose`),
+  sorts it by what stands in the way of the journal's folder
+  (`Journal.whyUnavailable(in:)`), and every window shows the journal
+  screen until Try Again opens it afresh. Nothing reloads in place.
 - **The host holds `journal.lock`** in the app's own folder for as
   long as the app runs, so a second copy says the journal is open
   elsewhere instead of opening it.
-- **Where it's tested:** the state's transitions and the lock in the
-  package (`JournalStateTests`, `JournalLockTests`); the screen in every
-  scene, Try Again and a failed save in `JournalUnavailableUITests`
+- **Where it's tested:** the state's transitions, the lock and why an
+  open fails in the package (`JournalStateTests`, `JournalLockTests`,
+  `JournalOpeningTests`); the screen in every scene, Try Again and a
+  failed save in `JournalUnavailableUITests`
   (`PRACTICEKIT_UI_TEST_JOURNAL=save-fails`, `unopenable`).
 
 ## Who's practicing

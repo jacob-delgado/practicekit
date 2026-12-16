@@ -14,7 +14,7 @@ struct ReportStepLineTests {
     /// A report on one session of Song A whose song step had `reps`, the
     /// song's full speed 92 BPM.
     private static func report(ofReps reps: [Rep]) throws -> PracticeReport {
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Songs/Song A", steps: [(.song, 10)],
@@ -76,7 +76,7 @@ struct ReportStepLineTests {
     @Test func aReviewSaysItsRunThroughThenTheRepsAfter() throws {
         // Arrange: a review of Song B with the guitar off, a miss that kept
         // going and slipped in the bridge, then two clean reps of it
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Songs/Song A",
@@ -116,7 +116,7 @@ struct ReportStepLineTests {
     @Test func aReviewSaysItsRunOnceMoreAfterTheLoop() throws {
         // Arrange: a review of Song B that missed, the bridge looped to 3
         // clean, then the song once more
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Songs/Song A",
@@ -158,7 +158,7 @@ struct ReportStepLineTests {
     @Test func aColdRunInAnotherKeySaysHowFar() throws {
         // Arrange: a cold run with Key a half step up, as a retuned guitar
         // or a singer's key would play it
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Songs/Song A", steps: [(.song, 10)],
@@ -182,7 +182,7 @@ struct ReportStepLineTests {
     @Test func aColdRunSlowerThanTheTempoLastHeldSaysThatTempo() throws {
         // Arrange: Song A held at 70 for 5 clean in a row on Sunday, then
         // Monday's cold run clean at 64 and Tuesday's at 72
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let days: [(coldRun: Int, reps: [Int])] = [
             (66, Array(repeating: 70, count: 5)), (64, []), (72, []),
@@ -217,7 +217,7 @@ struct ReportStepLineTests {
         // Arrange: Song A held at 70 on Sunday; on Monday morning a cold
         // run at 64, then held at 76; that afternoon a cold run at 72, and
         // on Tuesday one at 74
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let sessions: [(start: Date, coldRunThenReps: [Int])] = [
             (Self.monday - 86_400, [66] + Array(repeating: 70, count: 5)),

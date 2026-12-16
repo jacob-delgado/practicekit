@@ -27,7 +27,7 @@ struct ColdRunTests {
 
     @Test func aLaterSittingTheSameDayFindsTheColdRunPlayed() throws {
         // Arrange: Song A's cold run at 9:00
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.coldRun(of: "Song A", by: sam, in: journal, at: Self.monday + 9 * Self.hour)
 
@@ -42,7 +42,7 @@ struct ColdRunTests {
 
     @Test func anotherDayOrSongOrPersonHasItsOwnColdRun() throws {
         // Arrange: Sam's cold run of Song A on Monday at 9:00
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try Self.coldRun(of: "Song A", by: sam, in: journal, at: Self.monday + 9 * Self.hour)
@@ -64,7 +64,7 @@ struct ColdRunTests {
 
     @Test func aColdRunLaterThatDayIsntPlayedYetEarlierInIt() throws {
         // Arrange: Song A's cold run at 18:00
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.coldRun(of: "Song A", by: sam, in: journal, at: Self.monday + 18 * Self.hour)
 
@@ -79,7 +79,7 @@ struct ColdRunTests {
 
     @Test func aSessionWithNoColdRunLeavesItToTheNext() throws {
         // Arrange: a morning session on Song A with only a warm rep
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 30, songPath: "Song A", steps: [(.song, 30)],

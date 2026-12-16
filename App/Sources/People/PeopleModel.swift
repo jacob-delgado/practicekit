@@ -391,7 +391,7 @@ extension PeopleModel {
     ) -> PeopleModel {
         let problems = LibraryProblems()
         do {
-            let journal = try Journal(url: nil)
+            let journal = try Journal(storage: .inMemory)
             for name in names { _ = try journal.addPerson(named: name, role: role) }
             let people = PeopleModel(
                 journal: journal, removedTakes: PreviewLibrary.removedTakes, problems: problems,

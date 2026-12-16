@@ -33,7 +33,7 @@ struct PreviewLibrary {
 
     private init(history: (Journal, Person) throws -> Void) {
         do {
-            let journal = try Journal(url: nil)
+            let journal = try Journal(storage: .inMemory)
             let person = try journal.addPerson(named: "Sam", role: .student)
             try history(journal, person)
             self.journal = journal

@@ -27,6 +27,31 @@ maps the rest.
   why it exists, and its faces, kept facts and files (a test checks the
   headings).
 
+## Opening
+
+- **A journal is kept in a folder of its own, or in memory**
+  (`Journal.Storage`, `Store/Journal+Storage.swift`): the app's is
+  `Journal/` in its Application Support folder; previews and unit tests
+  use memory, and a test of opening a temporary folder.
+- **An open never changes a store it can't use** (`Store/StoreFolder.swift`):
+  FileManager checks of what stands in the folder's way first, then
+  `journal.version` (`Store/VersionFile.swift`), so a newer journal is
+  refused before anything else of it is touched, then the store's files
+  checked, then a read-only open, which SwiftData refuses rather than
+  migrate, and only then the open that saves. Of this version, the
+  read-only open decides, not the fingerprint, which is SwiftData's
+  description of the schema on this Mac: one it reads as it is opens,
+  and its version file is put right. Each refusal is a
+  `Journal.OpenFailure` the app says in a sentence; one that stands in
+  the folder's way (`Unavailability`) is also how a failed save is
+  sorted (`Journal.whyUnavailable(in:)`). Shipped code reaches the store
+  only through SwiftData and FileManager: no SQL, PRAGMA or Core Data.
+- **A store's bytes can't show an open left it alone:** Core Data
+  closes a store, and writes its log into it, when it chooses. A test
+  checks what the open would have changed instead: the version file, and
+  a store of another shape still reading as that shape
+  (`JournalOpeningTests`).
+
 ## Writes and reads
 
 - **One writing context.** The journal owns one `ModelContext(container)`,
@@ -69,11 +94,13 @@ maps the rest.
 
 - **The app's journal** (`Store/JournalState.swift`,
   `Store/JournalLock.swift`): `JournalState` is open, unavailable for a
-  `JournalProblem`, or `noLocation`, and each event is a function
-  returning the next state (`launch`, `journalClosed`, `tryAgain`,
-  `reopened`), the opening itself passed in, so the rule is tested
-  without a store. `JournalLock` is `journal.lock`, held with `flock`
-  for the run's life, so a second copy is told apart (`heldElsewhere`).
+  `JournalProblem` (open elsewhere, not opened for an `OpenFailure`, or
+  a save failed, for what stands in the way if anything does), or
+  `noLocation`, and each event is a function returning the next state
+  (`launch`, `journalClosed(because:)`, `tryAgain`, `reopened`), the
+  opening itself passed in, so the rule is tested without a store.
+  `JournalLock` is `journal.lock`, held with `flock` for the run's
+  life, so a second copy is told apart (`heldElsewhere`).
   The app's `JournalHost` holds both. Tests: `JournalStateTests`,
   `JournalLockTests`.
 

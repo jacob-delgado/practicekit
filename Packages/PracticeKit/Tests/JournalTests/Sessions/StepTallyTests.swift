@@ -68,7 +68,7 @@ struct StepTallyTests {
     @Test func aLaterSittingsSongStepMarksItsFirstRun() throws {
         // Arrange: the day's cold run in the morning's sitting; the evening's
         // first run is a miss, then a clean rep
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let morning = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)],
@@ -104,7 +104,7 @@ struct StepTallyTests {
         // Arrange: one session, the cold run in the first stretch's song
         // step; after a break, the song again (a miss, then clean), then
         // eyes closed
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 30, songPath: "Song A",
@@ -162,7 +162,7 @@ struct StepTallyTests {
     @Test func aSongStepCountsItsOwnRunsApartFromALoopsWithTheLoopsMinutes() throws {
         // Arrange: two runs of the whole song, three over a loop four
         // minutes on, the whole song once more, then the loop again
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)],
@@ -197,7 +197,7 @@ struct StepTallyTests {
     @Test func aPassagesMinutesLeaveOutABreakTakenOverIt() throws {
         // Arrange: a loop's runs a minute apart, then one after a 20-minute
         // break
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 30, songPath: "Song A", steps: [(.song, 30)],
@@ -233,7 +233,7 @@ struct StepTallyTests {
     @Test func aStepTalliesItsRepsAfterTheColdRunAndTheChangesTimedInIt() throws {
         // Arrange: a cold run, clean reps at 80 and 88, a miss, and a
         // minute of changes, all in the step; another minute after it
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.chordChanges, 10)],
@@ -267,7 +267,7 @@ struct StepTallyTests {
     @Test func aStepReturnedToCountsNoChangesTimedInTheStepBetween() throws {
         // Arrange: the song, then a minute of changes in the chord step,
         // then back to the song
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Song A",
@@ -293,7 +293,7 @@ struct StepTallyTests {
     @Test func aChordStepReturnedToCountsNoMinuteTimedInALaterOne() throws {
         // Arrange: a long session's two chord steps, a minute timed in the
         // second, then back to the first and a minute there
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 40, songPath: "Song A",

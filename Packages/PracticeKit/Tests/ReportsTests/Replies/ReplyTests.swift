@@ -13,7 +13,7 @@ struct ReplyTests {
     /// A journal with Sam's session on Monday, on Basket Case, which they
     /// are working on.
     private static func journal() throws -> (Journal, Person) {
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Green Day/Basket Case",
@@ -233,7 +233,7 @@ struct ReplyTests {
         // Arrange
         let (journal, sam) = try Self.journal()
         let report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
-        let other = try Journal(url: nil)
+        let other = try Journal(storage: .inMemory)
 
         // Act & Assert
         #expect(throws: PracticeReport.ReplyFailure.notAReply) {

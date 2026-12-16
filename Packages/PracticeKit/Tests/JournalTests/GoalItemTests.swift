@@ -9,7 +9,7 @@ struct GoalItemTests {
 
     @Test func aGoalKeepsTheItemItIsFor() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: the verse at 90 BPM, and 20 minutes of anything
@@ -26,7 +26,7 @@ struct GoalItemTests {
 
     @Test func anItemGoesWithItsGoal() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let goal = try journal.addGoal(
             "5 clean in a row", kind: .streak, target: 5, item: "scale:a-minor-1",
@@ -41,7 +41,7 @@ struct GoalItemTests {
 
     @Test func itemsGoWithThePerson() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         _ = try journal.addPerson(named: "Alex", role: .student)
         try journal.addGoal(

@@ -4,18 +4,20 @@ import Testing
 
 /// A journal on a disk that fills up: a save fails, the journal closes and
 /// refuses every write, and once there is room a journal opened afresh
-/// holds what was saved and nothing of the write that failed. On a real
-/// disk image made and filled here, so it runs only when
-/// `JOURNAL_DISK_IMAGE_TESTS` is 1, as `just test-journal-disk` sets it.
+/// holds what was saved and nothing of the write that failed; a full disk
+/// refuses to open one. On a real disk image made and filled here, so it
+/// runs only when `JOURNAL_DISK_IMAGE_TESTS` is 1, as `just
+/// test-journal-disk` sets it. The image is larger than the room an open
+/// asks for (100 MB), so the journal opens before it fills.
 @MainActor
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["JOURNAL_DISK_IMAGE_TESTS"] == "1"))
 struct FullDiskTests {
     @Test func aJournalOnAFullDiskClosesAndOpensAfreshWithoutWhatFailed() throws {
         // Arrange: Ana saved on a small disk, then the disk filled up
-        let disk = try DiskImage(megabytes: 2)
+        let disk = try DiskImage(megabytes: Self.megabytes)
         defer { disk.detach() }
-        let store = disk.folder.appending(path: "Journal/journal.store")
-        let journal = try Journal(url: store)
+        let folder = disk.folder.appending(path: "Journal", directoryHint: .isDirectory)
+        let journal = try Journal(storage: .folder(folder))
         try journal.addPerson(named: "Ana", role: .student)
         let filler = try disk.fill()
 
@@ -39,8 +41,26 @@ struct FullDiskTests {
         #expect(throws: Journal.Failure.closed) {
             try journal.addPerson(named: "Cy", role: .student)
         }
-        #expect(try Journal(url: store).people().map(\.name) == saved)
+        #expect(try Journal(storage: .folder(folder)).people().map(\.name) == saved)
     }
+
+    @Test func aFullDiskRefusesToOpenAJournal() throws {
+        // Arrange: Ana's journal, on a disk that filled up since
+        let disk = try DiskImage(megabytes: Self.megabytes)
+        defer { disk.detach() }
+        let folder = disk.folder.appending(path: "Journal", directoryHint: .isDirectory)
+        try Journal(storage: .folder(folder)).addPerson(named: "Ana", role: .student)
+        _ = try disk.fill()
+
+        // Act & Assert
+        #expect(throws: Journal.OpenFailure.unavailable(.full)) {
+            try Journal(storage: .folder(folder))
+        }
+        #expect(Journal.whyUnavailable(in: folder) == .full)
+    }
+
+    /// Room for an open (100 MB) and the image's own, and little more.
+    private static let megabytes = 140
 }
 
 /// A small disk image, attached out of sight in a temporary folder.

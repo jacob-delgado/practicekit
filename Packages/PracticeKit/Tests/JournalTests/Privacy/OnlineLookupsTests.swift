@@ -9,7 +9,7 @@ struct OnlineLookupsTests {
 
     @Test func aPersonNotYetAskedHasNoChoice() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act & Assert: nil means ask them
@@ -18,7 +18,7 @@ struct OnlineLookupsTests {
 
     @Test func eachPersonChoosesForThemselvesAndCanChangeTheirMind() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
 
@@ -38,7 +38,7 @@ struct OnlineLookupsTests {
 
     @Test func theChoiceGoesWithThePerson() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         _ = try journal.addPerson(named: "Alex", role: .student)
         try journal.setOnlineLookups(coverArt: true, lyrics: true, for: sam, at: Self.noon)

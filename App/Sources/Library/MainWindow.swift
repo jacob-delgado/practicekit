@@ -275,7 +275,7 @@ struct MainWindow: View {
                     separation: SeparationModel(showing: .ready(PreviewLibrary.folder)),
                     showing: start)
             } else {
-                JournalScreen(problem: .couldNotOpen, tryAgain: {})
+                JournalScreen(problem: .notOpened(.couldNotOpen), actions: .preview)
             }
         }
         .environment(MetronomeModel(offline: true))

@@ -53,7 +53,7 @@ struct PracticeKitApp: App {
             // a new library folder chosen in Settings, which opens the
             // journal kept in it. Who's practicing is the journal's, one
             // for every window.
-            WhileJournalOpen(host: host) { opened in
+            WhileJournalOpen(host: host, updates: updates) { opened in
                 MainWindow(open: .current(), journal: opened, separation: separation)
             }
             .environment(tuner)
@@ -88,7 +88,7 @@ struct PracticeKitApp: App {
         // A report opened for review, in its own window.
         WindowGroup("Review", id: "review", for: URL.self) { $url in
             if let url {
-                WhileJournalOpen(host: host) { opened in
+                WhileJournalOpen(host: host, updates: updates) { opened in
                     ReviewView(
                         url: url, people: opened.people,
                         checkForUpdates: updates.isAvailable ? { updates.check() } : nil,
@@ -97,7 +97,7 @@ struct PracticeKitApp: App {
             }
         }
         Settings {
-            WhileJournalOpen(host: host) { opened in
+            WhileJournalOpen(host: host, updates: updates) { opened in
                 let open = OpenLibrary.current()
                 SettingsView(
                     storage: StorageModel(location: open.location), people: opened.people,

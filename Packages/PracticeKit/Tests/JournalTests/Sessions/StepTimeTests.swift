@@ -9,7 +9,7 @@ struct StepTimeTests {
 
     @Test func eachStepKeepsItsPlannedAndActualSeconds() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 5, songPath: nil, steps: [(.tune, 2), (.song, 3)],
@@ -31,7 +31,7 @@ struct StepTimeTests {
 
     @Test func stepTimesGoWithThePerson() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         _ = try journal.addPerson(named: "Alex", role: .student)
         let session = try journal.startSession(

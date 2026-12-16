@@ -1,0 +1,75 @@
+import Foundation
+import Journal
+import Testing
+
+/// A folder of a test's own, holding the journal's folder, `Journal`, and
+/// removed with all in it as the test ends, whatever its permissions.
+final class TemporaryFolder {
+    /// The test's folder.
+    let root: URL
+
+    /// Where the test keeps its journal.
+    var journal: URL { root.appending(path: "Journal", directoryHint: .isDirectory) }
+
+    init() throws {
+        root = FileManager.default.temporaryDirectory.appending(
+            path: "JournalStoreTests \(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    }
+
+    deinit {
+        Self.openUp(root)
+        do {
+            try FileManager.default.removeItem(at: root)
+        } catch {
+            Issue.record(error, "the test's folder stays behind")
+        }
+    }
+
+    /// Keeps a journal in the folder, holding `name`.
+    @MainActor
+    func keepJournal(holding name: String, as role: Person.Role = .student) throws {
+        try Journal(storage: .folder(journal)).addPerson(named: name, role: role)
+    }
+
+    /// The journal's file `name`.
+    func file(_ name: String) -> URL { journal.appending(path: name) }
+
+    /// Whether the journal's folder holds `name`.
+    func exists(_ name: String) -> Bool {
+        FileManager.default.fileExists(atPath: file(name).path(percentEncoded: false))
+    }
+
+    /// The text of the journal's file `name`.
+    func text(of name: String) throws -> String {
+        try String(contentsOf: file(name), encoding: .utf8)
+    }
+
+    /// Sets `url`'s POSIX permissions to `mode`.
+    func setPermissions(_ mode: Int, of url: URL) throws {
+        try FileManager.default.setAttributes(
+            [.posixPermissions: mode], ofItemAtPath: url.path(percentEncoded: false))
+    }
+
+    /// Lets the owner into `folder` and everything in it, so it can go.
+    private static func openUp(_ folder: URL) {
+        let manager = FileManager.default
+        let path = folder.path(percentEncoded: false)
+        do {
+            try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path)
+            for name in try manager.contentsOfDirectory(atPath: path) {
+                let item = folder.appending(path: name)
+                var isFolder: ObjCBool = false
+                manager.fileExists(atPath: item.path(percentEncoded: false), isDirectory: &isFolder)
+                if isFolder.boolValue {
+                    openUp(item)
+                } else {
+                    try manager.setAttributes(
+                        [.posixPermissions: 0o644], ofItemAtPath: item.path(percentEncoded: false))
+                }
+            }
+        } catch {
+            Issue.record(error, "the test's folder couldn't be opened up to remove")
+        }
+    }
+}

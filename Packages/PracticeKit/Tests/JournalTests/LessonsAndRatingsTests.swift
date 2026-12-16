@@ -21,7 +21,7 @@ struct LessonsAndRatingsTests {
 
     @Test func aDayIsMarkedAndUnmarkedAsALessonDay() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let week = DateInterval(start: Self.tuesdayNoon - 3 * 86_400, duration: 7 * 86_400)
 
@@ -39,7 +39,7 @@ struct LessonsAndRatingsTests {
 
     @Test func ratingALessonMarksTheDay() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -55,7 +55,7 @@ struct LessonsAndRatingsTests {
 
     @Test func helpTakenIsKeptInOrderWithItsSession() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(journal, sam)
 
@@ -72,7 +72,7 @@ struct LessonsAndRatingsTests {
 
     @Test func helpTakenIsListedWithWhenForAPersonsDays() throws {
         // Arrange: Sam takes two suggestions; Alex one
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         let session = try Self.session(journal, sam)
@@ -96,7 +96,7 @@ struct LessonsAndRatingsTests {
 
     @Test func aSongsRatingInASessionCanBeChanged() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(journal, sam)
 
@@ -110,7 +110,7 @@ struct LessonsAndRatingsTests {
 
     @Test func everythingGoesWithThePerson() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         _ = try journal.addPerson(named: "Alex", role: .student)
         let session = try Self.session(journal, sam)
