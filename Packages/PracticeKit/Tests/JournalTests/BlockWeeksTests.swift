@@ -255,7 +255,9 @@ struct BlockWeeksTests {
             try journal.sessions(
                 for: sam, in: DateInterval(start: .distantPast, end: .distantFuture)
             ).first)
-        try journal.recordStepTimes([300], of: session, for: sam)
+        try journal.end(
+            session, as: .finished, at: Self.monday + 3_600 + 30 * 60, pausedSeconds: 0,
+            stepSeconds: [300])
 
         // Act
         let weeks = try journal.blockWeeks(

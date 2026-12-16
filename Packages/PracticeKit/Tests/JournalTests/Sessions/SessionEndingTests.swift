@@ -51,7 +51,9 @@ struct SessionEndingTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(journal, for: sam)
-        try journal.recordStepTimes([200, 300], of: session, for: sam)
+        try journal.end(
+            session, as: .stopped, at: Self.noon + 500, pausedSeconds: 0,
+            stepSeconds: [200, 300])
 
         // Act
         try journal.finish(session, at: Self.noon + 600, pausedSeconds: 0)
