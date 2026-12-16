@@ -24,6 +24,7 @@ struct MainWindow: View {
     @State private var models: WindowModels
     /// The song opened from Play to play along with, guitar part off.
     @State private var removal: SongRemoval
+    @State private var rename = SongRename()
     private let tempoCorrector: TempoCorrector
     @State private var columns = NavigationSplitViewVisibility.all
     /// Whether the window shows a sheet, for the questions it asks with
@@ -216,6 +217,7 @@ struct MainWindow: View {
                 library.reload()
             }
             .modifier(FollowsRemoval(library: library, removal: removal))
+            .modifier(AsksForSongTitle(rename: rename))
             .dropDestination(for: URL.self) { files, _ in
                 queue(files)
                 return true
@@ -261,10 +263,10 @@ struct MainWindow: View {
         let journal = OpenJournal.preview(on: open) { journal in
             let sam = try journal.addPerson(named: "Sam", role: .student)
             try journal.setOnlineLookups(coverArt: false, lyrics: false, for: sam, at: .now)
-            try writeSongs(songs, into: open.location.folder)
+            try PreviewLibrary.writeSongs(songs, into: open.location)
             if let practiced {
                 try journal.recordPlay(
-                    of: practiced.name, for: sam, from: .now - 3_600, seconds: 600)
+                    of: practiced.relativePath, for: sam, from: .now - 3_600, seconds: 600)
             }
         }
         setUp(open.problems)
@@ -280,20 +282,6 @@ struct MainWindow: View {
         }
         .environment(MetronomeModel(offline: true))
         .frame(width: width, height: height)
-    }
-
-    /// Folders for `songs` as an import leaves them: a playable song's
-    /// with empty stem files, another's with only its mixes.
-    private func writeSongs(_ songs: [Song], into library: URL) throws {
-        for song in songs {
-            let folder = library.appending(path: song.name, directoryHint: .isDirectory)
-            let files = folder.appending(path: song.isPlayable ? "stems" : "mixes")
-            try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
-            guard song.isPlayable else { continue }
-            for stem in Stem.allCases {
-                try Data().write(to: files.appending(path: "\(stem.rawValue).flac"))
-            }
-        }
     }
 
     #Preview("Empty library") {
@@ -447,7 +435,7 @@ extension MainWindow {
     }
 
     /// A song row's menu: import it again if it can't play, add it to a
-    /// setlist, set how it's going, or move it to the Trash.
+    /// setlist, set how it's going, rename it, or move it to the Trash.
     @ViewBuilder
     private func songMenu(_ song: Song) -> some View {
         if !song.isPlayable {
@@ -478,6 +466,7 @@ extension MainWindow {
             }
         }
         Divider()
+        Button("Rename…") { rename.asked = song }
         Button("Move to Trash…") { removal.ask(about: song) }
     }
 

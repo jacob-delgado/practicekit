@@ -14,7 +14,7 @@ struct ImportStagingTests {
         let source = try workspace.writeSong(named: "Song.wav")
         let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
             .importSong(from: source)
-        let mark = song.appending(path: "stems/old")
+        let mark = try #require(SongFolder.stemsFolders(in: song).first).appending(path: "old")
         try Data().write(to: mark)
         let failing = FileMoves(failing: .only(2))
         let importer = SongImporter(

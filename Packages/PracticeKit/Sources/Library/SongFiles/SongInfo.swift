@@ -25,7 +25,8 @@ public struct SongInfo: Equatable, Sendable {
     }
     /// How far the recording sits from A440; positive is sharp.
     public let tuningOffset: Semitones?
-    /// The title tag of the file it was imported from.
+    /// The song's title: the title tag of the file it was imported from,
+    /// or else that file's name, until the person renames it.
     public let title: String?
     /// The artist tag.
     public let artist: String?
@@ -169,6 +170,18 @@ public struct SongInfo: Equatable, Sendable {
         public let cause: any Error
     }
 
+    /// Saves `title` as the song's in `songFolder`, keeping all else its
+    /// info holds: a song renamed keeps its folder, so its practice stays
+    /// its own. A file that can't be read stops the rename, so nothing it
+    /// holds is lost, and a folder gone, to the Trash say, isn't made
+    /// again.
+    public static func saveTitle(_ title: String, inSongFolder songFolder: URL) throws {
+        let url = url(in: songFolder)
+        var stored = try storedKeys(at: url)
+        stored["title"] = title
+        try writeKeys(stored, to: url)
+    }
+
     /// Saves the info back as it was before a save whose other half
     /// failed, its tempo too, confirmed or not.
     private func putBack(at url: URL) throws {
@@ -197,8 +210,13 @@ public struct SongInfo: Equatable, Sendable {
         stored["duration"] = durationSeconds ?? stored["duration"]
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Self.writeKeys(stored, to: url)
+    }
+
+    /// Writes `keys` to `url` whole, in a folder that must be there.
+    private static func writeKeys(_ keys: [String: Any], to url: URL) throws {
         let data = try JSONSerialization.data(
-            withJSONObject: stored, options: [.prettyPrinted, .sortedKeys])
+            withJSONObject: keys, options: [.prettyPrinted, .sortedKeys])
         try data.write(to: url, options: .atomic)
     }
 

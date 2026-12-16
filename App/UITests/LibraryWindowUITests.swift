@@ -23,17 +23,16 @@ final class LibraryWindowUITests: UITestCase {
     }
 
     @MainActor
-    func testAFolderThatCantBeOpenedIsNamedAndTheRestListed() throws {
-        // Act: a library with a song, and a folder of songs locked away
-        let app = FixtureLibrary(songs: ["Song A"], lockedFolder: "Old Songs").launch()
+    func testASongThatCantBeOpenedIsNamedAndTheRestListed() throws {
+        // Act: a library with a song, and a song whose folder is locked
+        let app = FixtureLibrary(songs: ["Song A"], lockedSong: "Locked Song").launch()
 
         // Assert: the song listed, the folder named with where to look
         let banner = app.descendants(matching: .any)["Library problem"]
         XCTAssertTrue(banner.appears(within: 10))
         let named = NSPredicate(
             format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
-            "Couldn't open the folder “Old Songs” in your library",
-            "Couldn't open the folder “Old Songs” in your library")
+            "Couldn't open the folder “Songs/", "Couldn't open the folder “Songs/")
         XCTAssertTrue(banner.staticTexts.matching(named).firstMatch.exists)
         XCTAssertTrue(banner.buttons["Show in Finder"].exists)
         XCTAssertTrue(banner.buttons["Try Again"].exists)
@@ -227,5 +226,36 @@ final class LibraryWindowUITests: UITestCase {
 
         // Act & Assert
         try app.auditAccessibility()
+    }
+
+    /// A song renamed from its row keeps its place, its practice and its
+    /// files: only its title changes, in the list and as it opens.
+    @MainActor
+    func testASongRenamedFromItsRowIsListedByItsNewTitle() throws {
+        // Arrange: the sheet, asking with the song's title
+        let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
+        let songs = app.outlines["Songs"]
+        XCTAssertTrue(songs.staticTexts["Song B"].appears(within: 10))
+        songs.staticTexts["Song B"].rightClick()
+        let item = songs.menuItems["Rename…"]
+        XCTAssertTrue(item.appears(within: 5))
+        item.click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.staticTexts["Rename Song"].appears(within: 5))
+        let field = sheet.textFields.firstMatch
+        XCTAssertEqual(field.value as? String, "Song B")
+        try app.auditAccessibility()
+
+        // Act
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText("Harbor Road\r")
+
+        // Assert
+        XCTAssertTrue(songs.staticTexts["Harbor Road"].appears(within: 10))
+        XCTAssertTrue(songs.staticTexts["Song B"].disappears(within: 5))
+        XCTAssertTrue(songs.staticTexts["Song A"].exists)
+        songs.staticTexts["Harbor Road"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
     }
 }

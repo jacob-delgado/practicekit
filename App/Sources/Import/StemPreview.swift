@@ -23,7 +23,7 @@ final class StemPreviewModel {
 
     init(folder: URL) {
         self.folder = folder
-        files = StemFiles.find(in: folder.appending(path: "stems"))
+        files = StemFiles.newest(among: SongFolder.stemsFolders(in: folder))
     }
 
     /// Reads each stem's waveform, one stem at a time, away from the main

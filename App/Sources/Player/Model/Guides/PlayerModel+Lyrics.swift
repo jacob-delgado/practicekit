@@ -81,14 +81,13 @@ extension PlayerModel {
         }
     }
 
-    /// The song as LRCLIB is asked for it; nil when its file names no
-    /// artist, which LRCLIB needs.
+    /// The song as LRCLIB is asked for it; nil when its title or artist,
+    /// which LRCLIB needs, is unknown.
     private var lookupSong: LyricsLookup.Song? {
-        song.info.artist.map { artist in
-            LyricsLookup.Song(
-                title: song.info.title ?? song.name, artist: artist, album: song.info.album,
-                duration: durationSeconds > 0 ? durationSeconds : nil)
-        }
+        guard let title = song.info.title, let artist = song.info.artist else { return nil }
+        return LyricsLookup.Song(
+            title: title, artist: artist, album: song.info.album,
+            duration: durationSeconds > 0 ? durationSeconds : nil)
     }
 
     /// Removes the song's lyrics.

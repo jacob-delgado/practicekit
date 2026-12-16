@@ -44,9 +44,14 @@ struct SetlistsView: View {
         .sheet(item: $naming) { sheet in
             switch sheet {
             case .new:
-                SectionNameSheet(title: "New Setlist", initial: "") { model.add(named: $0) }
+                NameSheet(title: "New Setlist", initial: "", prompt: "Such as Friday Practice") {
+                    model.add(named: $0)
+                }
             case .rename(let setlist):
-                SectionNameSheet(title: "Rename Setlist", initial: setlist.name) {
+                NameSheet(
+                    title: "Rename Setlist", initial: setlist.name,
+                    prompt: "Such as Friday Practice"
+                ) {
                     model.rename(setlist, to: $0)
                 }
             }

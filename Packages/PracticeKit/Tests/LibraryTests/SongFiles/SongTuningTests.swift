@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import PracticeVocabulary
 import Testing
 import Theory
 
@@ -211,12 +212,13 @@ struct SongTuningTests {
         // Arrange: a song in a folder of the library
         let library = try TemporaryFolder()
         defer { library.remove() }
-        let folder = library.url.appending(path: "Live/Warning")
+        let id = SongID()
+        let folder = library.url.appending(path: "Songs/\(id.folderName)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try Data("+1 | Live/Warning\n".utf8).write(to: library.url.appending(path: "transpose.txt"))
         let song = Song(
-            name: "Warning", relativePath: "Live/Warning", folder: folder, stems: nil,
-            info: SongInfo(), coverArt: nil)
+            id: id, folder: folder, stems: nil, info: SongInfo(title: "Warning"), coverArt: nil)
+        try Data("+1 | \(song.relativePath)\n".utf8).write(
+            to: library.url.appending(path: "transpose.txt"))
 
         // Act
         let peeked = SongTuning.peek(for: song)

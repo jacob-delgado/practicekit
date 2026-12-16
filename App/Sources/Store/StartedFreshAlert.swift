@@ -43,9 +43,9 @@ extension StartedFreshNotices.Notice {
                 + "Your earlier history is kept on this Mac, not deleted. Your songs are still "
                 + "in your library."
         case .keptInLibrary:
-            "This version keeps practice history in a new way, so everyone starts again. Your "
-                + "earlier history is kept on this Mac, not deleted. Your songs are still in "
-                + "your library."
+            "This version keeps practice history and songs in a new way, so everyone starts "
+                + "again. Your earlier history and songs are kept on this Mac, not deleted. "
+                + "Click Import Songs to add them again."
         }
     }
 }

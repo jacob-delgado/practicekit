@@ -333,13 +333,14 @@ public final class ImportRunner {
     {
         do {
             let folder = try await work.value
-            queue.noteImported(id, as: folder.lastPathComponent)
+            queue.noteImported(id, as: ImportStaging.title(of: folder))
             return .imported(folder)
         } catch is CancellationError {
             queue.noteStopped(id)
             return .stopped
         } catch SongImporter.Failure.tracksInWithout(let unsaved, let folder) {
-            queue.notePartlyImported(id, as: folder.lastPathComponent, without: unsaved)
+            queue.notePartlyImported(
+                id, as: ImportStaging.title(of: folder), without: unsaved)
             return .partlyImported(folder, without: unsaved)
         } catch SeparationModel.Failure.notReady {
             queue.noteModelNotReady(id)

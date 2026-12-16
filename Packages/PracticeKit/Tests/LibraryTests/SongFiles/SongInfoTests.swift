@@ -308,4 +308,51 @@ struct SongInfoTests {
                     tempoBPM: 92, isTempoConfirmed: true, foundTempoBPM: 184,
                     title: "Harbor Road (Live)"))
     }
+
+    @Test func aRenameChangesOnlyTheTitle() throws {
+        // Arrange: a song with its tempo confirmed and its tags
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let info = SongInfo(
+            tempoBPM: 92, isTempoConfirmed: true, foundTempoBPM: 90, tuningOffset: Semitones(0.2),
+            title: "Harbor Road 2", artist: "The Sines", durationSeconds: 184)
+        try info.save(to: SongInfo.url(in: folder.url))
+
+        // Act
+        try SongInfo.saveTitle("Harbor Road (Live)", inSongFolder: folder.url)
+
+        // Assert
+        #expect(
+            SongInfo.load(from: SongInfo.url(in: folder.url))
+                == SongInfo(
+                    tempoBPM: 92, isTempoConfirmed: true, foundTempoBPM: 90,
+                    tuningOffset: Semitones(0.2), title: "Harbor Road (Live)", artist: "The Sines",
+                    durationSeconds: 184))
+    }
+
+    @Test func aRenameOfASongWhoseInfoCantBeReadIsRefused() throws {
+        // Arrange: a folder stands where the file would be
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        try FileManager.default.createDirectory(
+            at: SongInfo.url(in: folder.url), withIntermediateDirectories: true)
+
+        // Act & Assert
+        #expect(throws: SongFile.Failure.unreadable) {
+            try SongInfo.saveTitle("Harbor Road (Live)", inSongFolder: folder.url)
+        }
+    }
+
+    @Test func aRenameOfASongThatIsGoneLeavesItGone() throws {
+        // Arrange: the song's folder moved to the Trash
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let song = folder.url.appending(path: "Songs/\(UUID().uuidString)")
+
+        // Act & Assert
+        #expect(throws: (any Error).self) {
+            try SongInfo.saveTitle("Harbor Road (Live)", inSongFolder: song)
+        }
+        #expect(!FileManager.default.fileExists(atPath: song.path(percentEncoded: false)))
+    }
 }

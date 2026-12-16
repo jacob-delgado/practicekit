@@ -109,15 +109,14 @@ struct ImportFailureTests {
         ),
         (
             .songGone("Harbor Road", now: URL(fileURLWithPath: "/Users/me/Desktop/Harbor")),
-            "“Harbor Road” was moved or renamed while PracticeKit made its tracks, so the new "
-                + "tracks weren't saved. It's now “Harbor”, in “Desktop”. Choose Import Again "
-                + "to import this file again."
+            "“Harbor Road” was moved out of your library while PracticeKit made its tracks, "
+                + "so the new tracks weren't saved. Its folder is now in “Desktop”. Move it back "
+                + "into the Songs folder in your library, then choose Import Again."
         ),
         (
             .songGone("Harbor Road", now: nil),
             "“Harbor Road” was moved or deleted while PracticeKit made its tracks, so the new "
-                + "tracks weren't saved. To find it, search Finder for “Harbor Road”. Choose "
-                + "Import Again to import this file again."
+                + "tracks weren't saved. Choose Import Again to import this file as a new song."
         ),
         (
             .libraryGone,

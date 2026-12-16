@@ -103,26 +103,43 @@ struct PreviewLibrary {
     /// Where a sample song in `folder` keeps its stems: named, never read,
     /// as a preview's player starts loaded or failed, never loading.
     static func stems(in folder: URL) -> StemFiles {
-        func stem(_ stem: Stem) -> URL { folder.appending(path: "stems/\(stem.rawValue).flac") }
+        let stems = folder.appending(path: "stems-\(folder.lastPathComponent)")
+        func stem(_ stem: Stem) -> URL { stems.appending(path: "\(stem.rawValue).flac") }
         return StemFiles(
             drums: stem(.drums), bass: stem(.bass), other: stem(.other), vocals: stem(.vocals),
             storedGain: Decibels(0))
     }
 
+    /// Folders for `songs` in `library` as an import leaves them: a
+    /// playable song's with empty stem files, another's with only its
+    /// mixes, each titled.
+    static func writeSongs(_ songs: [Song], into library: LibraryLocation) throws {
+        for song in songs {
+            let folder = SongFolder.folder(of: song.id, in: library)
+            let files =
+                song.isPlayable
+                ? SongFolder.stems(song.id.uuid, in: folder) : SongFolder.mixes(in: folder)
+            try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
+            try SongInfo(title: song.name).save(to: SongInfo.url(in: folder))
+            guard song.isPlayable else { continue }
+            for stem in Stem.allCases {
+                try Data().write(to: files.appending(path: "\(stem.rawValue).flac"))
+            }
+        }
+    }
+
     /// The typical song, knowing `info` about itself.
     private static func typicalSong(with info: SongInfo) -> Song {
-        Song(
-            name: typicalSong.name, relativePath: typicalSong.relativePath,
-            folder: typicalSong.folder, stems: typicalSong.stems, info: info, coverArt: nil)
+        typicalSong.with(info)
     }
 
     private static func song(
         _ name: String, tempoBPM: Double?, artist: String?, isPlayable: Bool = true
     ) -> Song {
-        let folder = Self.folder.appending(path: name, directoryHint: .isDirectory)
+        let id = SongID(sampleNamed: name)
+        let folder = SongFolder.folder(of: id, in: LibraryLocation(folder: Self.folder))
         return Song(
-            name: name, relativePath: name, folder: folder,
-            stems: isPlayable ? stems(in: folder) : nil,
+            id: id, folder: folder, stems: isPlayable ? stems(in: folder) : nil,
             info: SongInfo(tempoBPM: tempoBPM, title: name, artist: artist), coverArt: nil)
     }
 }

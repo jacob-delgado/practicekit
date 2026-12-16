@@ -149,7 +149,7 @@ public struct SongExporter: Sendable {
             loudness: options.loudness)
         let format = options.format
         let name = variant.fileName(
-            song: song.name, tempo: song.info.tempoBPM, fileExtension: format.fileExtension)
+            title: song.name, tempo: song.info.tempoBPM, fileExtension: format.fileExtension)
         let final = mixes.appending(path: name)
         let part = mixes.appending(path: ".\(UUID().uuidString).\(format.fileExtension)")
         defer { FileManager.default.removeWorkingItem(at: part) }
@@ -179,7 +179,7 @@ public struct SongExporter: Sendable {
     /// The same tags as an M4A's, for an MP3's ID3v2 tag.
     private func mp3Tags(for variant: ExportVariant, of song: Song) -> MP3Encoder.Tags {
         MP3Encoder.Tags(
-            title: variant.title(song: song.info.title ?? song.name, tempo: song.info.tempoBPM),
+            title: variant.title(song: song.name, tempo: song.info.tempoBPM),
             artist: song.info.artist,
             album: "\(song.info.album ?? "Practice") (Practice Tracks)",
             artwork: Self.artwork(of: song))
@@ -201,7 +201,7 @@ public struct SongExporter: Sendable {
         var items = [
             Self.item(
                 .commonIdentifierTitle,
-                variant.title(song: song.info.title ?? song.name, tempo: song.info.tempoBPM)
+                variant.title(song: song.name, tempo: song.info.tempoBPM)
                     as NSString),
             Self.item(
                 .commonIdentifierAlbumName,
@@ -266,7 +266,7 @@ public struct SongExporter: Sendable {
     ) throws {
         for name in try Self.existingFiles(in: song)
         where name != final.lastPathComponent
-            && variant.names(name, song: song.name, fileExtension: options.format.fileExtension)
+            && variant.names(name, fileExtension: options.format.fileExtension)
         {
             try FileManager.default.removeItem(
                 at: final.deletingLastPathComponent().appending(path: name))
@@ -329,7 +329,7 @@ extension SongExporter.Options {
         let all = ExportVariant.all(transpose: transpose, speeds: slowerSpeeds)
         guard !replacesExisting else { return all }
         return all.filter { variant in
-            !existing.contains { variant.names($0, song: song.name, fileExtension: fileExtension) }
+            !existing.contains { variant.names($0, fileExtension: fileExtension) }
         }
     }
 
