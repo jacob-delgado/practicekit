@@ -35,7 +35,7 @@ struct ChangeDrillTests {
         )
     }
 
-    @Test func scoresBelongToOneSongAndOnePerson() throws {
+    @Test func scoresBelongToOneSongAndOnePerson() async throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -45,7 +45,8 @@ struct ChangeDrillTests {
         // Act
         let inOtherSong = try journal.changeScores(in: otherSong, for: sam)
         let otherPerson = try journal.changeScores(in: theSong, for: alex)
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert
         #expect(inOtherSong.isEmpty && otherPerson.isEmpty)

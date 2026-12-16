@@ -78,7 +78,7 @@ struct GatePartPassTests {
         #expect(try journal.gatePartPasses(for: sam).isEmpty)
     }
 
-    @Test func passesGoWithThePerson() throws {
+    @Test func passesGoWithThePerson() async throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -86,7 +86,8 @@ struct GatePartPassTests {
         try journal.pass("one", of: "Am-1", allParts: Self.gate, for: sam, at: Self.monday)
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<GatePartPass>()) == 0)

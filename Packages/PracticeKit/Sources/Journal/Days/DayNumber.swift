@@ -51,6 +51,13 @@ public struct DayNumber: RawRepresentable, Hashable, Comparable, Sendable {
 
     /// The first day that begins at or after `date` in `calendar`'s time
     /// zone.
+    /// The raw values of the days of the calendar year of the day
+    /// `rawValue`.
+    static func rawValues(ofYearOf rawValue: Int) -> Range<Int> {
+        let year = rawValue / 10_000
+        return year * 10_000..<(year + 1) * 10_000
+    }
+
     private static func firstBeginning(atOrAfter date: Date, in calendar: Calendar) -> DayNumber {
         let day = DayNumber(date, in: calendar)
         let start = day.start(in: calendar)

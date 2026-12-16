@@ -18,6 +18,9 @@ public final class Journal {
         case closed
         /// A run from memory of a scale the person never started.
         case scaleNotStarted
+        /// A row of someone being removed: nothing of theirs may be added
+        /// or changed.
+        case personBeingRemoved
     }
 
     /// The container, for tests that count what the store holds.
@@ -28,6 +31,8 @@ public final class Journal {
     private let beforeSaving: @MainActor () throws -> Void
     private var isClosed = false
     private var isWriting = false
+    /// Whether ``continueRemoval()`` is running.
+    var isContinuingRemoval = false
 
     /// Called once the journal has closed, on the main actor's next turn,
     /// after the write that failed is over. Set by whoever holds the
@@ -57,9 +62,13 @@ public final class Journal {
     /// How long SwiftData's record of changes is kept.
     private static let historyKept: TimeInterval = 7 * 86_400
 
-    /// Everyone, in the order they were added.
+    /// Everyone, in the order they were added, but anyone being removed.
     public func people() throws -> [Person] {
-        try context.fetch(FetchDescriptor<Person>(sortBy: [SortDescriptor(\.createdAt)]))
+        let removed = try idsOfPeopleRemoved()
+        return try context.fetch(
+            FetchDescriptor<Person>(
+                predicate: #Predicate { !removed.contains($0.id) },
+                sortBy: [SortDescriptor(\.createdAt)]))
     }
 
     /// Adds a person, giving them the next avatar color.
@@ -79,58 +88,6 @@ public final class Journal {
         let everyone = try people()
         guard everyone.isEmpty else { return everyone }
         return [try addPerson(named: name, role: .student)]
-    }
-
-    /// Removes a person and everything that is theirs. The last person stays.
-    public func remove(_ person: Person) throws {
-        try write {
-            guard try context.fetchCount(FetchDescriptor<Person>()) > 1 else {
-                throw Failure.lastPerson
-            }
-            try removeOneWayRows(of: person)
-            context.delete(person)
-        }
-    }
-
-    /// Deletes the rows that link to `person` one way, each kind in one
-    /// statement that takes each row's own children with it: none links
-    /// back, so the person's own delete reaches none of them.
-    private func removeOneWayRows(of person: Person) throws {
-        let personID = person.persistentModelID
-        try context.delete(
-            model: SongProgress.self, where: #Predicate { $0.person.persistentModelID == personID })
-        try context.delete(
-            model: PlayTime.self, where: #Predicate { $0.person.persistentModelID == personID })
-        try context.delete(
-            model: ChangeDrill.self, where: #Predicate { $0.person.persistentModelID == personID })
-        try context.delete(
-            model: Setlist.self, where: #Predicate { $0.person.persistentModelID == personID })
-        try context.delete(
-            model: PracticeSession.self,
-            where: #Predicate { $0.person.persistentModelID == personID })
-        try context.delete(
-            model: Goal.self, where: #Predicate { $0.person.persistentModelID == personID })
-        try context.delete(
-            model: CardReview.self, where: #Predicate { $0.person.persistentModelID == personID })
-        try context.delete(
-            model: QuizDay.self, where: #Predicate { $0.person.persistentModelID == personID })
-        try context.delete(
-            model: ScaleProgress.self,
-            where: #Predicate { $0.person.persistentModelID == personID })
-        try context.delete(
-            model: LessonDay.self, where: #Predicate { $0.person.persistentModelID == personID })
-        try context.delete(
-            model: TheoryLessonDone.self,
-            where: #Predicate { $0.person.persistentModelID == personID })
-        try context.delete(
-            model: ReportComment.self, where: #Predicate { $0.person.persistentModelID == personID }
-        )
-        try context.delete(
-            model: ReportSuggestion.self,
-            where: #Predicate { $0.person.persistentModelID == personID })
-        try context.delete(
-            model: TakenBackReplyItem.self,
-            where: #Predicate { $0.person.persistentModelID == personID })
     }
 
     /// Changes `person`'s name and role.
@@ -155,6 +112,7 @@ public final class Journal {
         let result: Result
         do {
             result = try work()
+            try refuseRowsOfPeopleRemoved()
         } catch {
             context.rollback()
             throw error

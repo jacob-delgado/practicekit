@@ -62,7 +62,7 @@ struct JournalTests {
         let only = try journal.addPerson(named: "Sam", role: .student)
 
         // Act & Assert
-        #expect(throws: Journal.Failure.lastPerson) { try journal.remove(only) }
+        #expect(throws: Journal.Failure.lastPerson) { try journal.beginRemoving(only) }
     }
 
 }

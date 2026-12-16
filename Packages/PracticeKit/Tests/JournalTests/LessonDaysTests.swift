@@ -106,7 +106,7 @@ struct LessonDaysTests {
         #expect(days == [Self.calendar.startOfDay(for: Self.tuesdayNoon + 7 * 86_400)])
     }
 
-    @Test func aPersonsLessonDaysGoWithThem() throws {
+    @Test func aPersonsLessonDaysGoWithThem() async throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -117,7 +117,8 @@ struct LessonDaysTests {
         }
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<LessonDay>()) == 1)

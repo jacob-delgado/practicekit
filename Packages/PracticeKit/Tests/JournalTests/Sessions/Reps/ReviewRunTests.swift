@@ -211,7 +211,7 @@ struct ReviewRunTests {
         #expect(runs.map(\.item) == [PracticeItem.song(songB).key, PracticeItem.song(songC).key])
     }
 
-    @Test func removingAPersonRemovesTheirRunThroughs() throws {
+    @Test func removingAPersonRemovesTheirRunThroughs() async throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let ana = try journal.addPerson(named: "Ana", role: .student)
@@ -225,7 +225,8 @@ struct ReviewRunTests {
             of: journal)
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert: Ana's alone is left
         #expect(

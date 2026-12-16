@@ -357,7 +357,9 @@ Two strips stay visible on every screen, and the bar holds the click:
   from its start. A Review window stays open, its reply signed by
   whoever practices. Removing the person practicing ends their session,
   if one is open, then switches to the first left the same way before
-  they go. Something that couldn't be saved for the person before, and
+  they go. They're gone from the people at once; what is theirs in the
+  journal is deleted in the background, a little at a time, and a
+  removal the app quit before finishing goes on as it next opens. Something that couldn't be saved for the person before, and
   wasn't tried again, stays theirs: the window says it with their name
   ("Couldn't save whether Alex finished the lesson."), Try Again saves
   it for them, and nobody else's save of the same lesson or day

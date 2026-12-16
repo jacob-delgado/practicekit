@@ -32,9 +32,15 @@ maps the rest.
   play time, change drills, setlists, sessions, goals, card reviews, quiz
   days, scale progress, lesson days, Theory lessons done and reviewers'
   replies; `person: Person`, no inverse). They are found by a predicate
-  on that link (`$0.person.persistentModelID == personID`), and
-  `remove(_:)` deletes each kind with `delete(model:where:)` before the
-  person, in the same write; a new model linked so joins that list.
+  on that link (`$0.person.persistentModelID == personID`). A new model
+  linked so joins `Journal.oneWayLinks` (`People/OneWayLink.swift`), which
+  the removal reads, and is a `PersonsRow` (`People/PersonsRow.swift`),
+  which the refusal of a row for someone being removed reads.
+- **A removal is many writes, never one big save**
+  (`People/Journal+Removal.swift`): `beginRemoving(_:)` hides the person,
+  and `continueRemoval()` deletes their rows a kind or a range at a time,
+  then them; a write that adds a row of theirs meanwhile is refused.
+  The app carries a removal on at every open, once a window shows.
 - **docs/data-model.md changes with it**: a heading for each model, saying
   why it exists, and its faces, kept facts and files (a test checks the
   headings).

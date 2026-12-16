@@ -102,7 +102,7 @@ struct QuizDayTests {
         #expect(quiz.state == .running)
     }
 
-    @Test func removingAPersonRemovesTheirQuizzesAlone() throws {
+    @Test func removingAPersonRemovesTheirQuizzesAlone() async throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -114,7 +114,8 @@ struct QuizDayTests {
         }
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert
         let context = journal.container.mainContext
