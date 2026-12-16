@@ -190,6 +190,7 @@ final class JournalHost {
         tidy(journal, problems: library.problems)
         #if DEBUG
             UITestJournal.setUp(opened, on: library)
+            JournalRulesCheck.run(on: journal)
         #endif
         notice = notices.due(
             journalFolder: Self.journalFolder(in: folder), library: library.location.folder)
