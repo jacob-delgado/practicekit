@@ -170,12 +170,16 @@ clean changes the person made.
 
 ### `CardReview`
 
-A person's place with one flash card: its Leitner box and its last review.
+A person's place with one flash card: its Leitner box, which the
+schedule's rule set at the last answer (replaying a later rule over the
+answers could disagree), and its answers. When it was last answered is its
+latest answer's time, never a copy.
 
 ### `CardAnswer`
 
-Each answer to a flash card, so Progress can tell whether cards come right
-the first time more often; `CardReview` keeps only where each card is now.
+Each answer to a flash card, right or wrong: the schedule reads a card's
+latest answer as far back as a review can keep it from being due (a week),
+and Progress whether cards come right the first time more often.
 
 ### `QuizDay`
 
@@ -268,6 +272,7 @@ changes.
 | `RepRecord.loopStartSeconds`, `loopEndSeconds` | where the loop was then; a section's edges can move later |
 | `RunThroughRecord.fullSpeedBPM` | the song's full speed when it was played; its tempo can be corrected later |
 | `ReportComment.author`, `ReportSuggestion.author` | the reviewer as their reply named them |
+| `CardReview.box` | the schedule's decision at the last answer, by its rule then |
 
 ## Rules a journal keeps
 

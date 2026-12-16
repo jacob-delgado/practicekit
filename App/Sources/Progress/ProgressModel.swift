@@ -178,7 +178,7 @@ final class ProgressModel {
         figures.scaleStages = Self.scaleStages(
             try journal.scaleProgress(for: person),
             histories: try journal.scaleHistories(for: person))
-        figures.cards = Self.cardTally(Array(try journal.cardReviews(for: person).values))
+        figures.cards = try Self.cardTally(of: person, in: journal)
         let firstTimes = try rightFirstTime(of: person, in: span)
         figures.cardsRightFirstTime =
             firstTimes.isEmpty ? nil : firstTimes.reduce(0, +) / Double(firstTimes.count)

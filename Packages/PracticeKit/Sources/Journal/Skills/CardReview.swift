@@ -1,111 +1,162 @@
 import Foundation
 import SwiftData
 
-/// A person's place with one flash card: its Leitner box and the last
-/// review, right or wrong.
+/// A person's place with one flash card: its Leitner box, set by the
+/// schedule's rule at each answer, and every answer to it.
 @Model
 public final class CardReview {
+    #Index<CardReview>([\.person, \.cardID])
+
     /// The identity.
     public var id = UUID()
-    /// Whose card: a ``Person/id``.
-    public var personID = UUID()
+    /// Whose card it is.
+    public var person: Person
     /// The card, by its generated ID.
     public var cardID = ""
-    /// The Leitner box it is in now, 1 to 3.
+    /// The Leitner box it is in now, 1 to 3: the schedule's rule decided
+    /// it at the last answer, and replaying a later rule over the answers
+    /// could disagree.
     public var box = 1
-    /// When it was last reviewed.
-    public var reviewedAt = Date.now
-    /// Whether that review was right.
-    public var wasRight = false
-    /// Reviews in all, and right the first time asked.
-    public var reviews = 0
+    /// Every answer to it; removed with it.
+    @Relationship(deleteRule: .cascade, inverse: \CardAnswer.review)
+    var answers: [CardAnswer]? = []
 
-    /// `cardID` for `personID`, reviewed once.
-    public init(personID: UUID, cardID: String, box: Int, at date: Date, wasRight: Bool) {
-        self.personID = personID
+    /// `cardID` for `person`, in `box`.
+    init(person: Person, cardID: String, box: Int) {
+        self.person = person
         self.cardID = cardID
         self.box = box
-        reviewedAt = date
-        self.wasRight = wasRight
-        reviews = 1
     }
 }
 
-extension Journal {
-    /// `person`'s reviewed cards, by card ID.
-    public func cardReviews(for person: Person) throws -> [String: CardReview] {
-        let id = person.id
-        let all = try context.fetch(
-            FetchDescriptor<CardReview>(predicate: #Predicate { $0.personID == id }))
-        return Dictionary(all.map { ($0.cardID, $0) }, uniquingKeysWith: { first, _ in first })
-    }
-
-    /// Records a review of `cardID`: right or wrong, and the box it moves
-    /// to. The answer is kept too.
-    public func review(
-        card cardID: String, wasRight: Bool, box: Int, for person: Person, at date: Date
-    ) throws {
-        try write {
-            context.insert(
-                CardAnswer(personID: person.id, cardID: cardID, at: date, wasRight: wasRight))
-            if let existing = try cardReviews(for: person)[cardID] {
-                existing.box = box
-                existing.reviewedAt = date
-                existing.wasRight = wasRight
-                existing.reviews += 1
-            } else {
-                context.insert(
-                    CardReview(
-                        personID: person.id, cardID: cardID, box: box, at: date, wasRight: wasRight)
-                )
-            }
-        }
-    }
-
-    /// Removes `person`'s card reviews and answers, with the person.
-    func removeCardReviews(of person: Person) throws {
-        let id = person.id
-        try context.delete(model: CardReview.self, where: #Predicate { $0.personID == id })
-        try context.delete(model: CardAnswer.self, where: #Predicate { $0.personID == id })
-    }
-}
-
-/// One answer to a flash card, kept so Progress can tell whether cards
-/// come right the first time more often (docs/design.md, *Progress*).
-/// ``CardReview`` keeps only where each card is now.
+/// One answer to a flash card, kept so the schedule knows when a card was
+/// last answered, and Progress whether cards come right the first time
+/// more often (docs/design.md, *Progress*).
 @Model
 public final class CardAnswer {
+    #Index<CardAnswer>([\.review, \.answeredAt])
+
     /// Identity.
     public var id = UUID()
-    /// Who answered: a ``Person/id``.
-    public var personID = UUID()
-    /// The card.
-    public var cardID = ""
+    /// The card answered, as the person stands with it.
+    public var review: CardReview
     /// When.
     public var answeredAt = Date.now
     /// Whether it was right.
     public var wasRight = false
 
-    /// `person`'s answer to `cardID` at `date`.
-    public init(personID: UUID, cardID: String, at date: Date, wasRight: Bool) {
-        self.personID = personID
-        self.cardID = cardID
+    /// An answer to `review`'s card at `date`, right or not.
+    init(review: CardReview, at date: Date, wasRight: Bool) {
+        self.review = review
         answeredAt = date
         self.wasRight = wasRight
+    }
+
+    /// The card, by its generated ID.
+    public var cardID: String { review.cardID }
+}
+
+/// Where a person stands with a card: its box, and its latest answer as
+/// far back as asked.
+public struct CardStanding: Equatable, Sendable {
+    /// Its box, 1 to 3.
+    public let box: Int
+    /// When it was last answered; nil when not since the day asked.
+    public let lastAnsweredAt: Date?
+
+    /// A card in `box`, last answered at `lastAnsweredAt`.
+    public init(box: Int, lastAnsweredAt: Date?) {
+        self.box = box
+        self.lastAnsweredAt = lastAnsweredAt
     }
 }
 
 extension Journal {
+    /// The box of each card `person` has answered, by card ID.
+    public func cardBoxes(for person: Person) throws -> [String: Int] {
+        try cardReviews(of: person).reduce(into: [:]) { $0[$1.cardID] = $1.box }
+    }
+
+    /// Where `person` stands with each card they have answered, by card
+    /// ID: its box, and its latest answer since `start`, which the
+    /// schedule sets as far back as a review can still matter. Only those
+    /// answers are read.
+    public func cardStandings(
+        for person: Person, answeredSince start: Date
+    ) throws -> [String: CardStanding] {
+        let id = person.persistentModelID
+        let answers = try context.fetch(
+            FetchDescriptor<CardAnswer>(
+                predicate: #Predicate {
+                    $0.review.person.persistentModelID == id && $0.answeredAt >= start
+                }))
+        let latest = answers.reduce(into: [String: Date]()) { latest, answer in
+            latest[answer.cardID] = max(
+                latest[answer.cardID] ?? answer.answeredAt, answer.answeredAt)
+        }
+        return try cardReviews(of: person).reduce(into: [:]) { standings, review in
+            standings[review.cardID] = CardStanding(
+                box: review.box, lastAnsweredAt: latest[review.cardID])
+        }
+    }
+
+    /// How many answers `person` gave to the cards `ids` names, in all.
+    public func cardAnswerCount(for person: Person, ofCards ids: Set<String>) throws -> Int {
+        let id = person.persistentModelID
+        let cards = Array(ids)
+        return try context.fetchCount(
+            FetchDescriptor<CardAnswer>(
+                predicate: #Predicate {
+                    $0.review.person.persistentModelID == id && cards.contains($0.review.cardID)
+                }))
+    }
+
+    /// Records an answer to `cardID`, right or wrong, and the box it
+    /// moves to.
+    public func review(
+        card cardID: String, wasRight: Bool, box: Int, for person: Person, at date: Date
+    ) throws {
+        try write {
+            let review: CardReview
+            if let kept = try cardReview(of: cardID, for: person) {
+                review = kept
+                review.box = box
+            } else {
+                review = CardReview(person: person, cardID: cardID, box: box)
+                context.insert(review)
+            }
+            context.insert(CardAnswer(review: review, at: date, wasRight: wasRight))
+        }
+    }
+
     /// `person`'s flash card answers in `interval`, in the order given.
     public func cardAnswers(for person: Person, in interval: DateInterval) throws -> [CardAnswer] {
-        let id = person.id
+        let id = person.persistentModelID
         let start = interval.start
         let end = interval.end
         return try context.fetch(
             FetchDescriptor<CardAnswer>(
                 predicate: #Predicate {
-                    $0.personID == id && $0.answeredAt >= start && $0.answeredAt < end
+                    $0.review.person.persistentModelID == id && $0.answeredAt >= start
+                        && $0.answeredAt < end
                 },
                 sortBy: [SortDescriptor(\.answeredAt)]))
+    }
+
+    /// The cards `person` has answered.
+    private func cardReviews(of person: Person) throws -> [CardReview] {
+        let id = person.persistentModelID
+        return try context.fetch(
+            FetchDescriptor<CardReview>(predicate: #Predicate { $0.person.persistentModelID == id })
+        )
+    }
+
+    /// `person`'s standing with `cardID`, when they have answered it.
+    private func cardReview(of cardID: String, for person: Person) throws -> CardReview? {
+        let id = person.persistentModelID
+        var descriptor = FetchDescriptor<CardReview>(
+            predicate: #Predicate { $0.person.persistentModelID == id && $0.cardID == cardID })
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
     }
 }
