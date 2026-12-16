@@ -8,9 +8,14 @@ import SwiftUI
 struct JournalScreen: View {
     /// Why the journal isn't open; nil when there is nowhere to keep one.
     let problem: JournalProblem?
-    /// How many times Try Again was clicked: each that fails is said.
+    /// Whether Try Again, or Start Over, failed.
+    var triedAgain = false
+    /// How many times Try Again or Start Over was clicked: each that
+    /// fails is said.
     var tries = 0
     let actions: Actions
+    /// Whether Start Over is asking first.
+    @State private var asksToStartOver = false
 
     /// What the screen's buttons do.
     struct Actions {
@@ -18,10 +23,13 @@ struct JournalScreen: View {
         let showInFinder: () -> Void
         /// Nil when this build can't update itself.
         let checkForUpdates: (() -> Void)?
+        /// Nil until Start Over is offered.
+        let startNewJournal: (() -> Void)?
 
-        /// Buttons that do nothing, for a preview.
+        /// Buttons that do nothing, for a preview, before Start Over is
+        /// offered.
         static var preview: Actions {
-            Actions(tryAgain: {}, showInFinder: {}, checkForUpdates: {})
+            Actions(tryAgain: {}, showInFinder: {}, checkForUpdates: {}, startNewJournal: nil)
         }
     }
 
@@ -42,7 +50,18 @@ struct JournalScreen: View {
             if let problem {
                 EmptyStateView(
                     title: problem.title, symbol: Self.symbol, message: sentence(for: problem),
-                    actions: buttons(for: problem))
+                    actions: buttons(for: problem)
+                )
+                .alert("Start over with a new practice history?", isPresented: $asksToStartOver) {
+                    // The default, as the HIG's Empty Trash: the person
+                    // chose Start Over… to get here, and nothing is
+                    // deleted. Cancel takes Escape.
+                    Button("Start Over", role: .destructive) { actions.startNewJournal?() }
+                        .keyboardShortcut(.defaultAction)
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text(Self.startOverSentence)
+                }
             } else {
                 EmptyStateView(
                     title: Self.noPlaceTitle, symbol: Self.symbol, message: Self.noPlaceSentence)
@@ -69,15 +88,39 @@ struct JournalScreen: View {
         return "\(problem.title). \(sentence(for: problem))"
     }
 
-    /// Why, and what to do about it, naming only buttons the screen has.
+    /// What Start Over does, then what it keeps: true of what the
+    /// journal holds.
+    private static let startOverSentence =
+        "Everyone starts again: the people who practice here and all their practice. Nothing "
+        + "is deleted: your practice history so far is kept on this Mac, but PracticeKit can't "
+        + "show it again. Your songs stay in your library."
+
+    /// Why, and what to do about it, naming only buttons the screen has;
+    /// once Try Again failed, saying so, and what Start Over keeps.
     private func sentence(for problem: JournalProblem) -> String {
-        problem.sentence(canCheckForUpdates: actions.checkForUpdates != nil)
+        let sentence = problem.sentence(canCheckForUpdates: actions.checkForUpdates != nil)
+        guard triedAgain else { return sentence }
+        let startOver =
+            actions.startNewJournal == nil
+            ? ""
+            : " If it still won't open, click Start Over: your practice history so far is kept "
+                + "on this Mac."
+        return "Trying again didn't work. \(sentence)\(startOver)"
+    }
+
+    /// The likeliest buttons, then Start Over, once it is offered.
+    private func buttons(for problem: JournalProblem) -> [EmptyStateView.Action] {
+        var buttons = likeliestButtons(for: problem)
+        if actions.startNewJournal != nil {
+            buttons.append(.init(title: "Start Over…") { asksToStartOver = true })
+        }
+        return buttons
     }
 
     /// Try Again, the likeliest, and Show in Finder where there is
     /// something to do in Finder; for a journal a newer PracticeKit used,
     /// Check for Updates alone, as Try Again can't open it.
-    private func buttons(for problem: JournalProblem) -> [EmptyStateView.Action] {
+    private func likeliestButtons(for problem: JournalProblem) -> [EmptyStateView.Action] {
         let tryAgain = EmptyStateView.Action(
             title: "Try Again", shortcut: .defaultAction, perform: actions.tryAgain)
         let showInFinder = EmptyStateView.Action(
@@ -93,8 +136,10 @@ struct JournalScreen: View {
                     perform: checkForUpdates)
             ]
         // Space is freed in System Settings, never in the folder that
-        // keeps the practice history.
-        case .notOpened(.unavailable(.full)), .saveFailed(.full):
+        // keeps the practice history; and where nothing stands in its way,
+        // there is nothing to do in Finder.
+        case .notOpened(.unavailable(.full)), .saveFailed(.full), .notOpened(.couldNotOpen),
+            .saveFailed(nil):
             return [tryAgain]
         case .notOpened, .saveFailed:
             return [tryAgain, showInFinder]
@@ -132,7 +177,8 @@ extension JournalProblem {
         case .notOpened(.unavailable(let unavailability)):
             unavailability.sentence
         case .notOpened(.couldNotOpen):
-            "PracticeKit couldn't open your practice history. Click Try Again."
+            "Your practice history is still on this Mac, but PracticeKit couldn't open it. "
+                + "Click Try Again."
         case .saveFailed(let unavailability?):
             "Everything before it is safe. \(unavailability.sentence)"
         case .saveFailed(nil):
@@ -146,13 +192,13 @@ extension Journal.Unavailability {
     fileprivate var sentence: String {
         switch self {
         case .full:
-            "Your Mac is almost out of space. Free some space (System Settings › General › "
-                + "Storage shows what's using it), then click Try Again."
+            "Your Mac is almost out of space: free some in System Settings › General › "
+                + "Storage, then click Try Again."
         case .noPermission:
             "PracticeKit isn't allowed to change the folder your practice history is kept in. "
-                + "Click Show in Finder, choose File › Get Info, give yourself Read & Write "
-                + "under Sharing & Permissions, and choose Apply to enclosed items. Then click "
-                + "Try Again."
+                + "Click Show in Finder, choose File › Get Info and click the lock. Give "
+                + "yourself Read & Write under Sharing & Permissions, then choose Apply to "
+                + "enclosed items from the menu at the bottom. Then click Try Again."
         case .inTheWay(let item):
             "Something named “\(item.lastPathComponent)” is in the way of your practice "
                 + "history. Click Show in Finder, drag it to your Desktop, then click Try Again."
@@ -190,7 +236,7 @@ extension Journal.Unavailability {
 #Preview("Newer, no updates") {
     JournalScreen(
         problem: .notOpened(.newer),
-        actions: .init(tryAgain: {}, showInFinder: {}, checkForUpdates: nil)
+        actions: .init(tryAgain: {}, showInFinder: {}, checkForUpdates: nil, startNewJournal: nil)
     )
     .frame(width: 760, height: 560)
 }
@@ -207,6 +253,20 @@ extension Journal.Unavailability {
         actions: .preview
     )
     .frame(width: 760, height: 560)
+}
+
+#Preview("Try Again failed") {
+    JournalScreen(
+        problem: .notOpened(.couldNotOpen), triedAgain: true,
+        actions: .init(
+            tryAgain: {}, showInFinder: {}, checkForUpdates: {}, startNewJournal: {})
+    )
+    .frame(width: 760, height: 560)
+}
+
+#Preview("Try Again failed, out of space") {
+    JournalScreen(problem: .notOpened(.unavailable(.full)), triedAgain: true, actions: .preview)
+        .frame(width: 760, height: 560)
 }
 
 #Preview("Already open") {

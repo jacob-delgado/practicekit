@@ -45,6 +45,25 @@ final class TemporaryFolder {
         try String(contentsOf: file(name), encoding: .utf8)
     }
 
+    /// The names of what is beside the journal's folder: the journals
+    /// set aside.
+    func asides() throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: root.path(percentEncoded: false))
+            .filter { $0 != "Journal" }.sorted()
+    }
+
+    /// The folder `name` beside the journal's.
+    func beside(_ name: String) -> URL { root.appending(path: name, directoryHint: .isDirectory) }
+
+    /// `date` as a set-aside journal's name gives it, to the second.
+    static func stamp(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
+        return formatter.string(from: date)
+    }
+
     /// Sets `url`'s POSIX permissions to `mode`.
     func setPermissions(_ mode: Int, of url: URL) throws {
         try FileManager.default.setAttributes(

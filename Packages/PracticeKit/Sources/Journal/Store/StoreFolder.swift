@@ -12,9 +12,13 @@ struct StoreFolder {
     let folder: URL
 
     init(_ folder: URL) {
-        // Without the slash a folder's URL ends with, a file at the
-        // folder's place is found, not missed.
-        self.folder = folder.deletingLastPathComponent()
+        self.folder = Self.withoutTrailingSlash(folder)
+    }
+
+    /// `folder` without the slash a folder's URL ends with, so a file at
+    /// the folder's place is found, and moved, not missed.
+    static func withoutTrailingSlash(_ folder: URL) -> URL {
+        folder.deletingLastPathComponent()
             .appending(path: folder.lastPathComponent, directoryHint: .notDirectory)
     }
 
@@ -27,23 +31,32 @@ struct StoreFolder {
     /// version file read, a newer one refused before anything else of it
     /// is touched; checked; opened read-only, then opened to save; and its
     /// version file written if it had none, or put right if it named
-    /// another shape of this version that SwiftData reads as it is.
+    /// another shape of this version that SwiftData reads as it is. One of
+    /// an earlier version, or of this version and another shape SwiftData
+    /// can't read as it is, is set aside at `now`, and a new one made.
     func open(
-        _ schema: Schema, as current: VersionFile
-    ) throws(Journal.OpenFailure)
-        -> ModelContainer
-    {
+        _ schema: Schema, as current: VersionFile, at now: Date
+    ) throws(Journal.OpenFailure) -> ModelContainer {
         try makeFolder()
         if let unavailability = whyUnavailable() { throw .unavailable(unavailability) }
         let found = try readVersion()
         if let found {
             if found.version > current.version { throw .newer }
-            guard found.version == current.version else { throw .couldNotOpen }
+            if found.version < current.version {
+                return try setAsideAsEarlier(schema, as: current, at: now)
+            }
         }
         try checkComplete()
         // A fingerprint is SwiftData's description of the schema, on this
         // Mac: of this version, the read-only open decides.
-        if exists(store) { try openReadOnly(schema) }
+        if exists(store) {
+            do {
+                try openReadOnly(schema)
+            } catch {
+                guard let found, found != current else { throw error }
+                return try setAsideAsEarlier(schema, as: current, at: now)
+            }
+        }
         let container: ModelContainer
         do {
             container = try ModelContainer(
@@ -55,6 +68,17 @@ struct StoreFolder {
         }
         if found != current { try write(current) }
         return container
+    }
+
+    /// Sets the journal aside as of an earlier version, at `now`, and
+    /// opens a new one in its place.
+    private func setAsideAsEarlier(
+        _ schema: Schema, as current: VersionFile, at now: Date
+    ) throws(Journal.OpenFailure) -> ModelContainer {
+        try SetAside(folder).replace(because: .earlierVersion, at: now) {
+            () throws(Journal.OpenFailure) in
+            try open(schema, as: current, at: now)
+        }
     }
 
     /// What stands in the way of reading and writing the folder, if

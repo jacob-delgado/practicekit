@@ -14,8 +14,9 @@ struct WhileJournalOpen<Content: View>: View {
         case .open(let opened):
             content(opened)
                 .id(host.generation)
-        case .unavailable(let problem):
-            JournalScreen(problem: problem, tries: host.tries, actions: actions)
+        case .unavailable(let problem, let triedAgain):
+            JournalScreen(
+                problem: problem, triedAgain: triedAgain, tries: host.tries, actions: actions)
         case .noLocation:
             JournalScreen(problem: nil, tries: host.tries, actions: actions)
         }
@@ -24,14 +25,15 @@ struct WhileJournalOpen<Content: View>: View {
     private var actions: JournalScreen.Actions {
         JournalScreen.Actions(
             tryAgain: { host.tryAgain() }, showInFinder: { host.showInFinder() },
-            checkForUpdates: updates.isAvailable ? { updates.check() } : nil)
+            checkForUpdates: updates.isAvailable ? { updates.check() } : nil,
+            startNewJournal: host.offersNewJournal ? { host.startNewJournal() } : nil)
     }
 }
 
 #if DEBUG
     #Preview("Not open") {
         WhileJournalOpen(
-            host: JournalHost(previewing: .unavailable(.saveFailed(nil))),
+            host: JournalHost(previewing: .unavailable(.saveFailed(nil), triedAgain: false)),
             updates: AppUpdates(enabled: false)
         ) { _ in
             Text("Open")

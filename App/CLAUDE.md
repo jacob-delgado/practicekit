@@ -68,7 +68,12 @@ package's Journal module, where its transitions are tested).
   `Journal/` in the app's own folder in Application Support (a UI
   test's, `UITestJournal.appFolder`, in its library's temporary
   folder). Why it didn't open is the journal's `OpenFailure`, which the
-  screen says in a sentence, with Show in Finder.
+  screen says in a sentence, with Show in Finder; once Try Again
+  failed, Start Over asks, then sets the journal aside
+  (`JournalHost.startNewJournal`), which the host refuses where this
+  build doesn't offer it (`offersNewJournal`), whatever asks. The
+  screen says "practice history", never "journal", the Journal page's
+  word.
 - **A failed save closes the journal** (the Journal module's
   `CLAUDE.md`, *Writes and reads*); the host hears it (`onClose`),
   sorts it by what stands in the way of the journal's folder
@@ -79,8 +84,9 @@ package's Journal module, where its transitions are tested).
   elsewhere instead of opening it.
 - **Where it's tested:** the state's transitions, the lock and why an
   open fails in the package (`JournalStateTests`, `JournalLockTests`,
-  `JournalOpeningTests`); the screen in every scene, Try Again and a
-  failed save in `JournalUnavailableUITests`
+  `JournalOpeningTests`, `SettingAsideTests`); the screen in every
+  scene, Try Again, Start Over and a failed save in
+  `JournalUnavailableUITests`
   (`PRACTICEKIT_UI_TEST_JOURNAL=save-fails`, `unopenable`).
 
 ## Who's practicing

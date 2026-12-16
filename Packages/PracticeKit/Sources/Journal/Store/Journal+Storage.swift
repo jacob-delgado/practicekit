@@ -43,9 +43,12 @@ extension Journal {
         StoreFolder(folder).whyUnavailable()
     }
 
-    /// The container for `storage`: in memory, or the folder's store,
-    /// checked and opened read-only before it opens to save.
-    static func container(for storage: Storage) throws(OpenFailure) -> ModelContainer {
+    /// The container for `storage`: in memory, or the folder's store, as
+    /// it stands `now`: a setting aside a launch cut short finished, then
+    /// the store checked and opened read-only before it opens to save.
+    static func container(
+        for storage: Storage, at now: Date
+    ) throws(OpenFailure) -> ModelContainer {
         switch storage {
         case .inMemory:
             do {
@@ -57,9 +60,37 @@ extension Journal {
                 throw .couldNotOpen
             }
         case .folder(let folder):
-            return try StoreFolder(folder).open(
-                schema, as: VersionFile(version: schemaVersion, shape: shape.fingerprint))
+            try SetAside(folder).finishUnfinished()
+            return try StoreFolder(folder).open(schema, as: currentVersion, at: now)
         }
+    }
+
+    /// Start Over: the journal kept in `folder`, if it opens
+    /// now; else, but on a full disk, which a new journal needs room on
+    /// too, a new journal in its place, the one that wouldn't open set
+    /// aside beside it (`Journal (set aside <when>)`), never deleted. If
+    /// the new one fails to open, the old one is put back, and the new
+    /// one's failure thrown.
+    public static func startingNew(
+        in folder: URL, beforeSaving: @escaping @MainActor () throws -> Void = {},
+        now: Date = .now
+    ) throws(OpenFailure) -> Journal {
+        do {
+            return try Journal(storage: .folder(folder), beforeSaving: beforeSaving, now: now)
+        } catch .unavailable(.full) {
+            throw .unavailable(.full)
+        } catch {
+            let container = try SetAside(folder).replace(because: .chosen, at: now) {
+                () throws(OpenFailure) in
+                try StoreFolder(folder).open(schema, as: currentVersion, at: now)
+            }
+            return Journal(container: container, beforeSaving: beforeSaving)
+        }
+    }
+
+    /// This build's version file.
+    private static var currentVersion: VersionFile {
+        VersionFile(version: schemaVersion, shape: shape.fingerprint)
     }
 
     /// Lets go of SwiftData's record of changes made before `cutoff`.
