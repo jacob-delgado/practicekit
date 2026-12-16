@@ -62,6 +62,49 @@ struct InvariantTests {
         #expect(violations == [])
     }
 
+    /// The journal keeps a rating where it is told to; a run through kept
+    /// for a step that isn't a review's is the app's mistake, found here.
+    @Test func aRunThroughKeptForASongStepIsFound() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: SongID(), steps: [(.song, 10)], at: .now)
+        let step = try #require(session.orderedSteps.first)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 90, in: step, at: session.startedAt + 60)
+
+        // Act
+        try journal.keepRunThrough(
+            ReviewRun.Rating(kind: .review, ending: .clean), ofRunAt: session.startedAt + 60,
+            in: step)
+
+        // Assert
+        let violations = try journal.invariantViolations()
+        #expect(violations.map(\.rule) == ["face RunThroughRecord.rep"])
+    }
+
+    @Test func aSessionPlannedWithEveryItemAStepTakesHoldsTogether() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let song = SongID()
+        let plans: [SessionStep.Plan] = [
+            .init(step: .warmUp, minutes: 3, exerciseID: "fingerOrder-2-1-3-4"),
+            .init(step: .coldRun, minutes: 2, item: .section(id: "verse-id"), sectionName: "Verse"),
+            .init(step: .scaleFromMemory, minutes: 4, item: .scale(id: "5-major-3")),
+            .init(step: .chordChanges, minutes: 3, item: .change(id: "G→C")),
+            .init(step: .review, minutes: 5, item: .song(SongID())),
+        ]
+
+        // Act
+        try journal.startSession(for: sam, song: song, steps: plans, at: .now)
+
+        // Assert
+        let broken = try journal.invariantViolations().map(\.rule)
+        #expect(broken == [])
+    }
+
     @Test func rowsOfAPersonDeletedBehindTheJournalsBackDangle() throws {
         // Arrange: Sam's goal and play time, and Sam deleted from another
         // context, which no journal write would do
