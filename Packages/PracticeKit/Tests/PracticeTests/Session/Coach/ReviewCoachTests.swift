@@ -1,6 +1,10 @@
 import Foundation
 import Practice
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// A review's coach: its run through first, rated on its own; after a
 /// miss, clean reps in a row of the part looped where it slipped.
@@ -16,7 +20,7 @@ struct ReviewCoachTests {
         SessionRun(
             plan: try PlanDraft(suggested: [
                 PlannedStep(.review, minutes: 5),
-                PlannedStep(.eyesClosed(.whole(path: "Song A")), minutes: 1),
+                PlannedStep(.eyesClosed(.whole(songA)), minutes: 1),
             ]).approve(),
             at: start)
     }
@@ -98,7 +102,7 @@ struct ReviewCoachTests {
         var run = SessionRun(
             plan: try PlanDraft(suggested: [
                 PlannedStep(.review, minutes: 5),
-                PlannedStep(.song(.whole(path: "Song A")), minutes: 5),
+                PlannedStep(.song(.whole(songA)), minutes: 5),
             ]).approve(),
             at: Self.start)
         try run.record(.clean, runningThrough: Self.wholeSong)

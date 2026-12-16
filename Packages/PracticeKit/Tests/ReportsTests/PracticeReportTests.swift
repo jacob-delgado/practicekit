@@ -1,7 +1,13 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
 import Testing
+
+/// The song "Basket Case" names in these tests.
+private let basketCase = SongID()
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 @MainActor
 struct PracticeReportTests {
@@ -21,7 +27,7 @@ struct PracticeReportTests {
         for day in 0..<2 {
             let start = monday + Double(day) * 86_400
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, songPath: "Green Day/Basket Case",
+                for: sam, plannedMinutes: 10, song: basketCase,
                 steps: [(.song, 10)], at: start)
             let step = try #require(session.orderedSteps.first)
             try journal.recordRep(
@@ -32,7 +38,7 @@ struct PracticeReportTests {
             try journal.rate(
                 session, feeling: .tooEasy, note: day == 0 ? "Chorus is clean" : "Rough day")
         }
-        try journal.setStatus(.workingOn, of: "Green Day/Basket Case", for: sam, at: monday)
+        try journal.setStatus(.workingOn, of: basketCase, for: sam, at: monday)
         return (journal, sam)
     }
 
@@ -46,8 +52,8 @@ struct PracticeReportTests {
 
         // Act
         let report = try PracticeReport.make(
-            from: journal, for: sam, in: Self.week, privateDays: [tuesday], calendar: Self.calendar,
-            at: Self.monday)
+            from: journal, for: sam, in: Self.week, privateDays: [tuesday],
+            titles: [basketCase: "Basket Case"], calendar: Self.calendar, at: Self.monday)
         try report.write(to: folder)
         let read = try PracticeReport.read(from: folder)
 
@@ -119,7 +125,7 @@ struct PracticeReportTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 5, songPath: nil,
+            for: sam, plannedMinutes: 5, song: nil,
             steps: [.init(kind: .scale, minutes: 5, title: "F major, position 3")],
             at: Self.monday)
         try journal.end(
@@ -138,7 +144,7 @@ struct PracticeReportTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 15, songPath: "Song A",
+            for: sam, plannedMinutes: 15, song: songA,
             steps: [
                 .init(kind: .scale, minutes: 5, title: "F major, position 3"),
                 .init(kind: .rest, minutes: 5, title: nil),
@@ -163,7 +169,7 @@ struct PracticeReportTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.chordChanges, 10)],
+            for: sam, plannedMinutes: 10, song: songA, steps: [(.chordChanges, 10)],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         try journal.enter(step, at: Self.monday)
@@ -172,7 +178,7 @@ struct PracticeReportTests {
                 clean: true, coldRun: false, tempoBPM: tempo, in: step,
                 at: Self.monday + Double(offset + 1) * 30)
         }
-        try journal.recordChanges(21, of: "G→C", in: "Song A", for: sam, at: Self.monday + 200)
+        try journal.recordChanges(21, of: "G→C", in: songA, for: sam, at: Self.monday + 200)
         try journal.leave(step, at: Self.monday + 300)
         try journal.finish(session, at: Self.monday + 300, pausedSeconds: 0)
 
@@ -190,7 +196,7 @@ struct PracticeReportTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)],
+            for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         let loop = RepLoop(seconds: 62...68, leeway: 2)

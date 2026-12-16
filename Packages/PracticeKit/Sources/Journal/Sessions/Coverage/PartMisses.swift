@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// A song's parts, for counting its misses in each.
 public struct PartsOfSong: Sendable {
@@ -16,18 +17,18 @@ public struct PartsOfSong: Sendable {
         }
     }
 
-    /// The song's path in the library.
-    public let songPath: String
+    /// The song.
+    public let song: SongID
     /// Its sections, in the song's order.
     public let sections: [Section]
     /// Clean runs in a row over a part that fix it: the misses before
     /// them no longer count.
     public let cleanToPass: Int
 
-    /// The parts of the song at `songPath`, its `sections` in its order,
-    /// each fixed by `cleanToPass` clean in a row.
-    public init(songPath: String, sections: [Section], cleanToPass: Int) {
-        self.songPath = songPath
+    /// The parts of `song`, its `sections` in its order, each fixed by
+    /// `cleanToPass` clean in a row.
+    public init(song: SongID, sections: [Section], cleanToPass: Int) {
+        self.song = song
         self.sections = sections
         self.cleanToPass = cleanToPass
     }
@@ -49,7 +50,7 @@ extension Journal {
         var played = try sessions(for: person, in: day)
         if let session, !played.contains(where: { $0.id == session.id }) { played.append(session) }
         var runs: [PartRun] = []
-        for (number, stretch) in try stretches(in: played.filter { $0.songPath == song.songPath })
+        for (number, stretch) in try stretches(in: played.filter { $0.songID == song.song })
             .enumerated()
         {
             guard let over = song.over(stretch) else { continue }
@@ -57,7 +58,7 @@ extension Journal {
                 PartRun(at: $0.playedAt, over: over, isClean: $0.isClean, stretch: number)
             }
         }
-        let item = "song:\(song.songPath)"
+        let item = PracticeItem.song(song.song).key
         for run in try reviewRuns(for: person) where run.item == item && day.contains(run.playedAt)
         {
             guard let part = run.slippedIn else { continue }

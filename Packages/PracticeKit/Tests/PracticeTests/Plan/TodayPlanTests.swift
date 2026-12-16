@@ -1,6 +1,10 @@
 import Foundation
 import Practice
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// Today's plan as its inputs change: kept with the person's edits for
 /// the same choices, refit only while as suggested and not being edited,
@@ -13,7 +17,7 @@ struct TodayPlanTests {
     /// A plan for Song A over `minutes`.
     private static func inputs(minutes: Int = 30) -> PlanInputs {
         var focus = PracticeFocus()
-        focus.choose(.whole(path: "Song A"))
+        focus.choose(.whole(songA))
         return PlanInputs(
             focus: focus, minutes: minutes, sitting: .first, songToday: .notYetPlayed,
             launchTunedAt: tunedAt, rules: PracticeRules())

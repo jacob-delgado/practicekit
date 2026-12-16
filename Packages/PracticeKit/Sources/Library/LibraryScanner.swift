@@ -21,14 +21,10 @@ public struct Song: Equatable, Sendable, Identifiable {
     /// The song's title, as the library lists it.
     public var name: String { info.title ?? Self.untitled }
 
-    /// The song's folder relative to its library, `Songs/<id>`, which the
-    /// journal names it by.
-    public var relativePath: String { "\(SongFolder.songsFolderName)/\(id.folderName)" }
-
     /// Whether the player can open the song: it needs all four stems.
     public var isPlayable: Bool { stems != nil }
 
-    /// The library's folder, which `folder` sits in at `relativePath`.
+    /// The library's folder, which `folder` sits in at `Songs/<id>`.
     public var libraryFolder: URL {
         folder.deletingLastPathComponent().deletingLastPathComponent()
     }

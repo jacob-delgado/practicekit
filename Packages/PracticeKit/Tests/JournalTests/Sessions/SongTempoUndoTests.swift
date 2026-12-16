@@ -1,6 +1,10 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Testing
+
+/// The song "Harbor Road" names in these tests.
+private let harborRoad = SongID()
 
 /// Undoing a correction of a song's tempo puts back exactly what it moved,
 /// which moving it back by the opposite change doesn't: 91 halves to 46,
@@ -9,7 +13,9 @@ import Testing
 struct SongTempoUndoTests {
     private static let day = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
     /// Harbor Road and its verse, as goals and reviews name them.
-    private static let harborRoad: Set<String> = ["song:Harbor Road", "section:verse"]
+    private static let harborRoadItems: Set<String> = [
+        PracticeItem.song(harborRoad).key, "section:verse",
+    ]
 
     /// Harbor Road found at 184 and halved.
     private static var halving: FullSpeedChange {
@@ -29,7 +35,7 @@ struct SongTempoUndoTests {
         _ journal: Journal, _ person: Person, tempos: [Int]
     ) throws -> PracticeSession {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 20, songPath: "Harbor Road",
+            for: person, plannedMinutes: 20, song: harborRoad,
             steps: [.init(kind: .song, minutes: 10)], at: day)
         for (index, tempo) in tempos.enumerated() {
             try journal.recordRep(
@@ -47,7 +53,7 @@ struct SongTempoUndoTests {
     ) throws -> Goal {
         try journal.addGoal(
             "Harbor Road: 5 clean in a row at \(tempo) BPM", kind: .tempo, target: tempo,
-            item: "song:Harbor Road", source: .person, for: person, on: day)
+            item: PracticeItem.song(harborRoad).key, source: .person, for: person, on: day)
     }
 
     /// The session's rep tempos, in order.
@@ -61,7 +67,7 @@ struct SongTempoUndoTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.practice(journal, sam, tempos: [184, 91])
         let moved = try journal.rescaleTempos(
-            ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
+            ofSong: harborRoad, items: Self.harborRoadItems, by: Self.halving,
             recordedBefore: .now)
 
         // Act
@@ -77,7 +83,7 @@ struct SongTempoUndoTests {
         let goal = try Self.tempoGoal(
             journal, try journal.addPerson(named: "Sam", role: .student), at: 91)
         let moved = try journal.rescaleTempos(
-            ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
+            ofSong: harborRoad, items: Self.harborRoadItems, by: Self.halving,
             recordedBefore: .now)
 
         // Act
@@ -95,7 +101,7 @@ struct SongTempoUndoTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let before = try Self.practice(journal, sam, tempos: [184])
         let moved = try journal.rescaleTempos(
-            ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
+            ofSong: harborRoad, items: Self.harborRoadItems, by: Self.halving,
             recordedBefore: .now)
         let after = try Self.practice(journal, sam, tempos: [92])
 
@@ -114,11 +120,11 @@ struct SongTempoUndoTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let before = try Self.practice(journal, sam, tempos: [184])
         let moved = try journal.rescaleTempos(
-            ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
+            ofSong: harborRoad, items: Self.harborRoadItems, by: Self.halving,
             recordedBefore: .now)
         let putBack = Self.day + 3_600
         let after = try journal.startSession(
-            for: sam, plannedMinutes: 20, songPath: "Harbor Road",
+            for: sam, plannedMinutes: 20, song: harborRoad,
             steps: [.init(kind: .song, minutes: 10)], at: putBack + 60)
         try journal.recordRep(
             clean: true, coldRun: false, tempoBPM: 184, in: after.orderedSteps[0],
@@ -138,7 +144,7 @@ struct SongTempoUndoTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let moved = try journal.rescaleTempos(
-            ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
+            ofSong: harborRoad, items: Self.harborRoadItems, by: Self.halving,
             recordedBefore: .now)
         let before = try Self.tempoGoal(journal, sam, at: 92)
         let after = try Self.tempoGoal(journal, sam, at: 184)
@@ -163,7 +169,7 @@ struct SongTempoUndoTests {
         _ = try Self.practice(journal, ana, tempos: [91])
         _ = try Self.tempoGoal(journal, ana, at: 91)
         let moved = try journal.rescaleTempos(
-            ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
+            ofSong: harborRoad, items: Self.harborRoadItems, by: Self.halving,
             recordedBefore: .now)
         try journal.remove(ana)
 
@@ -186,7 +192,7 @@ struct SongTempoUndoTests {
         let session = try Self.practice(journal, sam, tempos: [91])
         let goal = try Self.tempoGoal(journal, sam, at: 91)
         let moved = try journal.rescaleTempos(
-            ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
+            ofSong: harborRoad, items: Self.harborRoadItems, by: Self.halving,
             recordedBefore: .now)
         disk.isFull = true
 

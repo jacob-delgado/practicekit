@@ -3,6 +3,7 @@ import Foundation
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 
 /// Where a review's run through is timed from: its song's file and the
 /// share of full speed it plays at.
@@ -19,19 +20,19 @@ extension TodayModel {
     /// What the plan's open steps stand for: the path's scale, and what
     /// the reviews play in turn, songs in `songs` that can still play.
     func targets(songs: [Song]) -> PlanTargets {
-        let playable = Set(songs.filter(\.isPlayable).map(\.relativePath))
+        let playable = Set(songs.filter(\.isPlayable).map(\.id))
         let reviews = ReviewTarget.inOrder(
-            learned: learnedSongs.filter { playable.contains($0.path) },
-            recentSongs: recentSongPaths.filter(playable.contains), todaysSong: songPath)
+            learned: learnedSongs.filter { playable.contains($0.song) },
+            recentSongs: recentSongs.filter(playable.contains), todaysSong: songID)
         return PlanTargets(pathScale: pathScale, reviews: reviews)
     }
 
-    /// Each song's tempo when last practiced in its own step, by path,
-    /// among `sessions`, oldest first.
-    static func lastTempos(in sessions: [PracticeSession]) -> [String: Int] {
-        var tempos: [String: Int] = [:]
+    /// Each song's tempo when last practiced in its own step, among
+    /// `sessions`, oldest first.
+    static func lastTempos(in sessions: [PracticeSession]) -> [SongID: Int] {
+        var tempos: [SongID: Int] = [:]
         for session in sessions {
-            if let path = session.songPath, let bpm = session.songTempoBPM { tempos[path] = bpm }
+            if let song = session.songID, let bpm = session.songTempoBPM { tempos[song] = bpm }
         }
         return tempos
     }
@@ -51,10 +52,10 @@ extension TodayModel {
     /// clean in a row or else was last played at, as the session sets it.
     /// Nil when its song can't play.
     private func runSource(of review: ReviewTarget, in songs: [Song]) -> ReviewRunSource? {
-        guard let song = songs.first(where: { $0.relativePath == review.path }),
+        guard let song = songs.first(where: { $0.id == review.song }),
             let stems = song.stems
         else { return nil }
-        let leftOff = heldLines?.songs[review.path]?.last?.bpm ?? lastSongTempos[review.path]
+        let leftOff = heldLines?.songs[review.song]?.last?.bpm ?? lastSongTempos[review.song]
         let speed = review.kind.runSpeed(leftOffBPM: leftOff, fullSpeedBPM: song.info.fullSpeedBPM)
         return ReviewRunSource(stem: stems.url(for: .drums), speed: speed)
     }
@@ -100,8 +101,8 @@ extension TodayModel {
     ) throws -> [ReviewTarget.LearnedSong] {
         let reviews = Journal.songReviews(among: try journal.reviewRuns(for: person))
         let learnedAt = try journal.canPlayDates(for: person)
-        return try journal.statuses(for: person).filter(\.value.canPlay).keys.sorted().map {
-            ReviewTarget.LearnedSong(path: $0, runs: reviews, learnedAt: learnedAt[$0])
-        }
+        return try journal.statuses(for: person).filter(\.value.canPlay).keys
+            .sorted { $0.folderName < $1.folderName }
+            .map { ReviewTarget.LearnedSong(song: $0, runs: reviews, learnedAt: learnedAt[$0]) }
     }
 }

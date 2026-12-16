@@ -1,7 +1,17 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import SwiftData
 import Testing
+
+/// The song "Other" names in these tests.
+private let otherSong = SongID()
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+/// The song "Song B" names in these tests.
+private let songB = SongID()
+/// The song "Song" names in these tests.
+private let theSong = SongID()
 
 @MainActor
 struct ChangeDrillTests {
@@ -15,12 +25,13 @@ struct ChangeDrillTests {
         // Act: 18, then 31, then 27 changes
         for (offset, count) in [18, 31, 27].enumerated() {
             try journal.recordChanges(
-                count, of: "G→D", in: "Song", for: sam, at: Self.monday + Double(offset) * 86_400)
+                count, of: "G→D", in: theSong, for: sam, at: Self.monday + Double(offset) * 86_400)
         }
 
         // Assert
         #expect(
-            try journal.changeScores(in: "Song", for: sam)["G→D"] == ChangeScore(last: 27, best: 31)
+            try journal.changeScores(in: theSong, for: sam)["G→D"]
+                == ChangeScore(last: 27, best: 31)
         )
     }
 
@@ -29,16 +40,35 @@ struct ChangeDrillTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
-        try journal.recordChanges(20, of: "G→D", in: "Song", for: sam, at: Self.monday)
+        try journal.recordChanges(20, of: "G→D", in: theSong, for: sam, at: Self.monday)
 
         // Act
-        let otherSong = try journal.changeScores(in: "Other", for: sam)
-        let otherPerson = try journal.changeScores(in: "Song", for: alex)
+        let inOtherSong = try journal.changeScores(in: otherSong, for: sam)
+        let otherPerson = try journal.changeScores(in: theSong, for: alex)
         try journal.remove(sam)
 
         // Assert
-        #expect(otherSong.isEmpty && otherPerson.isEmpty)
+        #expect(inOtherSong.isEmpty && otherPerson.isEmpty)
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<ChangeDrill>()) == 0)
+    }
+
+    @Test func aSongsScoresLeaveOutAnotherSongsAndTwoChordsInNoSong() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.recordChanges(31, of: "G→D", in: otherSong, for: sam, at: Self.monday)
+        try journal.recordChanges(40, of: "G→D", in: nil, for: sam, at: Self.monday)
+
+        // Act
+        try journal.recordChanges(20, of: "G→D", in: theSong, for: sam, at: Self.monday)
+
+        // Assert
+        #expect(
+            try journal.changeScores(in: theSong, for: sam) == [
+                "G→D": ChangeScore(last: 20, best: 20)
+            ])
+        #expect(
+            try journal.changeScores(in: nil, for: sam) == ["G→D": ChangeScore(last: 40, best: 40)])
     }
 
     @Test func eachChangeShowsItsMinutesOverTimeAcrossSongs() throws {
@@ -47,10 +77,10 @@ struct ChangeDrillTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         let noon = Date(timeIntervalSince1970: 1_796_040_000)
-        try journal.recordChanges(20, of: "G→D", in: "Song A", for: sam, at: noon)
-        try journal.recordChanges(31, of: "G→D", in: "Song B", for: sam, at: noon + 86_400)
-        try journal.recordChanges(15, of: "C→G", in: "Song A", for: sam, at: noon + 60)
-        try journal.recordChanges(40, of: "G→D", in: "Song A", for: alex, at: noon)
+        try journal.recordChanges(20, of: "G→D", in: songA, for: sam, at: noon)
+        try journal.recordChanges(31, of: "G→D", in: songB, for: sam, at: noon + 86_400)
+        try journal.recordChanges(15, of: "C→G", in: songA, for: sam, at: noon + 60)
+        try journal.recordChanges(40, of: "G→D", in: songA, for: alex, at: noon)
 
         // Act
         let history = try journal.changeHistory(

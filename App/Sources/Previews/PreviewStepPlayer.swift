@@ -9,7 +9,7 @@ final class PreviewStepPlayer: StepPlayer {
     /// One with no parts marked.
     static let plain = PreviewStepPlayer()
 
-    let songPath = PreviewLibrary.typicalSong.relativePath
+    let songID = PreviewLibrary.typicalSong.id
     let songParts: [SongFocus.Part]
     /// How it plays the song, as a preview last said.
     var playing = HowPlayed()

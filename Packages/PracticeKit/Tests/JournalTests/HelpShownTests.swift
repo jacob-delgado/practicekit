@@ -1,6 +1,10 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Testing
+
+/// The song "Song" names in these tests.
+private let theSong = SongID()
 
 @MainActor
 struct HelpShownTests {
@@ -8,7 +12,7 @@ struct HelpShownTests {
 
     private static func session(_ journal: Journal, _ person: Person) throws -> PracticeSession {
         try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: "Song", steps: [(.song, 10)], at: noon)
+            for: person, plannedMinutes: 10, song: theSong, steps: [(.song, 10)], at: noon)
     }
 
     @Test func eachTimeHelpAppearsItsReasonIsKeptWithTheSuggestionsTaken() throws {

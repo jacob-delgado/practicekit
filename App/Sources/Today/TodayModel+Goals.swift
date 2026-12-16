@@ -97,7 +97,7 @@ extension TodayModel {
     /// first chosen: the day's scale or chord changes, named as `songs`
     /// name them. None with nothing to drill.
     func suggestedGoal(songs: [Song]) -> SuggestedGoal? {
-        guard songPath == nil else {
+        guard songID == nil else {
             return .inWords("Play the hardest part \(rules.cleanToPass) times clean in a row")
         }
         let steps = draft?.steps.map(\.step) ?? focus.drills.map(PracticeStep.drill)
@@ -271,12 +271,12 @@ extension TodayModel {
     /// runs are of the whole song or section, which its reps check off; a
     /// loop's, the card's advice before them, don't count toward it.
     func rebuildGoal(song name: String, fullSpeed: Int?) -> SuggestedGoal {
-        guard let songPath, let stuckTempo, let bpm = rebuildBPM(fullSpeed: fullSpeed) else {
+        guard let songID, let stuckTempo, let bpm = rebuildBPM(fullSpeed: fullSpeed) else {
             let down = rules.tempoDown(forFullSpeed: fullSpeed)
             return .inWords("Slow down \(down) BPM and loop the hardest bars")
         }
         let item =
-            stuckTempo.section.map { PracticeItem.section(id: $0.id) } ?? .song(path: songPath)
+            stuckTempo.section.map { PracticeItem.section(id: $0.id) } ?? .song(songID)
         let part = stuckTempo.section.map { "\(name), \($0.name)" } ?? name
         let whole = stuckTempo.section.map { "the whole \($0.name)" } ?? "the whole song"
         return .tempo(

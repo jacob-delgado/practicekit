@@ -1,7 +1,11 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import SwiftData
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 @MainActor
 struct SessionTests {
@@ -17,7 +21,7 @@ struct SessionTests {
         _ journal: Journal, _ person: Person, at date: Date
     ) throws -> PracticeSession {
         try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: "Song A",
+            for: person, plannedMinutes: 10, song: songA,
             steps: [(.tune, 1), (.song, 9)], at: date)
     }
 

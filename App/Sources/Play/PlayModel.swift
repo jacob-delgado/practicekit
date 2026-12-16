@@ -200,7 +200,7 @@ final class PlayModel {
         var recorded: PlayTime?
         theirs.attempt(.notSaved("your time just playing")) { [journal] in
             recorded = try journal.recordPlay(
-                of: "", for: person, from: stretch.start, seconds: stretch.duration)
+                of: nil, for: person, from: stretch.start, seconds: stretch.duration)
         }
         lastPlay = recorded
     }

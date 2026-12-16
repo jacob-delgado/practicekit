@@ -48,48 +48,48 @@ public struct SongsPlayable: Equatable, Sendable {
         }
     }
 
-    private var playable: Set<String>
-    private var failed: Set<String> = []
-    private var clickInstead: [String: ClickInstead] = [:]
+    private var playable: Set<SongID>
+    private var failed: Set<SongID> = []
+    private var clickInstead: [SongID: ClickInstead] = [:]
 
-    /// The library's songs that can play as the session starts, by path.
-    public init(playable: Set<String>) {
+    /// The library's songs that can play as the session starts.
+    public init(playable: Set<SongID>) {
         self.playable = playable
     }
 
     /// The library changed: `playable` are the songs whose tracks are
     /// there now.
-    public mutating func libraryChanged(playable: Set<String>) {
+    public mutating func libraryChanged(playable: Set<SongID>) {
         self.playable = playable
     }
 
-    /// A player opened the song at `path`.
-    public mutating func playerOpened(_ path: String) {
-        failed.remove(path)
+    /// A player opened `song`.
+    public mutating func playerOpened(_ song: SongID) {
+        failed.remove(song)
     }
 
     /// A player, the session's screen's or the song's own page's,
-    /// couldn't open the song at `path`: it takes no runs until a player
+    /// couldn't open `song`: it takes no runs until a player
     /// opens it.
-    public mutating func playerFailed(_ path: String) {
-        failed.insert(path)
+    public mutating func playerFailed(_ song: SongID) {
+        failed.insert(song)
     }
 
-    /// The song at `path` plays with `click` in place of its tracks, on
+    /// `song` plays with `click` in place of its tracks, on
     /// every step on it that counts runs while its tracks are gone.
-    public mutating func playWithClick(_ click: ClickInstead, forSongAt path: String) {
-        clickInstead[path] = click
+    public mutating func playWithClick(_ click: ClickInstead, forSong song: SongID) {
+        clickInstead[song] = click
     }
 
-    /// How the song at `path` (nil for none) plays now on a step of
+    /// How `song` (nil for none) plays now on a step of
     /// `kind`: with the click only on a step that counts runs, as Hear It
     /// is for listening.
-    public func playability(ofSongAt path: String?, for kind: StepKind) -> Playability {
-        guard let path else { return .noSong }
-        guard playable.contains(path) else {
-            guard kind.countsReps, let click = clickInstead[path] else { return .gone }
+    public func playability(ofSong song: SongID?, for kind: StepKind) -> Playability {
+        guard let song else { return .noSong }
+        guard playable.contains(song) else {
+            guard kind.countsReps, let click = clickInstead[song] else { return .gone }
             return .withClick(click)
         }
-        return failed.contains(path) ? .couldNotOpen : .playable
+        return failed.contains(song) ? .couldNotOpen : .playable
     }
 }

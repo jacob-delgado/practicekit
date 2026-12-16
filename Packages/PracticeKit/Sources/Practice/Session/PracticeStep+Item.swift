@@ -22,7 +22,7 @@ extension SongFocus {
     /// What it works on: the whole song, or the part.
     public var item: PracticeItem {
         switch self {
-        case .whole(let path): .song(path: path)
+        case .whole(let song): .song(song)
         case .part(_, let part): .section(id: part.id)
         }
     }

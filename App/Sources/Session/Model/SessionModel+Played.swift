@@ -1,5 +1,6 @@
 import Coaching
 import Practice
+import PracticeVocabulary
 import Theory
 
 extension SessionModel {
@@ -84,7 +85,7 @@ extension SessionModel {
     /// player showed stands, opening and closing alike.
     func showsTheStepsSong(_ player: PlayerModel) -> Bool {
         guard let focus = stepSong else { return false }
-        return player.song.relativePath == focus.path && player.phase.isReady
+        return player.song.id == focus.song && player.phase.isReady
     }
 }
 
@@ -103,8 +104,8 @@ protocol StepPlayer: AnyObject {
     /// ``SessionModel/forgetPlayed(on:)``, which forgets what players
     /// closed on the step played too.
     func forgetPlayed()
-    /// The song it shows, by its path in the library.
-    var songPath: String { get }
+    /// The song it shows.
+    var songID: SongID { get }
     /// The song's parts the person confirmed: where a review's run
     /// through can have slipped.
     var songParts: [SongFocus.Part] { get }

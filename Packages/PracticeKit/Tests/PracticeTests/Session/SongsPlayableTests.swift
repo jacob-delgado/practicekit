@@ -1,5 +1,11 @@
 import Practice
+import PracticeVocabulary
 import Testing
+
+/// The song "A" names in these tests.
+private let songA = SongID()
+/// The song "B" names in these tests.
+private let songB = SongID()
 
 /// Whether a step's song can play now, and how.
 struct SongsPlayableTests {
@@ -7,10 +13,10 @@ struct SongsPlayableTests {
 
     @Test func aStepWithNoSongPlaysNone() {
         // Arrange
-        let songs = SongsPlayable(playable: ["A"])
+        let songs = SongsPlayable(playable: [songA])
 
         // Act
-        let step = songs.playability(ofSongAt: nil, for: .song)
+        let step = songs.playability(ofSong: nil, for: .song)
 
         // Assert
         #expect(step == .noSong)
@@ -19,10 +25,10 @@ struct SongsPlayableTests {
 
     @Test func aSongWithItsTracksPlays() {
         // Arrange
-        let songs = SongsPlayable(playable: ["A"])
+        let songs = SongsPlayable(playable: [songA])
 
         // Act
-        let step = songs.playability(ofSongAt: "A", for: .song)
+        let step = songs.playability(ofSong: songA, for: .song)
 
         // Assert
         #expect(step == .playable)
@@ -31,25 +37,25 @@ struct SongsPlayableTests {
 
     @Test func aSongWhoseTracksWentCantPlay() {
         // Arrange
-        var songs = SongsPlayable(playable: ["A", "B"])
+        var songs = SongsPlayable(playable: [songA, songB])
 
         // Act: deleted on another screen
-        songs.libraryChanged(playable: ["B"])
+        songs.libraryChanged(playable: [songB])
 
         // Assert
-        #expect(songs.playability(ofSongAt: "A", for: .song) == .gone)
-        #expect(songs.playability(ofSongAt: "A", for: .song).blocksRuns)
+        #expect(songs.playability(ofSong: songA, for: .song) == .gone)
+        #expect(songs.playability(ofSong: songA, for: .song).blocksRuns)
     }
 
     @Test func aSongThePlayerCouldntOpenCantPlayUntilItDoes() {
         // Arrange
-        var songs = SongsPlayable(playable: ["A"])
+        var songs = SongsPlayable(playable: [songA])
 
         // Act
-        songs.playerFailed("A")
-        let failed = songs.playability(ofSongAt: "A", for: .song)
-        songs.playerOpened("A")
-        let opened = songs.playability(ofSongAt: "A", for: .song)
+        songs.playerFailed(songA)
+        let failed = songs.playability(ofSong: songA, for: .song)
+        songs.playerOpened(songA)
+        let opened = songs.playability(ofSong: songA, for: .song)
 
         // Assert
         #expect(failed == .couldNotOpen)
@@ -62,20 +68,20 @@ struct SongsPlayableTests {
         var songs = SongsPlayable(playable: [])
 
         // Act
-        songs.playWithClick(Self.click, forSongAt: "A")
+        songs.playWithClick(Self.click, forSong: songA)
 
         // Assert: and so can play
-        #expect(songs.playability(ofSongAt: "A", for: .song) == .withClick(Self.click))
-        #expect(!songs.playability(ofSongAt: "A", for: .song).blocksRuns)
+        #expect(songs.playability(ofSong: songA, for: .song) == .withClick(Self.click))
+        #expect(!songs.playability(ofSong: songA, for: .song).blocksRuns)
     }
 
     @Test func aStepForListeningHasNoClickInPlaceOfTheSong() {
         // Arrange
         var songs = SongsPlayable(playable: [])
-        songs.playWithClick(Self.click, forSongAt: "A")
+        songs.playWithClick(Self.click, forSong: songA)
 
         // Act: Hear It
-        let step = songs.playability(ofSongAt: "A", for: .hearIt)
+        let step = songs.playability(ofSong: songA, for: .hearIt)
 
         // Assert
         #expect(step == .gone)
@@ -84,13 +90,13 @@ struct SongsPlayableTests {
     @Test func aSongImportedAgainPlaysItsTracksAndNotTheClick() {
         // Arrange
         var songs = SongsPlayable(playable: [])
-        songs.playWithClick(Self.click, forSongAt: "A")
+        songs.playWithClick(Self.click, forSong: songA)
 
         // Act
-        songs.libraryChanged(playable: ["A"])
+        songs.libraryChanged(playable: [songA])
 
         // Assert
-        #expect(songs.playability(ofSongAt: "A", for: .song) == .playable)
+        #expect(songs.playability(ofSong: songA, for: .song) == .playable)
     }
 
     @Test func theClickPlaysOnlyTheSongItWasChosenFor() {
@@ -98,9 +104,9 @@ struct SongsPlayableTests {
         var songs = SongsPlayable(playable: [])
 
         // Act
-        songs.playWithClick(Self.click, forSongAt: "A")
+        songs.playWithClick(Self.click, forSong: songA)
 
         // Assert
-        #expect(songs.playability(ofSongAt: "B", for: .song) == .gone)
+        #expect(songs.playability(ofSong: songB, for: .song) == .gone)
     }
 }

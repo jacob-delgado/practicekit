@@ -1,7 +1,13 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
 import Testing
+
+/// Basket Case, the song Sam practiced.
+private let basketCase = SongID()
+/// The library holding Basket Case.
+private let library = [(id: basketCase, title: "Basket Case")]
 
 /// A reply to a report taken back into the person's journal: comments,
 /// suggestions to accept or decline, and who may take one in.
@@ -16,10 +22,10 @@ struct ReplyTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Green Day/Basket Case",
+            for: sam, plannedMinutes: 10, song: basketCase,
             steps: [(.song, 10)], at: monday)
         try journal.finish(session, at: monday + 600, pausedSeconds: 0)
-        try journal.setStatus(.workingOn, of: "Green Day/Basket Case", for: sam, at: monday)
+        try journal.setStatus(.workingOn, of: basketCase, for: sam, at: monday)
         return (journal, sam)
     }
 
@@ -48,8 +54,8 @@ struct ReplyTests {
         reply.marks = [.init(id: UUID(), song: "Basket Case", status: "ableToPlay")]
 
         // Act: taken in twice
-        let added = try reply.takeIn(to: journal, songPaths: ["Green Day/Basket Case"])
-        let again = try reply.takeIn(to: journal, songPaths: ["Green Day/Basket Case"])
+        let added = try reply.takeIn(to: journal, songs: library)
+        let again = try reply.takeIn(to: journal, songs: library)
         let pending = try journal.pendingSuggestions(for: sam)
         for suggestion in pending { try journal.accept(suggestion, for: sam, at: Self.monday) }
 
@@ -57,7 +63,7 @@ struct ReplyTests {
         #expect(added == .init(brought: 3, takenBack: 0) && again == .nothing)
         #expect(try journal.comments(for: sam).map(\.text) == ["Nice and even"])
         #expect(pending.count == 2)
-        #expect(try journal.statuses(for: sam)["Green Day/Basket Case"] == .ableToPlay)
+        #expect(try journal.statuses(for: sam)[basketCase] == .ableToPlay)
         let goals = try journal.goals(for: sam, on: Self.monday + 7 * 86_400)
         #expect(goals.map(\.text) == ["Verse at 90 BPM"])
         #expect(goals.first?.source == .teacher)
@@ -74,7 +80,7 @@ struct ReplyTests {
         ]
 
         // Act
-        try reply.takeIn(to: journal, songPaths: [])
+        try reply.takeIn(to: journal, songs: [])
 
         // Assert: on the day, about no one session
         let comment = try #require(try journal.comments(for: sam).first)
@@ -90,7 +96,7 @@ struct ReplyTests {
         reply.comments = [.init(sessionID: nil, day: nil, text: "A steady week")]
 
         // Act
-        try reply.takeIn(to: journal, songPaths: [])
+        try reply.takeIn(to: journal, songs: [])
 
         // Assert: about the report's days, not one day nor one session
         let comment = try #require(try journal.comments(for: sam).first)
@@ -198,7 +204,7 @@ struct ReplyTests {
         try journal.receive(suggestion, sentAt: Self.monday)
 
         // Act
-        let added = try reply.takeIn(to: journal, songPaths: ["Green Day/Basket Case"])
+        let added = try reply.takeIn(to: journal, songs: library)
 
         // Assert: the comment on its days, the goal tracked by its number
         #expect(added == .init(brought: 2, takenBack: 0))
@@ -217,7 +223,7 @@ struct ReplyTests {
         var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
             by: "Ms. Lee")
         reply.marks = [.init(id: UUID(), song: "Basket Case", status: "fullyLearned")]
-        try reply.takeIn(to: journal, songPaths: ["Green Day/Basket Case"])
+        try reply.takeIn(to: journal, songs: library)
 
         // Act
         for suggestion in try journal.pendingSuggestions(for: sam) {
@@ -225,7 +231,7 @@ struct ReplyTests {
         }
 
         // Assert
-        #expect(try journal.statuses(for: sam)["Green Day/Basket Case"] == .workingOn)
+        #expect(try journal.statuses(for: sam)[basketCase] == .workingOn)
         #expect(try journal.pendingSuggestions(for: sam).isEmpty)
     }
 
@@ -237,10 +243,10 @@ struct ReplyTests {
 
         // Act & Assert
         #expect(throws: PracticeReport.ReplyFailure.notAReply) {
-            try report.takeIn(to: journal, songPaths: [])
+            try report.takeIn(to: journal, songs: [])
         }
         #expect(throws: PracticeReport.ReplyFailure.unknownPerson) {
-            try report.reply(by: "Ms. Lee").takeIn(to: other, songPaths: [])
+            try report.reply(by: "Ms. Lee").takeIn(to: other, songs: [])
         }
     }
 }

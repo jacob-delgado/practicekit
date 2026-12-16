@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// What a correction of a song's tempo moved, as it was before
 /// (``Journal/rescaleTempos(ofSong:items:by:recordedBefore:)``), for
@@ -17,7 +18,7 @@ public struct MovedTempos: Sendable {
 
     /// The song moved, and the keys goals and reviews name it and its
     /// parts by.
-    let songPath: String
+    let song: SongID
     let items: Set<String>
     /// How its full speed changed.
     let change: FullSpeedChange
@@ -26,14 +27,13 @@ public struct MovedTempos: Sendable {
     /// Each moved tempo goal before, by ``Goal/id``.
     let goalTempos: [UUID: GoalTempo]
 
-    /// The tempos of `runs` and `goals` of the song at `songPath` as they
-    /// are, before they move by `change`. A run with no tempo has none to
-    /// move.
+    /// The tempos of `runs` and `goals` of `song` as they are, before
+    /// they move by `change`. A run with no tempo has none to move.
     init(
-        songPath: String, items: Set<String>, change: FullSpeedChange, runs: [RepRecord],
+        song: SongID, items: Set<String>, change: FullSpeedChange, runs: [RepRecord],
         goals: [(Goal, GoalTarget)]
     ) {
-        self.songPath = songPath
+        self.song = song
         self.items = items
         self.change = change
         runTempos = Dictionary(

@@ -3,6 +3,7 @@ import Foundation
 import Journal
 import Library
 import Observation
+import PracticeVocabulary
 import Reports
 import UniformTypeIdentifiers
 
@@ -43,9 +44,9 @@ enum ReportFiles {
                     "Your practice history isn't open, so this reply wasn't taken in. Click Try Again in the PracticeKit window, then open the reply again."
                 )
             }
-            let paths: [String]
+            let songs: [(id: SongID, title: String)]
             do {
-                paths = try LibraryScanner.songs(in: open.location).map(\.relativePath)
+                songs = try LibraryScanner.songs(in: open.location).map { ($0.id, $0.name) }
             } catch let unopened as LibraryProblems.FoldersNotOpened {
                 let isOne = unopened.folders.count == 1
                 let folders = unopened.folders.map { "“\($0)”" }.formatted(.list(type: .and))
@@ -60,7 +61,7 @@ enum ReportFiles {
                 )
             }
             do {
-                let taken = try file.takeIn(to: journal.journal, songPaths: paths)
+                let taken = try file.takeIn(to: journal.journal, songs: songs)
                 journal.people.reload()
                 if taken != .nothing {
                     NotificationCenter.default.post(name: .replyTakenIn, object: file.personID)

@@ -78,12 +78,12 @@ extension SessionModel {
     /// while its tempo is still estimated, not confirmed since.
     private func howFirstRunPlayed(inStep step: Int) -> HowPlayed {
         guard let first = firstRuns[step] else { return HowPlayed() }
-        let path = song(ofStep: step)?.path
+        let stepSongID = song(ofStep: step)?.song
         var played = first.played
-        played.tempoBPM = corrector.tempo(played.tempoBPM, ofSong: path, playedAt: first.at)
+        played.tempoBPM = corrector.tempo(played.tempoBPM, ofSong: stepSongID, playedAt: first.at)
         played.fullSpeedBPM = corrector.tempo(
-            played.fullSpeedBPM, ofSong: path, playedAt: first.at)
-        if path == songPath, played.backing == .song {
+            played.fullSpeedBPM, ofSong: stepSongID, playedAt: first.at)
+        if stepSongID == songID, played.backing == .song {
             played.tempoCertainty = sessionSongTempoCertainty
         }
         return played
@@ -93,7 +93,7 @@ extension SessionModel {
     /// of.
     func song(ofStep index: Int) -> SongFocus? {
         if case .review = steps[index], let review = reviews[index] {
-            return .whole(path: review.path)
+            return .whole(review.song)
         }
         return steps[index].song
     }
@@ -209,7 +209,7 @@ extension SessionModel {
     /// learned rests on it.
     func canRecordTheRun(on player: PlayerModel) -> Bool {
         guard case .firstRun = coachStage else { return false }
-        return coldRunDay != nil && player.song.relativePath == stepSong?.path
+        return coldRunDay != nil && player.song.id == stepSong?.song
             && player.isSetUpForTheTest
     }
 
@@ -245,7 +245,7 @@ extension SessionModel {
     /// tempo is estimated; "80 BPM" in a step on something else, another
     /// song's review among them, "about" as its first run was played.
     func tempo(_ bpm: Int, ofStep index: Int) -> String {
-        let onTheSong = kinds[index].chartsRuns && song(ofStep: index)?.path == songPath
+        let onTheSong = kinds[index].chartsRuns && song(ofStep: index)?.song == songID
         guard onTheSong else {
             let certainty = howFirstRunPlayed(inStep: index).tempoCertainty
             return Rep.tempo(bpm, fullSpeedBPM: nil, certainty: certainty)
@@ -277,37 +277,37 @@ extension SessionModel {
 }
 
 extension SongPracticed {
-    /// What `person` practiced of the song at `path` before `date`, held
-    /// for `inARow` clean runs.
+    /// What `person` practiced of `song` before `date`, held for
+    /// `inARow` clean runs.
     @MainActor
     init(
-        of path: String, for person: Person, in journal: Journal, before date: Date, inARow: Int
+        of song: SongID, for person: Person, in journal: Journal, before date: Date, inARow: Int
     ) throws {
         let ever = DateInterval(start: .distantPast, end: date)
         self.init(
-            held: try journal.heldTempoLines(for: person, in: ever, inARow: inARow).songs[path]
+            held: try journal.heldTempoLines(for: person, in: ever, inARow: inARow).songs[song]
                 ?? [],
-            coldRuns: try journal.coldRuns(for: person, in: ever)[path] ?? [],
+            coldRuns: try journal.coldRuns(for: person, in: ever)[song] ?? [],
             // Oldest first, so the last with a tempo is the latest.
             lastTempoBPM: try journal.sessions(for: person, in: ever)
-                .filter { $0.songPath == path }.compactMap(\.songTempoBPM).last)
+                .filter { $0.songID == song }.compactMap(\.songTempoBPM).last)
     }
 
-    /// This practice of the song at `path`, with how `person`'s reviews
-    /// of it before `date` ended.
+    /// This practice of `song`, with how `person`'s reviews of it before
+    /// `date` ended.
     @MainActor
     func withReviews(
-        of path: String, for person: Person, in journal: Journal, before date: Date
+        of song: SongID, for person: Person, in journal: Journal, before date: Date
     ) throws -> SongPracticed {
-        let item = PracticeItem.song(path: path).key
+        let item = PracticeItem.song(song).key
         let runs = try journal.reviewRuns(for: person).filter {
             $0.item == item && $0.playedAt < date
         }
         var practiced = self
         practiced.reviewsStoppedInARow =
             ReviewTarget.LearnedSong(
-                path: path, runs: Journal.songReviews(among: runs),
-                learnedAt: try journal.canPlayDates(for: person)[path]
+                song: song, runs: Journal.songReviews(among: runs),
+                learnedAt: try journal.canPlayDates(for: person)[song]
             ).stoppedInARow
         practiced.lastSlippedPartID = runs.last?.slippedIn?.id
         practiced.lastReviewedPartID = runs.last?.part?.id

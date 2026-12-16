@@ -1,11 +1,4 @@
-schema version 1
-
-model CanPlayEntry
-  -- owner: person's own
-  enteredAt: Date
-  id: UUID
-  personID: UUID
-  songPath: String
+schema version 2
 
 model CardAnswer
   -- owner: person's own
@@ -27,12 +20,15 @@ model CardReview
 
 model ChangeDrill
   -- owner: person's own
+  index: (binary, person, at)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  song -> SongRecord, to-one, one way, optional
+  -- delete rule: nullify
   at: Date
-  change: String
+  changeID: String
   count: Int
   id: UUID
-  personID: UUID
-  songPath: String
 
 model CoveredRep
   -- owner: person's own
@@ -155,11 +151,7 @@ model Person
   -- owner: the Mac's record
   goals -> Goal, to-many, inverse person
   -- delete rule: cascade
-  playTimes -> PlayTime, to-many, inverse person
-  -- delete rule: cascade
   sessions -> PracticeSession, to-many, inverse person
-  -- delete rule: cascade
-  songProgress -> SongProgress, to-many, inverse person
   -- delete rule: cascade
   color: String
   createdAt: Date
@@ -169,17 +161,21 @@ model Person
 
 model PlayTime
   -- owner: person's own
-  person -> Person, to-one, inverse playTimes, optional
+  index: (binary, person, startedAt)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  song -> SongRecord, to-one, one way, optional
   -- delete rule: nullify
   countsAsPractice: Bool
   id: UUID
   seconds: Double
-  songPath: String
   startedAt: Date
 
 model PracticeSession
   -- owner: person's own
   person -> Person, to-one, inverse sessions, optional
+  -- delete rule: nullify
+  song -> SongRecord, to-one, one way, optional
   -- delete rule: nullify
   steps -> SessionStep, to-many, inverse session
   -- delete rule: cascade
@@ -189,7 +185,6 @@ model PracticeSession
   note: String
   pausedSeconds: Double
   plannedMinutes: Int
-  songPath: String?
   startedAt: Date
 
 model QuizAnswer
@@ -255,7 +250,7 @@ model ReportSuggestion
   id: UUID
   kindValue: String
   personID: UUID
-  songPath: String
+  songIDValue: UUID?
   status: String
   text: String
 
@@ -300,29 +295,48 @@ model SessionStep
 
 model Setlist
   -- owner: person's own
+  entries -> SetlistEntry, to-many, inverse setlist
+  -- delete rule: cascade
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
   createdAt: Date
   id: UUID
   name: String
-  personID: UUID
-  songPathsText: String
+
+model SetlistEntry
+  -- owner: person's own
+  setlist -> Setlist, to-one, inverse entries, optional
+  -- delete rule: nullify
+  song -> SongRecord, to-one, one way, required
+  -- delete rule: nullify
+  id: UUID
+  position: Int
 
 model SongProgress
   -- owner: person's own
-  person -> Person, to-one, inverse songProgress, optional
+  person -> Person, to-one, one way, required
   -- delete rule: nullify
+  song -> SongRecord, to-one, one way, required
+  -- delete rule: nullify
+  cameIntoCanPlayAt: Date?
   canPlaySince: Date?
   changedAt: Date
   id: UUID
-  songPath: String
   statusValue: String
 
 model SongRating
   -- owner: person's own
+  song -> SongRecord, to-one, one way, required
+  -- delete rule: nullify
   feelingValue: String
   id: UUID
   personID: UUID
   sessionID: UUID
-  songPath: String
+
+model SongRecord
+  -- owner: a song's fact
+  index: (binary, id)
+  id: UUID
 
 model StepDetail
   -- owner: person's own

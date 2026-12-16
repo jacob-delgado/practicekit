@@ -21,7 +21,7 @@ struct KeptTempoTests {
         try corrector.save(try corrector.saving(.halve, for: song.song))
 
         // Act
-        let kept = corrector.tempo(70, ofSong: song.song.relativePath, playedAt: Self.aMinuteAgo)
+        let kept = corrector.tempo(70, ofSong: song.song.id, playedAt: Self.aMinuteAgo)
 
         // Assert: as the journal's run at 70 moved
         #expect(kept == 35)
@@ -36,7 +36,7 @@ struct KeptTempoTests {
         try corrector.save(try corrector.saving(.halve, for: song.song))
 
         // Act
-        let kept = corrector.tempo(46, ofSong: song.song.relativePath, playedAt: .now + 60)
+        let kept = corrector.tempo(46, ofSong: song.song.id, playedAt: .now + 60)
 
         // Assert
         #expect(kept == 46)
@@ -57,7 +57,7 @@ struct KeptTempoTests {
 
         // Act
         let kept = corrector.tempo(
-            70, ofSong: harborRoad.song.relativePath, playedAt: Self.aMinuteAgo)
+            70, ofSong: harborRoad.song.id, playedAt: Self.aMinuteAgo)
 
         // Assert: halved, and not doubled
         #expect(kept == 35)
@@ -72,7 +72,7 @@ struct KeptTempoTests {
         try corrector.undo(saved)
 
         // Act
-        let kept = corrector.tempo(91, ofSong: song.song.relativePath, playedAt: Self.aMinuteAgo)
+        let kept = corrector.tempo(91, ofSong: song.song.id, playedAt: Self.aMinuteAgo)
 
         // Assert
         #expect(kept == 91)
@@ -88,7 +88,7 @@ struct KeptTempoTests {
         try corrector.undo(saved)
 
         // Act
-        let kept = corrector.tempo(46, ofSong: song.song.relativePath, playedAt: playedAt)
+        let kept = corrector.tempo(46, ofSong: song.song.id, playedAt: playedAt)
 
         // Assert: as the journal moves a run played since the change
         #expect(kept == 92)

@@ -1,7 +1,11 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// The help each session took, as a teacher reads it in a report.
 @MainActor
@@ -21,7 +25,7 @@ struct ReportHelpTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)],
+            for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
             at: Self.monday)
         try journal.recordHelpShown(
             "Three misses in a row", in: session, for: sam, at: Self.monday + 60)
@@ -49,7 +53,7 @@ struct ReportHelpTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)],
+            for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
             at: Self.monday)
         try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
         let package = Self.package()

@@ -4,6 +4,9 @@ import PracticeVocabulary
 import Reports
 import Testing
 
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+
 /// Each song's tempo held for clean runs in a row each day, at the top of
 /// a review.
 @MainActor
@@ -42,7 +45,7 @@ struct ReportTempoTrendTests {
         for (day, steps) in days.enumerated() {
             let start = monday + Double(day) * 86_400
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, songPath: "Songs/Song A",
+                for: sam, plannedMinutes: 10, song: songA,
                 steps: steps.map { ($0.kind, 5) }, at: start)
             for (step, planned) in zip(session.orderedSteps, steps) {
                 for (offset, rep) in planned.reps.enumerated() {
@@ -56,7 +59,8 @@ struct ReportTempoTrendTests {
         }
         return try PracticeReport.make(
             from: journal, for: sam, in: DateInterval(start: monday, duration: 3 * 86_400),
-            fullSpeeds: fullSpeed.map { ["Songs/Song A": $0] } ?? [:], cleanInARow: 5,
+            titles: [songA: "Song A"], fullSpeeds: fullSpeed.map { [songA: $0] } ?? [:],
+            cleanInARow: 5,
             calendar: calendar)
     }
 

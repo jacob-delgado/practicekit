@@ -1,12 +1,16 @@
 import Foundation
 import Practice
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// Where the coach of the step on now is, as its panel shows it, and what
 /// Return and Delete do there.
 struct CoachStageTests {
     private static let start = Date(timeIntervalSinceReferenceDate: 1_000)
-    private static let song = SongFocus.whole(path: "Song A")
+    private static let song = SongFocus.whole(songA)
     private static let verse = SongFocus.Part(id: "verse", name: "Verse", seconds: 0...20)
     private static let bridge = SongFocus.Part(id: "bridge", name: "Bridge", seconds: 40...60)
 

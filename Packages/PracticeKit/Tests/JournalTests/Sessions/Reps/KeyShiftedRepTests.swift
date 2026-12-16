@@ -1,7 +1,11 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import SwiftData
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// A run played with the song moved from its recorded key: not the song
 /// in the band's key, so the run keeps how far.
@@ -15,7 +19,7 @@ struct KeyShiftedRepTests {
         shifted shifts: [Int], by person: Person, in journal: Journal
     ) throws -> SessionStep {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)], at: noon)
+            for: person, plannedMinutes: 10, song: songA, steps: [(.song, 10)], at: noon)
         let step = try #require(session.orderedSteps.first)
         for (offset, shift) in shifts.enumerated() {
             try journal.recordRep(

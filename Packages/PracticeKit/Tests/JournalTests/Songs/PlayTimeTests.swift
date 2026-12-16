@@ -1,6 +1,14 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+/// The song "Song B" names in these tests.
+private let songB = SongID()
+/// The song "Song C" names in these tests.
+private let songC = SongID()
 
 @MainActor
 struct PlayTimeTests {
@@ -13,7 +21,7 @@ struct PlayTimeTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: twenty minutes on Play, no song
-        try journal.recordPlay(of: "", for: sam, from: Self.start, seconds: 1_200)
+        try journal.recordPlay(of: nil, for: sam, from: Self.start, seconds: 1_200)
 
         // Assert
         #expect(try journal.practiceDays(for: sam, in: Self.day).isEmpty)
@@ -25,7 +33,7 @@ struct PlayTimeTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let play = try #require(
-            try journal.recordPlay(of: "", for: sam, from: Self.start, seconds: 720))
+            try journal.recordPlay(of: nil, for: sam, from: Self.start, seconds: 720))
 
         // Act
         try journal.countAsPractice(play)
@@ -43,10 +51,10 @@ struct PlayTimeTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 5, songPath: "Song A", steps: [(.song, 5)], at: Self.start)
+            for: sam, plannedMinutes: 5, song: songA, steps: [(.song, 5)], at: Self.start)
         try journal.finish(session, at: Self.start + 300, pausedSeconds: 0)
         let play = try #require(
-            try journal.recordPlay(of: "", for: sam, from: Self.start + 600, seconds: 240))
+            try journal.recordPlay(of: nil, for: sam, from: Self.start + 600, seconds: 240))
 
         // Act
         try journal.countAsPractice(play)
@@ -60,14 +68,14 @@ struct PlayTimeTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let play = try #require(
-            try journal.recordPlay(of: "Song A", for: sam, from: Self.start, seconds: 180))
-        try journal.recordPlay(of: "Song A", for: sam, from: Self.start + 600, seconds: 60)
+            try journal.recordPlay(of: songA, for: sam, from: Self.start, seconds: 180))
+        try journal.recordPlay(of: songA, for: sam, from: Self.start + 600, seconds: 60)
 
         // Act
         try journal.countAsPractice(play)
 
         // Assert
-        let time = try journal.time(on: "Song A", for: sam)
+        let time = try journal.time(on: songA, for: sam)
         #expect(time.practiceSeconds == 180)
         #expect(time.playingSeconds == 60)
     }
@@ -78,18 +86,18 @@ struct PlayTimeTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 5, songPath: "Song A", steps: [(.song, 5)], at: Self.start)
+            for: sam, plannedMinutes: 5, song: songA, steps: [(.song, 5)], at: Self.start)
         try journal.finish(session, at: Self.start + 300, pausedSeconds: 0)
-        try journal.recordPlay(of: "Song B", for: sam, from: Self.start + 600, seconds: 120)
-        try journal.recordPlay(of: "Song C", for: sam, from: Self.start + 700, seconds: 60)
-        try journal.recordPlay(of: "Song A", for: sam, from: Self.start + 900, seconds: 60)
-        try journal.recordPlay(of: "", for: sam, from: Self.start + 1_200, seconds: 600)
+        try journal.recordPlay(of: songB, for: sam, from: Self.start + 600, seconds: 120)
+        try journal.recordPlay(of: songC, for: sam, from: Self.start + 700, seconds: 60)
+        try journal.recordPlay(of: songA, for: sam, from: Self.start + 900, seconds: 60)
+        try journal.recordPlay(of: nil, for: sam, from: Self.start + 1_200, seconds: 600)
 
         // Act
         let songs = try journal.songsByLastTime(for: sam)
 
         // Assert: each once, at its latest
-        #expect(songs == ["Song A", "Song C", "Song B"])
+        #expect(songs == [songA, songC, songB])
     }
 
     @Test func theSongsLastSpentTimeWithAreThePersonsOwn() throws {
@@ -97,9 +105,9 @@ struct PlayTimeTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
-        try journal.recordPlay(of: "Song A", for: alex, from: Self.start, seconds: 60)
+        try journal.recordPlay(of: songA, for: alex, from: Self.start, seconds: 60)
         _ = try journal.startSession(
-            for: sam, plannedMinutes: 5, songPath: "Song B", steps: [(.song, 5)], at: Self.start)
+            for: sam, plannedMinutes: 5, song: songB, steps: [(.song, 5)], at: Self.start)
 
         // Act
         let songs = try journal.songsByLastTime(for: sam)
@@ -114,7 +122,7 @@ struct PlayTimeTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
-        let play = try journal.recordPlay(of: "", for: sam, from: Self.start, seconds: 0.5)
+        let play = try journal.recordPlay(of: nil, for: sam, from: Self.start, seconds: 0.5)
 
         // Assert
         #expect(play == nil)

@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 /// One guided practice session: what was planned, when it ran, and how it
@@ -32,8 +33,8 @@ public final class PracticeSession {
     public var person: Person?
     /// The minutes the person said they would practice.
     public var plannedMinutes = 0
-    /// The song worked on, by its folder relative to the library.
-    public var songPath: String?
+    /// The song worked on, one way.
+    var song: SongRecord?
     /// When the session started.
     public var startedAt = Date.now
     /// When it was finished or stopped; nil while it runs.
@@ -48,13 +49,16 @@ public final class PracticeSession {
     @Relationship(deleteRule: .cascade, inverse: \SessionStep.session)
     public var steps: [SessionStep]? = []
 
-    /// A session for `person` of `plannedMinutes` on `songPath`.
-    public init(person: Person, plannedMinutes: Int, songPath: String?, startedAt: Date) {
+    /// A session for `person` of `plannedMinutes` on `song`.
+    init(person: Person, plannedMinutes: Int, song: SongRecord?, startedAt: Date) {
         self.person = person
         self.plannedMinutes = plannedMinutes
-        self.songPath = songPath
+        self.song = song
         self.startedAt = startedAt
     }
+
+    /// The song worked on.
+    public var songID: SongID? { song?.songID }
 
     /// How it felt.
     public var feeling: Feeling? {
@@ -126,7 +130,7 @@ extension SessionStep {
     public var playsTheSessionsSong: Bool {
         switch kind {
         case "song", "eyesClosed": true
-        case "oneItem": session?.songPath != nil
+        case "oneItem": session?.song != nil
         default: false
         }
     }
@@ -139,7 +143,7 @@ extension PracticeSession {
     /// closed only when no other step has one. Nil without a song, or
     /// with no rep of it at a known tempo.
     public var songTempoBPM: Int? {
-        guard songPath != nil else { return nil }
+        guard song != nil else { return nil }
         let playing = orderedSteps.filter(\.playsTheSessionsSong)
         return Self.lastTempo(in: playing.filter { $0.kind != "eyesClosed" })
             ?? Self.lastTempo(in: playing)

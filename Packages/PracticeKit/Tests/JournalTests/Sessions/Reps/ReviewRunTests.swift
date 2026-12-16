@@ -4,6 +4,17 @@ import PracticeVocabulary
 import SwiftData
 import Testing
 
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+/// The song "Song B" names in these tests.
+private let songB = SongID()
+/// The song "Song C" names in these tests.
+private let songC = SongID()
+/// The song "Song D" names in these tests.
+private let songD = SongID()
+/// The song "Song E" names in these tests.
+private let songE = SongID()
+
 /// A review plays its song once through: its first run is kept as it is
 /// rated, Clean or Miss, and again as a miss says whether it kept going
 /// or stopped, and where it slipped. A play-through is kept as one, and a
@@ -20,7 +31,7 @@ struct ReviewRunTests {
         _ item: PracticeItem, by person: Person, in journal: Journal, at date: Date = noon
     ) throws -> SessionStep {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: "Song A",
+            for: person, plannedMinutes: 10, song: songA,
             steps: [SessionStep.Plan(kind: .review, minutes: 10, title: "A song", item: item)],
             at: date)
         return try #require(session.orderedSteps.first)
@@ -43,7 +54,7 @@ struct ReviewRunTests {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
 
         // Act: nothing answered yet, as when the person moves on
         try Self.runThrough(
@@ -53,7 +64,7 @@ struct ReviewRunTests {
         #expect(
             try journal.reviewRuns(for: sam) == [
                 ReviewRun(
-                    item: "song:Song B", playedAt: Self.noon + 60,
+                    item: PracticeItem.song(songB).key, playedAt: Self.noon + 60,
                     rating: ReviewRun.Rating(kind: .review, ending: .missed))
             ])
     }
@@ -62,7 +73,7 @@ struct ReviewRunTests {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
         var rating = ReviewRun.Rating(kind: .review, ending: .missed)
         try Self.runThrough(clean: false, rating, in: step, of: journal)
 
@@ -82,7 +93,7 @@ struct ReviewRunTests {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
 
         // Act
         try Self.runThrough(
@@ -121,7 +132,7 @@ struct ReviewRunTests {
         // slower
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
         try Self.runThrough(
             clean: false,
             ReviewRun.Rating(
@@ -148,7 +159,7 @@ struct ReviewRunTests {
         // once more
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
         try Self.runThrough(
             clean: false,
             ReviewRun.Rating(
@@ -183,21 +194,21 @@ struct ReviewRunTests {
         try Self.runThrough(
             clean: true, clean,
             in: try Self.review(
-                .song(path: "Song C"), by: sam, in: journal, at: Self.noon + 86_400),
+                .song(songC), by: sam, in: journal, at: Self.noon + 86_400),
             of: journal)
         try Self.runThrough(
-            clean: true, clean, in: try Self.review(.song(path: "Song B"), by: sam, in: journal),
+            clean: true, clean, in: try Self.review(.song(songB), by: sam, in: journal),
             of: journal)
         try Self.runThrough(
-            clean: true, clean, in: try Self.review(.song(path: "Song D"), by: ana, in: journal),
+            clean: true, clean, in: try Self.review(.song(songD), by: ana, in: journal),
             of: journal)
-        _ = try Self.review(.song(path: "Song E"), by: sam, in: journal)
+        _ = try Self.review(.song(songE), by: sam, in: journal)
 
         // Act
         let runs = try journal.reviewRuns(for: sam)
 
         // Assert: a review never played has no run
-        #expect(runs.map(\.item) == ["song:Song B", "song:Song C"])
+        #expect(runs.map(\.item) == [PracticeItem.song(songB).key, PracticeItem.song(songC).key])
     }
 
     @Test func removingAPersonRemovesTheirRunThroughs() throws {
@@ -207,10 +218,10 @@ struct ReviewRunTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let stopped = ReviewRun.Rating(kind: .review, ending: .stopped)
         try Self.runThrough(
-            clean: false, stopped, in: try Self.review(.song(path: "Song B"), by: ana, in: journal),
+            clean: false, stopped, in: try Self.review(.song(songB), by: ana, in: journal),
             of: journal)
         try Self.runThrough(
-            clean: false, stopped, in: try Self.review(.song(path: "Song B"), by: sam, in: journal),
+            clean: false, stopped, in: try Self.review(.song(songB), by: sam, in: journal),
             of: journal)
 
         // Act
@@ -230,7 +241,7 @@ struct ReviewRunTests {
             if store.refuses { throw Store.invalid }
         }
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
         store.refuses = true
         #expect(throws: Journal.Failure.notSaved) {
             try journal.recordRep(

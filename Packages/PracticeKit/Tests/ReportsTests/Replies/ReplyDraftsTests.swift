@@ -1,7 +1,11 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
 import Testing
+
+/// The song "Basket Case" names in these tests.
+private let basketCase = SongID()
 
 /// Each report's reply as last sent, kept beside the reviewer's library, so
 /// a report opened again goes on from it.
@@ -27,7 +31,7 @@ struct ReplyDraftsTests {
             journal = try Journal(storage: .inMemory)
             sam = try journal.addPerson(named: "Sam", role: .student)
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, songPath: "Green Day/Basket Case",
+                for: sam, plannedMinutes: 10, song: basketCase,
                 steps: [(.song, 10)], at: ReplyDraftsTests.monday)
             try journal.finish(session, at: ReplyDraftsTests.monday + 600, pausedSeconds: 0)
             report = try PracticeReport.make(from: journal, for: sam, in: ReplyDraftsTests.week)
@@ -44,14 +48,14 @@ struct ReplyDraftsTests {
         var draft = ReplyDraft()
         draft[day: Self.monday] = "Lovely tone."
         try draft.reply(to: report, by: "Ms. Lee", at: Self.monday + 86_400).takeIn(
-            to: journal, songPaths: [])
+            to: journal, songs: [])
         try drafts.keep(draft, for: report)
 
         // Act: the report opened again, a sentence added, and sent again
         var reopened = try drafts.draft(for: report)
         reopened[day: Self.monday] += " Mind the bridge."
         let changed = try reopened.reply(to: report, by: "Ms. Lee", at: Self.monday + 2 * 86_400)
-            .takeIn(to: journal, songPaths: [])
+            .takeIn(to: journal, songs: [])
 
         // Assert: one comment, as last sent
         #expect(changed == .init(brought: 1, takenBack: 0))

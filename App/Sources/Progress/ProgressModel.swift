@@ -3,6 +3,7 @@ import Journal
 import Library
 import Observation
 import Practice
+import PracticeVocabulary
 import Quiz
 import SwiftData
 
@@ -288,7 +289,7 @@ final class ProgressModel {
 extension ProgressModel {
     /// How many songs have each status, statuses with none left out.
     private static func byStatus(
-        _ statuses: [String: SongProgress.Status]
+        _ statuses: [SongID: SongProgress.Status]
     ) -> [(SongProgress.Status, Int)] {
         SongProgress.Status.allCases.compactMap { status in
             let count = statuses.values.filter { $0 == status }.count
@@ -330,15 +331,17 @@ extension ProgressModel {
     func readSectionStarts(of songs: [Song]) {
         let tempo = figures.tempo
         let sections = tempo.lines.filter { $0.sectionID != nil }
-        let byName = Dictionary(grouping: sections) { [$0.songPath, tempo.sectionNames[$0] ?? ""] }
+        let byName = Dictionary(grouping: sections) {
+            [$0.song.folderName, tempo.sectionNames[$0] ?? ""]
+        }
         let repeated = byName.values.filter { $0.count > 1 }.flatMap(\.self)
-        var read: [String: SongSections] = [:]
+        var read: [SongID: SongSections] = [:]
         sectionStarts = repeated.reduce(into: [:]) { starts, line in
-            guard let song = songs.first(where: { $0.relativePath == line.songPath }) else {
+            guard let song = songs.first(where: { $0.id == line.song }) else {
                 return
             }
-            let kept = read[line.songPath] ?? SongSections.peek(from: song.folder)
-            read[line.songPath] = kept
+            let kept = read[line.song] ?? SongSections.peek(from: song.folder)
+            read[line.song] = kept
             starts[line] = kept.all.first { $0.id.uuidString == line.sectionID }?.start
         }
     }

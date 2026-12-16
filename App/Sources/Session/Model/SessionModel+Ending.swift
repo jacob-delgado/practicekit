@@ -99,10 +99,10 @@ extension SessionModel {
             try journal.rate(record, feeling: feeling, note: note)
         }
         guard let feeling, feeling != songFelt, let person = record.person,
-            let path = record.songPath
+            let song = record.songID
         else { return }
         problems.attempt(.notSaved("how the song felt", of: record.id)) { [self, journal, record] in
-            try journal.rate(song: path, in: record, for: person, feeling: feeling)
+            try journal.rate(song: song, in: record, for: person, feeling: feeling)
             songFelt = feeling
         }
     }

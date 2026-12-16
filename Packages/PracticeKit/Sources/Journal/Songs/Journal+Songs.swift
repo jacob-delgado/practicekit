@@ -1,75 +1,90 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 extension Journal {
-    /// The status of every song `person` has placed, by song path.
-    public func statuses(for person: Person) throws -> [String: SongProgress.Status] {
-        let personID = person.id
-        let all = try context.fetch(FetchDescriptor<SongProgress>()).filter {
-            $0.person?.id == personID
-        }
-        return Dictionary(
-            all.map { ($0.songPath, $0.status) }, uniquingKeysWith: { first, _ in first })
+    /// The status of every song `person` has placed.
+    public func statuses(for person: Person) throws -> [SongID: SongProgress.Status] {
+        Dictionary(
+            try progress(of: person).map { ($0.songID, $0.status) },
+            uniquingKeysWith: { first, _ in first })
     }
 
-    /// When each song `person` has placed reached its status, by song path:
-    /// for "Mastered November 20".
-    public func statusDates(for person: Person) throws -> [String: Date] {
-        let personID = person.id
-        let all = try context.fetch(FetchDescriptor<SongProgress>()).filter {
-            $0.person?.id == personID
-        }
-        return Dictionary(
-            all.map { ($0.songPath, $0.changedAt) }, uniquingKeysWith: { first, _ in first })
+    /// When each song `person` has placed reached its status: for
+    /// "Mastered November 20".
+    public func statusDates(for person: Person) throws -> [SongID: Date] {
+        Dictionary(
+            try progress(of: person).map { ($0.songID, $0.changedAt) },
+            uniquingKeysWith: { first, _ in first })
     }
 
-    /// Moves `songPath` to `status` for `person`, keeping when it first
+    /// When each song `person` can play came into Can play: from outside
+    /// it, the latest time; moved within it, when it first came.
+    public func canPlayDates(for person: Person) throws -> [SongID: Date] {
+        Dictionary(
+            try progress(of: person).filter(\.status.canPlay).map {
+                ($0.songID, $0.cameIntoCanPlayAt ?? $0.changedAt)
+            },
+            uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Every song `person` has placed, through the person's own link.
+    private func progress(of person: Person) throws -> [SongProgress] {
+        let personID = person.persistentModelID
+        return try context.fetch(
+            FetchDescriptor<SongProgress>(
+                predicate: #Predicate { $0.person.persistentModelID == personID }))
+    }
+
+    /// Moves `song` to `status` for `person`, keeping when it first
     /// reached Can play; into Can play from outside it, notes when it came
     /// (``canPlayDates(for:)``). Moved within Can play, a song there since
     /// before that was kept keeps the date it had: its last change.
     public func setStatus(
-        _ status: SongProgress.Status, of songPath: String, for person: Person, at date: Date = .now
+        _ status: SongProgress.Status, of song: SongID, for person: Person, at date: Date = .now
     ) throws {
-        try write { try changeStatus(status, of: songPath, for: person, at: date) }
+        try write { try changeStatus(status, of: song, for: person, at: date) }
     }
 
     /// ``setStatus(_:of:for:at:)``'s change, within a write.
     func changeStatus(
-        _ status: SongProgress.Status, of songPath: String, for person: Person, at date: Date = .now
+        _ status: SongProgress.Status, of song: SongID, for person: Person, at date: Date = .now
     ) throws {
-        let personID = person.id
-        let existing = try context.fetch(
-            FetchDescriptor<SongProgress>(predicate: #Predicate { $0.songPath == songPath })
-        )
-        .first { $0.person?.id == personID }
-        let couldPlay = existing?.status.canPlay ?? false
-        let lastChanged = existing?.changedAt
-        if let progress = existing {
-            progress.statusValue = status.rawValue
-            progress.changedAt = date
-            if status.canPlay, progress.canPlaySince == nil { progress.canPlaySince = date }
-        } else {
-            context.insert(
-                SongProgress(person: person, songPath: songPath, status: status, at: date))
+        let record = try record(of: song)
+        let personID = person.persistentModelID
+        let recordID = record.persistentModelID
+        var descriptor = FetchDescriptor<SongProgress>(
+            predicate: #Predicate {
+                $0.person.persistentModelID == personID && $0.song.persistentModelID == recordID
+            })
+        descriptor.fetchLimit = 1
+        guard let progress = try context.fetch(descriptor).first else {
+            return context.insert(
+                SongProgress(person: person, song: record, status: status, at: date))
         }
-        if status.canPlay, couldPlay, let lastChanged {
-            try keepCanPlayDate(songPath, for: personID, from: lastChanged)
+        let couldPlay = progress.status.canPlay
+        if status.canPlay, couldPlay {
+            progress.cameIntoCanPlayAt = progress.cameIntoCanPlayAt ?? progress.changedAt
         } else if status.canPlay {
-            try noteCanPlay(songPath, for: personID, at: date)
+            progress.cameIntoCanPlayAt = date
         }
+        progress.statusValue = status.rawValue
+        progress.changedAt = date
+        if status.canPlay, progress.canPlaySince == nil { progress.canPlaySince = date }
     }
 
-    /// Records `seconds` of `person` playing `songPath` outside a session
-    /// ("" for free play on Play, with no song). Returns the record, or nil
-    /// for under a second, which is not kept.
+    /// Records `seconds` of `person` playing `song` outside a session (nil
+    /// for free play on Play, with no song). Returns the record, or nil for
+    /// under a second, which is not kept.
     @discardableResult
     public func recordPlay(
-        of songPath: String, for person: Person, from start: Date, seconds: Double
+        of song: SongID?, for person: Person, from start: Date, seconds: Double
     ) throws -> PlayTime? {
         return try write {
             guard seconds >= 1 else { return nil }
             let play = PlayTime(
-                person: person, songPath: songPath, startedAt: start, seconds: seconds)
+                person: person, song: try song.map(record(of:)), startedAt: start,
+                seconds: seconds)
             context.insert(play)
             return play
         }
@@ -89,17 +104,17 @@ extension Journal {
     func countedPlays(for person: Person, in interval: DateInterval) throws -> [PlayTime] {
         let start = interval.start
         let end = interval.end
-        let personID = person.id
+        let personID = person.persistentModelID
         return try context.fetch(
             FetchDescriptor<PlayTime>(
                 predicate: #Predicate {
-                    $0.countsAsPractice && $0.startedAt >= start && $0.startedAt < end
+                    $0.person.persistentModelID == personID && $0.countsAsPractice
+                        && $0.startedAt >= start && $0.startedAt < end
                 },
-                sortBy: [SortDescriptor(\.startedAt)])
-        ).filter { $0.person?.id == personID }
+                sortBy: [SortDescriptor(\.startedAt)]))
     }
 
-    /// Moves what is kept at the tempo of the song at `songPath` by
+    /// Moves what is kept at the tempo of `song` by
     /// `change`, its corrected full speed, for everyone, in one save: the
     /// tempo of every run that played it, and the tempo goals on it or its
     /// parts, so a run at half the old tempo is still half speed and one
@@ -114,15 +129,15 @@ extension Journal {
     /// ``restoreTempos(_:recordedBefore:)``.
     @discardableResult
     public func rescaleTempos(
-        ofSong songPath: String, items: Set<String>, by change: FullSpeedChange,
+        ofSong song: SongID, items: Set<String>, by change: FullSpeedChange,
         recordedBefore date: Date
     ) throws -> MovedTempos {
         return try write {
-            let reps = try steps(playing: songPath, items: items).flatMap { $0.reps ?? [] }
+            let reps = try steps(playing: song, items: items).flatMap { $0.reps ?? [] }
                 .filter { $0.playedAt < date }
             let goals = try tempoGoals(on: items).filter { goal, _ in goal.createdAt < date }
             let before = MovedTempos(
-                songPath: songPath, items: items, change: change, runs: reps, goals: goals)
+                song: song, items: items, change: change, runs: reps, goals: goals)
             for rep in reps {
                 rep.tempoBPM = rep.tempoBPM.map(change.moved)
             }
@@ -152,7 +167,7 @@ extension Journal {
     /// anything changes, so a read that fails changes nothing.
     public func restoreTempos(_ moved: MovedTempos, recordedBefore date: Date) throws {
         try write {
-            let reps = try steps(playing: moved.songPath, items: moved.items).flatMap {
+            let reps = try steps(playing: moved.song, items: moved.items).flatMap {
                 $0.reps ?? []
             }
             let goals = try tempoGoals(on: moved.items)
@@ -175,28 +190,27 @@ extension Journal {
         }
     }
 
-    /// The best clean run's tempo on the song at `songPath`, of anyone's
+    /// The best clean run's tempo on `song`, of anyone's
     /// runs a correction of its tempo moves
     /// (``rescaleTempos(ofSong:items:by:recordedBefore:)``); nil with
     /// none. `items` are the keys reviews name the song and its parts by.
-    public func bestCleanTempo(ofSongAt songPath: String, items: Set<String>) throws -> Int? {
-        try steps(playing: songPath, items: items).flatMap { $0.reps ?? [] }
+    public func bestCleanTempo(ofSong song: SongID, items: Set<String>) throws -> Int? {
+        try steps(playing: song, items: items).flatMap { $0.reps ?? [] }
             .filter(\.isClean).compactMap(\.tempoBPM).max()
     }
 
-    /// How many tempos a correction of the song at `songPath` moves: its
-    /// runs with a tempo and the tempo goals on it or its parts (`items`).
-    public func tempoValuesMoved(bySongAt songPath: String, items: Set<String>) throws -> Int {
-        let runs = try steps(playing: songPath, items: items).flatMap { $0.reps ?? [] }
+    /// How many tempos a correction of `song` moves: its runs with a tempo
+    /// and the tempo goals on it or its parts (`items`).
+    public func tempoValuesMoved(bySong song: SongID, items: Set<String>) throws -> Int {
+        let runs = try steps(playing: song, items: items).flatMap { $0.reps ?? [] }
         return runs.count { $0.tempoBPM != nil } + (try tempoGoals(on: items).count)
     }
 
-    /// The steps of anyone's sessions that played the song at `songPath`:
-    /// those on the song of a session on it, and reviews of it or its parts
-    /// (`items`) in any session.
-    private func steps(playing songPath: String, items: Set<String>) throws -> [SessionStep] {
-        let sessions = try context.fetch(
-            FetchDescriptor<PracticeSession>(predicate: #Predicate { $0.songPath == songPath }))
+    /// The steps of anyone's sessions that played `song`: those on the
+    /// song of a session on it, and reviews of it or its parts (`items`)
+    /// in any session.
+    private func steps(playing song: SongID, items: Set<String>) throws -> [SessionStep] {
+        let sessions = try sessions(on: song)
         var steps = Dictionary(
             sessions.flatMap(\.orderedSteps).filter(\.playsTheSessionsSong).map { ($0.id, $0) },
             uniquingKeysWith: { first, _ in first })
@@ -230,43 +244,54 @@ extension Journal {
         }
     }
 
-    /// The songs `person` has spent time with, by path, the latest first,
-    /// each once: in a finished session, or played outside one. For
-    /// "Continue Harbor Road" with no song chosen.
-    public func songsByLastTime(for person: Person) throws -> [String] {
+    /// The sessions of anyone on `song`.
+    private func sessions(on song: SongID) throws -> [PracticeSession] {
+        guard let recordID = try existingRecord(of: song)?.persistentModelID else { return [] }
+        return try context.fetch(
+            FetchDescriptor<PracticeSession>(
+                predicate: #Predicate { $0.song?.persistentModelID == recordID }))
+    }
+
+    /// The songs `person` has spent time with, the latest first, each
+    /// once: in a finished session, or played outside one. For "Continue
+    /// Harbor Road" with no song chosen.
+    public func songsByLastTime(for person: Person) throws -> [SongID] {
         let personID = person.id
         let sessions = try context.fetch(
             FetchDescriptor<PracticeSession>(predicate: #Predicate { $0.endedAt != nil })
         )
         .filter { $0.person?.id == personID }
-        .compactMap { session in session.songPath.map { (path: $0, at: session.startedAt) } }
+        .compactMap { session in session.songID.map { (song: $0, at: session.startedAt) } }
+        let player = person.persistentModelID
         let plays = try context.fetch(
-            FetchDescriptor<PlayTime>(predicate: #Predicate { !$0.songPath.isEmpty })
+            FetchDescriptor<PlayTime>(
+                predicate: #Predicate { $0.person.persistentModelID == player && $0.song != nil })
         )
-        .filter { $0.person?.id == personID }
-        .map { (path: $0.songPath, at: $0.startedAt) }
-        var seen = Set<String>()
-        return (sessions + plays).sorted { $0.at > $1.at }.map(\.path).filter {
+        .compactMap { play in play.songID.map { (song: $0, at: play.startedAt) } }
+        var seen = Set<SongID>()
+        return (sessions + plays).sorted { $0.at > $1.at }.map(\.song).filter {
             seen.insert($0).inserted
         }
     }
 
-    /// The time `person` has spent on `songPath`, and how often they came
-    /// back to it once they could play it.
-    public func time(on songPath: String, for person: Person) throws -> SongTime {
+    /// The time `person` has spent on `song`, and how often they came back
+    /// to it once they could play it.
+    public func time(on song: SongID, for person: Person) throws -> SongTime {
+        guard let record = try existingRecord(of: song) else {
+            return SongTime(practiceSeconds: 0, playingSeconds: 0, revisits: 0)
+        }
         let personID = person.id
-        let sessions = try context.fetch(
-            FetchDescriptor<PracticeSession>(
-                predicate: #Predicate { $0.songPath == songPath && $0.endedAt != nil })
-        ).filter { $0.person?.id == personID }
+        let sessions = try sessions(on: song).filter {
+            $0.endedAt != nil && $0.person?.id == personID
+        }
+        let (player, recordID) = (person.persistentModelID, record.persistentModelID)
         let plays = try context.fetch(
-            FetchDescriptor<PlayTime>(predicate: #Predicate { $0.songPath == songPath })
-        )
-        .filter { $0.person?.id == personID }
-        let since = try context.fetch(
-            FetchDescriptor<SongProgress>(predicate: #Predicate { $0.songPath == songPath })
-        )
-        .first { $0.person?.id == personID }?.canPlaySince
+            FetchDescriptor<PlayTime>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == player
+                        && $0.song?.persistentModelID == recordID
+                }))
+        let since = try progress(of: person).first { $0.songID == song }?.canPlaySince
         let revisits =
             since.map { since in
                 sessions.filter { $0.startedAt > since }.count

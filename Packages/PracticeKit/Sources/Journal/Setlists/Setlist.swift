@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 /// A person's ordered list of songs to play through, one after another.
@@ -6,37 +7,57 @@ import SwiftData
 public final class Setlist {
     /// The identity.
     public var id = UUID()
-    /// Whose it is: a ``Person/id``.
-    public var personID = UUID()
+    /// Whose it is, one way.
+    var person: Person
     /// What the person called it.
     public var name = ""
-    /// The songs' paths in the library, in order, one a line; a song may
-    /// come more than once.
-    public var songPathsText = ""
     /// When it was made, for listing oldest first.
     public var createdAt = Date.now
+    /// Its songs, each at its place.
+    @Relationship(deleteRule: .cascade, inverse: \SetlistEntry.setlist)
+    var entries: [SetlistEntry]? = []
 
-    /// The songs' paths, in order.
-    public var songPaths: [String] {
-        get { songPathsText.split(separator: "\n").map(String.init) }
-        set { songPathsText = newValue.joined(separator: "\n") }
-    }
-
-    /// An empty setlist called `name`, for `personID`.
-    public init(personID: UUID, name: String, at date: Date) {
-        self.personID = personID
+    /// An empty setlist called `name`, for `person`.
+    init(person: Person, name: String, at date: Date) {
+        self.person = person
         self.name = name
         createdAt = date
+    }
+
+    /// Its songs, in order; a song may come more than once.
+    public var songIDs: [SongID] {
+        (entries ?? []).sorted { $0.position < $1.position }.map(\.song.songID)
+    }
+}
+
+/// A song at one place in a setlist.
+@Model
+final class SetlistEntry {
+    /// The identity.
+    var id = UUID()
+    /// The setlist it is in.
+    var setlist: Setlist?
+    /// Its place, from 0.
+    var position = 0
+    /// The song, one way.
+    var song: SongRecord
+
+    /// `song` at `position` of `setlist`.
+    init(setlist: Setlist, position: Int, song: SongRecord) {
+        self.setlist = setlist
+        self.position = position
+        self.song = song
     }
 }
 
 extension Journal {
     /// `person`'s setlists, oldest first.
     public func setlists(for person: Person) throws -> [Setlist] {
-        let id = person.id
+        let personID = person.persistentModelID
         return try context.fetch(
             FetchDescriptor<Setlist>(
-                predicate: #Predicate { $0.personID == id }, sortBy: [SortDescriptor(\.createdAt)]))
+                predicate: #Predicate { $0.person.persistentModelID == personID },
+                sortBy: [SortDescriptor(\.createdAt)]))
     }
 
     /// A new, empty setlist called `name` for `person`.
@@ -45,16 +66,26 @@ extension Journal {
         named name: String, for person: Person, at date: Date
     ) throws -> Setlist {
         return try write {
-            let setlist = Setlist(personID: person.id, name: name, at: date)
+            let setlist = Setlist(person: person, name: name, at: date)
             context.insert(setlist)
             return setlist
         }
     }
 
     /// Sets `setlist`'s songs, in order.
-    public func setSongs(_ paths: [String], of setlist: Setlist) throws {
+    public func setSongs(_ songs: [SongID], of setlist: Setlist) throws {
         try write {
-            setlist.songPaths = paths
+            let old = setlist.entries ?? []
+            let entries = try songs.enumerated().map { position, song in
+                SetlistEntry(setlist: setlist, position: position, song: try record(of: song))
+            }
+            for entry in entries { context.insert(entry) }
+            // Through the setlist's own setter, so whoever reads its songs
+            // hears the change, whatever SwiftData tells of the inverse:
+            // on macOS 27.0.1 it told nothing, and the screen kept the
+            // songs it had.
+            setlist.entries = entries
+            for entry in old { context.delete(entry) }
         }
     }
 
@@ -70,11 +101,5 @@ extension Journal {
         try write {
             context.delete(setlist)
         }
-    }
-
-    /// Removes `person`'s setlists, with the person.
-    func removeSetlists(of person: Person) throws {
-        let id = person.id
-        try context.delete(model: Setlist.self, where: #Predicate { $0.personID == id })
     }
 }
