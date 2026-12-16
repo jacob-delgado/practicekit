@@ -332,7 +332,7 @@ final class PeopleModel {
     /// removed before are deleted, if any are left.
     private func load() {
         guard let journal else { return }
-        problems.attempt(.notRead("the people who practice here")) { [self] in
+        problems.attempt(.peopleNotRead) { [self] in
             let isFirstRead = people.isEmpty
             try load(from: journal)
             if isFirstRead { deleteRemovedPeoplesTakes() }

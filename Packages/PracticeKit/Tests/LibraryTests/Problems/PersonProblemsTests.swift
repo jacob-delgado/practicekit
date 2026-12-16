@@ -234,6 +234,35 @@ struct PersonProblemsTests {
         #expect(problems.canTryAgain)
     }
 
+    /// While nobody practices, as the people couldn't be read, saying so
+    /// stays: its Try Again is the way to read them, and Record points
+    /// at it.
+    @Test func thePeopleNotReadStaySaidWhileNobodyPractices() {
+        // Arrange
+        problems.attempt(.peopleNotRead) { throw Failure() }
+
+        // Act
+        problems.dismiss()
+
+        // Assert
+        #expect(!problems.canDismiss)
+        #expect(problems.message?.hasPrefix("Couldn't read the people who practice here") == true)
+    }
+
+    /// Read again as someone practices, the people not read can be put
+    /// away, as anything else can: recording and saving go on.
+    @Test func thePeopleNotReadAsSomeonePracticesCanBePutAway() {
+        // Arrange
+        problems.personSwitched(to: alex)
+        problems.attempt(.peopleNotRead) { throw Failure() }
+
+        // Act
+        problems.dismiss()
+
+        // Assert
+        #expect(problems.message == nil)
+    }
+
     @Test func whatFailedForTheLibraryStaysWhoeverPractices() {
         // Arrange: a song's key, which is everyone's, not saved
         problems.personSwitched(to: alex)

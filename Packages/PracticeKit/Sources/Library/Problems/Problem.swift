@@ -33,6 +33,10 @@ extension LibraryProblems {
         /// each is one of many alike: "of your takes recorded along with
         /// Harbor Road".
         var several: String?
+        /// Whether it is the people not read: while nobody practices, so
+        /// nothing is recorded or saved for anyone, it stays said, as its
+        /// Try Again is the way to read them.
+        var isPeopleNotRead = false
         /// A name it holds, a song's title, said as it is, never as
         /// anyone's: "love you to".
         var name: String?
@@ -158,6 +162,14 @@ extension LibraryProblems {
         /// `what` couldn't be read: "today's goals", "this week".
         public static func notRead(_ what: String) -> Problem {
             Problem(kind: .notRead, what: what)
+        }
+
+        /// The people who practice here couldn't be read: while nobody
+        /// practices, it can't be put away (``LibraryProblems/canDismiss``).
+        public static var peopleNotRead: Problem {
+            var problem = notRead("the people who practice here")
+            problem.isPeopleNotRead = true
+            return problem
         }
 
         /// `what`, one of a song's files, `file`, couldn't be read:
