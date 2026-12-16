@@ -102,7 +102,7 @@ struct SongTempoBeforeCorrectionTests {
             ("Harbor Road: 8 clean in a row", .streak, 8),
         ] {
             try journal.addGoal(
-                text, kind: kind, target: target, item: PracticeItem.song(harborRoad).key,
+                text, kind: kind, target: target, item: .song(harborRoad),
                 source: .person,
                 for: lee, on: Self.day)
         }

@@ -150,15 +150,13 @@ extension TodayModel {
     /// tempo goal), or minutes practiced; for a teacher's goal running
     /// longer, since the day it was taken in: "best run so far: 3 of 5".
     func progress(of goal: Goal) -> String? {
-        guard let target = targets[goal.id], let measure = Self.measure(goal.kind) else {
-            return nil
-        }
+        guard let target = goal.target, let measure = Self.measure(goal.kind) else { return nil }
         let totals = totals(for: goal)
         let since = totals.isToday ? "today" : "so far"
         switch measure {
         case .minutes: return "\(totals.practice.minutes) min so far"
         case .tempo, .streak:
-            guard let item = goalItems[goal.id] else { return nil }
+            guard let item = goal.item else { return nil }
             let needed = measure == .tempo ? rules.cleanToPass : target
             let run = totals.practice.longestCleanRun(
                 on: item, atLeast: measure == .tempo ? target : nil)
@@ -169,16 +167,14 @@ extension TodayModel {
     /// The day a teacher's `goal` is due by, when it runs longer than a
     /// day: "By Dec 18".
     func dueDay(of goal: Goal) -> String? {
-        guard case .until(_, let due) = goalDays[goal.id] else { return nil }
+        guard let due = goal.dueBy?.start(in: .current) else { return nil }
         return "By \(due.formatted(.dateTime.month(.abbreviated).day()))"
     }
 
     /// The practice `goal` is measured by: today's, or since its first
     /// day for a teacher's goal taken in before today.
     private func totals(for goal: Goal) -> (practice: PracticeProgress.DayTotals, isToday: Bool) {
-        guard let first = goalDays[goal.id]?.first, let since = practiceSince[first] else {
-            return (todayTotals, true)
-        }
+        guard let since = practiceSince[goal.day] else { return (todayTotals, true) }
         return (since, false)
     }
 
@@ -186,21 +182,19 @@ extension TodayModel {
     /// checks off the goals it has met. A goal met stays checked; one
     /// checked by hand is left alone.
     func checkGoals(of person: Person, journal: Journal, now: Date) throws {
-        targets = try journal.targets(of: goals)
-        goalItems = try journal.items(of: goals).compactMapValues(PracticeItem.init(key:))
-        goalDays = try journal.days(of: goals)
         let calendar = Calendar.current
-        let startOfToday = calendar.startOfDay(for: now)
-        todayTotals = try Self.practice(of: person, in: journal, from: startOfToday, to: now)
+        let today = DayNumber(now, in: calendar)
+        todayTotals = try Self.practice(
+            of: person, in: journal, from: today.start(in: calendar), to: now)
         practiceSince = [:]
-        for first in Set(goalDays.values.map(\.first)) where first < startOfToday {
-            practiceSince[first] = try Self.practice(of: person, in: journal, from: first, to: now)
+        for first in Set(goals.map(\.day)) where first < today {
+            practiceSince[first] = try Self.practice(
+                of: person, in: journal, from: first.start(in: calendar), to: now)
         }
         for goal in goals where !goal.isDone {
-            guard let target = targets[goal.id], let measure = Self.measure(goal.kind),
+            guard let target = goal.target, let measure = Self.measure(goal.kind),
                 totals(for: goal).practice.isMet(
-                    measure, target: target, on: goalItems[goal.id],
-                    cleanToPass: rules.cleanToPass)
+                    measure, target: target, on: goal.item, cleanToPass: rules.cleanToPass)
             else { continue }
             problems.attempt(.notSaved("the change to your goal", of: goal.id)) { [journal] in
                 try journal.setDone(goal, true)
@@ -232,7 +226,7 @@ extension TodayModel {
         guard let person, let text = newGoalText else { return }
         let kind = newGoalKind
         let target = kind == .text ? nil : newGoalTarget
-        let item = kind == .tempo || kind == .streak ? newGoalFor?.item.key : nil
+        let item = kind == .tempo || kind == .streak ? newGoalFor?.item : nil
         let day = Date.now
         problems.attempt(.notSaved("your goal")) { [self] in
             try journal.addGoal(
@@ -253,7 +247,7 @@ extension TodayModel {
         let day = Date.now
         problems.attempt(.notSaved("your goal")) { [self] in
             try journal.addGoal(
-                goal.text, kind: goal.kind, target: goal.target, item: goal.item?.key,
+                goal.text, kind: goal.kind, target: goal.target, item: goal.item,
                 source: .suggested, for: person, on: day)
             refresh()
         }

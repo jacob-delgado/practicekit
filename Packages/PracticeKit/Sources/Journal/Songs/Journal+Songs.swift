@@ -135,14 +135,14 @@ extension Journal {
         return try write {
             let reps = try steps(playing: song).flatMap { $0.reps ?? [] }
                 .filter { $0.playedAt < date }
-            let goals = try tempoGoals(on: items).filter { goal, _ in goal.createdAt < date }
+            let goals = try tempoGoals(on: items).filter { $0.createdAt < date }
             let before = MovedTempos(
                 song: song, items: items, change: change, runs: reps, goals: goals)
             for rep in reps {
                 rep.tempoBPM = rep.tempoBPM.map(change.moved)
             }
-            for (goal, target) in goals {
-                Self.move(goal, target, by: change)
+            for goal in goals {
+                Self.move(goal, by: change)
             }
             return before
         }
@@ -150,10 +150,11 @@ extension Journal {
 
     /// Moves a tempo goal's target, and the tempo its words name, by
     /// `change`.
-    private static func move(_ goal: Goal, _ target: GoalTarget, by change: FullSpeedChange) {
-        let tempo = change.moved(target.value)
-        goal.text = goal.text.replacing("at \(target.value) BPM", with: "at \(tempo) BPM")
-        target.value = tempo
+    private static func move(_ goal: Goal, by change: FullSpeedChange) {
+        guard let target = goal.target else { return }
+        let tempo = change.moved(target)
+        goal.text = goal.text.replacing("at \(target) BPM", with: "at \(tempo) BPM")
+        goal.target = tempo
     }
 
     /// Puts back exactly what a correction moved (`moved`, from
@@ -177,12 +178,12 @@ extension Journal {
                     rep.tempoBPM = rep.tempoBPM.map(undone.moved)
                 }
             }
-            for (goal, target) in goals {
+            for goal in goals {
                 if let was = moved.goalTempos[goal.id] {
                     goal.text = was.text
-                    target.value = was.target
+                    goal.target = was.target
                 } else if let undone, goal.createdAt < date {
-                    Self.move(goal, target, by: undone)
+                    Self.move(goal, by: undone)
                 }
             }
         }
@@ -215,20 +216,13 @@ extension Journal {
         return sessions.flatMap(\.orderedSteps).filter(\.playsTheSessionsSong) + reviews
     }
 
-    /// The tempo goals on `items`, each with its target: the number, and
-    /// the tempo its words name ("at 92 BPM").
-    private func tempoGoals(on items: Set<String>) throws -> [(Goal, GoalTarget)] {
-        let goalIDs = Set(
-            try context.fetch(FetchDescriptor<GoalItem>()).filter { items.contains($0.key) }
-                .map(\.goalID))
-        let tempoGoals = try context.fetch(FetchDescriptor<Goal>()).filter {
-            goalIDs.contains($0.id) && $0.kind == .tempo
-        }
-        let byID = Dictionary(
-            tempoGoals.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return try context.fetch(FetchDescriptor<GoalTarget>()).compactMap { target in
-            byID[target.goalID].map { ($0, target) }
-        }
+    /// Anyone's tempo goals with a number on `items`, by their keys.
+    private func tempoGoals(on items: Set<String>) throws -> [Goal] {
+        let tempo = Goal.Kind.tempo.rawValue
+        return try context.fetch(
+            FetchDescriptor<Goal>(
+                predicate: #Predicate { $0.kindValue == tempo && $0.target != nil })
+        ).filter { goal in goal.item.map { items.contains($0.key) } == true }
     }
 
     /// The sessions of anyone on `song`.

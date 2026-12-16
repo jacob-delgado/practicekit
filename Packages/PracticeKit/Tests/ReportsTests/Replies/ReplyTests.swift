@@ -214,7 +214,7 @@ struct ReplyTests {
         try journal.accept(pending, for: sam, at: Self.monday)
         let goals = try journal.goals(for: sam, on: goal.day)
         #expect(goals.map(\.kind) == [.tempo])
-        #expect(try journal.targets(of: goals).values.first == 90)
+        #expect(goals.map(\.target) == [90])
     }
 
     @Test func aDeclinedSuggestionChangesNothing() throws {

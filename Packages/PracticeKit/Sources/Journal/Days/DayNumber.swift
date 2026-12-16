@@ -22,6 +22,12 @@ public struct DayNumber: RawRepresentable, Hashable, Comparable, Sendable {
         self.rawValue = rawValue
     }
 
+    /// The day the journal kept as `rawValue`, which it only ever keeps
+    /// from a day.
+    init(kept rawValue: Int) {
+        self.rawValue = rawValue
+    }
+
     /// The day `date` falls on in `calendar`'s time zone.
     public init(_ date: Date, in calendar: Calendar) {
         let parts = Self.gregorian(in: calendar.timeZone).dateComponents(
