@@ -105,30 +105,4 @@ struct QuizDayTests {
         #expect(try context.fetchCount(FetchDescriptor<QuizAnswer>()) == 0)
     }
 
-    @Test func aVersionNineJournalOpensAndTakesAQuiz() throws {
-        // Arrange: a store written by version 9
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "QuizDayTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV9.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        let quiz = try journal.startQuiz(for: sam, at: Self.noon, calendar: Self.calendar)
-
-        // Assert
-        #expect(quiz != nil)
-    }
 }

@@ -296,35 +296,6 @@ struct RepCoverageTests {
         #expect(overALoop["Song A"] == nil)
     }
 
-    @Test func aVersionEighteenJournalOpensAndKeepsALoop() throws {
-        // Arrange: a store written by version 18
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "VersionEighteen-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV18.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        try Self.play(
-            Array(repeating: 95, count: 5), covering: Array(repeating: Self.chorus, count: 5),
-            by: sam, in: journal)
-
-        // Assert
-        #expect(try Self.lines(for: sam, in: journal).sections["Song A"]?.count == 1)
-    }
-
     @Test func removingAPersonRemovesTheirLoops() throws {
         // Arrange: Ana's and Sam's runs over the chorus
         let journal = try Journal(url: nil)

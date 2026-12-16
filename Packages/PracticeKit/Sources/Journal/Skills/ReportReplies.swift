@@ -34,7 +34,7 @@ public final class ReportComment {
 @Model
 public final class ReportSuggestion {
     /// What is suggested.
-    public enum Kind: String, Sendable {
+    public enum Kind: String, CaseIterable, Sendable {
         /// A goal: `text` on `day`.
         case goal
         /// A song's status: `songPath` to `status`.
@@ -42,7 +42,7 @@ public final class ReportSuggestion {
     }
 
     /// Where the person stands on it.
-    public enum Answer: String, Sendable {
+    public enum Answer: String, CaseIterable, Sendable {
         case pending, accepted, declined
     }
 
@@ -120,8 +120,7 @@ public final class ReportSuggestion {
 }
 
 /// The days a reviewer's comment on a report's days as a whole is about.
-/// Kept beside the comment by its identity, so adding it changed no
-/// earlier model and older journals migrate as they are.
+/// Kept beside the comment by its identity.
 @Model
 public final class ReportCommentPeriod {
     /// The comment's identity: a ``ReportComment/id``.
@@ -217,36 +216,6 @@ final class ReplyItemSent {
         self.itemID = itemID
         self.personID = personID
         self.sentAt = sentAt
-    }
-}
-
-/// Version 28 adds ``ReplyItemSent``.
-public enum JournalSchemaV28: VersionedSchema {
-    /// 28.0.0.
-    public static let versionIdentifier = Schema.Version(28, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV27.models + [ReplyItemSent.self]
-    }
-}
-
-/// Version 26 adds ``ReportCommentPeriod`` and ``SuggestedGoalTarget``.
-public enum JournalSchemaV26: VersionedSchema {
-    /// 26.0.0.
-    public static let versionIdentifier = Schema.Version(26, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV25.models + [ReportCommentPeriod.self, SuggestedGoalTarget.self]
-    }
-}
-
-/// Version 7 adds ``ReportComment`` and ``ReportSuggestion``.
-public enum JournalSchemaV7: VersionedSchema {
-    /// 7.0.0.
-    public static let versionIdentifier = Schema.Version(7, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV6.models + [ReportComment.self, ReportSuggestion.self]
     }
 }
 

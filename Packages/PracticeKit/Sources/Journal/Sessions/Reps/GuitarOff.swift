@@ -32,16 +32,6 @@ public final class GuitarOffRep {
     }
 }
 
-/// Version 18 adds ``GuitarOffRep``.
-public enum JournalSchemaV18: VersionedSchema {
-    /// 18.0.0.
-    public static let versionIdentifier = Schema.Version(18, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV17.models + [GuitarOffRep.self]
-    }
-}
-
 extension Journal {
     /// The reps `person` played with the guitar off: their ``RepRecord/id``.
     func guitarOffRepIDs(of person: Person) throws -> Set<UUID> {

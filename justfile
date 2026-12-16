@@ -103,6 +103,13 @@ test-scripts:
     # what bash 3.2 does not (an empty array under set -u).
     for test in scripts/*_test.sh scripts/release/*_test.sh; do PATH="/bin:${PATH}" /bin/bash "${test}"; done
 
+# The listing is the journal's shape, committed so a change of shape shows
+# as its diff; JournalShapeTests fails until it is written again.
+#
+# Write the journal's shape listing (Tests/JournalTests/Shape/journal.shape.txt)
+journal-shape:
+    JOURNAL_SHAPE_WRITE=1 swift test --package-path {{ package }} --quiet --filter JournalShapeTests/theCommittedListingIsTheJournalsShape
+
 # A save that fails on a really full disk closes the journal, and nothing
 # of it is kept (Sources/Journal/CLAUDE.md). The test makes, fills and
 # removes a 2 MB disk image, so it runs only here and in `check`.

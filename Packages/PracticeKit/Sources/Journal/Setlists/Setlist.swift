@@ -30,16 +30,6 @@ public final class Setlist {
     }
 }
 
-/// Version 11 adds ``Setlist``.
-public enum JournalSchemaV11: VersionedSchema {
-    /// 11.0.0.
-    public static let versionIdentifier = Schema.Version(11, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV10.models + [Setlist.self]
-    }
-}
-
 extension Journal {
     /// `person`'s setlists, oldest first.
     public func setlists(for person: Person) throws -> [Setlist] {

@@ -118,30 +118,4 @@ struct GatePartPassTests {
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<GatePartPass>()) == 0)
     }
 
-    @Test func aVersionSixteenJournalOpensAndKeepsPasses() throws {
-        // Arrange: a store written by version 16
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "VersionSixteen-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV16.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        try journal.pass("one", of: "Am-1", allParts: Self.gate, for: sam, at: Self.monday)
-
-        // Assert
-        #expect(try journal.gatePartPasses(for: sam).count == 1)
-    }
 }

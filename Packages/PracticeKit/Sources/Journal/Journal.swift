@@ -1,71 +1,6 @@
 import Foundation
 import SwiftData
 
-/// The journal's schema, versioned from the start so later changes migrate
-/// rather than lose a person's history.
-public enum JournalSchemaV1: VersionedSchema {
-    /// 1.0.0.
-    public static let versionIdentifier = Schema.Version(1, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        [
-            Person.self, PracticeSession.self, SessionStep.self, RepRecord.self, Goal.self,
-            SongProgress.self,
-            PlayTime.self,
-        ]
-    }
-}
-
-/// How the journal's schema moves between versions.
-public enum JournalMigrationPlan: SchemaMigrationPlan {
-    /// Every version, oldest first.
-    public static var schemas: [any VersionedSchema.Type] {
-        [
-            JournalSchemaV1.self, JournalSchemaV2.self, JournalSchemaV3.self, JournalSchemaV4.self,
-            JournalSchemaV5.self, JournalSchemaV6.self, JournalSchemaV7.self, JournalSchemaV8.self,
-            JournalSchemaV9.self, JournalSchemaV10.self, JournalSchemaV11.self,
-            JournalSchemaV12.self, JournalSchemaV13.self, JournalSchemaV14.self,
-            JournalSchemaV15.self, JournalSchemaV16.self, JournalSchemaV17.self,
-            JournalSchemaV18.self, JournalSchemaV19.self, JournalSchemaV20.self,
-            JournalSchemaV21.self, JournalSchemaV22.self, JournalSchemaV23.self,
-            JournalSchemaV24.self, JournalSchemaV25.self, JournalSchemaV26.self,
-            JournalSchemaV27.self, JournalSchemaV28.self,
-        ]
-    }
-    /// The steps between them: each version so far only adds a model.
-    public static var stages: [MigrationStage] {
-        [
-            .lightweight(fromVersion: JournalSchemaV1.self, toVersion: JournalSchemaV2.self),
-            .lightweight(fromVersion: JournalSchemaV2.self, toVersion: JournalSchemaV3.self),
-            .lightweight(fromVersion: JournalSchemaV3.self, toVersion: JournalSchemaV4.self),
-            .lightweight(fromVersion: JournalSchemaV4.self, toVersion: JournalSchemaV5.self),
-            .lightweight(fromVersion: JournalSchemaV5.self, toVersion: JournalSchemaV6.self),
-            .lightweight(fromVersion: JournalSchemaV6.self, toVersion: JournalSchemaV7.self),
-            .lightweight(fromVersion: JournalSchemaV7.self, toVersion: JournalSchemaV8.self),
-            .lightweight(fromVersion: JournalSchemaV8.self, toVersion: JournalSchemaV9.self),
-            .lightweight(fromVersion: JournalSchemaV9.self, toVersion: JournalSchemaV10.self),
-            .lightweight(fromVersion: JournalSchemaV10.self, toVersion: JournalSchemaV11.self),
-            .lightweight(fromVersion: JournalSchemaV11.self, toVersion: JournalSchemaV12.self),
-            .lightweight(fromVersion: JournalSchemaV12.self, toVersion: JournalSchemaV13.self),
-            .lightweight(fromVersion: JournalSchemaV13.self, toVersion: JournalSchemaV14.self),
-            .lightweight(fromVersion: JournalSchemaV14.self, toVersion: JournalSchemaV15.self),
-            .lightweight(fromVersion: JournalSchemaV15.self, toVersion: JournalSchemaV16.self),
-            .lightweight(fromVersion: JournalSchemaV16.self, toVersion: JournalSchemaV17.self),
-            .lightweight(fromVersion: JournalSchemaV17.self, toVersion: JournalSchemaV18.self),
-            .lightweight(fromVersion: JournalSchemaV18.self, toVersion: JournalSchemaV19.self),
-            .lightweight(fromVersion: JournalSchemaV19.self, toVersion: JournalSchemaV20.self),
-            .lightweight(fromVersion: JournalSchemaV20.self, toVersion: JournalSchemaV21.self),
-            .lightweight(fromVersion: JournalSchemaV21.self, toVersion: JournalSchemaV22.self),
-            .lightweight(fromVersion: JournalSchemaV22.self, toVersion: JournalSchemaV23.self),
-            .lightweight(fromVersion: JournalSchemaV23.self, toVersion: JournalSchemaV24.self),
-            .lightweight(fromVersion: JournalSchemaV24.self, toVersion: JournalSchemaV25.self),
-            .lightweight(fromVersion: JournalSchemaV25.self, toVersion: JournalSchemaV26.self),
-            .lightweight(fromVersion: JournalSchemaV26.self, toVersion: JournalSchemaV27.self),
-            .lightweight(fromVersion: JournalSchemaV27.self, toVersion: JournalSchemaV28.self),
-        ]
-    }
-}
-
 /// The practice journal: who practices here and, as features land, what
 /// they did. Stored with SwiftData in the library folder, beside the songs it
 /// talks about.
@@ -97,29 +32,25 @@ public final class Journal {
     /// journal, to open it afresh.
     public var onClose: (@MainActor () -> Void)?
 
-    /// The journal stored at `url`, or kept in memory when `url` is nil,
-    /// given each one-time tidy it hasn't had. `beforeSaving` runs before
-    /// each save; a test passes one that throws, as a full disk would make
-    /// the save throw.
+    /// The journal stored at `url`, or kept in memory when `url` is nil.
+    /// `beforeSaving` runs before each save; a test passes one that throws,
+    /// as a full disk would make the save throw.
     public init(url: URL?, beforeSaving: @escaping @MainActor () throws -> Void = {}) throws {
         self.beforeSaving = beforeSaving
-        let schema = Schema(versionedSchema: JournalSchemaV28.self)
         let configuration =
             if let url {
-                ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+                ModelConfiguration(schema: Self.schema, url: url, cloudKitDatabase: .none)
             } else {
                 ModelConfiguration(
-                    schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+                    schema: Self.schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
             }
         if let url {
             try FileManager.default.createDirectory(
                 at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         }
-        container = try ModelContainer(
-            for: schema, migrationPlan: JournalMigrationPlan.self, configurations: configuration)
+        container = try ModelContainer(for: Self.schema, configurations: configuration)
         context = ModelContext(container)
         context.autosaveEnabled = false
-        try tidyOnce(named: RebuiltScaleShapes.tidyName) { try forgetRebuiltScaleShapes() }
     }
 
     /// Where a library keeps its journal: a hidden folder the song scanner

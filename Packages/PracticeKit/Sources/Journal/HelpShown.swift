@@ -49,16 +49,6 @@ public struct HelpEpisode: Codable, Equatable, Sendable {
     }
 }
 
-/// Version 8: why help appeared.
-public enum JournalSchemaV8: VersionedSchema {
-    /// 8.0.0.
-    public static let versionIdentifier = Schema.Version(8, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV7.models + [HelpShown.self]
-    }
-}
-
 extension Journal {
     /// Records that help appeared for `reason` in `session`.
     public func recordHelpShown(

@@ -57,16 +57,6 @@ public final class LoopedRep {
     }
 }
 
-/// Version 21: the loop each rep over one was played over.
-public enum JournalSchemaV21: VersionedSchema {
-    /// 21.0.0.
-    public static let versionIdentifier = Schema.Version(21, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV20.models + [LoopedRep.self]
-    }
-}
-
 extension Journal {
     /// Keeps the loop `rep` was played over, when it covered a section or
     /// a plain loop.

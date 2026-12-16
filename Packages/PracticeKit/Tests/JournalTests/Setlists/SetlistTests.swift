@@ -64,30 +64,4 @@ struct SetlistTests {
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<Setlist>()) == 0)
     }
 
-    @Test func aVersionTenJournalOpensAndTakesASetlist() throws {
-        // Arrange: a store written by version 10
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "SetlistTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV10.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
-
-        // Assert
-        #expect(try journal.setlists(for: sam).count == 1)
-    }
 }

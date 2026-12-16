@@ -57,16 +57,6 @@ public struct ColdRunPlayed: Equatable, Sendable {
     }
 }
 
-/// Version 20 adds ``ScaleColdRun``.
-public enum JournalSchemaV20: VersionedSchema {
-    /// 20.0.0.
-    public static let versionIdentifier = Schema.Version(20, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV19.models + [ScaleColdRun.self]
-    }
-}
-
 extension Journal {
     /// Records that `person` played the passed scale `scaleID` once from
     /// memory at `date`, clean or not: it was reviewed then.

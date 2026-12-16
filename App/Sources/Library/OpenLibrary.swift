@@ -53,12 +53,8 @@ final class OpenLibrary {
         #endif
     }
 
-    /// What opening the journal puts right from earlier versions and runs.
+    /// What opening the journal puts right from earlier runs.
     private func tidy(_ journal: Journal) {
-        // Chord changes drilled before chords were respelled keep counting.
-        problems.attempt(.notTidied("your chord changes' new spellings")) {
-            try journal.renameChanges(ChordChange.respelled)
-        }
         // A session left open when the app quit or crashed ends as
         // interrupted, keeping what was practiced. Only those started
         // before this opening, even when tried again later: no window has

@@ -23,16 +23,6 @@ public final class KeyShiftedRep {
     }
 }
 
-/// Version 22 adds ``KeyShiftedRep``.
-public enum JournalSchemaV22: VersionedSchema {
-    /// 22.0.0.
-    public static let versionIdentifier = Schema.Version(22, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV21.models + [KeyShiftedRep.self]
-    }
-}
-
 extension Journal {
     /// How far Key moved the song for each of `step`'s reps that weren't
     /// played as recorded, in semitones, by ``RepRecord/id``.

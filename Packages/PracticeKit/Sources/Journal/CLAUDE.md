@@ -1,10 +1,31 @@
 # Journal (`Sources/Journal/`)
 
-The person's practice as kept: SwiftData models in versioned schemas,
+The person's practice as kept: SwiftData models in one schema,
 the writes that change them and the reads a screen works from. The package's `CLAUDE.md` still
 applies; this names the state worked out here, so a change to it
 starts from its type and its tests. ARCHITECTURE.md, *State machines*,
 maps the rest.
+
+## The schema
+
+- **One `Schema`, no migrations** (`Shape/Journal+Schema.swift`): every
+  model is listed in `Journal.schema`, and a journal of another shape is
+  never migrated. A new model goes in that list.
+- **A change of shape is a diff.** Run `just journal-shape` after changing
+  a model, and commit `Tests/JournalTests/Shape/journal.shape.txt` with it;
+  `JournalShapeTests` fails until they match. Raise
+  `Journal.schemaVersion` when the listing's fingerprint changes, or a
+  stored enum loses or renames a raw value; a column that stores an enum's
+  raw value goes in `storedEnums`, so the listing shows its values.
+- **A column is a plain value**: `Bool`, `Int`, `Double`, `String`,
+  `Date`, `UUID`, `Data` and the like, optional or in an array, never a
+  struct SwiftData encodes. The listing names such a struct alone, so a
+  change inside it would leave the fingerprint, and the journal would
+  meet a store it can't read instead of starting fresh
+  (`JournalShapeTests.everyColumnIsAPlainValue`).
+- **docs/data-model.md changes with it**: a heading for each model, saying
+  why it exists, and its faces, kept facts and files (a test checks the
+  headings).
 
 ## Writes and reads
 

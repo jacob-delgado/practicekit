@@ -75,20 +75,10 @@ public final class KeptRunThrough {
     }
 }
 
-/// Version 24 adds ``KeptRunThrough``.
-public enum JournalSchemaV24: VersionedSchema {
-    /// 24.0.0.
-    public static let versionIdentifier = Schema.Version(24, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV23.models + [KeptRunThrough.self]
-    }
-}
-
 /// A review's run through its song: its first run, as it went.
 public struct ReviewRun: Equatable, Sendable {
     /// What playing it once through was for.
-    public enum Kind: String, Codable, Equatable, Sendable {
+    public enum Kind: String, CaseIterable, Codable, Equatable, Sendable {
         /// A song the person can play, played to keep it.
         case review
         /// A song not yet learned, played once through as a performance:
@@ -97,7 +87,7 @@ public struct ReviewRun: Equatable, Sendable {
     }
 
     /// How it went.
-    public enum Ending: String, Codable, Equatable, Sendable {
+    public enum Ending: String, CaseIterable, Codable, Equatable, Sendable {
         /// Clean, start to finish.
         case clean
         /// Not clean, and not said whether it kept going: the person
