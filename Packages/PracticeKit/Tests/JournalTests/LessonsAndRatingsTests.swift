@@ -15,7 +15,7 @@ struct LessonsAndRatingsTests {
 
     private static func session(_ journal: Journal, _ person: Person) throws -> PracticeSession {
         try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: "Song", steps: [("song", 10)],
+            for: person, plannedMinutes: 10, songPath: "Song", steps: [(.song, 10)],
             at: tuesdayNoon)
     }
 

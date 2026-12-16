@@ -22,7 +22,7 @@ struct ReportEndingTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)],
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)],
             at: monday)
         try journal.end(
             session, as: ending, at: monday + 300, pausedSeconds: 0, stepSeconds: [])

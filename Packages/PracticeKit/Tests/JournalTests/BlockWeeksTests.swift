@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Testing
 
 @MainActor
@@ -18,7 +19,7 @@ struct BlockWeeksTests {
     /// runs if `coldRun`.
     private static func practice(
         _ journal: Journal, _ person: Person, at date: Date, minutes: Double, bpm: Int? = nil,
-        reps: Int = 5, kind: String = "song", song: String = "Song A", coldRun: Bool = false
+        reps: Int = 5, kind: StepKind = .song, song: String = "Song A", coldRun: Bool = false
     ) throws {
         let session = try journal.startSession(
             for: person, plannedMinutes: 10, songPath: song, steps: [(kind, 10)], at: date)
@@ -77,8 +78,8 @@ struct BlockWeeksTests {
         // an older song at 120
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let reps = [
-            ("warmUp", 100), ("scale", 80), ("song", 92), ("eyesClosed", 94), ("review", 120),
+        let reps: [(StepKind, Int)] = [
+            (.warmUp, 100), (.scale, 80), (.song, 92), (.eyesClosed, 94), (.review, 120),
         ]
         for (offset, rep) in reps.enumerated() {
             try Self.practice(
@@ -104,7 +105,7 @@ struct BlockWeeksTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: nil, steps: [("warmUp", 5), ("scale", 5)],
+            for: sam, plannedMinutes: 10, songPath: nil, steps: [(.warmUp, 5), (.scale, 5)],
             at: Self.monday)
         let warmUp = try #require(session.orderedSteps.first)
         try journal.enter(warmUp, at: Self.monday)
@@ -156,7 +157,7 @@ struct BlockWeeksTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)],
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         for (offset, bpm) in [100, 80, 80, 80, 80].enumerated() {
@@ -184,7 +185,10 @@ struct BlockWeeksTests {
         try Self.practice(journal, sam, at: Self.monday, minutes: 10, bpm: 70)
         let chorus = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Song A",
-            steps: [.init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus")],
+            steps: [
+                .init(
+                    kind: .song, minutes: 10, title: "Song A, Chorus", item: .section(id: "chorus"))
+            ],
             at: Self.monday + 3_600)
         let step = try #require(chorus.orderedSteps.first)
         try journal.enter(step, at: Self.monday + 3_600)
@@ -218,8 +222,8 @@ struct BlockWeeksTests {
                 for: sam, plannedMinutes: 10, songPath: "Song A",
                 steps: [
                     .init(
-                        kind: "song", minutes: 10, title: "Song A, \(part)",
-                        item: part.lowercased())
+                        kind: .song, minutes: 10, title: "Song A, \(part)",
+                        item: .section(id: part.lowercased()))
                 ],
                 at: Self.monday + offset)
             let step = try #require(session.orderedSteps.first)

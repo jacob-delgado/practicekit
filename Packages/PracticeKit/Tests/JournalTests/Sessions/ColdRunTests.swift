@@ -20,7 +20,7 @@ struct ColdRunTests {
         of song: String, by person: Person, in journal: Journal, at date: Date
     ) throws {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 30, songPath: song, steps: [("song", 30)], at: date)
+            for: person, plannedMinutes: 30, songPath: song, steps: [(.song, 30)], at: date)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(clean: true, coldRun: true, tempoBPM: 80, in: step, at: date + 60)
     }
@@ -82,7 +82,7 @@ struct ColdRunTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 30, songPath: "Song A", steps: [("song", 30)],
+            for: sam, plannedMinutes: 30, songPath: "Song A", steps: [(.song, 30)],
             at: Self.monday + 9 * Self.hour)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(

@@ -82,10 +82,7 @@ extension TodayModel {
         let review = targets.reviews.first
         return steps.compactMap { step -> GoalChoice? in
             guard
-                let item = PracticeItem(
-                    step: step.kind,
-                    item: step.item(pathScale: targets.pathScale, review: review),
-                    songPath: songPath),
+                let item = step.item(pathScale: targets.pathScale, review: review),
                 seen.insert(item).inserted,
                 let name = step.detail(
                     pathScale: targets.pathScale, review: review, on: today, songs: songs)

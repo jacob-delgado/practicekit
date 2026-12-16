@@ -15,7 +15,7 @@ struct KeyShiftedRepTests {
         shifted shifts: [Int], by person: Person, in journal: Journal
     ) throws -> SessionStep {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)], at: noon)
+            for: person, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)], at: noon)
         let step = try #require(session.orderedSteps.first)
         for (offset, shift) in shifts.enumerated() {
             try journal.recordRep(

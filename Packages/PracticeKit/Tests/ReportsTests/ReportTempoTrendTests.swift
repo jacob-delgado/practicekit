@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
 import Testing
 
@@ -27,16 +28,16 @@ struct ReportTempoTrendTests {
         let cold = { Rep(isClean: true, isColdRun: true, tempoBPM: $0) }
         let clean = { Rep(isClean: true, isColdRun: false, tempoBPM: $0) }
         let missed = { Rep(isClean: false, isColdRun: false, tempoBPM: $0) }
-        let days: [[(kind: String, reps: [Rep])]] = [
-            [("song", [cold(70)] + [60, 62, 64, 66, 68].map(clean))],
+        let days: [[(kind: StepKind, reps: [Rep])]] = [
+            [(.song, [cold(70)] + [60, 62, 64, 66, 68].map(clean))],
             [
                 (
-                    "song",
+                    .song,
                     Array(repeating: clean(66), count: 5) + [missed(72)]
                         + [70, 70, 70, 70].map(clean)
                 )
             ],
-            [("scale", Array(repeating: clean(80), count: 5)), ("song", [74, 74, 74].map(clean))],
+            [(.scale, Array(repeating: clean(80), count: 5)), (.song, [74, 74, 74].map(clean))],
         ]
         for (day, steps) in days.enumerated() {
             let start = monday + Double(day) * 86_400

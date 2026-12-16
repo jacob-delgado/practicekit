@@ -30,7 +30,7 @@ struct PartMissesTests {
     ) throws -> PracticeSession {
         let session = try journal.startSession(
             for: person, plannedMinutes: 10, songPath: song,
-            steps: [.init(kind: "song", minutes: 10)], at: date)
+            steps: [.init(kind: .song, minutes: 10)], at: date)
         let step = try #require(session.orderedSteps.first)
         for (offset, rep) in reps.enumerated() {
             try journal.recordRep(
@@ -213,7 +213,9 @@ struct PartMissesTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Song B",
-            steps: [.init(kind: "review", minutes: 10, title: "Song A", item: "song:Song A")],
+            steps: [
+                .init(kind: .review, minutes: 10, title: "Song A", item: .song(path: "Song A"))
+            ],
             at: Self.noon)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(

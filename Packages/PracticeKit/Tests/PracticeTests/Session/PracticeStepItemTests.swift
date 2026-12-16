@@ -4,7 +4,7 @@ import PracticeVocabulary
 import Testing
 import Theory
 
-struct PracticeItemTests {
+struct PracticeStepItemTests {
     private static let verse = SongFocus.Part(id: "verse-id", name: "Verse", seconds: 0...20)
     private static let fMajor = ScaleStep(Scale(key: PitchClass(5), type: .major), .number(3))
     private static let aMinor = ScaleStep(
@@ -33,17 +33,13 @@ struct PracticeItemTests {
     }
 
     @Test(arguments: try steps())
-    func aSavedStepReadsBackAsTheItemItWorkedOn(step: PracticeStep, expected: PracticeItem?) {
-        // Arrange: kept as the journal keeps it, A minor next on the path
-        // and Song B to review
+    func eachStepWorksOnItsItem(step: PracticeStep, expected: PracticeItem?) {
+        // Act: A minor next on the path, and Song B to review
         let item = step.item(
             pathScale: Self.aMinor, review: ReviewTarget(path: "Song B", kind: .review))
 
-        // Act
-        let read = PracticeItem(step: step.kind, item: item, songPath: "Song A")
-
         // Assert
-        #expect(read == expected)
+        #expect(item == expected)
     }
 
     @Test func aColdRunAloneIsKeptAsASongStep() {
@@ -57,34 +53,5 @@ struct PracticeItemTests {
         #expect(kind == .song)
         #expect(kind.chartsRuns && kind.startsWithColdRun)
         #expect(step.song == .whole(path: "Song A"))
-    }
-
-    @Test func aReviewOfAScaleSavedBeforeReviewsWereSongsReadsBackAsTheScale() {
-        // Arrange
-        let item = PracticeItem.scale(id: Self.fMajor.id).key
-
-        // Act
-        let read = PracticeItem(step: .review, item: item, songPath: "Song A")
-
-        // Assert
-        #expect(read == .scale(id: Self.fMajor.id))
-    }
-
-    @Test(arguments: [
-        PracticeItem.song(path: "AC:DC/Back in Black"), .section(id: "verse-id"),
-        .scale(id: "F-major-3"), .change(id: "G→C"),
-    ])
-    func anItemsKeyNamesIt(item: PracticeItem) {
-        // Act
-        let read = PracticeItem(key: item.key)
-
-        // Assert
-        #expect(read == item)
-    }
-
-    @Test func aKeyThatNamesNoItemReadsAsNone() {
-        // Act & Assert
-        #expect(PracticeItem(key: "lesson:Tuesday") == nil)
-        #expect(PracticeItem(key: "no colon") == nil)
     }
 }

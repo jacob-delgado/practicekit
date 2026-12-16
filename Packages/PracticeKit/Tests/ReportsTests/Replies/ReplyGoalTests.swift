@@ -17,7 +17,7 @@ struct ReplyGoalTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: song, steps: [("song", 10)], at: monday)
+            for: sam, plannedMinutes: 10, songPath: song, steps: [(.song, 10)], at: monday)
         try journal.finish(session, at: monday + 600, pausedSeconds: 0)
         return (journal, sam)
     }
@@ -313,7 +313,7 @@ struct ReplyGoalTests {
         for (offset, song) in [Self.song, "Other/Song B", nil].enumerated() {
             let start = Self.monday + Double(offset + 1) * 3_600
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, songPath: song, steps: [("song", 10)], at: start)
+                for: sam, plannedMinutes: 10, songPath: song, steps: [(.song, 10)], at: start)
             try journal.finish(session, at: start + 600, pausedSeconds: 0)
         }
 

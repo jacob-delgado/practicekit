@@ -130,7 +130,7 @@ final class SessionModel {
         for (index, (step, detail)) in zip(plan.steps, details).enumerated() {
             planned.append(
                 SessionStep.Plan(
-                    kind: step.kind.rawValue, minutes: step.minutes, title: detail,
+                    kind: step.kind, minutes: step.minutes, title: detail,
                     item: items[index]))
         }
         record = try journal.startSession(
@@ -598,7 +598,9 @@ extension SessionModel {
         scales.choose(choice)
         // Unread, the step says so and the journal keeps what it was.
         if case .failed = scales.mode { return }
-        keep(scales.step?.title ?? ScalePath.title, item: scales.step?.id, as: "the scale chosen")
+        keep(
+            scales.step?.title ?? ScalePath.title, item: scales.step.map { .scale(id: $0.id) },
+            as: "the scale chosen")
     }
 
     /// Works on `focus` in a long day's step on the part missed most, and
@@ -611,14 +613,14 @@ extension SessionModel {
             return false
         }
         let song = songName ?? URL(filePath: focus.path).lastPathComponent
-        keep(focus.part.map { "\(song), \($0.name)" } ?? song, item: focus.part?.id, as: "the part")
+        keep(focus.part.map { "\(song), \($0.name)" } ?? song, item: focus.item, as: "the part")
         return true
     }
 
-    /// Keeps `title`, `item` by identity, as what the step on now works
+    /// Keeps `title`, `item`, as what the step on now works
     /// on, in its list and for the report, saying `what` wasn't saved
     /// should it not be.
-    private func keep(_ title: String, item: String?, as what: String) {
+    private func keep(_ title: String, item: PracticeItem?, as what: String) {
         details[run.index] = title
         problems.attempt(.notSaved(what)) { [journal, record, index = run.index] in
             try journal.change(stepAt: index, of: record, to: title, item: item)

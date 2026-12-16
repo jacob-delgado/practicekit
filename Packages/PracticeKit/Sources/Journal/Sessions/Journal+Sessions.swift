@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 extension Journal {
@@ -6,7 +7,7 @@ extension Journal {
     /// its minutes.
     public func startSession(
         for person: Person, plannedMinutes: Int, songPath: String?,
-        steps: [(kind: String, minutes: Int)], at date: Date
+        steps: [(kind: StepKind, minutes: Int)], at date: Date
     ) throws -> PracticeSession {
         try startSession(
             for: person, plannedMinutes: plannedMinutes, songPath: songPath,
