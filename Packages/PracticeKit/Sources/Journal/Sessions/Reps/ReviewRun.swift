@@ -201,34 +201,36 @@ extension Journal {
     public func keepRunThrough(
         _ rating: ReviewRun.Rating, ofRunAt playedAt: Date, in step: SessionStep
     ) throws {
-        guard let run = step.orderedReps.first, run.playedAt == playedAt else {
-            throw ReviewRun.Failure.runNotSaved
+        try write {
+            guard let run = step.orderedReps.first, run.playedAt == playedAt else {
+                throw ReviewRun.Failure.runNotSaved
+            }
+            guard let session = step.session, let personID = session.person?.id else { return }
+            let runID = run.id
+            if let kept = try context.fetch(
+                FetchDescriptor<KeptRunThrough>(predicate: #Predicate { $0.repID == runID })
+            ).first {
+                kept.rate(rating)
+            } else {
+                let item = try details(of: session)[step.order]?.item ?? ""
+                context.insert(
+                    KeptRunThrough(
+                        repID: runID, personID: personID, item: item, playedAt: run.playedAt,
+                        rating: rating))
+            }
         }
-        guard let session = step.session, let personID = session.person?.id else { return }
-        let runID = run.id
-        if let kept = try context.fetch(
-            FetchDescriptor<KeptRunThrough>(predicate: #Predicate { $0.repID == runID })
-        ).first {
-            kept.rate(rating)
-        } else {
-            let item = try details(of: session)[step.order]?.item ?? ""
-            context.insert(
-                KeptRunThrough(
-                    repID: runID, personID: personID, item: item, playedAt: run.playedAt,
-                    rating: rating))
-        }
-        try commit()
     }
 
     /// Keeps `step`'s last rep as a run once more, as its run through was
     /// played, after the part it slipped in held. Nothing for a step that
     /// kept no run through.
     public func keepOnceMore(in step: SessionStep) throws {
-        guard let kept = try keptRunThrough(of: step), let last = step.orderedReps.last,
-            last.id != kept.repID, !kept.onceMoreRepIDs.contains(last.id)
-        else { return }
-        kept.onceMoreRepIDs.append(last.id)
-        try commit()
+        try write {
+            guard let kept = try keptRunThrough(of: step), let last = step.orderedReps.last,
+                last.id != kept.repID, !kept.onceMoreRepIDs.contains(last.id)
+            else { return }
+            kept.onceMoreRepIDs.append(last.id)
+        }
     }
 
     /// `step`'s runs once more after its run through: their

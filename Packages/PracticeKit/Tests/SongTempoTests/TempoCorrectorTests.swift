@@ -49,7 +49,7 @@ struct TempoCorrectorTests {
         song.fillDisk()
 
         // Act
-        #expect(throws: Disk.Full.self) { try corrector.save(halving) }
+        #expect(throws: Journal.Failure.notSaved) { try corrector.save(halving) }
 
         // Assert
         #expect(song.savedTempo == 184)

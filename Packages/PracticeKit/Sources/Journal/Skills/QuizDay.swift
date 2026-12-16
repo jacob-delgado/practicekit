@@ -94,25 +94,28 @@ extension Journal {
     public func startQuiz(
         for person: Person, at date: Date, calendar: Calendar = .current
     ) throws -> QuizDay? {
-        guard try quizDay(for: person, on: date, calendar: calendar) == nil else { return nil }
-        let quiz = QuizDay(
-            personID: person.id, day: calendar.startOfDay(for: date), startedAt: date)
-        context.insert(quiz)
-        try commit()
-        return quiz
+        return try write {
+            guard try quizDay(for: person, on: date, calendar: calendar) == nil else { return nil }
+            let quiz = QuizDay(
+                personID: person.id, day: calendar.startOfDay(for: date), startedAt: date)
+            context.insert(quiz)
+            return quiz
+        }
     }
 
     /// Keeps `answer`, as soon as it is given.
     public func record(_ answer: QuizAnswer) throws {
-        context.insert(answer)
-        try commit()
+        try write {
+            context.insert(answer)
+        }
     }
 
     /// Ends `quiz` at `date`.
     public func endQuiz(_ quiz: QuizDay, early: Bool, at date: Date) throws {
-        quiz.endedAt = date
-        quiz.endedEarly = early
-        try commit()
+        try write {
+            quiz.endedAt = date
+            quiz.endedEarly = early
+        }
     }
 
     /// Ends every quiz of `person`'s left under way on a day before
@@ -120,16 +123,19 @@ extension Journal {
     public func endUnfinishedQuizzes(
         for person: Person, before date: Date, calendar: Calendar = .current
     ) throws {
-        let id = person.id
-        let today = calendar.startOfDay(for: date)
-        let open = try context.fetch(
-            FetchDescriptor<QuizDay>(
-                predicate: #Predicate { $0.personID == id && $0.endedAt == nil && $0.day < today }))
-        for quiz in open {
-            quiz.endedAt = quiz.startedAt
-            quiz.endedEarly = true
+        try write {
+            let id = person.id
+            let today = calendar.startOfDay(for: date)
+            let open = try context.fetch(
+                FetchDescriptor<QuizDay>(
+                    predicate: #Predicate {
+                        $0.personID == id && $0.endedAt == nil && $0.day < today
+                    }))
+            for quiz in open {
+                quiz.endedAt = quiz.startedAt
+                quiz.endedEarly = true
+            }
         }
-        if !open.isEmpty { try commit() }
     }
 
     /// `person`'s quiz days in `interval`, oldest first.

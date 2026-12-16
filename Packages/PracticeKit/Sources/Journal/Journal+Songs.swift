@@ -30,6 +30,13 @@ extension Journal {
     public func setStatus(
         _ status: SongProgress.Status, of songPath: String, for person: Person, at date: Date = .now
     ) throws {
+        try write { try changeStatus(status, of: songPath, for: person, at: date) }
+    }
+
+    /// ``setStatus(_:of:for:at:)``'s change, within a write.
+    func changeStatus(
+        _ status: SongProgress.Status, of songPath: String, for person: Person, at date: Date = .now
+    ) throws {
         let personID = person.id
         let existing = try context.fetch(
             FetchDescriptor<SongProgress>(predicate: #Predicate { $0.songPath == songPath })
@@ -50,7 +57,6 @@ extension Journal {
         } else if status.canPlay {
             try noteCanPlay(songPath, for: personID, at: date)
         }
-        try commit()
     }
 
     /// Records `seconds` of `person` playing `songPath` outside a session
@@ -60,11 +66,13 @@ extension Journal {
     public func recordPlay(
         of songPath: String, for person: Person, from start: Date, seconds: Double
     ) throws -> PlayTime? {
-        guard seconds >= 1 else { return nil }
-        let play = PlayTime(person: person, songPath: songPath, startedAt: start, seconds: seconds)
-        context.insert(play)
-        try commit()
-        return play
+        return try write {
+            guard seconds >= 1 else { return nil }
+            let play = PlayTime(
+                person: person, songPath: songPath, startedAt: start, seconds: seconds)
+            context.insert(play)
+            return play
+        }
     }
 
     /// Counts `play` as practice (docs/design.md, *Play*: "Count this as
@@ -72,8 +80,9 @@ extension Journal {
     /// practice day for the streak, and is a song's practice, not its
     /// playing.
     public func countAsPractice(_ play: PlayTime) throws {
-        play.countsAsPractice = true
-        try commit()
+        try write {
+            play.countsAsPractice = true
+        }
     }
 
     /// `person`'s plays in `interval` that they counted as practice.
@@ -108,19 +117,20 @@ extension Journal {
         ofSong songPath: String, items: Set<String>, by change: FullSpeedChange,
         recordedBefore date: Date
     ) throws -> MovedTempos {
-        let reps = try steps(playing: songPath, items: items).flatMap { $0.reps ?? [] }
-            .filter { $0.playedAt < date }
-        let goals = try tempoGoals(on: items).filter { goal, _ in goal.createdAt < date }
-        let before = MovedTempos(
-            songPath: songPath, items: items, change: change, runs: reps, goals: goals)
-        for rep in reps {
-            rep.tempoBPM = rep.tempoBPM.map(change.moved)
+        return try write {
+            let reps = try steps(playing: songPath, items: items).flatMap { $0.reps ?? [] }
+                .filter { $0.playedAt < date }
+            let goals = try tempoGoals(on: items).filter { goal, _ in goal.createdAt < date }
+            let before = MovedTempos(
+                songPath: songPath, items: items, change: change, runs: reps, goals: goals)
+            for rep in reps {
+                rep.tempoBPM = rep.tempoBPM.map(change.moved)
+            }
+            for (goal, target) in goals {
+                Self.move(goal, target, by: change)
+            }
+            return before
         }
-        for (goal, target) in goals {
-            Self.move(goal, target, by: change)
-        }
-        try commit()
-        return before
     }
 
     /// Moves a tempo goal's target, and the tempo its words name, by
@@ -141,25 +151,28 @@ extension Journal {
     /// runs could only follow on a later try). Everything is read before
     /// anything changes, so a read that fails changes nothing.
     public func restoreTempos(_ moved: MovedTempos, recordedBefore date: Date) throws {
-        let reps = try steps(playing: moved.songPath, items: moved.items).flatMap { $0.reps ?? [] }
-        let goals = try tempoGoals(on: moved.items)
-        let undone = FullSpeedChange(from: moved.change.new, to: moved.change.old)
-        for rep in reps {
-            if let was = moved.runTempos[rep.id] {
-                rep.tempoBPM = was
-            } else if let undone, rep.playedAt < date {
-                rep.tempoBPM = rep.tempoBPM.map(undone.moved)
+        try write {
+            let reps = try steps(playing: moved.songPath, items: moved.items).flatMap {
+                $0.reps ?? []
+            }
+            let goals = try tempoGoals(on: moved.items)
+            let undone = FullSpeedChange(from: moved.change.new, to: moved.change.old)
+            for rep in reps {
+                if let was = moved.runTempos[rep.id] {
+                    rep.tempoBPM = was
+                } else if let undone, rep.playedAt < date {
+                    rep.tempoBPM = rep.tempoBPM.map(undone.moved)
+                }
+            }
+            for (goal, target) in goals {
+                if let was = moved.goalTempos[goal.id] {
+                    goal.text = was.text
+                    target.value = was.target
+                } else if let undone, goal.createdAt < date {
+                    Self.move(goal, target, by: undone)
+                }
             }
         }
-        for (goal, target) in goals {
-            if let was = moved.goalTempos[goal.id] {
-                goal.text = was.text
-                target.value = was.target
-            } else if let undone, goal.createdAt < date {
-                Self.move(goal, target, by: undone)
-            }
-        }
-        try commit()
     }
 
     /// The best clean run's tempo on the song at `songPath`, of anyone's

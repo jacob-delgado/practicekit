@@ -2,7 +2,6 @@ import Foundation
 import Journal
 import Practice
 import PracticeVocabulary
-import SwiftData
 
 /// Are you getting better? (docs/design.md, *Progress*): the last 7 days
 /// against the 30 before them, measure by measure, best clean tempo first.
@@ -92,17 +91,14 @@ extension ProgressModel {
     }
 
     private func chordChanges(of person: Person, in spans: Spans) throws -> Measure {
-        let drills = try journal?.container.mainContext.fetch(FetchDescriptor<ChangeDrill>()) ?? []
-        let mine = drills.filter { $0.personID == person.id }
         // Each pair against its own earlier drills: a hard new pair is
         // slower, not a sign the old one slipped.
-        func byChange(_ drills: [ChangeDrill]) -> [String: [Int]] {
-            Dictionary(grouping: drills, by: \.change).mapValues { $0.map(\.count) }
+        func byChange(in span: DateInterval) throws -> [String: [Int]] {
+            let minutes = try journal?.changeHistory(for: person, in: span) ?? []
+            return Dictionary(grouping: minutes, by: \.change).mapValues { $0.map(\.count) }
         }
         let counts = GettingBetter.sharesOfOwnAverage(
-            recent: byChange(mine.filter { $0.at >= spans.recent.start }),
-            before: byChange(
-                mine.filter { $0.at >= spans.before.start && $0.at < spans.before.end }))
+            recent: try byChange(in: spans.recent), before: try byChange(in: spans.before))
         let comparison = Comparison(recent: counts.recent, before: counts.before)
         return Measure(
             name: "Chord changes per minute", comparison: comparison,

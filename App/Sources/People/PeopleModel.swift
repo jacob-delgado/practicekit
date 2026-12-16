@@ -160,9 +160,7 @@ final class PeopleModel {
         let name = name.trimmingCharacters(in: .whitespaces)
         let theirs = problems.owned(by: LibraryProblems.Owner(person))
         theirs.attempt(.notSaved("the change to your name and role", of: person.id)) { [self] in
-            person.name = name
-            person.role = role
-            try journal.save()
+            try journal.update(person, name: name, role: role)
             problems.personRenamed(LibraryProblems.Owner(person))
         }
     }

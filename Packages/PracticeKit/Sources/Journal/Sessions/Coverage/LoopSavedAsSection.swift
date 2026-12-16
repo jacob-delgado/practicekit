@@ -12,21 +12,22 @@ extension Journal {
         over seconds: ClosedRange<Double>, ofSong songPath: String, for person: Person,
         asSection id: String, named name: String
     ) throws {
-        let personID = person.id
-        let looped = try context.fetch(
-            FetchDescriptor<LoopedRep>(predicate: #Predicate { $0.personID == personID })
-        )
-        .filter { $0.loop.isSame(as: seconds) }
-        let reps = try songReps(of: Set(looped.map(\.repID)), ofSong: songPath)
-        let marks = try context.fetch(
-            FetchDescriptor<CoveredRep>(predicate: #Predicate { reps.contains($0.repID) }))
-        let section = RepCoverage.section(id: id, name: name)
-        for mark in marks where mark.coverage == .loop {
-            mark.kind = section.kind
-            mark.sectionID = id
-            mark.sectionName = name
+        try write {
+            let personID = person.id
+            let looped = try context.fetch(
+                FetchDescriptor<LoopedRep>(predicate: #Predicate { $0.personID == personID })
+            )
+            .filter { $0.loop.isSame(as: seconds) }
+            let reps = try songReps(of: Set(looped.map(\.repID)), ofSong: songPath)
+            let marks = try context.fetch(
+                FetchDescriptor<CoveredRep>(predicate: #Predicate { reps.contains($0.repID) }))
+            let section = RepCoverage.section(id: id, name: name)
+            for mark in marks where mark.coverage == .loop {
+                mark.kind = section.kind
+                mark.sectionID = id
+                mark.sectionName = name
+            }
         }
-        try commit()
     }
 
     /// Those of `reps` played in a session on the song at `songPath`.

@@ -90,6 +90,13 @@ extension Journal {
     public func setLessonDay(
         _ isLesson: Bool, on date: Date, for person: Person, calendar: Calendar = .current
     ) throws {
+        try write { try markLessonDay(isLesson, on: date, for: person, calendar: calendar) }
+    }
+
+    /// ``setLessonDay(_:on:for:calendar:)``'s change, within a write.
+    func markLessonDay(
+        _ isLesson: Bool, on date: Date, for person: Person, calendar: Calendar = .current
+    ) throws {
         let day = calendar.startOfDay(for: date)
         let existing = try lesson(on: day, for: person, calendar: calendar)
         if isLesson, existing == nil {
@@ -97,7 +104,6 @@ extension Journal {
         } else if !isLesson, let existing {
             context.delete(existing)
         }
-        try commit()
     }
 
     /// `person`'s lesson on `date`'s day, if it was a lesson day.
@@ -129,20 +135,23 @@ extension Journal {
         on date: Date, for person: Person, feeling: PracticeSession.Feeling?, note: String,
         calendar: Calendar = .current
     ) throws {
-        try setLessonDay(true, on: date, for: person, calendar: calendar)
-        guard let lesson = try lesson(on: date, for: person, calendar: calendar) else { return }
-        lesson.feeling = feeling
-        lesson.note = note
-        try commit()
+        try write {
+            try markLessonDay(true, on: date, for: person, calendar: calendar)
+            guard let lesson = try lesson(on: date, for: person, calendar: calendar) else { return }
+            lesson.feeling = feeling
+            lesson.note = note
+        }
     }
 
     /// Records that `person` took `suggestion` during `session`.
     public func recordHelpTaken(
         _ suggestion: String, in session: PracticeSession, for person: Person, at date: Date
     ) throws {
-        context.insert(
-            HelpTaken(personID: person.id, sessionID: session.id, suggestion: suggestion, at: date))
-        try commit()
+        try write {
+            context.insert(
+                HelpTaken(
+                    personID: person.id, sessionID: session.id, suggestion: suggestion, at: date))
+        }
     }
 
     /// The suggestions taken in `session`, in the order they were taken.
@@ -172,14 +181,16 @@ extension Journal {
         song songPath: String, in session: PracticeSession, for person: Person,
         feeling: PracticeSession.Feeling
     ) throws {
-        let id = session.id
-        let existing = try context.fetch(
-            FetchDescriptor<SongRating>(
-                predicate: #Predicate { $0.sessionID == id && $0.songPath == songPath }))
-        for rating in existing { context.delete(rating) }
-        context.insert(
-            SongRating(personID: person.id, sessionID: id, songPath: songPath, feeling: feeling))
-        try commit()
+        try write {
+            let id = session.id
+            let existing = try context.fetch(
+                FetchDescriptor<SongRating>(
+                    predicate: #Predicate { $0.sessionID == id && $0.songPath == songPath }))
+            for rating in existing { context.delete(rating) }
+            context.insert(
+                SongRating(personID: person.id, sessionID: id, songPath: songPath, feeling: feeling)
+            )
+        }
     }
 
     /// Each song's rating in `session`, by song.
