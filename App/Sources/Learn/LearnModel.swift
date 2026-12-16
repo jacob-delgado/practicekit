@@ -133,9 +133,8 @@ final class LearnModel {
     private static func cardStandings(
         of person: Person, in journal: Journal
     ) throws -> [String: Leitner.Standing] {
-        try journal.cardReviews(for: person).mapValues {
-            Leitner.Standing(box: $0.box, reviewed: $0.reviewedAt)
-        }
+        try journal.cardStandings(for: person, answeredSince: Leitner.lookBack(from: .now))
+            .mapValues { Leitner.Standing(box: $0.box, reviewed: $0.lastAnsweredAt) }
     }
 
     /// The person's cards read as `standings`: the card that couldn't be

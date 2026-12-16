@@ -14,6 +14,22 @@ struct LeitnerTests {
         Date(timeIntervalSince1970: Double(number) * 86_400 + 3_600)
     }
 
+    @Test func aReviewBeforeTheLookBackLeavesACardDueInEveryBox() {
+        // Arrange
+        let now = Self.day(10) + 7_200
+        let lookBack = Leitner.lookBack(from: now, calendar: Self.calendar)
+
+        // Act
+        let dueJustBefore = (1...3).map {
+            Leitner.isDue(box: $0, reviewed: lookBack - 1, now: now, calendar: Self.calendar)
+        }
+        let dueAtIt = Leitner.isDue(box: 3, reviewed: lookBack, now: now, calendar: Self.calendar)
+
+        // Assert
+        #expect(dueJustBefore == [true, true, true])
+        #expect(!dueAtIt)
+    }
+
     @Test func rightMovesUpAndWrongGoesBackToBoxOne() {
         // Arrange
         let now = Self.day(7)
