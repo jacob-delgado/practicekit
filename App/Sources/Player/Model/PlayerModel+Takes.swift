@@ -19,7 +19,7 @@ extension PlayerModel {
         if !playback.isRecording, !playback.isRunArmed {
             if !isPlaying, let playInstead { return playInstead() }
             guard practicing != nil else {
-                let refusal = Self.nobodyPracticing(journalOpened: !problems.isNotOpened)
+                let refusal = Self.nobodyPracticing
                 takeProblem = refusal
                 // Said, as the takes it shows with may be out of sight.
                 AccessibilityNotification.Announcement(refusal).post()
@@ -203,18 +203,13 @@ extension PlayerModel {
 
     /// Why Record does nothing while nobody practices, and what to do: a
     /// take is kept for the person who recorded it, and the window's
-    /// notice says how to put right why nobody does: the journal didn't
-    /// open, said in its words when it didn't, or the people couldn't be
-    /// read. It says, as ``takesKeptForTheirPlayer`` does in its place,
-    /// that the person's takes are kept.
-    static func nobodyPracticing(journalOpened: Bool) -> String {
-        let why =
-            journalOpened
-            ? "Can't record until PracticeKit knows who's practicing: each take is kept"
-            : "Can't record while your practice journal isn't open, as each take is kept"
-        return why + " for the person who played it. The notice at the bottom of the window "
-            + "says how to fix that. Your takes are safe, and show here again then."
-    }
+    /// notice says how to read the people again. It says, as
+    /// ``takesKeptForTheirPlayer`` does in its place, that the person's
+    /// takes are kept.
+    static let nobodyPracticing =
+        "Can't record until PracticeKit knows who's practicing: each take is kept for the "
+        + "person who played it. The notice at the bottom of the window says how to fix that. "
+        + "Your takes are safe, and show here again then."
 
     /// What the takes area says while nobody practices, as it lists none,
     /// until Record says why it can't: the person's are kept, not gone.

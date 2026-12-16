@@ -374,16 +374,15 @@ Two strips stay visible on every screen, and the bar holds the click:
   report they share with their recordings.", which is how a teacher
   hears a student's, and the
   People pane's footer, "Everyone here keeps their own journal and
-  recorded takes on this Mac." With nobody practicing, as when
-  the journal didn't open or the people can't be read, the takes area
-  says any takes of the song are kept and show again once PracticeKit
-  knows who's practicing, and Record, left enabled so R answers, says
-  why ("Can't record while your practice journal isn't open, as each
-  take is kept for the person who played it. The notice at the bottom of
-  the window says how to fix that. Your takes are safe, and show here
-  again then.", in place of the takes area's line; "Can't record until
-  PracticeKit knows who's practicing: …" when the people can't be read)
-  and announces it; its tooltip says recording needs someone practicing.
+  recorded takes on this Mac." With nobody practicing, as when the
+  people can't be read, the takes area says any takes of the song are
+  kept and show again once PracticeKit knows who's practicing, and
+  Record, left enabled so R answers, says why ("Can't record until
+  PracticeKit knows who's practicing: each take is kept for the person
+  who played it. The notice at the bottom of the window says how to fix
+  that. Your takes are safe, and show here again then.", in place of the
+  takes area's line) and announces it; its tooltip says recording needs
+  someone practicing.
   Neither notice can be dismissed while nobody practices, and the
   people not read are named then over anything that fails later, so the
   words always lead to it. A take that couldn't be saved stays its
