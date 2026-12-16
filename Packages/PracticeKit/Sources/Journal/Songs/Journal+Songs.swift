@@ -100,6 +100,16 @@ extension Journal {
         }
     }
 
+    /// The seconds `person` counted as practice from playing in
+    /// `interval`, by the day each play began in `calendar`.
+    public func countedPlaySeconds(
+        for person: Person, in interval: DateInterval, calendar: Calendar = .current
+    ) throws -> [Date: Double] {
+        try countedPlays(for: person, in: interval).reduce(into: [:]) { days, play in
+            days[calendar.startOfDay(for: play.startedAt), default: 0] += play.seconds
+        }
+    }
+
     /// `person`'s plays in `interval` that they counted as practice.
     func countedPlays(for person: Person, in interval: DateInterval) throws -> [PlayTime] {
         let start = interval.start

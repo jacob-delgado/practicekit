@@ -186,7 +186,7 @@ extension Journal {
 
     /// Adds to `lines` each tempo `session` held for `inARow` clean runs
     /// in a row.
-    private static func hold(
+    static func hold(
         _ session: PracticeSession, in lines: inout HeldTempoLines.Builder, inARow: Int,
         calendar: Calendar
     ) {

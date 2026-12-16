@@ -291,9 +291,8 @@ struct BestTempoChart: View {
 
 #Preview("Three songs with tempos") {
     let library = PreviewLibrary.practiced()
-    let model = ProgressModel.preview(library)
-    return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh()
+    return ProgressPreview(library) { model in
+        BestTempoChart(model: model, songs: PreviewLibrary.songs) { model.refresh() }
     }
     .frame(width: 812)
     .padding()
@@ -301,10 +300,11 @@ struct BestTempoChart: View {
 
 #Preview("A long song title") {
     let library = PreviewLibrary.practiced()
-    let model = ProgressModel.preview(library)
-    model.chart(TempoLine(song: PreviewLibrary.longTitleSong.id, sectionID: nil))
-    return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh()
+    return ProgressPreview(
+        library,
+        charting: TempoLine(song: PreviewLibrary.longTitleSong.id, sectionID: nil)
+    ) { model in
+        BestTempoChart(model: model, songs: PreviewLibrary.songs) { model.refresh() }
     }
     .frame(width: 812)
     .padding()
@@ -323,10 +323,10 @@ struct BestTempoChart: View {
             .song, minutes: 10, on: song, at: .now.addingTimeInterval(Double(-daysAgo) * 86_400),
             cleanReps: 5, tempoBPM: 76 - daysAgo * 4, covering: chorus)
     }
-    let model = ProgressModel.preview(library)
-    model.chart(TempoLine(song: song.id, sectionID: "chorus"))
-    return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh()
+    return ProgressPreview(
+        library, charting: TempoLine(song: song.id, sectionID: "chorus")
+    ) { model in
+        BestTempoChart(model: model, songs: PreviewLibrary.songs) { model.refresh() }
     }
     .frame(width: 812)
     .padding()
@@ -350,10 +350,10 @@ struct BestTempoChart: View {
             .song, minutes: 10, on: song, at: .now.addingTimeInterval(Double(-daysAgo) * 86_400),
             cleanReps: 5, tempoBPM: 82 - daysAgo * 3, covering: chorus)
     }
-    let model = ProgressModel.preview(library)
-    model.chart(TempoLine(song: song.id, sectionID: nil))
-    return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh()
+    return ProgressPreview(
+        library, charting: TempoLine(song: song.id, sectionID: nil)
+    ) { model in
+        BestTempoChart(model: model, songs: PreviewLibrary.songs) { model.refresh() }
     }
     .frame(width: 812)
     .padding()
@@ -369,10 +369,10 @@ struct BestTempoChart: View {
             .song, minutes: 10, on: song, at: .now.addingTimeInterval(Double(-daysAgo) * 86_400),
             cleanReps: 5, tempoBPM: 95 - daysAgo * 3, covering: chorus)
     }
-    let model = ProgressModel.preview(library)
-    model.chart(TempoLine(song: song.id, sectionID: "chorus"))
-    return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh()
+    return ProgressPreview(
+        library, charting: TempoLine(song: song.id, sectionID: "chorus")
+    ) { model in
+        BestTempoChart(model: model, songs: PreviewLibrary.songs) { model.refresh() }
     }
     .frame(width: 812)
     .padding()
@@ -381,10 +381,11 @@ struct BestTempoChart: View {
 #Preview("Marked Able to Play") {
     // Harbor Road, marked Able to Play today, its days before it
     let library = PreviewLibrary.practiced()
-    let model = ProgressModel.preview(library)
-    model.chart(TempoLine(song: PreviewLibrary.typicalSong.id, sectionID: nil))
-    return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh()
+    return ProgressPreview(
+        library,
+        charting: TempoLine(song: PreviewLibrary.typicalSong.id, sectionID: nil)
+    ) { model in
+        BestTempoChart(model: model, songs: PreviewLibrary.songs) { model.refresh() }
     }
     .frame(width: 812)
     .padding()
@@ -399,9 +400,8 @@ struct BestTempoChart: View {
             at: .now.addingTimeInterval(Double(-daysAgo) * 86_400), cleanReps: 5,
             tempoBPM: 86 - daysAgo * 2)
     }
-    let model = ProgressModel.preview(library)
-    return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh()
+    return ProgressPreview(library) { model in
+        BestTempoChart(model: model, songs: PreviewLibrary.songs) { model.refresh() }
     }
     .frame(width: 812)
     .padding()
@@ -423,7 +423,6 @@ struct BestTempoChart: View {
 @MainActor
 private func fullSpeedPreview(_ bpm: Double) -> some View {
     let library = PreviewLibrary.practiced()
-    let model = ProgressModel.preview(library)
     let reached = PreviewLibrary.songs.map { song in
         song.id != PreviewLibrary.lessFamiliarSong.id
             ? song
@@ -432,10 +431,11 @@ private func fullSpeedPreview(_ bpm: Double) -> some View {
                 info: SongInfo(tempoBPM: bpm, title: song.name, artist: song.info.artist),
                 coverArt: nil)
     }
-    model.chart(
-        TempoLine(song: PreviewLibrary.lessFamiliarSong.id, sectionID: nil))
-    return BestTempoChart(model: model, songs: reached) {
-        model.refresh()
+    return ProgressPreview(
+        library,
+        charting: TempoLine(song: PreviewLibrary.lessFamiliarSong.id, sectionID: nil)
+    ) { model in
+        BestTempoChart(model: model, songs: reached) { model.refresh() }
     }
     .frame(width: 812)
     .padding()
@@ -443,9 +443,8 @@ private func fullSpeedPreview(_ bpm: Double) -> some View {
 
 #Preview("No tempos yet") {
     let library = PreviewLibrary.empty()
-    let model = ProgressModel.preview(library)
-    return BestTempoChart(model: model, songs: PreviewLibrary.songs) {
-        model.refresh()
+    return ProgressPreview(library) { model in
+        BestTempoChart(model: model, songs: PreviewLibrary.songs) { model.refresh() }
     }
     .frame(width: 812)
     .padding()

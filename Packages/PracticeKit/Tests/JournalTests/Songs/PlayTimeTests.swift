@@ -46,6 +46,27 @@ struct PlayTimeTests {
         #expect(days.first?.kind == .full)
     }
 
+    @Test func onlyCountedPlaysAddToTheSecondsPlayedEachDay() throws {
+        // Arrange: two days of play, one play not counted
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let nextDay = Self.start + 86_400
+        for (from, seconds) in [(Self.start, 720.0), (Self.start + 1_000, 300), (nextDay, 120)] {
+            let play = try #require(
+                try journal.recordPlay(of: nil, for: sam, from: from, seconds: seconds))
+            if seconds != 300 { try journal.countAsPractice(play) }
+        }
+        let twoDays = DateInterval(start: Self.start, duration: 2 * 86_400)
+
+        // Act
+        let played = try journal.countedPlaySeconds(for: sam, in: twoDays, calendar: calendar)
+
+        // Assert
+        #expect(played == [Self.start: 720, nextDay: 120])
+    }
+
     @Test func aCountedPlayAddsToTheSessionsThatDay() throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
