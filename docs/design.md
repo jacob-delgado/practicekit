@@ -324,8 +324,10 @@ Two strips stay visible on every screen, and the bar holds the click:
   takes that failed, or their list of takes found damaged. Removing someone asks first, with the
   caution badge, naming what goes and counting their takes in every song
   ("Sam's practice sessions, goals, journal and 12 recorded takes are
-  deleted from this Mac, and can't be brought back."; "recorded takes",
-  uncounted, when the library can't be read), and deletes their takes of
+  deleted from this Mac, and can't be brought back. To keep Sam's
+  recordings, choose Sam and share a report with them first.";
+  "recorded takes", uncounted, when the library can't be read; the
+  second sentence left out when they recorded none), and deletes their takes of
   every song outright, never to the Trash, once any still being saved
   are (ten seconds at most). The library keeps the people removed, and
   when, on record for good (`.practicekit/removed-people.json`), and
