@@ -291,7 +291,7 @@ private struct ColdRunMilestoneLine: View {
     if let person = library.person {
         library.problems.attempt(.notSaved("today's goal")) {
             let goal = try journal.addGoal(
-                "Warm up slowly", kind: .text, source: .person, for: person, on: .now)
+                .words("Warm up slowly"), source: .person, for: person, on: .now)
             try journal.setDone(goal, true)
         }
     }

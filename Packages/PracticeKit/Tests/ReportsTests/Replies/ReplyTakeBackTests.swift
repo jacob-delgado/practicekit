@@ -187,9 +187,7 @@ struct ReplyTakeBackTests {
         try sent.journal.receive(comment, for: ana, sentAt: Self.monday)
         let goal = ReportSuggestion.Incoming(
             replyItemID: UUID(), author: "Ms. Lee",
-            proposal: .goal(
-                text: "Slow verse", kind: .text, target: nil, item: nil,
-                dueBy: DayNumber(Self.monday, in: .current)))
+            proposal: .goal(.words("Slow verse"), dueBy: DayNumber(Self.monday, in: .current)))
         try sent.journal.receive(goal, for: ana, sentAt: Self.monday)
         var reply = sent.draft.reply(to: sent.report, by: "Ms. Lee", at: Self.monday + 2 * 86_400)
         reply.comments = [
@@ -204,6 +202,6 @@ struct ReplyTakeBackTests {
         // Assert
         #expect(changed == .nothing)
         #expect(try sent.journal.comments(for: ana).map(\.text) == ["Keep the wrist loose"])
-        #expect(try sent.journal.pendingSuggestions(for: ana).map(\.text) == ["Slow verse"])
+        #expect(try sent.journal.pendingSuggestions(for: ana).map(\.aim) == [.words("Slow verse")])
     }
 }

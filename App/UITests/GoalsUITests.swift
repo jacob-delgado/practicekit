@@ -97,8 +97,8 @@ final class GoalsUITests: UITestCase {
         app.checkBoxes["Scale"].click()
         let drillGoal = app.buttons.matching(
             NSPredicate(
-                format: "label BEGINSWITH 'Add the suggested goal: Play ' "
-                    + "AND label ENDSWITH ', 5 times clean in a row'")
+                format: "label BEGINSWITH 'Add the suggested goal: ' "
+                    + "AND label ENDSWITH ': 5 clean in a row'")
         ).firstMatch
         XCTAssertTrue(drillGoal.appears(within: 5))
         drillGoal.click()
@@ -122,7 +122,7 @@ final class GoalsUITests: UITestCase {
 
         // Assert: the card's goal is the one suggestion, 10% of full speed
         // under the tempo stuck at
-        let text = "Song 120: 5 clean in a row at 88 BPM, the whole song"
+        let text = "Song 120: 5 clean in a row at 88 BPM"
         let add = app.buttons["Add as today's goal: \(text)"]
         XCTAssertTrue(add.appears(within: 5))
         let suggested = app.buttons.matching(

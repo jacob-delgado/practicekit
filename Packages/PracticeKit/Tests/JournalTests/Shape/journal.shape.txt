@@ -1,4 +1,4 @@
-schema version 15
+schema version 16
 
 model CardAnswer
   -- owner: person's own
@@ -59,7 +59,7 @@ model Goal
   lastDayValue: Int
   sourceValue: String
   target: Int?
-  text: String
+  words: String?
 
 model HelpShown
   -- owner: person's own
@@ -226,7 +226,7 @@ model ReportSuggestion
   sentAt: Date
   statusValue: String?
   target: Int?
-  text: String
+  words: String?
 
 model RunThroughRecord
   -- owner: person's own

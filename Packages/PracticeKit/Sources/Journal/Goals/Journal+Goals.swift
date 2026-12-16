@@ -20,35 +20,31 @@ extension Journal {
                 sortBy: [SortDescriptor(\.createdAt)]))
     }
 
-    /// Adds a goal for `person` on the day containing `date`: a number to
-    /// reach (`target`) on an item (`item`) when it has them. A goal `due`
-    /// on a later day runs every day until that one, as a teacher's does.
+    /// Adds a goal for `person` on the day containing `date`, aiming at
+    /// `aim`. A goal `due` on a later day runs every day until that one,
+    /// as a teacher's does.
     @discardableResult
     public func addGoal(
-        _ text: String, kind: Goal.Kind, target: Int? = nil, item: PracticeItem? = nil,
-        source: Goal.Source, for person: Person, on date: Date, by due: Date? = nil,
-        calendar: Calendar = .current
+        _ aim: Goal.Aim, source: Goal.Source, for person: Person, on date: Date,
+        by due: Date? = nil, calendar: Calendar = .current
     ) throws -> Goal {
         try write {
             try insertGoal(
-                text, kind: kind, target: target, item: item, source: source, for: person, on: date,
+                aim, source: source, for: person, on: date,
                 by: due.map { DayNumber($0, in: calendar) }, calendar: calendar)
         }
     }
 
-    /// ``addGoal(_:kind:target:item:source:for:on:by:calendar:)``'s change,
-    /// within a write.
+    /// ``addGoal(_:source:for:on:by:calendar:)``'s change, within a write.
     @discardableResult
     func insertGoal(
-        _ text: String, kind: Goal.Kind, target: Int? = nil, item: PracticeItem? = nil,
-        source: Goal.Source, for person: Person, on date: Date, by due: DayNumber? = nil,
-        calendar: Calendar = .current
+        _ aim: Goal.Aim, source: Goal.Source, for person: Person, on date: Date,
+        by due: DayNumber? = nil, calendar: Calendar = .current
     ) throws -> Goal {
         let day = DayNumber(date, in: calendar)
-        let goal = Goal(person: person, day: day, kind: kind, text: text, source: source)
+        let goal = Goal(person: person, day: day, aim: aim, source: source)
         context.insert(goal)
-        goal.target = target
-        if let item { try keep(item, in: goal) }
+        if let item = aim.item { try keep(item, in: goal) }
         if let due, due > day {
             goal.lastDayValue = due.rawValue
         }

@@ -130,21 +130,35 @@ extension PracticeReport {
 
     /// `goal` as Today keeps one: its number, when it has one, with the
     /// item whose reps count, its song as found in `songs`, or that song's
-    /// part; in words alone for a song not there, checked off by hand.
+    /// part; in the reviewer's words alone for a song not there, checked
+    /// off by hand.
     private func proposal(
         of goal: SuggestedGoal, songs: SongsByName
     ) -> ReportSuggestion.Proposal {
-        let dueBy = DayNumber(goal.day, in: calendar)
-        let inWords = ReportSuggestion.Proposal.goal(
-            text: goal.text, kind: .text, target: nil, item: nil, dueBy: dueBy)
-        guard let target = goal.target else { return inWords }
-        var item: PracticeItem?
-        if let song = target.song {
-            guard let found = songs.song(titled: song) else { return inWords }
-            item = target.part.map { .section(id: $0.id) } ?? .song(found)
+        .goal(
+            aim(of: goal, songs: songs) ?? .words(goal.text),
+            dueBy: DayNumber(goal.day, in: calendar))
+    }
+
+    /// What `goal`'s number aims at, on its song as found in `songs` or
+    /// that song's part; nil for a goal in words or on a song not there.
+    private func aim(of goal: SuggestedGoal, songs: SongsByName) -> Goal.Aim? {
+        switch goal.target {
+        case nil: return nil
+        case .minutes(let minutes): return .minutes(minutes)
+        case .tempo(let song, let bpm, let part):
+            return item(song: song, part: part, in: songs).map { .tempo(bpm: bpm, on: $0) }
+        case .cleanStreak(let song, let count, let part):
+            return item(song: song, part: part, in: songs).map { .streak(count: count, on: $0) }
         }
-        return .goal(
-            text: goal.text, kind: target.kind, target: target.number, item: item, dueBy: dueBy)
+    }
+
+    /// The song titled `song` as found in `songs`, or its `part`; nil for a
+    /// song not there.
+    private func item(
+        song: String, part: PracticeReport.Part?, in songs: SongsByName
+    ) -> PracticeItem? {
+        songs.song(titled: song).map { found in part.map { .section(id: $0.id) } ?? .song(found) }
     }
 }
 

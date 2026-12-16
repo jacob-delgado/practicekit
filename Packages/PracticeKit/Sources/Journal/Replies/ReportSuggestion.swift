@@ -18,10 +18,8 @@ public final class ReportSuggestion: PracticeItemColumns {
 
     /// What a suggestion proposes, as a reply brings it in.
     public enum Proposal: Equatable, Sendable {
-        /// A goal: its words, its kind with the number to reach and the
-        /// item whose reps count, and the day it is due by.
-        case goal(
-            text: String, kind: Goal.Kind, target: Int?, item: PracticeItem?, dueBy: DayNumber)
+        /// A goal aiming at `aim`, due by `dueBy`.
+        case goal(Goal.Aim, dueBy: DayNumber)
         /// `song`'s status.
         case status(SongProgress.Status, of: SongID)
     }
@@ -57,8 +55,9 @@ public final class ReportSuggestion: PracticeItemColumns {
     var kindValue = Kind.goal.rawValue
     /// A ``SuggestionAnswer`` raw value.
     var answerValue = SuggestionAnswer.pending.rawValue
-    /// A goal's words; empty for a status.
-    public internal(set) var text = ""
+    /// A goal in words' words; nil for a measured goal, which the app says
+    /// from its aim, and for a status.
+    var words: String?
     /// A goal's kind, as a ``Goal/Kind`` raw value.
     var goalKindValue: String?
     /// A goal's number to reach.
@@ -99,6 +98,10 @@ public final class ReportSuggestion: PracticeItemColumns {
     public var dueBy: DayNumber? { dayValue.map(DayNumber.init(kept:)) }
     /// A status's song; nil for a goal.
     public var song: SongID? { kind == .status ? itemSong?.songID : nil }
+    /// What a goal suggested aims at; nil for a status.
+    public var aim: Goal.Aim? {
+        if case .goal(let aim, _) = proposal { aim } else { nil }
+    }
     /// The status suggested; nil for a goal.
     public var status: SongProgress.Status? {
         statusValue.flatMap(SongProgress.Status.init(rawValue:))
@@ -106,7 +109,7 @@ public final class ReportSuggestion: PracticeItemColumns {
 
     /// Clears what it proposes, for the journal to set anew.
     func clearProposal() {
-        text = ""
+        words = nil
         goalKindValue = nil
         target = nil
         dayValue = nil
@@ -121,9 +124,10 @@ public final class ReportSuggestion: PracticeItemColumns {
     var proposal: Proposal? {
         switch kind {
         case .goal:
-            guard let dueBy, let goalKind = goalKindValue.flatMap(Goal.Kind.init(rawValue:))
+            guard let dueBy, let goalKind = goalKindValue.flatMap(Goal.Kind.init(rawValue:)),
+                let aim = Goal.Aim(kind: goalKind, words: words, target: target, item: keptItem)
             else { return nil }
-            return .goal(text: text, kind: goalKind, target: target, item: keptItem, dueBy: dueBy)
+            return .goal(aim, dueBy: dueBy)
         case .status:
             guard let status, let song else { return nil }
             return .status(status, of: song)

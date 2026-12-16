@@ -108,6 +108,9 @@ final class TodayModel {
     /// What the tempo or streak goal being added is for.
     var newGoalFor: GoalChoice?
     private(set) var goals: [Goal] = []
+    /// The parts of songs the goals and suggestions are on, and the song
+    /// chosen's, as they read (``readGoalParts(in:)``).
+    var goalParts: [String: String] = [:]
     /// Today's practice, as the goals measure it.
     var todayTotals = PracticeProgress.DayTotals(steps: [], minutes: 0)
     /// The practice since each first day of a goal running longer than

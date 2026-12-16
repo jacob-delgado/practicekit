@@ -49,18 +49,13 @@ struct ReplyGoalTests {
     @Test(arguments: [
         (
             PracticeReport.SuggestedGoal.Target.tempo(song: "Basket Case", bpm: 90),
-            Goal.Kind.tempo, 90, String?.some(PracticeItem.song(basketCase).key),
-            "Basket Case: 5 clean in a row at 90 BPM"
+            Goal.Aim.tempo(bpm: 90, on: .song(basketCase))
         ),
-        (
-            .cleanStreak(song: "Basket Case", count: 10), .streak, 10,
-            PracticeItem.song(basketCase).key, "Basket Case: 10 clean in a row"
-        ),
-        (.minutes(20), .time, 20, nil, "20 minutes of practice"),
+        (.cleanStreak(song: "Basket Case", count: 10), .streak(count: 10, on: .song(basketCase))),
+        (.minutes(20), .minutes(20)),
     ])
     func aGoalWithANumberBecomesTodaysGoalOfItsKind(
-        target: PracticeReport.SuggestedGoal.Target, kind: Goal.Kind, number: Int,
-        item: String?, text: String
+        target: PracticeReport.SuggestedGoal.Target, aim: Goal.Aim
     ) throws {
         // Arrange
         let goal = PracticeReport.SuggestedGoal(
@@ -72,10 +67,8 @@ struct ReplyGoalTests {
         // Assert: the teacher's, of its kind, with its number and its song
         let accepted = try #require(goals.first)
         #expect(goals.count == 1)
-        #expect(accepted.text == text)
-        #expect(accepted.kind == kind && accepted.source == .teacher)
-        #expect(accepted.target == number)
-        #expect(accepted.item?.key == item)
+        #expect(accepted.aim == aim)
+        #expect(accepted.source == .teacher)
     }
 
     @Test func aGoalForASongThisLibraryLacksComesInWords() throws {
@@ -88,9 +81,7 @@ struct ReplyGoalTests {
 
         // Assert: its words, checked off by hand
         let accepted = try #require(goals.first)
-        #expect(accepted.text == "Basket Case: 5 clean in a row at 90 BPM")
-        #expect(accepted.kind == .text)
-        #expect(accepted.target == nil)
+        #expect(accepted.aim == .words("Basket Case: 5 clean in a row at 90 BPM"))
     }
 
     /// `goal`, suggested in a reply to Sam's week, taken in and accepted
@@ -120,8 +111,8 @@ struct ReplyGoalTests {
 
         // Assert: on Today each day from Tuesday to next Monday, and no other
         let days = (0...8).map { Self.monday + Double($0) * 86_400 }
-        let shown = try days.map { try journal.goals(for: sam, on: $0).map(\.text) }
-        #expect(shown == [[]] + Array(repeating: ["Verse by heart"], count: 7) + [[]])
+        let shown = try days.map { try journal.goals(for: sam, on: $0).map(\.aim) }
+        #expect(shown == [[]] + Array(repeating: [.words("Verse by heart")], count: 7) + [[]])
         let accepted = try #require(try journal.goals(for: sam, on: tuesday).first)
         #expect(accepted.day == DayNumber(tuesday, in: calendar))
         #expect(accepted.dueBy == DayNumber(Self.nextMonday, in: calendar))
@@ -153,7 +144,7 @@ struct ReplyGoalTests {
             goal, songs: [(basketCaseCover, "Basket Case")] + library)
 
         // Assert: on the song whose sessions the reviewer read
-        #expect(goals.map(\.item) == [.song(basketCase)])
+        #expect(goals.map(\.aim.item) == [.song(basketCase)])
     }
 
     @Test func aMarkIsOnTheSongTheReportPracticedWhenTwoShareItsName() throws {
@@ -199,16 +190,16 @@ struct ReplyGoalTests {
         (
             PracticeReport.SuggestedGoal.Target.tempo(
                 song: "Basket Case", bpm: 90, part: .init(id: "chorus-id", name: "Chorus")),
-            "Basket Case, Chorus: 5 clean in a row at 90 BPM"
+            Goal.Aim.tempo(bpm: 90, on: .section(id: "chorus-id"))
         ),
         (
             .cleanStreak(
                 song: "Basket Case", count: 10, part: .init(id: "chorus-id", name: "Chorus")),
-            "Basket Case, Chorus: 10 clean in a row"
+            .streak(count: 10, on: .section(id: "chorus-id"))
         ),
     ])
     func aGoalOnASectionCountsThatSectionsReps(
-        target: PracticeReport.SuggestedGoal.Target, text: String
+        target: PracticeReport.SuggestedGoal.Target, aim: Goal.Aim
     ) throws {
         // Arrange
         let goal = PracticeReport.SuggestedGoal(
@@ -217,9 +208,8 @@ struct ReplyGoalTests {
         // Act
         let (_, goals) = try Self.accept(goal, songs: library)
 
-        // Assert: said as Today says a part's, and only its reps count
-        #expect(goals.map(\.text) == [text])
-        #expect(goals.map(\.item) == [.section(id: "chorus-id")])
+        // Assert: only its reps count
+        #expect(goals.map(\.aim) == [aim])
     }
 
     @Test(arguments: [

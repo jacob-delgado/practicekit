@@ -754,8 +754,10 @@ shift every later layer; tempo and length lock once a loop exists.
   (shown only when none are set and the song isn't stuck: with a song
   chosen, its hardest part 5 times clean in a row; without one, a clean
   streak of 5 on the plan's first drill, or before there's a plan, the
-  first chosen: "Play A minor pentatonic, box 1, 5 times clean in a
-  row", which its reps check off).
+  first chosen: "A minor pentatonic, box 1: 5 clean in a row", which its
+  reps check off). Every goal with a number reads one way, said from
+  what it aims at, never kept as words: "Harbor Road, Verse: 5 clean in a
+  row at 80 BPM", "A to D: 8 clean in a row", "20 minutes of practice".
   Check off, add, remove. A tempo or a
   clean streak is for one thing today can work on (the song or its part,
   listed first, a scale, a chord change), and only its reps count: a tempo
@@ -1346,9 +1348,9 @@ The coach offers help when any of these happen:
   Chorus faster than 60 BPM"), says plateaus are normal, and says to drop
   back and rebuild: loop the hardest bars at *Tempo down* under it, heard
   first. Its goal is named beside *Add as Today's Goal*, a tempo goal on
-  the song or that section ("Harbor Road: 5 clean in a row at 75 BPM,
-  the whole song": whole runs, as a loop's runs don't count toward it),
-  and is the day's only suggestion.
+  the song or that section ("Harbor Road: 5 clean in a row at 75 BPM",
+  read as every tempo goal reads: runs of the whole song or section, as a
+  loop's runs don't count toward it), and is the day's only suggestion.
 
 *I'm Stuck* and *Feeling Tense* are buttons beneath Clean and Miss, bordered
 like them, since they are actions; the help closes with *Got It*. Every

@@ -173,28 +173,16 @@ struct SongTempoTests {
         #expect(Self.tempos(session) == [[60], [120], [120]])
     }
 
-    @Test func tempoGoalsOnTheSongOrItsPartsMoveWithTheirWords() throws {
+    @Test func tempoGoalsOnTheSongOrItsPartsMove() throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: harborRoad, morningLight)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let goals = try [
-            (
-                "Harbor Road: 5 clean in a row at 92 BPM", Goal.Kind.tempo, 92,
-                PracticeItem.song(harborRoad)
-            ),
-            (
-                "Harbor Road, Verse: 5 clean in a row at 80 BPM", .tempo, 80,
-                PracticeItem.section(id: "verse")
-            ),
-            ("Harbor Road: 8 clean in a row", .streak, 8, PracticeItem.song(harborRoad)),
-            (
-                "Morning Light: 5 clean in a row at 76 BPM", .tempo, 76,
-                PracticeItem.song(morningLight)
-            ),
-        ].map { text, kind, target, item in
-            try journal.addGoal(
-                text, kind: kind, target: target, item: item, source: .person, for: sam,
-                on: Self.day)
+            Goal.Aim.tempo(bpm: 92, on: .song(harborRoad)),
+            .tempo(bpm: 80, on: .section(id: "verse")), .streak(count: 8, on: .song(harborRoad)),
+            .tempo(bpm: 76, on: .song(morningLight)),
+        ].map { aim in
+            try journal.addGoal(aim, source: .person, for: sam, on: Self.day)
         }
 
         // Act
@@ -203,13 +191,11 @@ struct SongTempoTests {
             recordedBefore: .now)
 
         // Assert: the streak's count and the other song's goal stay
-        #expect(goals.map(\.target) == [184, 160, 8, 76])
         #expect(
-            goals.map(\.text) == [
-                "Harbor Road: 5 clean in a row at 184 BPM",
-                "Harbor Road, Verse: 5 clean in a row at 160 BPM",
-                "Harbor Road: 8 clean in a row",
-                "Morning Light: 5 clean in a row at 76 BPM",
+            goals.map(\.aim) == [
+                .tempo(bpm: 184, on: .song(harborRoad)),
+                .tempo(bpm: 160, on: .section(id: "verse")),
+                .streak(count: 8, on: .song(harborRoad)), .tempo(bpm: 76, on: .song(morningLight)),
             ])
     }
 
@@ -218,8 +204,7 @@ struct SongTempoTests {
         let journal = try Journal.inMemory(knowing: harborRoad, morningLight)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let goal = try journal.addGoal(
-            "Harbor Road: 5 clean in a row at 183 BPM", kind: .tempo, target: 183,
-            item: .song(harborRoad), source: .person, for: sam, on: Self.day)
+            .tempo(bpm: 183, on: .song(harborRoad)), source: .person, for: sam, on: Self.day)
 
         // Act
         try journal.rescaleTempos(
@@ -227,8 +212,7 @@ struct SongTempoTests {
             recordedBefore: .now)
 
         // Assert: 91.5 would round up to full speed, 92
-        #expect(goal.target == 91)
-        #expect(goal.text == "Harbor Road: 5 clean in a row at 91 BPM")
+        #expect(goal.aim == .tempo(bpm: 91, on: .song(harborRoad)))
     }
 
     @Test func aRunPlayedAfterTheTempoChangedIsLeftAsItIs() throws {
@@ -256,8 +240,7 @@ struct SongTempoTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let tempoChanged = Date.now
         let goal = try journal.addGoal(
-            "Harbor Road: 5 clean in a row at 92 BPM", kind: .tempo, target: 92,
-            item: .song(harborRoad), source: .person, for: sam, on: Self.day)
+            .tempo(bpm: 92, on: .song(harborRoad)), source: .person, for: sam, on: Self.day)
 
         // Act
         try journal.rescaleTempos(
@@ -265,8 +248,7 @@ struct SongTempoTests {
             recordedBefore: tempoChanged)
 
         // Assert
-        #expect(goal.target == 92)
-        #expect(goal.text == "Harbor Road: 5 clean in a row at 92 BPM")
+        #expect(goal.aim == .tempo(bpm: 92, on: .song(harborRoad)))
     }
 
     @Test func aRescaleThatCantBeSavedLeavesEverythingAsItWas() throws {
@@ -281,8 +263,7 @@ struct SongTempoTests {
             journal, sam, song: harborRoad, steps: [.init(step: .song, minutes: 10)],
             tempos: [184])
         let goal = try journal.addGoal(
-            "Harbor Road: 5 clean in a row at 184 BPM", kind: .tempo, target: 184,
-            item: .song(harborRoad), source: .person, for: sam, on: Self.day)
+            .tempo(bpm: 184, on: .song(harborRoad)), source: .person, for: sam, on: Self.day)
         disk.isFull = true
 
         // Act
@@ -294,7 +275,6 @@ struct SongTempoTests {
 
         // Assert
         #expect(Self.tempos(session) == [[184]])
-        #expect(goal.target == 184)
-        #expect(goal.text == "Harbor Road: 5 clean in a row at 184 BPM")
+        #expect(goal.aim == .tempo(bpm: 184, on: .song(harborRoad)))
     }
 }

@@ -110,13 +110,24 @@ extension Journal {
         ]
     }
 
-    /// A goal in words has no number and no item; any other has its
-    /// number.
+    /// A goal in words has its words, and no number and no item; any
+    /// other has its number and no words; a tempo or streak has its item,
+    /// and minutes none.
     private static var goalAimBroken: [Predicate<Goal>] {
         let text = Goal.Kind.text.rawValue
+        let tempo = Goal.Kind.tempo.rawValue
+        let streak = Goal.Kind.streak.rawValue
+        let time = Goal.Kind.time.rawValue
         return [
-            #Predicate { $0.kindValue == text && ($0.target != nil || $0.itemKindValue != nil) },
-            #Predicate { $0.kindValue != text && $0.target == nil },
+            #Predicate {
+                $0.kindValue == text
+                    && ($0.words == nil || $0.target != nil || $0.itemKindValue != nil)
+            },
+            #Predicate { $0.kindValue != text && ($0.target == nil || $0.words != nil) },
+            #Predicate {
+                ($0.kindValue == tempo || $0.kindValue == streak) && $0.itemKindValue == nil
+            },
+            #Predicate { $0.kindValue == time && $0.itemKindValue != nil },
         ]
     }
 
@@ -154,7 +165,37 @@ extension Journal {
     /// a suggested goal holds a goal's columns, and a suggested status a
     /// status and its song alone.
     private static var suggestionBroken: [Predicate<ReportSuggestion>] {
-        suggestedItemBroken + suggestedKindBroken
+        suggestedItemBroken + suggestedKindBroken + suggestedAimBroken
+    }
+
+    /// A suggested goal's aim kept as a goal's: words for a goal in words
+    /// alone, a number for any other, an item for a tempo or streak alone.
+    private static var suggestedAimBroken: [Predicate<ReportSuggestion>] {
+        let text = Goal.Kind.text.rawValue
+        let tempo = Goal.Kind.tempo.rawValue
+        let streak = Goal.Kind.streak.rawValue
+        let time = Goal.Kind.time.rawValue
+        let wordsUnkept = #Predicate<ReportSuggestion> {
+            $0.goalKindValue == text && $0.words == nil
+        }
+        let wordsMeasured = #Predicate<ReportSuggestion> {
+            $0.goalKindValue == text && ($0.target != nil || $0.itemKindValue != nil)
+        }
+        let numberUnkept = #Predicate<ReportSuggestion> {
+            $0.goalKindValue != text && $0.goalKindValue != nil && $0.target == nil
+        }
+        let numberInWords = #Predicate<ReportSuggestion> {
+            $0.goalKindValue != text && $0.words != nil
+        }
+        let itemUnkept = #Predicate<ReportSuggestion> {
+            ($0.goalKindValue == tempo || $0.goalKindValue == streak) && $0.itemKindValue == nil
+        }
+        let minutesOnAnItem = #Predicate<ReportSuggestion> {
+            $0.goalKindValue == time && $0.itemKindValue != nil
+        }
+        return [
+            wordsUnkept, wordsMeasured, numberUnkept, numberInWords, itemUnkept, minutesOnAnItem,
+        ]
     }
 
     private static var suggestedItemBroken: [Predicate<ReportSuggestion>] {
@@ -200,7 +241,8 @@ extension Journal {
             $0.kindValue == status && ($0.statusValue == nil || $0.itemSong == nil)
         }
         let statusWithGoal = #Predicate<ReportSuggestion> {
-            $0.kindValue == status && ($0.goalKindValue != nil || $0.dayValue != nil)
+            $0.kindValue == status
+                && ($0.goalKindValue != nil || $0.dayValue != nil || $0.words != nil)
         }
         let statusWithTarget = #Predicate<ReportSuggestion> {
             $0.kindValue == status && $0.target != nil

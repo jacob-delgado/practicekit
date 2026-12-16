@@ -17,7 +17,7 @@ struct PersonRemovalTests {
         in journal: Journal, for person: Person, at date: Date = monday
     ) throws {
         try practiceSession(in: journal, for: person, at: date)
-        try journal.addGoal("Verse by heart", kind: .text, source: .person, for: person, on: date)
+        try journal.addGoal(.words("Verse by heart"), source: .person, for: person, on: date)
         try journal.recordPlay(of: song, for: person, from: date, seconds: 60)
         let quiz = try #require(try journal.startQuiz(for: person, at: date))
         try journal.record(
@@ -176,9 +176,9 @@ struct PersonRemovalTests {
 
         // Act & Assert: Sam's refused, Alex's kept
         #expect(throws: Journal.Failure.personBeingRemoved) {
-            try journal.addGoal("Verse", kind: .text, source: .person, for: sam, on: Self.monday)
+            try journal.addGoal(.words("Verse"), source: .person, for: sam, on: Self.monday)
         }
-        try journal.addGoal("Verse", kind: .text, source: .person, for: alex, on: Self.monday)
+        try journal.addGoal(.words("Verse"), source: .person, for: alex, on: Self.monday)
         #expect(try journal.rowCounts()["Goal"] == 1)
     }
 
