@@ -19,6 +19,7 @@ extension Journal {
                     #Predicate { $0.itemSectionID == nil && $0.itemSectionName != nil },
                     #Predicate { $0.itemSectionID != nil && $0.itemSectionName == nil },
                 ]),
+            .face("item", of: SessionStep.self, stepItemBroken),
             .face(
                 "actualSeconds", of: SessionStep.self,
                 [#Predicate { $0.actualSeconds != nil && $0.session.endedAt == nil }]),
@@ -43,10 +44,36 @@ extension Journal {
                     #Predicate { $0.slippedPartID == nil && $0.slippedPartName != nil },
                     #Predicate { $0.slippedPartID != nil && $0.slippedPartName == nil },
                 ]),
+            .face("rep", of: RunThroughRecord.self, runThroughStepBroken),
             .face("slowDownBPM", of: HelpTaken.self, slowDownBroken),
             .face(
                 "ending", of: QuizDay.self, [#Predicate { $0.endedEarly && $0.endedAt == nil }]),
         ]
+    }
+
+    /// A step's item columns hold what its step works on: a review's
+    /// song, a part of the song for a step that plays it or hears it, a
+    /// scale or a change by its identity.
+    private static var stepItemBroken: [Predicate<SessionStep>] {
+        let review = MethodStep.review.rawValue
+        let onAPart = MethodStep.allCases.filter {
+            [.song, .hearIt, .eyesClosed].contains($0.kind)
+        }
+        .map(\.rawValue)
+        let onACatalogItem = MethodStep.allCases.filter {
+            [.scale, .chordChanges].contains($0.kind)
+        }
+        .map(\.rawValue)
+        let reviewedSong = #Predicate<SessionStep> {
+            $0.reviewedSong != nil && $0.stepValue != review
+        }
+        let part = #Predicate<SessionStep> {
+            $0.itemSectionID != nil && !onAPart.contains($0.stepValue)
+        }
+        let catalogItem = #Predicate<SessionStep> {
+            $0.itemID != nil && !onACatalogItem.contains($0.stepValue)
+        }
+        return [reviewedSong, part, catalogItem]
     }
 
     private static var repCoverageBroken: [Predicate<RepRecord>] {
@@ -61,6 +88,12 @@ extension Journal {
                     && ($0.coveredSectionID != nil || $0.coveredSectionName != nil)
             },
         ]
+    }
+
+    /// A run through is a review's, played for a review or a play-through.
+    private static var runThroughStepBroken: [Predicate<RunThroughRecord>] {
+        let review = MethodStep.review.rawValue
+        return [#Predicate { $0.rep.step.stepValue != review }]
     }
 
     private static var slowDownBroken: [Predicate<HelpTaken>] {

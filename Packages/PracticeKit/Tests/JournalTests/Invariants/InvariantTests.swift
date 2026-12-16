@@ -1,5 +1,6 @@
 import Foundation
 @_spi(JournalInvariants) import Journal
+import PracticeVocabulary
 import SwiftData
 import Testing
 
@@ -59,6 +60,28 @@ struct InvariantTests {
 
         // Assert
         #expect(violations == [])
+    }
+
+    /// The journal keeps a rating where it is told to; a run through kept
+    /// for a step that isn't a review's is the app's mistake, found here.
+    @Test func aRunThroughKeptForASongStepIsFound() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: SongID(), steps: [(.song, 10)], at: .now)
+        let step = try #require(session.orderedSteps.first)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 90, in: step, at: session.startedAt + 60)
+
+        // Act
+        try journal.keepRunThrough(
+            ReviewRun.Rating(kind: .review, ending: .clean), ofRunAt: session.startedAt + 60,
+            in: step)
+
+        // Assert
+        let violations = try journal.invariantViolations()
+        #expect(violations.map(\.rule) == ["face RunThroughRecord.rep"])
     }
 
     @Test func rowsOfAPersonDeletedBehindTheJournalsBackDangle() throws {

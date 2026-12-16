@@ -368,12 +368,16 @@ combinations their face reads.
   together.
 - `face SessionStep.section`: `itemSectionID` and `itemSectionName` are
   set together.
+- `face SessionStep.item`: the reviewed song only on a review step, a
+  part only on a step that plays or hears the song, and a catalog item
+  only on a scale or a chord change step.
 - `face SessionStep.actualSeconds`: set only once its session ended.
 - `face RepRecord.coverage`: the section's columns are set exactly when it
   covered a section.
 - `face RepRecord.loop`: the loop's start, end and leeway are set
   together.
 - `face RunThroughRecord.part`: each part's ID and name are set together.
+- `face RunThroughRecord.rep`: a run through is a review step's rep's.
 - `face HelpTaken.slowDownBPM`: set only when the suggestion was "slow
   down by".
 - `face QuizDay.ending`: ended early only once it ended.

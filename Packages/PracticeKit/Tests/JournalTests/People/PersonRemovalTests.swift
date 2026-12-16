@@ -37,16 +37,18 @@ struct PersonRemovalTests {
         try receiveReplies(in: journal, for: person, at: date)
     }
 
-    /// A session of a song step and a review step, each with a rep, the
-    /// review's rated, and help shown and taken.
+    /// A session of a song step, a review step and a scale step, each
+    /// with what it works on, the first two with a rep, the review's
+    /// rated, and help shown and taken.
     private static func practiceSession(
         in journal: Journal, for person: Person, at date: Date
     ) throws {
         let session = try journal.startSession(
             for: person, song: song,
             steps: [
-                SessionStep.Plan(step: .song, minutes: 10),
+                SessionStep.Plan(step: .song, minutes: 10, item: .song(song)),
                 SessionStep.Plan(step: .review, minutes: 5, item: .song(song)),
+                SessionStep.Plan(step: .scale, minutes: 5, item: .scale(id: "Am-1")),
             ],
             at: date)
         let steps = session.orderedSteps
@@ -137,7 +139,8 @@ struct PersonRemovalTests {
         #expect(after["Person"] == 1)
         #expect(after["RemovedPerson"] == 1)
         #expect(try journal.people().map(\.name) == ["Alex"])
-        #expect(try journal.invariantViolations() == [])
+        let violations = try journal.invariantViolations()
+        #expect(violations == [])
     }
 
     @Test func rowsDatedLongAgoAndAheadAreRemovedToo() async throws {
