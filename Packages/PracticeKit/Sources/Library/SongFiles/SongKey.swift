@@ -3,9 +3,7 @@ import Theory
 
 /// A song's key, kept beside it in `key.json`: the key heard in its sound,
 /// major or minor, and the home and mode the person chose, when they have.
-/// Theory and Cards list the person's songs by it. Backed up for the
-/// chosen key, which is the person's work; the heard one is worked out
-/// again from the stems.
+/// Theory and Cards list the person's songs by it.
 public struct SongKey: Equatable, Sendable {
     /// The key heard in the song's sound, major or minor.
     public var heard: ModalScale?

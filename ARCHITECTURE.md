@@ -29,7 +29,6 @@ are added as features land:
 | `Theory` | notes, scales and where they fall on the neck (positions open and 1–5), and the flash cards and Theory page they make | started |
 | `Quiz` | the Daily Quiz: questions generated from music theory and the chord database, the planner, ratings and scoring, and a day's run and results | started |
 | `Tabs` | tabs read from Guitar Pro 7 and 8 and MusicXML, lined up with the song | started |
-| `Backup` | one versioned file with each song's small files and the whole journal, and restoring it | started |
 | `Controllers` | MIDI pedals and controllers: presses, the actions they trigger, listening with CoreMIDI | started |
 | `Reports` | practice reports and replies as `.practicekit` packages, and taking a reply in | started |
 | `Coaching` | the coach's lines and verdicts that read the journal's record: how a run was played, as the journal keeps it and as the coach words it (`HowPlayed`); a song's practice before the session (`SongPracticed`) and the tempo its cold run asks for; how the first run is said (`FirstRunSaid`); which day a cold run can be, and why it counts (`ColdRunDay`); what a clean one did toward playing the song alone (`ColdRunMilestone`), and a missed one (`ColdRunMissed`); where a step's pass held (`StepPass`); and next time's tempo (`TempoForNextTime`). It exists because Practice doesn't import Journal (SwiftData): a coach rule that reads the journal's types goes here, one over Practice's own types (`ColdRunPrompt`, `RepCoach`) stays in Practice | started |
@@ -61,20 +60,13 @@ Python script wrote, so an existing library opens as-is:
 ```
 
 Import writes what isn't a song's own (`Sources/Pipeline/CLAUDE.md`,
-*Assemble out of sight*). `.importing` is hidden, so the scanner,
-Settings › Storage and a backup never see it, and a window opening the
+*Assemble out of sight*). `.importing` is hidden, so the scanner and
+Settings › Storage never see it, and a window opening the
 library sweeps what imports left there (`ImportSweep`). `Earlier mixes`
 (`SongFolder.earlierMixes(in:)`) stays in its song's folder, where the
 scanner never looks: Export never reads it, Settings › Storage counts
-only `stems` and `mixes`, and a backup leaves it out; Remove Song
-measures it and moves it to the Trash with the song.
-
-A backup (`LibraryBackup`) carries each song's own files (its lyrics,
-tab, chord lane, tuning and capo among them, the tab file as it came),
-the journal, the people's rigs and the replies, as their files are;
-never the stems or mixes, which are made
-again from the songs, nor the recordings, too large for it: the backup
-says so, and to copy the library folder for them.
+only `stems` and `mixes`; Remove Song measures it and moves it to the
+Trash with the song.
 
 ## State machines
 

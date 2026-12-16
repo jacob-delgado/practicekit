@@ -4,7 +4,7 @@ import Theory
 /// The Theory page's view each person last chose, Keys or Modes, kept in
 /// the app's settings by the person's ID, as their pedals and second
 /// sittings are: where the page was left is this Mac's, not a fact of
-/// practice for the journal, a backup or a report.
+/// practice for the journal or a report.
 public struct TheoryViewChoices {
     private let defaults: UserDefaults
     private static let prefix = "theoryView-"

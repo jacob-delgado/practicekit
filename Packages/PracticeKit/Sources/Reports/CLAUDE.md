@@ -25,9 +25,7 @@ here, so a change to it starts from its type and its tests.
   can't be read, or seen, in a folder that can't be searched or a
   library that isn't there, as with its drive unplugged, is never
   taken for none (`ReplyDraftsLeftAloneTests`; `OpenedReport` unplugs
-  its drive); a backup carries them
-  (`LibraryBackup.replies`), or a restored library would send each item
-  again under a new identity. Tests: `ReplyDraftTests`, `ReplyDraftsTests`,
+  its drive). Tests: `ReplyDraftTests`, `ReplyDraftsTests`,
   `ReplyTakeBackTests`, `ReplyTests`.
 - **The review window** (`ReviewModel.State`, in `Review/`):
   `reading`, `unreadable(why)` or `reviewing(report, draft)`; the draft

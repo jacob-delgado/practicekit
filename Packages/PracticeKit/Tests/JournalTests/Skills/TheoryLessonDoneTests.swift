@@ -53,40 +53,6 @@ struct TheoryLessonDoneTests {
         #expect(try context.fetchCount(FetchDescriptor<TheoryLessonDone>()) == 0)
     }
 
-    @Test func lessonsDoneAreKeptInABackup() throws {
-        // Arrange
-        let journal = try Journal(url: nil)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        try journal.markTheoryLessonDone("modes.mixolydian", for: sam, at: Self.noon)
-        let data = try JSONEncoder().encode(try journal.archive())
-
-        // Act
-        let restored = try Journal(url: nil)
-        _ = try restored.restore(try JSONDecoder().decode(JournalArchive.self, from: data))
-
-        // Assert
-        let person = try #require(try restored.people().first { $0.id == sam.id })
-        #expect(try restored.theoryLessonsDone(for: person) == ["modes.mixolydian"])
-    }
-
-    @Test func aBackupFromBeforeVersion14StillRestores() throws {
-        // Arrange: an archive with no lessons done
-        let journal = try Journal(url: nil)
-        _ = try journal.addPerson(named: "Sam", role: .student)
-        let json = try JSONSerialization.jsonObject(
-            with: JSONEncoder().encode(try journal.archive()))
-        var old = try #require(json as? [String: Any])
-        old["theoryLessonsDone"] = nil
-
-        // Act
-        let archive = try JSONDecoder().decode(
-            JournalArchive.self, from: JSONSerialization.data(withJSONObject: old))
-
-        // Assert
-        #expect(archive.theoryLessonsDone.isEmpty)
-        #expect(try Journal(url: nil).restore(archive).records >= 1)
-    }
-
     @Test func aVersionThirteenJournalOpensWithNoLessonsDone() throws {
         // Arrange: a store written by version 13
         let folder = FileManager.default.temporaryDirectory.appending(

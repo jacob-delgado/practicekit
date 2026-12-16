@@ -55,24 +55,6 @@ struct GoalItemTests {
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<GoalItem>()) == 0)
     }
 
-    @Test func anItemIsBackedUpAndRestored() throws {
-        // Arrange
-        let journal = try Journal(url: nil)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        try journal.addGoal(
-            "G to C: clean at 60 BPM", kind: .tempo, target: 60, item: "change:G-C",
-            source: .person, for: sam, on: Self.noon)
-
-        // Act
-        let restored = try Journal(url: nil)
-        _ = try restored.restore(try journal.archive())
-
-        // Assert
-        let person = try #require(try restored.people().first { $0.name == "Sam" })
-        let goals = try restored.goals(for: person, on: Self.noon)
-        #expect(try restored.items(of: goals).values.sorted() == ["change:G-C"])
-    }
-
     @Test func aVersionFourteenJournalOpensAndTakesItems() throws {
         // Arrange: a store written by version 14
         let folder = FileManager.default.temporaryDirectory.appending(

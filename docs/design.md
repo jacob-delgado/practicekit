@@ -1719,9 +1719,7 @@ suggestion the user takes is recorded.
   can't be opened (its permissions changed, say) is left out, and a banner
   names it, says its songs and practice are kept, and offers *Show in
   Finder* (every such folder) and *Try Again*, which reads every window's
-  list again; the rest are listed. A backup names it apart from songs
-  with a file it couldn't read: none of its songs' files are in the
-  backup, though their practice is. A reviewer's reply isn't taken in
+  list again; the rest are listed. A reviewer's reply isn't taken in
   until it opens.
 - **The window reads the songs after it opens**, away from the main
   thread, and shows no screen until that first read ends: not read yet
@@ -2487,8 +2485,7 @@ suggestion the user takes is recorded.
   Show in Finder is offered only where there are mixes to show. While
   any sheet, panel or alert shows on the window, the File menu's commands that would show
   another (*New Setlist…*, *Import Songs…*, *Export Practice Mixes…*,
-  *Move to Trash…*, *Back Up Library…*, *Restore from Backup…*, *Share
-  Practice Report…*) are dimmed, as one asked
+  *Move to Trash…*, *Share Practice Report…*) are dimmed, as one asked
   for meanwhile kept the first from closing, and so are Session's *Edit
   Plan…*, *Choose Scale…*, *Choose Changes…* and *Choose Part…*, File ›
   *Who's Practicing*, whose switch can ask a question of its own, and
@@ -3221,8 +3218,7 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   about it again, and tries it again, unless the report has opened in
   another window since, whose reply went on from what was kept and is
   the newer. A send never replaces a copy this Mac couldn't read: that one is kept beside
-  it, its name dated (`<report>.2026-12-14 195812.json`), and a backup
-  carries it. What goes wrong with this Mac's copy of
+  it, its name dated (`<report>.2026-12-14 195812.json`). What goes wrong with this Mac's copy of
   it is said above *Send Reply…*, as a caution comes before what it's
   about, naming the copy and saying the reply sent isn't affected, as
   a teacher reads "the reply" as the one the student has. When the
@@ -3234,8 +3230,8 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   library's drive is connected, then click Try Again." whenever a copy
   couldn't be read, as an unplugged drive is the likeliest cause. A
   damaged one, no reply at all, is set aside beside it, as
-  `<report>.damaged.json`, so the reply sent next never replaces it,
-  and a backup carries it as it is; the window says "This Mac's copy of
+  `<report>.damaged.json`, so the reply sent next never replaces it;
+  the window says "This Mac's copy of
   the reply you sent Sam before is damaged. …The damaged copy is kept,
   set aside." with *Show in Finder*. One a newer PracticeKit kept is
   left as it is and never kept over, for that version to go on from:
@@ -3535,7 +3531,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `Person` | name, role (student or teacher), avatar color | |
 | `Song` | title, artist, key, tempo and whether the person confirmed or corrected it, tuning offset, cover art, folder | the library (shared) |
 | `Section` | name, start, end, confirmed or suggested | `Song` |
-| `SongProgress` | status (want/working/able/mastered), status dates (its last change, and when it first reached Can play), chosen chord shapes. One per person and song: a backup's record of a song already placed takes the later status and the earlier first Can play, and dates a move into Can play as the backup does, or from the move itself in a backup from before that was kept, while a move within Can play keeps the date the song came there, unless the backup has it coming back later, and a song whose place here stands keeps its date here; a journal an earlier restore left with two is tidied to one | `Person`, `Song` |
+| `SongProgress` | status (want/working/able/mastered), status dates (its last change, and when it first reached Can play), chosen chord shapes. One per person and song | `Person`, `Song` |
 | `CanPlayEntry` | when the song last came into Can play from outside it, which its reviews count from: a song moved back to Working On and learned again starts over. A song in Can play since before version 25 has none until it moves, and counts from its last change of status; moved within Can play, it keeps that date | `Person`, `Song` |
 | `Rig` | slot, name, blocks and their settings, cabinet, mic | `Person` |
 | `SongRigPlan` | section → rig, switching mode (automatic or pedal) | `Person`, `Song` |
@@ -3552,7 +3548,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `KeptRunThrough` | a review step's first rep, its run through: what it played (the item; a review of a learned song, or a play-through of one not learned yet; the whole song, or one part, by identity and its name then), the song's full speed then, and how it went: clean, a miss not said further, kept going or stopped, and the section it slipped in, if said. Kept as soon as the run is marked, and again as each question is answered. A review from before version 24 has none, and its reps are all reps | `Rep` |
 | `KeyShiftedRep` | how far Key moved the song from its recorded key for a rep, in semitones, up when positive: a run a half step up isn't the song in the band's key. None means it was played in the band's key: as recorded, or moved just for the song's tuning on the person's guitar; a rep from before version 22 has none | `Rep` |
 | `ChordDrill` | chord pair, shapes, clean changes in one minute | `Step` |
-| `ScaleProgress` | scale, position, gates passed with dates, passed date. A seven-note scale's numbered positions were rebuilt, from three notes a string into its pentatonic box with two notes more, keeping positions 1 to 5's names: the progress on them, the open position's aside, was on shapes never played, so a journal forgets it, with its passes and runs from memory, when it first opens at version 23, and a backup of format 1 restores without it | `Person` |
+| `ScaleProgress` | scale, position, gates passed with dates, passed date. A seven-note scale's numbered positions were rebuilt, from three notes a string into its pentatonic box with two notes more, keeping positions 1 to 5's names: the progress on them, the open position's aside, was on shapes never played, so a journal forgets it, with its passes and runs from memory, when it first opens at version 23 | `Person` |
 | `ScaleColdRun` | a passed scale played once from memory: when, and clean or missed; a check, or a review's first run; for the miss that slipped, the part it put back to pass again, so the Journal's block counts that part unpassed until it passes again | `Person` |
 | `WarmUpProgress` | exercise, finger order, even at 60 BPM date | `Person` |
 | `Goal` | kind (tempo, streak, time/items, free text), target, the song, part, scale or chord change it is for, source (person, teacher, suggested), day, done, and for a teacher's goal the day it is due by (`GoalDueDay`, version 27), running from its day until then; a teacher's suggestion waiting to be accepted keeps its kind, target and song beside it | `Person` |
@@ -3569,59 +3565,10 @@ verdicts and charts are derived from them, never stored as the truth.
 Settings that are not per person (appearance, library folder, keep awake)
 live in `UserDefaults`, not the journal. So does where a page was left for
 each person, by their ID (Theory's Keys or Modes): it is this Mac's, not
-a fact of practice, so no backup or report carries it.
+a fact of practice, so no report carries it.
 
-A backup holds the journal as plain values in a numbered format, raised
-whenever an older PracticeKit would drop or misread something in it, so
-that app refuses the backup instead of restoring part of it; a backup in
-an older format restores as its records mean now. Format 2 is the first since the seven-note
-shapes were rebuilt. Format 4 carries the reviewers' comments and
-suggestions a person took in from replies, with a comment's days, a
-goal's number and the person's answer, and when the reply each last
-came in was sent, and of an item a later reply took back, when that
-was sent: a restore on a new Mac keeps them, and a reply opened again
-there is taken in as it would have been here. Of an item both the
-backup and the journal have, the later copy stands, as when a reply is
-taken in: the one from the reply sent later, with its edit, or gone if
-that reply took it back (a suggestion the person had answered stays as
-they answered it, and one sent again unchanged keeps the answer given
-here); of the same reply's, the one the person answered. The restore's
-alert says apart what went: "2 comments or suggestions a reviewer took
-back are gone." A backup in an older format has none.
-
-A backup carries each song's own files (info, practice setup,
-sections, chords, the chord lane as corrected, key, lyrics, and that
-they were removed, the tab with the file added, as it came, and the
-tuning and capo), the whole journal, the replies sent and as written
-since, each file as it is, and everyone's rigs; the save panel says so,
-in words made from the same list of files, and that it holds no
-separated tracks or recordings ("copy the library folder for those"),
-and so does the restore's alert. Carrying the lyrics and tab raised its
-own format to 2; the chord lane, tuning and capo, and the replies as
-they are, to 3. What couldn't be read is left out and said, never
-failing the rest: a folder, a song's file, a reply. A library that
-can't be read to back up ("Check that its drive is connected") is said
-apart from a backup that can't be saved where chosen ("Check that
-there's free space, or choose another place").
-
-A restore is all of the journal or none of it: a backup a newer
-PracticeKit made (its own format or its journal's) is refused before
-anything is written ("This backup was made by a newer PracticeKit, so
-nothing in it was restored. Choose PracticeKit › Check for Updates…,
-then restore it again."), as is one with a song outside the library,
-and a restore that fails to write leaves the journal as it was and says
-so, never blaming the file: "Couldn't restore into your library. Check
-that your Mac has free space and, if your library is on an external
-drive, that it's connected, then try again. The backup file is fine."
-Song files written before such a failure stay, and restoring again
-finishes. A backup that can't be read says why, each with what to do:
-in iCloud Drive and not downloaded ("…Download it, then restore it
-again once it's downloaded.", *Download*), not opened ("Couldn't open
-the backup. Check that its drive is connected, then try again. The
-backup file may be fine.", *Try Again*), made by a newer PracticeKit,
-read from its version first, whatever else changed, and, only for a
-file that isn't a backup at all, "This file isn't a PracticeKit
-backup." with *Choose Another File…*.
+PracticeKit has no backup and no restore before 1.0: the journal's
+shape still changes, and a backup's format would change with it.
 
 ## Report file
 

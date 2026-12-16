@@ -117,24 +117,6 @@ struct GatePartPassTests {
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<GatePartPass>()) == 0)
     }
 
-    @Test func passesAreBackedUpAndRestored() throws {
-        // Arrange
-        let journal = try Journal(url: nil)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        try journal.pass("one", of: "Am-1", allParts: Self.gate, for: sam, at: Self.monday)
-
-        // Act
-        let restored = try Journal(url: nil)
-        _ = try restored.restore(try journal.archive())
-
-        // Assert
-        let person = try #require(try restored.people().first { $0.name == "Sam" })
-        #expect(
-            try restored.gatePartPasses(for: person) == [
-                PartPassed(scaleID: "Am-1", part: "one", at: Self.monday)
-            ])
-    }
-
     @Test func aVersionSixteenJournalOpensAndKeepsPasses() throws {
         // Arrange: a store written by version 16
         let folder = FileManager.default.temporaryDirectory.appending(

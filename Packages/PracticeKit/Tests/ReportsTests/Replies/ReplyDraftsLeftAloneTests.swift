@@ -103,23 +103,6 @@ struct ReplyDraftsLeftAloneTests {
         }
     }
 
-    /// A backup made with the library's drive unplugged carries no reply,
-    /// and says so, never that none was ever sent.
-    @Test func aBackupWithTheDriveUnpluggedNamesTheRepliesLeftOut() throws {
-        // Arrange
-        let opened = try OpenedReport()
-        defer { try? FileManager.default.removeItem(at: opened.root) }
-        try opened.drafts.keep(ReplyDraft(), for: opened.report)
-        try opened.unplugTheDrive()
-
-        // Act
-        let carried = opened.drafts.allKept()
-
-        // Assert
-        #expect(carried.files.isEmpty)
-        #expect(carried.unread == [opened.drafts.folder.lastPathComponent])
-    }
-
     @Test(arguments: [ReplyDrafts.Copy.sent, .written])
     func aCopyANewerVersionKeptIsNeverSetAside(_ copy: ReplyDrafts.Copy) throws {
         // Arrange
