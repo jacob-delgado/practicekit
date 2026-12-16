@@ -171,7 +171,7 @@ final class ProgressModel {
         figures.cleanBySession = Self.cleanBySession(sessions)
         let practiced = Array(try journal.practiceDays(for: person, in: all).keys)
         figures.streak = Streak.days(practiced: Set(practiced), today: now, calendar: calendar)
-        let lessonDays = try journal.lessonDays(for: person, in: span)
+        let lessonDays = try journal.lessonDays(for: person, in: span, calendar: calendar)
         figures.lessons = lessonDays.count
         figures.songsByStatus = Self.byStatus(try journal.statuses(for: person))
         figures.tempo = try readTempo(for: person, from: journal, in: span)

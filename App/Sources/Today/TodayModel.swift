@@ -298,7 +298,7 @@ final class TodayModel {
                 for: person, in: DateInterval(start: .distantPast, end: now)
             ).keys.min(),
             today: today)
-        lessonDays = try journal.lessonDays(for: person, in: interval)
+        lessonDays = try journal.lessonDays(for: person, in: interval, calendar: calendar)
         scalesPassed = Set(
             try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
         modesStillToDo = TheoryLesson.modesStillToDo(

@@ -409,9 +409,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     private static func lessons(
         of person: Person, in interval: DateInterval, from journal: Journal, calendar: Calendar
     ) throws -> [Lesson] {
-        try journal.lessonDays(for: person, in: interval).sorted().map { day in
-            let lesson = try journal.lesson(on: day, for: person, calendar: calendar)
-            return Lesson(day: day, savedFeeling: lesson?.feelingValue)
+        try journal.lessons(for: person, in: interval, calendar: calendar).map {
+            Lesson(day: $0.day.start(in: calendar), savedFeeling: $0.feeling?.rawValue)
         }
     }
 

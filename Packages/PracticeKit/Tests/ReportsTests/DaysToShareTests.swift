@@ -148,7 +148,9 @@ struct DaysToShareTests {
 
     /// A journal whose reads fail, as one on a drive that's gone does.
     private struct UnreadableJournal: DaysToShareSource {
-        func lessonDays(for person: Person, in interval: DateInterval) throws -> Set<Date> {
+        func lessonDays(
+            for person: Person, in interval: DateInterval, calendar: Calendar
+        ) throws -> Set<Date> {
             throw CocoaError(.fileReadNoSuchFile)
         }
 

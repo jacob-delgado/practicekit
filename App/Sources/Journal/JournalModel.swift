@@ -104,11 +104,11 @@ final class JournalModel {
                 .filter { interval.contains($0.day) }
                 .map { (calendar.startOfDay(for: $0.day), $0) },
             uniquingKeysWith: { first, _ in first })
-        read.lessonDays = try journal.lessonDays(for: person, in: interval)
+        let lessons = try journal.lessons(for: person, in: interval, calendar: calendar)
+        read.lessonDays = Set(lessons.map { $0.day.start(in: calendar) })
         read.isLessonToday = try journal.lesson(on: now, for: person, calendar: calendar) != nil
-        for day in read.lessonDays {
-            read.lessonFeelings[day] = try journal.lesson(on: day, for: person, calendar: calendar)?
-                .feeling
+        for lesson in lessons {
+            read.lessonFeelings[lesson.day.start(in: calendar)] = lesson.feeling
         }
         let received = try journal.comments(for: person)
         read.comments = Dictionary(

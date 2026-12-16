@@ -88,8 +88,6 @@ public final class Journal {
                 throw Failure.lastPerson
             }
             try removeOneWayRows(of: person)
-            try removeLessons(of: person)
-            try removeTheoryLessonsDone(of: person)
             try removeReportReplies(of: person)
             try removeOnlineLookups(of: person)
             context.delete(person)
@@ -120,6 +118,11 @@ public final class Journal {
             model: QuizDay.self, where: #Predicate { $0.person.persistentModelID == personID })
         try context.delete(
             model: ScaleProgress.self,
+            where: #Predicate { $0.person.persistentModelID == personID })
+        try context.delete(
+            model: LessonDay.self, where: #Predicate { $0.person.persistentModelID == personID })
+        try context.delete(
+            model: TheoryLessonDone.self,
             where: #Predicate { $0.person.persistentModelID == personID })
     }
 

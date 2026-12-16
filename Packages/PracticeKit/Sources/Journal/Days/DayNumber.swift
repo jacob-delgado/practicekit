@@ -42,6 +42,23 @@ public struct DayNumber: RawRepresentable, Hashable, Comparable, Sendable {
         return Self.gregorian(in: calendar.timeZone).date(from: parts) ?? .distantPast
     }
 
+    /// The raw values of the days that begin within `interval` in
+    /// `calendar`'s time zone, for a read of a range of kept days.
+    static func rawValues(beginningIn interval: DateInterval, in calendar: Calendar) -> Range<Int> {
+        firstBeginning(atOrAfter: interval.start, in: calendar)
+            .rawValue..<firstBeginning(atOrAfter: interval.end, in: calendar).rawValue
+    }
+
+    /// The first day that begins at or after `date` in `calendar`'s time
+    /// zone.
+    private static func firstBeginning(atOrAfter date: Date, in calendar: Calendar) -> DayNumber {
+        let day = DayNumber(date, in: calendar)
+        let start = day.start(in: calendar)
+        guard start < date else { return day }
+        let gregorian = gregorian(in: calendar.timeZone)
+        return DayNumber(gregorian.date(byAdding: .day, value: 1, to: start) ?? date, in: calendar)
+    }
+
     /// Whether `left` comes before `right`.
     public static func < (left: DayNumber, right: DayNumber) -> Bool {
         left.rawValue < right.rawValue

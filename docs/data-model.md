@@ -145,7 +145,8 @@ was taken.
 
 ### `LessonDay`
 
-A day the person had a lesson, how it went, and their note on it.
+A day the person had a lesson, how it went, and their note on it. Its day
+is the calendar day it was marked on, in the time zone then.
 
 ### `ScaleProgress`
 
@@ -288,6 +289,7 @@ changes.
 | `CardReview.box` | the schedule's decision at the last answer, by its rule then |
 | `ScaleProgress.passedAt` | the gate's decision when it passed; which parts a gate asks for is code |
 | `QuizAnswer.topic`, `rank` | what the quiz asked then; the bank's ranks are tuned between versions |
+| `dayValue` on `Goal`, `QuizDay`, `LessonDay` | the calendar day it counted for, in the time zone then; no time kept beside it gives that day back after a move between time zones |
 
 ## Rules a journal keeps
 
