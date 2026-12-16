@@ -37,8 +37,8 @@ extension LibraryProblems {
         /// nothing is recorded or saved for anyone, it stays said, as its
         /// Try Again is the way to read them.
         var isPeopleNotRead = false
-        /// A name it holds, a song's title, said as it is, never as
-        /// anyone's: "love you to".
+        /// A name its words end with, a song's title, said as it is, never
+        /// as anyone's: "love you to".
         var name: String?
 
         /// How much of its subject a save sets: all of it, from what is
@@ -83,8 +83,9 @@ extension LibraryProblems {
         /// along with Harbor Road". Several failing are named by their
         /// count before `several`, "2 of your takes recorded along with
         /// Harbor Road", so a second never reads as the first. Each is
-        /// kept, as ``notSaved(_:)`` is. `name`, a song's title both hold,
-        /// is said as it is, though it says "you".
+        /// kept, as ``notSaved(_:)`` is. `name`, a song's title both end
+        /// with, is said as it is, though it says "you" or is part of
+        /// "your".
         public static func notSaved(_ one: String, several: String, naming name: String) -> Problem
         {
             var problem = notSaved(one)
@@ -306,27 +307,26 @@ extension LibraryProblems.Problem {
     /// "start today's quiz" as "start today's quiz for Alex".
     var whose: String { Self.said(what, as: owner, keeping: name) }
 
-    /// `what` said as `owner`'s, as ``whose`` says it, `name` in it said as
-    /// it is.
+    /// `what` said as `owner`'s, as ``whose`` says it: each "your" and
+    /// "you" in it as theirs, or, with neither, "for" them after it. `name`,
+    /// when `what` ends with it, is said as it is.
     private static func said(
         _ what: String, as owner: LibraryProblems.Owner?, keeping name: String?
     ) -> String {
         guard let owner else { return what }
-        guard let name, !name.isEmpty else { return said(what, as: owner) }
-        // One word in its place, so none of the name's is said as theirs.
-        let inPlace = "\u{FFFC}"
-        return said(what.replacingOccurrences(of: name, with: inPlace), as: owner)
-            .replacingOccurrences(of: inPlace, with: name)
-    }
-
-    /// `what` said as `owner`'s: each "your" and "you" in it as theirs, or,
-    /// with neither, "for" them after it.
-    private static func said(_ what: String, as owner: LibraryProblems.Owner) -> String {
-        let words = what.split(separator: " ", omittingEmptySubsequences: false)
-        guard words.contains(where: { $0 == "you" || $0 == "your" }) else {
+        let kept = name.flatMap { what.hasSuffix($0) ? $0 : nil } ?? ""
+        guard let theirs = theirs(String(what.dropLast(kept.count)), as: owner) else {
             return "\(what) for \(owner.name)"
         }
-        return words.map { word in
+        return theirs + kept
+    }
+
+    /// `words` with each "your" and "you" in them as `owner`'s; nil with
+    /// neither.
+    private static func theirs(_ words: String, as owner: LibraryProblems.Owner) -> String? {
+        let split = words.split(separator: " ", omittingEmptySubsequences: false)
+        guard split.contains(where: { $0 == "you" || $0 == "your" }) else { return nil }
+        return split.map { word in
             switch word {
             case "your": "\(owner.name)'s"
             case "you": owner.name

@@ -140,17 +140,14 @@ struct PersonProblemsTests {
     }
 
     /// A song's title is said as it is, never as anyone's, though it says
-    /// "you": one take of it not saved, or several.
-    @Test(arguments: [
-        (1, "Couldn't save Alex's take recorded along with love you to."),
-        (2, "Couldn't save 2 of Alex's takes recorded along with love you to."),
-    ])
-    func aSongsTitleIsNeverSaidAsSomeonesOwn(takes: Int, said: String) {
+    /// "you" or is part of "your": one take of it not saved, or several.
+    @Test(arguments: [1, 2], ["love you to", "you", "our", "o", "r"])
+    func aSongsTitleIsNeverSaidAsSomeonesOwn(takes: Int, title: String) {
         // Arrange
         problems.personSwitched(to: alex)
         let take = LibraryProblems.Problem.notSaved(
-            "your take recorded along with love you to",
-            several: "of your takes recorded along with love you to", naming: "love you to")
+            "your take recorded along with \(title)",
+            several: "of your takes recorded along with \(title)", naming: title)
         for _ in 0..<takes {
             problems.owned(by: alex).say(take, as: UUID(), failedWith: Failure()) {}
         }
@@ -159,7 +156,10 @@ struct PersonProblemsTests {
         problems.personSwitched(to: sam)
 
         // Assert
-        #expect(problems.message?.hasPrefix(said) == true)
+        let whose = takes == 1 ? "Alex's take" : "2 of Alex's takes"
+        #expect(
+            problems.message?.hasPrefix("Couldn't save \(whose) recorded along with \(title).")
+                == true)
     }
 
     /// Try Again never saves a take into the folder of someone removed.
