@@ -3,6 +3,7 @@ import Audio
 import AudioEngine
 import Foundation
 import Library
+import PracticeVocabulary
 
 /// The waveform's zoom and stem lanes.
 extension PlayerModel {

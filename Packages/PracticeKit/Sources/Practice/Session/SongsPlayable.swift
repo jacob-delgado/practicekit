@@ -1,3 +1,5 @@
+import PracticeVocabulary
+
 /// Which songs a session's steps play can play now, and how: those of the
 /// library whose separated tracks are there, those the player couldn't
 /// open, and those played with the click in place of tracks gone. The

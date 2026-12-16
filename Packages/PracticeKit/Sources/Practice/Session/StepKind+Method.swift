@@ -1,3 +1,5 @@
+import PracticeVocabulary
+
 extension StepKind {
     /// Whether the coach counts reps in this step.
     public var countsReps: Bool {

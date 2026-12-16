@@ -311,6 +311,7 @@ Simple-UX principles that hold everywhere:
 | `Packages/PracticeKit/Sources/Journal/CLAUDE.md` | Progress's tempo chart, worked out from one read, or the switch of who's practicing |
 | `Packages/PracticeKit/Sources/Pipeline/CLAUDE.md` | import or export: writing into the library, the import queue, its run and the separation model, the export sheet and its run |
 | `Packages/PracticeKit/Sources/AudioEngine/CLAUDE.md` | playback, the click (its hand-off in `Sources/Metronome` too), takes or the rig: what the audio threads may do, how state reaches them, the playback machines |
+| `Packages/PracticeKit/Sources/PracticeVocabulary/CLAUDE.md` | a value the journal stores and every module shares: a step's kind, what a step works on, the stems |
 | `Packages/PracticeKit/Sources/Practice/CLAUDE.md` | the flash cards' state machines (the deal, the standings), and Today's and the session's the app holds |
 | `Packages/PracticeKit/Sources/Quiz/CLAUDE.md` | the Daily Quiz's run and results |
 | `Packages/PracticeKit/Sources/Reports/CLAUDE.md` | a report, its reply as written, the review window's state and its copies of the reply |

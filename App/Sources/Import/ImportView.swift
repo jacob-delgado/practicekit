@@ -3,6 +3,7 @@ import Audio
 import Library
 import Pipeline
 import Practice
+import PracticeVocabulary
 import SwiftUI
 
 /// The Import screen: the separation model's state, the queue of songs with

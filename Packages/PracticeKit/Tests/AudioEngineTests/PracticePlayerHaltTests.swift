@@ -2,6 +2,7 @@ import Audio
 import AudioEngine
 import Foundation
 import Library
+import PracticeVocabulary
 import Testing
 
 /// The player stopping by itself, at the song's end or after the loop's

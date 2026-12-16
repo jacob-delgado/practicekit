@@ -2,6 +2,7 @@ import Accelerate
 import Analysis
 import Audio
 import Library
+import PracticeVocabulary
 import Stretch
 
 /// Renders one practice mix from a song's stems, the way the Python script

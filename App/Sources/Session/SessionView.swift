@@ -1,5 +1,6 @@
 import Library
 import Practice
+import PracticeVocabulary
 import SwiftUI
 
 /// A guided session: the steps beside the main view, the current one open

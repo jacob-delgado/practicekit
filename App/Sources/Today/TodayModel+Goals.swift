@@ -2,6 +2,7 @@ import Foundation
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 
 /// Something today's plan works on that a tempo or streak goal can be for.
 struct GoalChoice: Hashable {

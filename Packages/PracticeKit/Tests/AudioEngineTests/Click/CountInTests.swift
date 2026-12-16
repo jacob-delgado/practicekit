@@ -3,6 +3,7 @@ import AudioEngine
 import Foundation
 import Library
 import Metronome
+import PracticeVocabulary
 import Testing
 
 /// A count-in before the song, played in the song's own callback: its

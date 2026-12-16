@@ -2,6 +2,7 @@ import Controllers
 import Journal
 import Library
 import Pipeline
+import PracticeVocabulary
 import SongTempo
 import SwiftUI
 import Tuner

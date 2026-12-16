@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// Today's Daily Quiz under way: the questions put so far, the last of
 /// them showing, and the ratings as each answer moves them. Each question

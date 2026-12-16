@@ -2,6 +2,7 @@ import Analysis
 import Audio
 import Foundation
 import Library
+import PracticeVocabulary
 import Theory
 
 /// The notes heard in one part over time, for working out a riff by ear.

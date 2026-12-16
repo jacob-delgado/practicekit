@@ -3,6 +3,7 @@ import Analysis
 import Audio
 import Foundation
 import Library
+import PracticeVocabulary
 
 /// Exports a song's practice mixes into its `mixes` folder, as
 /// `make_practice_tracks.py` did: every variant not already made, rendered,

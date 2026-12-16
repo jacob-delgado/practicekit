@@ -1,5 +1,6 @@
 import Foundation
 import Practice
+import PracticeVocabulary
 
 /// Points and streaks. Time only ever adds a bonus; slow is never punished.
 public enum QuizScoring {

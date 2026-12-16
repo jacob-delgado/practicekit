@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// Whether practice on an item is moving (docs/design.md, *Struggling
 /// help*: no progress for 5 practice days means drop back and rebuild).

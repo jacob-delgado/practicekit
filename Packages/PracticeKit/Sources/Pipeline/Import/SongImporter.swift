@@ -3,6 +3,7 @@ import Analysis
 import Audio
 import Foundation
 import Library
+import PracticeVocabulary
 import Separation
 
 /// Splits a song into stems. ``StemSeparator`` is the real one; tests use a

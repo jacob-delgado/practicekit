@@ -1,6 +1,7 @@
 import Coaching
 import Journal
 import Practice
+import PracticeVocabulary
 
 extension Journal {
     /// The reps of `session`, in order, in stretches played back to back,

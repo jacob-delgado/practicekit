@@ -2,6 +2,7 @@ import Analysis
 import Audio
 import AudioEngine
 import Library
+import PracticeVocabulary
 import Theory
 
 /// Where the search for a song's beats is, which runs once its stems load.

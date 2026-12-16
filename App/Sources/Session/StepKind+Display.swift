@@ -1,4 +1,5 @@
 import Practice
+import PracticeVocabulary
 
 extension StepKind {
     /// The step's name in the steps panel.

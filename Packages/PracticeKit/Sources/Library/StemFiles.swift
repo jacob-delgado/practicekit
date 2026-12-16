@@ -1,10 +1,6 @@
 import Audio
 import Foundation
-
-/// The four instruments Demucs separates a song into. The guitar is in `other`.
-public enum Stem: String, CaseIterable, Sendable {
-    case drums, bass, other, vocals
-}
+import PracticeVocabulary
 
 /// A song's complete set of stem files.
 ///

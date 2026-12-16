@@ -1,5 +1,6 @@
 import Foundation
 import Practice
+import PracticeVocabulary
 import Testing
 
 /// The review sized to its song: its length at the tempo played, and a

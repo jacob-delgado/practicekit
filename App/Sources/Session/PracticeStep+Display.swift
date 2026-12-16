@@ -2,6 +2,7 @@ import Foundation
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 
 extension PracticeStep {
     /// What the step works on, in words, beside its kind: "Song A, Chorus",

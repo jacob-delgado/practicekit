@@ -4,6 +4,7 @@ import Foundation
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 
 /// Sample data for previews: a journal kept in memory and songs that are
 /// only values, so a preview needs no library on disk, network or sound.

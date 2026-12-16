@@ -3,6 +3,7 @@ import Audio
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 import Reports
 import SwiftUI
 
