@@ -158,13 +158,9 @@ extension Journal {
         }
     }
 
-    /// Moves a tempo goal's target, and the tempo its words name, by
-    /// `change`.
+    /// Moves a tempo goal's target by `change`.
     private static func move(_ goal: Goal, by change: FullSpeedChange) {
-        guard let target = goal.target else { return }
-        let tempo = change.moved(target)
-        goal.text = goal.text.replacing("at \(target) BPM", with: "at \(tempo) BPM")
-        goal.target = tempo
+        goal.target = goal.target.map(change.moved)
     }
 
     /// Puts back exactly what a correction moved (`moved`, from
@@ -190,8 +186,7 @@ extension Journal {
             }
             for goal in goals {
                 if let was = moved.goalTempos[goal.id] {
-                    goal.text = was.text
-                    goal.target = was.target
+                    goal.target = was
                 } else if let undone, goal.createdAt < date {
                     Self.move(goal, by: undone)
                 }
@@ -232,7 +227,7 @@ extension Journal {
         return try context.fetch(
             FetchDescriptor<Goal>(
                 predicate: #Predicate { $0.kindValue == tempo && $0.target != nil })
-        ).filter { goal in goal.item.map { items.contains($0.key) } == true }
+        ).filter { goal in goal.aim.item.map { items.contains($0.key) } == true }
     }
 
     /// The sessions of anyone on `song`.

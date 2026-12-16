@@ -148,7 +148,7 @@ struct InvariantTests {
         let journal = try Journal(storage: .folder(folder.journal))
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.addPerson(named: "Alex", role: .student)
-        try journal.addGoal("Verse", kind: .text, source: .person, for: sam, on: .now)
+        try journal.addGoal(.words("Verse"), source: .person, for: sam, on: .now)
         try journal.recordPlay(of: nil, for: sam, from: .now, seconds: 60)
         let other = ModelContext(
             try ModelContainer(
@@ -166,23 +166,29 @@ struct InvariantTests {
         #expect(violations.map(\.rows) == [1, 1])
     }
 
-    @Test func eachWayAGoalsAimBreaksIsCountedOnce() throws {
-        // Arrange: a text goal with a number, a tempo goal with none, and a
-        // text goal on a song, as addGoal, which takes any kind, number and
-        // item, writes them for a caller that doesn't keep the face
-        let song = SongID()
-        let journal = try Journal.inMemory(knowing: song)
+    /// Each aim a reviewer can suggest is kept as the suggestion's face
+    /// allows, and so is the goal accepting it makes.
+    @Test(arguments: [
+        Goal.Aim.words("Verse by heart"), .tempo(bpm: 90, on: .section(id: "chorus-id")),
+        .streak(count: 5, on: .scale(id: "a-minor-1")), .minutes(20),
+    ])
+    func everyAimSuggestedKeepsItsFaces(aim: Goal.Aim) throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try journal.addGoal("Verse", kind: .text, target: 90, source: .person, for: sam, on: .now)
-        try journal.addGoal("At 90 BPM", kind: .tempo, source: .person, for: sam, on: .now)
-        try journal.addGoal(
-            "The chorus", kind: .text, item: .song(song), source: .person, for: sam, on: .now)
+        try journal.receive(
+            ReportSuggestion.Incoming(
+                replyItemID: UUID(), author: "Ms. Lee",
+                proposal: .goal(aim, dueBy: DayNumber(.now, in: .current))),
+            for: sam, sentAt: .now)
+        let suggestion = try #require(try journal.pendingSuggestions(for: sam).first)
 
         // Act
-        let violations = try journal.invariantViolations()
+        try journal.accept(suggestion, for: sam)
 
         // Assert
-        #expect(violations.map(\.rule) == ["face Goal.aim"])
-        #expect(violations.map(\.rows) == [3])
+        #expect(suggestion.aim == aim)
+        #expect(try journal.goals(for: sam, on: .now).map(\.aim) == [aim])
+        #expect(try journal.invariantViolations().map(\.rule) == [])
     }
 }

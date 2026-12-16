@@ -19,49 +19,6 @@ struct GoalChoice: Hashable {
     }
 }
 
-/// A goal PracticeKit suggests, as it reads and what checks it off.
-enum SuggestedGoal: Equatable {
-    /// A goal in words, ticked off by hand.
-    case inWords(String)
-    /// `count` clean runs in a row on `item`.
-    case cleanStreak(on: PracticeItem, count: Int, text: String)
-    /// The method's clean runs in a row on `item` at `bpm` or faster.
-    case tempo(on: PracticeItem, bpm: Int, text: String)
-
-    /// How it reads.
-    var text: String {
-        switch self {
-        case .inWords(let text), .cleanStreak(_, _, let text), .tempo(_, _, let text): text
-        }
-    }
-
-    /// The kind of goal it is kept as.
-    var kind: Goal.Kind {
-        switch self {
-        case .inWords: .text
-        case .cleanStreak: .streak
-        case .tempo: .tempo
-        }
-    }
-
-    /// The number that checks it off; nil for a goal in words.
-    var target: Int? {
-        switch self {
-        case .inWords: nil
-        case .cleanStreak(_, let count, _): count
-        case .tempo(_, let bpm, _): bpm
-        }
-    }
-
-    /// What its reps are of; nil for a goal in words.
-    var item: PracticeItem? {
-        switch self {
-        case .inWords: nil
-        case .cleanStreak(let item, _, _), .tempo(let item, _, _): item
-        }
-    }
-}
-
 /// Goals with a number: how they read, how far today has got, and checking
 /// them off once met (docs/design.md, *Today*: tempo, clean streak, time).
 /// A tempo or streak goal is for one item, and only its reps count.
@@ -94,18 +51,16 @@ extension TodayModel {
     /// The suggestion shown when no goal is set: the method's own target,
     /// on the hardest part of the song chosen or, with no song, clean runs
     /// of the first drill the plan has, or before there's a plan, of the
-    /// first chosen: the day's scale or chord changes, named as `songs`
-    /// name them. None with nothing to drill.
-    func suggestedGoal(songs: [Song]) -> SuggestedGoal? {
+    /// first chosen: the day's scale or chord changes. None with nothing
+    /// to drill.
+    func suggestedGoal(songs: [Song]) -> Goal.Aim? {
         guard songID == nil else {
-            return .inWords("Play the hardest part \(rules.cleanToPass) times clean in a row")
+            return .words("Play the hardest part \(rules.cleanToPass) times clean in a row")
         }
         let steps = draft?.steps.map(\.step) ?? focus.drills.map(PracticeStep.drill)
         let planned = choices(from: steps, songs: songs)
         guard let drill = planned.first(where: { !$0.isSong }) else { return nil }
-        return .cleanStreak(
-            on: drill.item, count: rules.cleanToPass,
-            text: "Play \(drill.name), \(rules.cleanToPass) times clean in a row")
+        return .streak(count: rules.cleanToPass, on: drill.item)
     }
 
     /// Keeps the new goal's item among `choices`, the first when it isn't.
@@ -123,26 +78,71 @@ extension TodayModel {
         }
     }
 
-    /// The goal being added, as it will read; nil while it can't be added.
-    var newGoalText: String? {
-        switch newGoalKind {
-        case .text:
-            let text = newGoal.trimmingCharacters(in: .whitespaces)
-            return text.isEmpty ? nil : text
-        case .tempo:
-            guard let target = newGoalTarget, target > 0, let name = newGoalFor?.name else {
-                return nil
-            }
-            return "\(name): \(rules.cleanToPass) clean in a row at \(target) BPM"
-        case .streak:
-            guard let target = newGoalTarget, target > 0, let name = newGoalFor?.name else {
-                return nil
-            }
-            return "\(name): \(target) clean in a row"
-        case .time:
-            guard let target = newGoalTarget, target > 0 else { return nil }
-            return "\(target) minutes of practice"
+    /// What the goal being added aims at; nil while it can't be added.
+    var newGoalAim: Goal.Aim? {
+        if newGoalKind == .text {
+            let words = newGoal.trimmingCharacters(in: .whitespaces)
+            return words.isEmpty ? nil : .words(words)
         }
+        guard let target = newGoalTarget, target > 0 else { return nil }
+        return switch newGoalKind {
+        case .text: nil
+        case .time: .minutes(target)
+        case .tempo: newGoalFor.map { .tempo(bpm: target, on: $0.item) }
+        case .streak: newGoalFor.map { .streak(count: target, on: $0.item) }
+        }
+    }
+
+    /// How `aim` reads, its item named as Today names it among `songs`.
+    func said(_ aim: Goal.Aim, songs: [Song]) -> String {
+        aim.said(cleanInARow: rules.cleanToPass) { name(of: $0, songs: songs) }
+    }
+
+    /// What `item` is called: its song's title among `songs`, its part's
+    /// as read (``readGoalParts(in:)``), its scale's or change's.
+    private func name(of item: PracticeItem, songs: [Song]) -> String {
+        switch item {
+        case .song(let song): songs.first { $0.id == song }?.name ?? SongNames.noneKept
+        case .section(let id): goalParts[id] ?? Self.partGone
+        case .scale(let id): ScaleStep(id: id)?.title ?? "A scale"
+        case .change(let id): ChordChange(id: id)?.name ?? "A chord change"
+        }
+    }
+
+    /// What a goal's part is called once no song in the library has it.
+    static let partGone = "A part no longer in its song"
+
+    /// The parts of songs Today's goals and suggestions are on, by
+    /// section ID, as they read: "Harbor Road, Verse". The song chosen's
+    /// are all there, for a goal about to be added; each other song's
+    /// sections are read only until every part wanted is found.
+    func readGoalParts(in songs: [Song]) {
+        var wanted = goalPartsSource.sections
+        var parts: [String: String] = [:]
+        let chosen = songs.filter { $0.id == songID }
+        for song in chosen + songs.filter({ $0.id != songID }) {
+            let isChosen = song.id == songID
+            guard isChosen || !wanted.isEmpty else { break }
+            for section in SongSections.peek(from: song.folder).all {
+                let id = section.id.uuidString
+                guard isChosen || wanted.contains(id) else { continue }
+                parts[id] = "\(song.name), \(section.name)"
+                wanted.remove(id)
+            }
+        }
+        goalParts = parts
+    }
+
+    /// What ``readGoalParts(in:)`` reads for: the song chosen, and the
+    /// parts the goals and suggestions are on.
+    var goalPartsSource: GoalPartsSource {
+        let aims = goals.map(\.aim) + suggestions.compactMap(\.aim)
+        return GoalPartsSource(
+            song: songID,
+            sections: Set(
+                aims.compactMap { aim in
+                    if case .section(let id) = aim.item { id } else { nil }
+                }))
     }
 
     /// How far today has got toward `goal`'s number: "best run today: 3
@@ -150,13 +150,14 @@ extension TodayModel {
     /// tempo goal), or minutes practiced; for a teacher's goal running
     /// longer, since the day it was taken in: "best run so far: 3 of 5".
     func progress(of goal: Goal) -> String? {
-        guard let target = goal.target, let measure = Self.measure(goal.kind) else { return nil }
+        let aim = goal.aim
+        guard let target = aim.target, let measure = Self.measure(aim.kind) else { return nil }
         let totals = totals(for: goal)
         let since = totals.isToday ? "today" : "so far"
         switch measure {
         case .minutes: return "\(totals.practice.minutes) min so far"
         case .tempo, .streak:
-            guard let item = goal.item else { return nil }
+            guard let item = aim.item else { return nil }
             let needed = measure == .tempo ? rules.cleanToPass : target
             let run = totals.practice.longestCleanRun(
                 on: item, atLeast: measure == .tempo ? target : nil)
@@ -192,9 +193,10 @@ extension TodayModel {
                 of: person, in: journal, from: first.start(in: calendar), to: now)
         }
         for goal in goals where !goal.isDone {
-            guard let target = goal.target, let measure = Self.measure(goal.kind),
+            let aim = goal.aim
+            guard let target = aim.target, let measure = Self.measure(aim.kind),
                 totals(for: goal).practice.isMet(
-                    measure, target: target, on: goal.item, cleanToPass: rules.cleanToPass)
+                    measure, target: target, on: aim.item, cleanToPass: rules.cleanToPass)
             else { continue }
             problems.attempt(.notSaved("the change to your goal", of: goal.id)) { [journal] in
                 try journal.setDone(goal, true)
@@ -223,15 +225,10 @@ extension TodayModel {
     /// Adds the goal being typed. The fields clear either way: a goal that
     /// couldn't be saved is kept for Try Again.
     func addGoal() {
-        guard let person, let text = newGoalText else { return }
-        let kind = newGoalKind
-        let target = kind == .text ? nil : newGoalTarget
-        let item = kind == .tempo || kind == .streak ? newGoalFor?.item : nil
+        guard let person, let aim = newGoalAim else { return }
         let day = Date.now
         problems.attempt(.notSaved("your goal")) { [self] in
-            try journal.addGoal(
-                text, kind: kind, target: target, item: item, source: .person, for: person,
-                on: day)
+            try journal.addGoal(aim, source: .person, for: person, on: day)
             refresh()
         }
         newGoal = ""
@@ -240,15 +237,11 @@ extension TodayModel {
 
     /// Adds a goal PracticeKit suggested, with one click: on an item, one
     /// its reps check off. Nothing when it is already today's.
-    func addSuggested(_ goal: SuggestedGoal) {
-        guard let person, !goals.contains(where: { $0.text == goal.text }) else {
-            return
-        }
+    func addSuggested(_ aim: Goal.Aim) {
+        guard let person, !goals.contains(where: { $0.aim == aim }) else { return }
         let day = Date.now
         problems.attempt(.notSaved("your goal")) { [self] in
-            try journal.addGoal(
-                goal.text, kind: goal.kind, target: goal.target, item: goal.item,
-                source: .suggested, for: person, on: day)
+            try journal.addGoal(aim, source: .suggested, for: person, on: day)
             refresh()
         }
     }
@@ -259,23 +252,18 @@ extension TodayModel {
         stuckTempo.map { max(1, $0.bpm - rules.tempoDown(forFullSpeed: fullSpeed)) }
     }
 
-    /// What "Not moving yet" suggests as today's goal, on the song `name`
-    /// of `fullSpeed` BPM: clean runs of the part stuck at the tempo to
+    /// What "Not moving yet" suggests as today's goal, on the song of
+    /// `fullSpeed` BPM: clean runs of the part stuck at the tempo to
     /// rebuild from, or with no tempo, slowing down by a share of it. The
     /// runs are of the whole song or section, which its reps check off; a
     /// loop's, the card's advice before them, don't count toward it.
-    func rebuildGoal(song name: String, fullSpeed: Int?) -> SuggestedGoal {
+    func rebuildGoal(fullSpeed: Int?) -> Goal.Aim {
         guard let songID, let stuckTempo, let bpm = rebuildBPM(fullSpeed: fullSpeed) else {
             let down = rules.tempoDown(forFullSpeed: fullSpeed)
-            return .inWords("Slow down \(down) BPM and loop the hardest bars")
+            return .words("Slow down \(down) BPM and loop the hardest bars")
         }
-        let item =
-            stuckTempo.section.map { PracticeItem.section(id: $0.id) } ?? .song(songID)
-        let part = stuckTempo.section.map { "\(name), \($0.name)" } ?? name
-        let whole = stuckTempo.section.map { "the whole \($0.name)" } ?? "the whole song"
-        return .tempo(
-            on: item, bpm: bpm,
-            text: "\(part): \(rules.cleanToPass) clean in a row at \(bpm) BPM, \(whole)")
+        let item = stuckTempo.section.map { PracticeItem.section(id: $0.id) } ?? .song(songID)
+        return .tempo(bpm: bpm, on: item)
     }
 
     /// Ticks `goal` off, or back on. The new state is fixed now, so trying
@@ -294,4 +282,11 @@ extension TodayModel {
             refresh()
         }
     }
+}
+
+/// What Today's goal parts are read for (``TodayModel/readGoalParts(in:)``):
+/// the song chosen, and the parts its goals and suggestions are on.
+struct GoalPartsSource: Equatable {
+    let song: SongID?
+    let sections: Set<String>
 }

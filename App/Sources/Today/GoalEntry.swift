@@ -29,7 +29,7 @@ struct GoalEntry: View {
                 field
                 Button("Add", action: add)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(model.newGoalText == nil)
+                    .disabled(model.newGoalAim == nil)
             }
         }
         .padding(12)

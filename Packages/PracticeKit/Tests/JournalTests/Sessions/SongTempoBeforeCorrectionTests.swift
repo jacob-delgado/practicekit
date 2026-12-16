@@ -97,14 +97,11 @@ struct SongTempoBeforeCorrectionTests {
         let journal = try Journal.inMemory(knowing: harborRoad, morningLight, paperBoats)
         try Self.harborRoadRuns(journal)
         let lee = try journal.addPerson(named: "Lee", role: .student)
-        for (text, kind, target) in [
-            ("Harbor Road: 5 clean in a row at 92 BPM", Goal.Kind.tempo, 92),
-            ("Harbor Road: 8 clean in a row", .streak, 8),
+        for aim in [
+            Goal.Aim.tempo(bpm: 92, on: .song(harborRoad)),
+            .streak(count: 8, on: .song(harborRoad)),
         ] {
-            try journal.addGoal(
-                text, kind: kind, target: target, item: .song(harborRoad),
-                source: .person,
-                for: lee, on: Self.day)
+            try journal.addGoal(aim, source: .person, for: lee, on: Self.day)
         }
 
         // Act

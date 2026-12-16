@@ -183,6 +183,14 @@ in the catalogs). Its day is a calendar day, and a teacher's goal runs
 every day from it to the day it is due by, both included: "by Dec 18"
 means every day until then.
 
+- **Faces:** `aim` (`Goal.Aim`): words, a tempo or a clean streak on its
+  item, or minutes; `said(cleanInARow:naming:)` reads it, every measured
+  aim one way.
+- **Kept facts:** only a goal in words keeps words. The app says a
+  measured goal from its aim, with its item's name, so what it says never
+  disagrees with the number that checks it off, and a song renamed or a
+  tempo corrected reads anew.
+
 ### `HelpShown`
 
 A time the coach offered help in a session, and why ("Three misses in a
@@ -266,8 +274,8 @@ again, changes nothing.
 ### `ReportSuggestion`
 
 Something a reviewer suggested, waiting for the person to accept or decline
-it: a goal, with its number and item as a goal keeps them and the day it is
-due by; or a song's new status. Like a comment, it keeps the reviewer's
+it: a goal, its aim kept as a goal keeps it (`aim`) and the day it is due
+by; or a song's new status. Like a comment, it keeps the reviewer's
 identity for it and when it was last sent.
 
 ### `TakenBackReplyItem`
@@ -286,9 +294,9 @@ are allowed only in the combinations listed.
   chosen (both lookups off); or chosen at a time, each on or off.
 - **A goal** (`Goal`): a `text` goal has words, and neither a target nor
   an item; a `tempo`, `streak` or `time` goal has a target (the tempo, the
-  clean reps in a row, the minutes) and may name the item whose reps
-  count, never an item without a target. Its last day is its own day, or
-  for a teacher's goal a later one it is due by.
+  clean reps in a row, the minutes) and no words, a `tempo` or `streak`
+  goal the item whose reps count, and a `time` goal none. Its last day is
+  its own day, or for a teacher's goal a later one it is due by.
 - **A goal's item** (`Goal`): its kind and exactly the column that kind
   names: a song's record, a section's identity (no song: the section's is
   its song), or a scale's or chord change's id.
@@ -316,8 +324,8 @@ are allowed only in the combinations listed.
 - **A comment's subject** (`ReportComment`): a session (its identity),
   a day, or the report's days as a whole (a period's start and end):
   exactly one.
-- **A suggestion** (`ReportSuggestion`): a goal, with its words, kind
-  and day due by, and a target and item as a goal's; or a status, with
+- **A suggestion** (`ReportSuggestion`): a goal, with its kind and day
+  due by, and its words, target and item as a goal's; or a status, with
   its song and the status, and none of a goal's columns. It is pending,
   accepted or declined.
 - **A reply item** (`ReportComment`, `ReportSuggestion`,
@@ -414,14 +422,16 @@ combinations their face reads.
 - `face HelpTaken.slowDownBPM`: set only when the suggestion was "slow
   down by".
 - `face QuizDay.ending`: ended early only once it ended.
-- `face Goal.aim`: a goal in words with no target and no item; a tempo,
-  streak or time goal with its target.
+- `face Goal.aim`: a goal in words with its words, no target and no item;
+  a tempo, streak or time goal with its target and no words; a tempo or
+  streak on an item, and minutes on none.
 - `face Goal.days`: its last day not before its day.
 - `face Goal.item`: one item or none: each item column set only for its
   kind, and each kind with its column set.
 - `face ReportSuggestion.proposal`: its item as a goal's; a suggested goal
-  with its kind and due day and no status; a suggested status with its
-  status and song, and nothing of a goal's.
+  with its kind and due day and no status, and its words, target and item
+  as `face Goal.aim` keeps a goal's; a suggested status with its status
+  and song, and nothing of a goal's.
 - `face ReportComment.subject`: about one session, one day or one period
   (both its ends), or none of them, which is the report's days.
 

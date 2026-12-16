@@ -52,8 +52,7 @@ struct SongTempoUndoTests {
         _ journal: Journal, _ person: Person, at tempo: Int
     ) throws -> Goal {
         try journal.addGoal(
-            "Harbor Road: 5 clean in a row at \(tempo) BPM", kind: .tempo, target: tempo,
-            item: .song(harborRoad), source: .person, for: person, on: day)
+            .tempo(bpm: tempo, on: .song(harborRoad)), source: .person, for: person, on: day)
     }
 
     /// The session's rep tempos, in order.
@@ -90,8 +89,7 @@ struct SongTempoUndoTests {
         try journal.restoreTempos(moved, recordedBefore: .now)
 
         // Assert
-        #expect(goal.target == 91)
-        #expect(goal.text == "Harbor Road: 5 clean in a row at 91 BPM")
+        #expect(goal.aim == .tempo(bpm: 91, on: .song(harborRoad)))
     }
 
     @Test func aRunPlayedAfterTheCorrectionMovesBackWithTheSongOnUndo() throws {
@@ -153,7 +151,9 @@ struct SongTempoUndoTests {
         try journal.restoreTempos(moved, recordedBefore: after.createdAt)
 
         // Assert
-        #expect([before, after].map(\.target) == [184, 184])
+        #expect(
+            [before, after].map(\.aim)
+                == Array(repeating: .tempo(bpm: 184, on: .song(harborRoad)), count: 2))
     }
 
     @Test func undoingAfterARunAndGoalWereDeletedPutsBackTheRest() async throws {
@@ -177,8 +177,7 @@ struct SongTempoUndoTests {
 
         // Assert
         #expect(Self.tempos(samsRuns) == [91])
-        #expect(samsGoal.target == 91)
-        #expect(samsGoal.text == "Harbor Road: 5 clean in a row at 91 BPM")
+        #expect(samsGoal.aim == .tempo(bpm: 91, on: .song(harborRoad)))
     }
 
     @Test func anUndoThatCantBeSavedLeavesTheCorrection() throws {
@@ -203,7 +202,6 @@ struct SongTempoUndoTests {
 
         // Assert
         #expect(Self.tempos(session) == [46])
-        #expect(goal.target == 46)
-        #expect(goal.text == "Harbor Road: 5 clean in a row at 46 BPM")
+        #expect(goal.aim == .tempo(bpm: 46, on: .song(harborRoad)))
     }
 }

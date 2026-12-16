@@ -61,6 +61,7 @@ struct TodayView: View {
         .task(id: SongScaleSource(song: model.songID, passed: model.scalesPassed)) {
             model.readSongScale(in: songs)
         }
+        .task(id: model.goalPartsSource) { model.readGoalParts(in: songs) }
         .task(id: reviewRunSources) { [sources = reviewRunSources] in
             await model.readReviewLengths(from: sources)
         }
@@ -166,7 +167,8 @@ struct TodayView: View {
             let due = suggestion.dueBy.map {
                 " by \($0.start(in: .current).formatted(.dateTime.month(.abbreviated).day()))"
             }
-            return "\(suggestion.author) suggests a goal\(due ?? ""): \(suggestion.text)"
+            let aim = suggestion.aim.map { model.said($0, songs: songs) } ?? ""
+            return "\(suggestion.author) suggests a goal\(due ?? ""): \(aim)"
         case .status:
             let status = suggestion.status.map(SongStatusModel.title) ?? ""
             return "\(suggestion.author) marks \(name(ofSong: suggestion.song)) as \(status)"
@@ -181,17 +183,19 @@ struct TodayView: View {
             if model.goals.isEmpty, !model.isSongStuck,
                 let suggested = model.suggestedGoal(songs: songs)
             {
+                let said = model.said(suggested, songs: songs)
                 HStack {
-                    Text("Suggested by PracticeKit: \(suggested.text).")
+                    Text("Suggested by PracticeKit: \(said).")
                         .fixedSize(horizontal: false, vertical: true)
                     Button("Add It") { model.addSuggested(suggested) }
-                        .accessibilityLabel("Add the suggested goal: \(suggested.text)")
+                        .accessibilityLabel("Add the suggested goal: \(said)")
                 }
             }
             ForEach(model.goals) { goal in
+                let said = model.said(goal.aim, songs: songs)
                 HStack {
                     Toggle(
-                        goal.text,
+                        said,
                         isOn: Binding(
                             get: { goal.isDone }, set: { _ in model.toggle(goal) }))
                     Text(Self.source(goal.source))
@@ -207,7 +211,7 @@ struct TodayView: View {
                     }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
-                    .accessibilityLabel("Remove \(goal.text)")
+                    .accessibilityLabel("Remove \(said)")
                 }
             }
             // A button that opens a field, not a field on the page: a field
@@ -231,9 +235,7 @@ struct TodayView: View {
     /// The chosen song's full speed, which the method's steps are a share of.
     private var fullSpeed: Int? { song?.info.fullSpeedBPM }
 
-    private var rebuildGoal: SuggestedGoal {
-        model.rebuildGoal(song: song?.name ?? "This song", fullSpeed: fullSpeed)
-    }
+    private var rebuildGoal: Goal.Aim { model.rebuildGoal(fullSpeed: fullSpeed) }
 
     /// Five practice days without a pass: the method says drop back and
     /// rebuild (docs/design.md, *Struggling help*), and the plateau is
@@ -243,12 +245,13 @@ struct TodayView: View {
             Label("Not moving yet", systemImage: "tortoise").font(.headline)
             Text(stuckSentence + " Plateaus are normal." + rebuildSentence)
                 .fixedSize(horizontal: false, vertical: true)
-            if !model.goals.contains(where: { $0.text == rebuildGoal.text }) {
+            if !model.goals.contains(where: { $0.aim == rebuildGoal }) {
+                let said = model.said(rebuildGoal, songs: songs)
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Goal: \(rebuildGoal.text).")
+                    Text("Goal: \(said).")
                         .fixedSize(horizontal: false, vertical: true)
                     Button("Add as Today's Goal") { model.addSuggested(rebuildGoal) }
-                        .accessibilityLabel("Add as today's goal: \(rebuildGoal.text)")
+                        .accessibilityLabel("Add as today's goal: \(said)")
                 }
             }
         }
@@ -357,16 +360,16 @@ private func addGoalsAndSuggestion(to library: PreviewLibrary) {
     guard let person = library.person else { return }
     library.problems.attempt(.notSaved("today's goals")) {
         let verse = try journal.addGoal(
-            "Memorize the verse", kind: .text, source: .person, for: person, on: .now)
+            .words("Memorize the verse"), source: .person, for: person, on: .now)
         try journal.setDone(verse, true)
         try journal.addGoal(
-            "Clean at 90 BPM", kind: .tempo, target: 90, source: .teacher, for: person,
+            .minutes(20), source: .teacher, for: person,
             on: .now.addingTimeInterval(-2 * 86_400), by: .now.addingTimeInterval(5 * 86_400))
         let suggestion = ReportSuggestion.Incoming(
             replyItemID: UUID(), author: "Ms. Rivera",
             proposal: .goal(
-                text: "Play the chorus with the click at 70 BPM", kind: .text, target: nil,
-                item: nil, dueBy: DayNumber(.now.addingTimeInterval(7 * 86_400), in: .current)))
+                .words("Play the chorus with the click at 70 BPM"),
+                dueBy: DayNumber(.now.addingTimeInterval(7 * 86_400), in: .current)))
         try journal.receive(suggestion, for: person, sentAt: .now)
     }
 }

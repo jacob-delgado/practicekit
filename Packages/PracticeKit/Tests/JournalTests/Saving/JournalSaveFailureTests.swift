@@ -128,7 +128,7 @@ struct JournalSaveFailureTests {
         }
 
         // Act
-        try journal.addGoal("Verse", kind: .text, source: .person, for: alex, on: .now)
+        try journal.addGoal(.words("Verse"), source: .person, for: alex, on: .now)
 
         // Assert: the session and its steps went with the refusal; the
         // goal was saved alone

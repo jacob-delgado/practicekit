@@ -8,14 +8,6 @@ import PracticeVocabulary
 /// BPM, so 91 halves to 46 and 46 doubles to 92. What was kept at the new
 /// tempo since moves back by the change undone.
 public struct MovedTempos: Sendable {
-    /// A tempo goal's words and number before they moved.
-    struct GoalTempo: Sendable {
-        /// What it said ("at 91 BPM").
-        let text: String
-        /// Its target.
-        let target: Int
-    }
-
     /// The song moved, and the keys goals and reviews name it and its
     /// parts by.
     let song: SongID
@@ -24,8 +16,8 @@ public struct MovedTempos: Sendable {
     let change: FullSpeedChange
     /// Each moved run's tempo before, by ``RepRecord/id``.
     let runTempos: [UUID: Int]
-    /// Each moved tempo goal before, by ``Goal/id``.
-    let goalTempos: [UUID: GoalTempo]
+    /// Each moved tempo goal's target before, by ``Goal/id``.
+    let goalTempos: [UUID: Int]
 
     /// The tempos of `runs` and `goals` of `song` as they are, before
     /// they move by `change`. A run with no tempo has none to move.
@@ -41,7 +33,7 @@ public struct MovedTempos: Sendable {
             uniquingKeysWith: { first, _ in first })
         goalTempos = Dictionary(
             goals.compactMap { goal in
-                goal.target.map { (goal.id, GoalTempo(text: goal.text, target: $0)) }
+                goal.target.map { (goal.id, $0) }
             },
             uniquingKeysWith: { first, _ in first })
     }

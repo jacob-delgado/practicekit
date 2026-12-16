@@ -65,7 +65,7 @@ struct ReplyTests {
         #expect(pending.count == 2)
         #expect(try journal.statuses(for: sam)[basketCase] == .ableToPlay)
         let goals = try journal.goals(for: sam, on: Self.monday + 7 * 86_400)
-        #expect(goals.map(\.text) == ["Verse at 90 BPM"])
+        #expect(goals.map(\.aim) == [.words("Verse at 90 BPM")])
         #expect(goals.first?.source == .teacher)
         #expect(try journal.pendingSuggestions(for: sam).isEmpty)
     }

@@ -177,10 +177,9 @@ extension Journal {
         try write {
             guard try isKept(suggestion) else { return }
             switch suggestion.proposal {
-            case .goal(let text, let kind, let target, let item, let dueBy):
+            case .goal(let aim, let dueBy):
                 try insertGoal(
-                    text, kind: kind, target: target, item: item, source: .teacher, for: person,
-                    on: date, by: dueBy, calendar: calendar)
+                    aim, source: .teacher, for: person, on: date, by: dueBy, calendar: calendar)
             case .status(let status, let song):
                 try changeStatus(status, of: song, for: person, at: date)
             case nil:
@@ -258,12 +257,12 @@ extension Journal {
     private func keep(_ proposal: ReportSuggestion.Proposal, in kept: ReportSuggestion) throws {
         kept.clearProposal()
         switch proposal {
-        case .goal(let text, let kind, let target, let item, let dueBy):
-            kept.text = text
-            kept.goalKindValue = kind.rawValue
-            kept.target = target
+        case .goal(let aim, let dueBy):
+            kept.words = aim.words
+            kept.goalKindValue = aim.kind.rawValue
+            kept.target = aim.target
             kept.dayValue = dueBy.rawValue
-            if let item { try keep(item, in: kept) }
+            if let item = aim.item { try keep(item, in: kept) }
         case .status(let status, let song):
             kept.statusValue = status.rawValue
             try keep(.song(song), in: kept)

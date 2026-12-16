@@ -19,42 +19,51 @@ struct GoalTests {
         return calendar
     }
 
+    /// A goal keeps what it aims at, its number on the item whose reps
+    /// count, and words only for a goal in words: a measured goal is said
+    /// from its aim, so its words never disagree with its number.
     @Test(arguments: [
-        PracticeItem.song(songA), .section(id: "verse-id"), .scale(id: "a-minor-1"),
-        .change(id: "g-d"),
+        Goal.Aim.words("Relax the shoulders"), .tempo(bpm: 80, on: .song(songA)),
+        .streak(count: 5, on: .section(id: "verse-id")),
+        .streak(count: 5, on: .scale(id: "a-minor-1")), .tempo(bpm: 90, on: .change(id: "g-d")),
+        .minutes(20),
     ])
-    func aGoalKeepsItsNumberAndTheItemItIsFor(item: PracticeItem) throws {
+    func aGoalKeepsItsAim(aim: Goal.Aim) throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
         try journal.addGoal(
-            "5 clean in a row", kind: .streak, target: 5, item: item, source: .person, for: sam,
-            on: Self.monday, calendar: Self.calendar)
+            aim, source: .person, for: sam, on: Self.monday, calendar: Self.calendar)
 
         // Assert
         let goal = try #require(
             try journal.goals(for: sam, on: Self.monday, calendar: Self.calendar).first)
-        #expect(goal.item == item)
-        #expect(goal.target == 5)
+        #expect(goal.aim == aim)
+        #expect(goal.kind == aim.kind)
+        #expect(try journal.invariantViolations().map(\.rule) == [])
     }
 
-    @Test func aGoalInWordsHasNoNumberAndNoItem() throws {
+    /// Every measured goal reads one way, its item named as the caller
+    /// names it, and a goal in words as its words.
+    @Test(arguments: [
+        (Goal.Aim.words("Relax the shoulders"), "Relax the shoulders"),
+        (.tempo(bpm: 80, on: .song(songA)), "Song A: 5 clean in a row at 80 BPM"),
+        (.streak(count: 8, on: .section(id: "verse-id")), "Song A, Verse: 8 clean in a row"),
+        (.minutes(20), "20 minutes of practice"),
+    ])
+    func aGoalIsSaidFromItsAim(aim: Goal.Aim, said: String) {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let names: [PracticeItem: String] = [
+            .song(songA): "Song A", .section(id: "verse-id"): "Song A, Verse",
+        ]
 
         // Act
-        try journal.addGoal(
-            "Relax the shoulders", kind: .text, source: .person, for: sam, on: Self.monday,
-            calendar: Self.calendar)
+        let words = aim.said(cleanInARow: 5) { names[$0] ?? "" }
 
         // Assert
-        let goal = try #require(
-            try journal.goals(for: sam, on: Self.monday, calendar: Self.calendar).first)
-        #expect(goal.target == nil)
-        #expect(goal.item == nil)
+        #expect(words == said)
     }
 
     @Test func aGoalIsOnTheDayItWasAddedOnAlone() throws {
@@ -64,7 +73,7 @@ struct GoalTests {
 
         // Act
         let goal = try journal.addGoal(
-            "Verse", kind: .text, source: .person, for: sam, on: Self.monday + 100,
+            .words("Verse"), source: .person, for: sam, on: Self.monday + 100,
             calendar: Self.calendar)
 
         // Assert
@@ -85,7 +94,7 @@ struct GoalTests {
 
         // Act
         let goal = try journal.addGoal(
-            "Verse by heart", kind: .text, source: .teacher, for: sam, on: Self.monday,
+            .words("Verse by heart"), source: .teacher, for: sam, on: Self.monday,
             by: wednesday, calendar: Self.calendar)
 
         // Assert: from Monday to Wednesday, both included
@@ -105,7 +114,7 @@ struct GoalTests {
 
         // Act: due the day before it was taken in
         let goal = try journal.addGoal(
-            "Verse by heart", kind: .text, source: .teacher, for: sam, on: Self.monday,
+            .words("Verse by heart"), source: .teacher, for: sam, on: Self.monday,
             by: Self.monday - Self.day, calendar: Self.calendar)
 
         // Assert
@@ -121,20 +130,20 @@ struct GoalTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try journal.addGoal(
-            "Verse at 80 BPM", kind: .tempo, target: 80, source: .teacher, for: sam,
+            .tempo(bpm: 80, on: .song(songA)), source: .teacher, for: sam,
             on: Self.monday + 100, calendar: Self.calendar)
         try journal.addGoal(
-            "Chorus", kind: .text, source: .person, for: sam, on: Self.monday + 90_000,
+            .words("Chorus"), source: .person, for: sam, on: Self.monday + 90_000,
             calendar: Self.calendar)
         try journal.addGoal(
-            "Scales", kind: .text, source: .person, for: alex, on: Self.monday,
+            .words("Scales"), source: .person, for: alex, on: Self.monday,
             calendar: Self.calendar)
 
         // Act
         let today = try journal.goals(for: sam, on: Self.monday + 5_000, calendar: Self.calendar)
 
         // Assert
-        #expect(today.map(\.text) == ["Verse at 80 BPM"])
+        #expect(today.map(\.aim) == [.tempo(bpm: 80, on: .song(songA))])
         #expect(today.first?.source == .teacher)
     }
 
@@ -143,10 +152,10 @@ struct GoalTests {
         let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let keep = try journal.addGoal(
-            "Verse", kind: .text, source: .person, for: sam, on: Self.monday,
+            .words("Verse"), source: .person, for: sam, on: Self.monday,
             calendar: Self.calendar)
         let drop = try journal.addGoal(
-            "Solo", kind: .text, source: .person, for: sam, on: Self.monday, calendar: Self.calendar
+            .words("Solo"), source: .person, for: sam, on: Self.monday, calendar: Self.calendar
         )
 
         // Act
@@ -155,7 +164,7 @@ struct GoalTests {
 
         // Assert
         let left = try journal.goals(for: sam, on: Self.monday, calendar: Self.calendar)
-        #expect(left.map(\.text) == ["Verse"])
+        #expect(left.map(\.aim) == [.words("Verse")])
         #expect(left.first?.isDone == true)
     }
 
@@ -166,11 +175,11 @@ struct GoalTests {
         let alex = try journal.addPerson(named: "Alex", role: .student)
         for person in [sam, alex] {
             try journal.addGoal(
-                "5 clean in a row", kind: .streak, target: 5, item: .song(songA),
-                source: .person, for: person, on: Self.monday, calendar: Self.calendar)
+                .streak(count: 5, on: .song(songA)), source: .person, for: person,
+                on: Self.monday, calendar: Self.calendar)
         }
         try journal.addGoal(
-            "Verse by heart", kind: .text, source: .teacher, for: sam, on: Self.monday,
+            .words("Verse by heart"), source: .teacher, for: sam, on: Self.monday,
             by: Self.monday + 7 * Self.day, calendar: Self.calendar)
 
         // Act
@@ -180,7 +189,7 @@ struct GoalTests {
         // Assert: Alex's alone is left
         #expect(try journal.rowCounts()["Goal"] == 1)
         #expect(
-            try journal.goals(for: alex, on: Self.monday, calendar: Self.calendar).map(\.item)
+            try journal.goals(for: alex, on: Self.monday, calendar: Self.calendar).map(\.aim.item)
                 == [.song(songA)])
     }
 }
