@@ -249,6 +249,20 @@ struct PersonProblemsTests {
         #expect(problems.message?.hasPrefix("Couldn't read the people who practice here") == true)
     }
 
+    /// While nobody practices, the people not read are named over anything
+    /// that fails later: Record points at them, and they say why the
+    /// notice can't be put away.
+    @Test func thePeopleNotReadAreNamedWhileNobodyPractices() {
+        // Arrange
+        problems.attempt(.peopleNotRead) { throw Failure() }
+
+        // Act
+        problems.attempt(.songsNotListed(by: "the window")) { throw Failure() }
+
+        // Assert
+        #expect(problems.message?.hasPrefix("Couldn't read the people who practice here") == true)
+    }
+
     /// Read again as someone practices, the people not read can be put
     /// away, as anything else can: recording and saving go on.
     @Test func thePeopleNotReadAsSomeonePracticesCanBePutAway() {
