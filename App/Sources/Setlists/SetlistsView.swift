@@ -10,6 +10,8 @@ import Theory
 struct SetlistsView: View {
     @Bindable var model: SetlistsModel
     let songs: [Song]
+    /// What each song is called, listed or gone from the library.
+    let names: SongNames
     let play: (ListedSetlist, SetlistRun.Pace) -> Void
     /// Opens the files to import, for a song in a setlist that can't play.
     let importAgain: (_ songName: String) -> Void
@@ -82,7 +84,8 @@ struct SetlistsView: View {
     @ViewBuilder private var detail: some View {
         if let setlist = model.selected {
             SetlistDetail(
-                model: model, setlist: setlist, songs: songs, play: { play(setlist, $0) },
+                model: model, setlist: setlist, songs: songs, names: names,
+                play: { play(setlist, $0) },
                 rename: { naming = .rename(setlist) }, importAgain: importAgain)
         } else {
             EmptyStateView(
@@ -104,6 +107,8 @@ private struct SetlistDetail: View {
     let model: SetlistsModel
     let setlist: ListedSetlist
     let songs: [Song]
+    /// What each song is called, listed or gone from the library.
+    let names: SongNames
     let play: (SetlistRun.Pace) -> Void
     let rename: () -> Void
     let importAgain: (_ songName: String) -> Void
@@ -170,7 +175,7 @@ private struct SetlistDetail: View {
     /// why and offers to import it again, and Play Setlist passes over it.
     private func row(index: Int, songID: SongID, change: String?) -> some View {
         let song = songs.first { $0.id == songID }
-        let name = song?.name ?? Song.untitled
+        let name = names[songID]
         let canPlay = song?.isPlayable == true
         return HStack {
             HStack(alignment: .firstTextBaseline) {
@@ -299,7 +304,7 @@ private func setlistsPreview(
     model.refresh()
     make(model)
     return SetlistsView(
-        model: model, songs: songs ?? PreviewLibrary.songs,
+        model: model, songs: songs ?? PreviewLibrary.songs, names: PreviewLibrary.names,
         play: { _, _ in },
         importAgain: { _ in }
     )

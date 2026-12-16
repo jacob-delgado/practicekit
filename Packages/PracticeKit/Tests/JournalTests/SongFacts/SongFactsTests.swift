@@ -190,6 +190,24 @@ struct SongFactsTests {
         #expect(titles == [ready: "Night Drive"])
     }
 
+    /// A song is named by the title kept, and one with none kept, as
+    /// one still importing, says it's gone rather than seem untitled.
+    @Test func aSongIsNamedByTheTitleKeptOrSaidToBeGone() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let (kept, importing) = (SongID(), SongID())
+        try journal.begin(Self.harborRoad(kept))
+        try journal.finish(kept)
+        try journal.begin(Self.harborRoad(importing))
+
+        // Act
+        let names = SongNames(try journal.songTitles())
+
+        // Assert
+        #expect(names[kept] == "Harbor Road")
+        #expect(names[importing] == "A song no longer in your library")
+    }
+
     /// The rule that no history names a song importing fetches through
     /// every link to a song, those left empty among them.
     @Test func aSongImportingBesideHistoryHoldsTogether() throws {

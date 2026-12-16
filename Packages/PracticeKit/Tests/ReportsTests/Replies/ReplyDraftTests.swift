@@ -25,15 +25,14 @@ struct ReplyDraftTests {
             let monday = ReplyDraftTests.monday
             let song = ReplyDraftTests.basketCase
             journal = try Journal(storage: .inMemory)
-            try journal.know(ReplyDraftTests.basketCase)
+            try journal.know(song, titled: "Basket Case")
             sam = try journal.addPerson(named: "Sam", role: .student)
             let session = try journal.startSession(
                 for: sam, song: song, steps: [(.song, 10)], at: monday)
             try journal.finish(session, at: monday + 600, pausedSeconds: 0)
             try journal.setStatus(.workingOn, of: song, for: sam, at: monday)
             report = try PracticeReport.make(
-                from: journal, for: sam, in: ReplyDraftTests.week,
-                titles: [song: "Basket Case"])
+                from: journal, for: sam, in: ReplyDraftTests.week)
         }
     }
 

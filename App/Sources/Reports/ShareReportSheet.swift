@@ -258,7 +258,6 @@ struct ReportDraft {
     func write(to url: URL) throws {
         var report = try PracticeReport.make(
             from: journal, for: person, in: interval, privateDays: privateDays,
-            titles: songs.reduce(into: [:]) { titles, song in titles[song.id] = song.name },
             fullSpeeds: songs.reduce(into: [:]) { speeds, song in
                 speeds[song.id] = song.info.fullSpeedBPM
             }, sections: Self.sections(of: songs), cleanInARow: AppSettings.rules.cleanToPass)

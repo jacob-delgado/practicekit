@@ -23,8 +23,10 @@ struct BlockView: View {
     let goalDays: Int
     /// The clean runs in a row a song's tempo is held for.
     let inARow: Int
-    /// The library's songs, for their names and full speeds.
+    /// The library's songs, for their full speeds.
     let songs: [Song]
+    /// What each song is called, listed or gone from the library.
+    let names: SongNames
     /// Folded until opened, then kept open: read once, it's in the way.
     @AppStorage(AppSettings.showsBlockKey, store: AppSettings.store) private var showsKey = false
 
@@ -127,7 +129,7 @@ struct BlockView: View {
     }
 
     private func name(of song: SongID) -> String {
-        songs.first { $0.id == song }?.name ?? Song.untitled
+        names[song]
     }
 }
 
@@ -437,7 +439,7 @@ private struct DaysBar: View {
         weeks: previewWeeks(practiced: 3), daysToCome: previewDaysToCome(current: 3),
         scales: previewScales(practiced: 3), current: 3,
         goalDays: previewGoalDays, inARow: 5,
-        songs: PreviewLibrary.songs
+        songs: PreviewLibrary.songs, names: PreviewLibrary.names
     )
     .frame(width: 632)
     .padding()
@@ -448,7 +450,7 @@ private struct DaysBar: View {
         weeks: previewWeeks(practiced: 12), daysToCome: previewDaysToCome(current: 12),
         scales: previewScales(practiced: 12), current: 12,
         goalDays: previewGoalDays, inARow: 5,
-        songs: PreviewLibrary.songs
+        songs: PreviewLibrary.songs, names: PreviewLibrary.names
     )
     .frame(width: 632)
     .padding()
@@ -459,7 +461,7 @@ private struct DaysBar: View {
         weeks: previewWeeks(practiced: 12), daysToCome: previewDaysToCome(current: 12),
         scales: previewScales(practiced: 12), current: 12,
         goalDays: previewGoalDays, inARow: 5,
-        songs: PreviewLibrary.songs
+        songs: PreviewLibrary.songs, names: PreviewLibrary.names
     )
     .frame(width: 512)
     .padding()

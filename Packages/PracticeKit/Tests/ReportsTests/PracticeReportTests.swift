@@ -24,7 +24,7 @@ struct PracticeReportTests {
 
     /// A journal with Sam's two sessions on Monday and Tuesday.
     private static func journal() throws -> (Journal, Person) {
-        let journal = try Journal.inMemory(knowing: basketCase, songA)
+        let journal = try Journal.inMemory(knowing: [basketCase: "Basket Case", songA: "Song A"])
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for day in 0..<2 {
             let start = monday + Double(day) * 86_400
@@ -55,7 +55,7 @@ struct PracticeReportTests {
         // Act
         let report = try PracticeReport.make(
             from: journal, for: sam, in: Self.week, privateDays: [tuesday],
-            titles: [basketCase: "Basket Case"], calendar: Self.calendar, at: Self.monday)
+            calendar: Self.calendar, at: Self.monday)
         try report.write(to: folder)
         let read = try PracticeReport.read(from: folder)
 

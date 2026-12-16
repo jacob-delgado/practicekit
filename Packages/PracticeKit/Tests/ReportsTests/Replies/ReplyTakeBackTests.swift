@@ -33,7 +33,7 @@ struct ReplyTakeBackTests {
         init() throws {
             let monday = ReplyTakeBackTests.monday
             journal = try Journal(storage: .inMemory)
-            try journal.know(ReplyTakeBackTests.basketCase)
+            try journal.know(ReplyTakeBackTests.basketCase, titled: "Basket Case")
             sam = try journal.addPerson(named: "Sam", role: .student)
             let session = try journal.startSession(
                 for: sam, song: ReplyTakeBackTests.basketCase,
@@ -42,8 +42,7 @@ struct ReplyTakeBackTests {
             try journal.setStatus(
                 .workingOn, of: ReplyTakeBackTests.basketCase, for: sam, at: monday)
             report = try PracticeReport.make(
-                from: journal, for: sam, in: ReplyTakeBackTests.week,
-                titles: [ReplyTakeBackTests.basketCase: "Basket Case"])
+                from: journal, for: sam, in: ReplyTakeBackTests.week)
             draft[day: monday] = "Lovely tone"
             draft.suggestedGoals = [.init(day: monday + 3 * 86_400, text: "Slow chorus")]
             draft.mark("Basket Case", as: "ableToPlay")

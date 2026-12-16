@@ -17,25 +17,25 @@ struct ReportSessionHeadingTests {
 
     /// A report on one session of Song A, 7 of its 10 minutes practiced,
     /// ended as `ending` and rated `feeling`, the song's full speed
-    /// `fullSpeed`, made where the person lives, in `zone`, with the
-    /// library titling the song `title` (nil when it no longer holds it).
+    /// `fullSpeed`, made where the person lives, in `zone`, the song
+    /// renamed `retitled` after it was practiced.
     private static func report(
         endedAs ending: PracticeSession.Ending = .finished,
         felt feeling: PracticeSession.Feeling? = nil, fullSpeed: Int? = 92, in zone: String = "UTC",
-        titled title: String? = "Song A"
+        retitled: String? = nil
     ) throws -> PracticeReport {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: zone))
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Journal.inMemory(knowing: [songA: "Song A"])
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA, steps: [(.song, 10)],
             at: monday)
         try journal.end(session, as: ending, at: monday + 420, pausedSeconds: 0, stepSeconds: [])
         if let feeling { try journal.rate(session, feeling: feeling, note: "") }
+        if let retitled { try journal.setTitle(retitled, ofSong: songA) }
         return try PracticeReport.make(
             from: journal, for: sam, in: DateInterval(start: monday, duration: 86_400),
-            titles: title.map { [songA: $0] } ?? [:],
             fullSpeeds: fullSpeed.map { [songA: $0] } ?? [:],
             calendar: calendar)
     }
@@ -108,9 +108,12 @@ struct ReportSessionHeadingTests {
         #expect(heading == "\(day): 7 of 10 min, Song A\(said)")
     }
 
-    @Test func aSessionOnASongTheLibraryNoLongerHoldsIsHeadedSo() throws {
+    /// A song is named by the title the journal keeps, the last a person
+    /// gave it, the library's or not: one moved to the Trash is named as
+    /// it was.
+    @Test func aSessionIsHeadedByTheTitleTheJournalKeeps() throws {
         // Arrange
-        let report = try Self.report(fullSpeed: nil, titled: nil)
+        let report = try Self.report(fullSpeed: nil, retitled: "Harbor Road")
         let session = try #require(report.sessions.first)
 
         // Act
@@ -118,6 +121,6 @@ struct ReportSessionHeadingTests {
 
         // Assert
         let day = try Self.said(Self.monday)
-        #expect(heading == "\(day): 7 of 10 min, \(PracticeReport.songNotInTheLibrary)")
+        #expect(heading == "\(day): 7 of 10 min, Harbor Road")
     }
 }

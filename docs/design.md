@@ -3468,7 +3468,8 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   nobody's in particular, and a removed person's left, if any, nobody's
   either), what emptying the Trash frees, counting all of it, that the
   practice stays in the journal ("Everyone's practice with it stays in
-  their journal" where others practice here too), and that
+  their journal" where others practice here too), still under its title,
+  and that
   dragging its folder from the Trash back into the Songs folder in the
   library ("its name starts with “0B4C21F9”", its ID's first eight
   characters, as a whole ID can't be read or remembered and breaks

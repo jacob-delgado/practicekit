@@ -98,6 +98,10 @@ struct PreviewLibrary {
         typicalSong, lessFamiliarSong, longTitleSong, stemsDeletedSong,
     ]
 
+    /// What the songs are called, as the journal keeps their titles.
+    static let names = SongNames(
+        Dictionary(uniqueKeysWithValues: songs.map { ($0.id, $0.name) }))
+
     /// The songs whose stems are all there.
     static var playableSongs: [Song] { songs.filter(\.isPlayable) }
 
