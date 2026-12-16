@@ -471,6 +471,12 @@ the flow, and its doc comment lists what else it checks along the way.
   covered the control, or failed.
 - Query by what a user perceives: accessibility labels, text, roles. Never by
   view hierarchy position.
+- Match a text's words by `label == %@ OR value == %@`, as macOS gives
+  them as either; a subscript (`staticTexts[words]`) matches too, up to
+  128 characters. Take the query's `element(boundBy: 0)`, not its
+  `firstMatch`, for a title inside a group carrying the same words, as
+  `EmptyStateView`'s does: there `firstMatch` never exists though the
+  query's `count` is 1.
 - A new screen arrives with a UI test that reaches it and audits it.
 - Never assert on a state that lasts less than the wait: freeze it first
   (pause, stop, or step by key) and then read it. A clock reading that shows
