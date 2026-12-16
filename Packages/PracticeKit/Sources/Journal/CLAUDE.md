@@ -44,6 +44,12 @@ maps the rest.
 - **docs/data-model.md changes with it**: a heading for each model, saying
   why it exists, and its faces, kept facts and files (a test checks the
   headings).
+- **Every rule the rows keep is in the invariant check**
+  (`Invariants/`): a natural key, a list of positions, a one-way link (from
+  `oneWayLinks`) or the columns of a face, each a fetch that counts the
+  rows breaking it, with a line in docs/data-model.md under its name (a
+  test checks). `invariantViolations()` and the counts tests read are the
+  `JournalInvariants` SPI: tests import it, and app code only in Debug.
 
 ## Opening
 

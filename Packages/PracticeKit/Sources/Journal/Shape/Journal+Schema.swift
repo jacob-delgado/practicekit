@@ -6,7 +6,10 @@ extension Journal {
     /// Every model the journal stores, in one store: no versions and no
     /// migrations. docs/data-model.md says why each exists, and
     /// `Tests/JournalTests/Shape/journal.shape.txt` lists their shape.
-    public static let schema = Schema([
+    public static let schema = Schema(models)
+
+    /// The models, by type.
+    static let models: [any PersistentModel.Type] = [
         CardAnswer.self, CardReview.self, ChangeDrill.self, GatePartPass.self, Goal.self,
         HelpShown.self, HelpTaken.self, LessonDay.self, Person.self, PlayTime.self,
         PracticeSession.self, QuizAnswer.self, QuizDay.self, RemovedPerson.self,
@@ -14,7 +17,7 @@ extension Journal {
         ScaleColdRun.self, ScaleProgress.self, SessionStep.self, Setlist.self,
         SetlistEntry.self, SongProgress.self, SongRecord.self, TakenBackReplyItem.self,
         TheoryLessonDone.self,
-    ])
+    ]
 
     /// The journal's version, which goes up by one exactly when a build
     /// must not read the journals before it: its layout's fingerprint
@@ -24,7 +27,8 @@ extension Journal {
     /// The journal's shape, as `just journal-shape` lists it.
     public static var shape: JournalShape {
         JournalShape(
-            schema: schema, version: schemaVersion, owners: owners, enums: storedEnums)
+            schema: schema, version: schemaVersion, owners: owners, naturalKeys: naturalKeys,
+            enums: storedEnums)
     }
 
     /// Whose each model's rows are: only a person, and who was removed,

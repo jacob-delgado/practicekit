@@ -1,7 +1,6 @@
 import Foundation
-import Journal
+@_spi(JournalInvariants) import Journal
 import PracticeVocabulary
-import SwiftData
 import Testing
 
 /// Removing a person: hidden at once, then everything of theirs deleted a
@@ -12,16 +11,12 @@ struct PersonRemovalTests {
     private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
     private static let song = SongID()
 
-    /// One row of every kind a person owns, each with its children, for
-    /// `person`, played at `date`.
+    /// One row of every model a person owns, for `person`, played at
+    /// `date`.
     private static func practice(
         in journal: Journal, for person: Person, at date: Date = monday
     ) throws {
-        let session = try journal.startSession(
-            for: person, song: song, steps: [(.song, 10)], at: date)
-        let step = try #require(session.orderedSteps.first)
-        try journal.recordRep(clean: true, coldRun: false, tempoBPM: 90, in: step, at: date)
-        try journal.finish(session, at: date + 600, pausedSeconds: 0)
+        try practiceSession(in: journal, for: person, at: date)
         try journal.addGoal("Verse by heart", kind: .text, source: .person, for: person, on: date)
         try journal.recordPlay(of: song, for: person, from: date, seconds: 60)
         let quiz = try #require(try journal.startQuiz(for: person, at: date))
@@ -35,9 +30,41 @@ struct PersonRemovalTests {
         try journal.review(card: "card", wasRight: true, box: 2, for: person, at: date)
         try journal.pass("one", of: "Am-1", allParts: ["one"], for: person, at: date)
         try journal.recordColdRun(of: "Am-1", clean: true, for: person, at: date + 86_400)
-        try journal.addSetlist(named: "Gig", for: person, at: date)
+        let setlist = try journal.addSetlist(named: "Gig", for: person, at: date)
+        try journal.setSongs([song], of: setlist)
         try journal.setStatus(.workingOn, of: song, for: person, at: date)
         try journal.markTheoryLessonDone("keys.notes", for: person, at: date)
+        try receiveReplies(in: journal, for: person, at: date)
+    }
+
+    /// A session of a song step and a review step, each with a rep, the
+    /// review's rated, and help shown and taken.
+    private static func practiceSession(
+        in journal: Journal, for person: Person, at date: Date
+    ) throws {
+        let session = try journal.startSession(
+            for: person, song: song,
+            steps: [
+                SessionStep.Plan(step: .song, minutes: 10),
+                SessionStep.Plan(step: .review, minutes: 5, item: .song(song)),
+            ],
+            at: date)
+        let steps = session.orderedSteps
+        try journal.recordRep(clean: true, coldRun: false, tempoBPM: 90, in: steps[0], at: date)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 90, in: steps[1], at: date + 300)
+        try journal.keepRunThrough(
+            ReviewRun.Rating(kind: .review, ending: .clean), ofRunAt: date + 300, in: steps[1])
+        try journal.recordHelpShown(.stuck, in: session, at: date + 60)
+        try journal.recordHelpTaken(.slowDownBy, slowDownBPM: 5, in: session, at: date + 61)
+        try journal.finish(session, at: date + 600, pausedSeconds: 0)
+    }
+
+    /// A comment and a suggestion of a reviewer's reply, and an item one
+    /// took back.
+    private static func receiveReplies(
+        in journal: Journal, for person: Person, at date: Date
+    ) throws {
         try journal.receive(
             ReportComment.Incoming(
                 replyItemID: UUID(), author: "Ms. Lee", text: "Nice",
@@ -50,30 +77,14 @@ struct PersonRemovalTests {
         try journal.takeBack(UUID(), sentAt: date, for: person)
     }
 
-    /// How many rows of each kind of history the journal holds.
-    private static func rows(in journal: Journal) throws -> [Int] {
-        let context = journal.container.mainContext
-        return [
-            try context.fetchCount(FetchDescriptor<PracticeSession>()),
-            try context.fetchCount(FetchDescriptor<SessionStep>()),
-            try context.fetchCount(FetchDescriptor<RepRecord>()),
-            try context.fetchCount(FetchDescriptor<Goal>()),
-            try context.fetchCount(FetchDescriptor<PlayTime>()),
-            try context.fetchCount(FetchDescriptor<QuizDay>()),
-            try context.fetchCount(FetchDescriptor<QuizAnswer>()),
-            try context.fetchCount(FetchDescriptor<ChangeDrill>()),
-            try context.fetchCount(FetchDescriptor<LessonDay>()),
-            try context.fetchCount(FetchDescriptor<CardReview>()),
-            try context.fetchCount(FetchDescriptor<CardAnswer>()),
-            try context.fetchCount(FetchDescriptor<ScaleProgress>()),
-            try context.fetchCount(FetchDescriptor<GatePartPass>()),
-            try context.fetchCount(FetchDescriptor<ScaleColdRun>()),
-            try context.fetchCount(FetchDescriptor<Setlist>()),
-            try context.fetchCount(FetchDescriptor<SongProgress>()),
-            try context.fetchCount(FetchDescriptor<TheoryLessonDone>()),
-            try context.fetchCount(FetchDescriptor<ReportComment>()),
-            try context.fetchCount(FetchDescriptor<ReportSuggestion>()),
-        ]
+    /// The models whose rows are a person's own.
+    private static let peoplesModels = Set(Journal.schema.entities.map(\.name)).subtracting([
+        "Person", "RemovedPerson", "SongRecord",
+    ])
+
+    /// How many rows of each model a person owns the journal holds.
+    private static func peoplesRows(in journal: Journal) throws -> [String: Int] {
+        try journal.rowCounts().filter { peoplesModels.contains($0.key) }
     }
 
     @Test func beginningARemovalHidesThePersonAtOnce() throws {
@@ -87,7 +98,7 @@ struct PersonRemovalTests {
 
         // Assert: gone from the people, though not yet from the store
         #expect(try journal.people().map(\.name) == ["Alex"])
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<Person>()) == 2)
+        #expect(try journal.rowCounts()["Person"] == 2)
     }
 
     @Test func theLastPersonLeftCannotBeRemoved() throws {
@@ -103,22 +114,30 @@ struct PersonRemovalTests {
     }
 
     @Test func aRemovalDeletesEverythingOfThePersonsAndThenThem() async throws {
-        // Arrange: Sam and Alex each with a row of every kind
+        // Arrange: Sam and Alex each with a row of every model a person owns
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try Self.practice(in: journal, for: sam)
         try Self.practice(in: journal, for: alex)
-        let alexsRows = try Self.rows(in: journal).map { $0 / 2 }
+        let before = try journal.rowCounts()
 
         // Act
         try journal.beginRemoving(sam)
         try await journal.continueRemoval()
 
-        // Assert: Alex's alone are left
-        #expect(try Self.rows(in: journal) == alexsRows)
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<Person>()) == 1)
+        // Assert: Alex's alone are left, every song's record, and the
+        // record of Sam's removal, and the journal holds together
+        let after = try journal.rowCounts()
+        #expect(before.filter { $0.value == 0 }.keys.sorted() == ["RemovedPerson"])
+        #expect(
+            try Self.peoplesRows(in: journal)
+                == before.filter { Self.peoplesModels.contains($0.key) }.mapValues { $0 / 2 })
+        #expect(after["SongRecord"] == before["SongRecord"])
+        #expect(after["Person"] == 1)
+        #expect(after["RemovedPerson"] == 1)
         #expect(try journal.people().map(\.name) == ["Alex"])
+        #expect(try journal.invariantViolations() == [])
     }
 
     @Test func rowsDatedLongAgoAndAheadAreRemovedToo() async throws {
@@ -137,8 +156,8 @@ struct PersonRemovalTests {
         try await journal.continueRemoval()
 
         // Assert
-        #expect(try Self.rows(in: journal).allSatisfy { $0 == 0 })
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<Person>()) == 1)
+        #expect(try Self.peoplesRows(in: journal).values.allSatisfy { $0 == 0 })
+        #expect(try journal.rowCounts()["Person"] == 1)
     }
 
     @Test func aRowForSomeoneBeingRemovedIsRefused() throws {
@@ -153,8 +172,7 @@ struct PersonRemovalTests {
             try journal.addGoal("Verse", kind: .text, source: .person, for: sam, on: Self.monday)
         }
         try journal.addGoal("Verse", kind: .text, source: .person, for: alex, on: Self.monday)
-        let context = journal.container.mainContext
-        #expect(try context.fetchCount(FetchDescriptor<Goal>()) == 1)
+        #expect(try journal.rowCounts()["Goal"] == 1)
     }
 
     @Test func aRemovalUnderwayGoesOnWhenTheJournalOpensAgain() async throws {
@@ -174,7 +192,7 @@ struct PersonRemovalTests {
 
         // Assert
         #expect(try reopened.people().map(\.name) == ["Alex"])
-        #expect(try Self.rows(in: reopened).allSatisfy { $0 == 0 })
-        #expect(try reopened.container.mainContext.fetchCount(FetchDescriptor<Person>()) == 1)
+        #expect(try Self.peoplesRows(in: reopened).values.allSatisfy { $0 == 0 })
+        #expect(try reopened.rowCounts()["Person"] == 1)
     }
 }

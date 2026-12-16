@@ -11,6 +11,7 @@ model CardAnswer
 
 model CardReview
   -- owner: person's own
+  -- natural key: (person, cardID)
   index: (binary, person, cardID)
   answers -> CardAnswer, to-many, inverse review
   -- delete rule: cascade
@@ -79,6 +80,7 @@ model HelpTaken
 
 model LessonDay
   -- owner: person's own
+  -- natural key: (person, dayValue)
   index: (binary, person, dayValue)
   person -> Person, to-one, one way, required
   -- delete rule: nullify
@@ -89,6 +91,7 @@ model LessonDay
 
 model Person
   -- owner: the Mac's record
+  -- natural key: (id)
   color: String
   coverArtLookup: Bool
   createdAt: Date
@@ -146,6 +149,7 @@ model QuizAnswer
 
 model QuizDay
   -- owner: person's own
+  -- natural key: (person, dayValue)
   index: (binary, person, dayValue)
   answers -> QuizAnswer, to-many, inverse quizDay
   -- delete rule: cascade
@@ -159,6 +163,7 @@ model QuizDay
 
 model RemovedPerson
   -- owner: the Mac's record
+  -- natural key: (id)
   id: UUID
   removedAt: Date
 
@@ -185,6 +190,7 @@ model RepRecord
 
 model ReportComment
   -- owner: person's own
+  -- natural key: (person, replyItemID), across the three
   index: (binary, replyItemID)
   person -> Person, to-one, one way, required
   -- delete rule: nullify
@@ -201,6 +207,7 @@ model ReportComment
 
 model ReportSuggestion
   -- owner: person's own
+  -- natural key: (person, replyItemID), across the three
   index: (binary, replyItemID)
   itemSong -> SongRecord, to-one, one way, optional
   -- delete rule: nullify
@@ -223,6 +230,7 @@ model ReportSuggestion
 
 model RunThroughRecord
   -- owner: person's own
+  -- natural key: (rep)
   rep -> RepRecord, to-one, inverse runThrough, required
   -- delete rule: nullify
   fullSpeedBPM: Int?
@@ -245,6 +253,7 @@ model ScaleColdRun
 
 model ScaleProgress
   -- owner: person's own
+  -- natural key: (person, scaleID)
   index: (binary, person, scaleID)
   coldRuns -> ScaleColdRun, to-many, inverse progress
   -- delete rule: cascade
@@ -258,6 +267,7 @@ model ScaleProgress
 
 model SessionStep
   -- owner: person's own
+  -- natural key: (session, order)
   reps -> RepRecord, to-many, inverse step
   -- delete rule: cascade
   reviewedSong -> SongRecord, to-one, one way, optional
@@ -296,6 +306,7 @@ model SetlistEntry
 
 model SongProgress
   -- owner: person's own
+  -- natural key: (person, song)
   person -> Person, to-one, one way, required
   -- delete rule: nullify
   song -> SongRecord, to-one, one way, required
@@ -308,11 +319,13 @@ model SongProgress
 
 model SongRecord
   -- owner: a song's fact
+  -- natural key: (id)
   index: (binary, id)
   id: UUID
 
 model TakenBackReplyItem
   -- owner: person's own
+  -- natural key: (person, replyItemID), across the three
   index: (binary, replyItemID)
   person -> Person, to-one, one way, required
   -- delete rule: nullify
@@ -322,6 +335,7 @@ model TakenBackReplyItem
 
 model TheoryLessonDone
   -- owner: person's own
+  -- natural key: (person, lessonID)
   index: (binary, person, lessonID)
   person -> Person, to-one, one way, required
   -- delete rule: nullify

@@ -1,0 +1,182 @@
+import Foundation
+import PracticeVocabulary
+import SwiftData
+
+/// The rules of the columns that mean one thing together: each a list of
+/// the ways a row breaks its face, each counted with one `fetchCount`.
+extension Journal {
+    static var sessionFaceRules: [InvariantRule] {
+        [
+            .face(
+                "ending", of: PracticeSession.self,
+                [
+                    #Predicate { $0.endedAt == nil && $0.endingValue != nil },
+                    #Predicate { $0.endedAt != nil && $0.endingValue == nil },
+                ]),
+            .face(
+                "section", of: SessionStep.self,
+                [
+                    #Predicate { $0.itemSectionID == nil && $0.itemSectionName != nil },
+                    #Predicate { $0.itemSectionID != nil && $0.itemSectionName == nil },
+                ]),
+            .face(
+                "actualSeconds", of: SessionStep.self,
+                [#Predicate { $0.actualSeconds != nil && $0.session.endedAt == nil }]),
+            .face("coverage", of: RepRecord.self, repCoverageBroken),
+            .face(
+                "loop", of: RepRecord.self,
+                [
+                    #Predicate {
+                        $0.loopStartSeconds == nil
+                            && ($0.loopEndSeconds != nil || $0.loopLeewaySeconds != nil)
+                    },
+                    #Predicate {
+                        $0.loopStartSeconds != nil
+                            && ($0.loopEndSeconds == nil || $0.loopLeewaySeconds == nil)
+                    },
+                ]),
+            .face(
+                "part", of: RunThroughRecord.self,
+                [
+                    #Predicate { $0.partID == nil && $0.partName != nil },
+                    #Predicate { $0.partID != nil && $0.partName == nil },
+                    #Predicate { $0.slippedPartID == nil && $0.slippedPartName != nil },
+                    #Predicate { $0.slippedPartID != nil && $0.slippedPartName == nil },
+                ]),
+            .face("slowDownBPM", of: HelpTaken.self, slowDownBroken),
+            .face(
+                "ending", of: QuizDay.self, [#Predicate { $0.endedEarly && $0.endedAt == nil }]),
+        ]
+    }
+
+    private static var repCoverageBroken: [Predicate<RepRecord>] {
+        let section = RepCoverage.Kind.section.rawValue
+        return [
+            #Predicate {
+                $0.coverageValue == section
+                    && ($0.coveredSectionID == nil || $0.coveredSectionName == nil)
+            },
+            #Predicate {
+                ($0.coverageValue == nil || $0.coverageValue != section)
+                    && ($0.coveredSectionID != nil || $0.coveredSectionName != nil)
+            },
+        ]
+    }
+
+    private static var slowDownBroken: [Predicate<HelpTaken>] {
+        let slowDownBy = CoachSuggestion.slowDownBy.rawValue
+        return [#Predicate { $0.slowDownBPM != nil && $0.suggestionValue != slowDownBy }]
+    }
+
+    static var itemFaceRules: [InvariantRule] {
+        [
+            .face("item", of: Goal.self, goalItemBroken),
+            .face("proposal", of: ReportSuggestion.self, suggestionBroken),
+        ]
+    }
+
+    /// A goal's item columns hold one item, or none: each column set only
+    /// for its kind, and each kind with its column set.
+    private static var goalItemBroken: [Predicate<Goal>] {
+        let song = PracticeItemKind.song.rawValue
+        let section = PracticeItemKind.section.rawValue
+        let scale = PracticeItemKind.scale.rawValue
+        let change = PracticeItemKind.change.rawValue
+        let songOfAnother = #Predicate<Goal> {
+            $0.itemSong != nil && ($0.itemKindValue == nil || $0.itemKindValue != song)
+        }
+        let sectionOfAnother = #Predicate<Goal> {
+            $0.itemSectionID != nil && ($0.itemKindValue == nil || $0.itemKindValue != section)
+        }
+        let idOfAnother = #Predicate<Goal> {
+            $0.itemID != nil
+                && ($0.itemKindValue == nil
+                    || ($0.itemKindValue != scale && $0.itemKindValue != change))
+        }
+        let songMissing = #Predicate<Goal> { $0.itemKindValue == song && $0.itemSong == nil }
+        let sectionMissing = #Predicate<Goal> {
+            $0.itemKindValue == section && $0.itemSectionID == nil
+        }
+        let idMissing = #Predicate<Goal> {
+            ($0.itemKindValue == scale || $0.itemKindValue == change) && $0.itemID == nil
+        }
+        return [
+            songOfAnother, sectionOfAnother, idOfAnother, songMissing, sectionMissing, idMissing,
+        ]
+    }
+
+    /// A suggestion's item columns hold one item, or none, as a goal's do;
+    /// a suggested goal holds a goal's columns, and a suggested status a
+    /// status and its song alone.
+    private static var suggestionBroken: [Predicate<ReportSuggestion>] {
+        suggestedItemBroken + suggestedKindBroken
+    }
+
+    private static var suggestedItemBroken: [Predicate<ReportSuggestion>] {
+        let song = PracticeItemKind.song.rawValue
+        let section = PracticeItemKind.section.rawValue
+        let scale = PracticeItemKind.scale.rawValue
+        let change = PracticeItemKind.change.rawValue
+        let songOfAnother = #Predicate<ReportSuggestion> {
+            $0.itemSong != nil && ($0.itemKindValue == nil || $0.itemKindValue != song)
+        }
+        let sectionOfAnother = #Predicate<ReportSuggestion> {
+            $0.itemSectionID != nil && ($0.itemKindValue == nil || $0.itemKindValue != section)
+        }
+        let idOfAnother = #Predicate<ReportSuggestion> {
+            $0.itemID != nil
+                && ($0.itemKindValue == nil
+                    || ($0.itemKindValue != scale && $0.itemKindValue != change))
+        }
+        let songMissing = #Predicate<ReportSuggestion> {
+            $0.itemKindValue == song && $0.itemSong == nil
+        }
+        let sectionMissing = #Predicate<ReportSuggestion> {
+            $0.itemKindValue == section && $0.itemSectionID == nil
+        }
+        let idMissing = #Predicate<ReportSuggestion> {
+            ($0.itemKindValue == scale || $0.itemKindValue == change) && $0.itemID == nil
+        }
+        return [
+            songOfAnother, sectionOfAnother, idOfAnother, songMissing, sectionMissing, idMissing,
+        ]
+    }
+
+    private static var suggestedKindBroken: [Predicate<ReportSuggestion>] {
+        let goal = ReportSuggestion.Kind.goal.rawValue
+        let status = ReportSuggestion.Kind.status.rawValue
+        let goalUnsaid = #Predicate<ReportSuggestion> {
+            $0.kindValue == goal && ($0.goalKindValue == nil || $0.dayValue == nil)
+        }
+        let goalWithStatus = #Predicate<ReportSuggestion> {
+            $0.kindValue == goal && $0.statusValue != nil
+        }
+        let statusUnsaid = #Predicate<ReportSuggestion> {
+            $0.kindValue == status && ($0.statusValue == nil || $0.itemSong == nil)
+        }
+        let statusWithGoal = #Predicate<ReportSuggestion> {
+            $0.kindValue == status && ($0.goalKindValue != nil || $0.dayValue != nil)
+        }
+        let statusWithTarget = #Predicate<ReportSuggestion> {
+            $0.kindValue == status && $0.target != nil
+        }
+        return [goalUnsaid, goalWithStatus, statusUnsaid, statusWithGoal, statusWithTarget]
+    }
+
+    static var replyFaceRules: [InvariantRule] {
+        [.face("subject", of: ReportComment.self, commentSubjectBroken)]
+    }
+
+    /// A comment is about one session, one day or one period, or none of
+    /// them: the report's days.
+    private static var commentSubjectBroken: [Predicate<ReportComment>] {
+        [
+            #Predicate { $0.periodStart == nil && $0.periodEnd != nil },
+            #Predicate { $0.periodStart != nil && $0.periodEnd == nil },
+            #Predicate {
+                $0.aboutSessionID != nil && ($0.dayValue != nil || $0.periodStart != nil)
+            },
+            #Predicate { $0.dayValue != nil && $0.periodStart != nil },
+        ]
+    }
+}

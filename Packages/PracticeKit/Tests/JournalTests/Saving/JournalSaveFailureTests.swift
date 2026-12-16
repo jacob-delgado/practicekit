@@ -1,5 +1,5 @@
 import Foundation
-import Journal
+@_spi(JournalInvariants) import Journal
 import Testing
 
 /// A write saves all it changed or nothing. A save the store refuses as
@@ -113,6 +113,29 @@ struct JournalSaveFailureTests {
 
         // Assert
         #expect(try journal.people().map(\.name) == ["Ana", "Ben"])
+    }
+
+    @Test func aWriteThatThrowsPartWayKeepsNoneOfItsRows() throws {
+        // Arrange: Sam being removed, so his session is refused once its
+        // rows are in
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        try journal.beginRemoving(sam)
+        #expect(throws: Journal.Failure.personBeingRemoved) {
+            try journal.startSession(
+                for: sam, song: nil, steps: [(.warmUp, 5), (.scale, 10)], at: .now)
+        }
+
+        // Act
+        try journal.addGoal("Verse", kind: .text, source: .person, for: alex, on: .now)
+
+        // Assert: the session and its steps went with the refusal; the
+        // goal was saved alone
+        let rows = try journal.rowCounts()
+        #expect(rows["PracticeSession"] == 0)
+        #expect(rows["SessionStep"] == 0)
+        #expect(rows["Goal"] == 1)
     }
 
     @Test func whoeverHoldsTheJournalHearsItClosedOnceTheWriteIsOver() async throws {

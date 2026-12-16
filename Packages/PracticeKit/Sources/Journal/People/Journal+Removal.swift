@@ -70,11 +70,11 @@ extension Journal {
     /// is a guard, and the links go round again only if it finds one.
     private func removeEverything(of person: Removal) async throws -> Bool {
         while true {
-            for link in Self.personLinks {
-                guard try await link.removeRows(self, person.row) else { return false }
+            for removal in Self.removals {
+                guard try await removal.removeRows(self, person.row) else { return false }
             }
             let isGone = try write {
-                guard try !Self.personLinks.contains(where: { try $0.hasRows(self, person.row) })
+                guard try !Self.removals.contains(where: { try $0.hasRows(self, person.row) })
                 else {
                     return false
                 }
@@ -87,10 +87,9 @@ extension Journal {
         }
     }
 
-    /// The links to a person, in the order a removal deletes their rows.
-    private static var personLinks: [OneWayLink] {
-        oneWayLinks.filter { $0.parent == "Person" }
-    }
+    /// How a person's rows go with them, link by link, in the order a
+    /// removal deletes them.
+    private static var removals: [OneWayLink.Removal] { oneWayLinks.compactMap(\.removal) }
 
     /// Deletes the rows `link` ties to the person `person`, `split` says
     /// how, and then any left in one statement; false if it stopped as its
