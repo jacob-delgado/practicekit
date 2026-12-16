@@ -2,8 +2,8 @@ import Journal
 import SwiftUI
 
 /// The notice that says the journal started afresh, over a main window,
-/// once: why, with OK (Return or Escape) and Show in Finder. Dismissed in
-/// any window, it goes from all of them.
+/// once: why, with OK (Return) and Show in Finder. Dismissed in any
+/// window, it goes from all of them.
 struct StartedFreshAlert: ViewModifier {
     let host: JournalHost
 
@@ -11,8 +11,8 @@ struct StartedFreshAlert: ViewModifier {
         content.alert(
             host.notice?.title ?? "", isPresented: isPresented, presenting: host.notice
         ) { notice in
-            // Return and Escape alike: it only tells.
-            Button("OK", role: .cancel) {}
+            // Return is OK's, as in any Mac alert that only tells.
+            Button("OK") {}
                 .keyboardShortcut(.defaultAction)
             Button("Show in Finder") { host.showInFinder(notice) }
         } message: { notice in
@@ -51,26 +51,26 @@ extension StartedFreshNotices.Notice {
 }
 
 #if DEBUG
+    /// The notice's words in a plain view: an alert presented in a preview
+    /// crashes the preview's host.
+    @MainActor
+    private func startedFreshWords(_ notice: StartedFreshNotices.Notice) -> some View {
+        VStack(spacing: 8) {
+            Text(notice.title).font(.headline)
+            Text(notice.sentence)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .multilineTextAlignment(.center)
+        .frame(width: 260)
+        .padding(20)
+    }
+
     #Preview("After a change of shape") {
-        Color.clear
-            .modifier(
-                StartedFreshAlert(
-                    host: JournalHost(
-                        previewing: .noLocation,
-                        notice: .newShape(
-                            setAside: URL(filePath: "/Journal (earlier version, set aside)"))))
-            )
-            .frame(width: 760, height: 560)
+        startedFreshWords(
+            .newShape(setAside: URL(filePath: "/Journal (earlier version, set aside)")))
     }
 
     #Preview("A library's own journal") {
-        Color.clear
-            .modifier(
-                StartedFreshAlert(
-                    host: JournalHost(
-                        previewing: .noLocation,
-                        notice: .keptInLibrary(URL(filePath: "/Music/PracticeKit"))))
-            )
-            .frame(width: 760, height: 560)
+        startedFreshWords(.keptInLibrary(URL(filePath: "/Music/PracticeKit")))
     }
 #endif
