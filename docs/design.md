@@ -355,9 +355,10 @@ Two strips stay visible on every screen, and the bar holds the click:
   damaged record is set aside and begun anew, said once with what it
   costs ("Couldn't read PracticeKit's record of the people removed
   before, so any of their takes still in your songs won't be
-  deleted.", "before" as one found during a removal goes on with the
-  person removed), and never stops a removal. Moving a song to the Trash takes every take of it,
-  whoever recorded it, and says so (*Moving a song to the Trash*).
+  deleted."; it says "before" because the person being removed when it
+  is found still has their takes deleted), and never stops a removal.
+  Moving a song to the Trash takes every take of it, whoever recorded
+  it, and says so (*Moving a song to the Trash*).
 - No profile lock for now. Open question: with no lock, anyone can open the
   Teacher profile (see *Open questions*). The Add and Edit sheets say so
   under Role, whose choices are *Student* and *Teacher* alone, with what
