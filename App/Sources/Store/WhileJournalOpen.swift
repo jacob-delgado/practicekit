@@ -3,9 +3,10 @@ import SwiftUI
 
 /// A scene's content on the app's journal: `content` while it is open,
 /// built anew at each open (``JournalHost/generation``), and the journal
-/// screen while it isn't.
+/// screen while it isn't, whose Check for Updates is `updates`'.
 struct WhileJournalOpen<Content: View>: View {
     let host: JournalHost
+    let updates: AppUpdates
     @ViewBuilder let content: (OpenJournal) -> Content
 
     var body: some View {
@@ -14,16 +15,25 @@ struct WhileJournalOpen<Content: View>: View {
             content(opened)
                 .id(host.generation)
         case .unavailable(let problem):
-            JournalScreen(problem: problem, tries: host.tries, tryAgain: host.tryAgain)
+            JournalScreen(problem: problem, tries: host.tries, actions: actions)
         case .noLocation:
-            JournalScreen(problem: nil, tries: host.tries, tryAgain: host.tryAgain)
+            JournalScreen(problem: nil, tries: host.tries, actions: actions)
         }
+    }
+
+    private var actions: JournalScreen.Actions {
+        JournalScreen.Actions(
+            tryAgain: { host.tryAgain() }, showInFinder: { host.showInFinder() },
+            checkForUpdates: updates.isAvailable ? { updates.check() } : nil)
     }
 }
 
 #if DEBUG
     #Preview("Not open") {
-        WhileJournalOpen(host: JournalHost(previewing: .unavailable(.saveFailed))) { _ in
+        WhileJournalOpen(
+            host: JournalHost(previewing: .unavailable(.saveFailed(nil))),
+            updates: AppUpdates(enabled: false)
+        ) { _ in
             Text("Open")
         }
         .frame(width: 760, height: 560)

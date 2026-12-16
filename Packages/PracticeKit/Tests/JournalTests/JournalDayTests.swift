@@ -29,7 +29,7 @@ struct JournalDayTests {
 
     @Test func daysAddUpTheirSessionsNewestFirst() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(journal, sam, at: Self.start + 3_600, seconds: 300)
         try Self.practice(journal, sam, at: Self.start + 7_200, seconds: 420)
@@ -49,7 +49,7 @@ struct JournalDayTests {
     @Test(arguments: [(0.0, JournalDay.Kind.full), (-1.0, .short)])
     func aDayIsFullFromItsFullDayMinutes(secondsAround: Double, kind: JournalDay.Kind) throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let fullDay = Double(JournalDay.fullDayMinutes * 60)
         try Self.practice(journal, sam, at: Self.start, seconds: fullDay + secondsAround)
@@ -68,7 +68,7 @@ struct JournalDayTests {
 
     @Test func repsAreCountedWithoutTheColdRun() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
             journal, sam, at: Self.start, seconds: 600,
@@ -92,7 +92,7 @@ struct JournalDayTests {
         daysLater: Double, block: Int, week: Int
     ) throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(journal, sam, at: Self.start + 600, seconds: 60)
 
@@ -131,7 +131,7 @@ struct JournalDayTests {
 
     @Test func beforeTheFirstPracticeThereIsNoBlock() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act

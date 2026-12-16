@@ -20,7 +20,7 @@ struct ReportSessionHeadingTests {
     ) throws -> PracticeReport {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: zone))
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Songs/Song A", steps: [(.song, 10)],

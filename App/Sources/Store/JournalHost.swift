@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Journal
 import Library
 
@@ -7,10 +7,12 @@ import Library
 /// window, Settings and the menu bar alike. A window keys its content by
 /// ``generation``, so each open rebuilds every model on the journal opened.
 ///
-/// It holds the journal's lock (``JournalLock``) for as long as the app
-/// runs, from the first open that takes it. A failed save closes the
-/// journal (``Journal/onClose``): every window then shows the journal
-/// screen until Try Again opens it afresh.
+/// The journal is kept in `Journal/`, in the app's own folder in
+/// Application Support, apart from the library. The host holds the
+/// journal's lock (``JournalLock``) for as long as the app runs, from the
+/// first open that takes it. A failed save closes the journal
+/// (``Journal/onClose``): every window then shows the journal screen until
+/// Try Again opens it afresh.
 @MainActor
 @Observable
 final class JournalHost {
@@ -23,8 +25,8 @@ final class JournalHost {
     /// Goes up at each Try Again, so the journal screen says each one that
     /// fails.
     private(set) var tries = 0
-    /// The app's own folder, where its journal's lock is kept; nil without
-    /// one.
+    /// The app's own folder, where its journal and the journal's lock are
+    /// kept; nil without one.
     @ObservationIgnored private let folder: URL?
     @ObservationIgnored private var lock: JournalLock?
     /// The parts of the app that follow who's practicing outside any
@@ -59,8 +61,30 @@ final class JournalHost {
         state = state.tryAgain { open(lockingIn: folder) }
     }
 
-    /// Opens the journal afresh in the library chosen now: it is kept in
-    /// the library's folder.
+    /// Shows in Finder what the journal screen speaks of: what stands in
+    /// the way of the journal's folder; for a permission refused, the
+    /// app's own folder, which holds the journal's and its lock; else the
+    /// journal's folder.
+    func showInFinder() {
+        guard let folder else { return }
+        let shown =
+            switch state {
+            case .unavailable(.notOpened(.unavailable(.inTheWay(let item)))),
+                .unavailable(.saveFailed(.inTheWay(let item))):
+                item
+            // Its Get Info, applied to what it holds, sets the journal's
+            // folder's and every file's, and the lock's beside them.
+            case .unavailable(.notOpened(.unavailable(.noPermission))),
+                .unavailable(.saveFailed(.noPermission)):
+                folder
+            default: Self.journalFolder(in: folder)
+            }
+        NSWorkspace.shared.activateFileViewerSelecting([shown])
+    }
+
+    /// Opens the journal afresh for the library chosen now, so every
+    /// window builds anew on it, and so does what an opening holds on the
+    /// library: the takes of people removed.
     func libraryChanged() {
         guard let folder else { return }
         state = state.reopened { open(lockingIn: folder) }
@@ -69,12 +93,13 @@ final class JournalHost {
     /// The journal of `opening` closed after a failed save; one closed
     /// since another opened changes nothing.
     private func journalClosed(_ opening: Int) {
-        guard opening == generation else { return }
-        state = state.journalClosed()
+        guard opening == generation, let folder else { return }
+        state = state.journalClosed(
+            because: Journal.whyUnavailable(in: Self.journalFolder(in: folder)))
     }
 
     /// Takes the lock in `folder` if this run doesn't hold it yet, then
-    /// opens the library's journal.
+    /// opens the journal kept there.
     private func open(lockingIn folder: URL) -> Result<OpenJournal, JournalProblem> {
         if lock == nil {
             do {
@@ -82,18 +107,19 @@ final class JournalHost {
             } catch .heldElsewhere {
                 return .failure(.openElsewhere)
             } catch {
-                return .failure(.couldNotOpen)
+                let unavailability = Journal.whyUnavailable(in: folder)
+                return .failure(
+                    .notOpened(unavailability.map { .unavailable($0) } ?? .couldNotOpen))
             }
         }
-        let library = OpenLibrary.current()
         let journal: Journal
         do {
             journal = try Journal(
-                url: Journal.url(inLibrary: library.location.folder),
-                beforeSaving: Self.beforeSaving)
+                storage: .folder(Self.journalFolder(in: folder)), beforeSaving: Self.beforeSaving)
         } catch {
-            return .failure(.couldNotOpen)
+            return .failure(.notOpened(error))
         }
+        let library = OpenLibrary.current()
         generation += 1
         let opening = generation
         journal.onClose = { [weak self] in self?.journalClosed(opening) }
@@ -128,15 +154,18 @@ final class JournalHost {
         #endif
     }
 
+    /// The journal's folder, in the app's own `folder`.
+    private static func journalFolder(in folder: URL) -> URL {
+        folder.appending(path: "Journal", directoryHint: .isDirectory)
+    }
+
     /// The app's own folder: in Application Support, named for this
     /// build's bundle identifier, so Release and Debug keep theirs apart.
     /// A UI test's launch keeps its own, in its library's folder, which the
     /// test's sweep removes. Nil without a bundle identifier.
     private static func appFolder() -> URL? {
         #if DEBUG
-            if let library = UITestLibrary.folder {
-                return library.appending(path: ".application-support", directoryHint: .isDirectory)
-            }
+            if let appFolder = UITestJournal.appFolder { return appFolder }
         #endif
         guard let identifier = Bundle.main.bundleIdentifier else { return nil }
         return URL.applicationSupportDirectory.appending(

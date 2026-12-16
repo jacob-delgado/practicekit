@@ -34,7 +34,7 @@ struct LastTempoTests {
     @Test func theLastRunWithATempoGivesIt() throws {
         // Arrange: 80 in the first step, 84 in the second, then a run with
         // the click off
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let session = try Self.session(in: journal)
         try Self.play([(0, 80), (1, 84), (1, nil)], in: session, journal: journal)
 
@@ -47,7 +47,7 @@ struct LastTempoTests {
 
     @Test func aWarmUpPlayedLaterIsntTheSongs() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let session = try Self.session(in: journal, steps: [(.song, 10), (.warmUp, 5)])
         try Self.play([(0, 80), (1, 120)], in: session, journal: journal)
 
@@ -60,7 +60,7 @@ struct LastTempoTests {
 
     @Test func eyesClosedPlayedSlowerLeavesTheSongStepsTempo() throws {
         // Arrange: the song at 84, then with eyes closed at 72
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let session = try Self.session(in: journal, steps: [(.song, 10), (.eyesClosed, 5)])
         try Self.play([(0, 84), (1, 72)], in: session, journal: journal)
 
@@ -73,7 +73,7 @@ struct LastTempoTests {
 
     @Test func eyesClosedAloneGivesItsTempo() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let session = try Self.session(in: journal, steps: [(.song, 10), (.eyesClosed, 5)])
         try Self.play([(1, 72)], in: session, journal: journal)
 
@@ -86,7 +86,7 @@ struct LastTempoTests {
 
     @Test func runsWithoutATempoGiveNone() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let session = try Self.session(in: journal)
         try Self.play([(0, nil)], in: session, journal: journal)
 
@@ -99,7 +99,7 @@ struct LastTempoTests {
 
     @Test func aSessionWithoutASongHasNone() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let session = try Self.session(in: journal, song: nil, steps: [(.warmUp, 5)])
         try Self.play([(0, 120)], in: session, journal: journal)
 

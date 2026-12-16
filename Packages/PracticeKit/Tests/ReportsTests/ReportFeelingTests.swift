@@ -18,7 +18,7 @@ struct ReportFeelingTests {
     /// Sam's week, one session and Monday's lesson rated `feeling`,
     /// written to `package`.
     private static func write(felt feeling: PracticeSession.Feeling, to package: URL) throws {
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)],

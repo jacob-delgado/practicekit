@@ -6,10 +6,12 @@ public enum JournalProblem: Error, Equatable, Sendable {
     /// (``JournalLock``): two copies would each show history the other
     /// changed.
     case openElsewhere
-    /// The journal couldn't be opened.
-    case couldNotOpen
-    /// A save failed, so the journal closed (``Journal/Failure/closed``).
-    case saveFailed
+    /// The journal couldn't be opened, for `failure`.
+    case notOpened(Journal.OpenFailure)
+    /// A save failed, so the journal closed (``Journal/Failure/closed``):
+    /// for what stands in the way of its folder, if anything does
+    /// (``Journal/whyUnavailable(in:)``).
+    case saveFailed(Journal.Unavailability?)
 }
 
 /// Whether the app has its journal open: one for the whole app, which
@@ -33,11 +35,12 @@ public enum JournalState<Opened> {
         return state(after: open(folder))
     }
 
-    /// The open journal closed, as a failed save closes it: unavailable
+    /// The open journal closed, as a failed save closes it, `because` of
+    /// what stands in the way of its folder, if anything does: unavailable
     /// until Try Again. Any other state stays as it is.
-    public func journalClosed() -> Self {
+    public func journalClosed(because unavailability: Journal.Unavailability?) -> Self {
         guard case .open = self else { return self }
-        return .unavailable(.saveFailed)
+        return .unavailable(.saveFailed(unavailability))
     }
 
     /// Try Again: an unavailable journal opened once more, by `open`. Any
@@ -48,7 +51,7 @@ public enum JournalState<Opened> {
     }
 
     /// The journal opened afresh by `open`, open or not, as when the
-    /// library it is kept in changes. Without a location, nothing opens.
+    /// library changes. Without a location, nothing opens.
     public func reopened(by open: () -> Result<Opened, JournalProblem>) -> Self {
         if case .noLocation = self { return self }
         return Self.state(after: open())

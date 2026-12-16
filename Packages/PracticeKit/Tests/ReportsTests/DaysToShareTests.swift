@@ -20,7 +20,7 @@ struct DaysToShareTests {
     private static func journal(
         sessions: [(daysAgo: Int, note: String)]
     ) throws -> (Journal, Person) {
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for (index, sitting) in sessions.enumerated() {
             let start = now - Double(sitting.daysAgo) * 86_400 - 3_600 + Double(index) * 60

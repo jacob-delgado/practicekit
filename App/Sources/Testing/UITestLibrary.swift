@@ -81,11 +81,7 @@
                 .appending(
                     path: "\(libraryPrefix)\(UUID().uuidString)", directoryHint: .isDirectory)
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            // A journal that can't be opened: a file stands where its
-            // folder would go.
-            if environment["PRACTICEKIT_UI_TEST_JOURNAL"] == "unopenable" {
-                try? Data().write(to: folder.appending(path: ".practicekit"))
-            }
+            UITestJournal.blockIfAsked(inLibrary: folder, environment: environment)
             for song in names(parts.first) { write(song, in: folder) }
             // A name with "Ruled" in it has a rule in the library's old
             // transpose.txt: recorded a half step down.

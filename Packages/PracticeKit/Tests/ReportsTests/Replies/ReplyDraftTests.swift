@@ -21,7 +21,7 @@ struct ReplyDraftTests {
         init() throws {
             let monday = ReplyDraftTests.monday
             let song = ReplyDraftTests.basketCase
-            journal = try Journal(url: nil)
+            journal = try Journal(storage: .inMemory)
             sam = try journal.addPerson(named: "Sam", role: .student)
             let session = try journal.startSession(
                 for: sam, plannedMinutes: 10, songPath: song, steps: [(.song, 10)], at: monday)

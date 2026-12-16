@@ -19,7 +19,7 @@ struct SessionEndingTests {
 
     @Test func endingKeepsHowItEndedAndOnlyTheStepTimesKnown() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(journal, for: sam)
 
@@ -37,7 +37,7 @@ struct SessionEndingTests {
 
     @Test func aSessionWithNoEndingRecordFinished() throws {
         // Arrange: ended the old way, as before version 13 kept endings
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(journal, for: sam)
         session.endedAt = Self.noon + 600
@@ -48,7 +48,7 @@ struct SessionEndingTests {
 
     @Test func finishingKeepsStepTimesAlreadyRecorded() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(journal, for: sam)
         try journal.end(
@@ -65,7 +65,7 @@ struct SessionEndingTests {
 
     @Test func stepsWithATitleKeepWhatTheyWere() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -87,7 +87,7 @@ struct SessionEndingTests {
 
     @Test func aStepWorkingOnSomethingElseKeepsWhatItBecame() throws {
         // Arrange: the scale step planned as F major
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(
             journal, for: sam,
@@ -111,7 +111,7 @@ struct SessionEndingTests {
 
     @Test func aStepChangedAfterItsRunsKeepsBothOnNoOneItem() throws {
         // Arrange: F major's runs played in the scale step
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(
             journal, for: sam,
@@ -137,7 +137,7 @@ struct SessionEndingTests {
 
     @Test func aStepPlannedWithoutATitleChangedAfterItsRunsIsOnNoOneItem() throws {
         // Arrange: runs of the path's scale, in a step planned without one
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(journal, for: sam)
         let step = try #require(session.orderedSteps.last)
@@ -154,7 +154,7 @@ struct SessionEndingTests {
 
     @Test func aStepPlannedWithoutATitleKeepsTheOneItWasGiven() throws {
         // Arrange: a scale step whose kind said it all
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(journal, for: sam)
 
@@ -169,7 +169,7 @@ struct SessionEndingTests {
     @Test func anUnfinishedSessionIsEndedAtItsLastActivityAsInterrupted() throws {
         // Arrange: a session left open with a rep at 7 minutes, and one
         // started after the cutoff, still running
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let left = try Self.session(journal, for: sam)
         let step = try #require(left.orderedSteps.first)
@@ -195,7 +195,7 @@ struct SessionEndingTests {
     @Test func anUnfinishedSessionDoesntCountItsSavedPausesAsPractice() throws {
         // Arrange: a rep at 5 minutes, an hour's pause saved on resuming,
         // and a rep at 66 minutes; then the app quit
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let left = try Self.session(journal, for: sam)
         let step = try #require(left.orderedSteps.first)
@@ -215,7 +215,7 @@ struct SessionEndingTests {
 
     @Test func endingsAndDetailsGoWithThePerson() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         _ = try journal.addPerson(named: "Alex", role: .student)
         let session = try Self.session(

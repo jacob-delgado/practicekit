@@ -27,7 +27,7 @@ struct KeyShiftedRepTests {
 
     @Test func eachRunKeepsHowFarKeyMovedTheSong() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let step = try Self.play(shifted: [1, 0, -2], by: sam, in: journal)
 
@@ -40,7 +40,7 @@ struct KeyShiftedRepTests {
 
     @Test func removingAPersonRemovesTheirRunsKeys() throws {
         // Arrange: Ana's and Sam's runs with Key moved
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let anasStep = try Self.play(shifted: [2], by: ana, in: journal)

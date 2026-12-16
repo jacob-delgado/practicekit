@@ -49,7 +49,6 @@ Python script wrote, so an existing library opens as-is:
   takes/<person>/    each person's takes, in a folder named for their ID: takes.json
                      listing them, and <take>.flac each (`TakeFiles`)
 .practicekit/
-  journal.store         the journal (SwiftData; docs/data-model.md)
   replies/              each report's replies (`ReplyDrafts`): <report>.json as last sent,
                         <report>.written.json as written since, and copies set aside,
                         <report>[.written].<date and time>.json and <report>[.written].damaged.json
@@ -68,6 +67,21 @@ scanner never looks: Export never reads it, Settings › Storage counts
 only `stems` and `mixes`; Remove Song measures it and moves it to the
 Trash with the song.
 
+## The app's own folder
+
+The journal is the app's, not the library's: it is kept in
+`~/Library/Application Support/<bundle identifier>/`, so Release and Debug
+keep theirs apart, and a UI test's launch in its library's temporary
+folder (`.application-support/`).
+
+```text
+journal.lock        held while the app runs, so a second copy is told apart (`JournalLock`)
+Journal/
+  journal.store     the journal (SwiftData; docs/data-model.md, *Files beside the store*)
+  journal.store-wal SQLite's log, and -shm its index
+  journal.version   the journal's version and the fingerprint of its shape
+```
+
 ## State machines
 
 Every mode is an `enum`, never inferred from Booleans and optionals
@@ -82,7 +96,7 @@ that value is the whole state.
 | Playback halt | playing, `endOfSong`, `passesDone`; a seek clears the halt, and after the loop's passes counts them again, so Play plays on; a new loop or number of times lets the loop play on, its heard passes counted again with the transport's; the audio thread publishes it as one atomic value, which `PracticePlayer.halt` reads as `nil` while a seek waits | `PracticeRenderer.Halt`, `Transport.seek`, `PracticePlayer.halt` (AudioEngine) | `PracticeRendererTests`, `TransportTests`, `PracticePlayerHaltTests` |
 | Song playback | `paused(RunTake)`, `playing(RecordingAlong)`; each transition is taken before the player is touched and says what to do: Play after a halt says where to start, Play or Record with the run armed says to start the run, an input that can't start is undone by a transition, a take ends as the song pauses, the loop moves past its pass or the song is moved, and a pause in the run's count-in arms it again unmade (`PracticePlayer.isCountingIn`); a transition its mode doesn't take throws a refusal and changes nothing | `SongPlayback` (AudioEngine), `PlayerModel.playback` (app) | `SongPlaybackTests`, `SongPlaybackRunTests`, `SongPlaybackRefusalTests` |
 | Loop marking ([ and ]), and the part a loop was set for | `none`, `startMarked`, `looping`, `loopingPart` | `LoopMarker` (AudioEngine) | `LoopMarkerTests` |
-| The app's journal | `open(OpenJournal)`, `unavailable(JournalProblem: openElsewhere \| couldNotOpen \| saveFailed)`, `noLocation`; launch opens it, a failed save closes it, Try Again opens it from unavailable only, and a new library folder opens it afresh; each open goes up a generation every window is keyed by | `JournalState`, `JournalLock` (Journal), `JournalHost` (app) | `JournalStateTests`, `JournalLockTests`, `JournalUnavailableUITests` |
+| The app's journal | `open(OpenJournal)`, `unavailable(JournalProblem: openElsewhere \| notOpened(Journal.OpenFailure) \| saveFailed(Journal.Unavailability?))`, `noLocation`; launch opens it, a failed save closes it, sorted by what stands in the way of its folder, Try Again opens it from unavailable only, and a new library folder opens it afresh; each open goes up a generation every window is keyed by | `JournalState`, `JournalLock`, `Journal(storage:)` (Journal), `JournalHost` (app) | `JournalStateTests`, `JournalLockTests`, `JournalOpeningTests`, `JournalUnavailableUITests` |
 | Session run | `underway(running(since:) \| paused(since:, byPerson \| macSlept))`, `askingToStop(underway, askedAt:)`, `ended(finished \| stopped \| interrupted, at:)`; every change takes its moment and throws when the state can't allow it | `SessionRun.State` (Practice) | `SessionRunTests` |
 | Planned length | `unchosen`, `preset`, `other` | `PlannedLength` (Practice) | `PlannedLengthTests` |
 | What to work on | a song (`whole` \| `part`) or none, and at most one drill of each kind; the song's chord changes go with the song | `PracticeFocus` (Practice) | `SessionPlanTests` |

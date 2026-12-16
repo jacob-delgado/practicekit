@@ -41,7 +41,7 @@ struct ReviewRunTests {
 
     @Test func aMissIsKeptAsSoonAsItIsMarked() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
 
@@ -60,7 +60,7 @@ struct ReviewRunTests {
 
     @Test func answeringTheQuestionsKeepsThemWithTheSameRun() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
         var rating = ReviewRun.Rating(kind: .review, ending: .missed)
@@ -80,7 +80,7 @@ struct ReviewRunTests {
 
     @Test func aPlayThroughOfOnePartIsKeptAsPlayed() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
 
@@ -97,7 +97,7 @@ struct ReviewRunTests {
 
     @Test func aReviewFromBeforeRunThroughsWereKeptHasNone() throws {
         // Arrange: a review of the time counted clean reps in a row
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let step = try Self.review(.scale(id: "A-minorPentatonic-1"), by: sam, in: journal)
         for offset in 1...3 {
@@ -119,7 +119,7 @@ struct ReviewRunTests {
         // Arrange: at full speed with the song's guitar off, a miss that
         // kept going, slipped in the bridge; then two clean reps of it,
         // slower
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
         try Self.runThrough(
@@ -146,7 +146,7 @@ struct ReviewRunTests {
     @Test func theRunOnceMoreAfterTheLoopIsSaidApart() throws {
         // Arrange: a miss, the bridge looped to 3 clean, then the song
         // once more
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
         try Self.runThrough(
@@ -176,7 +176,7 @@ struct ReviewRunTests {
 
     @Test func reviewsComeOldestFirstAndNotAnotherPersons() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let clean = ReviewRun.Rating(kind: .review, ending: .clean)
@@ -202,7 +202,7 @@ struct ReviewRunTests {
 
     @Test func removingAPersonRemovesTheirRunThroughs() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let stopped = ReviewRun.Rating(kind: .review, ending: .stopped)
@@ -226,7 +226,7 @@ struct ReviewRunTests {
         // Arrange: the run through's save was refused, then a run after
         // it was saved
         let store = Store()
-        let journal = try Journal(url: nil) {
+        let journal = try Journal(storage: .inMemory) {
             if store.refuses { throw Store.invalid }
         }
         let sam = try journal.addPerson(named: "Sam", role: .student)

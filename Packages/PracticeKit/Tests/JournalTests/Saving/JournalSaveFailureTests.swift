@@ -25,7 +25,7 @@ struct JournalSaveFailureTests {
     private static let invalid = NSError(domain: NSCocoaErrorDomain, code: 1570)
 
     private static func journal(on store: Store) throws -> Journal {
-        try Journal(url: nil) {
+        try Journal(storage: .inMemory) {
             if let failure = store.failure { throw failure }
         }
     }

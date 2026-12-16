@@ -285,9 +285,33 @@ in the same change.
 
 ## Files beside the store
 
-- **The store** is `.practicekit/journal.store` in the library folder, with
-  SQLite's `-wal` and `-shm` beside it. Nothing else in the journal's shape
-  lives outside it.
+- **The store** is `journal.store` in the journal's own folder,
+  `~/Library/Application Support/<bundle identifier>/Journal/`, apart from
+  the library: Release and Debug have different bundle identifiers, so
+  their journals are apart. SQLite's `-wal` and `-shm` sit beside it.
+  Nothing else in the journal's shape lives outside it. A UI test's launch
+  keeps its folder in its library's temporary folder; previews and unit
+  tests keep the journal in memory (`Journal.Storage`).
+- **`journal.version`**, beside the store, is two lines: `version 1`, and
+  `shape` followed by the fingerprint of the shape listing's layout lines.
+  It is written whole or not at all, after the first open that finds none,
+  or one of this version that names another shape. An open reads it before
+  the store: one above this build's version is refused as newer, before
+  any other file of it is checked; one below it, or that can't be read,
+  as a journal that couldn't open. Of this version, the fingerprint
+  doesn't decide, as SwiftData may describe the same schema afresh on
+  another Mac: the read-only open does.
+- **How it opens** (`Journal(storage:beforeSaving:)`, `JournalOpeningTests`):
+  FileManager checks first, reading nothing of the store (something in
+  the way, no permission, under 100 MB free); then the version file; then
+  the store's files (a log with no store); then a read-only open, which
+  refuses a store of another shape rather than migrate it, and leaves it
+  as it was; then the open that saves. Each refusal is a `Journal.OpenFailure` and leaves the
+  folder as it found it, but an empty store alone, which a create that
+  failed on a full disk leaves, and which is made again.
+- **SwiftData's change history** is trimmed to its last week as the
+  journal opens (`HistoryTrimTests`): nothing reads it, and kept whole it
+  would outgrow the journal.
 - **Takes** are not in the journal. Each is a file in its song's folder,
   under `takes/<person's ID>/`, listed in that folder's `takes.json`
   (ARCHITECTURE.md, *The library on disk*); they go with their person.

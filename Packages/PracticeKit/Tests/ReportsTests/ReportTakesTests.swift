@@ -18,7 +18,7 @@ struct ReportTakesTests {
     private static func report(in zone: String) throws -> PracticeReport {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: zone))
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for hour in [0.0, 4] {
             let start = monday + hour * 3_600

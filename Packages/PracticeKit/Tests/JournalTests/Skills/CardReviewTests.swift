@@ -9,7 +9,7 @@ struct CardReviewTests {
 
     @Test func aCardKeepsItsBoxAndLastReview() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: right into box 2, then wrong back to box 1
@@ -25,7 +25,7 @@ struct CardReviewTests {
 
     @Test func reviewsGoWithThePerson() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         _ = try journal.addPerson(named: "Alex", role: .student)
         try journal.review(card: "circle-G", wasRight: true, box: 2, for: sam, at: Self.noon)

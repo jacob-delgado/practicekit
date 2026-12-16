@@ -1,8 +1,8 @@
 import Foundation
 import SwiftData
 
-/// The practice journal: who practices here and, as features land, what
-/// they did. Stored with SwiftData in the library folder, beside the songs it
+/// The practice journal: who practices here and what they did. Stored with
+/// SwiftData in a folder of its own (``Storage``), apart from the songs it
 /// talks about.
 @MainActor
 public final class Journal {
@@ -32,32 +32,23 @@ public final class Journal {
     /// journal, to open it afresh.
     public var onClose: (@MainActor () -> Void)?
 
-    /// The journal stored at `url`, or kept in memory when `url` is nil.
-    /// `beforeSaving` runs before each save; a test passes one that throws,
-    /// as a full disk would make the save throw.
-    public init(url: URL?, beforeSaving: @escaping @MainActor () throws -> Void = {}) throws {
+    /// The journal kept as `storage` says, as it stands `now`: its record
+    /// of changes made over a week before is let go. `beforeSaving` runs
+    /// before each save; a test passes one that throws, as a full disk
+    /// would make the save throw, and the journal closes.
+    public init(
+        storage: Storage, beforeSaving: @escaping @MainActor () throws -> Void = {},
+        now: Date = .now
+    ) throws(OpenFailure) {
         self.beforeSaving = beforeSaving
-        let configuration =
-            if let url {
-                ModelConfiguration(schema: Self.schema, url: url, cloudKitDatabase: .none)
-            } else {
-                ModelConfiguration(
-                    schema: Self.schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
-            }
-        if let url {
-            try FileManager.default.createDirectory(
-                at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        }
-        container = try ModelContainer(for: Self.schema, configurations: configuration)
+        container = try Self.container(for: storage)
         context = ModelContext(container)
         context.autosaveEnabled = false
+        if case .folder = storage { trimHistory(before: now - Self.historyKept) }
     }
 
-    /// Where a library keeps its journal: a hidden folder the song scanner
-    /// skips.
-    public static func url(inLibrary folder: URL) -> URL {
-        folder.appending(path: ".practicekit/journal.store")
-    }
+    /// How long SwiftData's record of changes is kept.
+    private static let historyKept: TimeInterval = 7 * 86_400
 
     /// Everyone, in the order they were added.
     public func people() throws -> [Person] {

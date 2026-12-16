@@ -23,7 +23,7 @@ struct QuizDayTests {
 
     @Test func startingTheQuizUsesUpTheDay() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -38,7 +38,7 @@ struct QuizDayTests {
 
     @Test func eachPersonHasTheirOwnQuizEachDay() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         _ = try journal.startQuiz(for: sam, at: Self.noon, calendar: Self.calendar)
@@ -54,7 +54,7 @@ struct QuizDayTests {
 
     @Test func answersAreKeptInTheOrderAsked() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let quiz = try #require(
             try journal.startQuiz(for: sam, at: Self.noon, calendar: Self.calendar))
@@ -73,7 +73,7 @@ struct QuizDayTests {
 
     @Test func aQuizLeftUnderWayEndsAtTheNextLaunch() throws {
         // Arrange: started yesterday, the app quit mid-quiz
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let quiz = try #require(
             try journal.startQuiz(for: sam, at: Self.noon, calendar: Self.calendar))
@@ -89,7 +89,7 @@ struct QuizDayTests {
 
     @Test func quizzesGoWithThePerson() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         _ = try journal.addPerson(named: "Alex", role: .student)
         let quiz = try #require(
