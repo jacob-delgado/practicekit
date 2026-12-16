@@ -62,6 +62,23 @@ disagree, fix one of them in the same change.
 3. Today's session, Progress and everything else are one click away in the
    sidebar.
 
+**While the journal isn't open,** every window, Settings and a Review
+window show the journal screen instead, and the menu bar has nothing of
+it (no File › Who's Practicing): why, in a sentence, with *Try Again*
+(Return). It says "practice history", never "journal", the Journal
+page's word, and its symbol isn't the Journal page's. Its titles: "Can't
+Open Your Practice History"; "Your Last Change Wasn't Saved", once a save
+failed and closed the journal, undoing the change, so a disk that frees
+space can't bring it back: "Everything before it is safe. Check that
+your Mac has free space, then click Try Again to carry on."; and
+"PracticeKit Is Already Open", while another copy holds it. With nowhere
+on the Mac to keep a journal, which only a damaged copy of the app meets,
+it says so with no button: "This copy of PracticeKit is damaged, so it
+has nowhere to keep your practice history. Download PracticeKit again
+and replace this copy." VoiceOver says the title and the sentence as the
+screen shows, and again at each Try Again that fails, once for all the
+windows. Try Again that works opens every window afresh.
+
 ### Sidebar
 
 | Group | Item | Purpose |

@@ -35,10 +35,10 @@ final class PersonModels: Identifiable {
     /// visit only.
     var playingAlong: Song.ID?
 
-    /// The models for `person`, on `library`'s journal, silent when
-    /// `offline`; nothing is read until ``read()``.
-    init(for person: Person?, on library: OpenLibrary, offline: Bool) {
-        let journal = library.journal
+    /// The models for `person`, on `journal`, whose failures `library`'s
+    /// problems say, silent when `offline`; nothing is read until
+    /// ``read()``.
+    init(for person: Person?, on library: OpenLibrary, journal: Journal, offline: Bool) {
         // What fails for them stays theirs once someone else practices.
         let practicing = person.map(LibraryProblems.Owner.init)
         let problems = library.problems.owned(by: practicing)

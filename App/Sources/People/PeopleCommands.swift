@@ -10,10 +10,18 @@ import SwiftUI
 /// for the menus an app needs and no more, and who practices, like the
 /// library, is what every window opens on.
 struct PeopleCommands: Commands {
-    let people: PeopleModel
+    /// The open journal's people; nil while it isn't open, when the menu
+    /// shows nothing of a journal.
+    let people: PeopleModel?
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
+            if let people { menu(of: people) }
+        }
+    }
+
+    private func menu(of people: PeopleModel) -> some View {
+        Group {
             Menu("Who's Practicing") {
                 if let whyHeld = people.whyHeld {
                     Text(whyHeld)

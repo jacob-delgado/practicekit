@@ -45,6 +45,9 @@ struct FixtureLibrary {
     /// Whether the library's journal can't be opened: a file stands where
     /// its folder would go.
     var journalWontOpen = false
+    /// Whether the launch's first save fails, as on a full disk, closing
+    /// the journal until Try Again.
+    var journalSaveFails = false
     /// A folder of songs in the library the app may not open, if any.
     var lockedFolder: String?
     /// One of a song's files the app may not read, if any, by its path in
@@ -154,7 +157,8 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_CLICK_BPM": clickBPM.map(String.init),
             "PRACTICEKIT_UI_TEST_LYRICS": lookedUpLyrics,
             "PRACTICEKIT_UI_TEST_LATER_LYRICS": laterLookedUpLyrics,
-            "PRACTICEKIT_UI_TEST_JOURNAL": journalWontOpen ? "unopenable" : nil,
+            "PRACTICEKIT_UI_TEST_JOURNAL": journalWontOpen
+                ? "unopenable" : journalSaveFails ? "save-fails" : nil,
             "PRACTICEKIT_UI_TEST_LOCKED_FOLDER": lockedFolder,
             "PRACTICEKIT_UI_TEST_LOCKED_FILE": lockedFile,
             "PRACTICEKIT_UI_TEST_READ_ONLY_SONG": readOnlySong,

@@ -19,6 +19,9 @@ extension FocusedValues {
 /// File → New Setlist…, Import Songs…, Export Practice Mixes… and Move to
 /// Trash…, beside New (HIG: "The menu bar").
 struct LibraryCommands: Commands {
+    /// The open journal, which a reply is taken into; nil while it isn't
+    /// open.
+    let journal: OpenJournal?
     @FocusedValue(\.importer) private var importer
     @FocusedValue(\.exporter) private var exporter
     @FocusedValue(\.library) private var library
@@ -70,7 +73,7 @@ struct LibraryCommands: Commands {
             }
             .disabled(reportSharing == nil || windowShowsASheet)
             Button("Open Report or Reply…") {
-                ReportFiles.open { openWindow(id: "review", value: $0) }
+                ReportFiles.open(into: journal) { openWindow(id: "review", value: $0) }
             }
             #if DEBUG
                 if UITestLibrary.isActive {

@@ -15,7 +15,7 @@ struct MainWindow: View {
     @State private var library: LibraryModel
     @State private var imports: ImportModel
     @State private var exports: ExportModel
-    /// Who's practicing: the library's, shared with every window.
+    /// Who's practicing: the journal's, shared with every window.
     private let people: PeopleModel
     /// Whether this window asks for a person to add.
     @State private var isAddingPerson = false
@@ -40,9 +40,13 @@ struct MainWindow: View {
     private let problems: LibraryProblems
     @FocusedValue(\.player) private var player
 
-    /// The window on `open`, importing with the app's `separation` model,
-    /// showing `start` first: Today, unless a preview shows another screen.
-    init(open: OpenLibrary, separation: SeparationModel, showing start: SidebarItem? = .today) {
+    /// The window on `open` and `journal`, importing with the app's
+    /// `separation` model, showing `start` first: Today, unless a preview
+    /// shows another screen.
+    init(
+        open: OpenLibrary, journal opened: OpenJournal, separation: SeparationModel,
+        showing start: SidebarItem? = .today
+    ) {
         _launchTuner = State(
             initialValue: LaunchTunerScreen(
                 firstWindowThisLaunch: !Self.tunedThisLaunch,
@@ -55,13 +59,15 @@ struct MainWindow: View {
         _exports = State(initialValue: ExportModel(library: library.location))
         _removal = State(
             initialValue: SongRemoval(
-                location: library.location, people: { [people = open.people] in people.takeOwners })
+                location: library.location,
+                people: { [people = opened.people] in people.takeOwners }
+            )
         )
-        let journal = open.journal
-        self.journal = journal
-        tempoCorrector = open.tempoCorrector
-        people = open.people
-        _models = State(initialValue: WindowModels(on: open, offline: Self.isOffline))
+        journal = opened.journal
+        tempoCorrector = opened.tempoCorrector
+        people = opened.people
+        _models = State(
+            initialValue: WindowModels(on: open, journal: opened, offline: Self.isOffline))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: separation))
     }
@@ -252,8 +258,7 @@ struct MainWindow: View {
         setUp: (LibraryProblems) -> Void = { _ in }
     ) -> some View {
         let open = OpenLibrary.empty()
-        open.problems.attempt(.notSaved("the sample library")) {
-            guard let journal = open.journal else { return }
+        let journal = OpenJournal.preview(on: open) { journal in
             let sam = try journal.addPerson(named: "Sam", role: .student)
             try journal.setOnlineLookups(coverArt: false, lyrics: false, for: sam, at: .now)
             try writeSongs(songs, into: open.location.folder)
@@ -263,10 +268,16 @@ struct MainWindow: View {
             }
         }
         setUp(open.problems)
-        return MainWindow(
-            open: open, separation: SeparationModel(showing: .ready(PreviewLibrary.folder)),
-            showing: start
-        )
+        return Group {
+            if let journal {
+                MainWindow(
+                    open: open, journal: journal,
+                    separation: SeparationModel(showing: .ready(PreviewLibrary.folder)),
+                    showing: start)
+            } else {
+                JournalScreen(problem: .couldNotOpen, tryAgain: {})
+            }
+        }
         .environment(MetronomeModel(offline: true))
         .frame(width: width, height: height)
     }
