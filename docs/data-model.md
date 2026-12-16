@@ -121,23 +121,14 @@ Removing the setlist removes its entries.
 
 ### `Goal`
 
-Something to reach on a day: a tempo, a clean streak, minutes, or anything
-the person writes; set by the person, their teacher or PracticeKit.
-
-### `GoalTarget`
-
-A goal's number: the tempo to play clean at, the clean reps in a row, or
-the minutes to practice.
-
-### `GoalItem`
-
-What a goal with a number is for, by its item's key: only that item's reps
-count toward it.
-
-### `GoalDueDay`
-
-The last day a teacher's goal runs: from its day until this one, as a
-teacher's "by Dec 18" means every day until then.
+Something to reach on the days it is for: a tempo, a clean streak,
+minutes, or anything the person writes; set by the person, their teacher
+or PracticeKit. A goal with a number names the one item whose reps count
+toward it: a song (one way, to its record), a section (by its identity
+alone: its song is the section's), or a scale or chord change (by its id
+in the catalogs). Its day is a calendar day, and a teacher's goal runs
+every day from it to the day it is due by, both included: "by Dec 18"
+means every day until then.
 
 ### `HelpShown`
 
@@ -235,13 +226,14 @@ identity.
 Each face below spans columns, or models kept side by side, whose values
 are allowed only in the combinations listed.
 
-- **A goal** (`Goal`, `GoalTarget`, `GoalItem`, `GoalDueDay`): a `text` goal
-  has words, and neither a target nor an item; a `tempo`, `streak` or
-  `time` goal has a target (the tempo, the clean reps in a row, the
-  minutes) and may name the item whose reps count, never an item without
-  a target. Only a teacher's goal has a due day, and it is after the
-  goal's day.
-- **An item's key** (`GoalItem.item`): a `PracticeItem` key.
+- **A goal** (`Goal`): a `text` goal has words, and neither a target nor
+  an item; a `tempo`, `streak` or `time` goal has a target (the tempo, the
+  clean reps in a row, the minutes) and may name the item whose reps
+  count, never an item without a target. Its last day is its own day, or
+  for a teacher's goal a later one it is due by.
+- **A goal's item** (`Goal`): its kind and exactly the column that kind
+  names: a song's record, a section's identity (no song: the section's is
+  its song), or a scale's or chord change's id.
 - **What a step worked on** (`SessionStep`): a part of the song only on a
   step that plays the song (hearing it, playing it, eyes closed); a
   catalog id only on a scale, chord changes or warm-up step; a song only

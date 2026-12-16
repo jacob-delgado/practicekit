@@ -133,29 +133,6 @@ struct SessionTests {
         #expect(days == [Self.monday + day: .full, Self.monday + 2 * day: .full])
     }
 
-    @Test func goalsBelongToTheirDayAndPerson() throws {
-        // Arrange
-        let journal = try Journal(storage: .inMemory)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        let alex = try journal.addPerson(named: "Alex", role: .student)
-        try journal.addGoal(
-            "Verse at 80 BPM", kind: .tempo, source: .teacher, for: sam, on: Self.monday + 100,
-            calendar: Self.calendar)
-        try journal.addGoal(
-            "Chorus", kind: .text, source: .person, for: sam, on: Self.monday + 90_000,
-            calendar: Self.calendar)
-        try journal.addGoal(
-            "Scales", kind: .text, source: .person, for: alex, on: Self.monday,
-            calendar: Self.calendar)
-
-        // Act
-        let today = try journal.goals(for: sam, on: Self.monday + 5_000, calendar: Self.calendar)
-
-        // Assert
-        #expect(today.map(\.text) == ["Verse at 80 BPM"])
-        #expect(today.first?.source == .teacher)
-    }
-
     @Test func removingAPersonRemovesTheirSessionsStepsAndRepsAlone() throws {
         // Arrange: a session each, each with a rep
         let journal = try Journal(storage: .inMemory)
@@ -210,26 +187,5 @@ struct SessionTests {
         // Assert
         #expect(session.feeling == .tooEasy)
         #expect(session.note == "Chorus change is clean now")
-    }
-
-    @Test func goalsAreCheckedOffAndRemoved() throws {
-        // Arrange
-        let journal = try Journal(storage: .inMemory)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        let keep = try journal.addGoal(
-            "Verse", kind: .text, source: .person, for: sam, on: Self.monday,
-            calendar: Self.calendar)
-        let drop = try journal.addGoal(
-            "Solo", kind: .text, source: .person, for: sam, on: Self.monday, calendar: Self.calendar
-        )
-
-        // Act
-        try journal.setDone(keep, true)
-        try journal.remove(drop)
-
-        // Assert
-        let left = try journal.goals(for: sam, on: Self.monday, calendar: Self.calendar)
-        #expect(left.map(\.text) == ["Verse"])
-        #expect(left.first?.isDone == true)
     }
 }

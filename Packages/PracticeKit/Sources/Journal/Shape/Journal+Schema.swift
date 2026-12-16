@@ -8,7 +8,7 @@ extension Journal {
     /// `Tests/JournalTests/Shape/journal.shape.txt` lists their shape.
     public static let schema = Schema([
         CardAnswer.self, CardReview.self, ChangeDrill.self, GatePartPass.self, Goal.self,
-        GoalDueDay.self, GoalItem.self, GoalTarget.self, HelpShown.self, HelpTaken.self,
+        HelpShown.self, HelpTaken.self,
         LessonDay.self, OnlineLookups.self, Person.self, PlayTime.self, PracticeSession.self,
         QuizAnswer.self, QuizDay.self, ReplyItemSent.self, ReportComment.self,
         ReportCommentPeriod.self, ReportSuggestion.self, RepRecord.self, RunThroughRecord.self,
@@ -19,7 +19,7 @@ extension Journal {
     /// The journal's version, which goes up by one exactly when a build
     /// must not read the journals before it: its layout's fingerprint
     /// changed, or a stored enum lost a raw value.
-    public static let schemaVersion = 5
+    public static let schemaVersion = 6
 
     /// The journal's shape, as `just journal-shape` lists it.
     public static var shape: JournalShape {
@@ -46,6 +46,7 @@ extension Journal {
 
     /// Every column that stores an enum's raw value.
     private static let storedEnums: [JournalShape.StoredEnum] = [
+        .init("Goal.itemKindValue", Goal.ItemKind.self),
         .init("Goal.kindValue", Goal.Kind.self),
         .init("Goal.sourceValue", Goal.Source.self),
         .init("HelpShown.reasonValue", HelpReason.self),
