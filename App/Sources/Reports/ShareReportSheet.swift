@@ -102,29 +102,7 @@ struct ShareReportSheet: View {
             }
             if case .read(let read, _) = days, !read.notes.isEmpty {
                 Text("Notes to share").font(.headline)
-                ForEach(read.notes, id: \.day) { notes in
-                    let day = notes.day
-                    // The note's start under its day: by date alone, which
-                    // note was which had to be remembered.
-                    Toggle(
-                        isOn: Binding(
-                            get: { !privateDays.contains(day) },
-                            set: { share in
-                                if share {
-                                    privateDays.remove(day)
-                                } else {
-                                    privateDays.insert(day)
-                                }
-                            })
-                    ) {
-                        Text(day.formatted(.dateTime.weekday(.wide).month().day()))
-                        // Primary, not the gray a switch gives its
-                        // description, which fails the contrast audit.
-                        Text(notes.text).lineLimit(2).foregroundStyle(.primary)
-                    }
-                    .accessibilityLabel(
-                        "\(day.formatted(.dateTime.weekday(.wide).month().day())): \(notes.text)")
-                }
+                NotesToShare(notes: read.notes, privateDays: $privateDays)
             }
             // A group of its own: under the notes, it read as part of them.
             if case .read(_, let takeCount) = days, takeCount > 0 {
@@ -315,6 +293,49 @@ struct ReportDraft {
             }
         }
         .sorted { $0.recording.recordedAt < $1.recording.recordedAt }
+    }
+}
+
+/// Each day's notes, a switch a day to keep them private, scrolling past
+/// a few days: a switch a day put the sheet's buttons below a laptop's
+/// screen once weeks of notes were chosen.
+private struct NotesToShare: View {
+    let notes: [DaysToShare.DayNotes]
+    @Binding var privateDays: Set<Date>
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(notes, id: \.day) { noted in
+                    let dayName = noted.day.formatted(.dateTime.weekday(.wide).month().day())
+                    // The note's start under its day: by date alone, which
+                    // note was which had to be remembered.
+                    Toggle(isOn: isShared(noted.day)) {
+                        Text(dayName)
+                        // Primary, not the gray a switch gives its
+                        // description, which fails the contrast audit.
+                        Text(noted.text).lineLimit(2).foregroundStyle(.primary)
+                    }
+                    .accessibilityLabel("\(dayName): \(noted.text)")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxHeight: 240)
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    /// Whether `day`'s notes go in the report: unless kept private.
+    private func isShared(_ day: Date) -> Binding<Bool> {
+        Binding {
+            !privateDays.contains(day)
+        } set: { share in
+            if share {
+                privateDays.remove(day)
+            } else {
+                privateDays.insert(day)
+            }
+        }
     }
 }
 
