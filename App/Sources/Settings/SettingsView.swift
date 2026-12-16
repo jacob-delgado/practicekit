@@ -28,10 +28,7 @@ struct SettingsView: View {
                     .settingsPane()
             }
             Tab("People", systemImage: "person.2", value: .people) {
-                PeopleSettingsView(
-                    model: people, problems: problems, showLibrary: { pane = .library }
-                )
-                .settingsPane()
+                PeopleSettingsView(model: people, problems: problems).settingsPane()
             }
             Tab("Pedals", systemImage: "pedal.accelerator", value: .pedals) {
                 PedalsSettingsView(model: pedals).settingsPane()

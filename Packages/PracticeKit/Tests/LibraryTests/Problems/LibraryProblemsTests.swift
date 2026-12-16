@@ -280,35 +280,6 @@ struct LibraryProblemsTests {
         #expect(tries == 1)
     }
 
-    @Test func aJournalThatCouldNotOpenSaysNothingIsBeingSaved() {
-        // Arrange
-        let problems = LibraryProblems()
-
-        // Act
-        problems.noteNotOpened()
-
-        // Assert: there is nothing to try again; another folder is the way
-        #expect(problems.message?.contains("isn't being saved") == true)
-        #expect(!problems.canTryAgain)
-        #expect(problems.isNotOpened)
-    }
-
-    @Test func aJournalThatCouldNotOpenStaysSaidWhenDismissed() {
-        // Arrange: a failed save beside it
-        let problems = LibraryProblems()
-        problems.noteNotOpened()
-        problems.attempt(.notSaved("your goal")) { throw DiskFull() }
-        let couldDismiss = problems.canDismiss
-
-        // Act
-        problems.dismiss()
-
-        // Assert: nothing is being saved until another folder is chosen
-        #expect(!couldDismiss)
-        #expect(problems.isNotOpened)
-        #expect(problems.message?.contains("isn't being saved") == true)
-    }
-
     @Test func aFailedSaveCanBeDismissed() {
         // Arrange
         let problems = LibraryProblems()
@@ -571,20 +542,6 @@ extension LibraryProblemsTests {
 
         // Assert
         #expect(problems.message?.hasPrefix("Still couldn't open the folder “Old”") == true)
-    }
-
-    @Test func nothingIsShownInFinderBesideTheJournalNotOpening() {
-        // Arrange: a folder couldn't be opened
-        let problems = LibraryProblems()
-        problems.attempt(.songsNotListed(by: "the window")) {
-            throw LibraryProblems.FoldersNotOpened(["Old"], in: Self.library)
-        }
-
-        // Act: and the journal didn't open
-        problems.noteNotOpened()
-
-        // Assert: what's said is the journal, which no folder helps
-        #expect(problems.toShowInFinder.isEmpty)
     }
 }
 

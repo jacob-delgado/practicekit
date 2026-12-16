@@ -3,22 +3,15 @@ import Library
 import SwiftUI
 
 /// Says what couldn't be done in the library, and offers the way out:
-/// Try Again for failed work; in Finder, the folders or song file it
-/// couldn't open, or the damaged files it set aside; and the library
-/// folder's setting for a journal that didn't open. Shown in every window
-/// above the player bar; nothing when all is well.
+/// Try Again for failed work, and in Finder, the folders or song file it
+/// couldn't open, or the damaged files it set aside. Shown in every
+/// window above the player bar; nothing when all is well.
 struct LibraryProblemBanner: View {
     /// The message last said aloud by any notice, as every open window's
     /// shows the same problems.
     @MainActor private static var announced: String?
 
     let problems: LibraryProblems
-    /// Shows the Library pane, where the library folder is chosen, when the
-    /// banner is inside Settings; nil to open Settings.
-    var showLibrary: (() -> Void)?
-    @Environment(\.openSettings) private var openSettings
-    @AppStorage(AppSettings.settingsPane, store: AppSettings.store)
-    private var settingsPane = SettingsView.Pane.general
 
     var body: some View {
         if let message = problems.message {
@@ -71,8 +64,7 @@ struct LibraryProblemBanner: View {
             .help(problems.help ?? "")
     }
 
-    /// Try Again for failed work; the library folder for a journal that
-    /// didn't open, which stays said until it opens.
+    /// Show in Finder, Try Again for failed work, and Dismiss.
     @ViewBuilder private var buttons: some View {
         if !problems.toShowInFinder.isEmpty {
             Button("Show in Finder") {
@@ -82,16 +74,6 @@ struct LibraryProblemBanner: View {
         }
         if problems.canTryAgain {
             Button("Try Again") { problems.tryAgain() }
-        }
-        if problems.isNotOpened {
-            Button("Choose Library Folder…") {
-                if let showLibrary {
-                    showLibrary()
-                } else {
-                    settingsPane = .library
-                    openSettings()
-                }
-            }
         }
         if problems.canDismiss {
             Button("Dismiss", systemImage: "xmark") { problems.dismiss() }
@@ -265,16 +247,4 @@ private func unread(_ what: String, file: String) -> (LibraryProblems, SongFileR
     problems.noteDamaged(
         "Harbor Road's chords", keptAs: "chords.damaged.json", in: harborRoadFolder)
     return bannerPreview(problems, width: 480)
-}
-
-#Preview("A journal that didn't open") {
-    let problems = LibraryProblems()
-    problems.noteNotOpened()
-    return bannerPreview(problems)
-}
-
-#Preview("A journal that didn't open, narrow") {
-    let problems = LibraryProblems()
-    problems.noteNotOpened()
-    return bannerPreview(problems, width: 460)
 }
