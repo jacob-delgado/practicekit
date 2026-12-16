@@ -40,7 +40,7 @@ struct SongTempoTests {
         tempos: [Int]
     ) throws -> PracticeSession {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 20, song: song, steps: steps, at: day)
+            for: person, song: song, steps: steps, at: day)
         for step in session.orderedSteps {
             for (index, tempo) in tempos.enumerated() {
                 try journal.recordRep(
@@ -93,8 +93,8 @@ struct SongTempoTests {
         let session = try Self.practice(
             journal, sam, song: harborRoad,
             steps: [
-                .init(kind: .song, minutes: 10),
-                .init(kind: .song, minutes: 10, title: "Verse", item: .section(id: "verse")),
+                .init(step: .song, minutes: 10),
+                .init(step: .song, minutes: 10, item: .section(id: "verse"), sectionName: "Verse"),
             ],
             tempos: [184, 92])
 
@@ -113,7 +113,7 @@ struct SongTempoTests {
         let sessions = try ["Sam", "Ana"].map { name in
             try Self.practice(
                 journal, try journal.addPerson(named: name, role: .student),
-                song: harborRoad, steps: [.init(kind: .eyesClosed, minutes: 5)],
+                song: harborRoad, steps: [.init(step: .eyesClosed, minutes: 5)],
                 tempos: [90])
         }
 
@@ -133,10 +133,10 @@ struct SongTempoTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let clicks = try Self.practice(
             journal, sam, song: harborRoad,
-            steps: [.init(kind: .warmUp, minutes: 5), .init(kind: .scale, minutes: 5)],
+            steps: [.init(step: .warmUp, minutes: 5), .init(step: .scale, minutes: 5)],
             tempos: [60, 80])
         let other = try Self.practice(
-            journal, sam, song: morningLight, steps: [.init(kind: .song, minutes: 10)],
+            journal, sam, song: morningLight, steps: [.init(step: .song, minutes: 10)],
             tempos: [76])
 
         // Act
@@ -158,10 +158,9 @@ struct SongTempoTests {
             journal, sam, song: morningLight,
             steps: [
                 .init(
-                    kind: .review, minutes: 5, title: "Harbor Road",
-                    item: .song(harborRoad)),
-                .init(kind: .review, minutes: 5, title: "C major", item: .scale(id: "c-major-1")),
-                .init(kind: .song, minutes: 10),
+                    step: .review, minutes: 5, item: .song(harborRoad)),
+                .init(step: .review, minutes: 5, item: .scale(id: "c-major-1")),
+                .init(step: .song, minutes: 10),
             ],
             tempos: [120])
 
@@ -236,7 +235,7 @@ struct SongTempoTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.practice(
-            journal, sam, song: harborRoad, steps: [.init(kind: .song, minutes: 10)],
+            journal, sam, song: harborRoad, steps: [.init(step: .song, minutes: 10)],
             tempos: [184, 92])
         let tempoChanged = Self.day + 1.5
 
@@ -276,7 +275,7 @@ struct SongTempoTests {
         }
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.practice(
-            journal, sam, song: harborRoad, steps: [.init(kind: .song, minutes: 10)],
+            journal, sam, song: harborRoad, steps: [.init(step: .song, minutes: 10)],
             tempos: [184])
         let goal = try journal.addGoal(
             "Harbor Road: 5 clean in a row at 184 BPM", kind: .tempo, target: 184,

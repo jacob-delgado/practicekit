@@ -123,16 +123,13 @@ final class SessionModel {
         self.corrector = corrector
         songsPlayable = SongsPlayable(playable: playableSongs)
         let items = targets.items(of: plan.steps.map(\.step))
-        var planned: [SessionStep.Plan] = []
-        for (index, (step, detail)) in zip(plan.steps, details).enumerated() {
-            planned.append(
-                SessionStep.Plan(
-                    kind: step.kind, minutes: step.minutes, title: detail,
-                    item: items[index]))
+        let planned = zip(plan.steps, items).map { planned, item in
+            SessionStep.Plan(
+                step: planned.step.methodStep, minutes: planned.minutes, item: item,
+                sectionName: planned.step.song?.part?.name,
+                exerciseID: planned.step == .drill(.warmUp) ? WarmUp.exercise(on: date).id : nil)
         }
-        record = try journal.startSession(
-            for: person, plannedMinutes: plan.totalMinutes, song: songID, steps: planned,
-            at: date)
+        record = try journal.startSession(for: person, song: songID, steps: planned, at: date)
         reviews = targets.reviewTargets(of: plan.steps.map(\.step))
         kinds = plan.steps.map(\.kind)
         self.details = details
@@ -599,7 +596,7 @@ extension SessionModel {
         if case .failed = scales.mode { return }
         keep(
             scales.step?.title ?? ScalePath.title, item: scales.step.map { .scale(id: $0.id) },
-            as: "the scale chosen")
+            sectionName: nil, as: "the scale chosen")
     }
 
     /// Works on `focus` in a long day's step on the part missed most, and
@@ -612,17 +609,21 @@ extension SessionModel {
             return false
         }
         let song = songName ?? Song.untitled
-        keep(focus.part.map { "\(song), \($0.name)" } ?? song, item: focus.item, as: "the part")
+        keep(
+            focus.part.map { "\(song), \($0.name)" } ?? song, item: focus.item,
+            sectionName: focus.part?.name, as: "the part")
         return true
     }
 
-    /// Keeps `title`, `item`, as what the step on now works
-    /// on, in its list and for the report, saying `what` wasn't saved
-    /// should it not be.
-    private func keep(_ title: String, item: PracticeItem?, as what: String) {
+    /// Keeps `item` (the part called `sectionName`), `title` in words,
+    /// as what the step on now works on, in its list and for the report,
+    /// saying `what` wasn't saved should it not be.
+    private func keep(
+        _ title: String, item: PracticeItem?, sectionName: String?, as what: String
+    ) {
         details[run.index] = title
         problems.attempt(.notSaved(what)) { [journal, record, index = run.index] in
-            try journal.change(stepAt: index, of: record, to: title, item: item)
+            try journal.change(stepAt: index, of: record, to: item, sectionName: sectionName)
         }
     }
 }
@@ -647,7 +648,9 @@ extension SessionModel {
             details[run.index] = nil
             return
         }
-        keep(title, item: step.item(pathScale: nil, review: nil), as: "the changes chosen")
+        keep(
+            title, item: step.item(pathScale: nil, review: nil), sectionName: nil,
+            as: "the changes chosen")
     }
 }
 

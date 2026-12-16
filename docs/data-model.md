@@ -52,23 +52,19 @@ with its steps, reps and help. Every other model names its person by
 One guided practice session: what was planned, when it ran, how it ended
 (finished, stopped early, or interrupted: the app or window closed, the
 person removed) and how it felt. How it ended is set exactly when its end
-is. Its time and every streak are worked out from its steps and reps,
-never stored.
+is. Its planned minutes are its steps', and its time and every streak are
+worked out from its steps and reps, never stored.
 
 ### `SessionStep`
 
-One step of a session: its kind, its place in the session and the minutes
-it was planned for.
-
-### `StepDetail`
-
-What one step worked on, in words ("F major, position 3") and as an item's
-key, kept beside the step, which holds only its kind.
-
-### `StepTime`
-
-How long a step was planned for and how long it took with the pauses left
-out: what Progress counts as early, on time or over.
+One step of a session: its place, the step of the method it played (a
+cold run, putting the song back together, a scale from memory: its kind
+is worked out from that), the minutes it was planned for, and how long it
+took with the pauses left out, which Progress counts as early, on time or
+over. What it worked on is the part of the song (its identity and its
+name then), the scale, chord change or warm-up exercise (by its id in the
+catalogs), or for a review the song, one way. Its words ("F major,
+position 3") are composed from these as it is read, never stored.
 
 ### `RepRecord`
 
@@ -256,9 +252,12 @@ are allowed only in the combinations listed.
   minutes) and may name the item whose reps count, never an item without
   a target. Only a teacher's goal has a due day, and it is after the
   goal's day.
-- **An item's key** (`StepDetail.item`, `GoalItem.item`,
-  `KeptRunThrough.item`): a `PracticeItem` key, and which kinds of item a
-  step may hold follows its kind (`PracticeItem.stepItem(for:)`).
+- **An item's key** (`GoalItem.item`, `KeptRunThrough.item`): a
+  `PracticeItem` key.
+- **What a step worked on** (`SessionStep`): a part of the song only on a
+  step that plays the song (hearing it, playing it, eyes closed); a
+  catalog id only on a scale, chord changes or warm-up step; a song only
+  on a review.
 - **What a rep covered** (`CoveredRep`, `LoopedRep`): the whole song, with
   no section and no loop; a section, with its identity and its name then;
   a plain loop, with no section; or the click alone, with no section. Any
@@ -282,10 +281,9 @@ changes.
 
 | Column | Why it is a fact |
 | --- | --- |
-| `CoveredRep.sectionName`, `KeptRunThrough.partName`, `KeptRunThrough.slippedPartName` | the section's name when the rep was played; a section renamed later keeps its reps under the name they were played as |
+| `CoveredRep.sectionName`, `KeptRunThrough.partName`, `KeptRunThrough.slippedPartName`, `SessionStep.itemSectionName` | the section's name when the rep was played; a section renamed later keeps its reps under the name they were played as |
 | `LoopedRep.startSeconds`, `endSeconds` | where the loop was then; a section's edges can move later |
 | `KeptRunThrough.fullSpeedBPM` | the song's full speed when it was played; its tempo can be corrected later |
-| `StepDetail.title` | the step in words as the session showed it |
 | `ReportComment.author`, `ReportSuggestion.author` | the reviewer as their reply named them |
 
 ## Rules a journal keeps

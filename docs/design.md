@@ -3598,9 +3598,8 @@ verdicts and charts are derived from them, never stored as the truth.
 | `Rig` | slot, name, blocks and their settings, cabinet, mic | `Person` |
 | `SongRigPlan` | section → rig, switching mode (automatic or pedal) | `Person`, `Song` |
 | `PedalMapping` | device, input (left, right, both, long press), action | `Person` |
-| `Session` | planned minutes, started, ended and how (finished, stopped early, or interrupted: app or window closed, person removed), paused time, plan template, rating, note | `Person` |
-| `Step` | kind, name, planned minutes, actual start and end | `Session` |
-| `StepDetail` | what a step was in words ("F major, position 3"), and its item's identity | `Step` |
+| `Session` | planned minutes (its steps'), started, ended and how (finished, stopped early, or interrupted: app or window closed, person removed), paused time, plan template, rating, note | `Person` |
+| `Step` | the step of the method (its kind follows), planned minutes, actual start and end, time taken without pauses, what it worked on (a part, a scale, a chord change, a warm-up exercise, a review's song); its words ("F major, position 3") are composed as it is read | `Session` |
 | `PlayTime` | song or rig, minutes, counted as practice or not, revisit flag | `Person` |
 | `Rep` | clean or miss, cold run flag, tempo, timestamp | `Step` or `PlayTime` |
 | `GuitarOffRep` | the rep was played with the guitar part silent and drums, bass and vocals all heard (off for playing along, muted, its fader all the way down, or the other three soloed; only the drums soloed isn't one); none means it was heard | `Rep` |

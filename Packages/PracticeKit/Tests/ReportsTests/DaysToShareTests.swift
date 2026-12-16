@@ -25,7 +25,7 @@ struct DaysToShareTests {
         for (index, sitting) in sessions.enumerated() {
             let start = now - Double(sitting.daysAgo) * 86_400 - 3_600 + Double(index) * 60
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, song: nil, steps: [(.song, 10)], at: start)
+                for: sam, song: nil, steps: [(.song, 10)], at: start)
             try journal.finish(session, at: start + 30, pausedSeconds: 0)
             try journal.rate(session, feeling: .aboutRight, note: sitting.note)
         }

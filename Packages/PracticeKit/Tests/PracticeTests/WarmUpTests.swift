@@ -169,4 +169,24 @@ struct WarmUpTests {
         #expect(instructions.last?.hasSuffix(ending) == true)
         #expect(instructions.last?.contains("ring finger") == (finger == 3))
     }
+
+    /// Every exercise the rotation deals, and one the id can't name.
+    static let exercises: [WarmUp] =
+        [.spider, .loosening] + WarmUp.fingerOrders.map(WarmUp.fingerOrder)
+        + (1...4).map(WarmUp.independence)
+
+    @Test(arguments: exercises)
+    func anExerciseIsNamedByItsID(_ exercise: WarmUp) {
+        // Act
+        let read = WarmUp(id: exercise.id)
+
+        // Assert
+        #expect(read == exercise)
+    }
+
+    @Test(arguments: ["", "spider-1", "fingerOrder-1-2-3", "fingerOrder-1-1-2-3", "independence-5"])
+    func anIDThatNamesNoExerciseReadsAsNone(id: String) {
+        // Act & Assert
+        #expect(WarmUp(id: id) == nil)
+    }
 }

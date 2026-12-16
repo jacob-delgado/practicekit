@@ -14,7 +14,6 @@ extension StepKind {
         case .review: "Review"
         case .eyesClosed: "Eyes closed"
         case .rest: "Break"
-        case .oneItem: "One item"
         }
     }
 }

@@ -10,13 +10,13 @@ extension StepKind {
     }
 
     /// Whether the step starts with a cold run: one unwarmed try first.
-    public var startsWithColdRun: Bool { self == .song || self == .oneItem }
+    public var startsWithColdRun: Bool { self == .song }
 
     /// Whether the step plays the song (so the coach's help can act on its
     /// player).
     public var playsSong: Bool {
         switch self {
-        case .hearIt, .song, .oneItem, .review, .eyesClosed: true
+        case .hearIt, .song, .review, .eyesClosed: true
         default: false
         }
     }
@@ -26,7 +26,7 @@ extension StepKind {
     /// learned before.
     public var chartsRuns: Bool {
         switch self {
-        case .song, .oneItem, .eyesClosed: true
+        case .song, .eyesClosed: true
         default: false
         }
     }

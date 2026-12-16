@@ -186,8 +186,9 @@ final class ProgressModel {
         let changesEver = try journal.changeHistory(for: person, in: all)
         figures.changeDays = Self.changeDays(
             changesEver.filter { $0.at >= start }, calendar: calendar)
-        let times = try journal.stepTimes(for: person)
-        figures.paces = StepPace.counts(times.map { ($0.plannedSeconds, $0.actualSeconds) })
+        let paced = try journal.pacedSteps(of: person)
+        figures.paces = StepPace.counts(
+            paced.compactMap { step in step.actualSeconds.map { (step.plannedSeconds, $0) } })
         figures.bestTimes = try bestTimes(in: sessions, from: journal)
         figures.measures = try measuresOfGettingBetter(for: person, now: now)
         figures.firstComparison = Self.firstComparison(
@@ -197,7 +198,7 @@ final class ProgressModel {
             && figures.quizDays == 0 && figures.songsByStatus.isEmpty && figures.scaleStages.isEmpty
         figures.findings =
             Self.noticed(
-                times: times, paces: figures.paces, bestTimes: figures.bestTimes,
+                paced: paced, paces: figures.paces, bestTimes: figures.bestTimes,
                 calendar: calendar)
             + (try noticed(sessions: sessions, lessonDays: Array(lessonDays), for: person, in: span))
         return figures

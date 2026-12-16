@@ -3,15 +3,26 @@ import PracticeVocabulary
 import SwiftData
 
 extension Journal {
-    /// Starts a session for `person` with its planned steps, each a kind and
-    /// its minutes.
+    /// Starts a session for `person` on `song` with its planned steps,
+    /// each a step of the method and its minutes, on its session's song.
     public func startSession(
-        for person: Person, plannedMinutes: Int, song: SongID?,
-        steps: [(kind: StepKind, minutes: Int)], at date: Date
+        for person: Person, song: SongID?, steps: [(step: MethodStep, minutes: Int)],
+        at date: Date
     ) throws -> PracticeSession {
         try startSession(
-            for: person, plannedMinutes: plannedMinutes, song: song,
-            steps: steps.map { SessionStep.Plan(kind: $0.kind, minutes: $0.minutes) }, at: date)
+            for: person, song: song,
+            steps: steps.map { SessionStep.Plan(step: $0.step, minutes: $0.minutes) }, at: date)
+    }
+
+    /// `person`'s steps paced as their sessions ended: each with the
+    /// seconds planned for it and the seconds it took.
+    public func pacedSteps(of person: Person) throws -> [SessionStep] {
+        let id = person.persistentModelID
+        return try context.fetch(
+            FetchDescriptor<SessionStep>(
+                predicate: #Predicate {
+                    $0.session.person.persistentModelID == id && $0.actualSeconds != nil
+                }))
     }
 
     /// Records that `step` is being practiced from `date` (its first start is
@@ -63,7 +74,7 @@ extension Journal {
             predicate: #Predicate { $0.isColdRun && $0.playedAt >= start && $0.playedAt < date })
         let personID = person.id
         return try context.fetch(descriptor).contains {
-            $0.step?.session?.person.id == personID && $0.step?.session?.songID == song
+            $0.step?.session.person.id == personID && $0.step?.session.songID == song
         }
     }
 

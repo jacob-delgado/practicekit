@@ -26,7 +26,7 @@ struct ReportEndingTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
+            for: sam, song: songA, steps: [(.song, 10)],
             at: monday)
         try journal.end(
             session, as: ending, at: monday + 300, pausedSeconds: 0, stepSeconds: [])

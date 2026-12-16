@@ -15,6 +15,19 @@ public struct ChordChange: Hashable, Sendable {
 
     /// "G→D": the name its drills are recorded under.
     public var id: String { "\(from.symbol)→\(to.symbol)" }
+
+    /// "G to D", as the person reads it.
+    public var name: String { "\(from.symbol) to \(to.symbol)" }
+
+    /// The change `id` names, as ``id`` writes it; nil for an id that
+    /// names none.
+    public init?(id: String) {
+        let symbols = id.split(separator: "→", omittingEmptySubsequences: false)
+        guard symbols.count == 2, let from = Chord(symbol: String(symbols[0])),
+            let to = Chord(symbol: String(symbols[1]))
+        else { return nil }
+        self.init(from: from, to: to)
+    }
 }
 
 /// A change of the song with how often it comes and the person's best

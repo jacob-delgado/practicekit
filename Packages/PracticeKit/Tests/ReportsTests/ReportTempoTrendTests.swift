@@ -31,7 +31,7 @@ struct ReportTempoTrendTests {
         let cold = { Rep(isClean: true, isColdRun: true, tempoBPM: $0) }
         let clean = { Rep(isClean: true, isColdRun: false, tempoBPM: $0) }
         let missed = { Rep(isClean: false, isColdRun: false, tempoBPM: $0) }
-        let days: [[(kind: StepKind, reps: [Rep])]] = [
+        let days: [[(step: MethodStep, reps: [Rep])]] = [
             [(.song, [cold(70)] + [60, 62, 64, 66, 68].map(clean))],
             [
                 (
@@ -45,8 +45,8 @@ struct ReportTempoTrendTests {
         for (day, steps) in days.enumerated() {
             let start = monday + Double(day) * 86_400
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, song: songA,
-                steps: steps.map { ($0.kind, 5) }, at: start)
+                for: sam, song: songA,
+                steps: steps.map { ($0.step, 5) }, at: start)
             for (step, planned) in zip(session.orderedSteps, steps) {
                 for (offset, rep) in planned.reps.enumerated() {
                     try journal.recordRep(

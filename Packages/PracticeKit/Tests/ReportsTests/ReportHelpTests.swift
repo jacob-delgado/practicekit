@@ -25,7 +25,7 @@ struct ReportHelpTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
+            for: sam, song: songA, steps: [(.song, 10)],
             at: Self.monday)
         try journal.recordHelpShown(.missesInARow, in: session, at: Self.monday + 60)
         try journal.recordHelpTaken(
@@ -52,7 +52,7 @@ struct ReportHelpTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
+            for: sam, song: songA, steps: [(.song, 10)],
             at: Self.monday)
         try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
         let package = Self.package()

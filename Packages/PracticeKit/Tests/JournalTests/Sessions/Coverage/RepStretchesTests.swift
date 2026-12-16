@@ -22,7 +22,7 @@ struct RepStretchesTests {
         by person: Person, in journal: Journal
     ) throws -> PracticeSession {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, song: songA, steps: steps.map(\.plan),
+            for: person, song: songA, steps: steps.map(\.plan),
             at: noon)
         var time = noon
         for (step, played) in zip(session.orderedSteps, steps) {
@@ -45,14 +45,14 @@ struct RepStretchesTests {
         let session = try Self.session(
             [
                 (
-                    .init(kind: .song, minutes: 10),
+                    .init(step: .song, minutes: 10),
                     [
                         (90, .wholeSong), (80, Self.chorus), (70, .loop), (92, .wholeSong),
                         (94, .wholeSong),
                     ]
                 ),
                 (
-                    .init(kind: .scale, minutes: 5, title: "C Major", item: .scale(id: "c-major")),
+                    .init(step: .scale, minutes: 5, item: .scale(id: "c-major")),
                     [(60, .wholeSong)]
                 ),
             ], by: sam, in: journal)
@@ -74,8 +74,8 @@ struct RepStretchesTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, song: songA,
-            steps: [.init(kind: .song, minutes: 10)], at: Self.noon)
+            for: sam, song: songA,
+            steps: [.init(step: .song, minutes: 10)], at: Self.noon)
         let step = try #require(session.orderedSteps.first)
         let nudged = RepLoop(seconds: 62.5...68.5, leeway: 2)
         for (offset, loop) in [Self.riff, Self.riff, nudged, Self.solo, Self.solo].enumerated() {
@@ -102,8 +102,8 @@ struct RepStretchesTests {
             [
                 (
                     .init(
-                        kind: .song, minutes: 10, title: "Song A, Chorus",
-                        item: .section(id: "chorus-id")),
+                        step: .song, minutes: 10, item: .section(id: "chorus-id"),
+                        sectionName: "Chorus"),
                     [(80, Self.chorus), (70, verse)]
                 )
             ], by: sam, in: journal)
@@ -120,15 +120,15 @@ struct RepStretchesTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let first = try Self.session(
-            [(.init(kind: .song, minutes: 10), [(80, Self.chorus)])], by: sam, in: journal)
+            [(.init(step: .song, minutes: 10), [(80, Self.chorus)])], by: sam, in: journal)
         let second = try Self.session(
-            [(.init(kind: .song, minutes: 10), [(90, .wholeSong)])], by: sam, in: journal)
+            [(.init(step: .song, minutes: 10), [(90, .wholeSong)])], by: sam, in: journal)
 
         // Act
         let stretches = try journal.stretches(in: [first, second])
 
         // Assert
         #expect(stretches.map(\.coverage) == [Self.chorus, .wholeSong])
-        #expect(stretches.map { $0.step.session?.id } == [first.id, second.id])
+        #expect(stretches.map { $0.step.session.id } == [first.id, second.id])
     }
 }

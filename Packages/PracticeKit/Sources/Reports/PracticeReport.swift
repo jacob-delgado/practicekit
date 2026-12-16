@@ -369,15 +369,14 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         let lastHeld = try journal.lastHeldTempos(
             for: person, in: interval, inARow: cleanInARow, calendar: calendar)
         report.sessions = try sessions.map { session in
-            let stepTitles = try journal.details(of: session).mapValues(\.title)
-            return Session(
+            Session(
                 id: session.id, startedAt: session.startedAt,
                 plannedMinutes: session.plannedMinutes,
                 practicedMinutes: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
                 practicedSeconds: session.practicedSeconds ?? 0,
                 song: session.songID.map { titles[$0] ?? Self.songNotInTheLibrary },
                 steps: try session.orderedSteps.map { step in
-                    var shared = try Step(step, titled: stepTitles[step.order], in: journal)
+                    var shared = try Step(step, songTitles: titles, in: journal)
                     if step.playsTheSessionsSong { shared.lastHeldBPM = lastHeld[session.id] }
                     return shared
                 },
@@ -443,17 +442,19 @@ public struct PracticeReport: Codable, Equatable, Sendable {
 }
 
 extension PracticeReport.Step {
-    /// `step` as shared, titled `title`: its tally, and every rep with
-    /// what else it was over and how far Key moved the song, from
-    /// `journal`.
+    /// `step` as shared, its song named as `songTitles` title it: what
+    /// it worked on, its tally, and every rep with what else it was over
+    /// and how far Key moved the song, from `journal`.
     @MainActor
-    init(_ step: SessionStep, titled title: String?, in journal: Journal) throws {
+    init(_ step: SessionStep, songTitles: [SongID: String], in journal: Journal) throws {
+        let song = step.song.map { songTitles[$0] ?? PracticeReport.songNotInTheLibrary }
+        let title = step.step.detail(song: song, section: step.itemSectionName, itemID: step.itemID)
         let tally = try journal.tally(of: step)
         let passageOf = try journal.passageOfEachRep(in: step)
         let keyShifts = try journal.keyShifts(ofRepsIn: step)
         let onceMore = try journal.onceMoreRepIDs(in: step)
         self.init(
-            kind: step.kind, plannedMinutes: step.plannedMinutes, clean: tally.clean,
+            kind: step.kind.rawValue, plannedMinutes: step.plannedMinutes, clean: tally.clean,
             missed: tally.missed, title: title, cleanTempos: tally.cleanTempos,
             changes: tally.changes,
             reps: step.orderedReps.map {

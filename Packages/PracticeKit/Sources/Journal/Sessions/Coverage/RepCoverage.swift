@@ -95,11 +95,10 @@ extension RepCoverage {
     }
 }
 
-/// What reps covered: as recorded with each, or for a rep from before
-/// that was, as a step on one part says.
+/// What reps covered: as recorded with each, or for a rep recorded
+/// without, as its step says.
 struct Coverages {
     let looped: [UUID: RepCoverage]
-    let parts: [PartStep: RepCoverage]
     /// The loop each rep over one was played over, when kept.
     var loops: [UUID: RepLoop] = [:]
 
@@ -114,7 +113,8 @@ struct Coverages {
     /// What `step`, on the session's song, works on: its part, or the
     /// whole song.
     func own(of step: SessionStep) -> RepCoverage {
-        parts[PartStep(step)] ?? .wholeSong
+        guard let id = step.itemSectionID else { return .wholeSong }
+        return .section(id: id, name: step.itemSectionName ?? "")
     }
 
     /// `step`'s reps in stretches played back to back over the same of the
@@ -160,10 +160,7 @@ extension Journal {
         let id = person.id
         let looped = try context.fetch(
             FetchDescriptor<CoveredRep>(predicate: #Predicate { $0.personID == id }))
-        let details = try context.fetch(
-            FetchDescriptor<StepDetail>(
-                predicate: #Predicate { $0.personID == id && $0.item != nil }))
-        return Coverages(looped: Self.byRep(looped), parts: Self.partSteps(of: details))
+        return Coverages(looped: Self.byRep(looped))
     }
 
     /// What each of `sessions`' reps covered, read at once.
@@ -171,13 +168,7 @@ extension Journal {
         let reps = sessions.flatMap { $0.orderedSteps.flatMap(\.orderedReps) }.map(\.id)
         let looped = try context.fetch(
             FetchDescriptor<CoveredRep>(predicate: #Predicate { reps.contains($0.repID) }))
-        let ids = sessions.map(\.id)
-        let details = try context.fetch(
-            FetchDescriptor<StepDetail>(
-                predicate: #Predicate { ids.contains($0.sessionID) && $0.item != nil }))
-        return Coverages(
-            looped: Self.byRep(looped), parts: Self.partSteps(of: details),
-            loops: try loops(of: reps))
+        return Coverages(looped: Self.byRep(looped), loops: try loops(of: reps))
     }
 
     /// `sessions`' reps session by session and step by step, in stretches
@@ -207,25 +198,12 @@ extension Journal {
         Dictionary(looped.map { ($0.repID, $0.coverage) }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// The steps with an item of `details`, by place, each as the section
-    /// its item is when the step plays the session's song: a step on one
-    /// part, named in its detail after the song's name ("Song A, Chorus").
-    private static func partSteps(of details: [StepDetail]) -> [PartStep: RepCoverage] {
-        details.reduce(into: [:]) { parts, detail in
-            guard let item = detail.item else { return }
-            let name = detail.title.components(separatedBy: ", ").last ?? detail.title
-            parts[PartStep(sessionID: detail.sessionID, order: detail.order)] = .section(
-                id: item, name: name)
-        }
-    }
-
     /// Keeps what `rep` covered, by `step`'s person: in a step on the
     /// session's song, whatever it was; elsewhere, only a loop.
     func markCoverage(_ coverage: RepCoverage, of rep: RepRecord, in step: SessionStep) {
-        guard let personID = step.session?.person.id,
-            coverage != .wholeSong || step.playsTheSessionsSong
-        else { return }
-        context.insert(CoveredRep(repID: rep.id, personID: personID, coverage: coverage))
+        guard coverage != .wholeSong || step.playsTheSessionsSong else { return }
+        context.insert(
+            CoveredRep(repID: rep.id, personID: step.session.person.id, coverage: coverage))
     }
 
     /// Removes what `person`'s reps covered, with the person.
@@ -251,20 +229,4 @@ public struct CoveredReps {
     /// or the whole song in a step on a part. Every rep of a step that
     /// doesn't play the session's song is.
     public let isStepsOwn: Bool
-}
-
-/// A step by its session and place, to match a step against its detail.
-struct PartStep: Hashable {
-    let sessionID: UUID
-    let order: Int
-
-    init(sessionID: UUID, order: Int) {
-        self.sessionID = sessionID
-        self.order = order
-    }
-
-    /// `step`'s place, or a place no detail has when it has no session.
-    init(_ step: SessionStep) {
-        self.init(sessionID: step.session?.id ?? UUID(), order: step.order)
-    }
 }

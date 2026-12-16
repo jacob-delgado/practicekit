@@ -106,7 +106,6 @@ extension Journal {
                 byAdding: .day, value: (position.block - 1) * blockWeeks * 7,
                 to: calendar.startOfDay(for: first.startedAt))
         else { return [] }
-        let spent = try timeInSteps(for: person)
         let coverages = try coverages(of: person)
         return try (0..<blockWeeks).compactMap { index in
             guard let start = calendar.date(byAdding: .day, value: index * 7, to: blockStart),
@@ -120,33 +119,25 @@ extension Journal {
             return BlockWeek(
                 number: index + 1, start: start, fullDays: full, shortDays: practice.count - full,
                 // Planned isn't practiced.
-                practicedScales: steps.contains { $0.kind == "scale" && $0.wasReached },
+                practicedScales: steps.contains { $0.kind == .scale && $0.wasReached },
                 songs: Self.songs(
                     in: steps.filter { $0.playsTheSessionsSong && $0.wasReached },
-                    spent: spent, coverages: coverages, inARow: inARow, calendar: calendar),
+                    coverages: coverages, inARow: inARow, calendar: calendar),
                 metGoal: goalDays > 0 && practice.count >= goalDays)
         }
     }
 
-    /// The seconds `person` spent in each step, pauses left out, by its
-    /// session and place.
-    private func timeInSteps(for person: Person) throws -> [StepPlace: TimeInterval] {
-        try stepTimes(for: person).reduce(into: [:]) { spent, time in
-            spent[StepPlace(session: time.sessionID, order: time.order)] = time.actualSeconds
-        }
-    }
-
-    /// The time in `steps`, as `spent` has it or else from entering to
+    /// The time in `steps`, as each kept it or else from entering to
     /// leaving, and the best tempo they held for `inARow` clean runs in a
     /// row over the whole song, as `coverages` say, by the song each
     /// step's session works on.
     private static func songs(
-        in steps: [SessionStep], spent: [StepPlace: TimeInterval], coverages: Coverages,
+        in steps: [SessionStep], coverages: Coverages,
         inARow: Int, calendar: Calendar
     ) -> [SongID: SongWeek] {
         var weeks: [SongID: SongWeek] = [:]
         for step in steps {
-            guard let session = step.session, let song = session.songID else { continue }
+            guard let song = step.session.songID else { continue }
             let stretches = coverages.stretches(of: step)
             let held = stretches.filter { $0.coverage == .wholeSong }
                 .flatMap { heldTempos(of: $0.reps, inARow: inARow, calendar: calendar) }
@@ -158,8 +149,7 @@ extension Journal {
                 else { return nil }
                 return HeldSection(name: name, bpm: bpm)
             }
-            let seconds =
-                spent[StepPlace(session: session.id, order: step.order)] ?? step.secondsSpent
+            let seconds = step.actualSeconds ?? step.secondsSpent
             let before = weeks[song]
             weeks[song] = SongWeek(
                 seconds: (before?.seconds ?? 0) + seconds,
@@ -169,12 +159,6 @@ extension Journal {
         }
         return weeks
     }
-}
-
-/// A step by its session and its place there, as ``StepTime`` keeps it.
-private struct StepPlace: Hashable {
-    let session: UUID
-    let order: Int
 }
 
 extension BlockWeek {

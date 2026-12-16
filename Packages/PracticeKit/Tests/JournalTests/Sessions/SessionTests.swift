@@ -21,7 +21,7 @@ struct SessionTests {
         _ journal: Journal, _ person: Person, at date: Date
     ) throws -> PracticeSession {
         try journal.startSession(
-            for: person, plannedMinutes: 10, song: songA,
+            for: person, song: songA,
             steps: [(.tune, 1), (.song, 9)], at: date)
     }
 
@@ -34,7 +34,7 @@ struct SessionTests {
         let session = try Self.start(journal, sam, at: Self.monday)
 
         // Assert
-        #expect(session.orderedSteps.map(\.kind) == ["tune", "song"])
+        #expect(session.orderedSteps.map(\.step) == [.tune, .song])
         #expect(session.orderedSteps.map(\.plannedMinutes) == [1, 9])
     }
 

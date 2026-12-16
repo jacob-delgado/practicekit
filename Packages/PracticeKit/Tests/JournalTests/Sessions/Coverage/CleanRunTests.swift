@@ -25,11 +25,11 @@ struct CleanRunTests {
     /// A session on Song A in `journal` whose steps of `kinds` hold
     /// `reps`, step by step.
     private static func session(
-        in journal: Journal, _ kinds: [StepKind], reps: [[Played]]
+        in journal: Journal, _ kinds: [MethodStep], reps: [[Played]]
     ) throws -> PracticeSession {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 30, song: songA, steps: kinds.map { ($0, 10) },
+            for: sam, song: songA, steps: kinds.map { ($0, 10) },
             at: monday)
         var time = monday
         for (step, played) in zip(session.orderedSteps, reps) {

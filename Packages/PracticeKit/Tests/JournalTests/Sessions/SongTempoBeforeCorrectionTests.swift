@@ -27,7 +27,7 @@ struct SongTempoBeforeCorrectionTests {
         tempos: [Int]
     ) throws {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 20, song: song, steps: steps, at: day)
+            for: person, song: song, steps: steps, at: day)
         for step in session.orderedSteps {
             for (index, tempo) in tempos.enumerated() {
                 try journal.recordRep(
@@ -45,11 +45,11 @@ struct SongTempoBeforeCorrectionTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         try practice(
-            journal, sam, song: harborRoad, steps: [.init(kind: .song, minutes: 10)],
+            journal, sam, song: harborRoad, steps: [.init(step: .song, minutes: 10)],
             tempos: [70, 84])
         let anas = try journal.startSession(
-            for: ana, plannedMinutes: 20, song: harborRoad,
-            steps: [.init(kind: .eyesClosed, minutes: 5), .init(kind: .scale, minutes: 5)],
+            for: ana, song: harborRoad,
+            steps: [.init(step: .eyesClosed, minutes: 5), .init(step: .scale, minutes: 5)],
             at: day)
         let (eyesClosed, scale) = (anas.orderedSteps[0], anas.orderedSteps[1])
         try journal.recordRep(clean: true, coldRun: false, tempoBPM: 76, in: eyesClosed, at: day)
@@ -62,8 +62,7 @@ struct SongTempoBeforeCorrectionTests {
             journal, sam, song: morningLight,
             steps: [
                 .init(
-                    kind: .review, minutes: 5, title: "Harbor Road",
-                    item: .song(harborRoad))
+                    step: .review, minutes: 5, item: .song(harborRoad))
             ],
             tempos: [88])
     }

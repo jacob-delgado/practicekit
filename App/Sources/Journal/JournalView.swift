@@ -299,7 +299,7 @@ private struct DayRow: View {
                 ForEach(day.sessions) { session in
                     SessionSummary(
                         session: session, songName: songName(session.songID),
-                        details: sessionDetails[session.id])
+                        details: sessionDetails[session.id], stepDetails: stepDetails(of: session))
                     ForEach(Array((help[session.id] ?? []).enumerated()), id: \.offset) { item in
                         Label(item.element.line, systemImage: "lifepreserver")
                     }
@@ -381,6 +381,17 @@ private struct DayRow: View {
         }
     }
 
+    /// What each of `session`'s steps worked on, in words, by its order,
+    /// where that says more than its kind.
+    private func stepDetails(of session: PracticeSession) -> [Int: String] {
+        Dictionary(
+            session.orderedSteps.compactMap { step in
+                step.step.detail(
+                    song: songName(step.song), section: step.itemSectionName, itemID: step.itemID
+                ).map { (step.order, $0) }
+            }, uniquingKeysWith: { first, _ in first })
+    }
+
     private func songName(_ song: SongID?) -> String? {
         song.map { song in songs.first { $0.id == song }?.name ?? Song.untitled }
     }
@@ -390,6 +401,8 @@ private struct SessionSummary: View {
     let session: PracticeSession
     let songName: String?
     let details: SessionDetails?
+    /// What each step worked on, in words, by its order.
+    let stepDetails: [Int: String]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -436,7 +449,7 @@ private struct SessionSummary: View {
     private func title(of step: SessionStep) -> String {
         let kind = StepKind.title(
             ofKept: step.kind, runThrough: details?.tallies[step.order]?.runThrough)
-        guard let detail = details?.titles[step.order] else { return kind }
+        guard let detail = stepDetails[step.order] else { return kind }
         return "\(kind), \(detail)"
     }
 }

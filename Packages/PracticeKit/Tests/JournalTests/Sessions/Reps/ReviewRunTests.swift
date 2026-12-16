@@ -31,8 +31,8 @@ struct ReviewRunTests {
         _ item: PracticeItem, by person: Person, in journal: Journal, at date: Date = noon
     ) throws -> SessionStep {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, song: songA,
-            steps: [SessionStep.Plan(kind: .review, minutes: 10, title: "A song", item: item)],
+            for: person, song: songA,
+            steps: [SessionStep.Plan(step: .review, minutes: 10, item: item)],
             at: date)
         return try #require(session.orderedSteps.first)
     }
@@ -43,7 +43,7 @@ struct ReviewRunTests {
         clean: Bool, _ rating: ReviewRun.Rating, tempoBPM: Int = 92,
         guitar: GuitarPart = .heard, in step: SessionStep, of journal: Journal
     ) throws {
-        let start = try #require(step.session?.startedAt)
+        let start = step.session.startedAt
         try journal.recordRep(
             clean: clean, coldRun: false, tempoBPM: tempoBPM, guitar: guitar, in: step,
             at: start + 60)
