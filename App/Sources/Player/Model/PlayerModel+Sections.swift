@@ -1,6 +1,7 @@
 import Coaching
 import Library
 import Practice
+import PracticeVocabulary
 
 /// Moving between a song's sections, saving the loop as one, and editing
 /// them: names, confirming suggestions, removing, and the rig each one
@@ -119,7 +120,7 @@ extension PlayerModel: StepPlayer {
 
     func forgetPlayed() { playedSinceRun = nil }
 
-    var songPath: String { song.relativePath }
+    var songID: SongID { song.id }
 
     func partLoop(over part: SongFocus.Part) -> PartLoop {
         PartLoop(over: part, barSeconds: barSeconds, songSeconds: durationSeconds)

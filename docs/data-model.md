@@ -40,9 +40,11 @@ the journal keeps in the product's words.
 
 Someone who practices or teaches on this Mac. Each person's practice is
 their own, and nothing of one person's points at another's; the library of
-songs is shared. Their sessions, goals, songs' progress and play time hang
-from them by relationship; every other model names its person by
-`personID`, so each could be added without changing `Person`.
+songs is shared. Their sessions and goals hang from them by relationship.
+Their songs' progress, play time, change drills and setlists link to them
+one way, with no relationship back, and are found by a predicate on that
+link; removing the person deletes them in the same save. Every other model
+names its person by `personID`.
 
 ### `PracticeSession`
 
@@ -102,21 +104,28 @@ A review step's first rep, its run through: what it played, the song's
 full speed then, and how it went. Kept as soon as the run is rated, and
 again as each question about a miss is answered.
 
+### `SongRecord`
+
+One song of the library, by its `SongID`: the name of its folder,
+`Songs/<SongID>/`. Every model that names a song links to its record one
+way, so a song is named by its identity, never by a path that moving or
+renaming its folder would change. A record is made by the first write that
+names its song, and only by finding or making it (`record(of:)`), so there
+is one per song; it is never deleted, as history names it. It holds no
+more than the identity yet: the song's facts are still in its folder.
+
 ### `PlayTime`
 
-Time spent playing a song outside a session: playing, not practice, unless
-the person counts it.
+Time spent playing a song outside a session, or playing freely with no
+song: playing, not practice, unless the person counts it.
 
 ### `SongProgress`
 
 Where a person is with one song (wanting to learn it, working on it, able
-to play it, or fully learned), when that last changed, and when it first
-reached Can play.
-
-### `CanPlayEntry`
-
-When a song last came into Can play from outside it, which its reviews
-count from: a song moved back to Working On and learned again starts over.
+to play it, or fully learned), when that last changed, when it first
+reached Can play, and when it last came into Can play from outside it,
+which its reviews count from: a song moved back to Working On and learned
+again starts over.
 
 ### `SongRating`
 
@@ -125,6 +134,11 @@ How one song felt in one session.
 ### `Setlist`
 
 A person's ordered list of songs to play through, one after another.
+
+### `SetlistEntry`
+
+One song at one place in a setlist; a song may come more than once.
+Removing the setlist removes its entries.
 
 ### `Goal`
 
@@ -178,8 +192,8 @@ rep, which counts toward the scale its step works on.
 
 ### `ChangeDrill`
 
-One minute of changes between two chords: how many clean changes the person
-made.
+One minute of changes between two chords, in a song or with none: how many
+clean changes the person made.
 
 ### `CardReview`
 
@@ -292,8 +306,8 @@ in the same change.
   Nothing else in the journal's shape lives outside it. A UI test's launch
   keeps its folder in its library's temporary folder; previews and unit
   tests keep the journal in memory (`Journal.Storage`).
-- **`journal.version`**, beside the store, is two lines: `version 1`, and
-  `shape` followed by the fingerprint of the shape listing's layout lines.
+- **`journal.version`**, beside the store, is two lines: `version`
+  followed by `Journal.schemaVersion`, and `shape` followed by the fingerprint of the shape listing's layout lines.
   It is written whole or not at all, after the first open that finds none,
   or one of this version that names another shape. An open reads it before
   the store: one above this build's version is refused as newer, before
@@ -333,8 +347,9 @@ in the same change.
 - **Takes** are not in the journal. Each is a file in its song's folder,
   under `takes/<person's ID>/`, listed in that folder's `takes.json`
   (ARCHITECTURE.md, *The library on disk*); they go with their person.
-- **Songs** are folders of the library, named in the journal by their path
-  relative to the library folder (`songPath`).
+- **Songs** are folders of the library, `Songs/<SongID>/`, named in the
+  journal by their `SongRecord`, whose `id` is the folder's name: renaming
+  a song changes neither.
 
 ## A second context
 

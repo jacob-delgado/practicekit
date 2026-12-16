@@ -1,4 +1,5 @@
 import Journal
+import PracticeVocabulary
 import SwiftUI
 
 /// Under a whole song's tempo chart (docs/design.md, *Progress*): why its
@@ -60,13 +61,14 @@ struct SongSectionTempos: View {
 }
 
 #Preview("Sections, one played since") {
-    SongSectionTempos(
+    let harborRoad = SongID()
+    return SongSectionTempos(
         song: "Harbor Road",
         sections: [
-            .init(line: TempoLine(songPath: "a", sectionID: "verse"), name: "Verse", bpm: 68),
-            .init(line: TempoLine(songPath: "a", sectionID: "chorus"), name: "Chorus", bpm: 72),
+            .init(line: TempoLine(song: harborRoad, sectionID: "verse"), name: "Verse", bpm: 68),
+            .init(line: TempoLine(song: harborRoad, sectionID: "chorus"), name: "Chorus", bpm: 72),
             .init(
-                line: TempoLine(songPath: "a", sectionID: "solo"), name: "Guitar Solo", bpm: 58),
+                line: TempoLine(song: harborRoad, sectionID: "solo"), name: "Guitar Solo", bpm: 58),
         ],
         heldSince: "Chorus"
     ) { _ in }
@@ -76,11 +78,13 @@ struct SongSectionTempos: View {
 
 #Preview("Many sections, two sharing a name") {
     let names = ["Intro", "Verse", "Chorus (1:12)", "Verse 2", "Chorus (2:30)", "Bridge", "Outro"]
+    let morningLight = SongID()
     return SongSectionTempos(
         song: "Morning Light",
         sections: names.enumerated().map { index, name in
             .init(
-                line: TempoLine(songPath: "b", sectionID: name), name: name, bpm: 60 + index * 2)
+                line: TempoLine(song: morningLight, sectionID: name), name: name,
+                bpm: 60 + index * 2)
         },
         heldSince: nil
     ) { _ in }

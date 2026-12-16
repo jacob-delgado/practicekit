@@ -39,7 +39,7 @@ extension SessionModel {
     /// that can count set up, once a step, or what the step's set-up still
     /// holds, on a player opened again.
     func setUpTheTestIfDue() {
-        guard let player = stepPlayer, player.songPath == stepSong?.path else { return }
+        guard let player = stepPlayer, player.songID == stepSong?.song else { return }
         if coldRunDay != nil, stepSetUps.takeColdRun(onStep: run.index) {
             setUpForTheTest(on: player, looping: nil)
         } else {
@@ -74,7 +74,7 @@ extension SessionModel {
     /// back say, for VoiceOver to hear as it happens, on whichever step
     /// the person is; nil when neither moved.
     func dropTheTestSetUp(onStep step: Int, as drop: TestSetUpDrop) -> String? {
-        if let player = stepPlayer, player.songPath == song(ofStep: step)?.path,
+        if let player = stepPlayer, player.songID == song(ofStep: step)?.song,
             let recorded = player.dropTheTestSetUp()
         {
             // The song's key named as the player reads it now, since the

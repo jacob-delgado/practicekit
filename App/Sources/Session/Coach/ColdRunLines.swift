@@ -154,10 +154,10 @@ struct FirstRunLine: View {
     private func held(at bpm: Int, in library: PreviewLibrary) {
         let journal = library.journal
         guard let person = library.person else { return }
-        let song = PreviewLibrary.typicalSong.relativePath
+        let song = PreviewLibrary.typicalSong.id
         library.problems.attempt(.notSaved("the song's earlier day")) {
             try UITestHistory.practice(
-                UITestHistory.Held(path: song, bpm: bpm, after: .nothing),
+                UITestHistory.Held(song: song, bpm: bpm, after: .nothing),
                 by: person, in: journal, before: .now)
         }
     }

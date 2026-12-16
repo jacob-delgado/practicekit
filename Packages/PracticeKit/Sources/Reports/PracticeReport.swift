@@ -1,6 +1,7 @@
 import Foundation
 import Journal
 import Practice
+import PracticeVocabulary
 import Theory
 
 /// A practice report or a reply to one (docs/design.md, *Report file*): a
@@ -342,14 +343,19 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         case savedTakenBack = "takenBack"
     }
 
+    /// What a report calls a song the library open doesn't hold, whose
+    /// title it can't read.
+    public static let songNotInTheLibrary = "A song no longer in the library"
+
     /// A report on `person` for `interval`. Notes are left out on the days
-    /// in `privateDays` (start of day). `fullSpeeds` are the songs' tempos
-    /// at full speed, in BPM, and `sections` their sections, by path.
+    /// in `privateDays` (start of day). `titles` are the library's songs'
+    /// titles, which the report names them by, `fullSpeeds` their tempos at
+    /// full speed, in BPM, and `sections` their sections.
     @MainActor
     public static func make(
         from journal: Journal, for person: Person, in interval: DateInterval,
-        privateDays: Set<Date> = [], fullSpeeds: [String: Int] = [:],
-        sections: [String: [Part]] = [:],
+        privateDays: Set<Date> = [], titles: [SongID: String] = [:],
+        fullSpeeds: [SongID: Int] = [:], sections: [SongID: [Part]] = [:],
         cleanInARow: Int = PracticeRules().cleanToPass, calendar: Calendar = .current,
         at date: Date = .now
     ) throws -> PracticeReport {
@@ -364,15 +370,15 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         let lastHeld = try journal.lastHeldTempos(
             for: person, in: interval, inARow: cleanInARow, calendar: calendar)
         report.sessions = try sessions.map { session in
-            let titles = try journal.details(of: session).mapValues(\.title)
+            let stepTitles = try journal.details(of: session).mapValues(\.title)
             return Session(
                 id: session.id, startedAt: session.startedAt,
                 plannedMinutes: session.plannedMinutes,
                 practicedMinutes: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
                 practicedSeconds: session.practicedSeconds ?? 0,
-                song: session.songPath.map { URL(filePath: $0).lastPathComponent },
+                song: session.songID.map { titles[$0] ?? Self.songNotInTheLibrary },
                 steps: try session.orderedSteps.map { step in
-                    var shared = try Step(step, titled: titles[step.order], in: journal)
+                    var shared = try Step(step, titled: stepTitles[step.order], in: journal)
                     if step.playsTheSessionsSong { shared.lastHeldBPM = lastHeld[session.id] }
                     return shared
                 },
@@ -380,22 +386,22 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                 note: privateDays.contains(calendar.startOfDay(for: session.startedAt))
                     ? "" : session.note,
                 savedEnding: endings[session.id]?.rawValue,
-                fullSpeedBPM: session.songPath.flatMap { fullSpeeds[$0] },
+                fullSpeedBPM: session.songID.flatMap { fullSpeeds[$0] },
                 help: try journal.help(in: session),
-                heldBPM: try session.songPath.flatMap { song in
+                heldBPM: try session.songID.flatMap { song in
                     try journal.heldTempoLines(
                         of: [session], inARow: cleanInARow, calendar: calendar
                     )
                     .songs[song]?.map(\.bpm).max()
                 },
-                sections: session.songPath.flatMap { sections[$0] }.flatMap {
+                sections: session.songID.flatMap { sections[$0] }.flatMap {
                     $0.isEmpty ? nil : $0
                 })
         }
         report.lessons = try lessons(of: person, in: interval, from: journal, calendar: calendar)
-        report.songs = try journal.statuses(for: person).map { path, status in
+        report.songs = try journal.statuses(for: person).map { song, status in
             SongStatus(
-                id: UUID(), song: URL(filePath: path).lastPathComponent, status: status.rawValue)
+                id: UUID(), song: titles[song] ?? Self.songNotInTheLibrary, status: status.rawValue)
         }
         .sorted { $0.song < $1.song }
         return report

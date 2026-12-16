@@ -1,6 +1,10 @@
 import Practice
+import PracticeVocabulary
 import Testing
 import Theory
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// What Edit Plan's Add a Step offers: the method's steps and what was
 /// chosen, as it was chosen.
@@ -27,7 +31,7 @@ struct PlanOfferTests {
 
     @Test func withASongItsStepsAreOfferedAndThePathScaleByDefault() {
         // Arrange
-        let song = SongFocus.whole(path: "Song A")
+        let song = SongFocus.whole(songA)
         var focus = PracticeFocus()
         focus.choose(song)
 
@@ -44,7 +48,7 @@ struct PlanOfferTests {
 
     @Test func withTheSongsOwnChangesItsColdRunIsOfferedBeforeTheSong() throws {
         // Arrange
-        let song = SongFocus.whole(path: "Song A")
+        let song = SongFocus.whole(songA)
         var focus = PracticeFocus()
         focus.choose(song)
         try focus.choose(.changes(.fromSong))

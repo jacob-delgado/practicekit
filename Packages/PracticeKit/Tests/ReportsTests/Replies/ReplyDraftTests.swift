@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
 import Testing
 
@@ -8,7 +9,9 @@ import Testing
 struct ReplyDraftTests {
     private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
     private static let week = DateInterval(start: monday - 86_400, duration: 8 * 86_400)
-    private static let basketCase = "Green Day/Basket Case"
+    private static let basketCase = SongID()
+    /// The library holding Basket Case.
+    private static let library = [(id: basketCase, title: "Basket Case")]
 
     /// A journal with Sam's session on Monday, on Basket Case, which they
     /// are working on, and the report on their week.
@@ -24,10 +27,12 @@ struct ReplyDraftTests {
             journal = try Journal(storage: .inMemory)
             sam = try journal.addPerson(named: "Sam", role: .student)
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, songPath: song, steps: [(.song, 10)], at: monday)
+                for: sam, plannedMinutes: 10, song: song, steps: [(.song, 10)], at: monday)
             try journal.finish(session, at: monday + 600, pausedSeconds: 0)
             try journal.setStatus(.workingOn, of: song, for: sam, at: monday)
-            report = try PracticeReport.make(from: journal, for: sam, in: ReplyDraftTests.week)
+            report = try PracticeReport.make(
+                from: journal, for: sam, in: ReplyDraftTests.week,
+                titles: [song: "Basket Case"])
         }
     }
 
@@ -43,11 +48,11 @@ struct ReplyDraftTests {
         draft.mark("Basket Case", as: "ableToPlay")
         let journal = reported.journal
         try draft.reply(to: reported.report, by: "Ms. Lee").takeIn(
-            to: journal, songPaths: [Self.basketCase])
+            to: journal, songs: Self.library)
 
         // Act
         let added = try draft.reply(to: reported.report, by: "Ms. Lee").takeIn(
-            to: journal, songPaths: [Self.basketCase])
+            to: journal, songs: Self.library)
 
         // Assert: each comment, the goal and the mark once
         #expect(added == .nothing)
@@ -96,14 +101,14 @@ struct ReplyDraftTests {
         draft[day: Self.monday] = "Lovely tone"
         draft.mark("Basket Case", as: "ableToPlay")
         try draft.reply(to: reported.report, by: "Ms. Lee", at: Self.monday + 86_400).takeIn(
-            to: journal, songPaths: [Self.basketCase])
+            to: journal, songs: Self.library)
         draft[day: Self.monday] = "Lovely tone. Mind the bridge."
         draft.mark("Basket Case", as: "fullyLearned")
 
         // Act
         let changed = try draft.reply(
             to: reported.report, by: "Ms. Lee", at: Self.monday + 2 * 86_400
-        ).takeIn(to: journal, songPaths: [Self.basketCase])
+        ).takeIn(to: journal, songs: Self.library)
 
         // Assert: the latest send wins, each once, said as a change
         #expect(changed == .init(brought: 2, takenBack: 0))
@@ -120,14 +125,14 @@ struct ReplyDraftTests {
         var draft = ReplyDraft()
         draft.mark("Basket Case", as: "ableToPlay")
         try draft.reply(to: reported.report, by: "Ms. Lee", at: Self.monday + 86_400).takeIn(
-            to: journal, songPaths: [Self.basketCase])
+            to: journal, songs: Self.library)
         let declined = try #require(journal.pendingSuggestions(for: reported.sam).first)
         try journal.decline(declined)
         draft.mark("Basket Case", as: "fullyLearned")
 
         // Act
         try draft.reply(to: reported.report, by: "Ms. Lee", at: Self.monday + 2 * 86_400).takeIn(
-            to: journal, songPaths: [Self.basketCase])
+            to: journal, songs: Self.library)
 
         // Assert: waiting for an answer again, as changed
         #expect(try journal.pendingSuggestions(for: reported.sam).map(\.status) == ["fullyLearned"])
@@ -140,12 +145,12 @@ struct ReplyDraftTests {
         var draft = ReplyDraft()
         draft.mark("Basket Case", as: "ableToPlay")
         let reply = draft.reply(to: reported.report, by: "Ms. Lee")
-        try reply.takeIn(to: journal, songPaths: [Self.basketCase])
+        try reply.takeIn(to: journal, songs: Self.library)
         let accepted = try #require(journal.pendingSuggestions(for: reported.sam).first)
         try journal.accept(accepted, for: reported.sam)
 
         // Act
-        let changed = try reply.takeIn(to: journal, songPaths: [Self.basketCase])
+        let changed = try reply.takeIn(to: journal, songs: Self.library)
 
         // Assert
         #expect(changed == .nothing)
@@ -161,16 +166,16 @@ struct ReplyDraftTests {
         draft[day: Self.monday] = "Lovely tone"
         draft.mark("Basket Case", as: "ableToPlay")
         let older = draft.reply(to: reported.report, by: "Ms. Lee", at: Self.monday + 86_400)
-        try older.takeIn(to: journal, songPaths: [Self.basketCase])
+        try older.takeIn(to: journal, songs: Self.library)
         draft[day: Self.monday] = "Lovely tone. Mind the bridge."
         draft.mark("Basket Case", as: "fullyLearned")
         try draft.reply(to: reported.report, by: "Ms. Lee", at: Self.monday + 2 * 86_400).takeIn(
-            to: journal, songPaths: [Self.basketCase])
+            to: journal, songs: Self.library)
         let accepted = try #require(journal.pendingSuggestions(for: reported.sam).first)
         try journal.accept(accepted, for: reported.sam)
 
         // Act
-        let changed = try older.takeIn(to: journal, songPaths: [Self.basketCase])
+        let changed = try older.takeIn(to: journal, songs: Self.library)
 
         // Assert: the newer comment, and the mark still answered
         #expect(changed == .nothing)
@@ -181,10 +186,10 @@ struct ReplyDraftTests {
     }
 
     /// The same reply opened again, or a newer one with the same mark, once
-    /// the song's folder has moved: the mark names the song as before, so
-    /// it is not a change.
+    /// another song of its title has joined the library: the mark names the
+    /// song as before, the one the report practiced, so it is not a change.
     @Test(arguments: [0.0, 3_600])
-    func aMarkDeclinedStaysDeclinedAfterItsSongMoved(sentLater seconds: Double) throws {
+    func aMarkDeclinedStaysDeclinedAfterASongOfItsTitleJoined(sentLater seconds: Double) throws {
         // Arrange: a mark sent and declined
         let reported = try Reported()
         let journal = reported.journal
@@ -192,13 +197,13 @@ struct ReplyDraftTests {
         draft.mark("Basket Case", as: "ableToPlay")
         let sent = Self.monday + 86_400
         try draft.reply(to: reported.report, by: "Ms. Lee", at: sent).takeIn(
-            to: journal, songPaths: [Self.basketCase])
+            to: journal, songs: Self.library)
         let declined = try #require(journal.pendingSuggestions(for: reported.sam).first)
         try journal.decline(declined)
 
-        // Act: Basket Case's folder moved into Covers
+        // Act: a cover of Basket Case added before it
         let changed = try draft.reply(to: reported.report, by: "Ms. Lee", at: sent + seconds)
-            .takeIn(to: journal, songPaths: ["Covers/Basket Case"])
+            .takeIn(to: journal, songs: [(SongID(), "Basket Case")] + Self.library)
 
         // Assert
         #expect(changed == .nothing)

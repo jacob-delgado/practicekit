@@ -3,6 +3,9 @@ import Journal
 import PracticeVocabulary
 import Testing
 
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+
 /// A session's longest run of clean reps in a row, and the tempo it held,
 /// for its summary: as Progress charts runs, back to back over the same of
 /// the song, and only over what passes the step.
@@ -26,7 +29,7 @@ struct CleanRunTests {
     ) throws -> PracticeSession {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 30, songPath: "Song A", steps: kinds.map { ($0, 10) },
+            for: sam, plannedMinutes: 30, song: songA, steps: kinds.map { ($0, 10) },
             at: monday)
         var time = monday
         for (step, played) in zip(session.orderedSteps, reps) {

@@ -186,7 +186,7 @@ struct SongTuningTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let song = Song(
             id: id, folder: folder, stems: nil, info: SongInfo(title: "Warning"), coverArt: nil)
-        try Data("+1 | \(song.relativePath)\n".utf8).write(
+        try Data("+1 | Songs/\(id.folderName)\n".utf8).write(
             to: library.url.appending(path: "transpose.txt"))
 
         // Act

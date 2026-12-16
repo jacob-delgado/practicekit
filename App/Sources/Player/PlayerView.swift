@@ -136,7 +136,7 @@ struct PlayerView: View {
             // past one made in another window.
             .onChange(of: corrector?.corrections.count) { heard, _ in
                 model.tempoEditor?.endUndo(
-                    ifChangedElsewhereAfter: heard ?? 0, ofSong: model.song.relativePath,
+                    ifChangedElsewhereAfter: heard ?? 0, ofSong: model.song.id,
                     on: undoManager)
             }
             .onChange(of: librarySong) { _, song in
@@ -215,7 +215,7 @@ struct PlayerView: View {
                     }
                     Label(recording.text, systemImage: recording.symbol)
                         .font(.callout)
-                    if let time = songStatus?.times[model.song.relativePath] {
+                    if let time = songStatus?.times[model.song.id] {
                         Text(Self.describe(time))
                             .font(.callout)
                             .lineLimit(2)

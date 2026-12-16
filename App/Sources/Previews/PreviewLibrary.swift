@@ -165,7 +165,7 @@ extension PreviewLibrary {
         guard let person else { return }
         problems.attempt(.notSaved("a preview's practice")) { [journal] in
             let session = try journal.startSession(
-                for: person, plannedMinutes: minutes, songPath: song?.relativePath,
+                for: person, plannedMinutes: minutes, song: song?.id,
                 steps: [(kind: kind, minutes: minutes)], at: start)
             for step in session.orderedSteps {
                 for _ in 0..<cleanReps {
@@ -199,13 +199,13 @@ private struct PreviewHistory {
             let progress = Double(index) / Double(Self.practiceDays.count - 1)
             try session(daysAgo: daysAgo, on: song, tempoBPM: Self.tempo(of: song, at: progress))
         }
-        try journal.setStatus(.ableToPlay, of: PreviewLibrary.typicalSong.relativePath, for: person)
+        try journal.setStatus(.ableToPlay, of: PreviewLibrary.typicalSong.id, for: person)
         try journal.setStatus(
-            .workingOn, of: PreviewLibrary.lessFamiliarSong.relativePath, for: person)
+            .workingOn, of: PreviewLibrary.lessFamiliarSong.id, for: person)
         try journal.setStatus(
-            .workingOn, of: PreviewLibrary.longTitleSong.relativePath, for: person)
+            .workingOn, of: PreviewLibrary.longTitleSong.id, for: person)
         try journal.setStatus(
-            .wantToLearn, of: PreviewLibrary.stemsDeletedSong.relativePath, for: person)
+            .wantToLearn, of: PreviewLibrary.stemsDeletedSong.id, for: person)
     }
 
     /// A tempo that climbs from 65% of the song's own toward full speed as
@@ -232,11 +232,11 @@ private struct PreviewHistory {
             steps.append(
                 SessionStep.Plan(
                     kind: .review, minutes: 4, title: played.name,
-                    item: .song(path: played.relativePath)))
+                    item: .song(played.id)))
         }
         let session = try journal.startSession(
             for: person, plannedMinutes: steps.map(\.minutes).reduce(0, +),
-            songPath: song.relativePath, steps: steps, at: start)
+            song: song.id, steps: steps, at: start)
         var clock = start
         for step in session.orderedSteps {
             try journal.enter(step, at: clock)
@@ -260,7 +260,7 @@ private struct PreviewHistory {
             }
             if step.kind == StepKind.chordChanges.rawValue {
                 try journal.recordChanges(
-                    18 + daysAgo % 5, of: "G→C", in: song.relativePath, for: person, at: clock)
+                    18 + daysAgo % 5, of: "G→C", in: song.id, for: person, at: clock)
             }
             clock = clock.addingTimeInterval(Double(step.plannedMinutes * 60))
             try journal.leave(step, at: clock)

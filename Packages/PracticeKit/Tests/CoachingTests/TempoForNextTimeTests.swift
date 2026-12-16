@@ -2,19 +2,23 @@ import Coaching
 import Foundation
 import Journal
 import Practice
+import PracticeVocabulary
 import Testing
+
+/// The song "Song Parts" names in these tests.
+private let songParts = SongID()
 
 /// Where a step's pass leaves the song's tempo, and what the session's
 /// rating suggests for next time.
 struct TempoForNextTimeTests {
     private static let today = Date(timeIntervalSince1970: 1_800_000_000)
-    private static let chorus = TempoLine(songPath: "Song Parts", sectionID: "chorus")
-    private static let wholeSong = TempoLine(songPath: "Song Parts", sectionID: nil)
+    private static let chorus = TempoLine(song: songParts, sectionID: "chorus")
+    private static let wholeSong = TempoLine(song: songParts, sectionID: nil)
 
     @Test func aPartsStepPassedOnTheWholeSongStepsFromTheWholeSongsLine() throws {
         // Arrange: today's runs held the whole song at 114, none the chorus
         let held = HeldTempoLines(
-            songs: ["Song Parts": [DayTempo(day: Self.today, bpm: 114)]], sections: [:])
+            songs: [songParts: [DayTempo(day: Self.today, bpm: 114)]], sections: [:])
 
         // Act
         let pass = try #require(StepPass(ofStepOn: Self.chorus, in: held))
@@ -26,9 +30,9 @@ struct TempoForNextTimeTests {
     @Test func aPartsStepPassedOnItsPartStepsFromThePartsLine() throws {
         // Arrange: the chorus held at 100 today, the whole song at 90
         let held = HeldTempoLines(
-            songs: ["Song Parts": [DayTempo(day: Self.today, bpm: 90)]],
+            songs: [songParts: [DayTempo(day: Self.today, bpm: 90)]],
             sections: [
-                "Song Parts": [
+                songParts: [
                     SectionTempos(
                         id: "chorus", name: "Chorus", days: [DayTempo(day: Self.today, bpm: 100)])
                 ]

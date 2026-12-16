@@ -1,6 +1,9 @@
 import Foundation
 import Journal
+import Observation
+import PracticeVocabulary
 import SwiftData
+import Synchronization
 import Testing
 
 @MainActor
@@ -13,12 +16,55 @@ struct SetlistTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
 
+        let songA = SongID()
+        let songB = SongID()
+
         // Act
-        try journal.setSongs(["B/Song B", "A/Song A", "B/Song B"], of: setlist)
+        try journal.setSongs([songB, songA, songB], of: setlist)
 
         // Assert
         let saved = try #require(try journal.setlists(for: sam).first)
-        #expect(saved.songPaths == ["B/Song B", "A/Song A", "B/Song B"])
+        #expect(saved.songIDs == [songB, songA, songB])
+    }
+
+    @Test func aSetlistsSongsSetAgainTakeThePlaceOfTheOldOnes() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
+        let songA = SongID()
+        let songB = SongID()
+        try journal.setSongs([songA, songB, songA], of: setlist)
+
+        // Act
+        try journal.setSongs([songB], of: setlist)
+
+        // Assert
+        #expect(try journal.setlists(for: sam).first?.songIDs == [songB])
+    }
+
+    @Test func theSetlistWrittenToReadsItsNewSongsAtOnce() throws {
+        // Arrange: Friday holding A, read
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
+        let songA = SongID()
+        let songB = SongID()
+        try journal.setSongs([songA], of: setlist)
+        let heard = Mutex(false)
+        withObservationTracking {
+            _ = setlist.songIDs
+        } onChange: {
+            heard.withLock { $0 = true }
+        }
+
+        // Act
+        try journal.setSongs([songA, songB], of: setlist)
+
+        // Assert: the same setlist, not read again, says so, and told
+        // whoever read its songs
+        #expect(setlist.songIDs == [songA, songB])
+        #expect(heard.withLock { $0 })
     }
 
     @Test func eachPersonHasTheirOwnSetlists() throws {

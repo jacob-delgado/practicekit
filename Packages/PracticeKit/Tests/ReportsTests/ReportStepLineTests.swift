@@ -1,7 +1,13 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+/// The song "Song B" names in these tests.
+private let songB = SongID()
 
 /// What a report says of a step and its session, for a teacher to judge
 /// readiness by.
@@ -17,7 +23,7 @@ struct ReportStepLineTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Songs/Song A", steps: [(.song, 10)],
+            for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
             at: monday)
         let step = try #require(session.orderedSteps.first)
         for (offset, rep) in reps.enumerated() {
@@ -28,7 +34,7 @@ struct ReportStepLineTests {
         try journal.finish(session, at: monday + 600, pausedSeconds: 0)
         return try PracticeReport.make(
             from: journal, for: sam, in: DateInterval(start: monday, duration: 86_400),
-            fullSpeeds: ["Songs/Song A": 92])
+            fullSpeeds: [songA: 92])
     }
 
     private static func clean(at tempo: Int?) -> Rep {
@@ -79,10 +85,10 @@ struct ReportStepLineTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Songs/Song A",
+            for: sam, plannedMinutes: 10, song: songA,
             steps: [
                 SessionStep.Plan(
-                    kind: .review, minutes: 10, title: "Song B", item: .song(path: "Songs/Song B"))
+                    kind: .review, minutes: 10, title: "Song B", item: .song(songB))
             ],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
@@ -119,10 +125,10 @@ struct ReportStepLineTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Songs/Song A",
+            for: sam, plannedMinutes: 10, song: songA,
             steps: [
                 SessionStep.Plan(
-                    kind: .review, minutes: 10, title: "Song B", item: .song(path: "Songs/Song B"))
+                    kind: .review, minutes: 10, title: "Song B", item: .song(songB))
             ],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
@@ -161,7 +167,7 @@ struct ReportStepLineTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Songs/Song A", steps: [(.song, 10)],
+            for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
@@ -190,7 +196,7 @@ struct ReportStepLineTests {
         for (index, played) in days.enumerated() {
             let start = Self.monday + Double(index - 1) * 86_400
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, songPath: "Songs/Song A", steps: [(.song, 10)],
+                for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
                 at: start)
             let step = try #require(session.orderedSteps.first)
             for (offset, bpm) in ([played.coldRun] + played.reps).enumerated() {
@@ -226,7 +232,7 @@ struct ReportStepLineTests {
         ]
         for played in sessions {
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, songPath: "Songs/Song A", steps: [(.song, 10)],
+                for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
                 at: played.start)
             let step = try #require(session.orderedSteps.first)
             for (offset, bpm) in played.coldRunThenReps.enumerated() {

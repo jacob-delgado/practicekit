@@ -23,6 +23,16 @@ maps the rest.
   change inside it would leave the fingerprint, and the journal would
   meet a store it can't read instead of starting fresh
   (`JournalShapeTests.everyColumnIsAPlainValue`).
+- **A song is its `SongRecord`, named by `SongID`** (`Songs/SongRecord.swift`).
+  A write that names a song finds or makes its record with
+  `record(of:)`, the only way one is inserted, so there is one per song;
+  a read that only looks uses `existingRecord(of:)`. A record is never
+  deleted. A model links to its song one way, with no relationship back.
+- **A person's songs, play time, change drills and setlists link to them
+  one way** (`person: Person`, no inverse). They are found by a predicate
+  on that link (`$0.person.persistentModelID == personID`), and
+  `remove(_:)` deletes each kind with `delete(model:where:)` before the
+  person, in the same write; a new model linked so joins that list.
 - **docs/data-model.md changes with it**: a heading for each model, saying
   why it exists, and its faces, kept facts and files (a test checks the
   headings).
@@ -100,7 +110,7 @@ maps the rest.
   models; a read of more than about a thousand rows runs in a throwaway
   read context that never saves.
 - **No predicate crosses an optional to-one partway along a key path.**
-  `$0.step.session.songPath` makes Core Data join the whole path with
+  `$0.step.session.song` makes Core Data join the whole path with
   `LEFT OUTER JOIN` and scan the base table, growing with the whole
   household's history. An optional link on the fetched entity itself is
   fine: fetch the entity that holds the link, or its ids first, then the

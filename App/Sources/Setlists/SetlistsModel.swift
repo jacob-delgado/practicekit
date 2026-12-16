@@ -4,6 +4,7 @@ import Journal
 import Library
 import Observation
 import Practice
+import PracticeVocabulary
 import Theory
 
 /// The person's setlists: making, naming, filling and ordering them.
@@ -27,13 +28,13 @@ final class SetlistsModel {
         let guitar: GuitarSetup
     }
 
-    private(set) var setlists: [Setlist] = []
+    private(set) var setlists: [ListedSetlist] = []
     var selectedID: UUID?
     /// Whether File › New Setlist… asked for a setlist to name, which the
     /// Setlists screen asks for as it shows.
     var isAskingForNewSetlist = false
-    /// Each song's row, by its path.
-    private(set) var rows: [String: Row] = [:]
+    /// Each song's row.
+    private(set) var rows: [SongID: Row] = [:]
     @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: PersonProblems
     @ObservationIgnored private let readSetup: @Sendable (Song) -> Setup?
@@ -54,8 +55,8 @@ final class SetlistsModel {
 
     /// Those of `songs` a setlist holds: the ones whose setup a row shows.
     func listed(in songs: [Song]) -> [Song] {
-        let paths = Set(setlists.flatMap(\.songPaths))
-        return songs.filter { paths.contains($0.relativePath) }
+        let listed = Set(setlists.flatMap(\.songIDs))
+        return songs.filter { listed.contains($0.id) }
     }
 
     /// Reads how each of `songs` was last set up in the player, away from
@@ -64,7 +65,7 @@ final class SetlistsModel {
         let readSetup = readSetup
         let read = await Task.detached(priority: .userInitiated) {
             songs.compactMap { song in
-                readSetup(song).map { (song.relativePath, Self.row(of: song, setup: $0)) }
+                readSetup(song).map { (song.id, Self.row(of: song, setup: $0)) }
             }
         }.value
         // A newer read, for other songs, has taken over.
@@ -109,20 +110,20 @@ final class SetlistsModel {
             guitar: setup.tuning.guitar(playing: settings.keyShift))
     }
 
-    /// What the guitar needs changed before each of `paths`, in order,
+    /// What the guitar needs changed before each of `songs`, in order,
     /// from the song before (standard, no capo, before the first): "Retune
     /// to Drop D, capo on 1"; nil where nothing changes, or a song's setup
     /// isn't known, which a run passes over.
-    func guitarChanges(along paths: [String]) -> [String?] {
-        SetlistPlaythrough.changes(along: guitars(along: paths))
+    func guitarChanges(along songs: [SongID]) -> [String?] {
+        SetlistPlaythrough.changes(along: guitars(along: songs))
     }
 
     /// The guitar each song asks for, nil where it isn't known.
-    func guitars(along paths: [String]) -> [GuitarSetup?] {
-        paths.map { rows[$0]?.guitar }
+    func guitars(along songs: [SongID]) -> [GuitarSetup?] {
+        songs.map { rows[$0]?.guitar }
     }
 
-    var selected: Setlist? { setlists.first { $0.id == selectedID } ?? setlists.first }
+    var selected: ListedSetlist? { setlists.first { $0.id == selectedID } ?? setlists.first }
 
     func refresh() {
         guard let person else {
@@ -130,7 +131,7 @@ final class SetlistsModel {
             return
         }
         problems.attempt(.notRead("your setlists")) { [self] in
-            setlists = try journal.setlists(for: person)
+            setlists = try journal.setlists(for: person).map(ListedSetlist.init)
             if selectedID == nil || !setlists.contains(where: { $0.id == selectedID }) {
                 selectedID = setlists.first?.id
             }
@@ -141,66 +142,85 @@ final class SetlistsModel {
     func add(named name: String, songs: [Song] = []) {
         guard let person else { return }
         let title = name.isEmpty ? "New Setlist" : name
-        let paths = songs.map(\.relativePath)
+        let songIDs = songs.map(\.id)
         let date = Date.now
         problems.attempt(.notSaved("your new setlist")) { [self] in
             let setlist = try journal.addSetlist(named: title, for: person, at: date)
             selectedID = setlist.id
-            if paths.isEmpty { refresh() } else { save(paths, of: setlist) }
+            if songIDs.isEmpty { refresh() } else { save(songIDs, of: setlist) }
         }
     }
 
-    func rename(_ setlist: Setlist, to name: String) {
+    func rename(_ setlist: ListedSetlist, to name: String) {
         guard !name.isEmpty else { return }
         problems.attempt(.notSaved("the setlist's new name", of: setlist.id)) { [self] in
-            try journal.rename(setlist, to: name)
+            try journal.rename(setlist.setlist, to: name)
             refresh()
         }
     }
 
-    func remove(_ setlist: Setlist) {
+    func remove(_ setlist: ListedSetlist) {
         problems.attempt(.couldNot("remove the setlist")) { [self] in
-            try journal.remove(setlist)
+            try journal.remove(setlist.setlist)
             if selectedID == setlist.id { selectedID = nil }
             refresh()
         }
     }
 
     /// Adds `songs` to the end of `setlist`.
-    func append(_ songs: [Song], to setlist: Setlist) {
-        save(setlist.songPaths + songs.map(\.relativePath), of: setlist)
+    func append(_ songs: [Song], to setlist: ListedSetlist) {
+        save(setlist.songIDs + songs.map(\.id), of: setlist.setlist)
     }
 
     /// Moves the songs at `offsets` to before `destination`.
-    func move(in setlist: Setlist, from offsets: IndexSet, to destination: Int) {
-        var paths = setlist.songPaths
-        paths.move(fromOffsets: offsets, toOffset: destination)
-        save(paths, of: setlist)
+    func move(in setlist: ListedSetlist, from offsets: IndexSet, to destination: Int) {
+        var songIDs = setlist.songIDs
+        songIDs.move(fromOffsets: offsets, toOffset: destination)
+        save(songIDs, of: setlist.setlist)
     }
 
     /// Moves the song at `index` one place up or down.
-    func move(in setlist: Setlist, at index: Int, by step: Int) {
+    func move(in setlist: ListedSetlist, at index: Int, by step: Int) {
         let target = index + step
-        guard setlist.songPaths.indices.contains(index), setlist.songPaths.indices.contains(target)
+        guard setlist.songIDs.indices.contains(index), setlist.songIDs.indices.contains(target)
         else { return }
-        var paths = setlist.songPaths
-        paths.swapAt(index, target)
-        save(paths, of: setlist)
+        var songIDs = setlist.songIDs
+        songIDs.swapAt(index, target)
+        save(songIDs, of: setlist.setlist)
     }
 
-    func removeSong(at index: Int, from setlist: Setlist) {
-        var paths = setlist.songPaths
-        guard paths.indices.contains(index) else { return }
-        paths.remove(at: index)
-        save(paths, of: setlist)
+    func removeSong(at index: Int, from setlist: ListedSetlist) {
+        var songIDs = setlist.songIDs
+        guard songIDs.indices.contains(index) else { return }
+        songIDs.remove(at: index)
+        save(songIDs, of: setlist.setlist)
     }
 
-    /// Saves `paths` as `setlist`'s songs, in order, and reads the setlists
+    /// Saves `songs` as `setlist`'s songs, in order, and reads the setlists
     /// again.
-    private func save(_ paths: [String], of setlist: Setlist) {
+    private func save(_ songs: [SongID], of setlist: Setlist) {
         problems.attempt(.notSaved("the songs in your setlist", of: setlist.id)) { [self] in
-            try journal.setSongs(paths, of: setlist)
+            try journal.setSongs(songs, of: setlist)
             refresh()
         }
+    }
+}
+
+/// A setlist as the screen shows it, its songs read as values at each
+/// refresh: a change to them is a change the screen sees, whatever
+/// SwiftData tells of the setlist's own entries. The setlist is kept for
+/// the writes.
+struct ListedSetlist: Identifiable, Equatable {
+    let id: UUID
+    let name: String
+    /// Its songs, in order; a song may come more than once.
+    let songIDs: [SongID]
+    let setlist: Setlist
+
+    init(_ setlist: Setlist) {
+        id = setlist.id
+        name = setlist.name
+        songIDs = setlist.songIDs
+        self.setlist = setlist
     }
 }

@@ -12,7 +12,7 @@ struct SessionEndingTests {
         at date: Date = noon
     ) throws -> PracticeSession {
         try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: nil,
+            for: person, plannedMinutes: 10, song: nil,
             steps: steps ?? [.init(kind: .warmUp, minutes: 4), .init(kind: .scale, minutes: 6)],
             at: date)
     }

@@ -144,7 +144,9 @@ struct ChoosePartSheet: View {
             {
                 session.partsFound[session.index] = .missedMost(most)
             }
-            session.workOn(.part(path: session.songPath ?? "", previewSongParts.songParts[3]))
+            if let song = session.songID {
+                session.workOn(.part(song, previewSongParts.songParts[3]))
+            }
         }
     }
 

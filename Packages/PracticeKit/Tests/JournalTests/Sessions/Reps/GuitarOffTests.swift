@@ -1,7 +1,11 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import SwiftData
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// A rep played with the guitar turned off, so the person played its
 /// part: the last step before a song is ready is a clean cold run at full
@@ -16,14 +20,14 @@ struct GuitarOffTests {
     /// guitar `guitar`, then a warm clean rep at `warmBPM` with the guitar
     /// silent, if given.
     private static func play(
-        _ song: String, coldRunAt bpm: Int, missed: Bool = false,
+        _ song: SongID, coldRunAt bpm: Int, missed: Bool = false,
         guitar: GuitarPart = .silent, warmBPM: Int? = nil,
         step plan: SessionStep.Plan = .init(kind: .song, minutes: 10),
         covering: RepCoverage = .wholeSong, day: Int, by person: Person, in journal: Journal
     ) throws {
         let date = noon + Double(day) * Self.day
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: song, steps: [plan], at: date)
+            for: person, plannedMinutes: 10, song: song, steps: [plan], at: date)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
             clean: !missed, coldRun: true, tempoBPM: bpm, guitar: guitar, covering: covering,
@@ -38,7 +42,7 @@ struct GuitarOffTests {
 
     /// `person`'s cold runs of `song` over the days played.
     private static func coldRuns(
-        of song: String, for person: Person, in journal: Journal
+        of song: SongID, for person: Person, in journal: Journal
     ) throws -> [ColdRunPoint] {
         try journal.coldRuns(
             for: person, in: DateInterval(start: noon - Self.day, duration: 10 * Self.day)
@@ -50,14 +54,14 @@ struct GuitarOffTests {
         // it off; and a warm rep with it off after a cold run with it on
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.play("Song A", coldRunAt: 100, day: 0, by: sam, in: journal)
-        try Self.play("Song A", coldRunAt: 110, guitar: .heard, day: 1, by: sam, in: journal)
-        try Self.play("Song A", coldRunAt: 120, missed: true, day: 2, by: sam, in: journal)
+        try Self.play(songA, coldRunAt: 100, day: 0, by: sam, in: journal)
+        try Self.play(songA, coldRunAt: 110, guitar: .heard, day: 1, by: sam, in: journal)
+        try Self.play(songA, coldRunAt: 120, missed: true, day: 2, by: sam, in: journal)
         try Self.play(
-            "Song A", coldRunAt: 90, guitar: .heard, warmBPM: 140, day: 3, by: sam, in: journal)
+            songA, coldRunAt: 90, guitar: .heard, warmBPM: 140, day: 3, by: sam, in: journal)
 
         // Act
-        let coldRuns = try Self.coldRuns(of: "Song A", for: sam, in: journal)
+        let coldRuns = try Self.coldRuns(of: songA, for: sam, in: journal)
 
         // Assert
         #expect(coldRuns.map(\.guitar) == [.silent, .heard, .silent, .heard])
@@ -69,18 +73,18 @@ struct GuitarOffTests {
         // step in a session on it at 130
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.play("Song A", coldRunAt: 100, day: 0, by: sam, in: journal)
+        try Self.play(songA, coldRunAt: 100, day: 0, by: sam, in: journal)
         try Self.play(
-            "Song A", coldRunAt: 120,
+            songA, coldRunAt: 120,
             step: .init(
                 kind: .song, minutes: 10, title: "Song A, Chorus", item: .section(id: "chorus")),
             covering: .section(id: "chorus", name: "Chorus"), day: 1, by: sam, in: journal)
         try Self.play(
-            "Song A", coldRunAt: 130, step: .init(kind: .scale, minutes: 10), day: 2, by: sam,
+            songA, coldRunAt: 130, step: .init(kind: .scale, minutes: 10), day: 2, by: sam,
             in: journal)
 
         // Act
-        let coldRuns = try Self.coldRuns(of: "Song A", for: sam, in: journal)
+        let coldRuns = try Self.coldRuns(of: songA, for: sam, in: journal)
 
         // Assert: the whole song's alone
         #expect(coldRuns.map(\.bpm) == [100])
@@ -92,12 +96,12 @@ struct GuitarOffTests {
         let journal = try Journal(storage: .inMemory)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.play("Song A", coldRunAt: 100, day: 0, by: ana, in: journal)
-        try Self.play("Song A", coldRunAt: 110, guitar: .heard, day: 0, by: sam, in: journal)
+        try Self.play(songA, coldRunAt: 100, day: 0, by: ana, in: journal)
+        try Self.play(songA, coldRunAt: 110, guitar: .heard, day: 0, by: sam, in: journal)
 
         // Act
-        let anas = try Self.coldRuns(of: "Song A", for: ana, in: journal)
-        let sams = try Self.coldRuns(of: "Song A", for: sam, in: journal)
+        let anas = try Self.coldRuns(of: songA, for: ana, in: journal)
+        let sams = try Self.coldRuns(of: songA, for: sam, in: journal)
 
         // Assert
         #expect(anas.map(\.bpm) == [100] && anas.map(\.guitar) == [.silent])
@@ -109,14 +113,14 @@ struct GuitarOffTests {
         let journal = try Journal(storage: .inMemory)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.play("Song A", coldRunAt: 100, day: 0, by: ana, in: journal)
-        try Self.play("Song A", coldRunAt: 110, day: 0, by: sam, in: journal)
+        try Self.play(songA, coldRunAt: 100, day: 0, by: ana, in: journal)
+        try Self.play(songA, coldRunAt: 110, day: 0, by: sam, in: journal)
 
         // Act
         try journal.remove(sam)
 
         // Assert: Ana's alone are left
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<GuitarOffRep>()) == 1)
-        #expect(try Self.coldRuns(of: "Song A", for: ana, in: journal).map(\.guitar) == [.silent])
+        #expect(try Self.coldRuns(of: songA, for: ana, in: journal).map(\.guitar) == [.silent])
     }
 }

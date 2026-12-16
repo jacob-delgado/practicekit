@@ -61,12 +61,12 @@ final class SessionFlow {
                 journal: journal, problems: today.problems, corrector: corrector,
                 person: person,
                 plan: plan,
-                songPath: today.songPath,
-                songName: songs.first { $0.relativePath == today.songPath }?.name,
+                songID: today.songID,
+                songName: songs.first { $0.id == today.songID }?.name,
                 details: today.details(of: plan, songs: songs),
                 targets: today.targets(songs: songs),
                 rules: today.rules,
-                playableSongPaths: Set(songs.filter(\.isPlayable).map(\.relativePath)),
+                playableSongs: Set(songs.filter(\.isPlayable).map(\.id)),
                 stepClick: stepClick)
             today.sittingStarted()
             problem = nil

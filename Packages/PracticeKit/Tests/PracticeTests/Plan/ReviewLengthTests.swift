@@ -3,10 +3,13 @@ import Practice
 import PracticeVocabulary
 import Testing
 
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+
 /// The review sized to its song: its length at the tempo played, and a
 /// minute to set it up, the extra from the song's reps in its stretch.
 struct ReviewLengthTests {
-    private static let song = SongFocus.whole(path: "Song A")
+    private static let song = SongFocus.whole(songA)
 
     /// Every item chosen: the plan at its fullest, the review's minutes
     /// at their fewest.

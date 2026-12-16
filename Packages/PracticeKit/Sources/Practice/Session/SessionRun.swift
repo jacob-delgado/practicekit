@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// A session as it runs: which step is on, where its time has gone, each
 /// step's coach, and whether it is running, paused, being stopped or over.
@@ -376,7 +377,7 @@ extension SessionRun {
     /// nothing changes.
     public mutating func workOn(_ focus: SongFocus) throws(Failure) {
         guard case .underway = state else { throw isEnded ? .ended : .notUnderway }
-        guard case .partMissedMost(let planned) = step.step, planned.path == focus.path else {
+        guard case .partMissedMost(let planned) = step.step, planned.song == focus.song else {
             throw .takesNoPart
         }
         guard planned != focus else { return }

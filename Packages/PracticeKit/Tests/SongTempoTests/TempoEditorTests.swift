@@ -90,7 +90,7 @@ struct TempoEditorTests {
 
         // Act
         player.editor.endUndo(
-            ifChangedElsewhereAfter: heard, ofSong: song.song.relativePath, on: here.undoManager)
+            ifChangedElsewhereAfter: heard, ofSong: song.song.id, on: here.undoManager)
 
         await here.settle()
 
@@ -115,7 +115,7 @@ struct TempoEditorTests {
 
         // Act
         player.editor.endUndo(
-            ifChangedElsewhereAfter: heard, ofSong: song.song.relativePath, on: menu.undoManager)
+            ifChangedElsewhereAfter: heard, ofSong: song.song.id, on: menu.undoManager)
 
         await menu.settle()
 

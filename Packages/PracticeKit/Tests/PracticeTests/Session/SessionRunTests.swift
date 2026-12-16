@@ -1,11 +1,15 @@
 import Foundation
 import Practice
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 struct SessionRunTests {
     private static let start = Date(timeIntervalSinceReferenceDate: 1_000)
 
-    private static let song = SongFocus.whole(path: "Song A")
+    private static let song = SongFocus.whole(songA)
 
     /// Warm-up 2 min, song 5 min, eyes closed 1 min.
     private static func run(at date: Date = start) throws -> SessionRun {
@@ -425,7 +429,7 @@ struct SessionRunCountTests {
         SessionRun(
             plan: try PlanDraft(suggested: [
                 PlannedStep(.drill(.warmUp), minutes: 2),
-                PlannedStep(.song(.whole(path: "Song A")), minutes: 5),
+                PlannedStep(.song(.whole(songA)), minutes: 5),
             ]).approve(),
             at: start)
     }

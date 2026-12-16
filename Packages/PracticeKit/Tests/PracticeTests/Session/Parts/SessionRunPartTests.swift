@@ -1,6 +1,10 @@
 import Foundation
 import Practice
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// A long day's middle step on the part missed most: the part found as it
 /// starts, or chosen in it, is what its runs pass on.
@@ -15,8 +19,8 @@ struct SessionRunPartTests {
     private static func runOnTheMiddleStep() throws -> SessionRun {
         var run = SessionRun(
             plan: try PlanDraft(suggested: [
-                PlannedStep(.song(.whole(path: "Song A")), minutes: 5),
-                PlannedStep(.partMissedMost(.whole(path: "Song A")), minutes: 5),
+                PlannedStep(.song(.whole(songA)), minutes: 5),
+                PlannedStep(.partMissedMost(.whole(songA)), minutes: 5),
             ]).approve(),
             at: start)
         try run.record(.clean, over: .wholeSong)
@@ -29,10 +33,10 @@ struct SessionRunPartTests {
         var run = try Self.runOnTheMiddleStep()
 
         // Act
-        try run.workOn(.part(path: "Song A", Self.verse))
+        try run.workOn(.part(songA, Self.verse))
 
         // Assert: a warm first run of it next, the day's cold run played
-        #expect(run.step.step == .partMissedMost(.part(path: "Song A", Self.verse)))
+        #expect(run.step.step == .partMissedMost(.part(songA, Self.verse)))
         #expect(run.coach.awaitsFirstRun)
         #expect(!run.coach.awaitsColdRun)
     }
@@ -40,7 +44,7 @@ struct SessionRunPartTests {
     @Test func cleanRunsOverThePartFoundPassTheStep() throws {
         // Arrange
         var run = try Self.runOnTheMiddleStep()
-        try run.workOn(.part(path: "Song A", Self.verse))
+        try run.workOn(.part(songA, Self.verse))
 
         // Act: its first run, then five clean over it
         for _ in 0...5 { try run.record(.clean, over: Self.overTheVerse) }
@@ -56,7 +60,7 @@ struct SessionRunPartTests {
         for _ in 0...5 { try run.record(.clean, over: .wholeSong) }
 
         // Act
-        try run.workOn(.part(path: "Song A", Self.verse))
+        try run.workOn(.part(songA, Self.verse))
 
         // Assert
         #expect(run.coach.hasPassed)
@@ -70,13 +74,13 @@ struct SessionRunPartTests {
         // played
         var run = SessionRun(
             plan: try PlanDraft(suggested: [
-                PlannedStep(.partMissedMost(.whole(path: "Song A")), minutes: 5)
+                PlannedStep(.partMissedMost(.whole(songA)), minutes: 5)
             ]).approve(),
             at: Self.start)
         try run.record(.miss, over: .wholeSong)
 
         // Act
-        try run.workOn(.part(path: "Song A", Self.verse))
+        try run.workOn(.part(songA, Self.verse))
 
         // Assert
         #expect(run.coach.coldRun == .miss)
@@ -90,7 +94,7 @@ struct SessionRunPartTests {
 
         // Act & Assert
         #expect(throws: SessionRun.Failure.takesNoPart) {
-            try run.workOn(.part(path: "Song A", Self.verse))
+            try run.workOn(.part(songA, Self.verse))
         }
     }
 }

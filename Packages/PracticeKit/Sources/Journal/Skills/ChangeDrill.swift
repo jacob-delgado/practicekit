@@ -1,28 +1,31 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 /// One minute of changes between two chords: how many clean changes the
-/// person made. Named by person ID, like ``ScaleProgress``.
+/// person made.
 @Model
 public final class ChangeDrill {
+    #Index<ChangeDrill>([\.person, \.at])
+
     /// The identity.
     public var id = UUID()
-    /// Who drilled: a ``Person/id``.
-    public var personID = UUID()
-    /// The song, by its folder relative to the library.
-    public var songPath = ""
-    /// The change, as "G→D".
-    public var change = ""
+    /// Who drilled, one way.
+    var person: Person
+    /// The song drilled in, one way; nil for a drill on no song.
+    var song: SongRecord?
+    /// The change, by its ID, as "G→D".
+    public var changeID = ""
     /// Clean changes in the minute.
     public var count = 0
     /// When the minute ended.
     public var at = Date.now
 
-    /// `count` changes of `change` in `songPath` by `personID` at `date`.
-    public init(personID: UUID, songPath: String, change: String, count: Int, at date: Date) {
-        self.personID = personID
-        self.songPath = songPath
-        self.change = change
+    /// `count` changes of `changeID` in `song` by `person` at `date`.
+    init(person: Person, song: SongRecord?, changeID: String, count: Int, at date: Date) {
+        self.person = person
+        self.song = song
+        self.changeID = changeID
         self.count = count
         at = date
     }
@@ -60,31 +63,52 @@ public struct ChangeScore: Equatable, Sendable {
 }
 
 extension Journal {
-    /// Records a minute of `count` changes of `change` in `songPath`.
+    /// Records a minute of `count` changes of `change` in `song`, nil for
+    /// a drill on no song.
     public func recordChanges(
-        _ count: Int, of change: String, in songPath: String, for person: Person, at date: Date
+        _ count: Int, of change: String, in song: SongID?, for person: Person, at date: Date
     ) throws {
         try write {
             context.insert(
                 ChangeDrill(
-                    personID: person.id, songPath: songPath, change: change, count: count, at: date)
-            )
+                    person: person, song: try song.map(record(of:)), changeID: change,
+                    count: count, at: date))
         }
     }
 
-    /// Each drilled change's last and best minute in `songPath`, by change.
+    /// Each drilled change's last and best minute in `song`, nil for drills
+    /// on no song, by change.
     public func changeScores(
-        in songPath: String, for person: Person
+        in song: SongID?, for person: Person
     ) throws -> [String: ChangeScore] {
-        let id = person.id
-        let drills = try context.fetch(
-            FetchDescriptor<ChangeDrill>(
-                predicate: #Predicate { $0.personID == id && $0.songPath == songPath },
-                sortBy: [SortDescriptor(\.at)]))
-        return Dictionary(grouping: drills, by: \.change).compactMapValues { minutes in
+        let drills = try drills(of: person, in: song)
+        return Dictionary(grouping: drills, by: \.changeID).compactMapValues { minutes in
             guard let last = minutes.last else { return nil }
             return ChangeScore(last: last.count, best: minutes.map(\.count).max() ?? last.count)
         }
+    }
+
+    /// `person`'s minutes in `song`, nil for those on no song, oldest
+    /// first.
+    private func drills(of person: Person, in song: SongID?) throws -> [ChangeDrill] {
+        let personID = person.persistentModelID
+        let oldestFirst = [SortDescriptor(\ChangeDrill.at)]
+        guard let song else {
+            return try context.fetch(
+                FetchDescriptor<ChangeDrill>(
+                    predicate: #Predicate {
+                        $0.person.persistentModelID == personID && $0.song == nil
+                    },
+                    sortBy: oldestFirst))
+        }
+        guard let recordID = try existingRecord(of: song)?.persistentModelID else { return [] }
+        return try context.fetch(
+            FetchDescriptor<ChangeDrill>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == personID
+                        && $0.song?.persistentModelID == recordID
+                },
+                sortBy: oldestFirst))
     }
 
     /// `person`'s timed minutes in `interval`, every song, oldest first: for
@@ -92,19 +116,15 @@ extension Journal {
     public func changeHistory(
         for person: Person, in interval: DateInterval
     ) throws -> [ChangeMinute] {
-        let id = person.id
+        let personID = person.persistentModelID
         let start = interval.start
         let end = interval.end
         return try context.fetch(
             FetchDescriptor<ChangeDrill>(
-                predicate: #Predicate { $0.personID == id && $0.at >= start && $0.at < end },
+                predicate: #Predicate {
+                    $0.person.persistentModelID == personID && $0.at >= start && $0.at < end
+                },
                 sortBy: [SortDescriptor(\.at)])
-        ).map { ChangeMinute(change: $0.change, count: $0.count, at: $0.at) }
-    }
-
-    /// Removes `person`'s change drills, with the person.
-    func removeChangeDrills(of person: Person) throws {
-        let id = person.id
-        try context.delete(model: ChangeDrill.self, where: #Predicate { $0.personID == id })
+        ).map { ChangeMinute(change: $0.changeID, count: $0.count, at: $0.at) }
     }
 }

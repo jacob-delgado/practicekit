@@ -21,7 +21,7 @@ struct SongImporterTests {
         #expect(songs.map(\.name) == ["Practice Song"])
         #expect(songs.first?.isPlayable == true)
         #expect(songs.first?.folder.standardizedFileURL == folder.standardizedFileURL)
-        #expect(songs.first?.relativePath == "Songs/\(folder.lastPathComponent)")
+        #expect(songs.first?.id.folderName == folder.lastPathComponent)
         #expect(songs.first?.info.tempoBPM != nil)
     }
 
