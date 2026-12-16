@@ -19,9 +19,10 @@ extension PlayerModel {
         if !playback.isRecording, !playback.isRunArmed {
             if !isPlaying, let playInstead { return playInstead() }
             guard practicing != nil else {
-                takeProblem = Self.nobodyPracticing
+                let refusal = Self.nobodyPracticing(journalOpened: !problems.isNotOpened)
+                takeProblem = refusal
                 // Said, as the takes it shows with may be out of sight.
-                AccessibilityNotification.Announcement(Self.nobodyPracticing).post()
+                AccessibilityNotification.Announcement(refusal).post()
                 return
             }
             if let refused = InputProblem.refusedMicrophone {
@@ -202,11 +203,17 @@ extension PlayerModel {
 
     /// Why Record does nothing while nobody practices, and what to do: a
     /// take is kept for the person who recorded it, and the window's
-    /// notice says why nobody does (the journal didn't open, or the people
-    /// couldn't be read) and how to put it right.
-    static let nobodyPracticing =
-        "Can't record until PracticeKit knows who's practicing: each take is kept for the "
-        + "person who played it. The notice at the bottom of the window says how to fix that."
+    /// notice says how to put right why nobody does: the journal didn't
+    /// open, said in its words when it didn't, or the people couldn't be
+    /// read.
+    static func nobodyPracticing(journalOpened: Bool) -> String {
+        let why =
+            journalOpened
+            ? "Can't record until PracticeKit knows who's practicing: each take is kept"
+            : "Can't record while your practice journal isn't open, as each take is kept"
+        return why + " for the person who played it. The notice at the bottom of the window "
+            + "says how to fix that."
+    }
 
     /// What the takes area says while nobody practices, as it lists none:
     /// the person's are kept, not gone.

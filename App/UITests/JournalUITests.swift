@@ -111,8 +111,8 @@ final class JournalUITests: UITestCase {
 
     /// Also checks that a song plays but records no take, as a take is
     /// kept for the person who recorded it and nobody can be read: the
-    /// player's own refusal (`PlayerModel.toggleRecording()`), and its
-    /// takes area saying any takes are kept.
+    /// player's own refusal (`PlayerModel.toggleRecording()`), naming the
+    /// journal, and its takes area saying any takes are kept.
     @MainActor
     func testAJournalThatCantOpenSaysNothingIsBeingSaved() throws {
         // Arrange
@@ -141,7 +141,7 @@ final class JournalUITests: UITestCase {
         app.typeKey("r", modifierFlags: [])
 
         // Assert: no take, and why, pointing at the notice; the takes kept
-        let why = "Can't record until PracticeKit knows who's practicing"
+        let why = "Can't record while your practice journal isn't open"
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", why, why)
