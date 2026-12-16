@@ -141,7 +141,7 @@ extension PreviewLibrary {
         problems.attempt(.notSaved("a preview's practice")) {
             let session = try journal.startSession(
                 for: person, plannedMinutes: minutes, songPath: song?.relativePath,
-                steps: [(kind: kind.rawValue, minutes: minutes)], at: start)
+                steps: [(kind: kind, minutes: minutes)], at: start)
             for step in session.orderedSteps {
                 for _ in 0..<cleanReps {
                     try journal.recordRep(
@@ -198,16 +198,16 @@ private struct PreviewHistory {
     private func session(daysAgo: Int, on song: Song, tempoBPM: Int) throws {
         let start = Self.day(daysAgo).addingTimeInterval(18 * 3600)
         var steps = [
-            SessionStep.Plan(kind: StepKind.warmUp.rawValue, minutes: 5),
-            SessionStep.Plan(kind: StepKind.chordChanges.rawValue, minutes: 5),
-            SessionStep.Plan(kind: StepKind.song.rawValue, minutes: 15),
+            SessionStep.Plan(kind: .warmUp, minutes: 5),
+            SessionStep.Plan(kind: .chordChanges, minutes: 5),
+            SessionStep.Plan(kind: .song, minutes: 15),
         ]
         let played = PreviewLibrary.lessFamiliarSong
         if daysAgo == Self.playThroughDay {
             steps.append(
                 SessionStep.Plan(
-                    kind: StepKind.review.rawValue, minutes: 4, title: played.name,
-                    item: PracticeItem.song(path: played.relativePath).key))
+                    kind: .review, minutes: 4, title: played.name,
+                    item: .song(path: played.relativePath)))
         }
         let session = try journal.startSession(
             for: person, plannedMinutes: steps.map(\.minutes).reduce(0, +),

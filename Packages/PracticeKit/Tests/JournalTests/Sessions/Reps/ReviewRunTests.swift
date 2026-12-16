@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import SwiftData
 import Testing
 
@@ -16,11 +17,11 @@ struct ReviewRunTests {
     /// `person`'s session at `date` reviewing the song `item`: the review
     /// step.
     private static func review(
-        _ item: String, by person: Person, in journal: Journal, at date: Date = noon
+        _ item: PracticeItem, by person: Person, in journal: Journal, at date: Date = noon
     ) throws -> SessionStep {
         let session = try journal.startSession(
             for: person, plannedMinutes: 10, songPath: "Song A",
-            steps: [SessionStep.Plan(kind: "review", minutes: 10, title: "A song", item: item)],
+            steps: [SessionStep.Plan(kind: .review, minutes: 10, title: "A song", item: item)],
             at: date)
         return try #require(session.orderedSteps.first)
     }
@@ -42,7 +43,7 @@ struct ReviewRunTests {
         // Arrange
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", by: sam, in: journal)
+        let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
 
         // Act: nothing answered yet, as when the person moves on
         try Self.runThrough(
@@ -61,7 +62,7 @@ struct ReviewRunTests {
         // Arrange
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", by: sam, in: journal)
+        let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
         var rating = ReviewRun.Rating(kind: .review, ending: .missed)
         try Self.runThrough(clean: false, rating, in: step, of: journal)
 
@@ -81,7 +82,7 @@ struct ReviewRunTests {
         // Arrange
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", by: sam, in: journal)
+        let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
 
         // Act
         try Self.runThrough(
@@ -98,7 +99,7 @@ struct ReviewRunTests {
         // Arrange: a review of the time counted clean reps in a row
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("scale:A-minorPentatonic-1", by: sam, in: journal)
+        let step = try Self.review(.scale(id: "A-minorPentatonic-1"), by: sam, in: journal)
         for offset in 1...3 {
             try journal.recordRep(
                 clean: offset > 1, coldRun: false, tempoBPM: 80, in: step,
@@ -120,7 +121,7 @@ struct ReviewRunTests {
         // slower
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", by: sam, in: journal)
+        let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
         try Self.runThrough(
             clean: false,
             ReviewRun.Rating(
@@ -147,7 +148,7 @@ struct ReviewRunTests {
         // once more
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", by: sam, in: journal)
+        let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
         try Self.runThrough(
             clean: false,
             ReviewRun.Rating(
@@ -181,15 +182,16 @@ struct ReviewRunTests {
         let clean = ReviewRun.Rating(kind: .review, ending: .clean)
         try Self.runThrough(
             clean: true, clean,
-            in: try Self.review("song:Song C", by: sam, in: journal, at: Self.noon + 86_400),
+            in: try Self.review(
+                .song(path: "Song C"), by: sam, in: journal, at: Self.noon + 86_400),
             of: journal)
         try Self.runThrough(
-            clean: true, clean, in: try Self.review("song:Song B", by: sam, in: journal),
+            clean: true, clean, in: try Self.review(.song(path: "Song B"), by: sam, in: journal),
             of: journal)
         try Self.runThrough(
-            clean: true, clean, in: try Self.review("song:Song D", by: ana, in: journal),
+            clean: true, clean, in: try Self.review(.song(path: "Song D"), by: ana, in: journal),
             of: journal)
-        _ = try Self.review("song:Song E", by: sam, in: journal)
+        _ = try Self.review(.song(path: "Song E"), by: sam, in: journal)
 
         // Act
         let runs = try journal.reviewRuns(for: sam)
@@ -205,10 +207,10 @@ struct ReviewRunTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let stopped = ReviewRun.Rating(kind: .review, ending: .stopped)
         try Self.runThrough(
-            clean: false, stopped, in: try Self.review("song:Song B", by: ana, in: journal),
+            clean: false, stopped, in: try Self.review(.song(path: "Song B"), by: ana, in: journal),
             of: journal)
         try Self.runThrough(
-            clean: false, stopped, in: try Self.review("song:Song B", by: sam, in: journal),
+            clean: false, stopped, in: try Self.review(.song(path: "Song B"), by: sam, in: journal),
             of: journal)
 
         // Act
@@ -229,7 +231,7 @@ struct ReviewRunTests {
             try context.save()
         }
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", by: sam, in: journal)
+        let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
         disk.isFull = true
         #expect(throws: CocoaError.self) {
             try journal.recordRep(

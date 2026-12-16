@@ -35,7 +35,7 @@ struct OpenedReport {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Green Day/Basket Case",
-            steps: [("song", 10)], at: OpenedReport.monday)
+            steps: [(.song, 10)], at: OpenedReport.monday)
         try journal.finish(session, at: OpenedReport.monday + 600, pausedSeconds: 0)
         report = try PracticeReport.make(from: journal, for: sam, in: OpenedReport.week)
     }

@@ -30,10 +30,10 @@ public struct PlanTargets: Equatable, Sendable {
         }
     }
 
-    /// What each of `steps` works on, as the journal keeps it beside the
-    /// step (``PracticeStep/item(pathScale:review:)``), each review step
-    /// its own target's.
-    public func items(of steps: [PracticeStep]) -> [String?] {
+    /// What each of `steps` works on
+    /// (``PracticeStep/item(pathScale:review:)``), each review step its own
+    /// target's.
+    public func items(of steps: [PracticeStep]) -> [PracticeItem?] {
         zip(steps, reviewTargets(of: steps)).map { step, review in
             step.item(pathScale: pathScale, review: review)
         }

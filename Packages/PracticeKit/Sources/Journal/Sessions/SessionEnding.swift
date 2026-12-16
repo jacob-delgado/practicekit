@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 extension PracticeSession {
@@ -82,18 +83,20 @@ extension SessionStep {
     /// A step as planned: its kind, minutes, and what it is in words when
     /// that's more than its kind.
     public struct Plan: Equatable, Sendable {
-        /// A `StepKind` raw value.
-        public var kind: String
+        /// What the step is for.
+        public var kind: StepKind
         /// Minutes planned.
         public var minutes: Int
         /// What it is, as shown ("F major, position 3"); nil when the kind
         /// says it all.
         public var title: String?
-        /// What it works on, by identity.
-        public var item: String?
+        /// What it works on; nil for a step on no one item.
+        public var item: PracticeItem?
 
         /// A step of `kind` for `minutes`.
-        public init(kind: String, minutes: Int, title: String? = nil, item: String? = nil) {
+        public init(
+            kind: StepKind, minutes: Int, title: String? = nil, item: PracticeItem? = nil
+        ) {
             self.kind = kind
             self.minutes = minutes
             self.title = title
@@ -113,14 +116,14 @@ extension Journal {
             person: person, plannedMinutes: plannedMinutes, songPath: songPath, startedAt: date)
         context.insert(session)
         session.steps = steps.enumerated().map { order, step in
-            SessionStep(order: order, kind: step.kind, plannedMinutes: step.minutes)
+            SessionStep(order: order, kind: step.kind.rawValue, plannedMinutes: step.minutes)
         }
         for (order, step) in steps.enumerated() {
             guard let title = step.title else { continue }
             context.insert(
                 StepDetail(
                     sessionID: session.id, personID: person.id, order: order, title: title,
-                    item: step.item))
+                    item: step.item?.stepItem(for: step.kind)))
         }
         try commit()
         return session
@@ -174,29 +177,31 @@ extension Journal {
         return Dictionary(details.map { ($0.order, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// Keeps that step `order` of `session` worked on `title` (`item` by
-    /// identity) after all: a scale changed in its step. Once the step has
+    /// Keeps that step `order` of `session` worked on `title` (`item`)
+    /// after all: a scale changed in its step. Once the step has
     /// runs, they stay what they were played on: the step becomes "F
     /// major, position 3, then D Dorian, position 1", on no one item. Kept
     /// by the session's person, as its other details are.
     public func change(
-        stepAt order: Int, of session: PracticeSession, to title: String, item: String?
+        stepAt order: Int, of session: PracticeSession, to title: String, item: PracticeItem?
     ) throws {
         let steps = session.orderedSteps
-        let hasRuns = steps.indices.contains(order) && !steps[order].orderedReps.isEmpty
+        let step = steps.indices.contains(order) ? steps[order] : nil
+        let kept = step.flatMap { StepKind(rawValue: $0.kind) }.flatMap { item?.stepItem(for: $0) }
+        let hasRuns = !(step?.orderedReps.isEmpty ?? true)
         if let detail = try details(of: session)[order] {
             if hasRuns, detail.title != title {
                 detail.title = "\(detail.title), then \(title)"
                 detail.item = nil
             } else {
                 detail.title = title
-                detail.item = item
+                detail.item = kept
             }
         } else if let personID = session.person?.id {
             context.insert(
                 StepDetail(
                     sessionID: session.id, personID: personID, order: order, title: title,
-                    item: hasRuns ? nil : item))
+                    item: hasRuns ? nil : kept))
         }
         try commit()
     }

@@ -18,7 +18,7 @@ struct SessionTests {
     ) throws -> PracticeSession {
         try journal.startSession(
             for: person, plannedMinutes: 10, songPath: "Song A",
-            steps: [("tune", 1), ("song", 9)], at: date)
+            steps: [(.tune, 1), (.song, 9)], at: date)
     }
 
     @Test func aSessionKeepsItsPlannedStepsInOrder() throws {

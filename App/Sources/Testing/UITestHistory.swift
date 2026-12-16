@@ -113,7 +113,7 @@ import PracticeVocabulary
             for day in 1...days {
                 let session = try journal.startSession(
                     for: person, plannedMinutes: 15, songPath: nil,
-                    steps: [(kind: "song", minutes: 15)], at: noon(days + 1 - day, before: date))
+                    steps: [(kind: .song, minutes: 15)], at: noon(days + 1 - day, before: date))
                 try journal.finish(
                     session, at: session.startedAt.addingTimeInterval(15 * 60), pausedSeconds: 0)
                 try journal.rate(
@@ -130,7 +130,7 @@ import PracticeVocabulary
             for days in [14, 13, 12, 11, 10, 2, 1] {
                 let session = try journal.startSession(
                     for: person, plannedMinutes: 15, songPath: path,
-                    steps: [(kind: "song", minutes: 15)], at: noon(days, before: date))
+                    steps: [(kind: .song, minutes: 15)], at: noon(days, before: date))
                 let reps = [true, true, false, true].map { (clean: $0, coldRun: false) }
                 try play(session, reps: reps, at: 100, in: journal)
             }
@@ -144,7 +144,7 @@ import PracticeVocabulary
         ) throws {
             try journal.setStatus(.ableToPlay, of: path, for: person, at: noon(7, before: date))
             let review = SessionStep.Plan(
-                kind: "review", minutes: 4, title: path, item: PracticeItem.song(path: path).key)
+                kind: .review, minutes: 4, title: path, item: .song(path: path))
             let session = try journal.startSession(
                 for: person, plannedMinutes: 4, songPath: nil, steps: [review],
                 at: noon(1, before: date))
@@ -169,7 +169,7 @@ import PracticeVocabulary
             for days in (1...6).reversed() {
                 let session = try journal.startSession(
                     for: person, plannedMinutes: 15, songPath: path,
-                    steps: [(kind: "song", minutes: 15)], at: noon(days, before: date))
+                    steps: [(kind: .song, minutes: 15)], at: noon(days, before: date))
                 let reps = [true, true, false, true].map { (clean: $0, coldRun: false) }
                 try play(session, reps: reps, at: bpm, in: journal)
             }
@@ -185,13 +185,13 @@ import PracticeVocabulary
             let fiveClean = Array(repeating: (clean: true, coldRun: false), count: 5)
             let holding = try journal.startSession(
                 for: person, plannedMinutes: 15, songPath: held.path,
-                steps: [(kind: "song", minutes: 15)],
+                steps: [(kind: .song, minutes: 15)],
                 at: noon(held.after == .nothing ? 1 : 2, before: date))
             try play(holding, reps: fiveClean, at: held.bpm, in: journal)
             guard held.after != .nothing else { return }
             let next = try journal.startSession(
                 for: person, plannedMinutes: 15, songPath: held.path,
-                steps: [(kind: "song", minutes: 15)], at: noon(1, before: date))
+                steps: [(kind: .song, minutes: 15)], at: noon(1, before: date))
             switch held.after {
             case .nothing: return
             case .playedAlone:

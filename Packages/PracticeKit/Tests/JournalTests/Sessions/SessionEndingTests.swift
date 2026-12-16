@@ -13,7 +13,7 @@ struct SessionEndingTests {
     ) throws -> PracticeSession {
         try journal.startSession(
             for: person, plannedMinutes: 10, songPath: nil,
-            steps: steps ?? [.init(kind: "warmUp", minutes: 4), .init(kind: "scale", minutes: 6)],
+            steps: steps ?? [.init(kind: .warmUp, minutes: 4), .init(kind: .scale, minutes: 6)],
             at: date)
     }
 
@@ -72,8 +72,10 @@ struct SessionEndingTests {
         let session = try Self.session(
             journal, for: sam,
             steps: [
-                .init(kind: "tune", minutes: 1),
-                .init(kind: "scale", minutes: 4, title: "F major, position 3", item: "F-major-3"),
+                .init(kind: .tune, minutes: 1),
+                .init(
+                    kind: .scale, minutes: 4, title: "F major, position 3",
+                    item: .scale(id: "F-major-3")),
             ])
 
         // Assert
@@ -90,13 +92,15 @@ struct SessionEndingTests {
         let session = try Self.session(
             journal, for: sam,
             steps: [
-                .init(kind: "tune", minutes: 1),
-                .init(kind: "scale", minutes: 4, title: "F major, position 3", item: "F-major-3"),
+                .init(kind: .tune, minutes: 1),
+                .init(
+                    kind: .scale, minutes: 4, title: "F major, position 3",
+                    item: .scale(id: "F-major-3")),
             ])
 
         // Act: changed in the step to D Dorian
         try journal.change(
-            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1")
+            stepAt: 1, of: session, to: "D Dorian, position 1", item: .scale(id: "D-dorian-1"))
 
         // Assert
         let details = try journal.details(of: session)
@@ -112,8 +116,10 @@ struct SessionEndingTests {
         let session = try Self.session(
             journal, for: sam,
             steps: [
-                .init(kind: "tune", minutes: 1),
-                .init(kind: "scale", minutes: 4, title: "F major, position 3", item: "F-major-3"),
+                .init(kind: .tune, minutes: 1),
+                .init(
+                    kind: .scale, minutes: 4, title: "F major, position 3",
+                    item: .scale(id: "F-major-3")),
             ])
         let step = try #require(session.orderedSteps.last)
         try journal.recordRep(
@@ -121,7 +127,7 @@ struct SessionEndingTests {
 
         // Act: changed in the step to D Dorian
         try journal.change(
-            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1")
+            stepAt: 1, of: session, to: "D Dorian, position 1", item: .scale(id: "D-dorian-1"))
 
         // Assert: F major's run isn't D Dorian's
         let details = try journal.details(of: session)
@@ -140,7 +146,7 @@ struct SessionEndingTests {
 
         // Act
         try journal.change(
-            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1")
+            stepAt: 1, of: session, to: "D Dorian, position 1", item: .scale(id: "D-dorian-1"))
 
         // Assert
         #expect(try journal.details(of: session)[1]?.item == nil)
@@ -154,7 +160,7 @@ struct SessionEndingTests {
 
         // Act
         try journal.change(
-            stepAt: 1, of: session, to: "D Dorian, position 1", item: "D-dorian-1")
+            stepAt: 1, of: session, to: "D Dorian, position 1", item: .scale(id: "D-dorian-1"))
 
         // Assert
         #expect(try journal.details(of: session)[1]?.title == "D Dorian, position 1")
@@ -213,7 +219,7 @@ struct SessionEndingTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         _ = try journal.addPerson(named: "Alex", role: .student)
         let session = try Self.session(
-            journal, for: sam, steps: [.init(kind: "scale", minutes: 5, title: "A minor")])
+            journal, for: sam, steps: [.init(kind: .scale, minutes: 5, title: "A minor")])
         try journal.end(
             session, as: .finished, at: Self.noon + 300, pausedSeconds: 0, stepSeconds: [300])
 

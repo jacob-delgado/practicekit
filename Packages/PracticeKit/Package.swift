@@ -96,8 +96,8 @@ let package = Package(
             dependencies: [
                 "Pipeline", "Audio", "Library", "PracticeVocabulary", "Separation", "CLAME",
             ]),
-        .target(name: "Journal"),
-        .testTarget(name: "JournalTests", dependencies: ["Journal"]),
+        .target(name: "Journal", dependencies: ["PracticeVocabulary"]),
+        .testTarget(name: "JournalTests", dependencies: ["Journal", "PracticeVocabulary"]),
         .target(name: "Navigation"),
         .testTarget(name: "NavigationTests", dependencies: ["Navigation"]),
         .target(name: "Practice", dependencies: ["PracticeVocabulary", "Theory"]),

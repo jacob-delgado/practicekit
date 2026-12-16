@@ -52,7 +52,7 @@ struct PlanTargetsTests {
         // Act
         let items = targets.items(of: steps)
 
-        // Assert: the song's step is the session's, so kept as nothing
-        #expect(items == [nil, Self.songB.item.key, nil, Self.songC.item.key])
+        // Assert
+        #expect(items == [.song(path: "Song A"), Self.songB.item, nil, Self.songC.item])
     }
 }
