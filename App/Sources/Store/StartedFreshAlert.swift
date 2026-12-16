@@ -2,8 +2,8 @@ import Journal
 import SwiftUI
 
 /// The notice that says the journal started afresh, over a main window,
-/// once: why, with OK (Return or Escape) and Show in Finder. Dismissed in
-/// any window, it goes from all of them.
+/// once: why, with OK (Return) and Show in Finder. Dismissed in any
+/// window, it goes from all of them.
 struct StartedFreshAlert: ViewModifier {
     let host: JournalHost
 
@@ -11,7 +11,9 @@ struct StartedFreshAlert: ViewModifier {
         content.alert(
             host.notice?.title ?? "", isPresented: isPresented, presenting: host.notice
         ) { notice in
-            // Return and Escape alike: it only tells.
+            // Return is OK's, as in any Mac alert that only tells. Escape
+            // isn't: a cancel button's Escape gives way to the default's
+            // Return, and without it Return would be Show in Finder's.
             Button("OK", role: .cancel) {}
                 .keyboardShortcut(.defaultAction)
             Button("Show in Finder") { host.showInFinder(notice) }

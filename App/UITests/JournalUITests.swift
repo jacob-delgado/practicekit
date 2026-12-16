@@ -210,9 +210,11 @@ final class JournalUITests: UITestCase {
         // Act: OK, by its key
         app.typeKey(.return, modifierFlags: [])
 
-        // Assert: gone
+        // Assert: gone, by OK rather than Show in Finder
         XCTAssertTrue(notice.disappears(within: 5), "OK closes it")
         XCTAssertTrue(app.outlines["Songs"].exists, "the window opens on the library")
+        let finder = XCUIApplication(bundleIdentifier: "com.apple.finder")
+        XCTAssertFalse(finder.wait(for: .runningForeground, timeout: 3), "Return is OK's")
 
         // Act: launch again
         app.relaunch()
@@ -223,8 +225,8 @@ final class JournalUITests: UITestCase {
     }
 
     /// A library that keeps a journal of its own, as builds before kept
-    /// it, is said at launch (`StartedFreshNotices`' rule), and Escape
-    /// closes it, as OK has the cancel role.
+    /// it, is said at launch (`StartedFreshNotices`' rule), and OK closes
+    /// it.
     @MainActor
     func testALibraryKeepingItsOwnJournalIsSaid() throws {
         // Arrange
@@ -243,11 +245,11 @@ final class JournalUITests: UITestCase {
             )
             .exists, "it says why")
 
-        // Act: Escape
-        app.typeKey(.escape, modifierFlags: [])
+        // Act: OK
+        app.buttons["OK"].click()
 
         // Assert: gone
-        XCTAssertTrue(notice.disappears(within: 5), "Escape closes it")
+        XCTAssertTrue(notice.disappears(within: 5), "OK closes it")
     }
 
     /// The text that starts with `words` in `element`, by its label or its
