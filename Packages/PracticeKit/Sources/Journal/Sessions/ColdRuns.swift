@@ -122,23 +122,11 @@ extension Journal {
     public func coldRuns(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> [SongID: [ColdRunPoint]] {
-        var cold: [SongID: [Date: ColdRunPoint]] = [:]
+        var cold = ColdRunsByDay()
         for session in try sessions(for: person, in: interval) {
-            guard let song = session.songID else { continue }
-            for step in session.orderedSteps where step.playsTheSessionsSong {
-                for rep in step.orderedReps
-                where rep.isColdRun && rep.covered == .wholeSong {
-                    guard let bpm = rep.tempoBPM else { continue }
-                    let day = calendar.startOfDay(for: rep.playedAt)
-                    // The day's first, should a day hold two.
-                    guard cold[song]?[day] == nil else { continue }
-                    cold[song, default: [:]][day] = ColdRunPoint(
-                        day: day, bpm: bpm, isClean: rep.isClean,
-                        guitar: rep.guitar, keyShifted: rep.keyShiftSemitones != 0)
-                }
-            }
+            cold.add(session, calendar: calendar)
         }
-        return cold.mapValues { days in days.values.sorted { $0.day < $1.day } }
+        return cold.points
     }
 
     /// Each song's days in `interval` whose cold run was played over a
@@ -166,6 +154,34 @@ extension Journal {
         return looped.reduce(into: [:]) { days, entry in
             let apart = entry.value.subtracting(whole[entry.key] ?? []).sorted()
             if !apart.isEmpty { days[entry.key] = apart }
+        }
+    }
+}
+
+/// Each song's cold runs of the whole song, the day's first, gathered a
+/// session at a time, as ``Journal/coldRuns(for:in:calendar:)`` reads
+/// them.
+struct ColdRunsByDay {
+    private var days: [SongID: [Date: ColdRunPoint]] = [:]
+
+    /// Each song's points, oldest first.
+    var points: [SongID: [ColdRunPoint]] {
+        days.mapValues { days in days.values.sorted { $0.day < $1.day } }
+    }
+
+    /// Adds `session`'s cold runs of its whole song with a tempo.
+    mutating func add(_ session: PracticeSession, calendar: Calendar) {
+        guard let song = session.songID else { return }
+        for step in session.orderedSteps where step.playsTheSessionsSong {
+            for rep in step.orderedReps where rep.isColdRun && rep.covered == .wholeSong {
+                guard let bpm = rep.tempoBPM else { continue }
+                let day = calendar.startOfDay(for: rep.playedAt)
+                // The day's first, should a day hold two.
+                guard days[song]?[day] == nil else { continue }
+                days[song, default: [:]][day] = ColdRunPoint(
+                    day: day, bpm: bpm, isClean: rep.isClean,
+                    guitar: rep.guitar, keyShifted: rep.keyShiftSemitones != 0)
+            }
         }
     }
 }

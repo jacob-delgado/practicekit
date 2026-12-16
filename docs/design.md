@@ -2655,7 +2655,13 @@ suggestion the user takes is recorded.
 - Filters: time range (week, 30 days, 12-week block, all; each that
   many whole days, today among them), at the head
   of the totals and charts it governs, below *Are you getting better?*,
-  whose window is fixed and says so; and, for the tempo line, the song or section: *Choose Song or Section…* at the end
+  whose window is fixed and says so. The tempo chart reads every rep
+  ever played, whatever the range, and All reads every session too: a
+  few sessions at a time, the screen and the app free between them. A
+  read past half a second shows a bar under the range, filling by the
+  sessions read and naming the month it is in ("Reading March 2019…"),
+  and the range picked shows at once; the figures change when the read
+  is done. And, for the tempo line, the song or section: *Choose Song or Section…* at the end
   of the chart's title row (the title names it, "Harbor Road – Chorus",
   a dash and not a comma, which a song's name may hold) opens a bordered
   list with a search field, AppKit's own (the magnifier inside, a clear
