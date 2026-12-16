@@ -28,7 +28,7 @@ struct ReplyDraftsTests {
             sam = try journal.addPerson(named: "Sam", role: .student)
             let session = try journal.startSession(
                 for: sam, plannedMinutes: 10, songPath: "Green Day/Basket Case",
-                steps: [("song", 10)], at: ReplyDraftsTests.monday)
+                steps: [(.song, 10)], at: ReplyDraftsTests.monday)
             try journal.finish(session, at: ReplyDraftsTests.monday + 600, pausedSeconds: 0)
             report = try PracticeReport.make(from: journal, for: sam, in: ReplyDraftsTests.week)
         }

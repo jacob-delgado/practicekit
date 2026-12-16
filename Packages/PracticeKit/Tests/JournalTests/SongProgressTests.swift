@@ -28,7 +28,7 @@ struct SongProgressTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)], at: Self.start)
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)], at: Self.start)
         try journal.finish(session, at: Self.start + 600, pausedSeconds: 0)
         try journal.recordPlay(of: "Song A", for: sam, from: Self.start + 1_000, seconds: 180)
         try journal.recordPlay(of: "Song B", for: sam, from: Self.start + 2_000, seconds: 999)

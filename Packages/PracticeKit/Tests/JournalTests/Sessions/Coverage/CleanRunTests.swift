@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Testing
 
 /// A session's longest run of clean reps in a row, and the tempo it held,
@@ -21,7 +22,7 @@ struct CleanRunTests {
     /// A session on Song A in `journal` whose steps of `kinds` hold
     /// `reps`, step by step.
     private static func session(
-        in journal: Journal, _ kinds: [String], reps: [[Played]]
+        in journal: Journal, _ kinds: [StepKind], reps: [[Played]]
     ) throws -> PracticeSession {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
@@ -43,7 +44,7 @@ struct CleanRunTests {
         // Arrange: the cold run at 100, two clean, a miss, then three clean
         let journal = try Journal(url: nil)
         let session = try Self.session(
-            in: journal, ["song"],
+            in: journal, [.song],
             reps: [
                 [
                     Played(isColdRun: true, bpm: 100), Played(bpm: 80), Played(bpm: 84),
@@ -64,7 +65,7 @@ struct CleanRunTests {
         // the scale at 90
         let journal = try Journal(url: nil)
         let session = try Self.session(
-            in: journal, ["song", "scale"],
+            in: journal, [.song, .scale],
             reps: [[Played(bpm: 70), Played(bpm: 70)], [Played(bpm: 90), Played(bpm: 90)]])
 
         // Act
@@ -78,7 +79,7 @@ struct CleanRunTests {
         // Arrange: two whole runs, three over a plain loop, two whole again
         let journal = try Journal(url: nil)
         let session = try Self.session(
-            in: journal, ["song"],
+            in: journal, [.song],
             reps: [
                 [Played(bpm: 80), Played(bpm: 80)]
                     + Array(repeating: Played(bpm: 90, covering: .loop), count: 3)
@@ -98,7 +99,7 @@ struct CleanRunTests {
         let journal = try Journal(url: nil)
         let chorus = RepCoverage.section(id: "chorus", name: "Chorus")
         let session = try Self.session(
-            in: journal, ["song"],
+            in: journal, [.song],
             reps: [
                 [Played(bpm: 80), Played(bpm: 80)]
                     + Array(repeating: Played(bpm: 72, covering: chorus), count: 5)
@@ -115,7 +116,7 @@ struct CleanRunTests {
         // Arrange
         let journal = try Journal(url: nil)
         let session = try Self.session(
-            in: journal, ["song"], reps: [[Played(bpm: 80), Played(bpm: nil)]])
+            in: journal, [.song], reps: [[Played(bpm: 80), Played(bpm: nil)]])
 
         // Act
         let run = try journal.longestCleanRun(in: session, passingAt: 5)
@@ -128,7 +129,7 @@ struct CleanRunTests {
         // Arrange: five clean at 60, then, sped up, five at 70, no miss
         let journal = try Journal(url: nil)
         let session = try Self.session(
-            in: journal, ["song"],
+            in: journal, [.song],
             reps: [
                 Array(repeating: Played(bpm: 60), count: 5)
                     + Array(repeating: Played(bpm: 70), count: 5)
@@ -146,7 +147,7 @@ struct CleanRunTests {
         // Arrange: six clean, the third without a tempo
         let journal = try Journal(url: nil)
         let session = try Self.session(
-            in: journal, ["song"],
+            in: journal, [.song],
             reps: [
                 [Played(bpm: 80), Played(bpm: 80), Played(bpm: nil)]
                     + Array(repeating: Played(bpm: 80), count: 3)
@@ -164,7 +165,7 @@ struct CleanRunTests {
         // Arrange: a clean cold run, then a miss
         let journal = try Journal(url: nil)
         let session = try Self.session(
-            in: journal, ["song"],
+            in: journal, [.song],
             reps: [[Played(isColdRun: true, bpm: 80), Played(isClean: false, bpm: 80)]])
 
         // Act

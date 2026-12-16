@@ -22,7 +22,7 @@ struct RepCoverageTests {
     /// `covering`.
     private static func play(
         _ bpms: [Int], covering: [RepCoverage], day: Int = 0,
-        step plan: SessionStep.Plan = .init(kind: "song", minutes: 10),
+        step plan: SessionStep.Plan = .init(kind: .song, minutes: 10),
         by person: Person, in journal: Journal
     ) throws {
         let date = noon + Double(day) * Self.day
@@ -124,7 +124,8 @@ struct RepCoverageTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(
             Array(repeating: 64, count: 5), covering: Array(repeating: .wholeSong, count: 5),
-            step: .init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus-id"),
+            step: .init(
+                kind: .song, minutes: 10, title: "Song A, Chorus", item: .section(id: "chorus-id")),
             by: sam, in: journal)
 
         // Act
@@ -142,7 +143,8 @@ struct RepCoverageTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(
             Array(repeating: 64, count: 5), covering: Array(repeating: .wholeSong, count: 5),
-            step: .init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus-id"),
+            step: .init(
+                kind: .song, minutes: 10, title: "Song A, Chorus", item: .section(id: "chorus-id")),
             by: sam, in: journal)
         let session = try #require(
             try journal.sessions(
@@ -164,7 +166,8 @@ struct RepCoverageTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(
             Array(repeating: 80, count: 5), covering: Array(repeating: .loop, count: 5),
-            step: .init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus-id"),
+            step: .init(
+                kind: .song, minutes: 10, title: "Song A, Chorus", item: .section(id: "chorus-id")),
             by: sam, in: journal)
 
         // Act
@@ -238,7 +241,7 @@ struct RepCoverageTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Song A",
-            steps: [.init(kind: "song", minutes: 10)], at: Self.noon)
+            steps: [.init(kind: .song, minutes: 10)], at: Self.noon)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
             clean: true, coldRun: true, tempoBPM: 100, covering: .loop, in: step,
@@ -276,7 +279,7 @@ struct RepCoverageTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Song A",
-            steps: [.init(kind: "song", minutes: 10)], at: Self.noon)
+            steps: [.init(kind: .song, minutes: 10)], at: Self.noon)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
             clean: true, coldRun: true, tempoBPM: 100, guitar: .silent, covering: .clickAlone,

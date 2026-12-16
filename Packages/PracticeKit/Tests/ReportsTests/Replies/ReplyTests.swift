@@ -18,7 +18,7 @@ struct ReplyTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Green Day/Basket Case",
-            steps: [("song", 10)], at: monday)
+            steps: [(.song, 10)], at: monday)
         try journal.finish(session, at: monday + 600, pausedSeconds: 0)
         try journal.setStatus(.workingOn, of: "Green Day/Basket Case", for: sam, at: monday)
         return (journal, sam)

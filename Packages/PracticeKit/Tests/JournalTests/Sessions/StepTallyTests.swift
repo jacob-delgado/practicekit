@@ -71,13 +71,13 @@ struct StepTallyTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let morning = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)],
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)],
             at: Self.monday + 8 * 3_600)
         let morningSong = try #require(morning.orderedSteps.first)
         try journal.recordRep(
             clean: true, coldRun: true, tempoBPM: 80, in: morningSong, at: Self.monday + 8 * 3_600)
         let evening = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("warmUp", 5), ("song", 5)],
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.warmUp, 5), (.song, 5)],
             at: Self.monday + 18 * 3_600)
         let eveningSong = try #require(evening.orderedSteps.last)
         for (offset, clean) in [false, true].enumerated() {
@@ -108,7 +108,7 @@ struct StepTallyTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 30, songPath: "Song A",
-            steps: [("song", 10), ("rest", 5), ("song", 10), ("eyesClosed", 5)],
+            steps: [(.song, 10), (.rest, 5), (.song, 10), (.eyesClosed, 5)],
             at: Self.monday + 9 * 3_600)
         let steps = session.orderedSteps
         let plays = [
@@ -165,7 +165,7 @@ struct StepTallyTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)],
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         try journal.enter(step, at: Self.monday)
@@ -200,7 +200,7 @@ struct StepTallyTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 30, songPath: "Song A", steps: [("song", 30)],
+            for: sam, plannedMinutes: 30, songPath: "Song A", steps: [(.song, 30)],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         try journal.enter(step, at: Self.monday)
@@ -236,7 +236,7 @@ struct StepTallyTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("chordChanges", 10)],
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.chordChanges, 10)],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         try journal.enter(step, at: Self.monday)
@@ -271,7 +271,7 @@ struct StepTallyTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Song A",
-            steps: [("song", 5), ("chordChanges", 5)], at: Self.monday)
+            steps: [(.song, 5), (.chordChanges, 5)], at: Self.monday)
         let (song, chords) = (session.orderedSteps[0], session.orderedSteps[1])
         try journal.enter(song, at: Self.monday)
         try journal.leave(song, at: Self.monday + 100)
@@ -297,7 +297,7 @@ struct StepTallyTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 40, songPath: "Song A",
-            steps: [("chordChanges", 15), ("rest", 5), ("chordChanges", 15)], at: Self.monday)
+            steps: [(.chordChanges, 15), (.rest, 5), (.chordChanges, 15)], at: Self.monday)
         let (first, rest, second) = (
             session.orderedSteps[0], session.orderedSteps[1], session.orderedSteps[2]
         )

@@ -18,7 +18,7 @@ struct GuitarOffTests {
     private static func play(
         _ song: String, coldRunAt bpm: Int, missed: Bool = false,
         guitar: GuitarPart = .silent, warmBPM: Int? = nil,
-        step plan: SessionStep.Plan = .init(kind: "song", minutes: 10),
+        step plan: SessionStep.Plan = .init(kind: .song, minutes: 10),
         covering: RepCoverage = .wholeSong, day: Int, by person: Person, in journal: Journal
     ) throws {
         let date = noon + Double(day) * Self.day
@@ -72,10 +72,11 @@ struct GuitarOffTests {
         try Self.play("Song A", coldRunAt: 100, day: 0, by: sam, in: journal)
         try Self.play(
             "Song A", coldRunAt: 120,
-            step: .init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus"),
+            step: .init(
+                kind: .song, minutes: 10, title: "Song A, Chorus", item: .section(id: "chorus")),
             covering: .section(id: "chorus", name: "Chorus"), day: 1, by: sam, in: journal)
         try Self.play(
-            "Song A", coldRunAt: 130, step: .init(kind: "scale", minutes: 10), day: 2, by: sam,
+            "Song A", coldRunAt: 130, step: .init(kind: .scale, minutes: 10), day: 2, by: sam,
             in: journal)
 
         // Act

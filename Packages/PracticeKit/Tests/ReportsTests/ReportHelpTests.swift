@@ -21,7 +21,7 @@ struct ReportHelpTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)],
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)],
             at: Self.monday)
         try journal.recordHelpShown(
             "Three misses in a row", in: session, for: sam, at: Self.monday + 60)
@@ -49,7 +49,7 @@ struct ReportHelpTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)],
+            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)],
             at: Self.monday)
         try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
         let package = Self.package()

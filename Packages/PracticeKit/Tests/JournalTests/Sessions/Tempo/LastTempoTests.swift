@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Testing
 
 /// The tempo a session's song was last played at: what its rating asked
@@ -11,7 +12,7 @@ struct LastTempoTests {
     /// A session in `journal` of `steps`, on Song A unless `song` is nil.
     private static func session(
         in journal: Journal, song: String? = "Song A",
-        steps: [(kind: String, minutes: Int)] = [("song", 10), ("song", 10)]
+        steps: [(kind: StepKind, minutes: Int)] = [(.song, 10), (.song, 10)]
     ) throws -> PracticeSession {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         return try journal.startSession(
@@ -47,7 +48,7 @@ struct LastTempoTests {
     @Test func aWarmUpPlayedLaterIsntTheSongs() throws {
         // Arrange
         let journal = try Journal(url: nil)
-        let session = try Self.session(in: journal, steps: [("song", 10), ("warmUp", 5)])
+        let session = try Self.session(in: journal, steps: [(.song, 10), (.warmUp, 5)])
         try Self.play([(0, 80), (1, 120)], in: session, journal: journal)
 
         // Act
@@ -60,7 +61,7 @@ struct LastTempoTests {
     @Test func eyesClosedPlayedSlowerLeavesTheSongStepsTempo() throws {
         // Arrange: the song at 84, then with eyes closed at 72
         let journal = try Journal(url: nil)
-        let session = try Self.session(in: journal, steps: [("song", 10), ("eyesClosed", 5)])
+        let session = try Self.session(in: journal, steps: [(.song, 10), (.eyesClosed, 5)])
         try Self.play([(0, 84), (1, 72)], in: session, journal: journal)
 
         // Act
@@ -73,7 +74,7 @@ struct LastTempoTests {
     @Test func eyesClosedAloneGivesItsTempo() throws {
         // Arrange
         let journal = try Journal(url: nil)
-        let session = try Self.session(in: journal, steps: [("song", 10), ("eyesClosed", 5)])
+        let session = try Self.session(in: journal, steps: [(.song, 10), (.eyesClosed, 5)])
         try Self.play([(1, 72)], in: session, journal: journal)
 
         // Act
@@ -99,7 +100,7 @@ struct LastTempoTests {
     @Test func aSessionWithoutASongHasNone() throws {
         // Arrange
         let journal = try Journal(url: nil)
-        let session = try Self.session(in: journal, song: nil, steps: [("warmUp", 5)])
+        let session = try Self.session(in: journal, song: nil, steps: [(.warmUp, 5)])
         try Self.play([(0, 120)], in: session, journal: journal)
 
         // Act

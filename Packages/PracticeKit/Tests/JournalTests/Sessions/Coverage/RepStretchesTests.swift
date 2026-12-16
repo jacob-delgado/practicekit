@@ -41,14 +41,14 @@ struct RepStretchesTests {
         let session = try Self.session(
             [
                 (
-                    .init(kind: "song", minutes: 10),
+                    .init(kind: .song, minutes: 10),
                     [
                         (90, .wholeSong), (80, Self.chorus), (70, .loop), (92, .wholeSong),
                         (94, .wholeSong),
                     ]
                 ),
                 (
-                    .init(kind: "scale", minutes: 5, title: "C Major", item: "c-major"),
+                    .init(kind: .scale, minutes: 5, title: "C Major", item: .scale(id: "c-major")),
                     [(60, .wholeSong)]
                 ),
             ], by: sam, in: journal)
@@ -71,7 +71,7 @@ struct RepStretchesTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: "Song A",
-            steps: [.init(kind: "song", minutes: 10)], at: Self.noon)
+            steps: [.init(kind: .song, minutes: 10)], at: Self.noon)
         let step = try #require(session.orderedSteps.first)
         let nudged = RepLoop(seconds: 62.5...68.5, leeway: 2)
         for (offset, loop) in [Self.riff, Self.riff, nudged, Self.solo, Self.solo].enumerated() {
@@ -97,7 +97,9 @@ struct RepStretchesTests {
         let session = try Self.session(
             [
                 (
-                    .init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus-id"),
+                    .init(
+                        kind: .song, minutes: 10, title: "Song A, Chorus",
+                        item: .section(id: "chorus-id")),
                     [(80, Self.chorus), (70, verse)]
                 )
             ], by: sam, in: journal)
@@ -114,9 +116,9 @@ struct RepStretchesTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let first = try Self.session(
-            [(.init(kind: "song", minutes: 10), [(80, Self.chorus)])], by: sam, in: journal)
+            [(.init(kind: .song, minutes: 10), [(80, Self.chorus)])], by: sam, in: journal)
         let second = try Self.session(
-            [(.init(kind: "song", minutes: 10), [(90, .wholeSong)])], by: sam, in: journal)
+            [(.init(kind: .song, minutes: 10), [(90, .wholeSong)])], by: sam, in: journal)
 
         // Act
         let stretches = try journal.stretches(in: [first, second])

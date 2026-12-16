@@ -43,7 +43,7 @@ struct PlayTimeTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 5, songPath: "Song A", steps: [("song", 5)], at: Self.start)
+            for: sam, plannedMinutes: 5, songPath: "Song A", steps: [(.song, 5)], at: Self.start)
         try journal.finish(session, at: Self.start + 300, pausedSeconds: 0)
         let play = try #require(
             try journal.recordPlay(of: "", for: sam, from: Self.start + 600, seconds: 240))
@@ -78,7 +78,7 @@ struct PlayTimeTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 5, songPath: "Song A", steps: [("song", 5)], at: Self.start)
+            for: sam, plannedMinutes: 5, songPath: "Song A", steps: [(.song, 5)], at: Self.start)
         try journal.finish(session, at: Self.start + 300, pausedSeconds: 0)
         try journal.recordPlay(of: "Song B", for: sam, from: Self.start + 600, seconds: 120)
         try journal.recordPlay(of: "Song C", for: sam, from: Self.start + 700, seconds: 60)
@@ -99,7 +99,7 @@ struct PlayTimeTests {
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try journal.recordPlay(of: "Song A", for: alex, from: Self.start, seconds: 60)
         _ = try journal.startSession(
-            for: sam, plannedMinutes: 5, songPath: "Song B", steps: [("song", 5)], at: Self.start)
+            for: sam, plannedMinutes: 5, songPath: "Song B", steps: [(.song, 5)], at: Self.start)
 
         // Act
         let songs = try journal.songsByLastTime(for: sam)

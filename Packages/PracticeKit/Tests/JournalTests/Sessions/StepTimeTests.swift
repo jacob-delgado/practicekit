@@ -12,7 +12,7 @@ struct StepTimeTests {
         let journal = try Journal(url: nil)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 5, songPath: nil, steps: [("tune", 2), ("song", 3)],
+            for: sam, plannedMinutes: 5, songPath: nil, steps: [(.tune, 2), (.song, 3)],
             at: Self.noon)
 
         // Act: tuning took 2:05, the song 2:40; ended twice, kept once
@@ -35,7 +35,7 @@ struct StepTimeTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         _ = try journal.addPerson(named: "Alex", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 2, songPath: nil, steps: [("tune", 2)], at: Self.noon)
+            for: sam, plannedMinutes: 2, songPath: nil, steps: [(.tune, 2)], at: Self.noon)
         try journal.end(
             session, as: .finished, at: Self.noon + 100, pausedSeconds: 0, stepSeconds: [100])
 

@@ -33,6 +33,22 @@ public enum PracticeItem: Hashable, Sendable {
         }
     }
 
+    /// The item as the journal keeps it beside a step of `kind`, which
+    /// ``init(step:item:songPath:)`` reads back: a section's, a scale's or
+    /// a chord change's identity, or for a review any item's key. Nil for
+    /// a whole song on a step that plays one, which is the session's song,
+    /// and for an item a step of `kind` can't work on.
+    public func stepItem(for kind: StepKind) -> String? {
+        switch (kind, self) {
+        case (.review, _): key
+        case (.hearIt, .section(let id)), (.song, .section(let id)),
+            (.eyesClosed, .section(let id)), (.oneItem, .section(let id)),
+            (.scale, .scale(let id)), (.chordChanges, .change(let id)):
+            id
+        default: nil
+        }
+    }
+
     /// What a saved step of `kind` worked on: the journal's `item` for the
     /// step, read by its kind, in a session on the song at `songPath`. Nil
     /// for a step on no one item.

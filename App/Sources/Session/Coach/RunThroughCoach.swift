@@ -253,8 +253,8 @@ struct RunThroughOutcome: View {
                 for: person, plannedMinutes: 10, songPath: nil,
                 steps: [
                     SessionStep.Plan(
-                        kind: StepKind.review.rawValue, minutes: 10, title: song.name,
-                        item: PracticeItem.song(path: song.relativePath).key)
+                        kind: .review, minutes: 10, title: song.name,
+                        item: .song(path: song.relativePath))
                 ],
                 at: lastWeek)
             guard let step = session.orderedSteps.first else { return }
