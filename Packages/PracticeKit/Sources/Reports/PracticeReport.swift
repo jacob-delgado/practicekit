@@ -380,7 +380,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                     if step.playsTheSessionsSong { shared.lastHeldBPM = lastHeld[session.id] }
                     return shared
                 },
-                savedFeeling: session.feelingValue,
+                savedFeeling: session.feeling?.rawValue,
                 note: privateDays.contains(calendar.startOfDay(for: session.startedAt))
                     ? "" : session.note,
                 savedEnding: session.ending?.rawValue,

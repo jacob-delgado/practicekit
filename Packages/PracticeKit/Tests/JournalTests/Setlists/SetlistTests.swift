@@ -1,8 +1,7 @@
 import Foundation
-import Journal
+@_spi(JournalInvariants) import Journal
 import Observation
 import PracticeVocabulary
-import SwiftData
 import Synchronization
 import Testing
 
@@ -108,7 +107,7 @@ struct SetlistTests {
         try await journal.continueRemoval()
 
         // Assert
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<Setlist>()) == 0)
+        #expect(try journal.rowCounts()["Setlist"] == 0)
     }
 
 }

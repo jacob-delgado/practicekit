@@ -1,6 +1,5 @@
 import Foundation
-import Journal
-import SwiftData
+@_spi(JournalInvariants) import Journal
 import Testing
 
 @MainActor
@@ -60,7 +59,7 @@ struct ScaleProgressTests {
 
         // Assert
         #expect(alexBefore.isEmpty)
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<ScaleProgress>()) == 0)
+        #expect(try journal.rowCounts()["ScaleProgress"] == 0)
     }
 
     @Test func aScaleMarkedKnownGoesBackToThePartsItHad() throws {

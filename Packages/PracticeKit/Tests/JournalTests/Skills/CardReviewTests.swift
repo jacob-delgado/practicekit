@@ -1,6 +1,5 @@
 import Foundation
-import Journal
-import SwiftData
+@_spi(JournalInvariants) import Journal
 import Testing
 
 /// Where a person's flash cards stand: each card's box, and its latest
@@ -90,9 +89,8 @@ struct CardReviewTests {
         try await journal.continueRemoval()
 
         // Assert
-        let context = journal.container.mainContext
-        #expect(try context.fetchCount(FetchDescriptor<CardReview>()) == 1)
-        #expect(try context.fetchCount(FetchDescriptor<CardAnswer>()) == 1)
+        #expect(try journal.rowCounts()["CardReview"] == 1)
+        #expect(try journal.rowCounts()["CardAnswer"] == 1)
         #expect(try journal.cardBoxes(for: alex) == ["circle-G": 2])
     }
 }

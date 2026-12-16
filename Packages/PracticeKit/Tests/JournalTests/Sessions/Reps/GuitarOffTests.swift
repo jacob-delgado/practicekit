@@ -1,7 +1,6 @@
 import Foundation
-import Journal
+@_spi(JournalInvariants) import Journal
 import PracticeVocabulary
-import SwiftData
 import Testing
 
 /// The song "Song A" names in these tests.
@@ -121,9 +120,7 @@ struct GuitarOffTests {
         try await journal.continueRemoval()
 
         // Assert: Ana's alone are left
-        #expect(
-            try journal.container.mainContext.fetchCount(
-                FetchDescriptor<RepRecord>(predicate: #Predicate { $0.isGuitarOff })) == 1)
+        #expect(try journal.rowCounts()["RepRecord"] == 1)
         #expect(try Self.coldRuns(of: songA, for: ana, in: journal).map(\.guitar) == [.silent])
     }
 }

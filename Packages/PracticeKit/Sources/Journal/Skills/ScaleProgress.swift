@@ -9,14 +9,14 @@ public final class ScaleProgress {
     #Index<ScaleProgress>([\.person, \.scaleID])
 
     /// The identity.
-    public var id = UUID()
+    public internal(set) var id = UUID()
     /// Whose progress it is.
-    public var person: Person
+    public internal(set) var person: Person
     /// The scale, as the scale path names it.
-    public var scaleID = ""
+    public internal(set) var scaleID = ""
     /// When every part was passed, as the gate then asked; nil while it
     /// is not. The journal doesn't know which parts a gate asks for.
-    public var passedAt: Date?
+    public internal(set) var passedAt: Date?
     /// Each pass of a part of its gate.
     @Relationship(deleteRule: .cascade, inverse: \GatePartPass.progress)
     var passes: [GatePartPass]? = []
@@ -53,15 +53,15 @@ public final class ScaleProgress {
 /// block (docs/design.md, *Journal*): first, and again after a slip from
 /// memory put it back.
 @Model
-public final class GatePartPass {
+final class GatePartPass {
     /// The identity.
-    public var id = UUID()
+    var id = UUID()
     /// The progress it is part of.
-    public var progress: ScaleProgress
+    var progress: ScaleProgress
     /// The part of its gate, by name.
-    public var part = ""
+    var part = ""
     /// When it was passed.
-    public var passedAt = Date.distantPast
+    var passedAt = Date.distantPast
 
     /// A pass of `part` in `progress` at `date`.
     init(_ part: String, in progress: ScaleProgress, at date: Date) {

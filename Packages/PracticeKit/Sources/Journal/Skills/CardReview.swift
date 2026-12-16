@@ -4,19 +4,19 @@ import SwiftData
 /// A person's place with one flash card: its Leitner box, set by the
 /// schedule's rule at each answer, and every answer to it.
 @Model
-public final class CardReview {
+final class CardReview {
     #Index<CardReview>([\.person, \.cardID])
 
     /// The identity.
-    public var id = UUID()
+    var id = UUID()
     /// Whose card it is.
-    public var person: Person
+    var person: Person
     /// The card, by its generated ID.
-    public var cardID = ""
+    var cardID = ""
     /// The Leitner box it is in now, 1 to 3: the schedule's rule decided
     /// it at the last answer, and replaying a later rule over the answers
     /// could disagree.
-    public var box = 1
+    var box = 1
     /// Every answer to it; removed with it.
     @Relationship(deleteRule: .cascade, inverse: \CardAnswer.review)
     var answers: [CardAnswer]? = []
@@ -37,13 +37,13 @@ public final class CardAnswer {
     #Index<CardAnswer>([\.review, \.answeredAt])
 
     /// Identity.
-    public var id = UUID()
+    public internal(set) var id = UUID()
     /// The card answered, as the person stands with it.
-    public var review: CardReview
+    var review: CardReview
     /// When.
-    public var answeredAt = Date.now
+    public internal(set) var answeredAt = Date.now
     /// Whether it was right.
-    public var wasRight = false
+    public internal(set) var wasRight = false
 
     /// An answer to `review`'s card at `date`, right or not.
     init(review: CardReview, at date: Date, wasRight: Bool) {

@@ -41,6 +41,12 @@ maps the rest.
   and `continueRemoval()` deletes their rows a kind or a range at a time,
   then them; a write that adds a row of theirs meanwhile is refused.
   The app carries a removal on at every open, once a window shows.
+- **Models are read-only outside the journal.** A model a module or the
+  app reads is a `@Model public final class`, the others internal; its
+  stored attributes are `public internal(set)`, its to-manys internal (a
+  sorted public read such as `orderedSteps` stands in), and
+  `Journal.container` is internal. Every change goes through a `Journal`
+  function, so a write's rules (the refusal, find-or-create) hold.
 - **docs/data-model.md changes with it**: a heading for each model, saying
   why it exists, and its faces, kept facts and files (a test checks the
   headings).

@@ -1,6 +1,5 @@
 import Foundation
-import Journal
-import SwiftData
+@_spi(JournalInvariants) import Journal
 import Testing
 
 @MainActor
@@ -121,7 +120,7 @@ struct LessonDaysTests {
         try await journal.continueRemoval()
 
         // Assert
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<LessonDay>()) == 1)
+        #expect(try journal.rowCounts()["LessonDay"] == 1)
         #expect(try journal.lesson(on: Self.tuesdayNoon, for: alex, calendar: Self.calendar) != nil)
     }
 }

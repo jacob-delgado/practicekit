@@ -88,36 +88,16 @@ struct InvariantTests {
     }
 
     @Test func eachWayAGoalsAimBreaksIsCountedOnce() throws {
-        // Arrange: from another context, which no journal write would do, a
-        // text goal given a number, a tempo goal's number taken away, and a
-        // goal on a song made a text goal
-        let folder = try TemporaryFolder()
-        let journal = try Journal(storage: .folder(folder.journal))
+        // Arrange: a text goal with a number, a tempo goal with none, and a
+        // text goal on a song, as addGoal, which takes any kind, number and
+        // item, writes them for a caller that doesn't keep the face
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let song = SongID()
-        let words = try journal.addGoal("Verse", kind: .text, source: .person, for: sam, on: .now)
-        let tempo = try journal.addGoal(
-            "At 90 BPM", kind: .tempo, target: 90, source: .person, for: sam, on: .now)
-        let onSong = try journal.addGoal(
-            "Clean 5 in a row", kind: .streak, target: 5, item: .song(song), source: .person,
-            for: sam, on: .now)
-        let other = ModelContext(
-            try ModelContainer(
-                for: Journal.schema,
-                configurations: ModelConfiguration(url: folder.file("journal.store"))))
-        let goals = try other.fetch(FetchDescriptor<Goal>())
-        let ids = (words: words.id, tempo: tempo.id, onSong: onSong.id)
-        for goal in goals {
-            switch goal.id {
-            case ids.words: goal.target = 90
-            case ids.tempo: goal.target = nil
-            case ids.onSong:
-                goal.kindValue = Goal.Kind.text.rawValue
-                goal.target = nil
-            default: break
-            }
-        }
-        try other.save()
+        try journal.addGoal("Verse", kind: .text, target: 90, source: .person, for: sam, on: .now)
+        try journal.addGoal("At 90 BPM", kind: .tempo, source: .person, for: sam, on: .now)
+        try journal.addGoal(
+            "The chorus", kind: .text, item: .song(SongID()), source: .person, for: sam,
+            on: .now)
 
         // Act
         let violations = try journal.invariantViolations()

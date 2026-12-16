@@ -1,7 +1,6 @@
 import Foundation
-import Journal
+@_spi(JournalInvariants) import Journal
 import PracticeVocabulary
-import SwiftData
 import Testing
 
 /// The song "Song A" names in these tests.
@@ -44,9 +43,8 @@ struct SongProgressTests {
         try await journal.continueRemoval()
 
         // Assert: Alex's alone remain
-        let context = journal.container.mainContext
-        #expect(try context.fetchCount(FetchDescriptor<SongProgress>()) == 1)
-        #expect(try context.fetchCount(FetchDescriptor<PlayTime>()) == 1)
+        #expect(try journal.rowCounts()["SongProgress"] == 1)
+        #expect(try journal.rowCounts()["PlayTime"] == 1)
         #expect(try journal.statuses(for: alex) == [songA: .ableToPlay])
         #expect(try journal.songsByLastTime(for: alex) == [songA])
     }

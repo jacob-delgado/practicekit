@@ -1,7 +1,6 @@
 import Foundation
-import Journal
+@_spi(JournalInvariants) import Journal
 import PracticeVocabulary
-import SwiftData
 import Testing
 
 /// The song "Song" names in these tests.
@@ -59,14 +58,18 @@ struct SessionHelpTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(journal, sam)
 
-        // Act
-        try journal.recordHelpTaken(.slowDownBy, slowDownBPM: 8, in: session, at: Self.noon)
-        try journal.recordHelpTaken(.hearItFirst, slowDownBPM: 8, in: session, at: Self.noon + 1)
+        try journal.recordHelpShown(.missesInARow, in: session, at: Self.noon)
 
-        // Assert
-        let taken = try journal.container.mainContext.fetch(
-            FetchDescriptor<HelpTaken>(sortBy: [SortDescriptor(\.at)]))
-        #expect(taken.map(\.slowDownBPM) == [8, nil])
+        // Act
+        try journal.recordHelpTaken(.slowDownBy, slowDownBPM: 8, in: session, at: Self.noon + 1)
+        try journal.recordHelpTaken(.hearItFirst, slowDownBPM: 8, in: session, at: Self.noon + 2)
+
+        // Assert: the amount read with slowing down, and kept with it alone
+        #expect(
+            try journal.help(in: session).flatMap(\.taken) == [
+                "Slow down 8 BPM.", "Hear it first, then try again.",
+            ])
+        #expect(try journal.invariantViolations() == [])
     }
 
     @Test func helpTakenIsListedWithWhenForAPersonsDays() throws {
@@ -107,8 +110,7 @@ struct SessionHelpTests {
         try await journal.continueRemoval()
 
         // Assert: Alex's alone remain
-        let context = journal.container.mainContext
-        #expect(try context.fetchCount(FetchDescriptor<HelpShown>()) == 1)
-        #expect(try context.fetchCount(FetchDescriptor<HelpTaken>()) == 1)
+        #expect(try journal.rowCounts()["HelpShown"] == 1)
+        #expect(try journal.rowCounts()["HelpTaken"] == 1)
     }
 }

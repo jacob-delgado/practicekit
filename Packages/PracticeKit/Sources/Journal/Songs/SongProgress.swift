@@ -20,20 +20,20 @@ public final class SongProgress {
     }
 
     /// The identity.
-    public var id = UUID()
+    public internal(set) var id = UUID()
     /// Whose progress it is, one way.
     var person: Person
     /// The song, one way.
     var song: SongRecord
     /// The status, as a ``Status`` raw value.
-    public var statusValue = Status.wantToLearn.rawValue
+    var statusValue = Status.wantToLearn.rawValue
     /// When the song first reached Can play, if it has.
-    public var canPlaySince: Date?
+    public internal(set) var canPlaySince: Date?
     /// When the song last came into Can play from outside it; nil if it
     /// never has.
-    public var cameIntoCanPlayAt: Date?
+    public internal(set) var cameIntoCanPlayAt: Date?
     /// When the status last changed.
-    public var changedAt = Date.now
+    public internal(set) var changedAt = Date.now
 
     /// `person`'s progress on `song`.
     init(person: Person, song: SongRecord, status: Status, at date: Date) {
@@ -61,17 +61,17 @@ public final class PlayTime {
     #Index<PlayTime>([\.person, \.startedAt])
 
     /// The identity.
-    public var id = UUID()
+    public internal(set) var id = UUID()
     /// Who played, one way.
     var person: Person
     /// The song, one way; nil for free play on Play, with no song.
     var song: SongRecord?
     /// When the playing started.
-    public var startedAt = Date.now
+    public internal(set) var startedAt = Date.now
     /// Seconds played.
-    public var seconds = 0.0
+    public internal(set) var seconds = 0.0
     /// Whether the person counted it as practice.
-    public var countsAsPractice = false
+    public internal(set) var countsAsPractice = false
 
     /// `seconds` of `person` playing `song` from `startedAt`.
     init(person: Person, song: SongRecord?, startedAt: Date, seconds: Double) {

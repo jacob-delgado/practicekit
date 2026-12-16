@@ -1,6 +1,5 @@
 import Foundation
-import Journal
-import SwiftData
+@_spi(JournalInvariants) import Journal
 import Testing
 
 /// When each part of a scale's gate was passed, for the block's figure.
@@ -90,7 +89,7 @@ struct GatePartPassTests {
         try await journal.continueRemoval()
 
         // Assert
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<GatePartPass>()) == 0)
+        #expect(try journal.rowCounts()["GatePartPass"] == 0)
     }
 
 }

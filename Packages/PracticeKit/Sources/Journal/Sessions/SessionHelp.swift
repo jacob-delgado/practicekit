@@ -7,15 +7,15 @@ import SwiftData
 /// With the suggestions taken, it shows which kinds of trouble come up and
 /// what was tried for each.
 @Model
-public final class HelpShown {
+final class HelpShown {
     /// The identity.
-    public var id = UUID()
+    var id = UUID()
     /// The session it was offered in.
     var session: PracticeSession
     /// Why it appeared, as a ``HelpReason`` raw value.
-    public var reasonValue = HelpReason.missesInARow.rawValue
+    var reasonValue = HelpReason.missesInARow.rawValue
     /// When it appeared.
-    public var at = Date.now
+    var at = Date.now
 
     /// Help offered in `session` for `reason` at `date`.
     init(session: PracticeSession, reason: HelpReason, at date: Date) {
@@ -25,24 +25,24 @@ public final class HelpShown {
     }
 
     /// Why it appeared.
-    public var reason: HelpReason? { HelpReason(rawValue: reasonValue) }
+    var reason: HelpReason? { HelpReason(rawValue: reasonValue) }
 }
 
 /// A suggestion from the coach the person took in a session: "Slow down
 /// 8 BPM."
 @Model
-public final class HelpTaken {
+final class HelpTaken {
     /// The identity.
-    public var id = UUID()
+    var id = UUID()
     /// The session it was taken in.
     var session: PracticeSession
     /// Which suggestion, as a ``CoachSuggestion`` raw value.
-    public var suggestionValue = CoachSuggestion.hearItFirst.rawValue
+    var suggestionValue = CoachSuggestion.hearItFirst.rawValue
     /// How far it slowed the song down, in BPM: set only for
     /// ``CoachSuggestion/slowDownBy``.
-    public var slowDownBPM: Int?
+    var slowDownBPM: Int?
     /// When it was taken.
-    public var at = Date.now
+    var at = Date.now
 
     /// `suggestion` taken in `session` at `date`, slowing down by
     /// `slowDownBPM` when it is ``CoachSuggestion/slowDownBy``.
@@ -56,7 +56,7 @@ public final class HelpTaken {
     }
 
     /// Which suggestion it was.
-    public var suggestion: CoachSuggestion? { CoachSuggestion(rawValue: suggestionValue) }
+    var suggestion: CoachSuggestion? { CoachSuggestion(rawValue: suggestionValue) }
 
     /// What it said.
     var words: String { suggestion?.words(slowDownBPM: slowDownBPM) ?? "" }

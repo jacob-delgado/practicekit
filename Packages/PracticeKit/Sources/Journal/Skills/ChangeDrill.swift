@@ -5,21 +5,21 @@ import SwiftData
 /// One minute of changes between two chords: how many clean changes the
 /// person made.
 @Model
-public final class ChangeDrill {
+final class ChangeDrill {
     #Index<ChangeDrill>([\.person, \.at])
 
     /// The identity.
-    public var id = UUID()
+    var id = UUID()
     /// Who drilled, one way.
     var person: Person
     /// The song drilled in, one way; nil for a drill on no song.
     var song: SongRecord?
     /// The change, by its ID, as "G→D".
-    public var changeID = ""
+    var changeID = ""
     /// Clean changes in the minute.
-    public var count = 0
+    var count = 0
     /// When the minute ended.
-    public var at = Date.now
+    var at = Date.now
 
     /// `count` changes of `changeID` in `song` by `person` at `date`.
     init(person: Person, song: SongRecord?, changeID: String, count: Int, at date: Date) {

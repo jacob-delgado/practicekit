@@ -23,8 +23,8 @@ public final class Journal {
         case personBeingRemoved
     }
 
-    /// The container, for tests that count what the store holds.
-    public let container: ModelContainer
+    /// The container, which a read of its own opens a context on.
+    let container: ModelContainer
     /// The one context every write and read goes through: never the
     /// container's main context, and saved only by ``write(_:)``.
     let context: ModelContext

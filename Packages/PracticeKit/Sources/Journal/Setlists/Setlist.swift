@@ -6,13 +6,13 @@ import SwiftData
 @Model
 public final class Setlist {
     /// The identity.
-    public var id = UUID()
+    public internal(set) var id = UUID()
     /// Whose it is, one way.
     var person: Person
     /// What the person called it.
-    public var name = ""
+    public internal(set) var name = ""
     /// When it was made, for listing oldest first.
-    public var createdAt = Date.now
+    public internal(set) var createdAt = Date.now
     /// Its songs, each at its place.
     @Relationship(deleteRule: .cascade, inverse: \SetlistEntry.setlist)
     var entries: [SetlistEntry]? = []
