@@ -36,15 +36,20 @@ public final class Journal {
     /// of changes made over a week before is let go. `beforeSaving` runs
     /// before each save; a test passes one that throws, as a full disk
     /// would make the save throw, and the journal closes.
-    public init(
+    public convenience init(
         storage: Storage, beforeSaving: @escaping @MainActor () throws -> Void = {},
         now: Date = .now
     ) throws(OpenFailure) {
+        self.init(container: try Self.container(for: storage, at: now), beforeSaving: beforeSaving)
+        if case .folder = storage { trimHistory(before: now - Self.historyKept) }
+    }
+
+    /// The journal in `container`.
+    init(container: ModelContainer, beforeSaving: @escaping @MainActor () throws -> Void) {
         self.beforeSaving = beforeSaving
-        container = try Self.container(for: storage)
+        self.container = container
         context = ModelContext(container)
         context.autosaveEnabled = false
-        if case .folder = storage { trimHistory(before: now - Self.historyKept) }
     }
 
     /// How long SwiftData's record of changes is kept.

@@ -8,9 +8,14 @@ import SwiftUI
 struct JournalScreen: View {
     /// Why the journal isn't open; nil when there is nowhere to keep one.
     let problem: JournalProblem?
-    /// How many times Try Again was clicked: each that fails is said.
+    /// Whether Try Again, or Start Over, failed.
+    var triedAgain = false
+    /// How many times Try Again or Start Over was clicked: each that
+    /// fails is said.
     var tries = 0
     let actions: Actions
+    /// Whether Start Over is asking first.
+    @State private var asksToStartOver = false
 
     /// What the screen's buttons do.
     struct Actions {
@@ -18,10 +23,13 @@ struct JournalScreen: View {
         let showInFinder: () -> Void
         /// Nil when this build can't update itself.
         let checkForUpdates: (() -> Void)?
+        /// Nil until Start Over is offered.
+        let startNewJournal: (() -> Void)?
 
-        /// Buttons that do nothing, for a preview.
+        /// Buttons that do nothing, for a preview, before Start Over is
+        /// offered.
         static var preview: Actions {
-            Actions(tryAgain: {}, showInFinder: {}, checkForUpdates: {})
+            Actions(tryAgain: {}, showInFinder: {}, checkForUpdates: {}, startNewJournal: nil)
         }
     }
 
@@ -42,7 +50,17 @@ struct JournalScreen: View {
             if let problem {
                 EmptyStateView(
                     title: problem.title, symbol: Self.symbol, message: sentence(for: problem),
-                    actions: buttons(for: problem))
+                    actions: buttons(for: problem)
+                )
+                .alert("Start over with a new practice history?", isPresented: $asksToStartOver) {
+                    Button("Start Over", role: .destructive) { actions.startNewJournal?() }
+                    // The default, as Return should never set aside
+                    // everyone's practice by a key pressed out of habit.
+                    Button("Cancel", role: .cancel) {}
+                        .keyboardShortcut(.defaultAction)
+                } message: {
+                    Text(Self.startOverSentence)
+                }
             } else {
                 EmptyStateView(
                     title: Self.noPlaceTitle, symbol: Self.symbol, message: Self.noPlaceSentence)
@@ -69,15 +87,39 @@ struct JournalScreen: View {
         return "\(problem.title). \(sentence(for: problem))"
     }
 
-    /// Why, and what to do about it, naming only buttons the screen has.
+    /// What Start Over does, then what it keeps: true of what the
+    /// journal holds.
+    private static let startOverSentence =
+        "Everyone starts again: the people who practice here and all their practice. Nothing "
+        + "is deleted: your practice history so far is kept on this Mac, but PracticeKit can't "
+        + "show it again. Your songs stay in your library."
+
+    /// Why, and what to do about it, naming only buttons the screen has;
+    /// once Try Again failed, saying so, and what Start Over keeps.
     private func sentence(for problem: JournalProblem) -> String {
-        problem.sentence(canCheckForUpdates: actions.checkForUpdates != nil)
+        let sentence = problem.sentence(canCheckForUpdates: actions.checkForUpdates != nil)
+        guard triedAgain else { return sentence }
+        let startOver =
+            actions.startNewJournal == nil
+            ? ""
+            : " If it still won't open, click Start Over: your practice history so far is kept "
+                + "on this Mac."
+        return "Trying again didn't work. \(sentence)\(startOver)"
+    }
+
+    /// The likeliest buttons, then Start Over, once it is offered.
+    private func buttons(for problem: JournalProblem) -> [EmptyStateView.Action] {
+        var buttons = likeliestButtons(for: problem)
+        if actions.startNewJournal != nil {
+            buttons.append(.init(title: "Start Over…") { asksToStartOver = true })
+        }
+        return buttons
     }
 
     /// Try Again, the likeliest, and Show in Finder where there is
     /// something to do in Finder; for a journal a newer PracticeKit used,
     /// Check for Updates alone, as Try Again can't open it.
-    private func buttons(for problem: JournalProblem) -> [EmptyStateView.Action] {
+    private func likeliestButtons(for problem: JournalProblem) -> [EmptyStateView.Action] {
         let tryAgain = EmptyStateView.Action(
             title: "Try Again", shortcut: .defaultAction, perform: actions.tryAgain)
         let showInFinder = EmptyStateView.Action(
@@ -190,7 +232,7 @@ extension Journal.Unavailability {
 #Preview("Newer, no updates") {
     JournalScreen(
         problem: .notOpened(.newer),
-        actions: .init(tryAgain: {}, showInFinder: {}, checkForUpdates: nil)
+        actions: .init(tryAgain: {}, showInFinder: {}, checkForUpdates: nil, startNewJournal: nil)
     )
     .frame(width: 760, height: 560)
 }
@@ -207,6 +249,20 @@ extension Journal.Unavailability {
         actions: .preview
     )
     .frame(width: 760, height: 560)
+}
+
+#Preview("Try Again failed") {
+    JournalScreen(
+        problem: .notOpened(.couldNotOpen), triedAgain: true,
+        actions: .init(
+            tryAgain: {}, showInFinder: {}, checkForUpdates: {}, startNewJournal: {})
+    )
+    .frame(width: 760, height: 560)
+}
+
+#Preview("Try Again failed, out of space") {
+    JournalScreen(problem: .notOpened(.unavailable(.full)), triedAgain: true, actions: .preview)
+        .frame(width: 760, height: 560)
 }
 
 #Preview("Already open") {

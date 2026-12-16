@@ -85,13 +85,30 @@ change be saved, is one of; after a save, the sentence begins
 | Something in the way | "Something named “journal.store” is in the way of your practice history. Click Show in Finder, drag it to your Desktop, then click Try Again.", naming it |
 | Anything else | "PracticeKit couldn't open your practice history. Click Try Again.", or, after a save, "Everything before it is safe. Click Try Again to carry on." |
 
+Once Try Again has failed, the sentence begins "Trying again didn't
+work.", so the screen changes. Then, but on a full disk, which a new
+journal needs room on too, the screen also offers *Start Over…*, and the
+sentence ends "If it still won't open, click Start Over: your practice
+history so far is kept on this Mac."; for a newer journal, only a Debug
+build offers it, as a branch build and a `main` build share one journal
+(the app's journal host refuses it otherwise, whatever asks). It asks
+first: "Start over with a new practice history?" — what it does, then
+what it keeps: "Everyone starts again: the people who practice here and
+all their practice. Nothing is deleted: your practice history so far is
+kept on this Mac, but PracticeKit can't show it again. Your songs stay in
+your library." *Start Over* (destructive) and *Cancel*, Cancel the
+default, so Return never sets aside everyone's practice by habit; Escape
+cancels too. Start Over opens the journal once more and keeps it if it
+opens now; else it sets it aside beside the new one (docs/data-model.md,
+*Files beside the store*).
+
 With nowhere on the Mac to keep a journal, which only a damaged copy of
 the app meets, it says so with no button: "This copy of PracticeKit is
 damaged, so it has nowhere to keep your practice history. Download
 PracticeKit again and replace this copy." VoiceOver says the title and
-the sentence as the screen shows, and again at each Try Again that
-fails, once for all the windows. Try Again that works opens every window
-afresh.
+the sentence as the screen shows, and again at each Try Again or Start
+Over that fails, once for all the windows. Try Again that works opens
+every window afresh.
 
 ### Sidebar
 

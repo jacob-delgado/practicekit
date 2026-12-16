@@ -77,6 +77,59 @@ final class JournalUnavailableUITests: UITestCase {
         XCTAssertTrue(title.disappears(within: 5), "the journal screen goes")
     }
 
+    /// The only check of Start Over's glue (`JournalHost.startNewJournal`,
+    /// into `Journal.startingNew`, whose rules `SettingAsideTests` pins):
+    /// offered once Try Again fails, which the screen says, it asks first,
+    /// Return cancels, and Start Over opens a new journal in place of what
+    /// stood in the way.
+    @MainActor
+    func testStartOverOnceTryAgainFails() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.journalWontOpen = true
+
+        // Act: launch
+        let app = library.launch()
+
+        // Assert: not offered before Try Again
+        let startNew = app.buttons["Start Over…"]
+        let title = Self.text("Can't Open Your Practice History", in: app)
+        XCTAssertTrue(title.appears(within: 10), "the window says the journal couldn't open")
+        XCTAssertFalse(startNew.exists, "Start Over waits for Try Again")
+
+        // Act: Try Again, by its key
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: offered, the screen saying Try Again failed
+        XCTAssertTrue(startNew.appears(within: 5), "Try Again failed, so a new journal is offered")
+        let failed = app.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Trying again didn't work.",
+                "Trying again didn't work.")
+        ).firstMatch
+        XCTAssertTrue(failed.exists, "the screen says Try Again didn't work")
+        try app.auditAccessibility()
+
+        // Act: asked, and Return
+        startNew.click()
+        let setAside = app.buttons["Start Over"]
+        XCTAssertTrue(setAside.appears(within: 5), "it asks before starting over")
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: cancelled
+        XCTAssertTrue(setAside.disappears(within: 5), "the question goes")
+        XCTAssertTrue(title.exists, "Return cancels: nothing was set aside")
+
+        // Act: Start Over
+        startNew.click()
+        XCTAssertTrue(setAside.appears(within: 5), "it asks again")
+        setAside.click()
+
+        // Assert: a new journal
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10), "the window opens on the library")
+        XCTAssertTrue(title.disappears(within: 5), "the journal screen goes")
+    }
+
     /// The text `words` in `element`, by its label or its value, as macOS
     /// gives a text either.
     @MainActor
