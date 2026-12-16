@@ -42,12 +42,8 @@ struct FixtureLibrary {
     /// Faster and Slower keep a test of their own
     /// (`ClickUITests.testFasterSlowerAndTheMetronomeWindow`).
     var clickBPM: Int?
-    /// Whether the library's journal can't be opened: a file stands where
-    /// its folder would go.
-    var journalWontOpen = false
-    /// Whether the launch's first save fails, as on a full disk, closing
-    /// the journal until Try Again.
-    var journalSaveFails = false
+    /// How the journal starts, if not as a new one.
+    var journal: JournalSetUp?
     /// A folder of songs in the library the app may not open, if any.
     var lockedFolder: String?
     /// One of a song's files the app may not read, if any, by its path in
@@ -157,8 +153,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_CLICK_BPM": clickBPM.map(String.init),
             "PRACTICEKIT_UI_TEST_LYRICS": lookedUpLyrics,
             "PRACTICEKIT_UI_TEST_LATER_LYRICS": laterLookedUpLyrics,
-            "PRACTICEKIT_UI_TEST_JOURNAL": journalWontOpen
-                ? "unopenable" : journalSaveFails ? "save-fails" : nil,
+            "PRACTICEKIT_UI_TEST_JOURNAL": journal?.rawValue,
             "PRACTICEKIT_UI_TEST_LOCKED_FOLDER": lockedFolder,
             "PRACTICEKIT_UI_TEST_LOCKED_FILE": lockedFile,
             "PRACTICEKIT_UI_TEST_READ_ONLY_SONG": readOnlySong,
@@ -219,4 +214,17 @@ extension XCUIApplication {
         launchEnvironment["PRACTICEKIT_UI_TEST_RELAUNCH"] = "YES"
         launch()
     }
+}
+
+/// How a test's journal starts (`PRACTICEKIT_UI_TEST_JOURNAL`).
+enum JournalSetUp: String {
+    /// It can't be opened: a file stands where its folder would go.
+    case wontOpen = "unopenable"
+    /// The launch's first save fails, as on a full disk, closing the
+    /// journal until Try Again.
+    case saveFails = "save-fails"
+    /// It was kept in an earlier version, which the launch sets aside.
+    case earlierVersion = "earlier-version"
+    /// The library keeps a journal of its own, as builds before kept it.
+    case keptInLibrary = "kept-in-library"
 }

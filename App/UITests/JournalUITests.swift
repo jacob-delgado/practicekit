@@ -182,4 +182,87 @@ final class JournalUITests: UITestCase {
                 .matching(NSPredicate(format: "label == %@ OR value == %@", line, line))
                 .firstMatch.appears(within: 5), line)
     }
+
+    /// A journal of an earlier version, set aside as the app opens
+    /// (`Journal(storage:)`, whose rule `SettingAsideTests` pins), is said
+    /// once (`JournalHost.notice`, the rule in `StartedFreshNoticesTests`):
+    /// OK by its key, and not again at the next launch.
+    @MainActor
+    func testAJournalOfAnEarlierVersionIsSaidOnce() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.journal = .earlierVersion
+
+        // Act: launch
+        let app = library.launch()
+
+        // Assert: said, for a change of shape
+        let notice = Self.text("PracticeKit started a new practice history.", in: app)
+        XCTAssertTrue(notice.appears(within: 10), "the launch says a new journal started")
+        XCTAssertTrue(
+            Self.text(
+                startingWith: "This version can't read your earlier practice history", in: app
+            )
+            .exists, "it says why")
+        XCTAssertTrue(app.buttons["Show in Finder"].exists, "it offers Show in Finder")
+        try app.auditAccessibility()
+
+        // Act: OK, by its key
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: gone
+        XCTAssertTrue(notice.disappears(within: 5), "OK closes it")
+        XCTAssertTrue(app.outlines["Songs"].exists, "the window opens on the library")
+
+        // Act: launch again
+        app.relaunch()
+
+        // Assert: not said again
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10), "the window opens again")
+        XCTAssertFalse(notice.exists, "the notice is said once")
+    }
+
+    /// A library that keeps a journal of its own, as builds before kept
+    /// it, is said at launch (`StartedFreshNotices`' rule), and Escape
+    /// closes it, as OK has the cancel role.
+    @MainActor
+    func testALibraryKeepingItsOwnJournalIsSaid() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.journal = .keptInLibrary
+
+        // Act: launch
+        let app = library.launch()
+
+        // Assert: said, for the library's journal
+        let notice = Self.text("PracticeKit started a new practice history.", in: app)
+        XCTAssertTrue(notice.appears(within: 10), "the launch says practice starts fresh")
+        XCTAssertTrue(
+            Self.text(startingWith: "This version keeps practice history in a new way", in: app)
+                .exists, "it says why")
+
+        // Act: Escape
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Assert: gone
+        XCTAssertTrue(notice.disappears(within: 5), "Escape closes it")
+    }
+
+    /// The text that starts with `words` in `element`, by its label or its
+    /// value.
+    @MainActor
+    private static func text(startingWith words: String, in element: XCUIElement) -> XCUIElement {
+        element.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", words, words)
+        ).firstMatch
+    }
+
+    /// The text `words` in `element`, by its label or its value, as macOS
+    /// gives a text either.
+    @MainActor
+    private static func text(_ words: String, in element: XCUIElement) -> XCUIElement {
+        element.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", words, words)
+        ).firstMatch
+    }
 }

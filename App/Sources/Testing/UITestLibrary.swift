@@ -81,7 +81,7 @@
                 .appending(
                     path: "\(libraryPrefix)\(UUID().uuidString)", directoryHint: .isDirectory)
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            UITestJournal.blockIfAsked(inLibrary: folder, environment: environment)
+            UITestJournal.prepareIfAsked(inLibrary: folder, environment: environment)
             for song in names(parts.first) { write(song, in: folder) }
             // A name with "Ruled" in it has a rule in the library's old
             // transpose.txt: recorded a half step down.

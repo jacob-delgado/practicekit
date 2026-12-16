@@ -4,9 +4,10 @@
     import Library
 
     /// The journal under UI test: where it is kept, what a test asks for
-    /// as it opens, and a journal that can't open or a save that fails
-    /// when a test asks for one (`PRACTICEKIT_UI_TEST_JOURNAL=unopenable`,
-    /// `save-fails`).
+    /// as it opens, and how it starts when a test asks
+    /// (`PRACTICEKIT_UI_TEST_JOURNAL`): one that can't open (`unopenable`),
+    /// a save that fails (`save-fails`), one of an earlier version
+    /// (`earlier-version`), or one the library keeps (`kept-in-library`).
     @MainActor
     enum UITestJournal {
         /// The app's own folder for this launch, where its journal is
@@ -14,15 +15,31 @@
         /// and which a relaunch keeps. Nil when not under UI test.
         nonisolated static var appFolder: URL? { UITestLibrary.folder.map(appFolder(in:)) }
 
-        /// Makes the journal of the launch's `library` one that can't
-        /// open, when the test asks: a file stands where its folder goes,
-        /// in the app's folder.
-        nonisolated static func blockIfAsked(inLibrary library: URL, environment: [String: String])
-        {
-            guard environment["PRACTICEKIT_UI_TEST_JOURNAL"] == "unopenable" else { return }
+        /// Makes the journal of the launch's `library` as the test asks:
+        /// one that can't open, a file where its folder goes; one of an
+        /// earlier version, its version file alone; or one the library
+        /// keeps, an empty store where builds before kept it.
+        nonisolated static func prepareIfAsked(
+            inLibrary library: URL, environment: [String: String]
+        ) {
             let app = appFolder(in: library)
-            try? FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
-            try? Data().write(to: app.appending(path: "Journal"))
+            switch environment["PRACTICEKIT_UI_TEST_JOURNAL"] {
+            case "unopenable":
+                try? FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
+                try? Data().write(to: app.appending(path: "Journal"))
+            case "earlier-version":
+                let journal = app.appending(path: "Journal", directoryHint: .isDirectory)
+                try? FileManager.default.createDirectory(
+                    at: journal, withIntermediateDirectories: true)
+                try? Data("version 0\nshape 0\n".utf8).write(
+                    to: journal.appending(path: "journal.version"))
+            case "kept-in-library":
+                let earlier = library.appending(path: ".practicekit", directoryHint: .isDirectory)
+                try? FileManager.default.createDirectory(
+                    at: earlier, withIntermediateDirectories: true)
+                try? Data().write(to: earlier.appending(path: "journal.store"))
+            default: return
+            }
         }
 
         nonisolated private static func appFolder(in library: URL) -> URL {
