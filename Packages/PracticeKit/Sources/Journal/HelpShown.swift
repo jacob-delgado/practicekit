@@ -64,9 +64,10 @@ extension Journal {
     public func recordHelpShown(
         _ reason: String, in session: PracticeSession, for person: Person, at date: Date
     ) throws {
-        context.insert(
-            HelpShown(personID: person.id, sessionID: session.id, reason: reason, at: date))
-        try commit()
+        try write {
+            context.insert(
+                HelpShown(personID: person.id, sessionID: session.id, reason: reason, at: date))
+        }
     }
 
     /// Each time help appeared in `session`, in order, with the suggestions

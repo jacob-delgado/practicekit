@@ -28,11 +28,12 @@ extension Journal {
     /// Makes `tidy`, named `name`, and keeps that it was made, in one save,
     /// unless this journal has had it already.
     func tidyOnce(named name: String, _ tidy: () throws -> Void) throws {
-        let had = try context.fetchCount(
-            FetchDescriptor<TidyDone>(predicate: #Predicate { $0.name == name }))
-        guard had == 0 else { return }
-        try tidy()
-        context.insert(TidyDone(name: name))
-        try commit()
+        try write {
+            let had = try context.fetchCount(
+                FetchDescriptor<TidyDone>(predicate: #Predicate { $0.name == name }))
+            guard had == 0 else { return }
+            try tidy()
+            context.insert(TidyDone(name: name))
+        }
     }
 }

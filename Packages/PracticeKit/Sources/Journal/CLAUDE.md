@@ -1,10 +1,48 @@
 # Journal (`Sources/Journal/`)
 
 The person's practice as kept: SwiftData models in versioned schemas,
-and the reads a screen works from. The package's `CLAUDE.md` still
+the writes that change them and the reads a screen works from. The package's `CLAUDE.md` still
 applies; this names the state worked out here, so a change to it
 starts from its type and its tests. ARCHITECTURE.md, *State machines*,
 maps the rest.
+
+## Writes and reads
+
+- **One writing context.** The journal owns one `ModelContext(container)`,
+  autosave off, for its life: never `container.mainContext`. A second
+  context's save silently overwrites a property the first changed, so
+  any other context needs a written conflict plan before it lands; the
+  only one planned is a read context that never saves.
+- **Every change goes through `write { }`,** which saves what its work
+  changed, all of it or none. A write never calls another (an assertion
+  says so): a change two writes share is a helper that changes without
+  saving, as `changeStatus` serves both `setStatus` and `accept`.
+- **When a write fails.** A throw from its work undoes the work and is
+  rethrown. A save the store refuses as invalid (Cocoa's validation
+  codes, 1550–1679, read as domain and code) is undone and throws
+  `Failure.notSaved`, and the journal carries on. **Any other failed
+  save closes the journal:** a context whose save failed on a full disk
+  saves what it undid once there is room again (spike R5b), so the
+  journal undoes the work, throws `Failure.closed` for that write and
+  every write after, and calls `onClose` on the main actor's next turn,
+  for its holder to open the journal afresh. Nothing is reloaded in
+  place. `FullDiskTests` proves it on a real disk image (`just
+  test-journal-disk`, which `just check` runs).
+- **Durability, as SwiftData leaves it.** A save is all or nothing. A
+  save that never returned (a crash, a quit) may still be in the store:
+  after a crash, read, don't assume. A power cut can roll back the last
+  few seconds of saves, and SwiftData has no setting for that.
+- **Each context holds as little as it can.** Every save costs time for
+  each model the context keeps alive (about 0.6 µs each), so a named
+  query returns values, not models, and no caller keeps arrays of
+  models; a read of more than about a thousand rows runs in a throwaway
+  read context that never saves.
+- **No predicate crosses an optional to-one partway along a key path.**
+  `$0.step.session.songPath` makes Core Data join the whole path with
+  `LEFT OUTER JOIN` and scan the base table, growing with the whole
+  household's history. An optional link on the fetched entity itself is
+  fine: fetch the entity that holds the link, or its ids first, then the
+  rows that point at them.
 
 ## State machines
 

@@ -17,14 +17,16 @@ extension Journal {
     /// Records that `step` is being practiced from `date` (its first start is
     /// kept when the person comes back to it).
     public func enter(_ step: SessionStep, at date: Date) throws {
-        if step.startedAt == nil { step.startedAt = date }
-        try commit()
+        try write {
+            if step.startedAt == nil { step.startedAt = date }
+        }
     }
 
     /// Records that `step` was left at `date`.
     public func leave(_ step: SessionStep, at date: Date) throws {
-        step.endedAt = date
-        try commit()
+        try write {
+            step.endedAt = date
+        }
     }
 
     /// Records one rep in `step`, with the song's guitar part as it was
@@ -35,14 +37,16 @@ extension Journal {
         keyShiftSemitones: Int = 0, covering: RepCoverage = .wholeSong,
         over loop: RepLoop? = nil, in step: SessionStep, at date: Date
     ) throws {
-        let rep = RepRecord(isClean: clean, isColdRun: coldRun, tempoBPM: tempoBPM, playedAt: date)
-        context.insert(rep)
-        rep.step = step
-        if guitar == .silent { markGuitarOff(rep, in: step) }
-        markKeyShift(keyShiftSemitones, of: rep, in: step)
-        markCoverage(covering, of: rep, in: step)
-        markLoop(loop, of: rep, covering: covering, in: step)
-        try commit()
+        try write {
+            let rep = RepRecord(
+                isClean: clean, isColdRun: coldRun, tempoBPM: tempoBPM, playedAt: date)
+            context.insert(rep)
+            rep.step = step
+            if guitar == .silent { markGuitarOff(rep, in: step) }
+            markKeyShift(keyShiftSemitones, of: rep, in: step)
+            markCoverage(covering, of: rep, in: step)
+            markLoop(loop, of: rep, covering: covering, in: step)
+        }
     }
 
     /// Whether `person` had played the cold run of the song at `songPath`
@@ -67,8 +71,9 @@ extension Journal {
     /// pause, so a session the app never got to end (a quit or a crash)
     /// doesn't count its pauses as practice.
     public func savePaused(_ session: PracticeSession, seconds: Double) throws {
-        session.pausedSeconds = seconds
-        try commit()
+        try write {
+            session.pausedSeconds = seconds
+        }
     }
 
     /// Ends `session` as finished at `date` with the seconds it spent
@@ -81,9 +86,10 @@ extension Journal {
     public func rate(
         _ session: PracticeSession, feeling: PracticeSession.Feeling?, note: String
     ) throws {
-        session.feeling = feeling
-        session.note = note
-        try commit()
+        try write {
+            session.feeling = feeling
+            session.note = note
+        }
     }
 
     /// The finished sessions of `person` that started in `interval`, oldest
@@ -272,6 +278,21 @@ extension Journal {
         source: Goal.Source, for person: Person, on date: Date, by due: Date? = nil,
         calendar: Calendar = .current
     ) throws -> Goal {
+        try write {
+            try insertGoal(
+                text, kind: kind, target: target, item: item, source: source, for: person, on: date,
+                by: due, calendar: calendar)
+        }
+    }
+
+    /// ``addGoal(_:kind:target:item:source:for:on:by:calendar:)``'s change,
+    /// within a write.
+    @discardableResult
+    func insertGoal(
+        _ text: String, kind: Goal.Kind, target: Int? = nil, item: String? = nil,
+        source: Goal.Source, for person: Person, on date: Date, by due: Date? = nil,
+        calendar: Calendar = .current
+    ) throws -> Goal {
         let day = calendar.startOfDay(for: date)
         let goal = Goal(person: person, day: day, kind: kind, text: text, source: source)
         context.insert(goal)
@@ -284,7 +305,6 @@ extension Journal {
         if let due = due.map(calendar.startOfDay(for:)), due > day {
             context.insert(GoalDueDay(goalID: goal.id, personID: person.id, day: due))
         }
-        try commit()
         return goal
     }
 
@@ -317,18 +337,20 @@ extension Journal {
 
     /// Marks `goal` met or not.
     public func setDone(_ goal: Goal, _ isDone: Bool) throws {
-        goal.isDone = isDone
-        try commit()
+        try write {
+            goal.isDone = isDone
+        }
     }
 
     /// Removes `goal`, and its target, item and due day.
     public func remove(_ goal: Goal) throws {
-        let id = goal.id
-        try context.delete(model: GoalTarget.self, where: #Predicate { $0.goalID == id })
-        try context.delete(model: GoalItem.self, where: #Predicate { $0.goalID == id })
-        try context.delete(model: GoalDueDay.self, where: #Predicate { $0.goalID == id })
-        context.delete(goal)
-        try commit()
+        try write {
+            let id = goal.id
+            try context.delete(model: GoalTarget.self, where: #Predicate { $0.goalID == id })
+            try context.delete(model: GoalItem.self, where: #Predicate { $0.goalID == id })
+            try context.delete(model: GoalDueDay.self, where: #Predicate { $0.goalID == id })
+            context.delete(goal)
+        }
     }
 }
 

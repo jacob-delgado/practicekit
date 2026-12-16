@@ -56,18 +56,20 @@ extension Journal {
     public func setOnlineLookups(
         coverArt: Bool, lyrics: Bool, for person: Person, at date: Date
     ) throws {
-        let existing = try choices(of: person)
-        if let choice = existing.first {
-            choice.coverArt = coverArt
-            choice.lyrics = lyrics
-            choice.chosenAt = date
-            // Only one choice per person stays.
-            for extra in existing.dropFirst() { context.delete(extra) }
-        } else {
-            context.insert(
-                OnlineLookups(personID: person.id, coverArt: coverArt, lyrics: lyrics, at: date))
+        try write {
+            let existing = try choices(of: person)
+            if let choice = existing.first {
+                choice.coverArt = coverArt
+                choice.lyrics = lyrics
+                choice.chosenAt = date
+                // Only one choice per person stays.
+                for extra in existing.dropFirst() { context.delete(extra) }
+            } else {
+                context.insert(
+                    OnlineLookups(personID: person.id, coverArt: coverArt, lyrics: lyrics, at: date)
+                )
+            }
         }
-        try commit()
     }
 
     /// Removes `person`'s choice, with the person.

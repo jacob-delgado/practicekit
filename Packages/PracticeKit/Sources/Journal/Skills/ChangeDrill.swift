@@ -75,10 +75,12 @@ extension Journal {
     public func recordChanges(
         _ count: Int, of change: String, in songPath: String, for person: Person, at date: Date
     ) throws {
-        context.insert(
-            ChangeDrill(
-                personID: person.id, songPath: songPath, change: change, count: count, at: date))
-        try commit()
+        try write {
+            context.insert(
+                ChangeDrill(
+                    personID: person.id, songPath: songPath, change: change, count: count, at: date)
+            )
+        }
     }
 
     /// Each drilled change's last and best minute in `songPath`, by change.
@@ -115,15 +117,12 @@ extension Journal {
     /// minutes recorded under an older spelling ("A♭m→E") join the new one
     /// ("G♯m→E"). Saves only when something changed.
     public func renameChanges(_ rename: (String) -> String) throws {
-        var changed = false
-        for drill in try context.fetch(FetchDescriptor<ChangeDrill>()) {
-            let name = rename(drill.change)
-            if name != drill.change {
-                drill.change = name
-                changed = true
+        try write {
+            for drill in try context.fetch(FetchDescriptor<ChangeDrill>()) {
+                let name = rename(drill.change)
+                if name != drill.change { drill.change = name }
             }
         }
-        if changed { try commit() }
     }
 
     /// Removes `person`'s change drills, with the person.

@@ -264,7 +264,7 @@ extension Journal {
     public func receive(
         _ comment: ReportComment, sentAt: Date, about days: DateInterval? = nil
     ) throws -> Bool {
-        try atomically {
+        try write {
             let id = comment.id
             let personID = comment.personID
             // A reply comes from outside: an identity another person's
@@ -295,7 +295,6 @@ extension Journal {
             }
             let isChanged = kept == nil || isEdited || addsDays
             guard isChanged || isLatest else { return false }
-            try commit()
             return isChanged
         }
     }
@@ -344,7 +343,7 @@ extension Journal {
     public func receive(
         _ suggestion: ReportSuggestion, sentAt: Date, target: SuggestedGoalTarget? = nil
     ) throws -> Bool {
-        try atomically {
+        try write {
             let id = suggestion.id
             let personID = suggestion.personID
             // As with a comment: another person's identity is refused.
@@ -372,7 +371,6 @@ extension Journal {
             if let target, addsTarget { context.insert(target) }
             let isChanged = kept == nil || isEdited || addsTarget
             guard isChanged || isLatest else { return false }
-            try commit()
             return isChanged
         }
     }
@@ -386,10 +384,9 @@ extension Journal {
     /// unless all of it does.
     @discardableResult
     public func takeBack(_ itemID: UUID, sentAt: Date, for personID: UUID) throws -> Bool {
-        try atomically {
+        try write {
             guard try noteSent(sentAt, of: itemID, for: personID) else { return false }
             let tookBack = try removeTakenBack(itemID, for: personID)
-            try commit()
             return tookBack
         }
     }
@@ -462,33 +459,35 @@ extension Journal {
     public func accept(
         _ suggestion: ReportSuggestion, for person: Person, at date: Date = .now
     ) throws {
-        guard try isKept(suggestion) else { return }
-        switch suggestion.kind {
-        case .goal:
-            let id = suggestion.id
-            let target = try context.fetch(
-                FetchDescriptor<SuggestedGoalTarget>(
-                    predicate: #Predicate { $0.suggestionID == id })
-            ).first
-            try addGoal(
-                suggestion.text, kind: target?.kind ?? .text, target: target?.value,
-                item: target?.item, source: .teacher, for: person, on: date, by: suggestion.day)
-        case .status:
-            if let status = SongProgress.Status(rawValue: suggestion.status) {
-                try setStatus(status, of: suggestion.songPath, for: person, at: date)
+        try write {
+            guard try isKept(suggestion) else { return }
+            switch suggestion.kind {
+            case .goal:
+                let id = suggestion.id
+                let target = try context.fetch(
+                    FetchDescriptor<SuggestedGoalTarget>(
+                        predicate: #Predicate { $0.suggestionID == id })
+                ).first
+                try insertGoal(
+                    suggestion.text, kind: target?.kind ?? .text, target: target?.value,
+                    item: target?.item, source: .teacher, for: person, on: date, by: suggestion.day)
+            case .status:
+                if let status = SongProgress.Status(rawValue: suggestion.status) {
+                    try changeStatus(status, of: suggestion.songPath, for: person, at: date)
+                }
             }
+            suggestion.answerValue = ReportSuggestion.Answer.accepted.rawValue
         }
-        suggestion.answerValue = ReportSuggestion.Answer.accepted.rawValue
-        try commit()
     }
 
     /// Declines `suggestion`; it stays recorded as declined. One a later
     /// reply took back since it was read is gone, and declining it
     /// changes nothing.
     public func decline(_ suggestion: ReportSuggestion) throws {
-        guard try isKept(suggestion) else { return }
-        suggestion.answerValue = ReportSuggestion.Answer.declined.rawValue
-        try commit()
+        try write {
+            guard try isKept(suggestion) else { return }
+            suggestion.answerValue = ReportSuggestion.Answer.declined.rawValue
+        }
     }
 
     /// Whether `suggestion` is still in the journal, as a list read before
