@@ -3614,7 +3614,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `Card` | deck, prompt, answer, sound, generated from | the app (shared) |
 | `CardReview` | box after the last answer, and every answer: when, right or wrong | `Person`, `Card` |
 | `TheoryLessonDone` | lesson, when the person marked it done | `Person` |
-| `Comment` | author, target (day, song moment, session, or a report's days as a whole, kept with those days), text, from a report; it and a suggestion each keep when the reply they last came in was sent (`ReplyItemSent`), so an earlier send changes neither | `Person` |
+| `Comment` | author, target (day, song moment, session, or a report's days as a whole, kept with those days), text, from a report; it and a suggestion each keep when the reply they last came in was sent, and an item a later reply took out is kept as taken back (`TakenBackReplyItem`), so an earlier send changes neither | `Person` |
 | `Recording` | not in the journal: a take, kept beside its song in the folder of the person who recorded it (`takes/<their ID>/`, ARCHITECTURE.md), its sound in a file of its own and its place in their `takes.json`: where in the song it starts, the speed it was recorded at, when it was recorded (as it stopped), and whether it plays along; deleted with them | `Person` |
 
 Settings that are not per person (appearance, library folder, keep awake)

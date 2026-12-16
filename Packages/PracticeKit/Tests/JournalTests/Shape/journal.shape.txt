@@ -1,4 +1,4 @@
-schema version 11
+schema version 12
 
 model CardAnswer
   -- owner: person's own
@@ -178,39 +178,42 @@ model RepRecord
   playedAt: Date
   tempoBPM: Int?
 
-model ReplyItemSent
-  -- owner: person's own
-  itemID: UUID
-  personID: UUID
-  sentAt: Date
-
 model ReportComment
   -- owner: person's own
+  index: (binary, replyItemID)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  aboutSessionID: UUID?
   author: String
-  day: Date?
+  dayValue: Int?
   id: UUID
-  personID: UUID
+  periodEnd: Date?
+  periodStart: Date?
   receivedAt: Date
-  sessionID: UUID?
+  replyItemID: UUID
+  sentAt: Date
   text: String
-
-model ReportCommentPeriod
-  -- owner: person's own
-  commentID: UUID
-  from: Date
-  personID: UUID
-  to: Date
 
 model ReportSuggestion
   -- owner: person's own
+  index: (binary, replyItemID)
+  itemSong -> SongRecord, to-one, one way, optional
+  -- delete rule: nullify
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
   answerValue: String
   author: String
-  day: Date?
+  dayValue: Int?
+  goalKindValue: String?
   id: UUID
+  itemID: String?
+  itemKindValue: String?
+  itemSectionID: String?
   kindValue: String
-  personID: UUID
-  songIDValue: UUID?
-  status: String
+  replyItemID: UUID
+  sentAt: Date
+  statusValue: String?
+  target: Int?
   text: String
 
 model RunThroughRecord
@@ -303,13 +306,14 @@ model SongRecord
   index: (binary, id)
   id: UUID
 
-model SuggestedGoalTarget
+model TakenBackReplyItem
   -- owner: person's own
-  item: String?
-  kindValue: String
-  personID: UUID
-  suggestionID: UUID
-  value: Int
+  index: (binary, replyItemID)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  id: UUID
+  replyItemID: UUID
+  sentAt: Date
 
 model TheoryLessonDone
   -- owner: person's own
@@ -332,10 +336,11 @@ enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy
 enum QuizAnswer.outcomeValue: right, wrong, unanswered
 enum RepRecord.coverageValue: song, section, loop, click
 enum ReportSuggestion.answerValue: pending, accepted, declined
+enum ReportSuggestion.goalKindValue: tempo, streak, time, text
+enum ReportSuggestion.itemKindValue: song, section, scale, change
 enum ReportSuggestion.kindValue: goal, status
-enum ReportSuggestion.status: wantToLearn, workingOn, ableToPlay, fullyLearned
+enum ReportSuggestion.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
 enum RunThroughRecord.kindValue: review, playThrough
 enum RunThroughRecord.missValue: clean, missed, keptGoing, stopped
 enum SessionStep.stepValue: tune, hearIt, coldRun, song, putBackTogether, partMissedMost, review, eyesClosed, warmUp, scale, scaleFromMemory, chordChanges, rest
 enum SongProgress.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
-enum SuggestedGoalTarget.kindValue: tempo, streak, time, text

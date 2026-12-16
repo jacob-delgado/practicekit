@@ -110,12 +110,14 @@ final class JournalModel {
         for lesson in lessons {
             read.lessonFeelings[lesson.day.start(in: calendar)] = lesson.feeling
         }
-        let received = try journal.comments(for: person)
-        read.comments = Dictionary(
-            grouping: received.filter { $0.sessionID != nil }, by: { $0.sessionID ?? UUID() })
-        read.dayComments = Dictionary(
-            grouping: received.filter { $0.sessionID == nil && $0.day != nil },
-            by: { calendar.startOfDay(for: $0.day ?? .now) })
+        for comment in try journal.comments(for: person) {
+            switch comment.subject {
+            case .session(let id): read.comments[id, default: []].append(comment)
+            case .day(let day):
+                read.dayComments[day.start(in: calendar), default: []].append(comment)
+            case .period: break
+            }
+        }
         read.periodComments = try journal.periodComments(for: person, in: interval)
         let sessions = read.days.flatMap(\.sessions)
         for session in sessions {

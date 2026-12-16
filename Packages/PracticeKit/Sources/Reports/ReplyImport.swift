@@ -59,86 +59,92 @@ extension PracticeReport {
             ).reversed().compactMap(\.songID),
             inLibrary: library)
         let brought =
-            try takeInComments(to: journal, at: date)
-            + takeInGoals(to: journal, songs: songs)
-            + takeInMarks(to: journal, songs: songs)
-        return TakenIn(brought: brought, takenBack: try takeBack(from: journal))
+            try takeInComments(to: journal, for: person, at: date)
+            + takeInGoals(to: journal, for: person, songs: songs)
+            + takeInMarks(to: journal, for: person, songs: songs)
+        return TakenIn(brought: brought, takenBack: try takeBack(from: journal, for: person))
     }
 
     /// Takes back what the reviewer took out of the reply since an
     /// earlier send; returns how many were there to take back.
     @MainActor
-    private func takeBack(from journal: Journal) throws -> Int {
-        try takenBack.filter { try journal.takeBack($0, sentAt: createdAt, for: personID) }.count
+    private func takeBack(from journal: Journal, for person: Person) throws -> Int {
+        try takenBack.filter { try journal.takeBack($0, sentAt: createdAt, for: person) }.count
     }
 
-    /// Takes in the comments, one on all the days with those days; returns
-    /// how many were new or edited.
+    /// Takes in the comments, each about its session, its day, or all the
+    /// report's days; returns how many were new or edited.
     @MainActor
-    private func takeInComments(to journal: Journal, at date: Date) throws -> Int {
-        var added = 0
-        for comment in comments {
-            let record = ReportComment(
-                id: comment.id, personID: personID, author: reviewer, text: comment.text,
-                receivedAt: date)
-            record.sessionID = comment.sessionID
-            record.day = comment.day
-            let days = comment.isOnAllTheDays ? DateInterval(start: from, end: max(from, to)) : nil
-            if try journal.receive(record, sentAt: createdAt, about: days) { added += 1 }
-        }
-        return added
+    private func takeInComments(
+        to journal: Journal, for person: Person, at date: Date
+    ) throws -> Int {
+        try comments.filter { comment in
+            try journal.receive(
+                ReportComment.Incoming(
+                    replyItemID: comment.id, author: reviewer, text: comment.text,
+                    subject: subject(of: comment)),
+                for: person, sentAt: createdAt, at: date)
+        }.count
+    }
+
+    /// What `comment` is about: its session, its day in the report's
+    /// calendar, or with neither, the report's days.
+    private func subject(of comment: Comment) -> ReportComment.Subject {
+        if let session = comment.sessionID { return .session(session) }
+        if let day = comment.day { return .day(DayNumber(day, in: calendar)) }
+        return .period(DateInterval(start: from, end: max(from, to)))
     }
 
     /// Takes in the suggested goals, each with its number when it has one;
     /// returns how many were new or edited.
     @MainActor
-    private func takeInGoals(to journal: Journal, songs: SongsByName) throws -> Int {
-        var added = 0
-        for goal in suggestedGoals {
-            let record = ReportSuggestion(
-                id: goal.id, personID: personID, author: reviewer, kind: .goal)
-            record.text = goal.text
-            record.day = goal.day
-            let target = goal.target.flatMap { target(of: goal.id, $0, songs: songs) }
-            if try journal.receive(record, sentAt: createdAt, target: target) { added += 1 }
-        }
-        return added
+    private func takeInGoals(
+        to journal: Journal, for person: Person, songs: SongsByName
+    ) throws -> Int {
+        try suggestedGoals.filter { goal in
+            try journal.receive(
+                ReportSuggestion.Incoming(
+                    replyItemID: goal.id, author: reviewer,
+                    proposal: proposal(of: goal, songs: songs)),
+                for: person, sentAt: createdAt)
+        }.count
     }
 
     /// Takes in the progress marks on songs found in `songs`; returns how
-    /// many were new or changed.
+    /// many were new or changed. A mark of a status this version doesn't
+    /// know is skipped.
     @MainActor
-    private func takeInMarks(to journal: Journal, songs: SongsByName) throws -> Int {
-        var added = 0
-        for mark in marks {
-            guard let song = songs.song(titled: mark.song) else { continue }
-            let record = ReportSuggestion(
-                id: mark.id, personID: personID, author: reviewer, kind: .status)
-            record.song = song
-            record.status = mark.status
-            if try journal.receive(record, sentAt: createdAt) { added += 1 }
-        }
-        return added
+    private func takeInMarks(
+        to journal: Journal, for person: Person, songs: SongsByName
+    ) throws -> Int {
+        try marks.filter { mark in
+            guard let song = songs.song(titled: mark.song),
+                let status = SongProgress.Status(rawValue: mark.status)
+            else { return false }
+            return try journal.receive(
+                ReportSuggestion.Incoming(
+                    replyItemID: mark.id, author: reviewer, proposal: .status(status, of: song)),
+                for: person, sentAt: createdAt)
+        }.count
     }
 
-    /// `target` kept as Today keeps a goal's number, for the suggestion
-    /// `id`, on its song as found in `songs`, or that song's part; nil for
-    /// a song not there, whose goal then comes in words, checked off by
-    /// hand.
-    @MainActor
-    private func target(
-        of id: UUID, _ target: SuggestedGoal.Target, songs: SongsByName
-    ) -> SuggestedGoalTarget? {
-        var item: String?
+    /// `goal` as Today keeps one: its number, when it has one, with the
+    /// item whose reps count, its song as found in `songs`, or that song's
+    /// part; in words alone for a song not there, checked off by hand.
+    private func proposal(
+        of goal: SuggestedGoal, songs: SongsByName
+    ) -> ReportSuggestion.Proposal {
+        let dueBy = DayNumber(goal.day, in: calendar)
+        let inWords = ReportSuggestion.Proposal.goal(
+            text: goal.text, kind: .text, target: nil, item: nil, dueBy: dueBy)
+        guard let target = goal.target else { return inWords }
+        var item: PracticeItem?
         if let song = target.song {
-            guard let found = songs.song(titled: song) else { return nil }
-            item =
-                target.part.map { PracticeItem.section(id: $0.id).key }
-                ?? PracticeItem.song(found).key
+            guard let found = songs.song(titled: song) else { return inWords }
+            item = target.part.map { .section(id: $0.id) } ?? .song(found)
         }
-        return SuggestedGoalTarget(
-            suggestionID: id, personID: personID, kind: target.kind, value: target.number,
-            item: item)
+        return .goal(
+            text: goal.text, kind: target.kind, target: target.number, item: item, dueBy: dueBy)
     }
 }
 
