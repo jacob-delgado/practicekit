@@ -202,7 +202,7 @@ extension TodayModel {
                     measure, target: target, on: goalItems[goal.id],
                     cleanToPass: rules.cleanToPass)
             else { continue }
-            problems.attempt(.notSaved("the change to your goal", of: goal.id)) {
+            problems.attempt(.notSaved("the change to your goal", of: goal.id)) { [journal] in
                 try journal.setDone(goal, true)
             }
         }
@@ -229,7 +229,7 @@ extension TodayModel {
     /// Adds the goal being typed. The fields clear either way: a goal that
     /// couldn't be saved is kept for Try Again.
     func addGoal() {
-        guard let journal, let person, let text = newGoalText else { return }
+        guard let person, let text = newGoalText else { return }
         let kind = newGoalKind
         let target = kind == .text ? nil : newGoalTarget
         let item = kind == .tempo || kind == .streak ? newGoalFor?.item.key : nil
@@ -247,7 +247,7 @@ extension TodayModel {
     /// Adds a goal PracticeKit suggested, with one click: on an item, one
     /// its reps check off. Nothing when it is already today's.
     func addSuggested(_ goal: SuggestedGoal) {
-        guard let journal, let person, !goals.contains(where: { $0.text == goal.text }) else {
+        guard let person, !goals.contains(where: { $0.text == goal.text }) else {
             return
         }
         let day = Date.now
@@ -287,7 +287,6 @@ extension TodayModel {
     /// Ticks `goal` off, or back on. The new state is fixed now, so trying
     /// again never undoes it.
     func toggle(_ goal: Goal) {
-        guard let journal, let person else { return }
         let isDone = !goal.isDone
         problems.attempt(.notSaved("the change to your goal", of: goal.id)) { [self] in
             try journal.setDone(goal, isDone)
@@ -296,7 +295,6 @@ extension TodayModel {
     }
 
     func remove(_ goal: Goal) {
-        guard let journal, let person else { return }
         problems.attempt(.couldNot("remove your goal")) { [self] in
             try journal.remove(goal)
             refresh()

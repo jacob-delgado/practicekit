@@ -356,7 +356,8 @@ private struct ShareAnchor: NSViewRepresentable {
 #Preview("Nothing to share yet") {
     let library = PreviewLibrary.empty()
     return Group {
-        if let journal = library.journal, let person = library.person {
+        let journal = library.journal
+        if let person = library.person {
             ShareReportSheet(journal: journal, person: person)
         } else {
             LibraryProblemBanner(problems: library.problems)
@@ -367,7 +368,8 @@ private struct ShareAnchor: NSViewRepresentable {
 #Preview("A note and takes to share") {
     let library = previewWithNote()
     return Group {
-        if let journal = library.journal, let person = library.person {
+        let journal = library.journal
+        if let person = library.person {
             ShareReportSheet(
                 journal: journal, person: person, songs: PreviewLibrary.songs,
                 findTakes: previewTakes(of:recordedBy:in:))

@@ -337,7 +337,8 @@ private func scaleStepPreview(
 ) -> some View {
     let library = PreviewLibrary.empty()
     let model: ScaleModel?
-    if let journal = library.journal, let person = library.person {
+    let journal = library.journal
+    if let person = library.person {
         let passedAt = date.addingTimeInterval(-Double(daysAgo) * 86_400)
         library.problems.attempt(.notSaved("the preview's passed scales")) {
             for step in passed {
@@ -360,10 +361,8 @@ private func scaleStepPreview(
 @MainActor
 private func scaleRecallPreview(setUp: (ScaleModel) -> Void = { _ in }) -> some View {
     let library = PreviewLibrary.empty()
-    let model = library.journal.flatMap { journal in
-        library.person.map {
-            ScaleModel(journal: journal, person: $0, recalling: ScalePath.beginner[0])
-        }
+    let model = library.person.map {
+        ScaleModel(journal: library.journal, person: $0, recalling: ScalePath.beginner[0])
     }
     if let model { setUp(model) }
     return framed(model)

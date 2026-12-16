@@ -379,18 +379,6 @@ private struct UnreadableReport: View {
     .preferredColorScheme(.dark)
 }
 
-#Preview("Signed when the people couldn't be read") {
-    let report = previewReport(.practiced())
-    return ReviewView(
-        url: previewReportURL,
-        people: PeopleModel(
-            journal: nil, removedTakes: PreviewLibrary.removedTakes, problems: LibraryProblems(),
-            defaults: .previews),
-        readReport: { _ in try report.get() }
-    )
-    .frame(width: 680, height: 800)
-}
-
 #Preview("No sessions in these days") {
     let report = previewReport(.empty())
     return ReviewView(
@@ -433,7 +421,8 @@ private func previewReport(
     _ library: PreviewLibrary, takes: Int = 0
 ) -> Result<PracticeReport, any Error> {
     Result {
-        guard let journal = library.journal, let person = library.person else {
+        let journal = library.journal
+        guard let person = library.person else {
             throw CocoaError(.fileReadUnknown)
         }
         let end = Date.now

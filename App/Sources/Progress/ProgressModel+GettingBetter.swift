@@ -14,8 +14,7 @@ extension ProgressModel {
 
     /// The last 7 days against the 30 before them, whatever the range shown.
     func measuresOfGettingBetter(for person: Person, now: Date) throws -> [Measure] {
-        guard let journal,
-            let weekAgo = calendar.date(byAdding: .day, value: -7, to: now),
+        guard let weekAgo = calendar.date(byAdding: .day, value: -7, to: now),
             let monthBefore = calendar.date(byAdding: .day, value: -37, to: now)
         else { return [] }
         let spans = Spans(
@@ -94,7 +93,7 @@ extension ProgressModel {
         // Each pair against its own earlier drills: a hard new pair is
         // slower, not a sign the old one slipped.
         func byChange(in span: DateInterval) throws -> [String: [Int]] {
-            let minutes = try journal?.changeHistory(for: person, in: span) ?? []
+            let minutes = try journal.changeHistory(for: person, in: span)
             return Dictionary(grouping: minutes, by: \.change).mapValues { $0.map(\.count) }
         }
         let counts = GettingBetter.sharesOfOwnAverage(
@@ -139,7 +138,6 @@ extension ProgressModel {
     /// Each item's fastest tempo held for the method's clean runs in a
     /// row, cold runs aside, on each day of `sessions`.
     private func heldTempos(in sessions: [PracticeSession]) throws -> [PracticeItem: [Int]] {
-        guard let journal else { return [:] }
         var held: [PracticeItem: [Date: Int]] = [:]
         for session in sessions {
             for (item, reps) in try journal.itemReps(of: session) {
@@ -155,7 +153,6 @@ extension ProgressModel {
     /// Each day's share of `person`'s flash cards right the first time in
     /// `interval`.
     func rightFirstTime(of person: Person, in interval: DateInterval) throws -> [Double] {
-        guard let journal else { return [] }
         let answers = try journal.cardAnswers(for: person, in: interval).map {
             GettingBetter.Answer(cardID: $0.cardID, at: $0.answeredAt, wasRight: $0.wasRight)
         }
