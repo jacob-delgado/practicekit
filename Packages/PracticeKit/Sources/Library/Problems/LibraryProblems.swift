@@ -320,8 +320,12 @@ public final class LibraryProblems {
     }
 
     /// Whether what is said can be put away: not while the journal isn't
-    /// open, since nothing practiced is saved until it is.
-    public var canDismiss: Bool { !isNotOpened }
+    /// open, since nothing practiced is saved until it is, nor while
+    /// nobody practices as the people couldn't be read, since its Try
+    /// Again is the way to read them.
+    public var canDismiss: Bool {
+        !isNotOpened && !(practicing == nil && said.contains { $0.problem.isPeopleNotRead })
+    }
 
     /// Stops saying what is said: the failures and the work that failed,
     /// or, once none is left, the song files set aside and what was told,
