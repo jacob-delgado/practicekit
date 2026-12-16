@@ -1,4 +1,4 @@
-schema version 10
+schema version 11
 
 model CardAnswer
   -- owner: person's own
@@ -87,19 +87,14 @@ model LessonDay
   id: UUID
   note: String
 
-model OnlineLookups
-  -- owner: person's own
-  chosenAt: Date
-  coverArt: Bool
-  id: UUID
-  lyrics: Bool
-  personID: UUID
-
 model Person
   -- owner: the Mac's record
   color: String
+  coverArtLookup: Bool
   createdAt: Date
   id: UUID
+  lookupsChosenAt: Date?
+  lyricsLookup: Bool
   name: String
   roleValue: String
 

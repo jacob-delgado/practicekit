@@ -29,6 +29,12 @@ public final class Person {
     public var color = "blue"
     /// When the person was added.
     public var createdAt = Date.now
+    /// When the person chose what to look up online; nil until asked.
+    var lookupsChosenAt: Date?
+    /// Whether missing cover art is looked up, once chosen.
+    var coverArtLookup = false
+    /// Whether lyrics are looked up, once chosen.
+    var lyricsLookup = false
 
     /// A person called `name` in `role`.
     public init(name: String, role: Role, color: String) {
