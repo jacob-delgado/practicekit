@@ -97,7 +97,10 @@ let package = Package(
                 "Pipeline", "Audio", "Library", "PracticeVocabulary", "Separation", "CLAME",
             ]),
         .target(name: "Journal", dependencies: ["PracticeVocabulary"]),
-        .testTarget(name: "JournalTests", dependencies: ["Journal", "PracticeVocabulary"]),
+        .testTarget(
+            name: "JournalTests", dependencies: ["Journal", "PracticeVocabulary"],
+            // `just journal-shape` writes the listing the shape test reads.
+            exclude: ["Shape/journal.shape.txt"]),
         .target(name: "Navigation"),
         .testTarget(name: "NavigationTests", dependencies: ["Navigation"]),
         .target(name: "Practice", dependencies: ["PracticeVocabulary", "Theory"]),

@@ -94,32 +94,4 @@ struct ScaleProgressTests {
         #expect(try journal.scaleProgress(for: sam)["A-minor"] == nil)
     }
 
-    @Test func aVersionOneJournalOpensWithItsPeopleAndCanKeepScales() throws {
-        // Arrange: a store written by version 1, before scales existed
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "ScaleProgressTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV1.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        try journal.pass(
-            "one", of: "A-minorPentatonic-1", allParts: Self.gate, for: sam, at: Self.monday)
-
-        // Assert
-        #expect(sam.name == "Sam")
-        #expect(try journal.scaleProgress(for: sam).count == 1)
-    }
 }

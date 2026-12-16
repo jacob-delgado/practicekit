@@ -89,30 +89,4 @@ struct ScaleColdRunTests {
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<ScaleColdRun>()) == 0)
     }
 
-    @Test func aVersionNineteenJournalOpensAndKeepsColdRuns() throws {
-        // Arrange: a store written by version 19
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "VersionNineteen-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV19.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        try journal.recordColdRun(of: "Am-1", clean: true, for: sam, at: Self.monday)
-
-        // Assert
-        #expect(try journal.scaleColdRuns(for: sam)["Am-1"]?.count == 1)
-    }
 }

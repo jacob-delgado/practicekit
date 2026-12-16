@@ -95,16 +95,6 @@ extension RepCoverage {
     }
 }
 
-/// Version 19 adds ``CoveredRep``.
-public enum JournalSchemaV19: VersionedSchema {
-    /// 19.0.0.
-    public static let versionIdentifier = Schema.Version(19, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV18.models + [CoveredRep.self]
-    }
-}
-
 /// What reps covered: as recorded with each, or for a rep from before
 /// that was, as a step on one part says.
 struct Coverages {

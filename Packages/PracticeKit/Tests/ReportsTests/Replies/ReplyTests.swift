@@ -1,7 +1,6 @@
 import Foundation
 import Journal
 import Reports
-import SwiftData
 import Testing
 
 /// A reply to a report taken back into the person's journal: comments,
@@ -171,36 +170,6 @@ struct ReplyTests {
 
         // Assert
         #expect(comments.map { $0.heading(calendar: calendar) } == ["Ms. Lee, Dec 1"])
-    }
-
-    @Test func aVersion25JournalTakesInACommentOnAllTheDays() throws {
-        // Arrange: a store written by version 25, with Sam
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "VersionTwentySix-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV25.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act: opened, and a reply with a comment on all the days taken in
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
-            by: "Ms. Lee")
-        reply.comments = [.init(sessionID: nil, day: nil, text: "Keep going")]
-        try reply.takeIn(to: journal, songPaths: [])
-
-        // Assert
-        #expect(Array(try Self.commentDays(in: journal, for: sam).values) == [Self.week])
     }
 
     /// An older PracticeKit took in a comment on all the days and a goal

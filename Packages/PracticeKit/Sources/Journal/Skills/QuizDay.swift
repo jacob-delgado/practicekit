@@ -67,16 +67,6 @@ public final class QuizAnswer {
     }
 }
 
-/// Version 10 adds the Daily Quiz: ``QuizDay`` and ``QuizAnswer``.
-public enum JournalSchemaV10: VersionedSchema {
-    /// 10.0.0.
-    public static let versionIdentifier = Schema.Version(10, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV9.models + [QuizDay.self, QuizAnswer.self]
-    }
-}
-
 extension Journal {
     /// `person`'s quiz on the day of `date`, if they started one.
     public func quizDay(

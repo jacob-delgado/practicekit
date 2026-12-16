@@ -3516,7 +3516,9 @@ marked plays whole, over its minutes.
 
 ## Data model
 
-Stored with SwiftData in the library folder. The model is shaped so iCloud
+Stored with SwiftData in the library folder, in one schema with no
+migrations: docs/data-model.md says why each model exists, and links to
+the listing of its shape. The model is shaped so iCloud
 sync can be added after Developer ID signing (#14): every property optional
 or defaulted, no unique constraints, every relationship optional, and a UUID
 on every record. Sessions and events carry a client-generated ID so a record
@@ -3548,19 +3550,18 @@ verdicts and charts are derived from them, never stored as the truth.
 | `KeptRunThrough` | a review step's first rep, its run through: what it played (the item; a review of a learned song, or a play-through of one not learned yet; the whole song, or one part, by identity and its name then), the song's full speed then, and how it went: clean, a miss not said further, kept going or stopped, and the section it slipped in, if said. Kept as soon as the run is marked, and again as each question is answered. A review from before version 24 has none, and its reps are all reps | `Rep` |
 | `KeyShiftedRep` | how far Key moved the song from its recorded key for a rep, in semitones, up when positive: a run a half step up isn't the song in the band's key. None means it was played in the band's key: as recorded, or moved just for the song's tuning on the person's guitar; a rep from before version 22 has none | `Rep` |
 | `ChordDrill` | chord pair, shapes, clean changes in one minute | `Step` |
-| `ScaleProgress` | scale, position, gates passed with dates, passed date. A seven-note scale's numbered positions were rebuilt, from three notes a string into its pentatonic box with two notes more, keeping positions 1 to 5's names: the progress on them, the open position's aside, was on shapes never played, so a journal forgets it, with its passes and runs from memory, when it first opens at version 23 | `Person` |
+| `ScaleProgress` | scale, position, gates passed with dates, passed date | `Person` |
 | `ScaleColdRun` | a passed scale played once from memory: when, and clean or missed; a check, or a review's first run; for the miss that slipped, the part it put back to pass again, so the Journal's block counts that part unpassed until it passes again | `Person` |
 | `WarmUpProgress` | exercise, finger order, even at 60 BPM date | `Person` |
-| `Goal` | kind (tempo, streak, time/items, free text), target, the song, part, scale or chord change it is for, source (person, teacher, suggested), day, done, and for a teacher's goal the day it is due by (`GoalDueDay`, version 27), running from its day until then; a teacher's suggestion waiting to be accepted keeps its kind, target and song beside it | `Person` |
+| `Goal` | kind (tempo, streak, time/items, free text), target, the song, part, scale or chord change it is for, source (person, teacher, suggested), day, done, and for a teacher's goal the day it is due by (`GoalDueDay`), running from its day until then; a teacher's suggestion waiting to be accepted keeps its kind, target and song beside it | `Person` |
 | `Lesson` | date, teacher, rating, notes | `Person` |
 | `Note` | day, what broke, what fixed it, how it felt, tags (relaxed, sore, tense, recorded) | `Person` |
 | `HelpTaken` | trigger (misses, stuck, tense, no progress), suggestion taken | `Step` |
 | `Card` | deck, prompt, answer, sound, generated from | the app (shared) |
 | `CardReview` | right or wrong, box after | `Person`, `Card` |
 | `TheoryLessonDone` | lesson, when the person marked it done | `Person` |
-| `Comment` | author, target (day, song moment, session, or a report's days as a whole, kept with those days), text, from a report; it and a suggestion each keep when the reply they last came in was sent (`ReplyItemSent`, version 28), so an earlier send changes neither | `Person` |
+| `Comment` | author, target (day, song moment, session, or a report's days as a whole, kept with those days), text, from a report; it and a suggestion each keep when the reply they last came in was sent (`ReplyItemSent`), so an earlier send changes neither | `Person` |
 | `Recording` | not in the journal: a take, kept beside its song in the folder of the person who recorded it (`takes/<their ID>/`, ARCHITECTURE.md), its sound in a file of its own and its place in their `takes.json`: where in the song it starts, the speed it was recorded at, when it was recorded (as it stopped), and whether it plays along; deleted with them | `Person` |
-| `TidyDone` | a one-time change to what the journal keeps, by name, made when it first opens in the version that needs it, kept so it is made once | the journal |
 
 Settings that are not per person (appearance, library folder, keep awake)
 live in `UserDefaults`, not the journal. So does where a page was left for

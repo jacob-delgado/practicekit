@@ -26,16 +26,6 @@ public final class OnlineLookups {
     }
 }
 
-/// Version 12 adds ``OnlineLookups``.
-public enum JournalSchemaV12: VersionedSchema {
-    /// 12.0.0.
-    public static let versionIdentifier = Schema.Version(12, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV11.models + [OnlineLookups.self]
-    }
-}
-
 extension Journal {
     /// What `person` lets PracticeKit look up online; nil until they're asked.
     /// Their newest choice, should there ever be more than one.

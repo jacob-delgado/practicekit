@@ -49,7 +49,7 @@ Python script wrote, so an existing library opens as-is:
   takes/<person>/    each person's takes, in a folder named for their ID: takes.json
                      listing them, and <take>.flac each (`TakeFiles`)
 .practicekit/
-  journal.store         the journal (SwiftData)
+  journal.store         the journal (SwiftData; docs/data-model.md)
   replies/              each report's replies (`ReplyDrafts`): <report>.json as last sent,
                         <report>.written.json as written since, and copies set aside,
                         <report>[.written].<date and time>.json and <report>[.written].damaged.json

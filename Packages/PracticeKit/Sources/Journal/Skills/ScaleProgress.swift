@@ -5,9 +5,8 @@ import SwiftData
 /// its gate they have passed, when they passed it all, and when they last
 /// reviewed it.
 ///
-/// It names its person by ID rather than by relationship, so adding it did
-/// not change ``Person`` and the version 1 store migrates as it is; removing
-/// a person removes their scale progress explicitly.
+/// It names its person by ID rather than by relationship: removing a person
+/// removes their scale progress explicitly.
 @Model
 public final class ScaleProgress {
     /// The identity.
@@ -73,16 +72,6 @@ public struct PartPassed: Equatable, Sendable {
         self.scaleID = scaleID
         self.part = part
         self.at = at
-    }
-}
-
-/// Version 2 adds ``ScaleProgress``; nothing else changed.
-public enum JournalSchemaV2: VersionedSchema {
-    /// 2.0.0.
-    public static let versionIdentifier = Schema.Version(2, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV1.models + [ScaleProgress.self]
     }
 }
 

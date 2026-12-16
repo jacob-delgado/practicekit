@@ -46,33 +46,4 @@ struct StepTimeTests {
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<StepTime>()) == 0)
     }
 
-    @Test func aVersionFourJournalOpensWithItsLessons() throws {
-        // Arrange: a store written by version 4
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "StepTimeTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV4.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            let sam = Person(name: "Sam", role: .student, color: "blue")
-            container.mainContext.insert(sam)
-            container.mainContext.insert(
-                LessonDay(personID: sam.id, day: Calendar.current.startOfDay(for: Self.noon)))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-
-        // Assert
-        #expect(try journal.lesson(on: Self.noon, for: sam) != nil)
-        #expect(try journal.stepTimes(for: sam).isEmpty)
-    }
 }

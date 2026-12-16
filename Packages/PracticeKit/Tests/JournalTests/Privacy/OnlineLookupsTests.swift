@@ -51,32 +51,4 @@ struct OnlineLookupsTests {
             try journal.container.mainContext.fetchCount(FetchDescriptor<OnlineLookups>()) == 0)
     }
 
-    @Test func aVersionElevenJournalOpensAndTakesAChoice() throws {
-        // Arrange: a store written by version 11
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "OnlineLookupsTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV11.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        let before = try journal.onlineLookups(for: sam)
-        try journal.setOnlineLookups(coverArt: true, lyrics: true, for: sam, at: Self.noon)
-
-        // Assert: not asked yet after the upgrade, then chosen
-        #expect(before == nil)
-        #expect(try journal.onlineLookups(for: sam)?.lyrics == true)
-    }
 }

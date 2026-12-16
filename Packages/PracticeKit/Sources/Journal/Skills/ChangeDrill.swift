@@ -2,8 +2,7 @@ import Foundation
 import SwiftData
 
 /// One minute of changes between two chords: how many clean changes the
-/// person made. Named by person ID, like ``ScaleProgress``, so ``Person``
-/// stays as version 1 stored it.
+/// person made. Named by person ID, like ``ScaleProgress``.
 @Model
 public final class ChangeDrill {
     /// The identity.
@@ -60,16 +59,6 @@ public struct ChangeScore: Equatable, Sendable {
     }
 }
 
-/// Version 3 adds ``ChangeDrill``; nothing else changed.
-public enum JournalSchemaV3: VersionedSchema {
-    /// 3.0.0.
-    public static let versionIdentifier = Schema.Version(3, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV2.models + [ChangeDrill.self]
-    }
-}
-
 extension Journal {
     /// Records a minute of `count` changes of `change` in `songPath`.
     public func recordChanges(
@@ -111,18 +100,6 @@ extension Journal {
                 predicate: #Predicate { $0.personID == id && $0.at >= start && $0.at < end },
                 sortBy: [SortDescriptor(\.at)])
         ).map { ChangeMinute(change: $0.change, count: $0.count, at: $0.at) }
-    }
-
-    /// Renames every drilled change `rename` answers differently for, so
-    /// minutes recorded under an older spelling ("A♭m→E") join the new one
-    /// ("G♯m→E"). Saves only when something changed.
-    public func renameChanges(_ rename: (String) -> String) throws {
-        try write {
-            for drill in try context.fetch(FetchDescriptor<ChangeDrill>()) {
-                let name = rename(drill.change)
-                if name != drill.change { drill.change = name }
-            }
-        }
     }
 
     /// Removes `person`'s change drills, with the person.

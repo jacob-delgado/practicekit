@@ -34,16 +34,6 @@ public final class StepTime {
     }
 }
 
-/// Version 5 adds ``StepTime``.
-public enum JournalSchemaV5: VersionedSchema {
-    /// 5.0.0.
-    public static let versionIdentifier = Schema.Version(5, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV4.models + [StepTime.self]
-    }
-}
-
 extension Journal {
     /// `person`'s step times, oldest session first, in step order.
     public func stepTimes(for person: Person) throws -> [StepTime] {

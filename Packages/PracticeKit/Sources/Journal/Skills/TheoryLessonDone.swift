@@ -22,16 +22,6 @@ public final class TheoryLessonDone {
     }
 }
 
-/// Version 14 adds ``TheoryLessonDone``.
-public enum JournalSchemaV14: VersionedSchema {
-    /// 14.0.0.
-    public static let versionIdentifier = Schema.Version(14, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV13.models + [TheoryLessonDone.self]
-    }
-}
-
 extension Journal {
     /// The Theory lessons `person` has marked done, by ID.
     public func theoryLessonsDone(for person: Person) throws -> Set<String> {

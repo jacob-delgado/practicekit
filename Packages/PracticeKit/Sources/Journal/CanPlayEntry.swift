@@ -26,16 +26,6 @@ public final class CanPlayEntry {
     }
 }
 
-/// Version 25 adds ``CanPlayEntry``.
-public enum JournalSchemaV25: VersionedSchema {
-    /// 25.0.0.
-    public static let versionIdentifier = Schema.Version(25, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV24.models + [CanPlayEntry.self]
-    }
-}
-
 extension Journal {
     /// When each song `person` can play came into Can play, by song path:
     /// what its reviews count from. A song there since before that was

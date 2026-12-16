@@ -75,16 +75,6 @@ public final class SongRating {
     }
 }
 
-/// Version 4 adds ``LessonDay``, ``HelpTaken`` and ``SongRating``.
-public enum JournalSchemaV4: VersionedSchema {
-    /// 4.0.0.
-    public static let versionIdentifier = Schema.Version(4, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV3.models + [LessonDay.self, HelpTaken.self, SongRating.self]
-    }
-}
-
 extension Journal {
     /// Marks or unmarks `date`'s day as a lesson day for `person`.
     public func setLessonDay(
