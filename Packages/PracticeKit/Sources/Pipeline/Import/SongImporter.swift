@@ -156,15 +156,18 @@ public struct SongImporter: Sendable {
     }
 
     /// Clears away, at `now`, what imports left in the library as Quit, a
-    /// crash or a power loss stopped them: this Mac's is deleted, but
-    /// tracks an earlier build set aside, which go to the Trash; imports
-    /// going now are left alone, so it can run while one saves. Another
-    /// Mac's, and a released version's, are left a week, as one may be
-    /// importing still, then put in the Trash, never deleted. Returns what
-    /// it did, for the person to be told.
+    /// crash or a power loss stopped them: this Mac's is deleted, the
+    /// journal first forgetting a new song whose folder never moved in,
+    /// but tracks an earlier build set aside, which go to the Trash;
+    /// imports going now are left alone, so it can run while one saves.
+    /// Another Mac's, and a released version's, are left a week, as one
+    /// may be importing still, then put in the Trash, never deleted.
+    /// Returns what it did, for the person to be told.
     @discardableResult
-    public func sweepEarlierLaunches(at now: Date = .now) -> SweptTracks {
-        ImportSweep(library: library, launch: launch, trash: trashItem, now: now).run()
+    public func sweepEarlierLaunches(at now: Date = .now) async -> SweptTracks {
+        await ImportSweep(
+            library: library, songs: songs, launch: launch, trash: trashItem, now: now
+        ).run()
     }
 
     private static let videoExtensions: Set<String> = ["mov", "mp4", "m4v"]
@@ -261,43 +264,46 @@ public struct SongImporter: Sendable {
     /// its `recording`, unless the library, or the song the import began
     /// on (`held`), went as it was imported. A new song is assembled whole
     /// out of sight, begun in the journal, moved in last, and finished.
+    /// The working folder is cleared however it went: a new song begun
+    /// whose folder never moved in is forgotten then.
     private func save(
         _ stems: [Stem: AudioSamples], of recording: Recording, at place: SongPlace,
         held: HeldPlaces, stemSaved: (Stem) -> Void
     ) async throws -> SavedSong {
         try held.checkStillThere(trashHolds: trashHolds)
-        let id = place.song ?? SongID()
         let staging = ImportStaging(
-            in: library, launch: launch, move: moveItem, trash: trashItem)
-        defer { staging.clear() }
-        let staged = try staging.song(id)
-        let stemsID = UUID()
-        let gain = try StemWriter.write(
-            stems, to: SongFolder.stems(stemsID, in: staged), written: stemSaved)
-        guard case .new(let title) = place else {
-            let found = recording.found(id, titled: held.title, stemsID: stemsID, gain: gain)
-            return try await save(
-                SongFolder.stems(stemsID, in: staged), found: found, beside: recording,
-                held: held, staging: staging)
+            in: library, songs: songs, launch: launch, move: moveItem, trash: trashItem)
+        return try await staging.cleared {
+            let id = place.song ?? SongID()
+            let staged = try staging.song(id)
+            let stemsID = UUID()
+            let gain = try StemWriter.write(
+                stems, to: SongFolder.stems(stemsID, in: staged), written: stemSaved)
+            guard case .new(let title) = place else {
+                let found = recording.found(id, titled: held.title, stemsID: stemsID, gain: gain)
+                return try await save(
+                    SongFolder.stems(stemsID, in: staged), found: found, beside: recording,
+                    held: held, staging: staging)
+            }
+            try recording.tempo.save(to: SongInfo.url(in: staged))
+            if let artwork = recording.artwork {
+                try artwork.write(
+                    to: staged.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)
+            }
+            try held.checkStillThere(trashHolds: trashHolds)
+            try await songs.begin(recording.found(id, titled: title, stemsID: stemsID, gain: gain))
+            let folder = try staging.moveIn(staged)
+            let placed = SavedSong(
+                folder: folder, title: title,
+                stems: StemFiles(in: SongFolder.stems(stemsID, in: folder), storedGain: gain))
+            do {
+                try await songs.finish(id)
+            } catch {
+                // In the library, unlisted until a scan finds its folder.
+                throw Failure.tracksInWithout(.details, song: placed)
+            }
+            return placed
         }
-        try recording.tempo.save(to: SongInfo.url(in: staged))
-        if let artwork = recording.artwork {
-            try artwork.write(
-                to: staged.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)
-        }
-        try held.checkStillThere(trashHolds: trashHolds)
-        try await songs.begin(recording.found(id, titled: title, stemsID: stemsID, gain: gain))
-        let folder = try staging.moveIn(staged)
-        let placed = SavedSong(
-            folder: folder, title: title,
-            stems: StemFiles(in: SongFolder.stems(stemsID, in: folder), storedGain: gain))
-        do {
-            try await songs.finish(id)
-        } catch {
-            // In the library, unlisted until a scan finds its folder.
-            throw Failure.tracksInWithout(.details, song: placed)
-        }
-        return placed
     }
 
     /// Moves the tracks `newStems` into the song `found` names, beside its

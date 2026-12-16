@@ -9,9 +9,10 @@ import Synchronization
 /// which play until the journal names the new, and only then are the old
 /// deleted. A failure before takes the new back out; a crash before
 /// leaves them unseen, as the journal names the old. The song keeps its
-/// old tracks or its new, never neither. Tracks an earlier build set
-/// aside are never deleted: they go to the Trash. A sweep
-/// (``ImportSweep``) settles what imports left.
+/// old tracks or its new, never neither. A new song the journal began
+/// whose folder never moved in is forgotten as its working folder is
+/// settled. Tracks an earlier build set aside are never deleted: they go
+/// to the Trash. A sweep (``ImportSweep``) settles what imports left.
 struct ImportStaging {
     /// Moves the file or folder at the first URL to the second.
     typealias Move = @Sendable (URL, URL) throws -> Void
@@ -45,15 +46,16 @@ struct ImportStaging {
     /// The working folder, `.importing/<Mac>/<launch>/<import>`.
     let folder: URL
     private let library: LibraryLocation
+    private let songs: any ImportedSongs
     private let move: Move
     private let trash: Trash
 
-    /// A working folder of its own for an import into `library` in
-    /// `launch`, moving with `move`, and to the Trash with `trash`; in use
-    /// until it is cleared.
+    /// A working folder of its own for an import into `library`, which
+    /// the journal knows as `songs`, in `launch`, moving with `move`, and
+    /// to the Trash with `trash`; in use until it is cleared.
     init(
-        in library: LibraryLocation, launch: ImportLaunch, move: @escaping Move,
-        trash: @escaping Trash
+        in library: LibraryLocation, songs: any ImportedSongs, launch: ImportLaunch,
+        move: @escaping Move, trash: @escaping Trash
     ) {
         let name = UUID().uuidString
         let launchFolder = Self.launches(on: launch.mac, in: library).appending(
@@ -61,6 +63,7 @@ struct ImportStaging {
         launch.holdLock(in: launchFolder)
         folder = launchFolder.appending(path: name, directoryHint: .isDirectory)
         self.library = library
+        self.songs = songs
         self.move = move
         self.trash = trash
         Self.inUse.withLock { _ = $0.insert(name) }
@@ -140,21 +143,48 @@ struct ImportStaging {
         }
     }
 
+    /// What `work`, the import, returns, the folder cleared once it ends,
+    /// however it ended.
+    func cleared<Result>(after work: () async throws -> Result) async throws -> Result {
+        do {
+            let result = try await work()
+            await clear()
+            return result
+        } catch {
+            await clear()
+            throw error
+        }
+    }
+
     /// Ends the import's use of the folder, however it went: see
-    /// ``settle(_:trash:)``.
-    func clear() {
-        _ = Self.settle(folder, trash: trash)
+    /// ``settle(_:trash:abandoning:)``.
+    private func clear() async {
+        _ = await Self.settle(folder, trash: trash, abandoning: songs)
         Self.inUse.withLock { _ = $0.remove(folder.lastPathComponent) }
     }
 
     /// Settles the working folder `folder` of an import on this Mac that
     /// has ended, or that a crash left: it is deleted, as what is left in
     /// it is done with, new tracks never moved in or never named by the
-    /// journal, which importing again makes. Tracks an earlier build set
-    /// aside there go to the Trash first, never deleted; on a disk without
-    /// one, the folder stays for a later sweep. Returns what it did.
-    static func settle(_ folder: URL, trash: Trash) -> SweptTracks {
+    /// journal, which importing again makes. A song whose folder is still
+    /// in it never moved into the library: `songs` forgets it first if it
+    /// was begun, and the folder stays for a later sweep if it can't.
+    /// Tracks an earlier build set aside there go to the Trash, never
+    /// deleted; on a disk without one, the folder stays for a later sweep.
+    /// Returns what it did.
+    static func settle(
+        _ folder: URL, trash: Trash, abandoning songs: any ImportedSongs
+    ) async -> SweptTracks {
         var swept = SweptTracks()
+        if let song = songID(in: folder), exists(folder.appending(path: song.folderName)) {
+            do {
+                try await songs.abandon(song)
+            } catch {
+                // The journal can't forget it now: the folder, kept, is
+                // settled again by a later sweep.
+                return swept
+            }
+        }
         let old = oldStems(in: folder)
         if exists(old) {
             guard let went = putInTheTrash(old, named: "Earlier tracks of a song", trash: trash)

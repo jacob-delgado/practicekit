@@ -17,8 +17,12 @@ the rules are about never leaving it half-written.
   measured), and only then are the old deleted (`ImportStaging`). A
   failure before takes the new back out; a crash before leaves them in
   the song's folder unplayed, as the journal names the old. The song
-  keeps its old tracks or its new, never neither. A window opening its
-  library sweeps what imports left
+  keeps its old tracks or its new, never neither. An import's working
+  folder is settled as it ends, however it ended, and a crash's by the
+  next sweep: a new song whose folder is still in it, begun but never
+  moved in, is forgotten first (`ImportedSongs.abandon`, which leaves a
+  ready song as it is), and if the journal can't, the folder stays for a
+  later sweep. A window opening its library sweeps what imports left
   (`SongImporter.sweepEarlierLaunches(at:)`), and the banner says what it
   did, once (`ImportSweep`). It never touches an import going now: this run's are
   known in use, and another run's on this Mac, as a build beside the

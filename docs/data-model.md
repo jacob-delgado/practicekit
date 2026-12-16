@@ -124,8 +124,11 @@ folder in (`begin(_:)`), and makes it `ready` once the folder is in
 begun before the scan, finishes it, as a crash between the two leaves it
 (`syncSongs(_:scanStartedAt:)`). Only a `ready` song is listed, named in
 history or kept by any other write (`record(of:)` refuses the rest,
-`Failure.songUnknown`), so a record importing is named by nothing. A
-`ready` record is never deleted, as history names it. `stateChangedAt`
+`Failure.songUnknown`), so a record importing is named by nothing. One
+whose folder never moved in is deleted as import settles the working
+folder it was left in (`abandon(_:)`): ended by a failure, or by a
+crash, at the next sweep. A `ready` record is never deleted, as history
+names it. `stateChangedAt`
 says when it last changed state, `addedAt` when its import began.
 
 Its faces are the song's facts (`SongFacts`), which the library's folder

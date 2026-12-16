@@ -31,6 +31,9 @@ public struct SweptTracks: Equatable, Sendable {
 /// Trash rather than ever be deleted.
 struct ImportSweep {
     let library: LibraryLocation
+    /// What the journal keeps of the library's songs, which forgets a new
+    /// song an import began and a crash ended.
+    let songs: any ImportedSongs
     /// The run sweeping.
     let launch: ImportLaunch
     let trash: ImportStaging.Trash
@@ -61,11 +64,11 @@ struct ImportSweep {
     }
 
     /// Sweeps, and returns what it did.
-    func run() -> SweptTracks {
+    func run() async -> SweptTracks {
         var swept = SweptTracks()
         for left in ImportStaging.listing(of: ImportStaging.importing(in: library)) ?? [] {
             if left.lastPathComponent == launch.mac {
-                swept.add(sweep(launches: left))
+                swept.add(await sweep(launches: left))
             } else {
                 swept.add(sweepLeftBehind(left, depth: 1))
             }
@@ -77,12 +80,12 @@ struct ImportSweep {
     /// run's own that aren't in use; those of runs that have ended, known
     /// by their lock; and, where a run's lock can't be taken or known,
     /// those untouched for a week. Removes the runs then done with.
-    private func sweep(launches: URL) -> SweptTracks {
+    private func sweep(launches: URL) async -> SweptTracks {
         var swept = SweptTracks()
         for run in ImportStaging.listing(of: launches) ?? [] {
             if run.lastPathComponent == launch.id.uuidString {
                 for folder in Self.imports(in: run) where !ImportStaging.isInUse(folder) {
-                    swept.add(settle(folder))
+                    swept.add(await settle(folder))
                 }
                 continue
             }
@@ -90,7 +93,7 @@ struct ImportSweep {
             defer { lock.release() }
             if case .held = lock { continue }
             for folder in Self.imports(in: run) where lock.isTaken || isUntouched(folder) {
-                swept.add(settle(folder))
+                swept.add(await settle(folder))
             }
             removeIfDone(run, lock: lock)
         }
@@ -99,9 +102,9 @@ struct ImportSweep {
     }
 
     /// Settles this Mac's working folder `folder`
-    /// (``ImportStaging/settle(_:trash:)``).
-    private func settle(_ folder: URL) -> SweptTracks {
-        ImportStaging.settle(folder, trash: trash)
+    /// (``ImportStaging/settle(_:trash:abandoning:)``).
+    private func settle(_ folder: URL) async -> SweptTracks {
+        await ImportStaging.settle(folder, trash: trash, abandoning: songs)
     }
 
     /// The working folders in a run's folder `run`: all it holds but its

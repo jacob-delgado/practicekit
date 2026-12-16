@@ -30,7 +30,9 @@ maps the rest.
   its record with `record(of:)`, which refuses one it doesn't know or
   that is still importing (`Failure.songUnknown`), so history names only
   songs listed; a read that only looks uses `existingRecord(of:)`. A
-  ready record is never deleted. A model links to its song one way, with
+  ready record is never deleted; one importing is deleted only by
+  `abandon(_:)`, as import settles a working folder its song never left,
+  whatever asks and whenever, so it has no time to guard. A model links to its song one way, with
   no relationship back. The song's facts (title, tags, length, tuning,
   which tracks play) are its record's columns, read as `SongFacts`.
 - **Everything a person owns links to them one way** (songs' progress,

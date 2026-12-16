@@ -173,6 +173,28 @@ struct SongFactsTests {
         #expect(try journal.songs(withIDs: [song]) == [:])
     }
 
+    /// An import that ends before its song's folder is in forgets the
+    /// song, so no record is left with no folder ever to find; one ready,
+    /// or one never begun, is left as it is.
+    @Test func anAbandonedImportForgetsItsSongButNeverOneReady() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let (importing, ready) = (SongID(), SongID())
+        try journal.begin(Self.harborRoad(importing))
+        try journal.begin(Self.harborRoad(ready))
+        try journal.finish(ready)
+
+        // Act
+        try journal.abandon(importing)
+        try journal.abandon(ready)
+        try journal.abandon(SongID())
+
+        // Assert: the one importing can begin afresh; the one ready is
+        // listed
+        #expect(throws: Never.self) { try journal.begin(Self.harborRoad(importing)) }
+        #expect(try journal.songs(withIDs: [ready]).keys.map(\.self) == [ready])
+    }
+
     @Test func theSongsTitlesAreTheReadySongsAlone() throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
