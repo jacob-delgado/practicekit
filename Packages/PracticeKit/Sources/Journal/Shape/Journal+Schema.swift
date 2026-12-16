@@ -9,7 +9,7 @@ extension Journal {
     public static let schema = Schema([
         CardAnswer.self, CardReview.self, ChangeDrill.self, GatePartPass.self, Goal.self,
         HelpShown.self, HelpTaken.self,
-        LessonDay.self, OnlineLookups.self, Person.self, PlayTime.self, PracticeSession.self,
+        LessonDay.self, Person.self, PlayTime.self, PracticeSession.self,
         QuizAnswer.self, QuizDay.self, ReplyItemSent.self, ReportComment.self,
         ReportCommentPeriod.self, ReportSuggestion.self, RepRecord.self, RunThroughRecord.self,
         ScaleColdRun.self, ScaleProgress.self, SessionStep.self, Setlist.self, SetlistEntry.self,
@@ -19,7 +19,7 @@ extension Journal {
     /// The journal's version, which goes up by one exactly when a build
     /// must not read the journals before it: its layout's fingerprint
     /// changed, or a stored enum lost a raw value.
-    public static let schemaVersion = 10
+    public static let schemaVersion = 11
 
     /// The journal's shape, as `just journal-shape` lists it.
     public static var shape: JournalShape {

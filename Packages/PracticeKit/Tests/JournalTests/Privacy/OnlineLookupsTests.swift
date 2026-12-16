@@ -1,6 +1,5 @@
 import Foundation
 import Journal
-import SwiftData
 import Testing
 
 @MainActor
@@ -10,10 +9,12 @@ struct OnlineLookupsTests {
     @Test func aPersonNotYetAskedHasNoChoice() throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
+
+        // Act
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
-        // Act & Assert: nil means ask them
-        #expect(try journal.onlineLookups(for: sam) == nil)
+        // Assert: nil means ask them
+        #expect(sam.onlineLookups == nil)
     }
 
     @Test func eachPersonChoosesForThemselvesAndCanChangeTheirMind() throws {
@@ -23,32 +24,13 @@ struct OnlineLookupsTests {
         let alex = try journal.addPerson(named: "Alex", role: .student)
 
         // Act
-        try journal.setOnlineLookups(coverArt: true, lyrics: false, for: sam, at: Self.noon)
-        try journal.setOnlineLookups(coverArt: false, lyrics: false, for: alex, at: Self.noon)
+        try journal.setOnlineLookups(OnlineLookups(coverArt: true), for: sam, at: Self.noon)
+        try journal.setOnlineLookups(OnlineLookups(), for: alex, at: Self.noon)
         try journal.setOnlineLookups(
-            coverArt: true, lyrics: true, for: sam, at: Self.noon.addingTimeInterval(60))
+            OnlineLookups(coverArt: true, lyrics: true), for: sam, at: Self.noon + 60)
 
-        // Assert: one record each, the latest choice
-        let samChoice = try #require(try journal.onlineLookups(for: sam))
-        #expect(samChoice.coverArt && samChoice.lyrics)
-        #expect(try journal.onlineLookups(for: alex)?.coverArt == false)
-        #expect(
-            try journal.container.mainContext.fetchCount(FetchDescriptor<OnlineLookups>()) == 2)
+        // Assert: the latest choice each; both off is a choice too
+        #expect(sam.onlineLookups == OnlineLookups(coverArt: true, lyrics: true))
+        #expect(alex.onlineLookups == OnlineLookups())
     }
-
-    @Test func theChoiceGoesWithThePerson() throws {
-        // Arrange
-        let journal = try Journal(storage: .inMemory)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        _ = try journal.addPerson(named: "Alex", role: .student)
-        try journal.setOnlineLookups(coverArt: true, lyrics: true, for: sam, at: Self.noon)
-
-        // Act
-        try journal.remove(sam)
-
-        // Assert
-        #expect(
-            try journal.container.mainContext.fetchCount(FetchDescriptor<OnlineLookups>()) == 0)
-    }
-
 }

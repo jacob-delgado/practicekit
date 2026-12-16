@@ -260,7 +260,7 @@ struct MainWindow: View {
         let open = OpenLibrary.empty()
         let journal = OpenJournal.preview(on: open) { journal in
             let sam = try journal.addPerson(named: "Sam", role: .student)
-            try journal.setOnlineLookups(coverArt: false, lyrics: false, for: sam, at: .now)
+            try journal.setOnlineLookups(OnlineLookups(), for: sam, at: .now)
             try PreviewLibrary.writeSongs(songs, into: open.location)
             if let practiced {
                 try journal.recordPlay(
