@@ -82,22 +82,17 @@ final class PeopleUITests: UITestCase {
     /// to the Trash says Alex's take goes too, as someone else's, and
     /// Remove counts it (`PeopleModel.takesRecorded(by:)`; the count is
     /// RemovedPeoplesTakesTests'), and Song A, open for the first person,
-    /// says others' takes show to them (`PlayerModel.loadTakes()`).
+    /// says others' takes show to them (`PlayerModel.loadTakes()`). Remove's
+    /// steps to keep Alex's takes are followed as far as the report sheet
+    /// offering them, so its words stay the app's names and order; Alex,
+    /// chosen on the way, is removed while practicing.
     @MainActor
     func testRemovingSomeoneDeletesTheTakesTheyRecorded() throws {
         // Arrange: Alex records a take of Song A
         let app = FixtureLibrary(songs: ["Song A"], people: ["Alex"]).launch()
         let menu = personMenu(in: app)
         waitUntil(menu, reads: "Who's practicing: Alex")
-        app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Record"].appears(within: 10), "Song A opens")
-        app.typeKey("r", modifierFlags: [])
-        XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5), "recording")
-        // Recording a moment, so the take holds sound to keep.
-        sleep(2)
-        app.typeKey("r", modifierFlags: [])
-        let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
-        XCTAssertTrue(take.firstMatch.appears(within: 5), "Alex's take is kept")
+        recordATakeOfSongA(in: app)
 
         // Act: the first person practices
         let first = NSFullUserName().split(separator: " ").first.map(String.init) ?? "Me"
@@ -117,41 +112,141 @@ final class PeopleUITests: UITestCase {
         // Act: Song A's move to the Trash asked
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(app.toolbars.buttons["Library"].appears(within: 10), "Settings opens")
-        let asked = askToMoveSongAToTheTrash(in: app)
+        let move = askToMoveSongAToTheTrash(in: app)
 
         // Assert: it names Alex's take, as someone else's
         XCTAssertTrue(
-            asked.contains("a take recorded by someone else who practices here"),
+            move.contains("a take recorded by someone else who practices here"),
             "moving Song A to the Trash names Alex's take, as someone else's")
 
         // Act: Alex's removal asked
         app.typeKey(.escape, modifierFlags: [])
-        app.toolbars.buttons["People"].click()
-        XCTAssertTrue(app.buttons["Remove Alex"].appears(within: 5), "Alex is listed")
-        app.buttons["Remove Alex"].click()
+        let removal = askToRemove("Alex", in: app)
 
-        // Assert: it counts Alex's take, gone for good
-        let goes = "Alex's practice sessions, goals, journal and one recorded take are deleted"
+        // Assert: it counts Alex's take, gone for good, and says how to keep it
+        let goes =
+            "Alex's practice sessions, goals, journal and one recorded take are deleted from this "
+            + "Mac, and can't be brought back. To keep Alex's recordings, close Settings, then "
+            + "choose File › Who's Practicing › Alex and File › Share Practice Report. Select "
+            + "“Days I Choose”, set From to any day before Alex started, and click Save Report."
+        XCTAssertTrue(removal.contains(goes), "removing Alex counts their take, and how to keep it")
+
+        // Act: its steps, from closing Settings to the report's days
+        followTheStepsToKeepTheTakes(of: "Alex", in: app)
+
+        // Assert: From to set, and Alex's take offered to save
+        // (From opens six days back, before Alex started today)
+        XCTAssertTrue(app.sheets.datePickers["From"].appears(within: 5), "the sheet has From")
         XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", goes, goes)
-            ).firstMatch.appears(within: 5), "removing Alex counts their take")
+            app.sheets.checkBoxes["Include my recordings (1 take)"].appears(within: 5),
+            "the report offers Alex's take")
+        XCTAssertTrue(app.sheets.buttons["Save Report…"].isEnabled, "Save Report… can be clicked")
 
         // Act: Alex removed, and the move asked again
+        app.sheets.buttons["Cancel"].click()
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5), "the report is put off")
+        askToRemove("Alex", in: app)
         app.sheets.buttons["Remove Alex"].firstMatch.click()
         XCTAssertTrue(app.buttons["Edit Alex"].disappears(within: 10), "Alex is removed")
 
         // Assert: no take of Song A is left to name, once the deletion,
         // begun after the removal and away from the main actor, is done
-        var askedAgain = askToMoveSongAToTheTrash(in: app)
-        let deleted = eventually(within: 10, for: "Alex's take to be deleted") {
-            guard askedAgain.contains("recorded") else { return true }
+        XCTAssertTrue(songAHasNoTakesLeft(in: app), "Alex's take was deleted with Alex")
+    }
+
+    /// Records a take of Song A, a moment long, for the one practicing.
+    @MainActor
+    private func recordATakeOfSongA(
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(
+            app.buttons["Record"].appears(within: 10), "Song A opens", file: file, line: line)
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(
+            app.buttons["Stop Recording"].appears(within: 5), "recording", file: file, line: line)
+        // Recording a moment, so the take holds sound to keep.
+        sleep(2)
+        app.typeKey("r", modifierFlags: [])
+        let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
+        XCTAssertTrue(
+            take.firstMatch.appears(within: 5), "the take is kept", file: file, line: line)
+    }
+
+    /// Asks to remove `name` from Settings › People, opening Settings,
+    /// and returns what the question says goes with them, said once
+    /// their takes are counted.
+    @MainActor
+    @discardableResult
+    private func askToRemove(
+        _ name: String, in app: XCUIApplication, file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> String {
+        app.typeKey(",", modifierFlags: .command)
+        let people = app.toolbars.buttons["People"]
+        XCTAssertTrue(people.appears(within: 10), "Settings opens", file: file, line: line)
+        people.click()
+        let remove = app.buttons["Remove \(name)"]
+        XCTAssertTrue(remove.appears(within: 5), "\(name) is listed", file: file, line: line)
+        remove.click()
+        let goes = "\(name)'s practice sessions"
+        let consequence = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", goes, goes)
+        ).firstMatch
+        XCTAssertTrue(
+            consequence.appears(within: 5), "the removal is asked, saying what goes", file: file,
+            line: line)
+        return consequence.label + " " + (consequence.value as? String ?? "")
+    }
+
+    /// Follows Remove's steps to keep `name`'s takes, the question
+    /// showing, as far as the report's days: puts the removal off,
+    /// closes Settings, chooses `name` from File › Who's Practicing,
+    /// opens File › Share Practice Report… and selects Days I Choose.
+    @MainActor
+    private func followTheStepsToKeepTheTakes(
+        of name: String, in app: XCUIApplication, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(
+            app.sheets.firstMatch.disappears(within: 5), "the removal is put off", file: file,
+            line: line)
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(
+            app.toolbars.buttons["People"].disappears(within: 5), "Settings closes", file: file,
+            line: line)
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Who's Practicing"].hover()
+        XCTAssertTrue(
+            app.menuItems[name].appears(within: 5), "File › Who's Practicing lists \(name)",
+            file: file, line: line)
+        app.menuItems[name].click()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: \(name)", file: file, line: line)
+        app.menuBars.menuBarItems["File"].click()
+        let share = app.menuItems["Share Practice Report…"]
+        XCTAssertTrue(
+            share.isEnabled, "Share Practice Report is there to choose", file: file, line: line)
+        share.click()
+        let days = app.sheets.radioButtons["Days I Choose"]
+        XCTAssertTrue(
+            days.appears(within: 5), "the sheet offers Days I Choose", file: file, line: line)
+        days.click()
+    }
+
+    /// Whether moving Song A to the Trash, asked again until the deletion
+    /// of a removed person's takes is done, names no take: it's begun
+    /// after the removal, away from the main actor.
+    @MainActor
+    private func songAHasNoTakesLeft(in app: XCUIApplication) -> Bool {
+        var asked = askToMoveSongAToTheTrash(in: app)
+        return eventually(within: 10, for: "the removed person's take to be deleted") {
+            guard asked.contains("recorded") else { return true }
             app.typeKey(.escape, modifierFlags: [])
             XCTAssertTrue(app.buttons["Move to Trash"].disappears(within: 5), "the move is put off")
-            askedAgain = askToMoveSongAToTheTrash(in: app)
-            return !askedAgain.contains("recorded")
+            asked = askToMoveSongAToTheTrash(in: app)
+            return !asked.contains("recorded")
         }
-        XCTAssertTrue(deleted, "Alex's take was deleted with Alex")
     }
 
     /// Asks to move Song A to the Trash from Settings › Library, and
