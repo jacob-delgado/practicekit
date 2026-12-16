@@ -232,37 +232,4 @@ struct SessionEndingTests {
         #expect(try context.fetchCount(FetchDescriptor<StepDetail>()) == 0)
     }
 
-    @Test func aVersionTwelveJournalOpensAndItsSessionsFinished() throws {
-        // Arrange: a store written by version 12, with an ended session
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "SessionEndingTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV12.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            let person = Person(name: "Sam", role: .student, color: "blue")
-            container.mainContext.insert(person)
-            let session = PracticeSession(
-                person: person, plannedMinutes: 10, songPath: nil, startedAt: Self.noon)
-            session.endedAt = Self.noon + 600
-            container.mainContext.insert(session)
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        let sessions = try journal.sessions(
-            for: sam, in: DateInterval(start: Self.noon, duration: 3_600))
-
-        // Assert
-        #expect(sessions.count == 1)
-        #expect(try journal.endings(of: sessions).values.allSatisfy { $0 == .finished })
-    }
 }

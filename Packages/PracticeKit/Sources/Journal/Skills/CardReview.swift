@@ -31,16 +31,6 @@ public final class CardReview {
     }
 }
 
-/// Version 6 adds ``CardReview``.
-public enum JournalSchemaV6: VersionedSchema {
-    /// 6.0.0.
-    public static let versionIdentifier = Schema.Version(6, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV5.models + [CardReview.self]
-    }
-}
-
 extension Journal {
     /// `person`'s reviewed cards, by card ID.
     public func cardReviews(for person: Person) throws -> [String: CardReview] {
@@ -102,26 +92,6 @@ public final class CardAnswer {
         self.cardID = cardID
         answeredAt = date
         self.wasRight = wasRight
-    }
-}
-
-/// Version 16 adds ``CardAnswer``.
-public enum JournalSchemaV16: VersionedSchema {
-    /// 16.0.0.
-    public static let versionIdentifier = Schema.Version(16, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV15.models + [CardAnswer.self]
-    }
-}
-
-/// Version 17 adds ``GatePartPass``.
-public enum JournalSchemaV17: VersionedSchema {
-    /// 17.0.0.
-    public static let versionIdentifier = Schema.Version(17, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV16.models + [GatePartPass.self]
     }
 }
 

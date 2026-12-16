@@ -54,8 +54,7 @@ public final class Goal {
 
 /// A goal's number: the tempo to play clean at, the clean reps in a row,
 /// or the minutes to practice (docs/design.md, *Data model*: a goal's
-/// target). Kept beside the goal by its identity, so adding it changed no
-/// earlier model and older journals migrate as they are.
+/// target). Kept beside the goal by its identity.
 @Model
 public final class GoalTarget {
     /// The goal's identity: a ``Goal/id``.
@@ -70,16 +69,6 @@ public final class GoalTarget {
         self.goalID = goalID
         self.personID = personID
         self.value = value
-    }
-}
-
-/// Version 9 adds ``GoalTarget``.
-public enum JournalSchemaV9: VersionedSchema {
-    /// 9.0.0.
-    public static let versionIdentifier = Schema.Version(9, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV8.models + [GoalTarget.self]
     }
 }
 
@@ -101,16 +90,6 @@ public final class GoalItem {
         self.goalID = goalID
         self.personID = personID
         self.key = key
-    }
-}
-
-/// Version 15 adds ``GoalItem``.
-public enum JournalSchemaV15: VersionedSchema {
-    /// 15.0.0.
-    public static let versionIdentifier = Schema.Version(15, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV14.models + [GoalItem.self]
     }
 }
 
@@ -148,15 +127,5 @@ public enum GoalDays: Equatable, Sendable {
         switch self {
         case .day(let day), .until(let day, _): day
         }
-    }
-}
-
-/// Version 27 adds ``GoalDueDay``.
-public enum JournalSchemaV27: VersionedSchema {
-    /// 27.0.0.
-    public static let versionIdentifier = Schema.Version(27, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV26.models + [GoalDueDay.self]
     }
 }

@@ -104,33 +104,6 @@ struct GuitarOffTests {
         #expect(sams.map(\.bpm) == [110] && sams.map(\.guitar) == [.heard])
     }
 
-    @Test func aVersionSeventeenJournalOpensAndKeepsTheGuitarOff() throws {
-        // Arrange: a store written by version 17
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "VersionSeventeen-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV17.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        try Self.play("Song A", coldRunAt: 100, day: 0, by: sam, in: journal)
-
-        // Assert
-        #expect(try Self.coldRuns(of: "Song A", for: sam, in: journal).map(\.guitar) == [.silent])
-    }
-
     @Test func removingAPersonRemovesTheirGuitarOffReps() throws {
         // Arrange: Ana's and Sam's cold runs with the guitar off
         let journal = try Journal(url: nil)

@@ -1,0 +1,376 @@
+schema version 1
+
+model CanPlayEntry
+  -- owner: person's own
+  enteredAt: Date
+  id: UUID
+  personID: UUID
+  songPath: String
+
+model CardAnswer
+  -- owner: person's own
+  answeredAt: Date
+  cardID: String
+  id: UUID
+  personID: UUID
+  wasRight: Bool
+
+model CardReview
+  -- owner: person's own
+  box: Int
+  cardID: String
+  id: UUID
+  personID: UUID
+  reviewedAt: Date
+  reviews: Int
+  wasRight: Bool
+
+model ChangeDrill
+  -- owner: person's own
+  at: Date
+  change: String
+  count: Int
+  id: UUID
+  personID: UUID
+  songPath: String
+
+model CoveredRep
+  -- owner: person's own
+  id: UUID
+  kind: String
+  personID: UUID
+  repID: UUID
+  sectionID: String?
+  sectionName: String?
+
+model GatePartPass
+  -- owner: person's own
+  id: UUID
+  part: String
+  passedAt: Date
+  personID: UUID
+  scaleID: String
+
+model Goal
+  -- owner: person's own
+  person -> Person, to-one, inverse goals, optional
+  -- delete rule: nullify
+  createdAt: Date
+  day: Date
+  id: UUID
+  isDone: Bool
+  kindValue: String
+  sourceValue: String
+  text: String
+
+model GoalDueDay
+  -- owner: person's own
+  day: Date
+  goalID: UUID
+  personID: UUID
+
+model GoalItem
+  -- owner: person's own
+  goalID: UUID
+  key: String
+  personID: UUID
+
+model GoalTarget
+  -- owner: person's own
+  goalID: UUID
+  personID: UUID
+  value: Int
+
+model GuitarOffRep
+  -- owner: person's own
+  id: UUID
+  personID: UUID
+  repID: UUID
+
+model HelpShown
+  -- owner: person's own
+  at: Date
+  id: UUID
+  personID: UUID
+  reason: String
+  sessionID: UUID
+
+model HelpTaken
+  -- owner: person's own
+  at: Date
+  id: UUID
+  personID: UUID
+  sessionID: UUID
+  suggestion: String
+
+model KeptRunThrough
+  -- owner: person's own
+  ending: String
+  fullSpeedBPM: Int?
+  id: UUID
+  item: String
+  kind: String
+  onceMoreRepIDs: [UUID]
+  partID: String?
+  partName: String?
+  personID: UUID
+  playedAt: Date
+  repID: UUID
+  slippedPartID: String?
+  slippedPartName: String?
+
+model KeyShiftedRep
+  -- owner: person's own
+  id: UUID
+  personID: UUID
+  repID: UUID
+  semitones: Int
+
+model LessonDay
+  -- owner: person's own
+  day: Date
+  feelingValue: String?
+  id: UUID
+  note: String
+  personID: UUID
+
+model LoopedRep
+  -- owner: person's own
+  endSeconds: Double
+  id: UUID
+  leewaySeconds: Double
+  personID: UUID
+  repID: UUID
+  startSeconds: Double
+
+model OnlineLookups
+  -- owner: person's own
+  chosenAt: Date
+  coverArt: Bool
+  id: UUID
+  lyrics: Bool
+  personID: UUID
+
+model Person
+  -- owner: the Mac's record
+  goals -> Goal, to-many, inverse person
+  -- delete rule: cascade
+  playTimes -> PlayTime, to-many, inverse person
+  -- delete rule: cascade
+  sessions -> PracticeSession, to-many, inverse person
+  -- delete rule: cascade
+  songProgress -> SongProgress, to-many, inverse person
+  -- delete rule: cascade
+  color: String
+  createdAt: Date
+  id: UUID
+  name: String
+  roleValue: String
+
+model PlayTime
+  -- owner: person's own
+  person -> Person, to-one, inverse playTimes, optional
+  -- delete rule: nullify
+  countsAsPractice: Bool
+  id: UUID
+  seconds: Double
+  songPath: String
+  startedAt: Date
+
+model PracticeSession
+  -- owner: person's own
+  person -> Person, to-one, inverse sessions, optional
+  -- delete rule: nullify
+  steps -> SessionStep, to-many, inverse session
+  -- delete rule: cascade
+  endedAt: Date?
+  feelingValue: String?
+  id: UUID
+  note: String
+  pausedSeconds: Double
+  plannedMinutes: Int
+  songPath: String?
+  startedAt: Date
+
+model QuizAnswer
+  -- owner: person's own
+  choice: String
+  day: Date
+  id: UUID
+  order: Int
+  outcome: String
+  personID: UUID
+  questionID: String
+  rank: Int
+  seconds: Double
+  topic: String
+
+model QuizDay
+  -- owner: person's own
+  day: Date
+  endedAt: Date?
+  endedEarly: Bool
+  id: UUID
+  personID: UUID
+  startedAt: Date
+
+model RepRecord
+  -- owner: person's own
+  step -> SessionStep, to-one, inverse reps, optional
+  -- delete rule: nullify
+  id: UUID
+  isClean: Bool
+  isColdRun: Bool
+  playedAt: Date
+  tempoBPM: Int?
+
+model ReplyItemSent
+  -- owner: person's own
+  itemID: UUID
+  personID: UUID
+  sentAt: Date
+
+model ReportComment
+  -- owner: person's own
+  author: String
+  day: Date?
+  id: UUID
+  personID: UUID
+  receivedAt: Date
+  sessionID: UUID?
+  text: String
+
+model ReportCommentPeriod
+  -- owner: person's own
+  commentID: UUID
+  from: Date
+  personID: UUID
+  to: Date
+
+model ReportSuggestion
+  -- owner: person's own
+  answerValue: String
+  author: String
+  day: Date?
+  id: UUID
+  kindValue: String
+  personID: UUID
+  songPath: String
+  status: String
+  text: String
+
+model ScaleColdRun
+  -- owner: person's own
+  id: UUID
+  isClean: Bool
+  personID: UUID
+  playedAt: Date
+  relearnedPart: String?
+  scaleID: String
+
+model ScaleProgress
+  -- owner: person's own
+  id: UUID
+  partsPassed: [String]
+  passedAt: Date?
+  personID: UUID
+  reviewedAt: Date?
+  scaleID: String
+
+model SessionEnding
+  -- owner: person's own
+  at: Date
+  id: UUID
+  personID: UUID
+  reasonValue: String
+  sessionID: UUID
+
+model SessionStep
+  -- owner: person's own
+  reps -> RepRecord, to-many, inverse step
+  -- delete rule: cascade
+  session -> PracticeSession, to-one, inverse steps, optional
+  -- delete rule: nullify
+  endedAt: Date?
+  id: UUID
+  kind: String
+  order: Int
+  plannedMinutes: Int
+  startedAt: Date?
+
+model Setlist
+  -- owner: person's own
+  createdAt: Date
+  id: UUID
+  name: String
+  personID: UUID
+  songPathsText: String
+
+model SongProgress
+  -- owner: person's own
+  person -> Person, to-one, inverse songProgress, optional
+  -- delete rule: nullify
+  canPlaySince: Date?
+  changedAt: Date
+  id: UUID
+  songPath: String
+  statusValue: String
+
+model SongRating
+  -- owner: person's own
+  feelingValue: String
+  id: UUID
+  personID: UUID
+  sessionID: UUID
+  songPath: String
+
+model StepDetail
+  -- owner: person's own
+  id: UUID
+  item: String?
+  order: Int
+  personID: UUID
+  sessionID: UUID
+  title: String
+
+model StepTime
+  -- owner: person's own
+  actualSeconds: Double
+  id: UUID
+  kind: String
+  order: Int
+  personID: UUID
+  plannedSeconds: Double
+  sessionID: UUID
+
+model SuggestedGoalTarget
+  -- owner: person's own
+  item: String?
+  kindValue: String
+  personID: UUID
+  suggestionID: UUID
+  value: Int
+
+model TheoryLessonDone
+  -- owner: person's own
+  doneAt: Date
+  id: UUID
+  lessonID: String
+  personID: UUID
+
+enum Goal.kindValue: tempo, streak, time, text
+enum Goal.sourceValue: person, teacher, suggested
+enum KeptRunThrough.ending: clean, missed, keptGoing, stopped
+enum KeptRunThrough.kind: review, playThrough
+enum LessonDay.feelingValue: tooHard, aboutRight, tooEasy
+enum Person.roleValue: student, teacher
+enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy
+enum ReportSuggestion.answerValue: pending, accepted, declined
+enum ReportSuggestion.kindValue: goal, status
+enum ReportSuggestion.status: wantToLearn, workingOn, ableToPlay, fullyLearned
+enum SessionEnding.reasonValue: finished, stopped, interrupted
+enum SessionStep.kind: tune, hearIt, warmUp, scale, song, chordChanges, review, eyesClosed, rest, oneItem
+enum SongProgress.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
+enum SongRating.feelingValue: tooHard, aboutRight, tooEasy
+enum StepTime.kind: tune, hearIt, warmUp, scale, song, chordChanges, review, eyesClosed, rest, oneItem
+enum SuggestedGoalTarget.kindValue: tempo, streak, time, text

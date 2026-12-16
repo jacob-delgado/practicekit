@@ -69,16 +69,6 @@ public final class StepDetail {
     }
 }
 
-/// Version 13 adds ``SessionEnding`` and ``StepDetail``.
-public enum JournalSchemaV13: VersionedSchema {
-    /// 13.0.0.
-    public static let versionIdentifier = Schema.Version(13, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV12.models + [SessionEnding.self, StepDetail.self]
-    }
-}
-
 extension SessionStep {
     /// A step as planned: its kind, minutes, and what it is in words when
     /// that's more than its kind.

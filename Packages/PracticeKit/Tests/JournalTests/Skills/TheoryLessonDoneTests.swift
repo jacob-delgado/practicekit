@@ -53,29 +53,4 @@ struct TheoryLessonDoneTests {
         #expect(try context.fetchCount(FetchDescriptor<TheoryLessonDone>()) == 0)
     }
 
-    @Test func aVersionThirteenJournalOpensWithNoLessonsDone() throws {
-        // Arrange: a store written by version 13
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "TheoryLessonDoneTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV13.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-
-        // Assert
-        #expect(try journal.theoryLessonsDone(for: sam).isEmpty)
-    }
 }

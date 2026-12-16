@@ -130,36 +130,4 @@ struct LessonsAndRatingsTests {
         #expect(try context.fetchCount(FetchDescriptor<SongRating>()) == 0)
     }
 
-    @Test func aVersionThreeJournalOpensWithItsDrills() throws {
-        // Arrange: a store written by version 3
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "LessonsTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV3.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            let sam = Person(name: "Sam", role: .student, color: "blue")
-            container.mainContext.insert(sam)
-            container.mainContext.insert(
-                ChangeDrill(
-                    personID: sam.id, songPath: "Song", change: "G→D", count: 20,
-                    at: Self.tuesdayNoon))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        try journal.setLessonDay(true, on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
-
-        // Assert
-        #expect(try journal.changeScores(in: "Song", for: sam)["G→D"]?.best == 20)
-        #expect(try journal.lesson(on: Self.tuesdayNoon, for: sam, calendar: Self.calendar) != nil)
-    }
 }

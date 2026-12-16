@@ -52,34 +52,6 @@ struct GoalTargetTests {
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<GoalTarget>()) == 0)
     }
 
-    @Test func aVersionEightJournalOpensAndTakesTargets() throws {
-        // Arrange: a store written by version 8
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "VersionNine-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV8.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        let goal = try journal.addGoal(
-            "Clean at 80 BPM", kind: .tempo, target: 80, source: .person, for: sam, on: Self.noon)
-
-        // Assert
-        #expect(try journal.targets(of: [goal]) == [goal.id: 80])
-    }
-
     @Test func aDueDayGoesWithItsGoal() throws {
         // Arrange: a teacher's goal from today until next week
         let journal = try Journal(url: nil)
@@ -96,32 +68,4 @@ struct GoalTargetTests {
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<GoalDueDay>()) == 0)
     }
 
-    @Test func aVersion26JournalOpensAndTakesADueDay() throws {
-        // Arrange: a store written by version 26, with Sam
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "VersionTwentySeven-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV26.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act: opened, and a teacher's goal until next week added
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        try journal.addGoal(
-            "Verse by heart", kind: .text, source: .teacher, for: sam, on: Self.noon,
-            by: Self.noon + 7 * 86_400)
-
-        // Assert
-        #expect(try journal.goals(for: sam, on: Self.noon + 86_400).count == 1)
-    }
 }
