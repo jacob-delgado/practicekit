@@ -1,5 +1,4 @@
 #if DEBUG
-    import AVFoundation
     import AppKit
     import Audio
     import AudioEngine
@@ -84,14 +83,6 @@
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             UITestJournal.prepareIfAsked(inLibrary: folder, environment: environment)
             for song in names(parts.first) { write(song, in: folder) }
-            // A name with "Ruled" in it has a rule in the library's old
-            // transpose.txt, by its folder: recorded a half step down.
-            let ruled = names(parts.first).filter { $0.contains("Ruled") }.map {
-                "+1 | \(SongID(sampleNamed: $0).folderName)\n"
-            }
-            if !ruled.isEmpty {
-                try? Data(ruled.joined().utf8).write(to: folder.appending(path: "transpose.txt"))
-            }
             // One of a song's files that can't be read, "<song>/<file>":
             // no one may read it.
             if let locked = environment["PRACTICEKIT_UI_TEST_LOCKED_FILE"] {
@@ -235,7 +226,7 @@
             // separated tracks are there but can't be read.
             if song.hasSuffix("Unreadable") {
                 try? Data("not audio".utf8).write(
-                    to: stemsFolder(song, in: folder).appending(path: "drums.wav"))
+                    to: stemsFolder(song, in: folder).appending(path: "drums.flac"))
             }
             // A name ending in "Mismatched" has drums a second long beside
             // four-second tracks: each reads, but they don't line up.
@@ -359,19 +350,15 @@
 
     extension UITestLibrary {
         /// Four tones in `folder`, drums, bass, other and vocals, four
-        /// seconds long, or 64 when `long`, the drums pulsing at 120 BPM.
+        /// seconds long, or 64 when `long`, the drums pulsing at 120 BPM,
+        /// in FLAC as an import writes them.
         private static func writeStems(in folder: URL, long: Bool = false) throws {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let sampleRate = long ? 22_050.0 : 44_100.0
-            let frames = AVAudioFrameCount((long ? 64 : 4) * sampleRate)
-            guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2),
-                let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames),
-                let data = buffer.floatChannelData
-            else { throw CocoaError(.featureUnsupported) }
-            buffer.frameLength = frames
+            let frames = Int(Double(long ? 64 : 4) * sampleRate)
             for (index, stem) in ["drums", "bass", "other", "vocals"].enumerated() {
                 let frequency = 220.0 * Double(index + 1)
-                for frame in 0..<Int(frames) {
+                let tone = (0..<frames).map { frame in
                     let seconds = Double(frame) / sampleRate
                     let quiet = long && stem == "drums" && Int(seconds / 16) % 2 == 0
                     // The drums pulse at 120 BPM (a tone that dies away on
@@ -379,27 +366,20 @@
                     let pulse =
                         stem == "drums"
                         ? exp(-seconds.truncatingRemainder(dividingBy: 0.5) / 0.05) : 1
-                    let sample = Float(
-                        (quiet ? 0.01 : 0.2) * pulse * sin(2 * .pi * frequency * seconds))
-                    data[0][frame] = sample
-                    data[1][frame] = sample
+                    return Float((quiet ? 0.01 : 0.2) * pulse * sin(2 * .pi * frequency * seconds))
                 }
-                let file = try AVAudioFile(
-                    forWriting: folder.appending(path: "\(stem).wav"), settings: format.settings)
-                try file.write(from: buffer)
+                try AudioFile.write(
+                    AudioSamples(channels: [tone, tone], sampleRate: sampleRate),
+                    to: folder.appending(path: "\(stem).flac"), as: .flac)
             }
         }
 
         /// `seconds` of silent drums in `folder`, over the drums there.
         private static func writeSilentDrums(seconds: Int, in folder: URL) throws {
-            let frames = AVAudioFrameCount(seconds * 44_100)
-            guard let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2),
-                let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)
-            else { throw CocoaError(.featureUnsupported) }
-            buffer.frameLength = frames
-            let file = try AVAudioFile(
-                forWriting: folder.appending(path: "drums.wav"), settings: format.settings)
-            try file.write(from: buffer)
+            let silence = [Float](repeating: 0, count: seconds * 44_100)
+            try AudioFile.write(
+                AudioSamples(channels: [silence, silence], sampleRate: 44_100),
+                to: folder.appending(path: "drums.flac"), as: .flac)
         }
     }
 

@@ -16,18 +16,6 @@ public struct SongTuning: Equatable, Sendable, Codable {
         self.recordedCapo = recordedCapo
     }
 
-    /// What an old `transpose.txt` rule meant: +1 a half step down, +2 a
-    /// whole step, +3 C♯ standard; -N played with a capo at fret N.
-    public init(fromRule semitones: Int) {
-        switch semitones {
-        case 1: self.init(tuning: .halfStepDown)
-        case 2: self.init(tuning: .wholeStepDown)
-        case 3: self.init(tuning: .cSharpStandard)
-        case let down where down < 0: self.init(recordedCapo: min(-down, 12))
-        default: self.init()
-        }
-    }
-
     /// Whether a guitar with a capo at `capo` plays shapes of its own: the
     /// capo is on, and not at the band's fret, so the song stays in its key
     /// and its chords are named by the shapes behind the capo. A capo at
@@ -141,42 +129,10 @@ public struct SongTuning: Equatable, Sendable, Codable {
         try encoder.encode(self).write(to: Self.url(in: songFolder), options: .atomic)
     }
 
-    /// The song's tuning as a list of songs shows it, never saving: as
-    /// saved, or from the library's old `transpose.txt`, or standard when
-    /// neither says or can be read. The song's own screen reads the rules
-    /// with ``byOldRules(relativePath:libraryFolder:)`` and saves what
-    /// they give as the song's own work.
+    /// The song's tuning as a list of songs shows it: as saved, or
+    /// standard when none is or it can't be read, which the song's own
+    /// screen says.
     public static func peek(for song: Song) -> SongTuning {
-        if let saved = SongFile.peek(SongTuning.self, from: url(in: song.folder)) { return saved }
-        do {
-            return try byOldRules(
-                relativePath: song.relativePath, libraryFolder: song.libraryFolder)
-        } catch {
-            return SongTuning()  // only shown: the player says what couldn't be read
-        }
-    }
-
-    /// The tuning the library's old `transpose.txt` gives the song at
-    /// `relativePath` in `libraryFolder`, standard when no rule names it,
-    /// saving nothing. Throws when the rules can't be read.
-    public static func byOldRules(relativePath: String, libraryFolder: URL) throws -> SongTuning {
-        let rules = try TransposeRules.load(from: libraryFolder.appending(path: "transpose.txt"))
-        let semitones = rules.semitones(for: relativePath, default: Semitones(0)).value
-        return semitones == 0 ? SongTuning() : SongTuning(fromRule: Int(semitones.rounded()))
-    }
-
-    /// The song's tuning, for an export: as saved, or, the first time,
-    /// from the library's old `transpose.txt` (then saved, so the file is
-    /// read only once), or standard. Throws when the song's tuning or the
-    /// library's rules can't be read, or the tuning found in them can't be
-    /// saved.
-    public static func resolve(
-        songFolder: URL, relativePath: String, libraryFolder: URL
-    ) throws -> SongTuning {
-        if let saved = try load(from: songFolder) { return saved }
-        let tuning = try byOldRules(relativePath: relativePath, libraryFolder: libraryFolder)
-        guard tuning != SongTuning() else { return tuning }
-        try tuning.save(to: songFolder)
-        return tuning
+        SongFile.peek(SongTuning.self, from: url(in: song.folder)) ?? SongTuning()
     }
 }

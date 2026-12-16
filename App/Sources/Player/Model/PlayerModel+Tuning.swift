@@ -6,37 +6,13 @@ import Theory
 /// tuning, retuning, or the capo that gives the easiest shapes.
 extension PlayerModel {
     /// Reads the tuning beside the song, writing nothing back, as opening
-    /// a song changes none of it; or, with none saved, from the library's
-    /// old transpose.txt (``tuneByOldRules()``).
+    /// a song changes none of it; standard when none was saved.
     func loadTuning() {
         let (song, file) = (song, SongTuning.url(in: song.folder))
         reads.read("\(song.name)'s tuning", file: file) { [weak self] in
-            let saved = try SongTuning.load(from: song.folder)
-            guard let self else { return }
-            guard let saved else { return tuneByOldRules() }
-            if saved != songTuning { withoutSaving { songTuning = saved } }
-        }
-    }
-
-    /// The tuning the library's old `transpose.txt` gives a song with none
-    /// saved, shown and saved as the song opening works it out
-    /// (``SongFileReads/tidy(_:ofSong:file:_:)``): so Quit never asks
-    /// about it, and never over the person's tuning waiting for Try
-    /// Again. Said apart when the rules can't be read: the song's own file
-    /// was, so changing its tuning is never refused for it.
-    private func tuneByOldRules() {
-        let (library, song) = (song.libraryFolder, song)
-        let file = SongTuning.url(in: song.folder)
-        guard reads.mayTidy(file) else { return }
-        let problem = LibraryProblems.Problem.couldNot(
-            "set \(song.name)'s tuning from your library's transpose.txt",
-            of: library.appending(path: "transpose.txt"))
-        problems.attempt(problem) { [weak self] in
-            let tuning = try SongTuning.byOldRules(
-                relativePath: song.relativePath, libraryFolder: library)
-            guard let self, tuning != songTuning, reads.mayTidy(file) else { return }
-            withoutSaving { songTuning = tuning }
-            reads.tidy("tuning", ofSong: song.name, file: file) { try tuning.save(to: song.folder) }
+            let saved = try SongTuning.load(from: song.folder) ?? SongTuning()
+            guard let self, saved != songTuning else { return }
+            withoutSaving { songTuning = saved }
         }
     }
 

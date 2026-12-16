@@ -26,19 +26,17 @@ final class ExportModel {
     /// What the export will make with the choices made, as last counted;
     /// nil until the first count.
     private(set) var plan: ExportPlan?
-    private let library: LibraryLocation
     private let count: Count
 
     /// Counts what an export of some songs will make, reading their
-    /// folders: ``SongExporter/plan(_:in:options:)``, or a preview's.
+    /// folders: ``SongExporter/plan(_:options:)``, or a preview's.
     typealias Count =
-        @Sendable (ExportPlan.Songs, LibraryLocation, SongExporter.Options) async -> ExportPlan
+        @Sendable (ExportPlan.Songs, SongExporter.Options) async -> ExportPlan
 
     init(
         library: LibraryLocation, runner: ExportRunner? = nil,
         count: @escaping Count = SongExporter.plan
     ) {
-        self.library = library
         self.runner =
             runner ?? ExportRunner(library: library, trashItem: AppTrash.moveItem)
         self.count = count
@@ -90,7 +88,7 @@ final class ExportModel {
     /// choice changes; a count overtaken by a change of choice is
     /// dropped.
     func countFiles(selected: Song?, all songs: [Song]) async {
-        let counted = await count(targets(selected: selected, all: songs), library, options())
+        let counted = await count(targets(selected: selected, all: songs), options())
         guard !Task.isCancelled else { return }
         plan = counted
     }
@@ -137,7 +135,7 @@ extension ExportModel {
     /// as holding no mixes yet, the first `retuned` songs recorded a half
     /// step down; and nothing is exported.
     static func preview(_ mode: ExportRun.Mode = .choosing, retuned: Int = 0) -> ExportModel {
-        let count: Count = { songs, _, options in
+        let count: Count = { songs, options in
             previewPlan(songs, options: options, retuned: retuned)
         }
         let library = LibraryLocation(folder: PreviewLibrary.folder)

@@ -588,29 +588,29 @@ extension LibraryProblemsTests {
     }
 }
 
-/// Work done over again, as a song's tuning is set from transpose.txt each
-/// time the song opens.
+/// Work done over again, as the person marks the same lesson day twice:
+/// a save of one subject sets it anew, so only the latest counts.
 @MainActor
 struct LibraryProblemsRepeatedWorkTests {
-    private static let rules = URL(filePath: "/Users/sam/Music/PracticeKit/transpose.txt")
+    private static let day = "2026-12-16"
 
     @Test func workThatFailedTwiceIsSaidOnce() {
         // Arrange
         let problems = LibraryProblems()
-        let problem = LibraryProblems.Problem.couldNot("set Song A's tuning", of: Self.rules)
+        let problem = LibraryProblems.Problem.notSaved("the lesson day", of: Self.day)
         problems.attempt(problem) { throw CocoaError(.fileReadNoPermission) }
 
         // Act
         problems.attempt(problem) { throw CocoaError(.fileReadNoPermission) }
 
         // Assert
-        #expect(problems.message?.components(separatedBy: "Couldn't set").count == 2)
+        #expect(problems.message?.components(separatedBy: "Couldn't save").count == 2)
     }
 
     @Test func workThatWorksLaterIsNoLongerSaid() {
         // Arrange
         let problems = LibraryProblems()
-        let problem = LibraryProblems.Problem.couldNot("set Song A's tuning", of: Self.rules)
+        let problem = LibraryProblems.Problem.notSaved("the lesson day", of: Self.day)
         problems.attempt(problem) { throw CocoaError(.fileReadNoPermission) }
 
         // Act

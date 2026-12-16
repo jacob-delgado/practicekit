@@ -133,7 +133,7 @@ public final class ExportRunner {
     ) async throws -> SongExporter.Made {
         let options: SongExporter.Options
         do {
-            options = try base.adapted(to: song, in: library)
+            options = try base.adapted(to: song)
         } catch {
             throw ExportFailure(tuningUnread: error)
         }
