@@ -172,19 +172,7 @@ private func removeWords(takes: Int?) -> some View {
 #Preview("A student and a teacher") {
     let library = PreviewLibrary.empty()
     library.problems.attempt(.notSaved("the teacher")) {
-        _ = try library.journal?.addPerson(named: "Alexandra Montgomery-Rivera", role: .teacher)
+        _ = try library.journal.addPerson(named: "Alexandra Montgomery-Rivera", role: .teacher)
     }
     return peoplePreview(library)
-}
-
-#Preview("Journal didn't open") {
-    let problems = LibraryProblems()
-    problems.noteNotOpened()
-    return PeopleSettingsView(
-        model: PeopleModel(
-            journal: nil, removedTakes: PreviewLibrary.removedTakes, problems: problems,
-            defaults: .previews),
-        problems: problems, showLibrary: {}
-    )
-    .settingsPane()
 }

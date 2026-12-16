@@ -90,14 +90,6 @@ private struct PersonChooser: View {
             Divider().padding(.vertical, 4)
             Button("Add a Person…", action: add)
                 .buttonStyle(.plain)
-                .disabled(!model.canAdd)
-            if !model.canAdd {
-                Text(
-                    "The practice journal didn't open, so no one can be added. Quit and open PracticeKit again."
-                )
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 260, alignment: .leading)
-            }
         }
         .padding(12)
         .frame(minWidth: 220)
@@ -324,13 +316,6 @@ private func menuPreview(_ model: PeopleModel) -> some View {
 
 #Preview("A long name") {
     menuPreview(.preview(["Alexandra Montgomery-Whitfield"]))
-}
-
-#Preview("Nobody: the journal didn't open") {
-    menuPreview(
-        PeopleModel(
-            journal: nil, removedTakes: PreviewLibrary.removedTakes, problems: LibraryProblems(),
-            defaults: .previews))
 }
 
 /// An avatar in each color a person can have, and nobody's.

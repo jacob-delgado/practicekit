@@ -37,7 +37,7 @@ struct MainWindow: View {
     @Environment(TunerModel.self) private var tuner: TunerModel?
     @Environment(\.openWindow) private var openWindow
     @Environment(MetronomeModel.self) private var metronome
-    private let journal: Journal?
+    private let journal: Journal
     private let problems: LibraryProblems
     @FocusedValue(\.player) private var player
 
@@ -185,11 +185,9 @@ struct MainWindow: View {
         columnsAndBar
             .focusedSceneValue(\.exporter, exports)
             .sheet(item: Bindable(reportSharing).person) { person in
-                if let journal {
-                    ShareReportSheet(journal: journal, person: person, songs: library.songs)
-                }
+                ShareReportSheet(journal: journal, person: person, songs: library.songs)
             }
-            .focusedSceneValue(\.reportSharing, journal == nil ? nil : reportSharing)
+            .focusedSceneValue(\.reportSharing, reportSharing)
             .modifier(
                 AsksAboutOnlineLookups(
                     people: people, personal: models.personal, sheet: sheetInWindow)

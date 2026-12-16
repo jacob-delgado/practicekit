@@ -35,14 +35,14 @@ final class QuizModel {
     /// change rather than on every redraw (by ``summarize(now:)``).
     var summary = QuizSummary()
 
-    @ObservationIgnored private let journal: Journal?
+    @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: PersonProblems
     @ObservationIgnored private let sounds: QuizSounds
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
     @ObservationIgnored let calendar = Calendar.current
 
-    init(for person: Person?, journal: Journal?, problems: PersonProblems, silent: Bool) {
+    init(for person: Person?, journal: Journal, problems: PersonProblems, silent: Bool) {
         self.person = person
         self.journal = journal
         self.problems = problems
@@ -73,8 +73,8 @@ final class QuizModel {
     func refresh() {
         guard !isAsking else { return }
         phase = .ready
-        guard let journal, let person else { return }
-        let personID = person.id
+        guard let person else { return }
+        let (personID, journal) = (person.id, journal)
         problems.attempt(.notSaved("the end of an unfinished quiz", of: personID)) { [calendar] in
             try journal.endUnfinishedQuizzes(for: person, before: .now, calendar: calendar)
         }
@@ -104,7 +104,7 @@ final class QuizModel {
 
     /// Starts today's quiz, which uses up the day.
     func start() {
-        guard case .ready = phase, let journal, let person else { return }
+        guard case .ready = phase, let person else { return }
         problems.attempt(.couldNot("start today's quiz")) { [self] in
             guard case .ready = phase else { return }
             try begin(for: person, in: journal, at: .now)
@@ -190,12 +190,10 @@ final class QuizModel {
 
     /// Ends `run`, kept in the journal as `quiz`, at `now`: its results show.
     private func finish(_ run: QuizRun, of quiz: QuizDay, early: Bool, now: Date) {
-        if let journal {
-            problems.attempt(.notSaved("the end of today's quiz")) {
-                try journal.endQuiz(quiz, early: early, at: now)
-            }
+        problems.attempt(.notSaved("the end of today's quiz")) { [journal] in
+            try journal.endQuiz(quiz, early: early, at: now)
         }
-        if let journal, let person {
+        if let person {
             problems.attempt(.notRead("your quizzes")) { [self] in
                 history = try QuizRecords.all(in: journal, for: person)
             }
@@ -227,13 +225,13 @@ final class QuizModel {
     /// Keeps `question` of today's quiz, `quiz`, in the journal, once
     /// answered or left.
     private func keep(_ question: QuizRun.Asked, of quiz: QuizDay) {
-        guard let journal, let person, let outcome = question.outcome?.rawValue
+        guard let person, let outcome = question.outcome?.rawValue
         else { return }
         let asked = question.item.question
         let (personID, day, order) = (person.id, quiz.day, question.order)
         let choice = question.choice.map { question.item.choices[$0] } ?? ""
         let seconds = question.seconds
-        problems.attempt(.notSaved("your answer")) {
+        problems.attempt(.notSaved("your answer")) { [journal] in
             try journal.record(
                 QuizAnswer(
                     personID: personID, day: day, order: order, questionID: asked.id,
@@ -244,9 +242,9 @@ final class QuizModel {
 
     /// Moves the matching flash card's box, as answering it in Cards would.
     private func reviewCard(of question: QuizQuestion, right: Bool) {
-        guard let journal, let person, let card = question.cardID else { return }
+        guard let person, let card = question.cardID else { return }
         let date = Date.now
-        problems.attempt(.notSaved("the flash card's review")) {
+        problems.attempt(.notSaved("the flash card's review")) { [journal] in
             let review = try journal.cardReviews(for: person)[card]
             let standing = review.map { Leitner.Standing(box: $0.box, reviewed: $0.reviewedAt) }
             let box = Leitner.box(after: standing, wasRight: right, now: date)
@@ -288,7 +286,8 @@ extension QuizModel {
     /// person's first), and the person it is for.
     static func preview(pastDays: Int = 0) -> (model: QuizModel, person: Person?) {
         let library = PreviewLibrary.empty()
-        if let journal = library.journal, let person = library.person {
+        let journal = library.journal
+        if let person = library.person {
             library.problems.attempt(.notSaved("the preview's past quizzes")) {
                 try QuizModel.recordPastQuizzes(pastDays, in: journal, for: person)
             }

@@ -402,8 +402,9 @@ private func chordStepPreview(
     _ source: ChordStepModel.Source, setUp: (ChordStepModel) -> Void = { _ in }
 ) -> some View {
     let library = PreviewLibrary.empty()
+    let journal = library.journal
     let model: ChordStepModel? =
-        if let journal = library.journal, let person = library.person {
+        if let person = library.person {
             ChordStepModel(
                 journal: journal, problems: library.problems.owned(by: nil), person: person,
                 source: source, silent: true)

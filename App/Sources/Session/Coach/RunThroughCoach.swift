@@ -243,7 +243,8 @@ struct RunThroughOutcome: View {
     /// learned the day before.
     @MainActor
     private func stoppedReview(of song: Song, in library: PreviewLibrary) {
-        guard let journal = library.journal, let person = library.person else { return }
+        let journal = library.journal
+        guard let person = library.person else { return }
         let lastWeek = Date.now.addingTimeInterval(-7 * 86_400)
         library.problems.attempt(.notSaved("the preview's earlier review")) {
             // Learned before it, so the review counts.

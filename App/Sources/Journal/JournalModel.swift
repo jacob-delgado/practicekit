@@ -14,13 +14,13 @@ final class JournalModel {
     private(set) var monthRead: MonthRead
     var expanded: Set<Date> = []
     let rules = PracticeRules()
-    private let journal: Journal?
+    private let journal: Journal
     private let problems: PersonProblems
     private let calendar = Calendar.current
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
 
-    init(for person: Person?, journal: Journal?, problems: PersonProblems, now: Date = .now) {
+    init(for person: Person?, journal: Journal, problems: PersonProblems, now: Date = .now) {
         self.person = person
         self.journal = journal
         self.problems = problems
@@ -81,7 +81,7 @@ final class JournalModel {
     /// Reads `month`, the first of a month, and shows it once all of it is
     /// read. A read that fails keeps the month shown.
     private func load(_ month: Date) {
-        guard let journal, let person, let interval = calendar.dateInterval(of: .month, for: month)
+        guard let person, let interval = calendar.dateInterval(of: .month, for: month)
         else {
             monthRead = MonthRead(person: person?.id, month: month)
             return
@@ -173,7 +173,7 @@ final class JournalModel {
     /// Marks `date` as a lesson day, or unmarks it, as the journal has it:
     /// today can be changed with another month showing.
     func toggleLesson(_ date: Date) {
-        guard let journal, let person else { return }
+        guard let person else { return }
         let day = calendar.startOfDay(for: date)
         problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
             let isLesson = try journal.lesson(on: date, for: person, calendar: calendar) == nil
@@ -184,7 +184,7 @@ final class JournalModel {
 
     /// Saves how hard the lesson on `date` felt, keeping its note.
     func rateLesson(_ date: Date, _ feeling: PracticeSession.Feeling) {
-        guard let journal, let person else { return }
+        guard let person else { return }
         let day = calendar.startOfDay(for: date)
         problems.attempt(.notSaved("how the lesson felt", of: day)) { [self] in
             let note = try journal.lesson(on: date, for: person, calendar: calendar)?.note ?? ""

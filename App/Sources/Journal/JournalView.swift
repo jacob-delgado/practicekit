@@ -518,7 +518,8 @@ private struct QuizDayRow: View {
 /// all those days.
 @MainActor
 private func addCommentOnTwoWeeks(to library: PreviewLibrary) {
-    guard let journal = library.journal, let person = library.person else { return }
+    let journal = library.journal
+    guard let person = library.person else { return }
     library.problems.attempt(.notSaved("a preview's comment")) {
         let start = Calendar.current.date(byAdding: .day, value: -14, to: .now) ?? .now
         try journal.receive(

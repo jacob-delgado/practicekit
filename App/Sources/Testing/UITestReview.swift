@@ -6,7 +6,7 @@ import SwiftUI
 /// command asks; does nothing in a release build.
 struct ReviewsThisWeek: ViewModifier {
     let sharing: ReportSharing
-    let journal: Journal?
+    let journal: Journal
     let person: Person?
     let songs: [Song]
     @Environment(\.openWindow) private var openWindow
@@ -14,7 +14,7 @@ struct ReviewsThisWeek: ViewModifier {
     func body(content: Content) -> some View {
         #if DEBUG
             content.onChange(of: sharing.reviewsThisWeek) { _, asked in
-                guard asked, let journal, let person else { return }
+                guard asked, let person else { return }
                 sharing.reviewsThisWeek = false
                 if let url = UITestReview.write(journal: journal, person: person, songs: songs) {
                     openWindow(id: "review", value: url)

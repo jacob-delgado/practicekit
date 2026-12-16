@@ -127,14 +127,14 @@ final class TodayModel {
     /// The method with the person's Settings applied (a break or not).
     var rules: PracticeRules { AppSettings.rules }
     /// The journal, or nil when it couldn't be opened.
-    let journal: Journal?
+    let journal: Journal
     /// Where journal work that fails is said.
     let problems: PersonProblems
     private let calendar = Calendar.current
     private let secondSittings: SecondSittings
 
     init(
-        for person: Person?, journal: Journal?, problems: PersonProblems,
+        for person: Person?, journal: Journal, problems: PersonProblems,
         defaults: UserDefaults = AppSettings.store
     ) {
         self.person = person
@@ -282,7 +282,7 @@ final class TodayModel {
 
     /// Reloads the goals and week.
     func refresh() {
-        guard let journal, let person else { return }
+        guard let person else { return }
         problems.attempt(.notRead("today's goals and your week")) { [self] in
             defer { replan() }
             try load(for: person, from: journal, now: .now)
@@ -332,7 +332,7 @@ final class TodayModel {
 
     /// Accepts or declines a reviewer's suggestion.
     func answer(_ suggestion: ReportSuggestion, accept: Bool) {
-        guard let journal, let person else { return }
+        guard let person else { return }
         let suggestionID = suggestion.id
         problems.attempt(.notSaved("your answer to the suggestion", of: suggestionID)) { [self] in
             if accept {
@@ -363,7 +363,7 @@ extension TodayModel {
     /// Works out whether the chosen song was played earlier today and
     /// whether it is stuck; not, when its practice can't be read.
     private func checkProgress() {
-        guard let journal, let person, let songPath else {
+        guard let person, let songPath else {
             momentum = .unread
             if songToday != .notYetPlayed { songToday = .notYetPlayed }
             return
@@ -530,7 +530,7 @@ extension TodayModel {
     /// Marks today as a lesson day, or unmarks it, as the journal has it
     /// now, even with Today open since before midnight; the week shows it.
     func toggleLessonToday() {
-        guard let journal, let person else { return }
+        guard let person else { return }
         let day = calendar.startOfDay(for: .now)
         problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
             let isLesson = try journal.lesson(on: day, for: person, calendar: calendar) == nil

@@ -326,7 +326,8 @@ private struct HelpCard: View {
 #Preview("A passed scale, from memory first") {
     coachPreview(on: .scale, drills: [.scale]) { _ in
     } prepared: { library in
-        guard let journal = library.journal, let person = library.person else { return }
+        let journal = library.journal
+        guard let person = library.person else { return }
         let step = ScalePath.beginner[0]
         let parts = Set(step.gate.map(\.rawValue))
         library.problems.attempt(.notSaved("the preview's passed scale")) {

@@ -267,7 +267,8 @@ private struct ColdRunMilestoneLine: View {
         let status = SongStatusModel(
             for: library.person, journal: library.journal,
             problems: library.problems.owned(by: nil))
-        if let journal = library.journal, let person = library.person,
+        let journal = library.journal
+        if let person = library.person,
             let fullSpeed = song.info.fullSpeedBPM
         {
             library.problems.attempt(.notSaved("the song's earlier days")) {
@@ -286,7 +287,8 @@ private struct ColdRunMilestoneLine: View {
 
 #Preview("Drills only, a goal met") {
     let library = PreviewLibrary.practiced()
-    if let journal = library.journal, let person = library.person {
+    let journal = library.journal
+    if let person = library.person {
         library.problems.attempt(.notSaved("today's goal")) {
             let goal = try journal.addGoal(
                 "Warm up slowly", kind: .text, source: .person, for: person, on: .now)
@@ -298,7 +300,8 @@ private struct ColdRunMilestoneLine: View {
 
 #Preview("A lesson day, a long song title") {
     let library = PreviewLibrary.practiced()
-    if let journal = library.journal, let person = library.person {
+    let journal = library.journal
+    if let person = library.person {
         library.problems.attempt(.notSaved("the lesson day")) {
             try journal.setLessonDay(true, on: .now, for: person)
         }
