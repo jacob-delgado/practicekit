@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import PracticeVocabulary
 import Testing
 
 struct SongStorageTests {
@@ -11,10 +12,13 @@ struct SongStorageTests {
         // Arrange: 40 KB of stems and 10 KB of mixes
         let folder = try TemporaryFolder()
         defer { folder.remove() }
+        let id = try folder.writeSong(title: "Song", stems: false)
+        let path = folder.songPath(id)
         for stem in ["drums", "bass", "other", "vocals"] {
-            try folder.write(String(repeating: "s", count: 10_000), at: "Song/stems/\(stem).flac")
+            try folder.write(
+                String(repeating: "s", count: 10_000), at: "\(path)/stems-1/\(stem).flac")
         }
-        try folder.write(String(repeating: "m", count: 10_000), at: "Song/mixes/Song.m4a")
+        try folder.write(String(repeating: "m", count: 10_000), at: "\(path)/mixes/Song.m4a")
         let song = try Self.song(in: folder)
 
         // Act
@@ -40,12 +44,12 @@ struct SongStorageTests {
     }
 
     @Test func deletingStemsMovesThemToTheTrashAndTheSongCannotPlay() throws {
-        // Arrange
+        // Arrange: tracks made twice, the first set half made
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        try folder.writeStems(in: "Song", fileExtension: "flac")
-        try folder.write(#"{"bpm": 90}"#, at: "Song/info.json")
-        try folder.write(at: "Song/mixes/Song.m4a")
+        let id = try folder.writeSong(title: "Song")
+        try folder.write(at: "\(folder.songPath(id))/stems-1/drums.flac")
+        try folder.write(at: "\(folder.songPath(id))/mixes/Song.m4a")
         let song = try Self.song(in: folder)
         var trash = try Trash()
         defer { trash.folder.remove() }
@@ -55,49 +59,34 @@ struct SongStorageTests {
             try trash.take($0)
         }
 
-        // Assert: in the Trash, the mixes kept
+        // Assert: every set in the Trash, the song listed still, its
+        // mixes kept
         let after = try Self.song(in: folder)
-        #expect(trash.trashed == ["stems"])
+        #expect(trash.trashed.count == 2)
+        #expect(trash.trashed.allSatisfy { $0.hasPrefix("stems-") })
+        #expect(after.name == "Song")
         #expect(!after.isPlayable)
         #expect(
             FileManager.default.fileExists(
                 atPath: after.folder.appending(path: "mixes/Song.m4a").path))
     }
 
-    @Test func aSongWithOnlyStemsStaysListedWhenTheyAreDeleted() throws {
-        // Arrange: nothing but stems marks the folder as a song
+    @Test func aSongMovedAwayKeepsItsTracks() throws {
+        // Arrange: the song chosen from a list, then its folder moved away
+        // and another put in its place
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        try folder.writeStems(in: "Song", fileExtension: "flac")
-        let song = try Self.song(in: folder)
-        var trash = try Trash()
-        defer { trash.folder.remove() }
-
-        // Act
-        try SongStorage.trashStems(of: song, ifStill: try FolderIdentity(of: song.folder)) {
-            try trash.take($0)
-        }
-
-        // Assert
-        #expect(try Self.song(in: folder).name == "Song")
-    }
-
-    @Test func aSongWhoseNameAnotherTookKeepsItsTracks() throws {
-        // Arrange: the song chosen from a list, then moved away, and
-        // another made under its name
-        let folder = try TemporaryFolder()
-        defer { folder.remove() }
-        try folder.writeStems(in: "Song", fileExtension: "flac")
+        let id = try folder.writeSong(title: "Song")
         let chosen = try Self.song(in: folder)
         let identity = try FolderIdentity(of: chosen.folder)
         let away = try TemporaryFolder()
         defer { away.remove() }
         try FileManager.default.moveItem(at: chosen.folder, to: away.url.appending(path: "Song"))
-        try folder.writeStems(in: "Song", fileExtension: "flac")
+        try folder.writeSong(id, title: "Song")
         var trash = try Trash()
         defer { trash.folder.remove() }
 
-        // Act & Assert: refused, and the other song's tracks stay
+        // Act & Assert: refused, and the other folder's tracks stay
         #expect(throws: SongStorage.DeletionFailure.songChanged) {
             try SongStorage.trashStems(of: chosen, ifStill: identity) { try trash.take($0) }
         }
@@ -105,16 +94,16 @@ struct SongStorageTests {
         #expect(try Self.song(in: folder).isPlayable)
     }
 
-    @Test func aSongWhoseNameAnotherTookKeepsItsMixes() throws {
-        // Arrange: the song chosen, then another made under its name
+    @Test func aSongMovedAwayKeepsItsMixes() throws {
+        // Arrange: the song chosen, then another folder put in its place
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        try folder.writeStems(in: "Song", fileExtension: "flac")
+        let id = try folder.writeSong(title: "Song")
         let chosen = try Self.song(in: folder)
         let identity = try FolderIdentity(of: chosen.folder)
         try FileManager.default.removeItem(at: chosen.folder)
-        try folder.writeStems(in: "Song", fileExtension: "flac")
-        try folder.write("mix", at: "Song/mixes/Song.m4a")
+        try folder.writeSong(id, title: "Song")
+        try folder.write("mix", at: "\(folder.songPath(id))/mixes/Song.m4a")
 
         // Act & Assert
         #expect(throws: SongStorage.DeletionFailure.songChanged) {
@@ -127,8 +116,8 @@ struct SongStorageTests {
         // Arrange
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        try folder.writeStems(in: "Song", fileExtension: "flac")
-        try folder.write("mix", at: "Song/mixes/Song.m4a")
+        let id = try folder.writeSong(title: "Song")
+        try folder.write("mix", at: "\(folder.songPath(id))/mixes/Song.m4a")
         let song = try Self.song(in: folder)
 
         // Act
@@ -144,7 +133,7 @@ struct SongStorageTests {
         // Arrange: stems only
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        try folder.writeStems(in: "Song", fileExtension: "flac")
+        try folder.writeSong(title: "Song")
         let song = try Self.song(in: folder)
 
         // Act & Assert
@@ -153,12 +142,11 @@ struct SongStorageTests {
     }
 
     @Test func removingASongMovesItsWholeFolderToTheTrash() throws {
-        // Arrange: a song in a folder of songs, beside another
+        // Arrange: a song beside another
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        try folder.writeStems(in: "Album/Song", fileExtension: "flac")
-        try folder.write(#"{"bpm": 90}"#, at: "Album/Song/info.json")
-        try folder.writeStems(in: "Other", fileExtension: "flac")
+        try folder.writeSong(title: "Song")
+        try folder.writeSong(title: "Other")
         let library = LibraryLocation(folder: folder.url)
         let song = try #require(try LibraryScanner.songs(in: library).first { $0.name == "Song" })
         var trashed: [URL] = []
@@ -170,24 +158,24 @@ struct SongStorageTests {
         }
 
         // Assert: the song's folder, all of it, and nothing else
-        #expect(trashed == [song.folder])
+        #expect(trashed.map(\.lastPathComponent) == [song.folder.lastPathComponent])
         #expect(try LibraryScanner.songs(in: library).map(\.name) == ["Other"])
     }
 
-    @Test func theLibraryFolderItselfIsNeverMovedToTheTrash() throws {
-        // Arrange: stems at the library's top, so the library lists itself
+    @Test func aSongIsMovedToTheTrashByItsOwnFolderAlone() throws {
+        // Arrange: a song whose folder is said to be the library's
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        try folder.writeStems(in: ".", fileExtension: "flac")
         let library = LibraryLocation(folder: folder.url)
-        let song = try #require(try LibraryScanner.songs(in: library).first)
+        let id = SongID()
+        let song = Song(id: id, folder: folder.url, stems: nil, info: SongInfo(), coverArt: nil)
         var trashed: [URL] = []
 
-        // Act & Assert: the library, and the journal in it, stay
-        #expect(throws: SongStorage.RemovalFailure.isTheLibrary) {
-            try SongStorage.moveToTrash(song, in: library) { trashed.append($0) }
-        }
-        #expect(trashed.isEmpty)
+        // Act
+        try SongStorage.moveToTrash(song, in: library) { trashed.append($0) }
+
+        // Assert: its own folder in Songs, never the library
+        #expect(trashed == [SongFolder.folder(of: id, in: library)])
     }
 
     @Test func aMissingFolderTakesNoSpace() {

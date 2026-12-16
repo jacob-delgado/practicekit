@@ -43,7 +43,7 @@ extension LibraryProblems {
     /// their songs aren't listed: thrown by the work that read it, they
     /// are said, shown in Finder, and Try Again reads it again.
     public struct FoldersNotOpened: WordedFailure {
-        /// The folders, relative to the library: "Old/Locked".
+        /// The folders, relative to the library: "Songs/<uuid>".
         public let folders: [String]
         /// The library's folder.
         public let library: URL

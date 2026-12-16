@@ -77,7 +77,7 @@ struct SongExporterTests {
         // Assert
         #expect(files.count == MixRecipe.all.count)
         let guitar = try #require(
-            files.first { $0.lastPathComponent.hasPrefix("Morning - guitar only") })
+            files.first { $0.lastPathComponent.hasPrefix("Morning Tone - guitar only") })
         let tags = await SongTags.read(from: guitar)
         #expect(tags.title?.hasPrefix("Morning Tone [guitar only]") == true)
         #expect(tags.album == "Practice (Practice Tracks)")
@@ -100,7 +100,7 @@ struct SongExporterTests {
         #expect(files.count == MixRecipe.all.count)
         #expect(files.allSatisfy { $0.pathExtension == "mp3" })
         let guitar = try #require(
-            files.first { $0.lastPathComponent.hasPrefix("Morning - guitar only") })
+            files.first { $0.lastPathComponent.hasPrefix("Morning Tone - guitar only") })
         let tags = await SongTags.read(from: guitar)
         #expect(tags.title?.hasPrefix("Morning Tone [guitar only]") == true)
         #expect(tags.album == "Practice (Practice Tracks)")
@@ -141,11 +141,14 @@ struct SongExporterTests {
         _ = try await SongExporter(options: options, trashItem: workspace.trash.trash)
             .export(song)
 
-        // Assert
+        // Assert: the stale one gone, made under the song's title before
+        // it was renamed
         #expect(!FileManager.default.fileExists(atPath: stale.path(percentEncoded: false)))
         let names = try FileManager.default.contentsOfDirectory(
             atPath: mixes.path(percentEncoded: false))
-        #expect(names.filter { $0.hasPrefix("Morning - drums only") }.count == 1)
+        let drums = names.filter { $0.contains(" - drums only") }
+        #expect(drums.count == 1)
+        #expect(drums.allSatisfy { $0.hasPrefix("Morning Tone - drums only") })
         #expect(!names.contains { $0.hasPrefix(".") })
     }
 
@@ -154,7 +157,7 @@ struct SongExporterTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let song = try await Self.importedSong(in: workspace)
-        try FileManager.default.removeItem(at: song.folder.appending(path: "stems"))
+        try FileManager.default.removeItem(at: try #require(song.stems).folder)
         let stemless = try #require(try LibraryScanner.songs(in: workspace.library).first)
 
         // Act & Assert
@@ -238,7 +241,7 @@ struct SongExporterTests {
         defer { workspace.remove() }
         let song = try await Self.importedSong(in: workspace)
         let trash = FakeTrash(in: workspace)
-        let stems = song.folder.appending(path: "stems", directoryHint: .isDirectory)
+        let stems = try #require(song.stems).folder
         let earlier = workspace.url.appending(path: "Earlier stems", directoryHint: .isDirectory)
         let exporter = SongExporter(options: Self.options(), trashItem: trash.trash)
 
@@ -257,7 +260,7 @@ struct SongExporterTests {
         let mixes = try FileManager.default.contentsOfDirectory(
             atPath: song.folder.appending(path: "mixes").path(percentEncoded: false))
         let putAside = try FileManager.default.contentsOfDirectory(
-            atPath: trash.folder.appending(path: "Earlier mixes of Morning").path(
+            atPath: trash.folder.appending(path: "Earlier mixes of Morning Tone").path(
                 percentEncoded: false))
         #expect(thrown.map { ExportFailure($0) } == .songChanged)
         #expect(thrown?.kept == 0)
@@ -272,7 +275,7 @@ struct SongExporterTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let song = try await Self.importedSong(in: workspace)
-        let stems = song.folder.appending(path: "stems", directoryHint: .isDirectory)
+        let stems = try #require(song.stems).folder
         let earlier = workspace.url.appending(path: "Earlier stems", directoryHint: .isDirectory)
         let exporter = SongExporter(
             options: Self.options(), trashItem: { _ in throw CocoaError(.featureUnsupported) })

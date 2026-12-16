@@ -427,8 +427,7 @@ private func fullSpeedPreview(_ bpm: Double) -> some View {
         song.relativePath != PreviewLibrary.lessFamiliarSong.relativePath
             ? song
             : Song(
-                name: song.name, relativePath: song.relativePath, folder: song.folder,
-                stems: song.stems,
+                id: song.id, folder: song.folder, stems: song.stems,
                 info: SongInfo(tempoBPM: bpm, title: song.name, artist: song.info.artist),
                 coverArt: nil)
     }

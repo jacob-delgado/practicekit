@@ -74,7 +74,7 @@ struct TempoUndoTests {
         try corrector.undo(saved)
 
         // Act
-        let kept = corrector.tempo(91, ofSong: "Harbor Road", playedAt: playedAt)
+        let kept = corrector.tempo(91, ofSong: song.song.relativePath, playedAt: playedAt)
 
         // Assert: put back exactly, as the journal's runs were
         #expect(kept == 91)

@@ -121,9 +121,10 @@ Finder shows the journal set aside last. For a library that keeps a
 journal of its own, as builds before this one kept it
 (`.practicekit/journal.store`), checked at launch and at each library
 opened, once ever, as the library keeps it until the person removes it:
-"This version keeps practice history in a new way, so everyone starts
-again. Your earlier history is kept on this Mac, not deleted. Your songs
-are still in your library." Show in Finder shows the library. With both
+"This version keeps practice history and songs in a new way, so everyone
+starts again. Your earlier history and songs are kept on this Mac, not
+deleted. Click Import Songs to add them again." Show in Finder shows
+the library. With both
 due, the change of shape is said first, and the other at the next
 launch.
 
@@ -157,7 +158,9 @@ of the same recording, known by its length, goes into the song's own
 folder, replacing only the tracks (and the cover, if the file has one),
 and a tempo the person confirmed stays. Every *Import Again…* opens the
 file panel saying "Choose the file “Old Demo” came from." Every row's menu offers
-*Move to Trash…* (*Moving a song to the Trash*, under Settings). Every
+*Rename…*, which asks for the song's title in a sheet titled "Rename
+Song", its title filled in, and *Move to Trash…* (*Moving a song to the
+Trash*, under Settings). Every
 row's help gives the song's whole name, which a narrow sidebar cuts
 short.
 
@@ -2413,15 +2416,15 @@ suggestion the user takes is recorded.
   that ("The new tracks are in, but its artwork wasn't saved. Choose
   Separate Again to try once more."), never that the library is as it
   was, even when Stop came too late.
-- **A song's folder** is named for its file. A file of the same name and
-  length is the song already there, and skipped; one of another length is a
-  different song, imported beside it as "Name 2". A song whose tracks were
-  deleted, or can't be measured, is measured by the length its `info.json`
-  keeps, so Import again repairs a damaged one; one from before the length
-  was kept is asked about before its folder is used, unless a later folder
-  of the name holds the song. A folder of songs (an album's, say) is never
-  imported into. Two windows importing different songs of one name at
-  once each keep a folder of their own.
+- **A song's title** is its file's title tag, else the file's name, and
+  *Rename…* in its row's menu changes it; its folder in the library's
+  `Songs/` is named for its ID, so a rename moves nothing and its practice
+  stays its own. A file of the same title and length is the song already
+  there, and skipped; one of another length is a different song, imported
+  beside it as "Name 2". A song whose tracks were deleted, or can't be
+  measured, is measured by the length its `info.json` keeps, so Import
+  again repairs a damaged one. Two windows importing different songs of
+  one title at once each make a song of their own.
   Nothing is ever replaced
   without asking: *Separate Again* on a song in the library asks first, and
   makes only its separated tracks again, its old ones kept until the
@@ -2442,9 +2445,9 @@ suggestion the user takes is recorded.
   the song and says which happens on its disk. A song that leaves the
   library as it is separated again isn't made again, checked as the
   first track is written and again just before its folder could be made:
-  the row says it was moved to the Trash only when it is there; moved or
-  renamed, it says where the song is now; deleted, how to look for it in
-  Finder. *Import Again* then imports the file as a new song. A library
+  the row says it was moved to the Trash only when it is there; moved out
+  of the library, which folder it is in now, to move it back into
+  `Songs`; deleted, that *Import Again* imports the file as a new song. A library
   out of reach, its drive disconnected, is said apart, keeps *Separate
   Again*, and nothing is made where it was.
 - **Source quality:** a file recorded below 44.1 kHz, an MP3 or AAC under
@@ -3459,10 +3462,11 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   either), what emptying the Trash frees, counting all of it, that the
   practice stays in the journal ("Everyone's practice with it stays in
   their journal" where others practice here too), and that
-  dragging its folder from the Trash back into the folder it was in
-  (named: "PracticeKit", or an album's folder) brings the song back, its
-  practice with it, as the song's place in the library is what the
-  journal knows it by. It doesn't promise Finder's *Put Back*, which
+  dragging its folder from the Trash back into the Songs folder in the
+  library ("its name starts with “0B4C21F9”", its ID's first eight
+  characters, as a whole ID can't be read or remembered and breaks
+  across lines) brings the song back, its practice
+  with it, as the song's folder is what the journal knows it by. It doesn't promise Finder's *Put Back*, which
   Finder doesn't reliably offer for an item an app moved to the Trash
   (`FileManager.trashItem`), and never promises that importing again
   does: an import from another place lists a new song, and sections and

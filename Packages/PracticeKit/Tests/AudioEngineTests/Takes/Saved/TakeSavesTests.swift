@@ -134,9 +134,8 @@ struct TakeSavesTests {
         // is held until let go
         let library = FileManager.default.temporaryDirectory.appending(
             path: "TakeSaves-\(UUID().uuidString)", directoryHint: .isDirectory)
-        let song = library.appending(path: "Harbor Road", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
-        try Data("{}".utf8).write(to: song.appending(path: "info.json"))
+        let song = SongFolder.folder(of: SongID(), in: LibraryLocation(folder: library))
+        try SongInfo(title: "Harbor Road").save(to: SongInfo.url(in: song))
         defer { try? FileManager.default.removeItem(at: library) }
         let take = Take(samples: [Float](repeating: 0.1, count: 4_410), sourceStart: 0, speed: 1)
         let stopped = Date.now

@@ -37,15 +37,19 @@ are added as features land:
 
 ## The library on disk
 
-The library (by default `~/Music/PracticeKit`) keeps the layout the original
-Python script wrote, so an existing library opens as-is:
+The library (by default `~/Music/PracticeKit`, a Debug build's
+`~/Music/PracticeKit Debug`) is the app's: each song is a folder in
+`Songs/` named for its `SongID`, exactly its `uuidString`, and nothing
+else in the library is listed. A song's title is in its `info.json`, so a
+rename changes no folder:
 
 ```text
-<song>/
-  stems/             drums, bass, other, vocals (.flac, 24-bit) + headroom.json
-  mixes/             exported practice tracks
+Songs/<SongID>/
+  stems-<uuid>/      drums, bass, other, vocals (.flac, 24-bit) + headroom.json;
+                     the newest complete folder plays
+  mixes/             exported practice tracks, <title> - <label>[ - N BPM].<ext> (`MixFileName`)
   Earlier mixes[ N]/ mixes from tracks since made again, on a disk with no Trash
-  info.json          cached tempo and tuning
+  info.json          its title, tags, length, tempo and tuning
   takes/<person>/    each person's takes, in a folder named for their ID: takes.json
                      listing them, and <take>.flac each (`TakeFiles`)
 .practicekit/
@@ -55,7 +59,8 @@ Python script wrote, so an existing library opens as-is:
   removed-people.json   the people removed and when, for good: their takes from before are deleted wherever found (`RemovedPeoplesTakes`)
 .importing/<Mac>/<launch>/
   launch.lock           locked by the run of the app that made it, while it runs (`ImportLaunch`)
-  <import>/             one import's work: song (the name of the folder it goes to), replaced/, stems/
+  <import>/             one import's work: song (its song's ID), <SongID>/stems-<uuid>/
+                        (a new song whole, or a song's new tracks), replaced/ (its old tracks)
 ```
 
 Import writes what isn't a song's own (`Sources/Pipeline/CLAUDE.md`,
@@ -64,7 +69,7 @@ Settings › Storage never see it, and a window opening the
 library sweeps what imports left there (`ImportSweep`). `Earlier mixes`
 (`SongFolder.earlierMixes(in:)`) stays in its song's folder, where the
 scanner never looks: Export never reads it, Settings › Storage counts
-only `stems` and `mixes`; Remove Song measures it and moves it to the
+only `stems-*` and `mixes`; Remove Song measures it and moves it to the
 Trash with the song.
 
 ## The app's own folder

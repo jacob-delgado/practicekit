@@ -48,7 +48,8 @@ final class LibraryModel {
     }
 
     /// Where the library is: a synthesized one under UI test, else the folder
-    /// chosen in Settings, else ~/Music/PracticeKit.
+    /// chosen in Settings, else ~/Music/PracticeKit (a Debug build's own,
+    /// ~/Music/PracticeKit Debug).
     static func currentLocation(fileManager: FileManager = .default) -> LibraryLocation {
         #if DEBUG
             if let folder = UITestLibrary.folder { return LibraryLocation(folder: folder) }
@@ -61,7 +62,11 @@ final class LibraryModel {
         let music =
             fileManager.urls(for: .musicDirectory, in: .userDomainMask).first
             ?? fileManager.homeDirectoryForCurrentUser.appending(path: "Music")
-        return LibraryLocation.standard(musicFolder: music)
+        #if DEBUG
+            return LibraryLocation.standard(musicFolder: music, build: .debug)
+        #else
+            return LibraryLocation.standard(musicFolder: music)
+        #endif
     }
 
     /// The songs listed: none until the library is first read.

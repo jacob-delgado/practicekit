@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import PracticeVocabulary
 import Testing
 import Theory
 
@@ -96,9 +97,7 @@ struct SongKeyTests {
         let dorian = try Self.scale("D", .dorian)
         try SongKey(heard: nil, chosen: dorian).save(to: keyed)
         let songs = [keyed, unknown].map { folder in
-            Song(
-                name: folder.lastPathComponent, relativePath: folder.lastPathComponent,
-                folder: folder, stems: nil, info: SongInfo(), coverArt: nil)
+            Song(id: SongID(), folder: folder, stems: nil, info: SongInfo(), coverArt: nil)
         }
 
         // Act

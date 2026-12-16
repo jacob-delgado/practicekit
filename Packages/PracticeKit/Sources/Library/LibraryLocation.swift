@@ -5,7 +5,7 @@ import Foundation
 /// The library defaults to `~/Music/PracticeKit` so a new user never has to
 /// choose a folder before importing their first song.
 public struct LibraryLocation: Equatable, Sendable {
-    /// The folder that holds one subfolder per song.
+    /// The folder that holds the library: its songs in `Songs/`.
     public let folder: URL
 
     /// A library at an explicit folder, as chosen in Settings.
@@ -13,10 +13,27 @@ public struct LibraryLocation: Equatable, Sendable {
         self.folder = folder.standardizedFileURL
     }
 
-    /// The default library inside the given user's Music folder.
-    public static func standard(musicFolder: URL) -> LibraryLocation {
+    /// Which app a library is the default of: the one a person uses, or
+    /// a build being worked on, which keeps its songs apart so it never
+    /// changes theirs.
+    public enum Build: Sendable {
+        case release
+        case debug
+
+        /// The default library's folder's name.
+        var folderName: String {
+            switch self {
+            case .release: "PracticeKit"
+            case .debug: "PracticeKit Debug"
+            }
+        }
+    }
+
+    /// The default library of `build` inside the given user's Music
+    /// folder.
+    public static func standard(musicFolder: URL, build: Build = .release) -> LibraryLocation {
         LibraryLocation(
-            folder: musicFolder.appending(path: "PracticeKit", directoryHint: .isDirectory))
+            folder: musicFolder.appending(path: build.folderName, directoryHint: .isDirectory))
     }
 
     /// Creates the library folder if it does not exist yet.

@@ -5,12 +5,14 @@ mixes, in `Export/`). Everything here writes into the user's library, so
 the rules are about never leaving it half-written.
 
 - **Assemble out of sight, move in last.** Work happens in a hidden folder
-  under the library (`.importing/<Mac>/<launch>/<import>`); the scanner
-  skips hidden folders. A song appears only when its finished stems are
-  moved into place. Tracks made again replace a song's own only once
-  whole: the old are moved aside, the new moved in, and only then the old
-  deleted (`ImportStaging`), so a failure or a crash leaves the old or
-  the new, never neither. A window opening its library sweeps what
+  under the library (`.importing/<Mac>/<launch>/<import>`), which names
+  its song by its `SongID` (the `song` file) and assembles it as
+  `<SongID>/stems-<uuid>/`; the scanner reads only `Songs/`. A new song
+  appears only when its folder, whole, is moved to `Songs/<SongID>/` in
+  one rename. Tracks made again replace a song's own only once whole:
+  the old `stems-*` folders are moved aside, the new moved in, and only
+  then the old deleted (`ImportStaging`), so a failure or a crash leaves
+  the old or the new, never neither. A window opening its library sweeps what
   imports left (`SongImporter.sweepEarlierLaunches(at:)`), putting
   tracks caught aside back, and the banner says what it did, once
   (`ImportSweep`). It never touches an import going now: this run's are
@@ -36,7 +38,8 @@ the rules are about never leaving it half-written.
   holds its run's lock. Give such a build a library of its own.
   **Tracks set aside are
   never deleted** while their song lacks tracks: ones whose song can't be
-  found (renamed, or its name lost) go to the Trash, named for it. A
+  found (moved away, or its ID lost) go to the Trash. Banners and the
+  Trash name a song by its title, from its `info.json`. A
   song's mixes, made from its old tracks, are put aside before the new
   move in, then go to the Trash; a disk without one keeps them aside in
   the song's folder (`SongFolder.earlierMixes(in:)`), where Export never
@@ -44,23 +47,31 @@ the rules are about never leaving it half-written.
 - **Resumable means repeatable.** A song with all four stems is already
   imported (`SongImporter.songInLibrary(from:)`); running again skips it. A song with
   missing stems is redone whole.
-- **A name is not a song.** A file is the song already in its folder only
-  when it is as long, measured by its tracks, or, once they are deleted or
-  damaged, by the length its `info.json` keeps. A song that can't be told
-  apart either way (from before the length was kept) may be the file's, so
-  it is asked about (Import Again) before its folder is used, unless a
-  later folder of the name certainly holds the song. A file that can't be
-  measured is no song's, a folder of songs is never imported into, and
-  the folder is decided as an import begins; as it ends, a folder free
-  then that another import has filled with a different song is given up
-  for the next free one. Another song of the name goes beside it as
-  "Name 2", never over it.
+- **A title is not a song.** A song is titled by its file's title tag,
+  else the file's name, and the person can rename it; its folder is
+  named for its `SongID`, never its title. A file is a song of the library
+  only when that song has its title (or the title numbered, "Name 2")
+  and is as long, within half a second, measured by its tracks, or, once
+  they are deleted or damaged, by the length its `info.json` keeps. A
+  file that can't be measured is no song's. A new song is decided as an
+  import begins; as it ends, a song of the file another import has saved
+  meanwhile is imported into instead. Another song of the title goes
+  beside it as "Name 2", never over it.
 - **Cancellation stops before writing.** Long work checks
   `Task.checkCancellation()` between stages; a cancelled import leaves the
   library as it was.
-- **Keep the script's layout.** `<song>/stems/*.flac` + `headroom.json`,
-  `<song>/info.json` (`bpm`, `tuning`, other keys preserved). ARCHITECTURE.md
-  has the map; an existing library must keep opening as-is.
+- **The app owns the library's layout.** `Songs/<SongID>/`, the
+  `uuidString` exactly, holds `stems-<uuid>/*.flac` + `headroom.json`,
+  `info.json` (its title, `bpm`, `tuning`, other keys preserved), its
+  mixes and what is kept beside it; anything else in the library is
+  never listed. The newest complete `stems-*` folder plays.
+  ARCHITECTURE.md has the map.
+- **A mix is named by `MixFileName`, and known by its variant.**
+  `<title> - <label>[ - 120 BPM].<ext>`, the title made safe for a file
+  name ("/" and ":" as "-", no leading ".") and shortened to fit 255
+  bytes; a song's mixes are matched by their label and extension
+  (`ExportVariant.names(_:fileExtension:)`), never their title, so a
+  renamed song's mixes still count.
 - **The model is verified before use.** Separation only ever loads a model
   `ModelStore` has installed and checked.
 

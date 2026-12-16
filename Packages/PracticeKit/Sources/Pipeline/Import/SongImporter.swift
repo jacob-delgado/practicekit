@@ -30,9 +30,9 @@ public enum ImportStage: Equatable, Sendable {
     case saving
 }
 
-/// Brings one song file into the library the way `make_practice_tracks.py`
-/// did: separated stems in `<library>/<song>/stems` and the tempo and tuning
-/// in `info.json`. The song is assembled in a hidden folder and moved into
+/// Brings one song file into the library: separated stems in
+/// `Songs/<id>/stems-<uuid>/`, and its title, tempo and tuning in
+/// `info.json`. A new song is assembled in a hidden folder and moved into
 /// place last, so the library never shows a half-imported song, and a
 /// song's tracks made again replace its own only once they are whole.
 public struct SongImporter: Sendable {
@@ -50,9 +50,9 @@ public struct SongImporter: Sendable {
         /// Trash meanwhile: they aren't saved in a folder made anew, which
         /// would hold nothing else of the song.
         case songInTheTrash
-        /// The song `name`, whose tracks were being made again, left the
-        /// library meanwhile, though not for the Trash: moved or renamed
-        /// to `now`, or deleted (nil). Nothing is saved in its place.
+        /// The song titled as the string, whose tracks were being made
+        /// again, left the library meanwhile, though not for the Trash:
+        /// moved to `now`, or deleted (nil). Nothing is saved in its place.
         case songGone(String, now: URL?)
         /// The new tracks are in `song`, but what goes with them, as
         /// `unsaved` says, couldn't be saved.
@@ -144,158 +144,20 @@ public struct SongImporter: Sendable {
     /// 24-bit stems at the file's length, which FLAC stores in roughly 60%
     /// of that. Nil when the file cannot be read.
     public static func estimatedStemBytes(for file: URL) -> Int64? {
-        guard let seconds = seconds(of: file) else { return nil }
+        guard let seconds = SongPlace.seconds(of: file) else { return nil }
         let uncompressed = seconds * 44_100 * 2 * 3 * Double(Stem.allCases.count)
         return Int64((uncompressed * 0.6).rounded())
     }
 
-    /// How long the audio in `file` plays; nil when it can't be read.
-    private static func seconds(of file: URL) -> Double? {
-        let audio: AVAudioFile
-        do {
-            audio = try AVAudioFile(forReading: file)
-        } catch {
-            return nil
-        }
-        return Double(audio.length) / audio.fileFormat.sampleRate
-    }
-
-    /// Where a song from a file goes in the library.
-    private enum Place {
-        /// Its folder, holding the song already, or one that may be: the
-        /// queue leaves it be, and Import Again asks before redoing it.
-        case imported(URL)
-        /// A folder to import into: new, empty, or the song's own whose
-        /// tracks were deleted, known by the length it keeps.
-        case free(URL)
-
-        var folder: URL {
-            switch self {
-            case .imported(let folder), .free(let folder): folder
-            }
-        }
-    }
-
-    /// What a folder of a file's name holds, for that file.
-    private enum Held {
-        /// Nothing: a folder to import into.
-        case nothing
-        /// The file's song, as long.
-        case theSong
-        /// The file's song by the length it keeps, its tracks deleted:
-        /// imported into again without asking.
-        case theSongWithoutTracks
-        /// A song that can't be told from the file's, from before lengths
-        /// were kept: asked about, unless a later folder is the song.
-        case maybeTheSong
-        /// Another song of the name, or a folder of songs.
-        case another
-    }
-
-    /// Whether two lengths are one song's.
-    private enum Likeness {
-        case same, different, unknown
-    }
-
-    /// Songs this much apart in length are different songs of one name.
-    private static let sameLengthSeconds = 0.5
-
-    /// Where the song from `file` goes: the folder named for the file, as
-    /// the script named it, unless another song of the name is there, then
-    /// "Name 2", "Name 3" and on. A song that may be the file's is it only
-    /// when no later folder of the name certainly is.
-    private func place(for file: URL) -> Place {
-        let name = file.deletingPathExtension().lastPathComponent
-        let seconds = Self.seconds(of: file)
-        var maybe: URL?
-        var number = 1
-        while true {
-            let folder = library.folder.appending(
-                path: number == 1 ? name : "\(name) \(number)", directoryHint: .isDirectory)
-            switch Self.held(in: folder, forFileOf: seconds) {
-            case .nothing: return maybe.map(Place.imported) ?? .free(folder)
-            case .theSong: return .imported(folder)
-            case .theSongWithoutTracks: return .free(folder)
-            case .maybeTheSong:
-                maybe = maybe ?? folder
-                number += 1
-            case .another: number += 1
-            }
-        }
-    }
-
-    /// Where the song from `file` goes as its import ends: `place`, as
-    /// the import began, unless that folder was free then and another
-    /// window's import has since saved a different song there; then the
-    /// next free one. A folder that can't be read for a moment never
-    /// moves it.
-    private func placeAtSave(_ place: Place, for file: URL) -> URL {
-        guard case .free(let folder) = place, LibraryScanner.isSong(folder),
-            Self.held(in: folder, forFileOf: Self.seconds(of: file)) == .another
-        else { return place.folder }
-        return self.place(for: file).folder
-    }
-
-    /// What `folder` holds for a file `seconds` long. A song is the file's
-    /// when it is as long, by its tracks or, those deleted or damaged, by
-    /// the length its info keeps. One that can't be told either way, from
-    /// before that was kept, may be. A file that can't be measured is no
-    /// song's, and a folder of songs is never one.
-    private static func held(in folder: URL, forFileOf seconds: Double?) -> Held {
-        guard FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) else {
-            return .nothing
-        }
-        guard LibraryScanner.isSong(folder) else { return isEmpty(folder) ? .nothing : .another }
-        let kept = SongInfo.load(from: SongInfo.url(in: folder)).durationSeconds
-        guard let stems = StemFiles.find(in: folder.appending(path: "stems")) else {
-            switch likeness(of: kept, to: seconds) {
-            case .same: return .theSongWithoutTracks
-            case .unknown: return .maybeTheSong
-            case .different: return .another
-            }
-        }
-        let held = Self.seconds(of: stems.url(for: .drums)) ?? kept
-        switch likeness(of: held, to: seconds) {
-        case .same: return .theSong
-        case .unknown: return .maybeTheSong
-        case .different: return .another
-        }
-    }
-
-    /// Whether `held`, a song's length, is a file `seconds` long's.
-    private static func likeness(of held: Double?, to seconds: Double?) -> Likeness {
-        guard let seconds else { return .different }
-        guard let held else { return .unknown }
-        return abs(held - seconds) < sameLengthSeconds ? .same : .different
-    }
-
-    /// Whether `folder` holds nothing that shows in Finder.
-    private static func isEmpty(_ folder: URL) -> Bool {
-        do {
-            return try FileManager.default.contentsOfDirectory(
-                at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]
-            ).isEmpty
-        } catch {
-            // A folder that can't be listed may hold songs: never import
-            // into it.
-            return false
-        }
-    }
-
-    /// The folder a song from `file` lives in (``songInLibrary(from:)``):
-    /// named for the file, or numbered beside another song of its name.
-    public func destination(for file: URL) -> URL {
-        place(for: file).folder
-    }
-
-    /// The song from `file` the library already has, named as the library
-    /// lists it ("Harbor Road 2"), so importing it again would only repeat
-    /// the work, or repair tracks that can't be read: a song of its name,
-    /// as long, or one that can't be told apart from it. Nil when it has
-    /// none; another song of the name is imported beside it.
+    /// The song from `file` the library already has, by its title as the
+    /// library lists it ("Harbor Road 2"), so importing it again would only
+    /// repeat the work, or repair tracks that can't be read: a song of its
+    /// title, as long. Nil when it has none; another song of the title is
+    /// imported beside it.
     public func songInLibrary(from file: URL) -> String? {
-        guard case .imported(let folder) = place(for: file) else { return nil }
-        return folder.lastPathComponent
+        guard case .imported(let id) = SongPlace(of: file, in: library) else { return nil }
+        let folder = SongFolder.folder(of: id, in: library)
+        return SongInfo.load(from: SongInfo.url(in: folder)).title ?? SongPlace.title(of: file)
     }
 
     /// Imports `file`, reporting each stage, and returns the song's folder.
@@ -307,8 +169,10 @@ public struct SongImporter: Sendable {
         found: @escaping @Sendable (SongInfo) -> Void = { _ in },
         stemSaved: @escaping @Sendable (Stem) -> Void = { _ in }
     ) async throws -> URL {
-        let place = place(for: file)
-        let held = HeldPlaces(library: library.folder, song: place.folder)
+        let place = SongPlace(of: file, in: library)
+        let held = HeldPlaces(
+            library: library.folder, song: place.song.map { SongFolder.folder(of: $0, in: library) }
+        )
         stage(.reading)
         let audio = try read(file)
         let tags = await SongTags.read(from: file)
@@ -316,7 +180,7 @@ public struct SongImporter: Sendable {
         stage(.analyzing)
         let info = SongInfo(
             tempoBPM: Tempo.estimate(of: audio), tuningOffset: Tuning.offset(of: audio),
-            title: tags.title, artist: tags.artist, album: tags.album,
+            title: SongPlace.title(of: file), artist: tags.artist, album: tags.album,
             durationSeconds: Double(audio.frameCount) / audio.sampleRate)
         found(info)
         try Task.checkCancellation()
@@ -326,7 +190,7 @@ public struct SongImporter: Sendable {
         stage(.saving)
         return try save(
             stems, beside: BesideTracks(info: info, artwork: tags.artwork),
-            in: placeAtSave(place, for: file), held: held, stemSaved: stemSaved)
+            at: place.atSave(of: file, in: library), held: held, stemSaved: stemSaved)
     }
 
     private func read(_ file: URL) throws -> AudioSamples {
@@ -340,24 +204,56 @@ public struct SongImporter: Sendable {
         }
     }
 
-    /// Saves the song into `song`, its tracks `stems` then what goes
-    /// `beside` them, unless the library, or the song the import began on
-    /// (`held`), went as it was imported, checked again just before the
-    /// folder could be made anew. Once its new tracks are in, what goes
-    /// with them is each tried, and what couldn't be saved is said apart
-    /// (``Failure/tracksInWithout(_:song:)``), as the song has changed.
+    /// Saves the song at `place`, its tracks `stems` and what goes `beside`
+    /// them, unless the library, or the song the import began on (`held`),
+    /// went as it was imported. A new song is assembled whole out of sight
+    /// and moved in last.
     private func save(
-        _ stems: [Stem: AudioSamples], beside: BesideTracks, in song: URL, held: HeldPlaces,
+        _ stems: [Stem: AudioSamples], beside: BesideTracks, at place: SongPlace, held: HeldPlaces,
         stemSaved: (Stem) -> Void
     ) throws -> URL {
         try held.checkStillThere(trashHolds: trashHolds)
         let staging = ImportStaging(in: library, launch: launch, move: moveItem, trash: trashItem)
         defer { staging.clear() }
-        try StemWriter.write(stems, to: staging.newStems, written: stemSaved)
+        let id = place.song ?? SongID()
+        let staged = try staging.song(id)
+        let newStems = SongFolder.stems(UUID(), in: staged)
+        try StemWriter.write(stems, to: newStems, written: stemSaved)
+        guard case .new(let title) = place else {
+            return try save(
+                newStems, beside: beside, into: SongFolder.folder(of: id, in: library), held: held,
+                staging: staging)
+        }
+        try Self.info(beside.info, titled: title).save(to: SongInfo.url(in: staged))
+        if let artwork = beside.artwork {
+            try artwork.write(
+                to: staged.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)
+        }
         try held.checkStillThere(trashHolds: trashHolds)
-        try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
-        try staging.moveStems(into: song)
-        let detailsSaved = Self.saved { try beside.info.save(to: SongInfo.url(in: song)) }
+        return try staging.moveIn(staged)
+    }
+
+    /// `info` titled `title`; with none, a save keeps the title saved.
+    private static func info(_ info: SongInfo, titled title: String?) -> SongInfo {
+        SongInfo(
+            tempoBPM: info.tempoBPM, tuningOffset: info.tuningOffset, title: title,
+            artist: info.artist, album: info.album, durationSeconds: info.durationSeconds)
+    }
+
+    /// Moves the tracks `newStems` into the song in its folder `song`, then
+    /// what goes `beside` them, its title kept as it is, unless the
+    /// library, or the song (`held`), went as they were written. Once its
+    /// new tracks are in, what goes with them is each tried, and what
+    /// couldn't be saved is said apart (``Failure/tracksInWithout(_:song:)``),
+    /// as the song has changed.
+    private func save(
+        _ newStems: URL, beside: BesideTracks, into song: URL, held: HeldPlaces,
+        staging: ImportStaging
+    ) throws -> URL {
+        try held.checkStillThere(trashHolds: trashHolds)
+        try staging.moveStems(newStems, into: song)
+        let kept = Self.info(beside.info, titled: nil)
+        let detailsSaved = Self.saved { try kept.save(to: SongInfo.url(in: song)) }
         let artworkSaved = Self.saved {
             if let artwork = beside.artwork {
                 try artwork.write(
@@ -423,14 +319,17 @@ private struct HeldPlaces {
     let library: URL?
     /// The song's folder; nil when the import began on no song.
     let song: URL?
+    /// The song's title, as it was when the import began.
+    let title: String
     /// Finds the song's folder wherever it is moved on its disk; nil when
     /// it couldn't be made.
     private let songBookmark: Data?
 
-    init(library: URL, song: URL) {
+    init(library: URL, song: URL?) {
         self.library = Self.exists(library) ? library : nil
-        self.song = Self.exists(song) ? song : nil
-        guard self.song != nil else {
+        self.song = song.flatMap { Self.exists($0) ? $0 : nil }
+        title = song.flatMap { SongInfo.load(from: SongInfo.url(in: $0)).title } ?? Song.untitled
+        guard let song = self.song else {
             songBookmark = nil
             return
         }
@@ -452,7 +351,7 @@ private struct HeldPlaces {
         guard let song, !Self.exists(song) else { return }
         let now = songNow
         if let now, trashHolds(now) { throw SongImporter.Failure.songInTheTrash }
-        throw SongImporter.Failure.songGone(song.lastPathComponent, now: now)
+        throw SongImporter.Failure.songGone(title, now: now)
     }
 
     /// Where the song's folder is now; nil when it can't be found.
