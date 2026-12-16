@@ -1,57 +1,71 @@
 import Foundation
 import SwiftData
 
-/// How far a person has got with one scale on the scale path: the parts of
-/// its gate they have passed, when they passed it all, and when they last
-/// reviewed it.
-///
-/// It names its person by ID rather than by relationship: removing a person
-/// removes their scale progress explicitly.
+/// How far a person has got with one scale on the scale path: when they
+/// passed each part of its gate, when they passed it all, and its runs
+/// from memory since. Its passes and runs are its own, removed with it.
 @Model
 public final class ScaleProgress {
+    #Index<ScaleProgress>([\.person, \.scaleID])
+
     /// The identity.
     public var id = UUID()
-    /// Whose progress it is: a ``Person/id``.
-    public var personID = UUID()
+    /// Whose progress it is.
+    public var person: Person
     /// The scale, as the scale path names it.
     public var scaleID = ""
-    /// The parts of the gate passed, by name.
-    public var partsPassed: [String] = []
-    /// When every part was passed, if it has been.
+    /// When every part was passed, as the gate then asked; nil while it
+    /// is not. The journal doesn't know which parts a gate asks for.
     public var passedAt: Date?
-    /// When it was last reviewed after passing: played from memory
-    /// (``Journal/recordColdRun(of:clean:for:at:)``), or before that was
-    /// kept, marked reviewed.
-    public var reviewedAt: Date?
+    /// Each pass of a part of its gate.
+    @Relationship(deleteRule: .cascade, inverse: \GatePartPass.progress)
+    var passes: [GatePartPass]? = []
+    /// Each run of it from memory.
+    @Relationship(deleteRule: .cascade, inverse: \ScaleColdRun.progress)
+    var coldRuns: [ScaleColdRun]? = []
 
     /// `person`'s progress on `scaleID`, with nothing passed yet.
-    public init(personID: UUID, scaleID: String) {
-        self.personID = personID
+    init(person: Person, scaleID: String) {
+        self.person = person
         self.scaleID = scaleID
+    }
+
+    /// The parts of the gate passed, by name: each whose latest pass
+    /// comes after the latest slip that put it back.
+    public var partsPassed: Set<String> {
+        let slips = Dictionary(
+            (coldRuns ?? []).compactMap { run in run.relearnedPart.map { ($0, run.playedAt) } },
+            uniquingKeysWith: max)
+        let passed = Dictionary(
+            (passes ?? []).map { ($0.part, $0.passedAt) }, uniquingKeysWith: max)
+        return Set(passed.filter { part, at in slips[part].map { at > $0 } ?? true }.keys)
+    }
+
+    /// When it was last reviewed: its latest run from memory since it
+    /// passed; nil while it is not passed, or not run since.
+    public var reviewedAt: Date? {
+        guard let passedAt else { return nil }
+        return (coldRuns ?? []).map(\.playedAt).filter { $0 >= passedAt }.max()
     }
 }
 
 /// When a person passed one part of a scale's gate, for the Journal's
 /// block (docs/design.md, *Journal*): first, and again after a slip from
-/// memory put it back. Kept beside ``ScaleProgress``, which names the
-/// parts but not when.
+/// memory put it back.
 @Model
 public final class GatePartPass {
     /// The identity.
     public var id = UUID()
-    /// Whose pass it is: a ``Person/id``.
-    public var personID = UUID()
-    /// The scale, as the scale path names it.
-    public var scaleID = ""
+    /// The progress it is part of.
+    public var progress: ScaleProgress
     /// The part of its gate, by name.
     public var part = ""
-    /// When it was first passed.
+    /// When it was passed.
     public var passedAt = Date.distantPast
 
-    /// `person`'s pass of `part` of `scaleID` at `date`.
-    public init(personID: UUID, scaleID: String, part: String, at date: Date) {
-        self.personID = personID
-        self.scaleID = scaleID
+    /// A pass of `part` in `progress` at `date`.
+    init(_ part: String, in progress: ScaleProgress, at date: Date) {
+        self.progress = progress
         self.part = part
         passedAt = date
     }
@@ -63,12 +77,11 @@ public struct PartPassed: Equatable, Sendable {
     public let scaleID: String
     /// The part, by name.
     public let part: String
-    /// When it was first passed; nil when the journal kept it before it
-    /// kept when.
-    public let at: Date?
+    /// When it was passed.
+    public let at: Date
 
-    /// `part` of `scaleID`, passed `at`, if known.
-    public init(scaleID: String, part: String, at: Date?) {
+    /// `part` of `scaleID`, passed `at`.
+    public init(scaleID: String, part: String, at: Date) {
         self.scaleID = scaleID
         self.part = part
         self.at = at
@@ -78,10 +91,21 @@ public struct PartPassed: Equatable, Sendable {
 extension Journal {
     /// Every scale `person` has started, by scale.
     public func scaleProgress(for person: Person) throws -> [String: ScaleProgress] {
-        let id = person.id
-        let all = try context.fetch(
-            FetchDescriptor<ScaleProgress>(predicate: #Predicate { $0.personID == id }))
+        let id = person.persistentModelID
+        var descriptor = FetchDescriptor<ScaleProgress>(
+            predicate: #Predicate { $0.person.persistentModelID == id })
+        descriptor.relationshipKeyPathsForPrefetching = [\.passes, \.coldRuns]
+        let all = try context.fetch(descriptor)
         return Dictionary(all.map { ($0.scaleID, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// `person`'s progress on `scaleID`, if they started it.
+    func progress(on scaleID: String, for person: Person) throws -> ScaleProgress? {
+        let id = person.persistentModelID
+        var descriptor = FetchDescriptor<ScaleProgress>(
+            predicate: #Predicate { $0.person.persistentModelID == id && $0.scaleID == scaleID })
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
     }
 
     /// Records that `person` passed `part` of `scaleID`'s gate; when that
@@ -90,20 +114,18 @@ extension Journal {
     public func pass(
         _ part: String, of scaleID: String, allParts: Set<String>, for person: Person, at date: Date
     ) throws -> ScaleProgress {
-        return try write {
+        try write {
             let progress =
-                try scaleProgress(for: person)[scaleID]
+                try self.progress(on: scaleID, for: person)
                 ?? {
-                    let new = ScaleProgress(personID: person.id, scaleID: scaleID)
+                    let new = ScaleProgress(person: person, scaleID: scaleID)
                     context.insert(new)
                     return new
                 }()
             if !progress.partsPassed.contains(part) {
-                progress.partsPassed.append(part)
-                context.insert(
-                    GatePartPass(personID: person.id, scaleID: scaleID, part: part, at: date))
+                context.insert(GatePartPass(part, in: progress, at: date))
             }
-            if progress.passedAt == nil, allParts.isSubset(of: Set(progress.partsPassed)) {
+            if progress.passedAt == nil, allParts.isSubset(of: progress.partsPassed) {
                 progress.passedAt = date
             }
             return progress
@@ -111,57 +133,34 @@ extension Journal {
     }
 
     /// Puts `person`'s progress on `scaleID` back to `parts` passed, and the
-    /// scale not passed: undoing marking it known at `date`. With no parts,
-    /// the scale is forgotten, as if never started. Only the passes
-    /// marking it known added go: a part passed before, and passed again
-    /// after the scale slipped, keeps when it was first passed.
+    /// scale not passed: undoing marking it known at `date`. Only the
+    /// passes marking it known added go: a part passed before, and passed
+    /// again after the scale slipped, keeps when it was first passed. A
+    /// scale left with no pass and no run from memory is forgotten, as if
+    /// never started.
     public func unpass(
         _ scaleID: String, keeping parts: [String], markedKnownAt date: Date, for person: Person
     ) throws {
         try write {
-            guard let progress = try scaleProgress(for: person)[scaleID] else { return }
-            if parts.isEmpty {
+            guard let progress = try progress(on: scaleID, for: person) else { return }
+            let passes = progress.passes ?? []
+            let added = passes.filter { !parts.contains($0.part) && $0.passedAt >= date }
+            if added.count == passes.count, (progress.coldRuns ?? []).isEmpty {
                 context.delete(progress)
-            } else {
-                progress.partsPassed = parts
-                progress.passedAt = nil
+                return
             }
-            let id = person.id
-            try context.delete(
-                model: GatePartPass.self,
-                where: #Predicate {
-                    $0.personID == id && $0.scaleID == scaleID && !parts.contains($0.part)
-                        && $0.passedAt >= date
-                })
+            progress.passedAt = nil
+            for pass in added { context.delete(pass) }
         }
     }
 
-    /// Every gate part `person` has passed, oldest first. A part the
-    /// journal kept before it kept when counts from when its scale passed,
-    /// or from the distant past while the scale is unfinished.
+    /// Every pass of a gate part `person` has made, oldest first.
     public func gatePartPasses(for person: Person) throws -> [PartPassed] {
-        let id = person.id
-        let dated = try context.fetch(
-            FetchDescriptor<GatePartPass>(predicate: #Predicate { $0.personID == id })
-        ).map { PartPassed(scaleID: $0.scaleID, part: $0.part, at: $0.passedAt) }
-        let known = Set(dated.map { "\($0.scaleID)/\($0.part)" })
-        let undated = try scaleProgress(for: person).values.flatMap { progress in
-            progress.partsPassed.filter { !known.contains("\(progress.scaleID)/\($0)") }.map {
-                PartPassed(scaleID: progress.scaleID, part: $0, at: progress.passedAt)
-            }
-        }
-        // An undated part was passed before any dated one.
-        return (dated + undated).sorted {
-            ($0.at ?? .distantPast, $0.scaleID, $0.part) < (
-                $1.at ?? .distantPast, $1.scaleID, $1.part
-            )
-        }
-    }
-
-    /// Removes `person`'s scale progress, with the person.
-    func removeScaleProgress(of person: Person) throws {
-        let id = person.id
-        try context.delete(model: ScaleProgress.self, where: #Predicate { $0.personID == id })
-        try context.delete(model: GatePartPass.self, where: #Predicate { $0.personID == id })
+        let id = person.persistentModelID
+        return try context.fetch(
+            FetchDescriptor<GatePartPass>(
+                predicate: #Predicate { $0.progress.person.persistentModelID == id })
+        ).map { PartPassed(scaleID: $0.progress.scaleID, part: $0.part, at: $0.passedAt) }
+            .sorted { ($0.at, $0.scaleID, $0.part) < ($1.at, $1.scaleID, $1.part) }
     }
 }

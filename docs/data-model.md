@@ -149,19 +149,23 @@ A day the person had a lesson, how it went, and their note on it.
 
 ### `ScaleProgress`
 
-How far a person has got with one scale on the scale path: the parts of its
-gate passed, when they passed it all, and when they last reviewed it.
+How far a person has got with one scale on the scale path: when they passed
+it all, with its passes and runs from memory as its own children. The parts
+passed and when it was last reviewed are read from those children, never
+kept twice.
 
 ### `GatePartPass`
 
 When a person passed one part of a scale's gate: first, and again after a
-slip from memory put it back. `ScaleProgress` names the parts but not when.
+slip from memory put it back. Read only through its progress.
 
 ### `ScaleColdRun`
 
 One run of a passed scale from memory, clean or missed: a check in the days
-after it passed, or the first run of its weekly review. Not a session's
-rep, which counts toward the scale its step works on.
+after it passed, or the first run of its weekly review; a miss that slipped
+names the part it put back. Not a session's rep, which counts toward the
+scale its step works on. Read only through its progress, which a run needs:
+a run of a scale never started is refused.
 
 ### `ChangeDrill`
 
@@ -256,6 +260,10 @@ are allowed only in the combinations listed.
   and its name then, or neither); a run that wasn't clean says how it
   went (kept going or stopped) once the person says, and may name the
   part it slipped in. A clean run says neither.
+- **A scale's progress** (`ScaleProgress`, `GatePartPass`,
+  `ScaleColdRun`): a part is passed while its latest pass comes after the
+  latest slip that put it back; the scale was last reviewed at its latest
+  run since it passed, and never while it is not passed.
 - **A quiz's state** (`QuizDay`): under way, with no end; or ended at a
   time, early or not.
 - **A comment's subject** (`ReportComment`, `ReportCommentPeriod`): a
@@ -278,6 +286,7 @@ changes.
 | `RunThroughRecord.fullSpeedBPM` | the song's full speed when it was played; its tempo can be corrected later |
 | `ReportComment.author`, `ReportSuggestion.author` | the reviewer as their reply named them |
 | `CardReview.box` | the schedule's decision at the last answer, by its rule then |
+| `ScaleProgress.passedAt` | the gate's decision when it passed; which parts a gate asks for is code |
 | `QuizAnswer.topic`, `rank` | what the quiz asked then; the bank's ranks are tuned between versions |
 
 ## Rules a journal keeps
