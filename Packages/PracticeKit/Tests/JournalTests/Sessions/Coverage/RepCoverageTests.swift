@@ -1,7 +1,6 @@
 import Foundation
-import Journal
+@_spi(JournalInvariants) import Journal
 import PracticeVocabulary
-import SwiftData
 import Testing
 
 /// The song "Song A" names in these tests.
@@ -355,6 +354,6 @@ struct RepCoverageTests {
         try await journal.continueRemoval()
 
         // Assert: Ana's alone are left
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<RepRecord>()) == 1)
+        #expect(try journal.rowCounts()["RepRecord"] == 1)
     }
 }

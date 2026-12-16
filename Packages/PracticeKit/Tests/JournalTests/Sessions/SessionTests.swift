@@ -1,7 +1,6 @@
 import Foundation
-import Journal
+@_spi(JournalInvariants) import Journal
 import PracticeVocabulary
-import SwiftData
 import Testing
 
 /// The song "Song A" names in these tests.
@@ -145,17 +144,16 @@ struct SessionTests {
                 clean: true, coldRun: false, tempoBPM: 80, in: step, at: Self.monday + 30)
             try journal.finish(session, at: Self.monday + 60, pausedSeconds: 0)
         }
-        let context = journal.container.mainContext
-        let stepsEach = try context.fetchCount(FetchDescriptor<SessionStep>()) / 2
+        let stepsEach = try #require(try journal.rowCounts()["SessionStep"]) / 2
 
         // Act
         try journal.beginRemoving(sam)
         try await journal.continueRemoval()
 
         // Assert: Alex's alone remain
-        #expect(try context.fetchCount(FetchDescriptor<PracticeSession>()) == 1)
-        #expect(try context.fetchCount(FetchDescriptor<SessionStep>()) == stepsEach)
-        #expect(try context.fetchCount(FetchDescriptor<RepRecord>()) == 1)
+        #expect(try journal.rowCounts()["PracticeSession"] == 1)
+        #expect(try journal.rowCounts()["SessionStep"] == stepsEach)
+        #expect(try journal.rowCounts()["RepRecord"] == 1)
         #expect(try journal.people().map(\.id) == [alex.id])
     }
 

@@ -6,18 +6,18 @@ import SwiftData
 /// (docs/design.md, *Guided step views*). Not a session's rep: the scale
 /// step's reps count toward the scale it works on, which may be another.
 @Model
-public final class ScaleColdRun {
+final class ScaleColdRun {
     /// The identity.
-    public var id = UUID()
+    var id = UUID()
     /// The progress on the scale it ran.
-    public var progress: ScaleProgress
+    var progress: ScaleProgress
     /// When it was played.
-    public var playedAt = Date.distantPast
+    var playedAt = Date.distantPast
     /// Whether it was clean.
-    public var isClean = false
+    var isClean = false
     /// The part of its gate a miss that slipped put back to pass again;
     /// nil for any other run.
-    public var relearnedPart: String?
+    var relearnedPart: String?
 
     /// A run of `progress`'s scale from memory at `date`, clean or not; a
     /// slip puts `relearnedPart` back to pass again.

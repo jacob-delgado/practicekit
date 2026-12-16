@@ -25,23 +25,23 @@ public final class Goal: PracticeItemColumns {
     }
 
     /// The identity.
-    public var id = UUID()
+    public internal(set) var id = UUID()
     /// Whose goal it is.
-    public var person: Person
+    public internal(set) var person: Person
     /// The day it is for, as a ``DayNumber`` raw value.
     var dayValue = 0
     /// The last day it runs, as a ``DayNumber`` raw value: its own day, or
     /// a teacher's due day, every day between included.
     var lastDayValue = 0
     /// The kind, as a ``Kind`` raw value.
-    public var kindValue = Kind.text.rawValue
+    var kindValue = Kind.text.rawValue
     /// What it says.
-    public var text = ""
+    public internal(set) var text = ""
     /// Who set it, as a ``Source`` raw value.
-    public var sourceValue = Source.person.rawValue
+    var sourceValue = Source.person.rawValue
     /// The number to reach: a tempo, clean runs in a row, or minutes; nil
     /// for a goal in words.
-    public var target: Int?
+    public internal(set) var target: Int?
     /// What kind of item it is for, as a ``PracticeItemKind`` raw value;
     /// nil for a goal on none.
     var itemKindValue: String?
@@ -53,9 +53,9 @@ public final class Goal: PracticeItemColumns {
     /// The scale or chord change it is for, by its id in the catalogs.
     var itemID: String?
     /// Whether it was met.
-    public var isDone = false
+    public internal(set) var isDone = false
     /// When it was added.
-    public var createdAt = Date.now
+    public internal(set) var createdAt = Date.now
 
     /// A goal for `person` on `day`.
     init(person: Person, day: DayNumber, kind: Kind, text: String, source: Source) {

@@ -8,9 +8,9 @@ public final class LessonDay {
     #Index<LessonDay>([\.person, \.dayValue])
 
     /// The identity.
-    public var id = UUID()
+    public internal(set) var id = UUID()
     /// Whose lesson it was.
-    public var person: Person
+    public internal(set) var person: Person
     /// The lesson's day, as a ``DayNumber`` raw value.
     var dayValue = 0
     /// How the lesson felt, as a ``PracticeSession/Feeling`` raw value.

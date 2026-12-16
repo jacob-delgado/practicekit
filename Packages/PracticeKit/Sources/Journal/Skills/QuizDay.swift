@@ -19,13 +19,13 @@ public final class QuizDay {
     }
 
     /// The identity.
-    public var id = UUID()
+    public internal(set) var id = UUID()
     /// Who took it.
-    public var person: Person
+    public internal(set) var person: Person
     /// The day, as a ``DayNumber`` raw value.
     var dayValue = 0
     /// When Start was pressed.
-    public var startedAt = Date.now
+    public internal(set) var startedAt = Date.now
     /// When it ended; nil while it is under way.
     var endedAt: Date?
     /// Whether the person left before the last question.
@@ -90,23 +90,23 @@ extension QuizDay {
 @Model
 public final class QuizAnswer {
     /// The identity.
-    public var id = UUID()
+    public internal(set) var id = UUID()
     /// The quiz it was asked in.
-    public var quizDay: QuizDay
+    public internal(set) var quizDay: QuizDay
     /// Its place in the day's quiz, from 0.
-    public var order = 0
+    public internal(set) var order = 0
     /// The question's id in the bank.
-    public var questionID = ""
+    public internal(set) var questionID = ""
     /// Its topic, as the quiz named it when asked.
-    public var topic = ""
+    public internal(set) var topic = ""
     /// Its rank when asked, 1 (Beginner) to 5 (Expert).
-    public var rank = 1
+    public internal(set) var rank = 1
     /// How it went, as a ``QuizOutcome`` raw value.
     var outcomeValue = QuizOutcome.unanswered.rawValue
     /// The choice given; empty when unanswered.
-    public var choice = ""
+    public internal(set) var choice = ""
     /// Seconds spent on it.
-    public var seconds = 0.0
+    public internal(set) var seconds = 0.0
 
     /// `answer`, asked in `quizDay`.
     init(_ answer: QuizDay.Answer, in quizDay: QuizDay) {

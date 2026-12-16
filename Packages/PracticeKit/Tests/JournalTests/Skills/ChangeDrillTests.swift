@@ -1,7 +1,6 @@
 import Foundation
-import Journal
+@_spi(JournalInvariants) import Journal
 import PracticeVocabulary
-import SwiftData
 import Testing
 
 /// The song "Other" names in these tests.
@@ -50,7 +49,7 @@ struct ChangeDrillTests {
 
         // Assert
         #expect(inOtherSong.isEmpty && otherPerson.isEmpty)
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<ChangeDrill>()) == 0)
+        #expect(try journal.rowCounts()["ChangeDrill"] == 0)
     }
 
     @Test func aSongsScoresLeaveOutAnotherSongsAndTwoChordsInNoSong() throws {

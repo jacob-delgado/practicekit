@@ -1,8 +1,7 @@
 import Foundation
-import Journal
+@_spi(JournalInvariants) import Journal
 import PracticeVocabulary
 import Reports
-import SwiftData
 import Testing
 
 /// Basket Case, the song Sam practiced.
@@ -233,9 +232,8 @@ struct ReplyTests {
         try await journal.continueRemoval()
 
         // Assert: Ana's alone are left
-        let context = journal.container.mainContext
-        #expect(try context.fetchCount(FetchDescriptor<ReportComment>()) == 1)
-        #expect(try context.fetchCount(FetchDescriptor<ReportSuggestion>()) == 1)
+        #expect(try journal.rowCounts()["ReportComment"] == 1)
+        #expect(try journal.rowCounts()["ReportSuggestion"] == 1)
         #expect(try journal.comments(for: ana).map(\.text) == ["Nice"])
         #expect(try journal.pendingSuggestions(for: ana).map(\.status) == [.ableToPlay])
     }

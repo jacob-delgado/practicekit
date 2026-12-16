@@ -1,7 +1,6 @@
 import Foundation
-import Journal
+@_spi(JournalInvariants) import Journal
 import PracticeVocabulary
-import SwiftData
 import Testing
 
 /// The song "Song A" names in these tests.
@@ -230,7 +229,7 @@ struct ReviewRunTests {
 
         // Assert: Ana's alone is left
         #expect(
-            try journal.container.mainContext.fetchCount(FetchDescriptor<RunThroughRecord>()) == 1)
+            try journal.rowCounts()["RunThroughRecord"] == 1)
         #expect(try journal.reviewRuns(for: ana).map(\.ending) == [.stopped])
     }
 
