@@ -1,7 +1,11 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// What a review says above a session's steps: its day where the person
 /// lives, its minutes, its song at full speed, how it ended and how it
@@ -13,23 +17,27 @@ struct ReportSessionHeadingTests {
 
     /// A report on one session of Song A, 7 of its 10 minutes practiced,
     /// ended as `ending` and rated `feeling`, the song's full speed
-    /// `fullSpeed`, made where the person lives, in `zone`.
+    /// `fullSpeed`, made where the person lives, in `zone`, with the
+    /// library titling the song `title` (nil when it no longer holds it).
     private static func report(
         endedAs ending: PracticeSession.Ending = .finished,
-        felt feeling: PracticeSession.Feeling? = nil, fullSpeed: Int? = 92, in zone: String = "UTC"
+        felt feeling: PracticeSession.Feeling? = nil, fullSpeed: Int? = 92, in zone: String = "UTC",
+        titled title: String? = "Song A"
     ) throws -> PracticeReport {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: zone))
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Songs/Song A", steps: [(.song, 10)],
+            for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
             at: monday)
         try journal.end(session, as: ending, at: monday + 420, pausedSeconds: 0, stepSeconds: [])
         if let feeling { try journal.rate(session, feeling: feeling, note: "") }
         return try PracticeReport.make(
             from: journal, for: sam, in: DateInterval(start: monday, duration: 86_400),
-            fullSpeeds: fullSpeed.map { ["Songs/Song A": $0] } ?? [:], calendar: calendar)
+            titles: title.map { [songA: $0] } ?? [:],
+            fullSpeeds: fullSpeed.map { [songA: $0] } ?? [:],
+            calendar: calendar)
     }
 
     /// "Monday, Nov 30", as the review names a session's day in `zone`.
@@ -98,5 +106,18 @@ struct ReportSessionHeadingTests {
         // Assert
         let day = try Self.said(Self.monday)
         #expect(heading == "\(day): 7 of 10 min, Song A\(said)")
+    }
+
+    @Test func aSessionOnASongTheLibraryNoLongerHoldsIsHeadedSo() throws {
+        // Arrange
+        let report = try Self.report(fullSpeed: nil, titled: nil)
+        let session = try #require(report.sessions.first)
+
+        // Act
+        let heading = report.heading(of: session)
+
+        // Assert
+        let day = try Self.said(Self.monday)
+        #expect(heading == "\(day): 7 of 10 min, \(PracticeReport.songNotInTheLibrary)")
     }
 }

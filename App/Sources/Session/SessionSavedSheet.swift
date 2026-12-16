@@ -109,7 +109,7 @@ struct SessionSavedSheet: View {
                 }
                 // Only a song has a cold run: the first play of the day. A
                 // later sitting's is its first run, an ordinary rep.
-                if model.record.songPath != nil {
+                if model.record.songID != nil {
                     GridRow(alignment: .firstTextBaseline) {
                         Text(model.startsWithDaysColdRun ? "Cold run" : "First run")
                         // Wrapped, not cut short: the guitar comes last.
@@ -272,10 +272,10 @@ private struct ColdRunMilestoneLine: View {
             let fullSpeed = song.info.fullSpeedBPM
         {
             library.problems.attempt(.notSaved("the song's earlier days")) {
-                try journal.setStatus(.workingOn, of: song.relativePath, for: person)
+                try journal.setStatus(.workingOn, of: song.id, for: person)
                 try UITestHistory.practice(
                     UITestHistory.Held(
-                        path: song.relativePath, bpm: fullSpeed, after: .playedAlone),
+                        song: song.id, bpm: fullSpeed, after: .playedAlone),
                     by: person, in: journal, before: .now)
             }
         }

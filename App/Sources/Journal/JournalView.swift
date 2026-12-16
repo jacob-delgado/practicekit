@@ -298,7 +298,7 @@ private struct DayRow: View {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(day.sessions) { session in
                     SessionSummary(
-                        session: session, songName: songName(session.songPath),
+                        session: session, songName: songName(session.songID),
                         details: sessionDetails[session.id])
                     ForEach(Array((help[session.id] ?? []).enumerated()), id: \.offset) { item in
                         Label(item.element.line, systemImage: "lifepreserver")
@@ -371,7 +371,7 @@ private struct DayRow: View {
     /// and how its last rated session felt, at what its rating was of.
     private var details: String? {
         let rated = day.sessions.last { $0.feeling != nil }
-        let names = Array(Set(day.sessions.compactMap { songName($0.songPath) })).sorted()
+        let names = Array(Set(day.sessions.compactMap { songName($0.songID) })).sorted()
         let songs = names.isEmpty ? nil : names.joined(separator: ", ")
         return switch (songs, rated.flatMap(SessionSummary.felt)) {
         case (let songs?, let felt?): "\(songs) · felt \(felt)"
@@ -381,8 +381,8 @@ private struct DayRow: View {
         }
     }
 
-    private func songName(_ path: String?) -> String? {
-        songs.first { $0.relativePath == path }?.name ?? path
+    private func songName(_ song: SongID?) -> String? {
+        song.map { song in songs.first { $0.id == song }?.name ?? Song.untitled }
     }
 }
 

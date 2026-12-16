@@ -56,16 +56,16 @@ public struct ReviewTarget: Hashable, Sendable {
 
     /// One past review's run through its song.
     public struct Run: Equatable, Sendable {
-        /// The song's path in the library.
-        public let path: String
+        /// The song.
+        public let song: SongID
         /// When it was played.
         public let playedAt: Date
         /// Whether it stopped before the end.
         public let stopped: Bool
 
-        /// The run of the song at `path` at `playedAt`, stopped or not.
-        public init(path: String, playedAt: Date, stopped: Bool) {
-            self.path = path
+        /// The run of `song` at `playedAt`, stopped or not.
+        public init(song: SongID, playedAt: Date, stopped: Bool) {
+            self.song = song
             self.playedAt = playedAt
             self.stopped = stopped
         }
@@ -73,30 +73,30 @@ public struct ReviewTarget: Hashable, Sendable {
 
     /// A song the person can play, with how its reviews went.
     public struct LearnedSong: Equatable, Sendable {
-        /// The song's path in the library.
-        public let path: String
+        /// The song.
+        public let song: SongID
         /// When it was last reviewed; nil if never.
         public let lastReviewed: Date?
         /// How many of its latest reviews stopped before the end, in a row.
         public let stoppedInARow: Int
 
-        /// The song at `path`, last reviewed at `lastReviewed`, its latest
+        /// `song`, last reviewed at `lastReviewed`, its latest
         /// `stoppedInARow` reviews stopped.
-        public init(path: String, lastReviewed: Date?, stoppedInARow: Int = 0) {
-            self.path = path
+        public init(song: SongID, lastReviewed: Date?, stoppedInARow: Int = 0) {
+            self.song = song
             self.lastReviewed = lastReviewed
             self.stoppedInARow = stoppedInARow
         }
 
-        /// The song at `path`, with its reviews among `runs` since it was
+        /// `song`, with its reviews among `runs` since it was
         /// learned at `learnedAt`, when known: a song moved back to Working
         /// On and learned again starts over.
-        public init(path: String, runs: [Run], learnedAt: Date? = nil) {
+        public init(song: SongID, runs: [Run], learnedAt: Date? = nil) {
             let since = learnedAt ?? .distantPast
-            let reviews = runs.filter { $0.path == path && $0.playedAt >= since }
+            let reviews = runs.filter { $0.song == song && $0.playedAt >= since }
                 .sorted { $0.playedAt < $1.playedAt }
             self.init(
-                path: path, lastReviewed: reviews.last?.playedAt,
+                song: song, lastReviewed: reviews.last?.playedAt,
                 stoppedInARow: reviews.reversed().prefix { $0.stopped }.count)
         }
 
@@ -110,19 +110,19 @@ public struct ReviewTarget: Hashable, Sendable {
         }
     }
 
-    /// The song's path in the library.
-    public let path: String
+    /// The song.
+    public let song: SongID
     /// Whether it is a review or a play-through.
     public let kind: Kind
 
-    /// The song at `path`, played as `kind`.
-    public init(path: String, kind: Kind) {
-        self.path = path
+    /// `song`, played as `kind`.
+    public init(song: SongID, kind: Kind) {
+        self.song = song
         self.kind = kind
     }
 
     /// The item its reps count toward.
-    public var item: PracticeItem { .song(path: path) }
+    public var item: PracticeItem { .song(song) }
 
     /// What a session on `todaysSong` reviews, in turn: the songs of
     /// `learned` other than today's, one whose last review stopped first,
@@ -130,14 +130,14 @@ public struct ReviewTarget: Hashable, Sendable {
     /// of `recentSongs` (most recent first) as play-throughs; then today's
     /// song, as one. Empty with no song at all.
     public static func inOrder(
-        learned: [LearnedSong], recentSongs: [String], todaysSong: String?
+        learned: [LearnedSong], recentSongs: [SongID], todaysSong: SongID?
     ) -> [ReviewTarget] {
-        let others = learned.filter { $0.path != todaysSong }.sorted(by: comesFirst)
-        let learnedPaths = Set(learned.map(\.path))
-        let reviews = others.map { ReviewTarget(path: $0.path, kind: .review) }
-        let playThroughs = recentSongs.filter { $0 != todaysSong && !learnedPaths.contains($0) }
-            .map { ReviewTarget(path: $0, kind: .playThrough) }
-        let today = todaysSong.map { [ReviewTarget(path: $0, kind: .playThrough)] } ?? []
+        let others = learned.filter { $0.song != todaysSong }.sorted(by: comesFirst)
+        let learnedSongs = Set(learned.map(\.song))
+        let reviews = others.map { ReviewTarget(song: $0.song, kind: .review) }
+        let playThroughs = recentSongs.filter { $0 != todaysSong && !learnedSongs.contains($0) }
+            .map { ReviewTarget(song: $0, kind: .playThrough) }
+        let today = todaysSong.map { [ReviewTarget(song: $0, kind: .playThrough)] } ?? []
         return reviews + playThroughs + today
     }
 

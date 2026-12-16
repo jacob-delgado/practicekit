@@ -3592,10 +3592,9 @@ verdicts and charts are derived from them, never stored as the truth.
 | Entity | Holds | Belongs to |
 | --- | --- | --- |
 | `Person` | name, role (student or teacher), avatar color | |
-| `Song` | title, artist, key, tempo and whether the person confirmed or corrected it, tuning offset, cover art, folder | the library (shared) |
+| `Song` | its `SongID`, the name of its folder, by which the journal's `SongRecord` names it; and, kept in that folder, its title, artist, key, tempo and whether the person confirmed or corrected it, tuning offset and cover art | the library (shared) |
 | `Section` | name, start, end, confirmed or suggested | `Song` |
-| `SongProgress` | status (want/working/able/mastered), status dates (its last change, and when it first reached Can play), chosen chord shapes. One per person and song | `Person`, `Song` |
-| `CanPlayEntry` | when the song last came into Can play from outside it, which its reviews count from: a song moved back to Working On and learned again starts over. A song in Can play since before version 25 has none until it moves, and counts from its last change of status; moved within Can play, it keeps that date | `Person`, `Song` |
+| `SongProgress` | status (want/working/able/mastered), status dates (its last change, when it first reached Can play, and when it last came into Can play from outside it, which its reviews count from: a song moved back to Working On and learned again starts over; moved within Can play, it keeps that date), chosen chord shapes. One per person and song | `Person`, `Song` |
 | `Rig` | slot, name, blocks and their settings, cabinet, mic | `Person` |
 | `SongRigPlan` | section → rig, switching mode (automatic or pedal) | `Person`, `Song` |
 | `PedalMapping` | device, input (left, right, both, long press), action | `Person` |

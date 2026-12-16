@@ -297,7 +297,7 @@ public enum SessionPlan {
         {
             steps.insert(.coldRun(song), at: changes)
         }
-        if closes { return steps + [.putBackTogether(path: song.path)] }
+        if closes { return steps + [.putBackTogether(song.song)] }
         if place.isMiddle, case .whole = song { return steps + [.partMissedMost(song)] }
         return steps + [.song(song)]
     }

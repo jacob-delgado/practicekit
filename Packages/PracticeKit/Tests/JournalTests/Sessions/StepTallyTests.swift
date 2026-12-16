@@ -1,6 +1,10 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 @MainActor
 struct StepTallyTests {
@@ -71,13 +75,13 @@ struct StepTallyTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let morning = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)],
+            for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
             at: Self.monday + 8 * 3_600)
         let morningSong = try #require(morning.orderedSteps.first)
         try journal.recordRep(
             clean: true, coldRun: true, tempoBPM: 80, in: morningSong, at: Self.monday + 8 * 3_600)
         let evening = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.warmUp, 5), (.song, 5)],
+            for: sam, plannedMinutes: 10, song: songA, steps: [(.warmUp, 5), (.song, 5)],
             at: Self.monday + 18 * 3_600)
         let eveningSong = try #require(evening.orderedSteps.last)
         for (offset, clean) in [false, true].enumerated() {
@@ -107,7 +111,7 @@ struct StepTallyTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 30, songPath: "Song A",
+            for: sam, plannedMinutes: 30, song: songA,
             steps: [(.song, 10), (.rest, 5), (.song, 10), (.eyesClosed, 5)],
             at: Self.monday + 9 * 3_600)
         let steps = session.orderedSteps
@@ -165,7 +169,7 @@ struct StepTallyTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.song, 10)],
+            for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         try journal.enter(step, at: Self.monday)
@@ -200,7 +204,7 @@ struct StepTallyTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 30, songPath: "Song A", steps: [(.song, 30)],
+            for: sam, plannedMinutes: 30, song: songA, steps: [(.song, 30)],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         try journal.enter(step, at: Self.monday)
@@ -236,7 +240,7 @@ struct StepTallyTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [(.chordChanges, 10)],
+            for: sam, plannedMinutes: 10, song: songA, steps: [(.chordChanges, 10)],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         try journal.enter(step, at: Self.monday)
@@ -248,9 +252,9 @@ struct StepTallyTests {
                 clean: rep.2, coldRun: rep.0, tempoBPM: rep.1, in: step,
                 at: Self.monday + Double(offset + 1) * 30)
         }
-        try journal.recordChanges(21, of: "G→C", in: "Song A", for: sam, at: Self.monday + 200)
+        try journal.recordChanges(21, of: "G→C", in: songA, for: sam, at: Self.monday + 200)
         try journal.leave(step, at: Self.monday + 300)
-        try journal.recordChanges(30, of: "G→C", in: "Song A", for: sam, at: Self.monday + 400)
+        try journal.recordChanges(30, of: "G→C", in: songA, for: sam, at: Self.monday + 400)
         try journal.finish(session, at: Self.monday + 300, pausedSeconds: 0)
 
         // Act
@@ -270,13 +274,13 @@ struct StepTallyTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A",
+            for: sam, plannedMinutes: 10, song: songA,
             steps: [(.song, 5), (.chordChanges, 5)], at: Self.monday)
         let (song, chords) = (session.orderedSteps[0], session.orderedSteps[1])
         try journal.enter(song, at: Self.monday)
         try journal.leave(song, at: Self.monday + 100)
         try journal.enter(chords, at: Self.monday + 100)
-        try journal.recordChanges(21, of: "G→C", in: "Song A", for: sam, at: Self.monday + 180)
+        try journal.recordChanges(21, of: "G→C", in: songA, for: sam, at: Self.monday + 180)
         try journal.leave(chords, at: Self.monday + 200)
         try journal.enter(song, at: Self.monday + 200)
         try journal.leave(song, at: Self.monday + 300)
@@ -296,7 +300,7 @@ struct StepTallyTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 40, songPath: "Song A",
+            for: sam, plannedMinutes: 40, song: songA,
             steps: [(.chordChanges, 15), (.rest, 5), (.chordChanges, 15)], at: Self.monday)
         let (first, rest, second) = (
             session.orderedSteps[0], session.orderedSteps[1], session.orderedSteps[2]
@@ -306,10 +310,10 @@ struct StepTallyTests {
         try journal.enter(rest, at: Self.monday + 100)
         try journal.leave(rest, at: Self.monday + 200)
         try journal.enter(second, at: Self.monday + 200)
-        try journal.recordChanges(21, of: "G→C", in: "Song A", for: sam, at: Self.monday + 280)
+        try journal.recordChanges(21, of: "G→C", in: songA, for: sam, at: Self.monday + 280)
         try journal.leave(second, at: Self.monday + 300)
         try journal.enter(first, at: Self.monday + 300)
-        try journal.recordChanges(24, of: "G→C", in: "Song A", for: sam, at: Self.monday + 380)
+        try journal.recordChanges(24, of: "G→C", in: songA, for: sam, at: Self.monday + 380)
         try journal.leave(first, at: Self.monday + 400)
 
         // Act

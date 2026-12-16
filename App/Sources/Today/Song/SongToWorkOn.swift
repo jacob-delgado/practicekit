@@ -51,7 +51,7 @@ struct SongToWorkOn: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Song to work on today: \(chosenName ?? "none chosen")")
-            if model.songPath != nil {
+            if model.songID != nil {
                 Button("Remove Song", systemImage: "xmark.circle") { model.clearSong() }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
@@ -91,7 +91,7 @@ struct SongToWorkOn: View {
         .accessibilityLabel("Song to work on today")
     }
 
-    private var chosenSong: Song? { songs.first { $0.relativePath == model.songPath } }
+    private var chosenSong: Song? { songs.first { $0.id == model.songID } }
 
     /// "Song A" or "Song A, Chorus".
     private var chosenName: String? {
@@ -107,7 +107,7 @@ struct SongToWorkOn: View {
 #Preview("A section chosen") {
     let model = TodayModel.preview(PreviewLibrary.empty())
     model.chooseSong(
-        PreviewLibrary.longTitleSong.relativePath,
+        PreviewLibrary.longTitleSong.id,
         part: SongSection(name: "Chorus", start: 41, end: 63))
     return songToWorkOnPreview(model, songs: PreviewLibrary.songs)
 }

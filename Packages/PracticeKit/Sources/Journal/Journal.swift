@@ -85,16 +85,15 @@ public final class Journal {
             guard try context.fetchCount(FetchDescriptor<Person>()) > 1 else {
                 throw Failure.lastPerson
             }
+            try removeOneWayRows(of: person)
             try removeScaleProgress(of: person)
             try removeScaleColdRuns(of: person)
-            try removeChangeDrills(of: person)
             try removeLessonsAndRatings(of: person)
             try removeStepTimes(of: person)
             try removeCardReviews(of: person)
             try removeTheoryLessonsDone(of: person)
             try removeReportReplies(of: person)
             try removeQuizzes(of: person)
-            try removeSetlists(of: person)
             try removeOnlineLookups(of: person)
             try removeEndingsAndDetails(of: person)
             try removeGuitarOffReps(of: person)
@@ -102,13 +101,27 @@ public final class Journal {
             try removeLoopedReps(of: person)
             try removeKeyShiftedReps(of: person)
             try removeRunThroughs(of: person)
-            try removeCanPlayEntries(of: person)
             let id = person.id
             try context.delete(model: GoalTarget.self, where: #Predicate { $0.personID == id })
             try context.delete(model: GoalItem.self, where: #Predicate { $0.personID == id })
             try context.delete(model: GoalDueDay.self, where: #Predicate { $0.personID == id })
             context.delete(person)
         }
+    }
+
+    /// Deletes the rows that link to `person` one way, each kind in one
+    /// statement that takes each row's own children with it: none links
+    /// back, so the person's own delete reaches none of them.
+    private func removeOneWayRows(of person: Person) throws {
+        let personID = person.persistentModelID
+        try context.delete(
+            model: SongProgress.self, where: #Predicate { $0.person.persistentModelID == personID })
+        try context.delete(
+            model: PlayTime.self, where: #Predicate { $0.person.persistentModelID == personID })
+        try context.delete(
+            model: ChangeDrill.self, where: #Predicate { $0.person.persistentModelID == personID })
+        try context.delete(
+            model: Setlist.self, where: #Predicate { $0.person.persistentModelID == personID })
     }
 
     /// Changes `person`'s name and role.

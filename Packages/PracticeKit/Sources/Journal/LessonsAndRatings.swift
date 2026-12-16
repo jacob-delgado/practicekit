@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 /// A day the person had a lesson, and how the lesson went.
@@ -60,17 +61,16 @@ public final class SongRating {
     public var personID = UUID()
     /// The session: a ``PracticeSession/id``.
     public var sessionID = UUID()
-    /// The song, by its folder relative to the library.
-    public var songPath = ""
+    /// The song, one way.
+    var song: SongRecord
     /// How it felt, as a ``PracticeSession/Feeling`` raw value.
     public var feelingValue = PracticeSession.Feeling.aboutRight.rawValue
 
-    /// `songPath` felt `feeling` in `sessionID`.
-    public init(personID: UUID, sessionID: UUID, songPath: String, feeling: PracticeSession.Feeling)
-    {
+    /// `song` felt `feeling` in `sessionID`.
+    init(personID: UUID, sessionID: UUID, song: SongRecord, feeling: PracticeSession.Feeling) {
         self.personID = personID
         self.sessionID = sessionID
-        self.songPath = songPath
+        self.song = song
         feelingValue = feeling.rawValue
     }
 }
@@ -166,32 +166,36 @@ extension Journal {
         ).map { TakenHelp(suggestion: $0.suggestion, at: $0.at) }
     }
 
-    /// Rates how `songPath` felt in `session`, replacing an earlier rating.
+    /// Rates how `song` felt in `session`, replacing an earlier rating.
     public func rate(
-        song songPath: String, in session: PracticeSession, for person: Person,
+        song: SongID, in session: PracticeSession, for person: Person,
         feeling: PracticeSession.Feeling
     ) throws {
         try write {
-            let id = session.id
+            let record = try record(of: song)
+            let (id, recordID) = (session.id, record.persistentModelID)
             let existing = try context.fetch(
                 FetchDescriptor<SongRating>(
-                    predicate: #Predicate { $0.sessionID == id && $0.songPath == songPath }))
+                    predicate: #Predicate {
+                        $0.sessionID == id && $0.song.persistentModelID == recordID
+                    }))
             for rating in existing { context.delete(rating) }
             context.insert(
-                SongRating(personID: person.id, sessionID: id, songPath: songPath, feeling: feeling)
-            )
+                SongRating(personID: person.id, sessionID: id, song: record, feeling: feeling))
         }
     }
 
     /// Each song's rating in `session`, by song.
-    public func songRatings(in session: PracticeSession) throws -> [String: PracticeSession.Feeling]
+    public func songRatings(in session: PracticeSession) throws -> [SongID: PracticeSession.Feeling]
     {
         let id = session.id
         let ratings = try context.fetch(
             FetchDescriptor<SongRating>(predicate: #Predicate { $0.sessionID == id }))
         return Dictionary(
             ratings.compactMap { rating in
-                PracticeSession.Feeling(rawValue: rating.feelingValue).map { (rating.songPath, $0) }
+                PracticeSession.Feeling(rawValue: rating.feelingValue).map {
+                    (rating.song.songID, $0)
+                }
             }, uniquingKeysWith: { _, last in last })
     }
 

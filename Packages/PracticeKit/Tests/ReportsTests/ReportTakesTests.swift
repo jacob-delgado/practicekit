@@ -1,7 +1,11 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// The days a review goes through, which session each take that came with
 /// a report is heard under, and the day a comment on a take is filed
@@ -23,13 +27,13 @@ struct ReportTakesTests {
         for hour in [0.0, 4] {
             let start = monday + hour * 3_600
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, songPath: "Songs/Song A", steps: [(.song, 10)],
+                for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
                 at: start)
             try journal.finish(session, at: start + 600, pausedSeconds: 0)
         }
         var report = try PracticeReport.make(
             from: journal, for: sam, in: DateInterval(start: monday - 86_400, duration: 259_200),
-            calendar: calendar)
+            titles: [songA: "Song A"], calendar: calendar)
         report.recordings = [
             ("Song A", -10), ("Song A", 20), ("Song B", 30), ("Song A", 270), ("Song A", 1_440),
         ].map { song, minutes in

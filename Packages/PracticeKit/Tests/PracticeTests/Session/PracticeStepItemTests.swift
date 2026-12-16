@@ -4,6 +4,11 @@ import PracticeVocabulary
 import Testing
 import Theory
 
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+/// The song "Song B" names in these tests.
+private let songB = SongID()
+
 struct PracticeStepItemTests {
     private static let verse = SongFocus.Part(id: "verse-id", name: "Verse", seconds: 0...20)
     private static let fMajor = ScaleStep(Scale(key: PitchClass(5), type: .major), .number(3))
@@ -15,20 +20,20 @@ struct PracticeStepItemTests {
         let change = ChordChange(
             from: try #require(Chord(symbol: "G")), to: try #require(Chord(symbol: "C")))
         return [
-            (.song(.whole(path: "Song A")), .song(path: "Song A")),
-            (.song(.part(path: "Song A", verse)), .section(id: "verse-id")),
-            (.partMissedMost(.part(path: "Song A", verse)), .section(id: "verse-id")),
-            (.partMissedMost(.whole(path: "Song A")), .song(path: "Song A")),
-            (.eyesClosed(.part(path: "Song A", verse)), .section(id: "verse-id")),
-            (.coldRun(.whole(path: "Song A")), .song(path: "Song A")),
-            (.coldRun(.part(path: "Song A", verse)), .section(id: "verse-id")),
+            (.song(.whole(songA)), .song(songA)),
+            (.song(.part(songA, verse)), .section(id: "verse-id")),
+            (.partMissedMost(.part(songA, verse)), .section(id: "verse-id")),
+            (.partMissedMost(.whole(songA)), .song(songA)),
+            (.eyesClosed(.part(songA, verse)), .section(id: "verse-id")),
+            (.coldRun(.whole(songA)), .song(songA)),
+            (.coldRun(.part(songA, verse)), .section(id: "verse-id")),
             (.drill(.scale(.chosen(fMajor))), .scale(id: fMajor.id)),
             (.drill(.scale(.nextOnPath)), .scale(id: aMinor.id)),
             (.scaleFromMemory(.chosen(fMajor)), .scale(id: fMajor.id)),
             (.scaleFromMemory(.nextOnPath), .scale(id: aMinor.id)),
             (.drill(.changes(.pair(change))), .change(id: change.id)),
             (.drill(.warmUp), nil),
-            (.review, .song(path: "Song B")),
+            (.review, .song(songB)),
         ]
     }
 
@@ -36,7 +41,7 @@ struct PracticeStepItemTests {
     func eachStepWorksOnItsItem(step: PracticeStep, expected: PracticeItem?) {
         // Act: A minor next on the path, and Song B to review
         let item = step.item(
-            pathScale: Self.aMinor, review: ReviewTarget(path: "Song B", kind: .review))
+            pathScale: Self.aMinor, review: ReviewTarget(song: songB, kind: .review))
 
         // Assert
         #expect(item == expected)
@@ -44,7 +49,7 @@ struct PracticeStepItemTests {
 
     @Test func aColdRunAloneIsKeptAsASongStep() {
         // Arrange
-        let step = PracticeStep.coldRun(.whole(path: "Song A"))
+        let step = PracticeStep.coldRun(.whole(songA))
 
         // Act
         let kind = step.kind
@@ -52,6 +57,6 @@ struct PracticeStepItemTests {
         // Assert: the journal charts and counts its run as a song step's
         #expect(kind == .song)
         #expect(kind.chartsRuns && kind.startsWithColdRun)
-        #expect(step.song == .whole(path: "Song A"))
+        #expect(step.song == .whole(songA))
     }
 }

@@ -99,12 +99,13 @@ extension Journal {
     /// Starts a session for `person` with its planned steps, and what each
     /// is when it has a title, in one save.
     public func startSession(
-        for person: Person, plannedMinutes: Int, songPath: String?, steps: [SessionStep.Plan],
+        for person: Person, plannedMinutes: Int, song: SongID?, steps: [SessionStep.Plan],
         at date: Date
     ) throws -> PracticeSession {
         return try write {
             let session = PracticeSession(
-                person: person, plannedMinutes: plannedMinutes, songPath: songPath, startedAt: date)
+                person: person, plannedMinutes: plannedMinutes, song: try song.map(record(of:)),
+                startedAt: date)
             context.insert(session)
             session.steps = steps.enumerated().map { order, step in
                 SessionStep(order: order, kind: step.kind.rawValue, plannedMinutes: step.minutes)

@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
 import Testing
 
@@ -9,7 +10,9 @@ import Testing
 struct ReplyTakeBackTests {
     private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
     private static let week = DateInterval(start: monday - 86_400, duration: 8 * 86_400)
-    private static let basketCase = "Green Day/Basket Case"
+    private static let basketCase = SongID()
+    /// The library holding Basket Case.
+    private static let library = [(id: basketCase, title: "Basket Case")]
 
     /// What is taken out, and what it was in the person's journal.
     enum TakenOut: String, CaseIterable, Sendable {
@@ -32,12 +35,14 @@ struct ReplyTakeBackTests {
             journal = try Journal(storage: .inMemory)
             sam = try journal.addPerson(named: "Sam", role: .student)
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, songPath: ReplyTakeBackTests.basketCase,
+                for: sam, plannedMinutes: 10, song: ReplyTakeBackTests.basketCase,
                 steps: [(.song, 10)], at: monday)
             try journal.finish(session, at: monday + 600, pausedSeconds: 0)
             try journal.setStatus(
                 .workingOn, of: ReplyTakeBackTests.basketCase, for: sam, at: monday)
-            report = try PracticeReport.make(from: journal, for: sam, in: ReplyTakeBackTests.week)
+            report = try PracticeReport.make(
+                from: journal, for: sam, in: ReplyTakeBackTests.week,
+                titles: [ReplyTakeBackTests.basketCase: "Basket Case"])
             draft[day: monday] = "Lovely tone"
             draft.suggestedGoals = [.init(day: monday + 3 * 86_400, text: "Slow chorus")]
             draft.mark("Basket Case", as: "ableToPlay")
@@ -50,7 +55,7 @@ struct ReplyTakeBackTests {
             try draft.reply(
                 to: report, by: "Ms. Lee", at: ReplyTakeBackTests.monday + days * 86_400
             )
-            .takeIn(to: journal, songPaths: [ReplyTakeBackTests.basketCase])
+            .takeIn(to: journal, songs: ReplyTakeBackTests.library)
         }
 
         /// Takes `takenOut` out of the draft.
@@ -97,10 +102,10 @@ struct ReplyTakeBackTests {
         try sent.draft.reply(to: sent.report, by: "Ms. Lee", at: Self.monday + 2 * 86_400)
             .write(to: folder)
         try PracticeReport.read(from: folder).takeIn(
-            to: sent.journal, songPaths: [Self.basketCase])
+            to: sent.journal, songs: Self.library)
 
         // Act
-        let changed = try tuesday.takeIn(to: sent.journal, songPaths: [Self.basketCase])
+        let changed = try tuesday.takeIn(to: sent.journal, songs: Self.library)
 
         // Assert: the comment stays taken back
         #expect(changed == .nothing)
@@ -162,7 +167,7 @@ struct ReplyTakeBackTests {
         reply.takenBack = [anas.id]
 
         // Act
-        try reply.takeIn(to: sent.journal, songPaths: [Self.basketCase])
+        try reply.takeIn(to: sent.journal, songs: Self.library)
 
         // Assert
         #expect(try sent.journal.comments(for: ana).map(\.text) == ["Keep the wrist loose"])
@@ -191,7 +196,7 @@ struct ReplyTakeBackTests {
         reply.suggestedGoals = [.init(id: goal.id, day: Self.monday, text: "Mine now")]
 
         // Act
-        let changed = try reply.takeIn(to: sent.journal, songPaths: [Self.basketCase])
+        let changed = try reply.takeIn(to: sent.journal, songs: Self.library)
 
         // Assert
         #expect(changed == .nothing)

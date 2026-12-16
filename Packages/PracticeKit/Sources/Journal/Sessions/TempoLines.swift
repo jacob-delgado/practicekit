@@ -1,22 +1,23 @@
 import Foundation
+import PracticeVocabulary
 
 /// The tempo held for clean runs in a row each day: each song's, for runs
 /// of the whole song, and each of its sections', counted apart.
 public struct HeldTempoLines: Equatable, Sendable {
-    /// Each song's line, by song path, oldest day first.
-    public let songs: [String: [DayTempo]]
-    /// Each song's sections with a line, by song path, in the order their
+    /// Each song's line, by song, oldest day first.
+    public let songs: [SongID: [DayTempo]]
+    /// Each song's sections with a line, by song, in the order their
     /// lines start.
-    public let sections: [String: [SectionTempos]]
+    public let sections: [SongID: [SectionTempos]]
     /// Each day's fastest clean run alone, by line, oldest day first: said
     /// beside the line's day, never as the line, which one lucky run would
     /// overstate.
     public let fastest: [TempoLine: [DayTempo]]
 
-    /// Each song's line, and each of its sections', by song path, with
+    /// Each song's line, and each of its sections', by song, with
     /// each line's `fastest` clean run alone each day.
     public init(
-        songs: [String: [DayTempo]], sections: [String: [SectionTempos]],
+        songs: [SongID: [DayTempo]], sections: [SongID: [SectionTempos]],
         fastest: [TempoLine: [DayTempo]] = [:]
     ) {
         self.songs = songs
@@ -25,30 +26,32 @@ public struct HeldTempoLines: Equatable, Sendable {
     }
 
     /// Every line with a day from `firstDay` on, and those days: song by
-    /// song, the song with the latest day first (by path on a tie), each
+    /// song, the song with the latest day first (by ID on a tie), each
     /// song's whole line before its sections'.
     public func lines(from firstDay: Date) -> [(line: TempoLine, days: [DayTempo])] {
         func from(_ days: [DayTempo]) -> [DayTempo] { days.filter { $0.day >= firstDay } }
-        let paths = Set(songs.keys).union(sections.keys)
-        let bySong = paths.map { path in
-            let parts = (sections[path] ?? []).map {
-                (TempoLine(songPath: path, sectionID: $0.id), from($0.days))
+        let ids = Set(songs.keys).union(sections.keys)
+        let bySong = ids.map { song in
+            let parts = (sections[song] ?? []).map {
+                (TempoLine(song: song, sectionID: $0.id), from($0.days))
             }
-            let whole = (TempoLine(songPath: path, sectionID: nil), from(songs[path] ?? []))
-            return (path, ([whole] + parts).filter { !$0.1.isEmpty })
+            let whole = (TempoLine(song: song, sectionID: nil), from(songs[song] ?? []))
+            return (song, ([whole] + parts).filter { !$0.1.isEmpty })
         }
         .filter { !$0.1.isEmpty }
         let latest = { (lines: [(TempoLine, [DayTempo])]) in
             lines.compactMap(\.1.last?.day).max() ?? .distantPast
         }
-        return bySong.sorted { (latest($0.1), $1.0) > (latest($1.1), $0.0) }
-            .flatMap(\.1).map { (line: $0.0, days: $0.1) }
+        return bySong.sorted {
+            (latest($0.1), $1.0.folderName) > (latest($1.1), $0.0.folderName)
+        }
+        .flatMap(\.1).map { (line: $0.0, days: $0.1) }
     }
 
     /// `line`'s days, oldest first; none for a line never held.
     public func days(of line: TempoLine) -> [DayTempo] {
-        guard let section = line.sectionID else { return songs[line.songPath] ?? [] }
-        return sections[line.songPath]?.first { $0.id == section }?.days ?? []
+        guard let section = line.sectionID else { return songs[line.song] ?? [] }
+        return sections[line.song]?.first { $0.id == section }?.days ?? []
     }
 
     /// The section of `song` furthest ahead of the whole song, when one
@@ -59,7 +62,7 @@ public struct HeldTempoLines: Equatable, Sendable {
     /// no progress unless it's said; nil with no whole-song line yet, or
     /// with the whole song held at full speed already.
     public func sectionAhead(
-        ofSong song: String, by step: Int, fullSpeedBPM: Int? = nil
+        ofSong song: SongID, by step: Int, fullSpeedBPM: Int? = nil
     ) -> SectionAhead? {
         guard let songBPM = songs[song]?.last?.bpm else { return nil }
         let furthest = (sections[song] ?? []).compactMap { section in
@@ -74,18 +77,18 @@ public struct HeldTempoLines: Equatable, Sendable {
     /// The sections of `song` with a day from `firstDay` on, each with its
     /// tempo on its latest day, in the order their lines start: what holds
     /// the song back, under its chart.
-    public func latestTempos(ofSectionsOf song: String, from firstDay: Date) -> [LatestTempo] {
+    public func latestTempos(ofSectionsOf song: SongID, from firstDay: Date) -> [LatestTempo] {
         (sections[song] ?? []).compactMap { section in
             guard let latest = section.days.last, latest.day >= firstDay else { return nil }
             return LatestTempo(
-                line: TempoLine(songPath: song, sectionID: section.id), bpm: latest.bpm)
+                line: TempoLine(song: song, sectionID: section.id), bpm: latest.bpm)
         }
     }
 
     /// The name of the section of `song` held on the latest day after the
     /// whole song's last: why the song's line stayed still while practice
     /// moved one of its parts. Nil with none since, or no whole-song line.
-    public func sectionHeldSinceWholeSong(_ song: String) -> String? {
+    public func sectionHeldSinceWholeSong(_ song: SongID) -> String? {
         guard let songDay = songs[song]?.last?.day else { return nil }
         return (sections[song] ?? [])
             .compactMap { section in section.days.last.map { (section.name, $0.day) } }
@@ -102,26 +105,26 @@ public struct HeldTempoLines: Equatable, Sendable {
     /// The name of `line`'s section, as it was when last held; nil for a
     /// song's whole line, or a section without a line.
     public func name(of line: TempoLine) -> String? {
-        sections[line.songPath]?.first { $0.id == line.sectionID }?.name
+        sections[line.song]?.first { $0.id == line.sectionID }?.name
     }
 
     /// Collects the best tempo held each day, line by line.
     struct Builder {
-        private var songs: [String: [Date: Int]] = [:]
-        private var sections: [String: [String: [Date: Int]]] = [:]
+        private var songs: [SongID: [Date: Int]] = [:]
+        private var sections: [SongID: [String: [Date: Int]]] = [:]
         private var names: [TempoLine: String] = [:]
         private var fastest: [TempoLine: [Date: Int]] = [:]
 
         /// `bpm` was held on `day` over `coverage` of `song`; a section is
         /// named as it was in the latest held.
-        mutating func hold(_ bpm: Int, on day: Date, over coverage: RepCoverage, of song: String) {
+        mutating func hold(_ bpm: Int, on day: Date, over coverage: RepCoverage, of song: SongID) {
             switch coverage {
             case .wholeSong:
                 songs[song, default: [:]][day] = max(songs[song]?[day] ?? bpm, bpm)
             case .section(let id, let name):
                 let best = sections[song]?[id]?[day] ?? bpm
                 sections[song, default: [:]][id, default: [:]][day] = max(best, bpm)
-                names[TempoLine(songPath: song, sectionID: id)] = name
+                names[TempoLine(song: song, sectionID: id)] = name
             case .loop, .clickAlone:
                 return
             }
@@ -129,11 +132,11 @@ public struct HeldTempoLines: Equatable, Sendable {
 
         /// A clean run alone at `bpm` was played on `day` over `coverage`
         /// of `song`: the day's fastest is kept.
-        mutating func play(_ bpm: Int, on day: Date, over coverage: RepCoverage, of song: String) {
+        mutating func play(_ bpm: Int, on day: Date, over coverage: RepCoverage, of song: SongID) {
             let line: TempoLine
             switch coverage {
-            case .wholeSong: line = TempoLine(songPath: song, sectionID: nil)
-            case .section(let id, _): line = TempoLine(songPath: song, sectionID: id)
+            case .wholeSong: line = TempoLine(song: song, sectionID: nil)
+            case .section(let id, _): line = TempoLine(song: song, sectionID: id)
             case .loop, .clickAlone: return
             }
             fastest[line, default: [:]][day] = max(fastest[line]?[day] ?? bpm, bpm)
@@ -141,7 +144,7 @@ public struct HeldTempoLines: Equatable, Sendable {
 
         /// `song`'s tempo on the latest day its whole was held; nil
         /// before it was.
-        func latestHeld(ofSong song: String) -> Int? {
+        func latestHeld(ofSong song: SongID) -> Int? {
             songs[song]?.max { $0.key < $1.key }?.value
         }
 
@@ -154,10 +157,10 @@ public struct HeldTempoLines: Equatable, Sendable {
         }
 
         /// `song`'s sections with a line, in the order their lines start.
-        private func sectionLines(of song: String) -> [SectionTempos] {
+        private func sectionLines(of song: SongID) -> [SectionTempos] {
             (sections[song] ?? [:]).map { id, days in
                 SectionTempos(
-                    id: id, name: names[TempoLine(songPath: song, sectionID: id)] ?? "",
+                    id: id, name: names[TempoLine(song: song, sectionID: id)] ?? "",
                     days: Self.days(days))
             }
             .sorted {
@@ -189,15 +192,14 @@ public struct LatestTempo: Equatable, Sendable {
 
 /// What a tempo line follows: a song's whole, or one of its sections.
 public struct TempoLine: Hashable, Sendable {
-    /// The song's path in the library.
-    public let songPath: String
+    /// The song.
+    public let song: SongID
     /// The section's identity; nil for the whole song.
     public let sectionID: String?
 
-    /// The line of `sectionID` of the song at `songPath`, or the whole
-    /// song's when nil.
-    public init(songPath: String, sectionID: String?) {
-        self.songPath = songPath
+    /// The line of `sectionID` of `song`, or the whole song's when nil.
+    public init(song: SongID, sectionID: String?) {
+        self.song = song
         self.sectionID = sectionID
     }
 }
@@ -221,33 +223,33 @@ public struct TempoLineChoice: Equatable, Sendable {
     public var isSection: Bool { line.sectionID != nil }
 
     /// The rows for `lines`, each song's whole line before its sections',
-    /// with a row for a song that has none: the songs named by path with
+    /// with a row for a song that has none: the songs named with
     /// `songName`, the sections with `sectionName`, and a section whose
     /// name repeats in its song with `sectionStart` too ("1:12").
     public static func choices(
-        for lines: [TempoLine], songName: (String) -> String,
+        for lines: [TempoLine], songName: (SongID) -> String,
         sectionName: (TempoLine) -> String, sectionStart: (TempoLine) -> String?
     ) -> [TempoLineChoice] {
         let names = Dictionary(grouping: lines.filter { $0.sectionID != nil }) { line in
-            SongSection(path: line.songPath, name: sectionName(line))
+            SongSection(song: line.song, name: sectionName(line))
         }
-        var listed: Set<String> = []
+        var listed: Set<SongID> = []
         return lines.flatMap { line -> [TempoLineChoice] in
-            let song = songName(line.songPath)
+            let song = songName(line.song)
             guard line.sectionID != nil else {
-                listed.insert(line.songPath)
+                listed.insert(line.song)
                 return [TempoLineChoice(line: line, name: song, label: song, isChoosable: true)]
             }
             var name = sectionName(line)
-            if names[SongSection(path: line.songPath, name: name)]?.count ?? 0 > 1,
+            if names[SongSection(song: line.song, name: name)]?.count ?? 0 > 1,
                 let start = sectionStart(line)
             {
                 name += " (\(start))"
             }
             let section = TempoLineChoice(
                 line: line, name: name, label: "\(song), \(name)", isChoosable: true)
-            guard listed.insert(line.songPath).inserted else { return [section] }
-            let songLine = TempoLine(songPath: line.songPath, sectionID: nil)
+            guard listed.insert(line.song).inserted else { return [section] }
+            let songLine = TempoLine(song: line.song, sectionID: nil)
             return [
                 TempoLineChoice(line: songLine, name: song, label: song, isChoosable: false),
                 section,
@@ -257,7 +259,7 @@ public struct TempoLineChoice: Equatable, Sendable {
 
     /// A section's name within its song.
     private struct SongSection: Hashable {
-        let path: String
+        let song: SongID
         let name: String
     }
 
@@ -271,10 +273,10 @@ public struct TempoLineChoice: Equatable, Sendable {
         let words = query.trimmingCharacters(in: .whitespaces)
         guard !words.isEmpty else { return choices }
         let matched = Set(choices.filter { $0.label.localizedStandardContains(words) }.map(\.line))
-        let songs = Set(matched.map(\.songPath))
+        let songs = Set(matched.map(\.song))
         return choices.filter {
             matched.contains($0.line)
-                || ($0.line.sectionID == nil && songs.contains($0.line.songPath))
+                || ($0.line.sectionID == nil && songs.contains($0.line.song))
         }
     }
 }

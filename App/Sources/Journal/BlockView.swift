@@ -1,6 +1,7 @@
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 import SwiftUI
 
 /// The practice block at a glance (docs/design.md, *Journal*): each week's
@@ -78,7 +79,7 @@ struct BlockView: View {
         return WeekCell(
             week: week, daysToCome: daysToCome[week.number] ?? 0, scale: scales[week.number],
             song: song, section: section,
-            songName: (song?.path ?? section?.tempo.path).map(name(of:)), songStart: songStart,
+            songName: (song?.song ?? section?.tempo.song).map(name(of:)), songStart: songStart,
             isCurrent: week.number == current, goalDays: goalDays, inARow: inARow)
     }
 
@@ -109,24 +110,24 @@ struct BlockView: View {
     private var songRuns: [FigureRun] {
         FigureRun.runs(
             weeks.compactMap { week in
-                week.songWorkedOnLongest.map { path in
+                week.songWorkedOnLongest.map { song in
                     FigureRun.Week(
-                        number: week.number, subject: path, name: name(of: path),
+                        number: week.number, subject: song.folderName, name: name(of: song),
                         reachedMark: week.mostPracticedSong(fullSpeeds: fullSpeeds)?
                             .fullSpeedShare == .full)
                 }
             }, reached: "full speed")
     }
 
-    /// Each song's tempo at full speed, in whole BPM, by path.
-    private var fullSpeeds: [String: Int] {
+    /// Each song's tempo at full speed, in whole BPM.
+    private var fullSpeeds: [SongID: Int] {
         songs.reduce(into: [:]) { speeds, song in
-            speeds[song.relativePath] = song.info.fullSpeedBPM
+            speeds[song.id] = song.info.fullSpeedBPM
         }
     }
 
-    private func name(of path: String) -> String {
-        songs.first { $0.relativePath == path }?.name ?? path
+    private func name(of song: SongID) -> String {
+        songs.first { $0.id == song }?.name ?? Song.untitled
     }
 }
 
@@ -146,8 +147,8 @@ private struct FigureRun {
         return "\(name): \(weeks)" + (reachedWeek.map { ", \(reached) in week \($0)" } ?? "")
     }
 
-    /// A week's scale or song: which (a song by its path, as two can
-    /// share a name), what it's called, and whether it reached the mark.
+    /// A week's scale or song: which (a song by its ID, as two can share a
+    /// name), what it's called, and whether it reached the mark.
     struct Week {
         let number: Int
         let subject: String
@@ -505,12 +506,12 @@ private func previewWeeks(practiced: Int) -> [BlockWeek] {
             // older one played faster, and in week 4 one never timed
             // practiced longest, to show its blank.
             songs: [
-                PreviewLibrary.typicalSong.relativePath: SongWeek(
+                PreviewLibrary.typicalSong.id: SongWeek(
                     seconds: 3_600, heldBPM: number == 6 ? nil : 60 + number * 3,
                     bestSection: HeldSection(name: "Chorus", bpm: 70 + number * 3)),
-                PreviewLibrary.lessFamiliarSong.relativePath: SongWeek(
+                PreviewLibrary.lessFamiliarSong.id: SongWeek(
                     seconds: 900, heldBPM: 140),
-                PreviewLibrary.stemsDeletedSong.relativePath: SongWeek(
+                PreviewLibrary.stemsDeletedSong.id: SongWeek(
                     seconds: number == 4 ? 5_400 : 300, heldBPM: 200),
             ],
             metGoal: fullDays + shortDays >= previewGoalDays)

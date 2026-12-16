@@ -40,13 +40,13 @@ extension PracticeReport {
     /// taken it out, when it goes: a reply sent earlier, opened again,
     /// changes nothing. Returns how many items it brought and took back.
     /// A song
-    /// named in a goal or a mark is the one of `songPaths` the report's
-    /// sessions played by that name, as two songs can share one, else the
-    /// first so named.
+    /// named in a goal or a mark is the one of the library's `songs`, each
+    /// with its title, that the report's sessions played by that title, as
+    /// two songs can share one, else the first so titled.
     @MainActor
     @discardableResult
     public func takeIn(
-        to journal: Journal, songPaths: [String], at date: Date = .now
+        to journal: Journal, songs library: [(id: SongID, title: String)], at date: Date = .now
     ) throws -> TakenIn {
         guard kind == .reply else { throw ReplyFailure.notAReply }
         guard version <= Self.currentVersion else { throw ReplyFailure.newerVersion(version) }
@@ -56,8 +56,8 @@ extension PracticeReport {
         let songs = SongsByName(
             practiced: try journal.sessions(
                 for: person, in: DateInterval(start: from, end: max(from, to))
-            ).reversed().compactMap(\.songPath),
-            inLibrary: songPaths)
+            ).reversed().compactMap(\.songID),
+            inLibrary: library)
         let brought =
             try takeInComments(to: journal, at: date)
             + takeInGoals(to: journal, songs: songs)
@@ -111,10 +111,10 @@ extension PracticeReport {
     private func takeInMarks(to journal: Journal, songs: SongsByName) throws -> Int {
         var added = 0
         for mark in marks {
-            guard let path = songs.path(of: mark.song) else { continue }
+            guard let song = songs.song(titled: mark.song) else { continue }
             let record = ReportSuggestion(
                 id: mark.id, personID: personID, author: reviewer, kind: .status)
-            record.songPath = path
+            record.song = song
             record.status = mark.status
             if try journal.receive(record, sentAt: createdAt) { added += 1 }
         }
@@ -131,10 +131,10 @@ extension PracticeReport {
     ) -> SuggestedGoalTarget? {
         var item: String?
         if let song = target.song {
-            guard let path = songs.path(of: song) else { return nil }
+            guard let found = songs.song(titled: song) else { return nil }
             item =
                 target.part.map { PracticeItem.section(id: $0.id).key }
-                ?? PracticeItem.song(path: path).key
+                ?? PracticeItem.song(found).key
         }
         return SuggestedGoalTarget(
             suggestionID: id, personID: personID, kind: target.kind, value: target.number,
@@ -142,21 +142,21 @@ extension PracticeReport {
     }
 }
 
-/// The library's songs a reply names, by their folder's name: a report
-/// names a song so, and two can share one (`Green Day/Basket Case`,
-/// `Covers/Basket Case`).
+/// The library's songs a reply names, by their titles: a report names a
+/// song so, and two can share one ("Basket Case" by Green Day, and the
+/// person's own cover).
 private struct SongsByName {
     /// The songs the report's sessions played, the latest first.
-    let practiced: [String]
-    /// The library's songs.
-    let inLibrary: [String]
+    let practiced: [SongID]
+    /// The library's songs, each with its title, in the library's order.
+    let inLibrary: [(id: SongID, title: String)]
 
-    /// The song called `name`: the latest the report's sessions played,
+    /// The song titled `title`: the latest the report's sessions played,
     /// which the reviewer read, when the library has it still; else the
     /// first of the library's.
-    func path(of name: String) -> String? {
-        let named = { (path: String) in URL(filePath: path).lastPathComponent == name }
-        return practiced.first { named($0) && inLibrary.contains($0) }
-            ?? inLibrary.first(where: named)
+    func song(titled title: String) -> SongID? {
+        let titled = Set(inLibrary.filter { $0.title == title }.map(\.id))
+        return practiced.first(where: titled.contains)
+            ?? inLibrary.first { $0.title == title }?.id
     }
 }

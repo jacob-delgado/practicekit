@@ -264,7 +264,7 @@ struct MainWindow: View {
             try PreviewLibrary.writeSongs(songs, into: open.location)
             if let practiced {
                 try journal.recordPlay(
-                    of: practiced.relativePath, for: sam, from: .now - 3_600, seconds: 600)
+                    of: practiced.id, for: sam, from: .now - 3_600, seconds: 600)
             }
         }
         setUp(open.problems)
@@ -395,12 +395,12 @@ extension MainWindow {
 extension MainWindow {
     /// Plays `setlist` through from its first song, at `pace`.
     private func playThrough(_ setlist: Setlist, at pace: SetlistRun.Pace) {
-        let songs = setlist.songPaths.compactMap { path in
-            library.songs.first { $0.relativePath == path && $0.isPlayable }
+        let songs = setlist.songIDs.compactMap { songID in
+            library.songs.first { $0.id == songID && $0.isPlayable }
         }
         let run = SetlistRun(
             name: setlist.name, songs: songs, pace: pace,
-            guitars: setlists.guitars(along: songs.map(\.relativePath)),
+            guitars: setlists.guitars(along: songs.map(\.id)),
             end: { [weak personal = models.personal] in personal?.setlistRun = nil },
             open: { song in library.selection = .song(song.id) })
         models.personal.setlistRun = run
@@ -627,7 +627,7 @@ extension MainWindow {
                     guitarOff: models.personal.playingAlong == song.id,
                     importAgain: imports.chooseFile(of:),
                     // A song it couldn't open takes no runs, on any screen.
-                    loaded: { session?.playerLoaded(song.relativePath, phase: $0) },
+                    loaded: { session?.playerLoaded(song.id, phase: $0) },
                     // Showing the session step's song, it plays for the
                     // step: a run marked after it closes takes in what
                     // it played.
@@ -637,7 +637,7 @@ extension MainWindow {
                         library.selection = .learn
                     },
                     practice: {
-                        today.chooseSong(song.relativePath)
+                        today.chooseSong(song.id)
                         planSession()
                     }
                 )

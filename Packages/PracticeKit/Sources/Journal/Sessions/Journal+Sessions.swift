@@ -6,11 +6,11 @@ extension Journal {
     /// Starts a session for `person` with its planned steps, each a kind and
     /// its minutes.
     public func startSession(
-        for person: Person, plannedMinutes: Int, songPath: String?,
+        for person: Person, plannedMinutes: Int, song: SongID?,
         steps: [(kind: StepKind, minutes: Int)], at date: Date
     ) throws -> PracticeSession {
         try startSession(
-            for: person, plannedMinutes: plannedMinutes, songPath: songPath,
+            for: person, plannedMinutes: plannedMinutes, song: song,
             steps: steps.map { SessionStep.Plan(kind: $0.kind, minutes: $0.minutes) }, at: date)
     }
 
@@ -49,12 +49,12 @@ extension Journal {
         }
     }
 
-    /// Whether `person` had played the cold run of the song at `songPath`
-    /// by `date`, on its day. The day's first play of a song is its cold
+    /// Whether `person` had played the cold run of `song` by `date`, on
+    /// its day. The day's first play of a song is its cold
     /// run; a later sitting that day plays it warm from the earlier one, so
     /// its first run is an ordinary rep.
     public func hasPlayedColdRun(
-        ofSong songPath: String, for person: Person, onDayOf date: Date,
+        ofSong song: SongID, for person: Person, onDayOf date: Date,
         calendar: Calendar = .current
     ) throws -> Bool {
         guard let day = calendar.dateInterval(of: .day, for: date) else { return false }
@@ -63,7 +63,7 @@ extension Journal {
             predicate: #Predicate { $0.isColdRun && $0.playedAt >= start && $0.playedAt < date })
         let personID = person.id
         return try context.fetch(descriptor).contains {
-            $0.step?.session?.person?.id == personID && $0.step?.session?.songPath == songPath
+            $0.step?.session?.person?.id == personID && $0.step?.session?.songID == song
         }
     }
 
@@ -158,7 +158,7 @@ extension Journal {
         for start in byStart.keys.sorted() {
             let together = byStart[start] ?? []
             for session in together where start >= interval.start {
-                lastHeld[session.id] = session.songPath.flatMap { lines.latestHeld(ofSong: $0) }
+                lastHeld[session.id] = session.songID.flatMap { lines.latestHeld(ofSong: $0) }
             }
             for session in together {
                 Self.hold(
@@ -184,7 +184,7 @@ extension Journal {
         _ session: PracticeSession, in lines: inout HeldTempoLines.Builder,
         coverages: Coverages, inARow: Int, calendar: Calendar
     ) {
-        guard let song = session.songPath else { return }
+        guard let song = session.songID else { return }
         for step in session.orderedSteps where step.playsTheSessionsSong {
             for stretch in coverages.stretches(of: step) where stretch.coverage != .loop {
                 for (day, bpm) in heldTempos(of: stretch.reps, inARow: inARow, calendar: calendar) {

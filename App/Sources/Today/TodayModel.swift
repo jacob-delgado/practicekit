@@ -33,7 +33,7 @@ final class TodayModel {
     private(set) var focus = PracticeFocus() {
         didSet {
             replan()
-            if focus.song?.path != oldValue.song?.path { checkProgress() }
+            if focus.song?.song != oldValue.song?.song { checkProgress() }
         }
     }
     /// The plan as it stands (``TodayPlan``): what's still missing, or the
@@ -70,18 +70,18 @@ final class TodayModel {
     private(set) var scalesPassed: Set<String> = []
     /// Whether that scale is a review.
     private(set) var isPathReview = false
-    /// The songs practiced, by path, most recent first: what the review
+    /// The songs practiced, most recent first: what the review
     /// can be of.
-    private(set) var recentSongPaths: [String] = []
+    private(set) var recentSongs: [SongID] = []
     /// Each song's tempo held, whole and section by section, for a
     /// section that has risen while the song's line stays flat.
     private(set) var heldLines: HeldTempoLines?
-    /// Each song's tempo when last practiced in its own step, by path.
-    private(set) var lastSongTempos: [String: Int] = [:]
+    /// Each song's tempo when last practiced in its own step.
+    private(set) var lastSongTempos: [SongID: Int] = [:]
     /// The songs the person can play: what a review is of first.
     private(set) var learnedSongs: [ReviewTarget.LearnedSong] = []
-    /// The song to work on, by its folder relative to the library.
-    var songPath: String? { focus.song?.path }
+    /// The song to work on.
+    var songID: SongID? { focus.song?.song }
     /// The song's own scale, offered beside the path when its key is
     /// confirmed: read with ``readSongScale(in:)``, or set by a preview.
     var songScale: SongScale?
@@ -220,14 +220,12 @@ final class TodayModel {
             launchTunedAt: launchTunedAt, rules: rules)
     }
 
-    /// Works on `path`, or one part of it.
-    func chooseSong(_ path: String, part: SongSection? = nil) {
+    /// Works on `song`, or one part of it.
+    func chooseSong(_ song: SongID, part: SongSection? = nil) {
         focus.choose(
             part.map {
-                .part(
-                    path: path,
-                    SongFocus.Part(id: $0.id.uuidString, name: $0.name, seconds: $0.range))
-            } ?? .whole(path: path))
+                .part(song, SongFocus.Part(id: $0.id.uuidString, name: $0.name, seconds: $0.range))
+            } ?? .whole(song))
     }
 
     /// Works on no song.
@@ -265,8 +263,8 @@ final class TodayModel {
 
     /// Drops a song that can no longer play (deleted, or its stems gone).
     func check(_ songs: [Song]) {
-        guard let path = focus.song?.path,
-            !songs.contains(where: { $0.relativePath == path && $0.isPlayable })
+        guard let songID = focus.song?.song,
+            !songs.contains(where: { $0.id == songID && $0.isPlayable })
         else { return }
         focus.clearSong()
     }
@@ -318,8 +316,8 @@ final class TodayModel {
         learnedSongs = try Self.learnedSongs(of: person, in: journal)
         let sessions = try journal.sessions(
             for: person, in: DateInterval(start: .distantPast, end: now))
-        var seen = Set<String>()
-        recentSongPaths = sessions.reversed().compactMap(\.songPath).filter {
+        var seen = Set<SongID>()
+        recentSongs = sessions.reversed().compactMap(\.songID).filter {
             seen.insert($0).inserted
         }
         lastSongTempos = Self.lastTempos(in: sessions)
@@ -351,9 +349,9 @@ extension TodayModel {
     /// speed it has in `songs`: section work the song's flat line would
     /// hide.
     func sectionAhead(songs: [Song]) -> SectionAhead? {
-        guard let songPath else { return nil }
-        let fullSpeed = songs.first { $0.relativePath == songPath }?.info.fullSpeedBPM
-        return heldLines?.sectionAhead(ofSong: songPath, by: rules.tempoUp, fullSpeedBPM: fullSpeed)
+        guard let songID else { return nil }
+        let fullSpeed = songs.first { $0.id == songID }?.info.fullSpeedBPM
+        return heldLines?.sectionAhead(ofSong: songID, by: rules.tempoUp, fullSpeedBPM: fullSpeed)
     }
 }
 
@@ -363,7 +361,7 @@ extension TodayModel {
     /// Works out whether the chosen song was played earlier today and
     /// whether it is stuck; not, when its practice can't be read.
     private func checkProgress() {
-        guard let person, let songPath else {
+        guard let person, let songID else {
             momentum = .unread
             if songToday != .notYetPlayed { songToday = .notYetPlayed }
             return
@@ -371,22 +369,22 @@ extension TodayModel {
         var today = SessionPlan.SongToday.notYetPlayed
         problems.attempt(.notRead("whether you played this song earlier today")) { [self] in
             let played = try journal.hasPlayedColdRun(
-                ofSong: songPath, for: person, onDayOf: .now, calendar: calendar)
+                ofSong: songID, for: person, onDayOf: .now, calendar: calendar)
             if played { today = .playedEarlier }
         }
         // Unread, the song is planned as new today: heard first again.
         if songToday != today { songToday = today }
         let read = problems.attempt(.notRead("your recent practice with this song")) { [self] in
-            guard self.songPath == songPath else { return }
-            try checkProgress(of: songPath, for: person, in: journal, now: .now)
+            guard self.songID == songID else { return }
+            try checkProgress(of: songID, for: person, in: journal, now: .now)
         }
         if !read { momentum = .unread }
     }
 
-    /// Works out whether `songPath` is stuck: each recent practice day
+    /// Works out whether `songID` is stuck: each recent practice day
     /// with it, oldest first, and whether a song step passed that day.
     private func checkProgress(
-        of songPath: String, for person: Person, in journal: Journal, now: Date
+        of songID: SongID, for person: Person, in journal: Journal, now: Date
     ) throws {
         guard let start = calendar.date(byAdding: .day, value: -90, to: now) else {
             momentum = .unread
@@ -394,7 +392,7 @@ extension TodayModel {
         }
         let sessions = try journal.sessions(for: person, in: DateInterval(start: start, end: now))
         let days = Dictionary(
-            grouping: sessions.filter { $0.songPath == songPath },
+            grouping: sessions.filter { $0.songID == songID },
             by: { calendar.startOfDay(for: $0.startedAt) })
         let order = days.keys.sorted()
         // The design's rule is by tempo, the whole song's or a section's
@@ -544,7 +542,7 @@ extension TodayModel {
 extension TodayModel {
     /// Reads the scale of the song to work on, among `songs`, again.
     func readSongScale(in songs: [Song]) {
-        let song = songPath.flatMap { path in songs.first { $0.relativePath == path } }
+        let song = songID.flatMap { songID in songs.first { $0.id == songID } }
         songScale = song.flatMap { SongScale(of: $0, passed: scalesPassed) }
     }
 }
@@ -552,6 +550,6 @@ extension TodayModel {
 /// What the song's scale is read from: the song to work on, and the scales
 /// passed, which choose the shape it starts in.
 struct SongScaleSource: Equatable {
-    let path: String?
+    let song: SongID?
     let passed: Set<String>
 }

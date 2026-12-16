@@ -59,12 +59,12 @@ struct SessionView: View {
             }
         case .hearIt(let focus), .coldRun(let focus), .song(let focus), .eyesClosed(let focus):
             songStep(focus)
-        case .putBackTogether(let path):
-            songStep(.whole(path: path))
+        case .putBackTogether(let song):
+            songStep(.whole(song))
         case .partMissedMost(let focus):
             // Unlooped: the coach's Loop button loops the part found from
             // a bar before it, and whatever is chosen in the step after.
-            songStep(.whole(path: focus.path))
+            songStep(.whole(focus.song))
                 .sheet(isPresented: $model.isChoosingPart) {
                     ChoosePartSheet(
                         parts: model.partsToChoose, misses: model.missesInParts,
@@ -82,9 +82,9 @@ struct SessionView: View {
                     .id(ObjectIdentifier(scales))
                     .task(
                         id: SongScaleSource(
-                            path: model.songPath, passed: Set(scales.passedOn.keys))
+                            song: model.songID, passed: Set(scales.passedOn.keys))
                     ) {
-                        scales.readSongScale(of: model.songPath.flatMap { song(.whole(path: $0)) })
+                        scales.readSongScale(of: model.songID.flatMap { song(.whole($0)) })
                     }
             } else {
                 unavailable("Your scale progress couldn't be read.")
@@ -93,7 +93,7 @@ struct SessionView: View {
             changesStep(choice)
         case .review:
             if let review = model.review {
-                songStep(.whole(path: review.path))
+                songStep(.whole(review.song))
             } else {
                 instructions("Play something you learned before, start to finish.")
             }
@@ -111,7 +111,7 @@ struct SessionView: View {
             switch choice {
             case .fromSong:
                 // The session's song, whether or not the plan kept a step of it.
-                if let path = model.songPath, let song = song(.whole(path: path)),
+                if let songID = model.songID, let song = song(.whole(songID)),
                     let chords = model.chords(for: .song(song))
                 {
                     ChordChangesView(model: chords) { model.isChoosingChanges = true }
@@ -133,7 +133,7 @@ struct SessionView: View {
         // whatever the step shows.
         .sheet(isPresented: $model.isChoosingChanges) {
             TwoChordsChooser(
-                initial: Self.pair(of: choice), hasSong: model.songPath != nil, done: choseChanges)
+                initial: Self.pair(of: choice), hasSong: model.songID != nil, done: choseChanges)
         }
     }
 
@@ -156,7 +156,7 @@ struct SessionView: View {
             PlayerView(
                 song: song, stems: stems, problems: problems, practicing: practicing,
                 people: people, recordsPlaying: false, part: focus.part, importAgain: importAgain,
-                loaded: { model.playerLoaded(focus.path, phase: $0) },
+                loaded: { model.playerLoaded(focus.song, phase: $0) },
                 closing: { model.sessionScreenPlayerClosing($0) }
             )
             .id(song.id)
@@ -165,7 +165,7 @@ struct SessionView: View {
                 // As the player tells the coach of a song it shows.
                 .task(id: focus) { model.showClickInstead() }
         } else {
-            let listed = songs.first { $0.relativePath == focus.path }
+            let listed = songs.first { $0.id == focus.song }
             // Only a step that counts runs: Hear It is for listening.
             let clickAt =
                 model.step.countsReps
@@ -194,7 +194,7 @@ struct SessionView: View {
             )
             .multilineTextAlignment(.center)
             .frame(maxWidth: 420)
-            if let listed = songs.first(where: { $0.relativePath == focus.path }) {
+            if let listed = songs.first(where: { $0.id == focus.song }) {
                 Button("Import Again…") { importAgain(listed.name) }
             }
         }
@@ -207,8 +207,7 @@ struct SessionView: View {
     /// Harbor Road".
     private func what(_ focus: SongFocus) -> String {
         let name =
-            songs.first { $0.relativePath == focus.path }?.name
-            ?? URL(filePath: focus.path).lastPathComponent
+            songs.first { $0.id == focus.song }?.name ?? Song.untitled
         return focus.part.map { "the \($0.name) of \(name)" } ?? name
     }
 
@@ -262,14 +261,14 @@ struct SessionView: View {
 
     /// The playable song `focus` works on, if it's still in the library.
     private func song(_ focus: SongFocus) -> Song? {
-        songs.first { $0.relativePath == focus.path && $0.isPlayable }
+        songs.first { $0.id == focus.song && $0.isPlayable }
     }
 
     /// Why `focus`'s song can't play, and the ways on: importing it again,
     /// playing it with the click when `orWithClick`, or skipping.
     private func missing(_ focus: SongFocus, orWithClick: Bool) -> String {
-        guard let song = songs.first(where: { $0.relativePath == focus.path }) else {
-            return "\(URL(filePath: focus.path).lastPathComponent) isn't in the library anymore."
+        guard let song = songs.first(where: { $0.id == focus.song }) else {
+            return "The song isn't in the library anymore."
         }
         let ways =
             orWithClick

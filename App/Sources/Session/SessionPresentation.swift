@@ -37,7 +37,7 @@ struct SessionPresentation: ViewModifier {
     /// session's song in standard tuning: the chord step's shapes are a
     /// standard-tuned guitar's.
     private var capoOnYourGuitar: Int? {
-        guard let player, player.song.relativePath == flow.session?.songPath,
+        guard let player, player.song.id == flow.session?.songID,
             player.yourTuning == .standard
         else { return nil }
         return player.yourCapo
@@ -77,7 +77,7 @@ struct SessionPresentation: ViewModifier {
                     // on a step or a screen that doesn't show its song.
                     SessionSavedSheet(
                         model: session,
-                        song: songs.first { $0.relativePath == session.record.songPath }
+                        song: songs.first { $0.id == session.record.songID }
                     ) { close() }
                 }
             }
@@ -112,7 +112,7 @@ struct SessionPresentation: ViewModifier {
     /// The song stops under the summary, and goals this session met count
     /// before it shows.
     private func sessionEnded() {
-        if let player, player.isPlaying, player.song.relativePath == flow.session?.songPath {
+        if let player, player.isPlaying, player.song.id == flow.session?.songID {
             player.togglePlay()
         }
         today.refresh()
@@ -183,7 +183,7 @@ private struct FollowsWhatCanPlay: ViewModifier {
     func body(content: Content) -> some View {
         content.onChange(of: songs) { _, songs in
             flow.session?.libraryChanged(
-                playable: Set(songs.filter(\.isPlayable).map(\.relativePath)))
+                playable: Set(songs.filter(\.isPlayable).map(\.id)))
         }
     }
 }

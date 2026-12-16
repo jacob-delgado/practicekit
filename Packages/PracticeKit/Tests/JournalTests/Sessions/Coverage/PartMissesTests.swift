@@ -1,6 +1,12 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+/// The song "Song B" names in these tests.
+private let songB = SongID()
 
 /// A song's misses today in each of its parts, which a long day's middle
 /// step works on the most of.
@@ -11,8 +17,8 @@ struct PartMissesTests {
     private static let verse = RepCoverage.section(id: "verse-id", name: "Verse")
     /// Song A's parts: the verse, then the chorus; five clean in a row
     /// fix one.
-    private static let songA = PartsOfSong(
-        songPath: "Song A",
+    private static let songAParts = PartsOfSong(
+        song: songA,
         sections: [
             .init(id: "verse-id", seconds: 10...30), .init(id: "chorus-id", seconds: 30...50),
         ],
@@ -23,13 +29,13 @@ struct PartMissesTests {
     /// says not.
     @discardableResult
     private static func session(
-        on song: String = "Song A", at date: Date = noon,
+        on song: SongID = songA, at date: Date = noon,
         _ reps: [(clean: Bool, covering: RepCoverage)], over loop: RepLoop? = nil,
         finished: Bool = true,
         by person: Person, in journal: Journal
     ) throws -> PracticeSession {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: song,
+            for: person, plannedMinutes: 10, song: song,
             steps: [.init(kind: .song, minutes: 10)], at: date)
         let step = try #require(session.orderedSteps.first)
         for (offset, rep) in reps.enumerated() {
@@ -55,7 +61,7 @@ struct PartMissesTests {
 
         // Act
         let misses = try journal.missesByPart(
-            Self.songA, for: sam, onDayOf: Self.noon + 7_200)
+            Self.songAParts, for: sam, onDayOf: Self.noon + 7_200)
 
         // Assert
         #expect(misses == ["chorus-id": 2, "verse-id": 1])
@@ -71,7 +77,7 @@ struct PartMissesTests {
             by: sam, in: journal)
 
         // Act
-        let misses = try journal.missesByPart(Self.songA, for: sam, onDayOf: Self.noon)
+        let misses = try journal.missesByPart(Self.songAParts, for: sam, onDayOf: Self.noon)
 
         // Assert
         #expect(misses.isEmpty)
@@ -90,7 +96,7 @@ struct PartMissesTests {
             by: sam, in: journal)
 
         // Act
-        let misses = try journal.missesByPart(Self.songA, for: sam, onDayOf: Self.noon)
+        let misses = try journal.missesByPart(Self.songAParts, for: sam, onDayOf: Self.noon)
 
         // Assert
         #expect(misses == ["verse-id": 3])
@@ -107,7 +113,7 @@ struct PartMissesTests {
             by: sam, in: journal)
 
         // Act
-        let misses = try journal.missesByPart(Self.songA, for: sam, onDayOf: Self.noon)
+        let misses = try journal.missesByPart(Self.songAParts, for: sam, onDayOf: Self.noon)
 
         // Assert
         #expect(misses.isEmpty)
@@ -123,7 +129,7 @@ struct PartMissesTests {
             over: RepLoop(seconds: 14...18, leeway: 2), by: sam, in: journal)
 
         // Act
-        let misses = try journal.missesByPart(Self.songA, for: sam, onDayOf: Self.noon)
+        let misses = try journal.missesByPart(Self.songAParts, for: sam, onDayOf: Self.noon)
 
         // Assert
         #expect(misses == ["verse-id": 1])
@@ -133,7 +139,7 @@ struct PartMissesTests {
         // Arrange: the chorus saved with a bar before it, over the verse's
         // end, and a miss on a loop whose middle is in both
         let song = PartsOfSong(
-            songPath: "Song A",
+            song: songA,
             sections: [
                 .init(id: "verse-id", seconds: 10...30), .init(id: "chorus-id", seconds: 28...50),
             ],
@@ -158,7 +164,7 @@ struct PartMissesTests {
             [(false, .loop)], over: RepLoop(seconds: 60...64, leeway: 2), by: sam, in: journal)
 
         // Act
-        let misses = try journal.missesByPart(Self.songA, for: sam, onDayOf: Self.noon)
+        let misses = try journal.missesByPart(Self.songAParts, for: sam, onDayOf: Self.noon)
 
         // Assert
         #expect(misses.isEmpty)
@@ -172,7 +178,7 @@ struct PartMissesTests {
             [(false, .loop)], over: RepLoop(seconds: 14...18, leeway: 2), by: sam, in: journal)
 
         // Act
-        let misses = try journal.missesByPart(Self.songA, for: sam, onDayOf: Self.noon)
+        let misses = try journal.missesByPart(Self.songAParts, for: sam, onDayOf: Self.noon)
 
         // Assert
         #expect(misses == ["verse-id": 1])
@@ -182,11 +188,11 @@ struct PartMissesTests {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.session(on: "Song B", [(false, Self.chorus)], by: sam, in: journal)
+        try Self.session(on: songB, [(false, Self.chorus)], by: sam, in: journal)
         try Self.session(at: Self.noon - 86_400, [(false, Self.chorus)], by: sam, in: journal)
 
         // Act
-        let misses = try journal.missesByPart(Self.songA, for: sam, onDayOf: Self.noon)
+        let misses = try journal.missesByPart(Self.songAParts, for: sam, onDayOf: Self.noon)
 
         // Assert
         #expect(misses.isEmpty)
@@ -201,7 +207,7 @@ struct PartMissesTests {
 
         // Act
         let misses = try journal.missesByPart(
-            Self.songA, for: sam, onDayOf: Self.noon + 60, alsoIn: underWay)
+            Self.songAParts, for: sam, onDayOf: Self.noon + 60, alsoIn: underWay)
 
         // Assert
         #expect(misses == ["verse-id": 2])
@@ -212,9 +218,9 @@ struct PartMissesTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song B",
+            for: sam, plannedMinutes: 10, song: songB,
             steps: [
-                .init(kind: .review, minutes: 10, title: "Song A", item: .song(path: "Song A"))
+                .init(kind: .review, minutes: 10, title: "Song A", item: .song(songA))
             ],
             at: Self.noon)
         let step = try #require(session.orderedSteps.first)
@@ -227,7 +233,7 @@ struct PartMissesTests {
             ofRunAt: Self.noon + 60, in: step)
 
         // Act
-        let misses = try journal.missesByPart(Self.songA, for: sam, onDayOf: Self.noon)
+        let misses = try journal.missesByPart(Self.songAParts, for: sam, onDayOf: Self.noon)
 
         // Assert
         #expect(misses == ["verse-id": 1])

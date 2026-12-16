@@ -19,6 +19,8 @@ public struct JournalShape: Sendable {
         case personsOwn = "person's own"
         /// This Mac's record: who practices on it.
         case macsRecord = "the Mac's record"
+        /// A song's fact, the same for everyone.
+        case songsFact = "a song's fact"
     }
 
     /// A column that stores an enum's raw value, and the raw values it may

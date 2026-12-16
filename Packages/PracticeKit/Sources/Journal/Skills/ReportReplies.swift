@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 /// A reviewer's comment from a report reply, on a day or on one session.
@@ -37,7 +38,7 @@ public final class ReportSuggestion {
     public enum Kind: String, CaseIterable, Sendable {
         /// A goal: `text` on `day`.
         case goal
-        /// A song's status: `songPath` to `status`.
+        /// A song's status: `song` to `status`.
         case status
     }
 
@@ -53,8 +54,8 @@ public final class ReportSuggestion {
     public var text = ""
     /// The goal's day.
     public var day: Date?
-    /// The song, for a status.
-    public var songPath = ""
+    /// The song, for a status: a ``SongID``'s UUID.
+    public var songIDValue: UUID?
     /// The suggested status, as a ``SongProgress/Status`` raw value.
     public var status = ""
     /// A ``SuggestionAnswer`` raw value.
@@ -70,21 +71,19 @@ public final class ReportSuggestion {
 
     /// What is suggested.
     public var kind: Kind { Kind(rawValue: kindValue) ?? .goal }
+    /// The song, for a status.
+    public var song: SongID? {
+        get { songIDValue.map(SongID.init) }
+        set { songIDValue = newValue?.uuid }
+    }
     /// Where the person stands on it.
     public var answer: SuggestionAnswer { SuggestionAnswer(rawValue: answerValue) ?? .pending }
 
     /// Whether it suggests what `other` does: the same goal on the same
-    /// day, or the same status of the song the reviewer named alike.
+    /// day, or the same status of the same song.
     func says(the other: ReportSuggestion) -> Bool {
         kindValue == other.kindValue && text == other.text && day == other.day
-            && songName == other.songName && status == other.status
-    }
-
-    /// The song a status is for, by the name the reviewer gave it: its
-    /// folder's, which stays as the folder moves, while the path, found
-    /// in the library as each reply is taken in, changes with it.
-    private var songName: String {
-        songPath.isEmpty ? "" : URL(filePath: songPath).lastPathComponent
+            && songIDValue == other.songIDValue && status == other.status
     }
 
     /// Takes what `later`, its copy from a reply sent later, says, as
@@ -108,7 +107,7 @@ public final class ReportSuggestion {
         kindValue = edited.kindValue
         text = edited.text
         day = edited.day
-        songPath = edited.songPath
+        songIDValue = edited.songIDValue
         status = edited.status
         answerValue = SuggestionAnswer.pending.rawValue
     }
@@ -436,8 +435,10 @@ extension Journal {
                     suggestion.text, kind: target?.kind ?? .text, target: target?.value,
                     item: target?.item, source: .teacher, for: person, on: date, by: suggestion.day)
             case .status:
-                if let status = SongProgress.Status(rawValue: suggestion.status) {
-                    try changeStatus(status, of: suggestion.songPath, for: person, at: date)
+                if let status = SongProgress.Status(rawValue: suggestion.status),
+                    let song = suggestion.song
+                {
+                    try changeStatus(status, of: song, for: person, at: date)
                 }
             }
             suggestion.answerValue = SuggestionAnswer.accepted.rawValue

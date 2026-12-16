@@ -7,21 +7,21 @@ extension Journal {
     /// migrations. docs/data-model.md says why each exists, and
     /// `Tests/JournalTests/Shape/journal.shape.txt` lists their shape.
     public static let schema = Schema([
-        CanPlayEntry.self, CardAnswer.self, CardReview.self, ChangeDrill.self, CoveredRep.self,
-        GatePartPass.self, Goal.self, GoalDueDay.self, GoalItem.self, GoalTarget.self,
-        GuitarOffRep.self, HelpShown.self, HelpTaken.self, KeptRunThrough.self,
-        KeyShiftedRep.self, LessonDay.self, LoopedRep.self, OnlineLookups.self, Person.self,
-        PlayTime.self, PracticeSession.self, QuizAnswer.self, QuizDay.self, ReplyItemSent.self,
-        ReportComment.self, ReportCommentPeriod.self, ReportSuggestion.self, RepRecord.self,
-        ScaleColdRun.self, ScaleProgress.self, SessionEnding.self, SessionStep.self,
-        Setlist.self, SongProgress.self, SongRating.self, StepDetail.self, StepTime.self,
-        SuggestedGoalTarget.self, TheoryLessonDone.self,
+        CardAnswer.self, CardReview.self, ChangeDrill.self, CoveredRep.self, GatePartPass.self,
+        Goal.self, GoalDueDay.self, GoalItem.self, GoalTarget.self, GuitarOffRep.self,
+        HelpShown.self, HelpTaken.self, KeptRunThrough.self, KeyShiftedRep.self, LessonDay.self,
+        LoopedRep.self, OnlineLookups.self, Person.self, PlayTime.self, PracticeSession.self,
+        QuizAnswer.self, QuizDay.self, ReplyItemSent.self, ReportComment.self,
+        ReportCommentPeriod.self, ReportSuggestion.self, RepRecord.self, ScaleColdRun.self,
+        ScaleProgress.self, SessionEnding.self, SessionStep.self, Setlist.self,
+        SetlistEntry.self, SongProgress.self, SongRating.self, SongRecord.self, StepDetail.self,
+        StepTime.self, SuggestedGoalTarget.self, TheoryLessonDone.self,
     ])
 
     /// The journal's version, which goes up by one exactly when a build
     /// must not read the journals before it: its layout's fingerprint
     /// changed, or a stored enum lost a raw value.
-    public static let schemaVersion = 1
+    public static let schemaVersion = 2
 
     /// The journal's shape, as `just journal-shape` lists it.
     public static var shape: JournalShape {
@@ -33,8 +33,17 @@ extension Journal {
     private static var owners: [String: JournalShape.Owner] {
         Dictionary(
             uniqueKeysWithValues: schema.entities.map {
-                ($0.name, $0.name == "Person" ? .macsRecord : .personsOwn)
+                ($0.name, owner(of: $0.name))
             })
+    }
+
+    /// Whose rows of the model `name` are.
+    private static func owner(of name: String) -> JournalShape.Owner {
+        switch name {
+        case "Person": .macsRecord
+        case "SongRecord": .songsFact
+        default: .personsOwn
+        }
     }
 
     /// Every column that stores an enum's raw value.

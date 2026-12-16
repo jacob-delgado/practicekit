@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import SwiftData
 import Testing
 
@@ -13,12 +14,31 @@ struct SetlistTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
 
+        let songA = SongID()
+        let songB = SongID()
+
         // Act
-        try journal.setSongs(["B/Song B", "A/Song A", "B/Song B"], of: setlist)
+        try journal.setSongs([songB, songA, songB], of: setlist)
 
         // Assert
         let saved = try #require(try journal.setlists(for: sam).first)
-        #expect(saved.songPaths == ["B/Song B", "A/Song A", "B/Song B"])
+        #expect(saved.songIDs == [songB, songA, songB])
+    }
+
+    @Test func aSetlistsSongsSetAgainTakeThePlaceOfTheOldOnes() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
+        let songA = SongID()
+        let songB = SongID()
+        try journal.setSongs([songA, songB, songA], of: setlist)
+
+        // Act
+        try journal.setSongs([songB], of: setlist)
+
+        // Assert
+        #expect(try journal.setlists(for: sam).first?.songIDs == [songB])
     }
 
     @Test func eachPersonHasTheirOwnSetlists() throws {

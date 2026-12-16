@@ -1,10 +1,16 @@
 import Foundation
 import Practice
+import PracticeVocabulary
 import Testing
 import Theory
 
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+/// The song "Song B" names in these tests.
+private let songB = SongID()
+
 struct SessionPlanTests {
-    private static let song = SongFocus.whole(path: "Song A")
+    private static let song = SongFocus.whole(songA)
 
     /// The focuses the plans are checked against.
     private static func focuses() throws -> [PracticeFocus] {
@@ -195,13 +201,13 @@ struct SessionPlanTests {
         // Arrange
         var focus = PracticeFocus()
         let chorus = SongFocus.Part(id: "c", name: "Chorus", seconds: 30...60)
-        focus.choose(.part(path: "Song A", chorus))
+        focus.choose(.part(songA, chorus))
 
         // Act
-        focus.choose(.whole(path: "Song B"))
+        focus.choose(.whole(songB))
 
         // Assert
-        #expect(focus.song == .whole(path: "Song B"))
+        #expect(focus.song == .whole(songB))
         #expect(focus.song?.part == nil)
     }
 
@@ -292,7 +298,7 @@ struct SessionPlanTests {
 /// The song's own chord changes, drilled before it, would warm up its cold
 /// run: with the cold run due, the plan splits the song's step around them.
 struct ColdRunPlanTests {
-    private static let song = SongFocus.whole(path: "Song A")
+    private static let song = SongFocus.whole(songA)
 
     /// Song A with the warm-up, the path's scale and `changes`.
     private static func everything(changes: Drill.ChangeChoice) throws -> PracticeFocus {

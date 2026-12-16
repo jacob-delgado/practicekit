@@ -23,7 +23,7 @@ extension Journal {
                 let item = StepKind(rawValue: group.step.kind).flatMap {
                     PracticeItem(
                         step: $0, item: details[group.step.order]?.item,
-                        songPath: session.songPath)
+                        song: session.songID)
                 }
                 return (item, group.reps)
             }
@@ -37,11 +37,11 @@ extension Journal {
     /// learned yet, or a run over one part, says nothing of keeping it.
     static func songReviews(among runs: [ReviewRun]) -> [ReviewTarget.Run] {
         runs.compactMap { run in
-            guard run.isWholeReview, case .song(let path) = PracticeItem(key: run.item) else {
+            guard run.isWholeReview, case .song(let song) = PracticeItem(key: run.item) else {
                 return nil
             }
             return ReviewTarget.Run(
-                path: path, playedAt: run.playedAt, stopped: run.ending == .stopped)
+                song: song, playedAt: run.playedAt, stopped: run.ending == .stopped)
         }
     }
 }

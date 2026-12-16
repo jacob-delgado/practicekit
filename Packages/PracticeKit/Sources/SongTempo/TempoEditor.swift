@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import PracticeVocabulary
 
 /// A player's changes to its song's tempo: each worked out from the song's
 /// files as saved, saved with the corrector, shown, and offered to Edit ›
@@ -49,15 +50,15 @@ public final class TempoEditor {
         }
     }
 
-    /// Ends Undo and Redo of the tempo of the song at `path`, once the
+    /// Ends Undo and Redo of the tempo of `song`, once the
     /// event under way is done, when a change of it made elsewhere is among
     /// the corrector's corrections after the first `count`: they couldn't
     /// step back past it.
     public func endUndo(
-        ifChangedElsewhereAfter count: Int, ofSong path: String, on undoManager: UndoManager?
+        ifChangedElsewhereAfter count: Int, ofSong song: SongID, on undoManager: UndoManager?
     ) {
         let since = corrector.corrections.dropFirst(count)
-        guard since.contains(where: { $0.songPath == path && !made.contains($0.id) }) else {
+        guard since.contains(where: { $0.song == song && !made.contains($0.id) }) else {
             return
         }
         endUndo(on: undoManager)

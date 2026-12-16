@@ -1,6 +1,7 @@
 import AudioEngine
 import Journal
 import Library
+import PracticeVocabulary
 import SwiftUI
 import Theory
 
@@ -38,7 +39,7 @@ struct SetlistsView: View {
         }
         // Only songs that play: a run passes over the rest, so a retune
         // is said from the song before that plays.
-        .task(id: listedSongs.map(\.relativePath)) {
+        .task(id: listedSongs.map(\.id)) {
             await model.readSetups(of: listedSongs.filter(\.isPlayable))
         }
         .sheet(item: $naming) { sheet in
@@ -123,16 +124,16 @@ private struct SetlistDetail: View {
                     .help("Each song at the speed you practice it")
                     .disabled(playable.isEmpty)
             }
-            if setlist.songPaths.isEmpty {
+            if setlist.songIDs.isEmpty {
                 Text("No songs yet. Choose Add Songs, or right-click a song in the sidebar.")
             }
-            let changes = model.guitarChanges(along: setlist.songPaths)
+            let changes = model.guitarChanges(along: setlist.songIDs)
             List {
-                ForEach(Array(setlist.songPaths.enumerated()), id: \.offset) { index, path in
+                ForEach(Array(setlist.songIDs.enumerated()), id: \.offset) { index, songID in
                     // In a stack of its own: a preview crashes in SwiftUI's
                     // list when a row's type is an opaque view declared in
                     // the file it previews (App/CLAUDE.md, Previews).
-                    HStack { row(index: index, path: path, change: changes[index]) }
+                    HStack { row(index: index, songID: songID, change: changes[index]) }
                 }
                 .onMove { model.move(in: setlist, from: $0, to: $1) }
             }
@@ -159,17 +160,17 @@ private struct SetlistDetail: View {
     }
 
     private var playable: [Song] {
-        setlist.songPaths.compactMap { path in
-            songs.first { $0.relativePath == path && $0.isPlayable }
+        setlist.songIDs.compactMap { songID in
+            songs.first { $0.id == songID && $0.isPlayable }
         }
     }
 
     /// A song of the setlist, with its setup and what the guitar needs
     /// changed from the song before (`change`); one that can't play says
     /// why and offers to import it again, and Play Setlist passes over it.
-    private func row(index: Int, path: String, change: String?) -> some View {
-        let song = songs.first { $0.relativePath == path }
-        let name = song?.name ?? URL(filePath: path).lastPathComponent
+    private func row(index: Int, songID: SongID, change: String?) -> some View {
+        let song = songs.first { $0.id == songID }
+        let name = song?.name ?? Song.untitled
         let canPlay = song?.isPlayable == true
         return HStack {
             HStack(alignment: .firstTextBaseline) {
@@ -177,7 +178,7 @@ private struct SetlistDetail: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name)
-                    if canPlay, let row = model.rows[path] {
+                    if canPlay, let row = model.rows[songID] {
                         setup(row, change: change)
                     }
                 }

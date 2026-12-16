@@ -1,6 +1,12 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+/// The song "Song B" names in these tests.
+private let songB = SongID()
 
 /// Runs over a plain loop, marked as the section the loop was saved as,
 /// are charted as that section's: every run of the person's over that
@@ -22,12 +28,12 @@ struct LoopSavedAsSectionTests {
     /// step on the song, with a clean warm run at each of `bpms` over
     /// `loops`, the whole song where nil.
     private static func play(
-        _ bpms: [Int], over loops: [RepLoop?], of song: String = "Song A", daysOn days: Int = 0,
+        _ bpms: [Int], over loops: [RepLoop?], of song: SongID = songA, daysOn days: Int = 0,
         by person: Person, in journal: Journal
     ) throws {
         let start = noon + Double(days) * day
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: song,
+            for: person, plannedMinutes: 10, song: song,
             steps: [.init(kind: .song, minutes: 10)], at: start)
         let step = try #require(session.orderedSteps.first)
         for (offset, (bpm, loop)) in zip(bpms, loops).enumerated() {
@@ -44,7 +50,7 @@ struct LoopSavedAsSectionTests {
         _ seconds: ClosedRange<Double>, for person: Person, in journal: Journal
     ) throws {
         try journal.markLoopRuns(
-            over: seconds, ofSong: "Song A", for: person, asSection: "riff-id", named: "Riff")
+            over: seconds, ofSong: songA, for: person, asSection: "riff-id", named: "Riff")
     }
 
     /// `person`'s held tempo lines around the day played.
@@ -67,7 +73,7 @@ struct LoopSavedAsSectionTests {
 
         // Assert
         #expect(
-            try Self.lines(for: sam, in: journal).sections["Song A"] == [
+            try Self.lines(for: sam, in: journal).sections[songA] == [
                 SectionTempos(
                     id: "riff-id", name: "Riff",
                     days: [DayTempo(day: Self.calendar.startOfDay(for: Self.noon), bpm: 90)])
@@ -85,13 +91,13 @@ struct LoopSavedAsSectionTests {
             by: sam, in: journal)
         try Self.play(
             Array(repeating: 100, count: 5), over: Array(repeating: Self.riff, count: 5),
-            of: "Song B", by: sam, in: journal)
+            of: songB, by: sam, in: journal)
 
         // Act: the riff saved as Riff
         try Self.saveAsRiff(62...68, for: sam, in: journal)
 
         // Assert: held at 80, not the solo's 100 nor Song B's
-        let riff = try Self.lines(for: sam, in: journal).sections["Song A"]?.first
+        let riff = try Self.lines(for: sam, in: journal).sections[songA]?.first
         #expect(riff?.days.map(\.bpm) == [80])
     }
 
@@ -110,8 +116,8 @@ struct LoopSavedAsSectionTests {
 
         // Assert: the whole song's runs are still the song's
         let lines = try Self.lines(for: sam, in: journal)
-        #expect(lines.songs["Song A"]?.map(\.bpm) == [100])
-        #expect(lines.sections["Song A"]?.first?.days.map(\.bpm) == [80])
+        #expect(lines.songs[songA]?.map(\.bpm) == [100])
+        #expect(lines.sections[songA]?.first?.days.map(\.bpm) == [80])
     }
 
     @Test func anEarlierDaysRunsOverTheLoopAreMarkedToo() throws {
@@ -131,7 +137,7 @@ struct LoopSavedAsSectionTests {
         try Self.saveAsRiff(62...68, for: sam, in: journal)
 
         // Assert: both days on Riff's line
-        let riff = try Self.lines(for: sam, in: journal).sections["Song A"]?.first
+        let riff = try Self.lines(for: sam, in: journal).sections[songA]?.first
         #expect(riff?.days.map(\.bpm) == [70, 80])
     }
 }

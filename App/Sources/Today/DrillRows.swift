@@ -55,7 +55,7 @@ struct DrillRows: View {
                     .fixedSize()
                     .sheet(isPresented: model.showing(.chooseChords)) {
                         TwoChordsChooser(
-                            initial: chosenPair, hasSong: model.songPath != nil, done: chose)
+                            initial: chosenPair, hasSong: model.songID != nil, done: chose)
                     }
             }
         }
@@ -104,7 +104,7 @@ struct DrillRows: View {
 
     private var changesDetail: String {
         if let chosenPair { return "\(chosenPair.from.symbol) to \(chosenPair.to.symbol)" }
-        return model.songPath == nil ? "Two chords you choose" : "The song's chords"
+        return model.songID == nil ? "Two chords you choose" : "The song's chords"
     }
 }
 

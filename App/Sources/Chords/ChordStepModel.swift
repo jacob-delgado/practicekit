@@ -5,6 +5,7 @@ import Journal
 import Library
 import Observation
 import Practice
+import PracticeVocabulary
 import Theory
 
 /// The chord changes step: a song's chords and the way to play each, or
@@ -136,7 +137,7 @@ final class ChordStepModel {
     /// Reads how many clean changes the person has made of each change.
     private func readScores() {
         problems.attempt(.notRead("your chord change scores")) { [self] in
-            scores = try journal.changeScores(in: songPath, for: person)
+            scores = try journal.changeScores(in: songID, for: person)
         }
     }
 
@@ -154,9 +155,9 @@ final class ChordStepModel {
         if case .song(let song) = source { song } else { nil }
     }
 
-    /// The song the minutes are kept under: its path, or "" for two chords
-    /// in no song.
-    var songPath: String { song?.relativePath ?? "" }
+    /// The song the minutes are kept under, or nil for two chords in no
+    /// song.
+    var songID: SongID? { song?.id }
 
     /// The change chosen to drill, if any.
     var selected: ChordChange? { drill.change }
@@ -311,7 +312,7 @@ final class ChordStepModel {
         let change: ChordChange
         do { change = try drill.save(count) } catch { return Self.nothingToDo(error) }
         problems.attempt(.notSaved("your minute of chord changes")) { [self] in
-            try journal.recordChanges(count, of: change.id, in: songPath, for: person, at: date)
+            try journal.recordChanges(count, of: change.id, in: songID, for: person, at: date)
             readScores()
         }
     }

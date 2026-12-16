@@ -116,10 +116,10 @@ extension SessionModel {
     /// The tempo line the step's runs chart on: its part's, or the whole
     /// song's.
     private var stepLine: TempoLine? {
-        guard let path = record.songPath else { return nil }
+        guard let song = record.songID else { return nil }
         if case .part(_, let part) = stepSong {
-            return TempoLine(songPath: path, sectionID: part.id)
+            return TempoLine(song: song, sectionID: part.id)
         }
-        return TempoLine(songPath: path, sectionID: nil)
+        return TempoLine(song: song, sectionID: nil)
     }
 }

@@ -21,7 +21,7 @@ public struct StepPass: Equatable, Sendable {
     /// song's, as runs of the whole song pass it too. Nil when neither
     /// held.
     public init?(ofStepOn line: TempoLine, in held: HeldTempoLines) {
-        let whole = TempoLine(songPath: line.songPath, sectionID: nil)
+        let whole = TempoLine(song: line.song, sectionID: nil)
         guard let passedOn = [line, whole].first(where: { !held.days(of: $0).isEmpty }),
             let best = held.days(of: passedOn).map(\.bpm).max()
         else { return nil }

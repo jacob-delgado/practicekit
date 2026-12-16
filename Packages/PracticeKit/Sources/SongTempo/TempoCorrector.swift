@@ -42,8 +42,8 @@ public final class TempoCorrector {
     public struct Correction: Equatable {
         /// Tells one change from the next, of the same song and tempos.
         public let id = UUID()
-        /// The song changed, by its path in the library.
-        public let songPath: String
+        /// The song changed.
+        public let song: SongID
         /// How this change moved the runs; nil when none moved (a tempo
         /// confirmed, or saved without its runs, which move later as a
         /// change of their own).
@@ -66,12 +66,12 @@ public final class TempoCorrector {
     /// tempo outside the journal reads every change, never only the last.
     public private(set) var corrections: [Correction] = []
 
-    /// Each song's changes that Undo can put back, by its path, oldest
+    /// Each song's changes that Undo can put back, oldest
     /// first: the last one, and once it is undone the one before it.
-    @ObservationIgnored private var undoable: [String: [UUID]] = [:]
-    /// Each song's undos that Redo can save again, by its path, the last
+    @ObservationIgnored private var undoable: [SongID: [UUID]] = [:]
+    /// Each song's undos that Redo can save again, the last
     /// undone last. Any other change of the song ends them.
-    @ObservationIgnored private var redoable: [String: [UUID]] = [:]
+    @ObservationIgnored private var redoable: [SongID: [UUID]] = [:]
 
     /// Why a tempo couldn't be saved.
     public enum Failure: Error {
@@ -105,10 +105,10 @@ public final class TempoCorrector {
         let since: Date
 
         /// The song.
-        var path: String {
+        var song: SongID {
             switch following {
-            case .moving(let saving): saving.song.relativePath
-            case .puttingBack(let saved): saved.saving.song.relativePath
+            case .moving(let saving): saving.song.id
+            case .puttingBack(let saved): saved.saving.song.id
             }
         }
 
@@ -125,8 +125,8 @@ public final class TempoCorrector {
         }
     }
 
-    /// The songs whose runs disagree with their tempo, by the song's path.
-    @ObservationIgnored private var disagreeing: [String: Disagreeing] = [:]
+    /// The songs whose runs disagree with their tempo.
+    @ObservationIgnored private var disagreeing: [SongID: Disagreeing] = [:]
 
     /// A tempo saved, and what it moved, for Undo to put back.
     public struct Saved {
@@ -204,15 +204,15 @@ public final class TempoCorrector {
         guard let journal else { return nil }
         let items = try items(of: song)
         return Moves(
-            bestClean: try journal.bestCleanTempo(ofSongAt: song.relativePath, items: items),
-            moved: try journal.tempoValuesMoved(bySongAt: song.relativePath, items: items))
+            bestClean: try journal.bestCleanTempo(ofSong: song.id, items: items),
+            moved: try journal.tempoValuesMoved(bySong: song.id, items: items))
     }
 
     /// The keys goals and reviews name the song and its parts by.
     private func items(of song: Song) throws -> Set<String> {
         let sections = try SongSections.load(from: song.folder)
         return Set(
-            [PracticeItem.song(path: song.relativePath).key]
+            [PracticeItem.song(song.id).key]
                 + sections.all.map { PracticeItem.section(id: $0.id.uuidString).key })
     }
 
@@ -233,8 +233,8 @@ public final class TempoCorrector {
 
     /// Saves `saving` as ``save(_:)`` says, but for Undo and Redo.
     private func saveChange(_ saving: Saving) throws -> Saved {
-        let path = saving.song.relativePath
-        if let pending = disagreeing[path] {
+        let song = saving.song.id
+        if let pending = disagreeing[song] {
             guard !pending.isSaving(saving) else { return try saveAgain(pending, saving) }
             try finish(pending)
         }
@@ -245,13 +245,13 @@ public final class TempoCorrector {
                 moved = try moveRuns(of: saving, playedBefore: movesBefore)
             }
         } catch is SongInfo.Disagreement {
-            disagreeing[path] = Disagreeing(following: .moving(saving), since: movesBefore)
-            forgetUndo(ofSongAt: path)
-            publish(Correction(songPath: path, move: nil, undoing: nil))
+            disagreeing[song] = Disagreeing(following: .moving(saving), since: movesBefore)
+            forgetUndo(of: song)
+            publish(Correction(song: song, move: nil, undoing: nil))
             throw Self.partlySaved(saving)
         }
         let move = saving.change.map { Move(change: $0, playedBefore: movesBefore) }
-        let correction = publish(Correction(songPath: path, move: move, undoing: nil))
+        let correction = publish(Correction(song: song, move: move, undoing: nil))
         return Saved(saving: saving, moved: moved, correction: correction)
     }
 
@@ -277,13 +277,13 @@ public final class TempoCorrector {
         switch pending.following {
         case .moving(let saving):
             let moved = try moveRuns(of: saving, playedBefore: pending.since)
-            disagreeing[pending.path] = nil
+            disagreeing[pending.song] = nil
             let move = saving.change.map { Move(change: $0, playedBefore: pending.since) }
-            let correction = Correction(songPath: pending.path, move: move, undoing: nil)
+            let correction = Correction(song: pending.song, move: move, undoing: nil)
             return (moved, publish(correction))
         case .puttingBack(let saved):
             try putRunsBack(of: saved, playedBefore: pending.since)
-            disagreeing[pending.path] = nil
+            disagreeing[pending.song] = nil
             return (nil, publishUndo(of: saved, at: pending.since))
         }
     }
@@ -301,7 +301,7 @@ public final class TempoCorrector {
         guard let change = saving.change else { return nil }
         guard let journal else { throw Failure.journalNotOpened }
         return try journal.rescaleTempos(
-            ofSong: saving.song.relativePath, items: saving.items, by: change,
+            ofSong: saving.song.id, items: saving.items, by: change,
             recordedBefore: date)
     }
 
@@ -320,8 +320,8 @@ extension TempoCorrector {
     /// again (``redo(_:)``).
     public func undo(_ saved: Saved) throws -> Undone {
         let saving = saved.saving
-        let path = saving.song.relativePath
-        if let pending = disagreeing[path], pending.isUndoing(saved) {
+        let song = saving.song.id
+        if let pending = disagreeing[song], pending.isUndoing(saved) {
             return try undoAgain(pending, saved)
         }
         guard canUndo(saved) else { throw Failure.changedSince }
@@ -333,14 +333,14 @@ extension TempoCorrector {
                 try putRunsBack(of: saved, playedBefore: putBackAt)
             }
         } catch is SongInfo.Disagreement {
-            disagreeing[path] = Disagreeing(following: .puttingBack(saved), since: putBackAt)
-            forgetUndo(ofSongAt: path)
-            publish(Correction(songPath: path, move: nil, undoing: nil))
+            disagreeing[song] = Disagreeing(following: .puttingBack(saved), since: putBackAt)
+            forgetUndo(of: song)
+            publish(Correction(song: song, move: nil, undoing: nil))
             throw Self.partlyUndone(saving)
         }
         let correction = publishUndo(of: saved, at: putBackAt)
-        undoable[path]?.removeLast()
-        redoable[path, default: []].append(correction.id)
+        undoable[song]?.removeLast()
+        redoable[song, default: []].append(correction.id)
         return Undone(saved: saved, correction: correction)
     }
 
@@ -370,7 +370,7 @@ extension TempoCorrector {
         let back = saved.saving.change.flatMap { FullSpeedChange(from: $0.new, to: $0.old) }
         return publish(
             Correction(
-                songPath: saved.saving.song.relativePath,
+                song: saved.saving.song.id,
                 move: back.map { Move(change: $0, playedBefore: date) },
                 undoing: saved.correction.id))
     }
@@ -389,7 +389,7 @@ extension TempoCorrector {
     @discardableResult
     public func redo(_ undone: Undone) throws -> Saved {
         let saving = undone.saved.saving
-        let isTryAgain = disagreeing[saving.song.relativePath]?.isSaving(saving) == true
+        let isTryAgain = disagreeing[saving.song.id]?.isSaving(saving) == true
         guard isTryAgain || canRedo(undone) else { throw Failure.changedSince }
         let saved = try saveChange(saving)
         noteSaved(saved, redoing: isTryAgain ? nil : undone)
@@ -399,35 +399,35 @@ extension TempoCorrector {
     /// Whether Undo can put `saved` back: it is the last of its song's
     /// changes still standing, and none waits to be finished.
     private func canUndo(_ saved: Saved) -> Bool {
-        let path = saved.saving.song.relativePath
-        return disagreeing[path] == nil && undoable[path]?.last == saved.correction.id
+        let song = saved.saving.song.id
+        return disagreeing[song] == nil && undoable[song]?.last == saved.correction.id
     }
 
     /// Whether Redo can save again what `undone` put back: it is its
     /// song's last undo, nothing changed it since, and no change waits to
     /// be finished.
     private func canRedo(_ undone: Undone) -> Bool {
-        let path = undone.saved.saving.song.relativePath
-        return disagreeing[path] == nil && redoable[path]?.last == undone.correction.id
+        let song = undone.saved.saving.song.id
+        return disagreeing[song] == nil && redoable[song]?.last == undone.correction.id
     }
 
     /// Offers `saved` to Undo. Redoing `undone` takes it off Redo; any
     /// other change of the song ends Redo.
     private func noteSaved(_ saved: Saved, redoing undone: Undone?) {
-        let path = saved.saving.song.relativePath
-        if let undone, redoable[path]?.last == undone.correction.id {
-            redoable[path]?.removeLast()
+        let song = saved.saving.song.id
+        if let undone, redoable[song]?.last == undone.correction.id {
+            redoable[song]?.removeLast()
         } else {
-            redoable[path] = nil
+            redoable[song] = nil
         }
-        undoable[path, default: []].append(saved.correction.id)
+        undoable[song, default: []].append(saved.correction.id)
     }
 
-    /// Ends Undo and Redo of the song at `path`: what they would put back
+    /// Ends Undo and Redo of `song`: what they would put back
     /// is gone.
-    private func forgetUndo(ofSongAt path: String) {
-        undoable[path] = nil
-        redoable[path] = nil
+    private func forgetUndo(of song: SongID) {
+        undoable[song] = nil
+        redoable[song] = nil
     }
 
     /// Says a song's tempo changed: every window reads the library again,

@@ -24,7 +24,7 @@ extension SessionModel {
 
     /// The current review's song's practice before this session.
     var reviewSongBefore: SongPracticed {
-        review.flatMap { reviewSongsBefore[$0.path] } ?? SongPracticed()
+        review.flatMap { reviewSongsBefore[$0.song] } ?? SongPracticed()
     }
 
     /// Notes when a question about the run through appears, or that none
@@ -188,7 +188,7 @@ extension SessionModel {
     /// full speed, for today's song, which plays as this session left it,
     /// and once the run is played.
     var runThroughLeftOffBPM: Int? {
-        guard runThrough?.phase == .awaitingRun, let review, review.path != songPath else {
+        guard runThrough?.phase == .awaitingRun, let review, review.song != songID else {
             return nil
         }
         return review.kind.runTempoBPM(
@@ -419,7 +419,7 @@ extension SessionModel {
         guard let review, review.kind == .review, run.runThrough?.stoppedOverTheWholeSong == true
         else { return false }
         let song = ReviewTarget.LearnedSong(
-            path: review.path, lastReviewed: now,
+            song: review.song, lastReviewed: now,
             stoppedInARow: reviewSongBefore.reviewsStoppedInARow + 1)
         return song.isFading(rules: rules)
     }

@@ -249,13 +249,13 @@ struct RunThroughOutcome: View {
         library.problems.attempt(.notSaved("the preview's earlier review")) {
             // Learned before it, so the review counts.
             try journal.setStatus(
-                .ableToPlay, of: song.relativePath, for: person, at: lastWeek - 86_400)
+                .ableToPlay, of: song.id, for: person, at: lastWeek - 86_400)
             let session = try journal.startSession(
-                for: person, plannedMinutes: 10, songPath: nil,
+                for: person, plannedMinutes: 10, song: nil,
                 steps: [
                     SessionStep.Plan(
                         kind: .review, minutes: 10, title: song.name,
-                        item: .song(path: song.relativePath))
+                        item: .song(song.id))
                 ],
                 at: lastWeek)
             guard let step = session.orderedSteps.first else { return }

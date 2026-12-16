@@ -1,6 +1,10 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// A session's reps step by step, in stretches played back to back over
 /// the same of the song, as Today's goals and Progress read them.
@@ -18,7 +22,7 @@ struct RepStretchesTests {
         by person: Person, in journal: Journal
     ) throws -> PracticeSession {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: "Song A", steps: steps.map(\.plan),
+            for: person, plannedMinutes: 10, song: songA, steps: steps.map(\.plan),
             at: noon)
         var time = noon
         for (step, played) in zip(session.orderedSteps, steps) {
@@ -70,7 +74,7 @@ struct RepStretchesTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A",
+            for: sam, plannedMinutes: 10, song: songA,
             steps: [.init(kind: .song, minutes: 10)], at: Self.noon)
         let step = try #require(session.orderedSteps.first)
         let nudged = RepLoop(seconds: 62.5...68.5, leeway: 2)

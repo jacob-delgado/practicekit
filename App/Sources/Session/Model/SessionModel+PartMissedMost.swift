@@ -1,6 +1,7 @@
 import Foundation
 import Journal
 import Practice
+import PracticeVocabulary
 
 /// What a long day's middle step on the part missed most works on, found
 /// as it starts.
@@ -31,35 +32,35 @@ extension SessionModel {
     /// the step works on it, or, none missed, on the whole song. Once a
     /// step.
     func findThePartMissedMostIfDue() {
-        guard case .partMissedMost(.whole(let path)) = run.step.step else { return }
+        guard case .partMissedMost(.whole(let song)) = run.step.step else { return }
         switch partsFound[run.index] {
         case nil:
-            findThePartMissedMost(inSong: path)
+            findThePartMissedMost(inSong: song)
         case .missedMost(let most):
             // Found by Try Again while on another step, or while Stop was
             // asked.
-            work(on: most.part, inSong: path)
+            work(on: most.part, inSong: song)
         case .noParts, .noneMissed, .unread, .chosen:
             break
         }
     }
 
-    /// Reads today's misses in the song at `path`, part by part, and works
+    /// Reads today's misses in `song`, part by part, and works
     /// on the part missed most; until one is found, on the whole song. The
     /// player handed over must show the song: a step before can leave
     /// another's.
-    private func findThePartMissedMost(inSong path: String) {
-        guard let player = stepPlayer, player.songPath == path, let person = record.person
+    private func findThePartMissedMost(inSong song: SongID) {
+        guard let player = stepPlayer, player.songID == song, let person = record.person
         else { return }
         let parts = player.songParts
         let index = run.index
-        workOn(.whole(path: path))
+        workOn(.whole(song))
         guard !parts.isEmpty else {
             partsFound[index] = .noParts
             return
         }
         partsFound[index] = .unread
-        readMisses(in: path, parts: parts, forStep: index, by: person) { [self] misses in
+        readMisses(in: song, parts: parts, forStep: index, by: person) { [self] misses in
             // Read again by Try Again, perhaps on another step by then.
             guard partsFound[index] == .unread else { return }
             guard let most = SongFocus.Part.missedMost(of: parts, misses: misses) else {
@@ -67,35 +68,36 @@ extension SessionModel {
                 return
             }
             partsFound[index] = .missedMost(most)
-            if index == run.index { work(on: most.part, inSong: path) }
+            if index == run.index { work(on: most.part, inSong: song) }
         }
     }
 
-    /// Reads today's misses in each of `parts` of the song at `path`,
+    /// Reads today's misses in each of `parts` of `song`,
     /// keeps them for step `index`, and hands them to `read`; when they
     /// can't be read, the library's notice says so, with Try Again.
     private func readMisses(
-        in path: String, parts: [SongFocus.Part], forStep index: Int, by person: Person,
+        in song: SongID, parts: [SongFocus.Part], forStep index: Int, by person: Person,
         then read: @escaping ([String: Int]) -> Void
     ) {
         // Each step's own, so a failed read on one doesn't replace another's.
         let what = "today's misses in \(songName ?? "the song"), for step \(index + 1)"
-        let song = PartsOfSong(
-            songPath: path, sections: parts.map { .init(id: $0.id, seconds: $0.seconds) },
+        let partsOfSong = PartsOfSong(
+            song: song, sections: parts.map { .init(id: $0.id, seconds: $0.seconds) },
             cleanToPass: rules.cleanToPass)
         problems.attempt(.notRead(what)) { [self, journal, record, now] in
-            let misses = try journal.missesByPart(song, for: person, onDayOf: now, alsoIn: record)
+            let misses = try journal.missesByPart(
+                partsOfSong, for: person, onDayOf: now, alsoIn: record)
             missesFound[index] = misses
             read(misses)
         }
     }
 
-    /// Works on `part` of the song at `path`, looped from a bar before it
+    /// Works on `part` of `song`, looped from a bar before it
     /// to a bar after on the player showing the song, so its runs are the
     /// part's from the first; once only, so a loop moved since stays.
-    private func work(on part: SongFocus.Part, inSong path: String) {
-        guard partWorkedOn != part, workOn(.part(path: path, part)) else { return }
-        if let player = stepPlayer, player.songPath == path {
+    private func work(on part: SongFocus.Part, inSong song: SongID) {
+        guard partWorkedOn != part, workOn(.part(song, part)) else { return }
+        if let player = stepPlayer, player.songID == song {
             player.loop(part)
             forgetPlayed(on: player)
         }
@@ -147,7 +149,7 @@ extension SessionModel {
     /// The song's parts, for Choose Part: as the player showing it says.
     var partsToChoose: [SongFocus.Part] {
         guard case .partMissedMost(let focus) = run.step.step, let player = stepPlayer,
-            player.songPath == focus.path
+            player.songID == focus.song
         else { return [] }
         return player.songParts
     }
@@ -170,7 +172,7 @@ extension SessionModel {
         guard canChoosePart, case .partMissedMost(let focus) = run.step.step,
             let person = record.person
         else { return }
-        readMisses(in: focus.path, parts: partsToChoose, forStep: run.index, by: person) { _ in }
+        readMisses(in: focus.song, parts: partsToChoose, forStep: run.index, by: person) { _ in }
         isChoosingPart = true
     }
 
@@ -180,12 +182,12 @@ extension SessionModel {
     func choosePart(_ part: SongFocus.Part?) {
         isChoosingPart = false
         guard case .partMissedMost(let focus) = run.step.step else { return }
-        let chosen = part.map { SongFocus.part(path: focus.path, $0) } ?? .whole(path: focus.path)
+        let chosen = part.map { SongFocus.part(focus.song, $0) } ?? .whole(focus.song)
         if chosen != focus {
             guard workOn(chosen) else { return }
             partsFound[run.index] = .chosen(chosen)
         }
-        if let player = stepPlayer, player.songPath == focus.path {
+        if let player = stepPlayer, player.songID == focus.song {
             player.loop(part)
             forgetPlayed(on: player)
         }

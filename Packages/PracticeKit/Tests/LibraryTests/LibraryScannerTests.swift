@@ -19,7 +19,6 @@ struct LibraryScannerTests {
         // Assert
         #expect(songs.map(\.name) == ["02 Sweet Disposition", "19 Warning"])
         #expect(songs.map(\.id) == [sweet, warning])
-        #expect(songs.map(\.relativePath) == [folder.songPath(sweet), folder.songPath(warning)])
         #expect(songs[1].info.tempoBPM == 123.0)
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// A day's cold run of a whole song: the day's first play, unwarmed, which
 /// shows what stuck from the last day.
@@ -114,19 +115,19 @@ public struct ColdRunDays: Equatable, Sendable {
 
 extension Journal {
     /// Each song's cold run of the whole song each day in `interval` with
-    /// a tempo, clean or not, the day's first, oldest first, by song path:
+    /// a tempo, clean or not, the day's first, oldest first, by song:
     /// where the song stood before warming up, which the held line, warm
     /// reps only, leaves out. A cold run over a part or a loop is not the
     /// song's.
     public func coldRuns(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
-    ) throws -> [String: [ColdRunPoint]] {
-        var cold: [String: [Date: ColdRunPoint]] = [:]
+    ) throws -> [SongID: [ColdRunPoint]] {
+        var cold: [SongID: [Date: ColdRunPoint]] = [:]
         let coverages = try coverages(of: person)
         let guitarOff = try guitarOffRepIDs(of: person)
         let keyShifted = try keyShiftedRepIDs(of: person)
         for session in try sessions(for: person, in: interval) {
-            guard let song = session.songPath else { continue }
+            guard let song = session.songID else { continue }
             for step in session.orderedSteps where step.playsTheSessionsSong {
                 for rep in step.orderedReps
                 where rep.isColdRun && coverages.of(rep, in: step) == .wholeSong {
@@ -145,17 +146,17 @@ extension Journal {
     }
 
     /// Each song's days in `interval` whose cold run was played over a
-    /// section or a loop and none over the whole song, by song path, in
+    /// section or a loop and none over the whole song, by song, in
     /// order: no point on the song's line, but a day to say so for,
     /// rather than say nothing. One to the click alone is neither.
     public func coldRunsOverALoop(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
-    ) throws -> [String: [Date]] {
+    ) throws -> [SongID: [Date]] {
         let coverages = try coverages(of: person)
-        var looped: [String: Set<Date>] = [:]
-        var whole: [String: Set<Date>] = [:]
+        var looped: [SongID: Set<Date>] = [:]
+        var whole: [SongID: Set<Date>] = [:]
         for session in try sessions(for: person, in: interval) {
-            guard let song = session.songPath else { continue }
+            guard let song = session.songID else { continue }
             for step in session.orderedSteps where step.playsTheSessionsSong {
                 for rep in step.orderedReps where rep.isColdRun {
                     let day = calendar.startOfDay(for: rep.playedAt)

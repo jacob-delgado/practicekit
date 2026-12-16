@@ -90,8 +90,8 @@ final class SessionModel {
     /// A long day's last scale step: the scale the day worked on,
     /// recalled; made as the step is first entered, once that is known.
     private(set) var scalesFromMemory: ScaleModel?
-    /// Each chord changes step's model, by the song's path or the pair's
-    /// change.
+    /// Each chord changes step's model, by the song's folder name or the
+    /// pair's change.
     @ObservationIgnored private var chordSteps: [String: ChordStepModel] = [:]
     @ObservationIgnored let wakeLock = WakeLock(reason: "Practicing a guided session")
     /// What each step reviews, by its place: what a review step plays in
@@ -100,10 +100,10 @@ final class SessionModel {
     /// The song's practice before this session, read as it starts: how
     /// far it is past full speed.
     private(set) var songBefore = SongPracticed()
-    /// Each review's song's practice before this session, by its path:
+    /// Each review's song's practice before this session:
     /// where a play-through was left off, where its last run slipped, and
     /// how its earlier reviews ended.
-    private(set) var reviewSongsBefore: [String: SongPracticed] = [:]
+    private(set) var reviewSongsBefore: [SongID: SongPracticed] = [:]
     /// Whether the review's question showing takes an answer yet
     /// (``QuestionGate``): set as a mark or an answer shows a question or
     /// none, and opened once it has shown for the gate's delay.
@@ -116,15 +116,15 @@ final class SessionModel {
 
     init(
         journal: Journal, problems: PersonProblems, corrector: TempoCorrector, person: Person,
-        plan: ApprovedPlan, songPath: String?, songName: String?, details: [String?],
-        targets: PlanTargets, rules: PracticeRules, playableSongPaths: Set<String>,
+        plan: ApprovedPlan, songID: SongID?, songName: String?, details: [String?],
+        targets: PlanTargets, rules: PracticeRules, playableSongs: Set<SongID>,
         stepClick: any StepClick, at date: Date = .now
     ) throws {
         self.stepClick = stepClick
         self.journal = journal
         self.problems = problems
         self.corrector = corrector
-        songsPlayable = SongsPlayable(playable: playableSongPaths)
+        songsPlayable = SongsPlayable(playable: playableSongs)
         let items = targets.items(of: plan.steps.map(\.step))
         var planned: [SessionStep.Plan] = []
         for (index, (step, detail)) in zip(plan.steps, details).enumerated() {
@@ -134,12 +134,12 @@ final class SessionModel {
                     item: items[index]))
         }
         record = try journal.startSession(
-            for: person, plannedMinutes: plan.totalMinutes, songPath: songPath, steps: planned,
+            for: person, plannedMinutes: plan.totalMinutes, song: songID, steps: planned,
             at: date)
         reviews = targets.reviewTargets(of: plan.steps.map(\.step))
         kinds = plan.steps.map(\.kind)
         self.details = details
-        self.songName = songName ?? songPath.map { URL(filePath: $0).lastPathComponent }
+        self.songName = songName ?? (songID == nil ? nil : Song.untitled)
         self.rules = rules
         let started = SessionRun(
             plan: plan, rules: rules, at: date, minuteLength: Self.secondsPerMinute)
@@ -154,11 +154,11 @@ final class SessionModel {
                 try journal.enter(first, at: date)
             }
         }
-        if let songPath {
+        if let songID {
             problems.attempt(.notRead("whether today's cold run is played")) { [self] in
                 // A later sitting plays the song warm: its first run is a rep.
                 let played = try journal.hasPlayedColdRun(
-                    ofSong: songPath, for: person, onDayOf: date)
+                    ofSong: songID, for: person, onDayOf: date)
                 if played { run.coldRunPlayedEarlier() }
                 startsWithDaysColdRun = !played
             }
@@ -190,7 +190,7 @@ final class SessionModel {
     private(set) var songsPlayable: SongsPlayable
     /// How the step's song plays now.
     var stepSongPlayability: SongsPlayable.Playability {
-        songsPlayable.playability(ofSongAt: stepSong?.path, for: step)
+        songsPlayable.playability(ofSong: stepSong?.song, for: step)
     }
     /// Whether the step plays a song that can't play now: its separated
     /// tracks are gone, the player couldn't open it, or the song is gone;
@@ -204,8 +204,8 @@ final class SessionModel {
     func chords(for source: ChordStepModel.Source) -> ChordStepModel? {
         let key =
             switch source {
-            case .song(let song): Self.chordStepKey(.fromSong, songPath: song.relativePath)
-            case .pair(let change): Self.chordStepKey(.pair(change), songPath: nil)
+            case .song(let song): Self.chordStepKey(.fromSong, songID: song.id)
+            case .pair(let change): Self.chordStepKey(.pair(change), songID: nil)
             }
         if let existing = chordSteps[key] { return existing }
         guard let person = record.person else { return nil }
@@ -217,11 +217,11 @@ final class SessionModel {
         return model
     }
 
-    /// Where `chordSteps` keeps the step drilling `choice`: by the song's
-    /// path (`songPath`) or the pair's change.
-    private static func chordStepKey(_ choice: Drill.ChangeChoice, songPath: String?) -> String {
+    /// Where `chordSteps` keeps the step drilling `choice`: by the song
+    /// (`songID`) or the pair's change.
+    private static func chordStepKey(_ choice: Drill.ChangeChoice, songID: SongID?) -> String {
         switch choice {
-        case .fromSong: songPath ?? ""
+        case .fromSong: songID?.folderName ?? ""
         case .pair(let change): "→" + change.id
         }
     }
@@ -335,15 +335,15 @@ final class SessionModel {
     /// chord changes) is kept with (``TempoHeard/forARep``).
     var clickBPM: Int? { tempoHeard.forARep }
 
-    /// The session's song, by its path in the library.
-    var songPath: String? { record.songPath }
+    /// The session's song.
+    var songID: SongID? { record.songID }
 
-    /// Notes what the player made of the song at `path`: one it couldn't
-    /// read takes no runs, until it loads.
-    func playerLoaded(_ path: String, phase: PlayerModel.Phase) {
+    /// Notes what the player made of `song`: one it couldn't read takes no
+    /// runs, until it loads.
+    func playerLoaded(_ song: SongID, phase: PlayerModel.Phase) {
         switch phase {
-        case .failed: songsPlayable.playerFailed(path)
-        case .ready: songsPlayable.playerOpened(path)
+        case .failed: songsPlayable.playerFailed(song)
+        case .ready: songsPlayable.playerOpened(song)
         case .loading: break
         }
     }
@@ -373,12 +373,12 @@ final class SessionModel {
         let tempo = run.step.kind.repTempo(songBPM: played.tempoBPM, clickBPM: clickBPM)
         tempoHeard.repMarked()
         let date = Date.now
-        let songPath = run.step.kind.playsSong ? song(ofStep: run.index)?.path : nil
+        let stepSongID = run.step.kind.playsSong ? song(ofStep: run.index)?.song : nil
         problems.attempt(.notSaved("your rep")) { [journal, corrector] in
             // Saved on Try Again after a correction, even one saved by the
             // same Try Again a moment before, it moves as the reps saved
             // before the correction did.
-            let saved = corrector.tempo(tempo, ofSong: songPath, playedAt: date)
+            let saved = corrector.tempo(tempo, ofSong: stepSongID, playedAt: date)
             try journal.recordRep(
                 clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: saved,
                 guitar: played.guitar, keyShiftSemitones: played.keyOffTheBands.semitones,
@@ -466,7 +466,7 @@ extension SessionModel {
     /// step's ladder is worked out again against a full speed changed.
     private func followPlaying(from before: HowPlayed) {
         guard songPlaying != before else { return }
-        if stepSong?.path == songPath, let fullSpeed = songPlaying.fullSpeedBPM {
+        if stepSong?.song == songID, let fullSpeed = songPlaying.fullSpeedBPM {
             sessionSongFullSpeedBPM = fullSpeed
             sessionSongTempoCertainty = songPlaying.tempoCertainty
         }
@@ -483,7 +483,7 @@ extension SessionModel {
     private func carryRuns(from earlier: PlayedStretch) {
         let now = songPlaying.covering
         guard case .section(let id, let name, let loop) = now, now.isSaved(from: earlier),
-            let song = song(ofStep: run.index)?.path, let person = record.person
+            let song = song(ofStep: run.index)?.song, let person = record.person
         else { return }
         run.carryRuns(from: earlier, to: now)
         problems.attempt(.notSaved("your runs as \(name)'s")) { [journal] in
@@ -612,7 +612,7 @@ extension SessionModel {
             Self.nothingToDo(error)
             return false
         }
-        let song = songName ?? URL(filePath: focus.path).lastPathComponent
+        let song = songName ?? Song.untitled
         keep(focus.part.map { "\(song), \($0.name)" } ?? song, item: focus.item, as: "the part")
         return true
     }
@@ -642,7 +642,7 @@ extension SessionModel {
     func chooseChanges(_ choice: Drill.ChangeChoice) {
         guard case .drill(.changes(let before)) = practiceStep, choice != before else { return }
         // A minute under way on the changes before is left, uncounted.
-        chordSteps[Self.chordStepKey(before, songPath: songPath)]?.stopDrill()
+        chordSteps[Self.chordStepKey(before, songID: songID)]?.stopDrill()
         changesChosen[run.index] = choice
         let step = PracticeStep.drill(.changes(choice))
         guard let title = step.detail(pathScale: nil, review: nil, on: now, songs: []) else {
@@ -725,25 +725,25 @@ extension SessionModel {
     /// the tempos it was held at.
     func readSongBefore() {
         guard let person = record.person else { return }
-        if let songPath {
+        if let songID {
             problems.attempt(.notRead("how far this song is past full speed")) { [self] in
                 songBefore = try SongPracticed(
-                    of: songPath, for: person, in: journal, before: record.startedAt,
+                    of: songID, for: person, in: journal, before: record.startedAt,
                     inARow: rules.cleanToPass)
             }
         }
         // A review's song with how its reviews went, which `songBefore`
         // leaves out: today's song too, when a play-through plays it.
-        for path in Set(reviews.compactMap { $0?.path }) {
+        for reviewed in Set(reviews.compactMap { $0?.song }) {
             problems.attempt(.notRead("where the review's song was left off")) { [self] in
                 let practiced =
-                    path == songPath
+                    reviewed == songID
                     ? songBefore
                     : try SongPracticed(
-                        of: path, for: person, in: journal, before: record.startedAt,
+                        of: reviewed, for: person, in: journal, before: record.startedAt,
                         inARow: rules.cleanToPass)
-                reviewSongsBefore[path] = try practiced.withReviews(
-                    of: path, for: person, in: journal, before: record.startedAt)
+                reviewSongsBefore[reviewed] = try practiced.withReviews(
+                    of: reviewed, for: person, in: journal, before: record.startedAt)
             }
         }
     }
@@ -755,7 +755,7 @@ extension SessionModel {
     /// The library changed, on any screen: `playable` are the songs whose
     /// tracks are there now. The step's song, played with the click while
     /// its tracks were gone, is the click's no longer once they're back.
-    func libraryChanged(playable: Set<String>) {
+    func libraryChanged(playable: Set<SongID>) {
         followingTheClickTempo {
             songsPlayable.libraryChanged(playable: playable)
             showClickInstead()
@@ -766,10 +766,10 @@ extension SessionModel {
     /// this step and every later one on it that counts runs: the click
     /// starts at `bpm`, and runs are said against `fullSpeedBPM`.
     func playWithClick(at bpm: Int, fullSpeedBPM: Int) {
-        guard let path = stepSong?.path else { return }
+        guard let song = stepSong?.song else { return }
         followingTheClickTempo {
             songsPlayable.playWithClick(
-                .init(bpm: bpm, fullSpeedBPM: fullSpeedBPM), forSongAt: path)
+                .init(bpm: bpm, fullSpeedBPM: fullSpeedBPM), forSong: song)
             showClickInstead()
         }
     }

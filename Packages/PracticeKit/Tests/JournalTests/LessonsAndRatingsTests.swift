@@ -1,7 +1,11 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import SwiftData
 import Testing
+
+/// The song "Song" names in these tests.
+private let theSong = SongID()
 
 @MainActor
 struct LessonsAndRatingsTests {
@@ -15,7 +19,7 @@ struct LessonsAndRatingsTests {
 
     private static func session(_ journal: Journal, _ person: Person) throws -> PracticeSession {
         try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: "Song", steps: [(.song, 10)],
+            for: person, plannedMinutes: 10, song: theSong, steps: [(.song, 10)],
             at: tuesdayNoon)
     }
 
@@ -101,11 +105,11 @@ struct LessonsAndRatingsTests {
         let session = try Self.session(journal, sam)
 
         // Act
-        try journal.rate(song: "Song", in: session, for: sam, feeling: .tooHard)
-        try journal.rate(song: "Song", in: session, for: sam, feeling: .tooEasy)
+        try journal.rate(song: theSong, in: session, for: sam, feeling: .tooHard)
+        try journal.rate(song: theSong, in: session, for: sam, feeling: .tooEasy)
 
         // Assert
-        #expect(try journal.songRatings(in: session) == ["Song": .tooEasy])
+        #expect(try journal.songRatings(in: session) == [theSong: .tooEasy])
     }
 
     @Test func everythingGoesWithThePerson() throws {
@@ -117,7 +121,7 @@ struct LessonsAndRatingsTests {
         try journal.setLessonDay(true, on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
         try journal.recordHelpTaken("Slow down.", in: session, for: sam, at: Self.tuesdayNoon)
         try journal.recordHelpShown("Stuck", in: session, for: sam, at: Self.tuesdayNoon)
-        try journal.rate(song: "Song", in: session, for: sam, feeling: .aboutRight)
+        try journal.rate(song: theSong, in: session, for: sam, feeling: .aboutRight)
 
         // Act
         try journal.remove(sam)
