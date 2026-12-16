@@ -398,7 +398,7 @@ extension TodayModel {
         // The design's rule is by tempo, the whole song's or a section's
         // played alone; with no tempo recorded, by passes.
         let byDay = Dictionary(
-            grouping: try journal.stretches(in: order.flatMap { days[$0] ?? [] }),
+            grouping: journal.stretches(in: order.flatMap { days[$0] ?? [] }),
             by: { calendar.startOfDay(for: $0.step.session.startedAt) })
         let covered = order.map { byDay[$0] ?? [] }
         let best = { (coverage: RepCoverage) in

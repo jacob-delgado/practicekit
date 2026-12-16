@@ -35,14 +35,10 @@ extension Journal {
     /// half the story without the tempo they held: a run of `toPass` or
     /// more is held at its fastest `toPass` in a row. Nil without a clean
     /// warm rep.
-    public func longestCleanRun(
-        in session: PracticeSession, passingAt toPass: Int
-    ) throws
-        -> CleanRun?
-    {
+    public func longestCleanRun(in session: PracticeSession, passingAt toPass: Int) -> CleanRun? {
         var best: CleanRun?
         let steps = session.orderedSteps
-        for stretch in try stretches(in: [session]) where stretch.isStepsOwn {
+        for stretch in stretches(in: [session]) where stretch.isStepsOwn {
             guard let stepIndex = steps.firstIndex(where: { $0 === stretch.step }) else { continue }
             var run: [Int?] = []
             for rep in stretch.reps where !rep.isColdRun {

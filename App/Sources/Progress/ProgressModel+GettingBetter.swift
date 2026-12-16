@@ -38,7 +38,7 @@ extension ProgressModel {
         recent: [PracticeSession], before: [PracticeSession]
     ) throws -> Measure {
         let tempos = GettingBetter.sharesOfOwnAverage(
-            recent: try heldTempos(in: recent), before: try heldTempos(in: before))
+            recent: heldTempos(in: recent), before: heldTempos(in: before))
         let comparison = Comparison(recent: tempos.recent, before: tempos.before)
         let inARow = AppSettings.rules.cleanToPass
         return Measure(
@@ -137,10 +137,10 @@ extension ProgressModel {
 
     /// Each item's fastest tempo held for the method's clean runs in a
     /// row, cold runs aside, on each day of `sessions`.
-    private func heldTempos(in sessions: [PracticeSession]) throws -> [PracticeItem: [Int]] {
+    private func heldTempos(in sessions: [PracticeSession]) -> [PracticeItem: [Int]] {
         var held: [PracticeItem: [Date: Int]] = [:]
         for session in sessions {
-            for (item, reps) in try journal.itemReps(of: session) {
+            for (item, reps) in journal.itemReps(of: session) {
                 guard let item else { continue }
                 let days = Journal.heldTempoEachDay(
                     of: reps, inARow: AppSettings.rules.cleanToPass, calendar: calendar)

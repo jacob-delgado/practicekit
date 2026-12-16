@@ -280,6 +280,14 @@ public struct StepTally: Codable, Equatable, Sendable {
 }
 
 extension Journal {
+    /// What each step of `session` came to, in step order, as
+    /// ``tally(of:calendar:)`` says it.
+    public func tallies(
+        of session: PracticeSession, calendar: Calendar = .current
+    ) throws -> [StepTally] {
+        try session.orderedSteps.map { try tally(of: $0, calendar: calendar) }
+    }
+
     /// What `step` came to: a song step's first run, its reps after the
     /// cold run over its own stretch of the song and those over anything
     /// else, and, for a chord changes step, the minutes of changes its
@@ -287,28 +295,7 @@ extension Journal {
     /// session's end), less those timed while a later chord changes step
     /// was open. `calendar` says which day a session was on.
     public func tally(of step: SessionStep, calendar: Calendar = .current) throws -> StepTally {
-        try tally(of: step, coverages: try songCoverages(of: step), calendar: calendar)
-    }
-
-    /// What each step of `session` came to, in step order, as
-    /// ``tally(of:calendar:)`` says it, reading what its runs covered once.
-    public func tallies(
-        of session: PracticeSession, calendar: Calendar = .current
-    ) throws
-        -> [StepTally]
-    {
-        let coverages = try coverages(in: [session])
-        return try session.orderedSteps.map {
-            try tally(of: $0, coverages: coverages, calendar: calendar)
-        }
-    }
-
-    private func tally(
-        of step: SessionStep, coverages: Coverages?, calendar: Calendar
-    ) throws
-        -> StepTally
-    {
-        let (reps, passages) = try ownReps(of: step, coverages: coverages)
+        let (reps, passages) = ownReps(of: step)
         let cleanTempos = StepTally.cleanTempos(of: reps)
         var changes: [StepTally.Changes] = []
         if step.timesChanges, let start = step.startedAt,
@@ -324,7 +311,7 @@ extension Journal {
             clean: reps.filter(\.isClean).count, missed: reps.filter { !$0.isClean }.count,
             cleanTempos: cleanTempos, changes: changes,
             firstRun: try firstRun(of: step, calendar: calendar),
-            runThrough: try runThrough(of: step),
+            runThrough: runThrough(of: step),
             passages: passages)
     }
 

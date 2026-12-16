@@ -106,7 +106,6 @@ extension Journal {
                 byAdding: .day, value: (position.block - 1) * blockWeeks * 7,
                 to: calendar.startOfDay(for: first.startedAt))
         else { return [] }
-        let coverages = try coverages(of: person)
         return try (0..<blockWeeks).compactMap { index in
             guard let start = calendar.date(byAdding: .day, value: index * 7, to: blockStart),
                 let end = calendar.date(byAdding: .day, value: 7, to: start)
@@ -122,23 +121,23 @@ extension Journal {
                 practicedScales: steps.contains { $0.kind == .scale && $0.wasReached },
                 songs: Self.songs(
                     in: steps.filter { $0.playsTheSessionsSong && $0.wasReached },
-                    coverages: coverages, inARow: inARow, calendar: calendar),
+                    inARow: inARow, calendar: calendar),
                 metGoal: goalDays > 0 && practice.count >= goalDays)
         }
     }
 
     /// The time in `steps`, as each kept it or else from entering to
     /// leaving, and the best tempo they held for `inARow` clean runs in a
-    /// row over the whole song, as `coverages` say, by the song each
+    /// row over the whole song, as their reps say, by the song each
     /// step's session works on.
     private static func songs(
-        in steps: [SessionStep], coverages: Coverages,
+        in steps: [SessionStep],
         inARow: Int, calendar: Calendar
     ) -> [SongID: SongWeek] {
         var weeks: [SongID: SongWeek] = [:]
         for step in steps {
             guard let song = step.session.songID else { continue }
-            let stretches = coverages.stretches(of: step)
+            let stretches = step.stretches
             let held = stretches.filter { $0.coverage == .wholeSong }
                 .flatMap { heldTempos(of: $0.reps, inARow: inARow, calendar: calendar) }
                 .map { $0.1 }

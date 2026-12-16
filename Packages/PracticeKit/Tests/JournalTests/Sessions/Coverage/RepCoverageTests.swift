@@ -52,6 +52,47 @@ struct RepCoverageTests {
         calendar.startOfDay(for: noon + Double(day) * Self.day)
     }
 
+    @Test func aRepKeepsWhatItCoveredAndTheLoopItWasPlayedOver() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: songA, steps: [(.song, 10)], at: Self.noon)
+        let step = try #require(session.orderedSteps.first)
+        let loop = RepLoop(seconds: 30...45, leeway: 2)
+
+        // Act: the chorus looped, then the whole song, the loop left on
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 90, covering: Self.chorus, over: loop,
+            in: step, at: Self.noon + 1)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 90, covering: .wholeSong, over: loop,
+            in: step, at: Self.noon + 2)
+
+        // Assert: the whole song is played over no loop
+        #expect(step.orderedReps.map(\.coverage) == [Self.chorus, .wholeSong])
+        #expect(step.orderedReps.map(\.loop) == [loop, nil])
+    }
+
+    @Test func aRunOfAnotherSongKeepsOnlyWhatIsntTheWholeSong() throws {
+        // Arrange: a review, which plays a song of its own
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: songA, steps: [(.review, 10)], at: Self.noon)
+        let step = try #require(session.orderedSteps.first)
+
+        // Act
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 90, in: step, at: Self.noon + 1)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 90, covering: .loop, in: step,
+            at: Self.noon + 2)
+
+        // Assert
+        #expect(step.orderedReps.map(\.coverage) == [nil, .loop])
+    }
+
     @Test func aLoopedSectionsCleanRunsMakeItsLineNotTheSongs() throws {
         // Arrange: five clean over the chorus, looped in a whole-song step
         let journal = try Journal(storage: .inMemory)
@@ -313,6 +354,6 @@ struct RepCoverageTests {
         try journal.remove(sam)
 
         // Assert: Ana's alone are left
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<CoveredRep>()) == 1)
+        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<RepRecord>()) == 1)
     }
 }

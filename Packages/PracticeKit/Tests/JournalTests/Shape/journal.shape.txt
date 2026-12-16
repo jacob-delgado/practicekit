@@ -1,4 +1,4 @@
-schema version 4
+schema version 5
 
 model CardAnswer
   -- owner: person's own
@@ -29,15 +29,6 @@ model ChangeDrill
   changeID: String
   count: Int
   id: UUID
-
-model CoveredRep
-  -- owner: person's own
-  id: UUID
-  kind: String
-  personID: UUID
-  repID: UUID
-  sectionID: String?
-  sectionName: String?
 
 model GatePartPass
   -- owner: person's own
@@ -77,12 +68,6 @@ model GoalTarget
   personID: UUID
   value: Int
 
-model GuitarOffRep
-  -- owner: person's own
-  id: UUID
-  personID: UUID
-  repID: UUID
-
 model HelpShown
   -- owner: person's own
   session -> PracticeSession, to-one, inverse helpShown, required
@@ -100,29 +85,6 @@ model HelpTaken
   slowDownBPM: Int?
   suggestionValue: String
 
-model KeptRunThrough
-  -- owner: person's own
-  ending: String
-  fullSpeedBPM: Int?
-  id: UUID
-  item: String
-  kind: String
-  onceMoreRepIDs: [UUID]
-  partID: String?
-  partName: String?
-  personID: UUID
-  playedAt: Date
-  repID: UUID
-  slippedPartID: String?
-  slippedPartName: String?
-
-model KeyShiftedRep
-  -- owner: person's own
-  id: UUID
-  personID: UUID
-  repID: UUID
-  semitones: Int
-
 model LessonDay
   -- owner: person's own
   day: Date
@@ -130,15 +92,6 @@ model LessonDay
   id: UUID
   note: String
   personID: UUID
-
-model LoopedRep
-  -- owner: person's own
-  endSeconds: Double
-  id: UUID
-  leewaySeconds: Double
-  personID: UUID
-  repID: UUID
-  startSeconds: Double
 
 model OnlineLookups
   -- owner: person's own
@@ -215,11 +168,22 @@ model QuizDay
 
 model RepRecord
   -- owner: person's own
-  step -> SessionStep, to-one, inverse reps, optional
+  runThrough -> RunThroughRecord, to-one, inverse rep, optional
+  -- delete rule: cascade
+  step -> SessionStep, to-one, inverse reps, required
   -- delete rule: nullify
+  coverageValue: String?
+  coveredSectionID: String?
+  coveredSectionName: String?
   id: UUID
   isClean: Bool
   isColdRun: Bool
+  isGuitarOff: Bool
+  isOnceMore: Bool
+  keyShiftSemitones: Int
+  loopEndSeconds: Double?
+  loopLeewaySeconds: Double?
+  loopStartSeconds: Double?
   playedAt: Date
   tempoBPM: Int?
 
@@ -257,6 +221,19 @@ model ReportSuggestion
   songIDValue: UUID?
   status: String
   text: String
+
+model RunThroughRecord
+  -- owner: person's own
+  rep -> RepRecord, to-one, inverse runThrough, required
+  -- delete rule: nullify
+  fullSpeedBPM: Int?
+  id: UUID
+  kindValue: String
+  missValue: String?
+  partID: String?
+  partName: String?
+  slippedPartID: String?
+  slippedPartName: String?
 
 model ScaleColdRun
   -- owner: person's own
@@ -350,15 +327,16 @@ enum Goal.kindValue: tempo, streak, time, text
 enum Goal.sourceValue: person, teacher, suggested
 enum HelpShown.reasonValue: missesInARow, stuck, tense
 enum HelpTaken.suggestionValue: slowDownBy, slowDownUntilClean, smallerLoop, justTheHardPart, hearItFirst, findWhatBreaks, leastPressure, dropYourShoulders, slowDown, stopForPain
-enum KeptRunThrough.ending: clean, missed, keptGoing, stopped
-enum KeptRunThrough.kind: review, playThrough
 enum LessonDay.feelingValue: tooHard, aboutRight, tooEasy
 enum Person.roleValue: student, teacher
 enum PracticeSession.endingValue: finished, stopped, interrupted
 enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy
+enum RepRecord.coverageValue: song, section, loop, click
 enum ReportSuggestion.answerValue: pending, accepted, declined
 enum ReportSuggestion.kindValue: goal, status
 enum ReportSuggestion.status: wantToLearn, workingOn, ableToPlay, fullyLearned
+enum RunThroughRecord.kindValue: review, playThrough
+enum RunThroughRecord.missValue: clean, missed, keptGoing, stopped
 enum SessionStep.stepValue: tune, hearIt, coldRun, song, putBackTogether, partMissedMost, review, eyesClosed, warmUp, scale, scaleFromMemory, chordChanges, rest
 enum SongProgress.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
 enum SuggestedGoalTarget.kindValue: tempo, streak, time, text

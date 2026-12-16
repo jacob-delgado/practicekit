@@ -58,7 +58,7 @@ struct RepStretchesTests {
             ], by: sam, in: journal)
 
         // Act
-        let stretches = try journal.stretches(in: [session])
+        let stretches = journal.stretches(in: [session])
 
         // Assert: the whole song twice, apart; the scale's covers nothing
         // of the song
@@ -86,7 +86,7 @@ struct RepStretchesTests {
         try journal.finish(session, at: Self.noon + 600, pausedSeconds: 0)
 
         // Act
-        let stretches = try journal.stretches(in: [session])
+        let stretches = journal.stretches(in: [session])
 
         // Assert
         #expect(stretches.map(\.reps.count) == [3, 2])
@@ -109,7 +109,7 @@ struct RepStretchesTests {
             ], by: sam, in: journal)
 
         // Act
-        let stretches = try journal.stretches(in: [session])
+        let stretches = journal.stretches(in: [session])
 
         // Assert
         #expect(stretches.map(\.coverage) == [Self.chorus, verse])
@@ -125,7 +125,7 @@ struct RepStretchesTests {
             [(.init(step: .song, minutes: 10), [(90, .wholeSong)])], by: sam, in: journal)
 
         // Act
-        let stretches = try journal.stretches(in: [first, second])
+        let stretches = journal.stretches(in: [first, second])
 
         // Assert
         #expect(stretches.map(\.coverage) == [Self.chorus, .wholeSong])
