@@ -56,6 +56,7 @@ struct PracticeKitApp: App {
             WhileJournalOpen(host: host, updates: updates) { opened in
                 MainWindow(open: .current(), journal: opened, separation: separation)
             }
+            .modifier(StartedFreshAlert(host: host))
             .environment(tuner)
             .environment(pedals)
             .environment(metronome)

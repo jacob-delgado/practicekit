@@ -15,7 +15,7 @@ final class JournalUnavailableUITests: UITestCase {
     func testAJournalThatCantOpenShowsTheJournalScreenEverywhere() throws {
         // Arrange
         var library = FixtureLibrary(songs: ["Song A"])
-        library.journalWontOpen = true
+        library.journal = .wontOpen
 
         // Act
         let app = library.launch()
@@ -59,7 +59,7 @@ final class JournalUnavailableUITests: UITestCase {
     func testASaveThatFailsClosesTheJournalUntilTryAgain() throws {
         // Arrange
         var library = FixtureLibrary(songs: ["Song A"])
-        library.journalSaveFails = true
+        library.journal = .saveFails
 
         // Act
         let app = library.launch()
@@ -86,7 +86,7 @@ final class JournalUnavailableUITests: UITestCase {
     func testStartOverOnceTryAgainFails() throws {
         // Arrange
         var library = FixtureLibrary(songs: ["Song A"])
-        library.journalWontOpen = true
+        library.journal = .wontOpen
 
         // Act: launch
         let app = library.launch()

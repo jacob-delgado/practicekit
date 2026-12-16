@@ -25,6 +25,10 @@ final class JournalHost {
     /// Goes up at each Try Again, so the journal screen says each one that
     /// fails.
     private(set) var tries = 0
+    /// The notice that says the journal started afresh, while one is due
+    /// and not yet dismissed (`StartedFreshNotices`).
+    private(set) var notice: StartedFreshNotices.Notice?
+    @ObservationIgnored private let notices = StartedFreshNotices(defaults: AppSettings.store)
     /// The app's own folder, where its journal and the journal's lock are
     /// kept; nil without one.
     @ObservationIgnored private let folder: URL?
@@ -42,12 +46,16 @@ final class JournalHost {
     }
 
     #if DEBUG
-        /// A host in `state`, for a preview: it opens nothing, and Try
-        /// Again does nothing.
-        init(previewing state: JournalState<OpenJournal>) {
+        /// A host in `state`, showing `notice`, for a preview: it opens
+        /// nothing, and Try Again does nothing.
+        init(
+            previewing state: JournalState<OpenJournal>,
+            notice: StartedFreshNotices.Notice? = nil
+        ) {
             folder = nil
             appWideParts = []
             self.state = state
+            self.notice = notice
         }
     #endif
 
@@ -84,6 +92,26 @@ final class JournalHost {
                 false
             #endif
         }
+    }
+
+    /// The started-fresh notice was dismissed: it isn't due again
+    /// (`StartedFreshNotices.shown(_:)`). Another due is shown at the next
+    /// open.
+    func noticeShown() {
+        guard let notice else { return }
+        notices.shown(notice)
+        self.notice = nil
+    }
+
+    /// Shows in Finder what `notice` speaks of: the journal set aside, or
+    /// the library that keeps its own.
+    func showInFinder(_ notice: StartedFreshNotices.Notice) {
+        let shown =
+            switch notice {
+            case .newShape(let setAside): setAside
+            case .keptInLibrary(let library): library
+            }
+        NSWorkspace.shared.activateFileViewerSelecting([shown])
     }
 
     /// Shows in Finder what the journal screen speaks of: what stands in
@@ -163,6 +191,8 @@ final class JournalHost {
         #if DEBUG
             UITestJournal.setUp(opened, on: library)
         #endif
+        notice = notices.due(
+            journalFolder: Self.journalFolder(in: folder), library: library.location.folder)
         return .success(opened)
     }
 

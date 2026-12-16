@@ -110,6 +110,23 @@ the sentence as the screen shows, and again at each Try Again or Start
 Over that fails, once for all the windows. Try Again that works opens
 every window afresh.
 
+**When the journal started afresh,** the main window says so once, as an
+alert titled "PracticeKit started a new practice history." whatever the
+cause, with *OK* (Return or Escape) and *Show in Finder*, by a flag in
+the app's settings. After a change of shape set the earlier journal
+aside, once per journal version: "This version can't read your earlier
+practice history, so everyone starts again. Your earlier history is kept
+on this Mac, not deleted. Your songs are still in your library." Show in
+Finder shows the journal set aside last. For a library that keeps a
+journal of its own, as builds before this one kept it
+(`.practicekit/journal.store`), checked at launch and at each library
+opened, once ever, as the library keeps it until the person removes it:
+"This version keeps practice history in a new way, so everyone starts
+again. Your earlier history is kept on this Mac, not deleted. Your songs
+are still in your library." Show in Finder shows the library. With both
+due, the change of shape is said first, and the other at the next
+launch.
+
 ### Sidebar
 
 | Group | Item | Purpose |
