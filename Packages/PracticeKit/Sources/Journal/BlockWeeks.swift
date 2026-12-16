@@ -176,11 +176,11 @@ extension BlockWeek {
     /// favor a song already known and reps favor a short loop. Nil when
     /// its full speed or held tempo isn't known, rather than another
     /// song's figure.
-    public func mostPracticedSong(fullSpeeds: [SongID: Int]) -> SongTempo? {
+    public func mostPracticedSong(fullSpeeds: [SongID: Int]) -> HeldTempo? {
         guard let song = songWorkedOnLongest, let bpm = songs[song]?.heldBPM,
             let fullSpeed = fullSpeeds[song], fullSpeed > 0
         else { return nil }
-        return SongTempo(song: song, bpm: bpm, fullSpeedBPM: fullSpeed)
+        return HeldTempo(song: song, bpm: bpm, fullSpeedBPM: fullSpeed)
     }
 }
 
@@ -196,7 +196,7 @@ extension BlockWeek {
         else { return nil }
         return SectionTempo(
             name: section.name,
-            tempo: SongTempo(song: song, bpm: section.bpm, fullSpeedBPM: fullSpeed))
+            tempo: HeldTempo(song: song, bpm: section.bpm, fullSpeedBPM: fullSpeed))
     }
 }
 
@@ -205,17 +205,17 @@ public struct SectionTempo: Equatable, Sendable {
     /// The section's name: "Chorus".
     public let name: String
     /// Its held tempo, against the song's full speed.
-    public let tempo: SongTempo
+    public let tempo: HeldTempo
 
     /// The section called `name`, at `tempo`.
-    public init(name: String, tempo: SongTempo) {
+    public init(name: String, tempo: HeldTempo) {
         self.name = name
         self.tempo = tempo
     }
 }
 
 /// A song's held tempo against its full speed.
-public struct SongTempo: Equatable, Sendable {
+public struct HeldTempo: Equatable, Sendable {
     /// The song.
     public let song: SongID
     /// Its tempo held for clean runs in a row, in BPM.
