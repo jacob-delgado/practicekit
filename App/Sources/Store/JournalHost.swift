@@ -61,21 +61,46 @@ final class JournalHost {
         state = state.tryAgain { open(lockingIn: folder) }
     }
 
+    /// Start Over, once the person confirmed it: the journal as it is,
+    /// if it opens now, else a new one, the one that wouldn't open set
+    /// aside beside it (`Journal.startingNew(in:)`). Only where the state
+    /// offers it, in this build (``offersNewJournal``).
+    func startNewJournal() {
+        guard let folder, offersNewJournal else { return }
+        tries += 1
+        state = state.startingNew { open(lockingIn: folder, .startingNew) }
+    }
+
+    /// Whether Start Over is offered: a newer journal's only in Debug,
+    /// where a branch build and a `main` build share one journal.
+    var offersNewJournal: Bool {
+        switch state.newJournalOffer {
+        case .offered: true
+        case .notOffered: false
+        case .whereBuildsShareAJournal:
+            #if DEBUG
+                true
+            #else
+                false
+            #endif
+        }
+    }
+
     /// Shows in Finder what the journal screen speaks of: what stands in
     /// the way of the journal's folder; for a permission refused, the
     /// app's own folder, which holds the journal's and its lock; else the
-    /// journal's folder.
+    /// journal's folder, beside which a journal set aside is kept.
     func showInFinder() {
         guard let folder else { return }
         let shown =
             switch state {
-            case .unavailable(.notOpened(.unavailable(.inTheWay(let item)))),
-                .unavailable(.saveFailed(.inTheWay(let item))):
+            case .unavailable(.notOpened(.unavailable(.inTheWay(let item))), _),
+                .unavailable(.saveFailed(.inTheWay(let item)), _):
                 item
             // Its Get Info, applied to what it holds, sets the journal's
             // folder's and every file's, and the lock's beside them.
-            case .unavailable(.notOpened(.unavailable(.noPermission))),
-                .unavailable(.saveFailed(.noPermission)):
+            case .unavailable(.notOpened(.unavailable(.noPermission)), _),
+                .unavailable(.saveFailed(.noPermission), _):
                 folder
             default: Self.journalFolder(in: folder)
             }
@@ -98,9 +123,19 @@ final class JournalHost {
             because: Journal.whyUnavailable(in: Self.journalFolder(in: folder)))
     }
 
+    /// How a journal is opened.
+    private enum Opening {
+        /// As it is.
+        case asItIs
+        /// As it is if it opens, else a new one in its place.
+        case startingNew
+    }
+
     /// Takes the lock in `folder` if this run doesn't hold it yet, then
-    /// opens the journal kept there.
-    private func open(lockingIn folder: URL) -> Result<OpenJournal, JournalProblem> {
+    /// opens the journal kept there, by `opening`.
+    private func open(
+        lockingIn folder: URL, _ opening: Opening = .asItIs
+    ) -> Result<OpenJournal, JournalProblem> {
         if lock == nil {
             do {
                 lock = try JournalLock.take(in: folder)
@@ -114,8 +149,7 @@ final class JournalHost {
         }
         let journal: Journal
         do {
-            journal = try Journal(
-                storage: .folder(Self.journalFolder(in: folder)), beforeSaving: Self.beforeSaving)
+            journal = try Self.journal(in: Self.journalFolder(in: folder), by: opening)
         } catch {
             return .failure(.notOpened(error))
         }
@@ -152,6 +186,16 @@ final class JournalHost {
         #else
             {}
         #endif
+    }
+
+    /// The journal kept in `folder`, opened by `opening`.
+    private static func journal(
+        in folder: URL, by opening: Opening
+    ) throws(Journal.OpenFailure) -> Journal {
+        switch opening {
+        case .asItIs: try Journal(storage: .folder(folder), beforeSaving: beforeSaving)
+        case .startingNew: try Journal.startingNew(in: folder, beforeSaving: beforeSaving)
+        }
     }
 
     /// The journal's folder, in the app's own `folder`.

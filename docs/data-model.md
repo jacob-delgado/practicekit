@@ -297,18 +297,36 @@ in the same change.
   It is written whole or not at all, after the first open that finds none,
   or one of this version that names another shape. An open reads it before
   the store: one above this build's version is refused as newer, before
-  any other file of it is checked; one below it, or that can't be read,
-  as a journal that couldn't open. Of this version, the fingerprint
-  doesn't decide, as SwiftData may describe the same schema afresh on
-  another Mac: the read-only open does.
+  any other file of it is checked; one of a lower version is set aside
+  (below) and a new journal made; one that can't be read is a journal that
+  couldn't open, and nothing is set aside, as it says nothing of the
+  store's shape. Of this version, the fingerprint doesn't decide, as
+  SwiftData may describe the same schema afresh on another Mac: the
+  read-only open does, and only a store it refuses is set aside.
 - **How it opens** (`Journal(storage:beforeSaving:)`, `JournalOpeningTests`):
   FileManager checks first, reading nothing of the store (something in
   the way, no permission, under 100 MB free); then the version file; then
   the store's files (a log with no store); then a read-only open, which
   refuses a store of another shape rather than migrate it, and leaves it
-  as it was; then the open that saves. Each refusal is a `Journal.OpenFailure` and leaves the
-  folder as it found it, but an empty store alone, which a create that
-  failed on a full disk leaves, and which is made again.
+  as it was; then the open that saves. Each refusal is a
+  `Journal.OpenFailure` and leaves the folder as it found it, but an empty
+  store alone, which a create that failed on a full disk leaves, and which
+  is made again.
+- **A journal set aside** is renamed beside `Journal/`, never deleted
+  (`SettingAsideTests`): by Start Over, to `Journal (set aside
+  <yyyy-MM-dd HH.mm.ss>)/`, and as an open finds a journal of an earlier
+  version, or of this version and another shape SwiftData can't read as
+  it is, to `Journal (earlier version, set aside <when>)/`, without
+  asking. A name already taken takes a number after its time, 2, then 3.
+  It takes two renames: first to `… (setting aside <when>)/`, and only
+  once a new journal has opened in its place, with its version file, to
+  `… (set aside <when>)/`; if the new one fails, what it began goes and
+  the old one is put back. The name is the marker: an open that finds a
+  setting aside finishes it, named set aside if `Journal/` has its
+  version file, else put back, but only into a `Journal/` holding nothing
+  but what an open began; anything else there leaves both as they are,
+  and the journal couldn't open. A journal folder that has its version
+  file is never deleted.
 - **SwiftData's change history** is trimmed to its last week as the
   journal opens (`HistoryTrimTests`): nothing reads it, and kept whole it
   would outgrow the journal.

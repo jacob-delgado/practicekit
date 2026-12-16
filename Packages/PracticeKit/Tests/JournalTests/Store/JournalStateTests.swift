@@ -30,8 +30,11 @@ struct JournalStateTests {
 
     @Test(arguments: [
         (Self.folder as URL?, Opening.opens, State.open("journal")),
-        (Self.folder, .fails(.notOpened(.newer)), .unavailable(.notOpened(.newer))),
-        (Self.folder, .fails(.openElsewhere), .unavailable(.openElsewhere)),
+        (
+            Self.folder, .fails(.notOpened(.newer)),
+            .unavailable(.notOpened(.newer), triedAgain: false)
+        ),
+        (Self.folder, .fails(.openElsewhere), .unavailable(.openElsewhere, triedAgain: false)),
         (nil, .opens, .noLocation),
     ])
     private func launch(in folder: URL?, opening: Opening, comesTo expected: State) {
@@ -45,10 +48,13 @@ struct JournalStateTests {
     @Test(arguments: [
         (
             State.open("journal"), Journal.Unavailability?.some(.full),
-            State.unavailable(.saveFailed(.full))
+            State.unavailable(.saveFailed(.full), triedAgain: false)
         ),
-        (.open("journal"), nil, .unavailable(.saveFailed(nil))),
-        (.unavailable(.notOpened(.incomplete)), .full, .unavailable(.notOpened(.incomplete))),
+        (.open("journal"), nil, .unavailable(.saveFailed(nil), triedAgain: false)),
+        (
+            .unavailable(.notOpened(.incomplete), triedAgain: false), .full,
+            .unavailable(.notOpened(.incomplete), triedAgain: false)
+        ),
         (.noLocation, nil, .noLocation),
     ])
     private func journalClosed(
@@ -63,14 +69,18 @@ struct JournalStateTests {
     }
 
     @Test(arguments: [
-        (State.unavailable(.saveFailed(nil)), Opening.opens, State.open("journal")),
         (
-            .unavailable(.notOpened(.couldNotOpen)), .fails(.notOpened(.unavailable(.full))),
-            .unavailable(.notOpened(.unavailable(.full)))
+            State.unavailable(.saveFailed(nil), triedAgain: false), Opening.opens,
+            State.open("journal")
         ),
         (
-            .unavailable(.openElsewhere), .fails(.notOpened(.incomplete)),
-            .unavailable(.notOpened(.incomplete))
+            .unavailable(.notOpened(.couldNotOpen), triedAgain: false),
+            .fails(.notOpened(.unavailable(.full))),
+            .unavailable(.notOpened(.unavailable(.full)), triedAgain: true)
+        ),
+        (
+            .unavailable(.openElsewhere, triedAgain: false), .fails(.notOpened(.incomplete)),
+            .unavailable(.notOpened(.incomplete), triedAgain: true)
         ),
         (.open("journal"), .fails(.notOpened(.couldNotOpen)), .open("journal")),
         (.noLocation, .opens, .noLocation),
@@ -102,8 +112,11 @@ struct JournalStateTests {
 
     @Test(arguments: [
         (State.open("journal"), Opening.opens, State.open("journal")),
-        (.open("journal"), .fails(.notOpened(.newer)), .unavailable(.notOpened(.newer))),
-        (.unavailable(.saveFailed(.noPermission)), .opens, .open("journal")),
+        (
+            .open("journal"), .fails(.notOpened(.newer)),
+            .unavailable(.notOpened(.newer), triedAgain: false)
+        ),
+        (.unavailable(.saveFailed(.noPermission), triedAgain: false), .opens, .open("journal")),
         (.noLocation, .opens, .noLocation),
     ])
     private func reopen(from state: State, opening: Opening, comesTo expected: State) {
@@ -115,8 +128,54 @@ struct JournalStateTests {
     }
 
     @Test(arguments: [
+        (State.open("journal"), JournalState<String>.NewJournalOffer.notOffered),
+        (.noLocation, .notOffered),
+        (.unavailable(.openElsewhere, triedAgain: true), .notOffered),
+        (.unavailable(.saveFailed(nil), triedAgain: false), .notOffered),
+        (.unavailable(.notOpened(.couldNotOpen), triedAgain: false), .notOffered),
+        (.unavailable(.notOpened(.couldNotOpen), triedAgain: true), .offered),
+        (.unavailable(.notOpened(.incomplete), triedAgain: true), .offered),
+        (.unavailable(.notOpened(.unavailable(.noPermission)), triedAgain: true), .offered),
+        (.unavailable(.notOpened(.unavailable(.full)), triedAgain: true), .notOffered),
+        (.unavailable(.notOpened(.newer), triedAgain: false), .whereBuildsShareAJournal),
+    ])
+    private func startANewJournal(
+        in state: State, is expected: JournalState<String>.NewJournalOffer
+    ) {
+        // Act & Assert
+        #expect(state.newJournalOffer == expected)
+    }
+
+    @Test(arguments: [
+        (
+            State.unavailable(.notOpened(.couldNotOpen), triedAgain: true), Opening.opens,
+            State.open("journal")
+        ),
+        (
+            .unavailable(.notOpened(.couldNotOpen), triedAgain: true),
+            .fails(.notOpened(.unavailable(.full))),
+            .unavailable(.notOpened(.unavailable(.full)), triedAgain: true)
+        ),
+        (
+            .unavailable(.notOpened(.newer), triedAgain: false), .opens, .open("journal")
+        ),
+        (
+            .unavailable(.notOpened(.couldNotOpen), triedAgain: false), .opens,
+            .unavailable(.notOpened(.couldNotOpen), triedAgain: false)
+        ),
+        (.open("journal"), .opens, .open("journal")),
+    ])
+    private func startingNew(from state: State, opening: Opening, comesTo expected: State) {
+        // Act
+        let next = state.startingNew { opening.result }
+
+        // Assert
+        #expect(next == expected)
+    }
+
+    @Test(arguments: [
         (State.open("journal"), "journal" as String?),
-        (.unavailable(.saveFailed(nil)), nil),
+        (.unavailable(.saveFailed(nil), triedAgain: false), nil),
         (.noLocation, nil),
     ])
     private func theOpenJournal(of state: State, is expected: String?) {

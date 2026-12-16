@@ -8,9 +8,12 @@ import Testing
 /// refuses to open one. On a real disk image made and filled here, so it
 /// runs only when `JOURNAL_DISK_IMAGE_TESTS` is 1, as `just
 /// test-journal-disk` sets it. The image is larger than the room an open
-/// asks for (100 MB), so the journal opens before it fills.
+/// asks for (100 MB), so the journal opens before it fills; one image at a
+/// time, as hdiutil fails some made at once.
 @MainActor
-@Suite(.enabled(if: ProcessInfo.processInfo.environment["JOURNAL_DISK_IMAGE_TESTS"] == "1"))
+@Suite(
+    .enabled(if: ProcessInfo.processInfo.environment["JOURNAL_DISK_IMAGE_TESTS"] == "1"),
+    .serialized)
 struct FullDiskTests {
     @Test func aJournalOnAFullDiskClosesAndOpensAfreshWithoutWhatFailed() throws {
         // Arrange: Ana saved on a small disk, then the disk filled up
@@ -59,6 +62,24 @@ struct FullDiskTests {
         #expect(Journal.whyUnavailable(in: folder) == .full)
     }
 
+    @Test func aNewJournalWithoutRoomPutsBackTheOneSetAside() throws {
+        // Arrange: a file where the journal goes, on a disk with 10 MB free
+        let disk = try DiskImage(megabytes: Self.megabytes)
+        defer { disk.detach() }
+        let folder = disk.folder.appending(path: "Journal")
+        try Data("in the way".utf8).write(to: folder)
+        _ = try disk.fill(leavingMegabytes: 10)
+
+        // Act & Assert
+        #expect(throws: Journal.OpenFailure.unavailable(.full)) {
+            try Journal.startingNew(in: folder)
+        }
+        #expect(try Data(contentsOf: folder) == Data("in the way".utf8))
+        let names = try FileManager.default.contentsOfDirectory(
+            atPath: disk.folder.path(percentEncoded: false))
+        #expect(!names.contains { $0.contains("aside") })
+    }
+
     /// Room for an open (100 MB) and the image's own, and little more.
     private static let megabytes = 140
 }
@@ -92,8 +113,12 @@ private struct DiskImage {
     }
 
     /// Writes into a file until the disk refuses, in smaller and smaller
-    /// pieces, so no room is left; removing the file makes room again.
-    func fill() throws -> URL {
+    /// pieces, so no room is left but `leavingMegabytes`; removing the
+    /// file makes room again.
+    func fill(leavingMegabytes: Int = 0) throws -> URL {
+        let reserve = folder.appending(path: "Reserve")
+        try Data(repeating: 0x5A, count: leavingMegabytes * 1_000_000).write(to: reserve)
+        defer { Self.remove(reserve) }
         let filler = folder.appending(path: "Filler")
         FileManager.default.createFile(atPath: filler.path(percentEncoded: false), contents: nil)
         let handle = try FileHandle(forWritingTo: filler)
@@ -123,6 +148,15 @@ private struct DiskImage {
         } catch {
             // The disk is full, which is what filling it is for.
             return false
+        }
+    }
+
+    /// Removes `reserve`, the room a fill leaves.
+    private static func remove(_ reserve: URL) {
+        do {
+            try FileManager.default.removeItem(at: reserve)
+        } catch {
+            Issue.record(error, "The room a fill leaves wasn't made")
         }
     }
 

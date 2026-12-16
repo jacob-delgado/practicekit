@@ -46,6 +46,14 @@ maps the rest.
   the folder's way (`Unavailability`) is also how a failed save is
   sorted (`Journal.whyUnavailable(in:)`). Shipped code reaches the store
   only through SwiftData and FileManager: no SQL, PRAGMA or Core Data.
+- **A journal is set aside, never deleted** (`Store/SetAside.swift`):
+  by Start Over (`Journal.startingNew(in:)`), or as an open finds an
+  earlier version, or another shape SwiftData can't read as it is. Two
+  renames, the folder's name the marker of how far it got, so every
+  folder open first finishes a setting aside a launch cut short; what is removed is only
+  what an open began in a folder without a version file. Tests:
+  `SettingAsideTests`, and `FullDiskTests` for a new journal with no
+  room.
 - **A store's bytes can't show an open left it alone:** Core Data
   closes a store, and writes its log into it, when it chooses. A test
   checks what the open would have changed instead: the version file, and
@@ -97,8 +105,10 @@ maps the rest.
   `JournalProblem` (open elsewhere, not opened for an `OpenFailure`, or
   a save failed, for what stands in the way if anything does), or
   `noLocation`, and each event is a function returning the next state
-  (`launch`, `journalClosed(because:)`, `tryAgain`, `reopened`), the
-  opening itself passed in, so the rule is tested without a store.
+  (`launch`, `journalClosed(because:)`, `tryAgain`, `startingNew`,
+  `reopened`), the opening itself passed in, so the rule is tested
+  without a store. An unavailable state knows whether Try Again failed,
+  and `newJournalOffer` says from that when Start Over is offered.
   `JournalLock` is `journal.lock`, held with `flock` for the run's
   life, so a second copy is told apart (`heldElsewhere`).
   The app's `JournalHost` holds both. Tests: `JournalStateTests`,
