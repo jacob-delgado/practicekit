@@ -266,7 +266,7 @@ final class PeopleModel {
     /// next opening does too.
     private func beginDeleting(_ removed: [RemovedPeoplesTakes.Removed]) {
         guard !removed.isEmpty else { return }
-        Task { [removedTakes, problems] in
+        Task { [weak self, removedTakes, problems] in
             let failures = await removedTakes.delete(removed)
             for person in removed {
                 let deleteAgain: @MainActor () -> Void = { [weak self] in
