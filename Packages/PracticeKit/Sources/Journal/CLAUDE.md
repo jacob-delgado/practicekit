@@ -46,7 +46,9 @@ maps the rest.
   stored attributes are `public internal(set)`, its to-manys internal (a
   sorted public read such as `orderedSteps` stands in), and
   `Journal.container` is internal. Every change goes through a `Journal`
-  function, so a write's rules (the refusal, find-or-create) hold.
+  function, so a write's rules (the refusal, find-or-create) hold. Only
+  this module and its tests import SwiftData or reach a model's own
+  SwiftData members (SwiftLint `swiftdata_in_journal`).
 - **docs/data-model.md changes with it**: a heading for each model, saying
   why it exists, and its faces, kept facts and files (a test checks the
   headings).
@@ -55,7 +57,9 @@ maps the rest.
   `oneWayLinks`) or the columns of a face, each a fetch that counts the
   rows breaking it, with a line in docs/data-model.md under its name (a
   test checks). `invariantViolations()` and the counts tests read are the
-  `JournalInvariants` SPI: tests import it, and app code only in Debug.
+  `JournalInvariants` SPI: tests import it, and in the app only
+  `JournalRulesCheck`, the debug build's check at each open (SwiftLint
+  `journal_invariants_spi`).
 
 ## Opening
 

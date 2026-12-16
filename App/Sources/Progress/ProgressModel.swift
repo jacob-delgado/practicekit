@@ -5,7 +5,6 @@ import Observation
 import Practice
 import PracticeVocabulary
 import Quiz
-import SwiftData
 
 /// The Progress screen's numbers for one person (docs/design.md,
 /// *Progress*): whether practice is getting better, totals, charts and
