@@ -10,16 +10,16 @@ extension Journal {
         CardAnswer.self, CardReview.self, ChangeDrill.self, GatePartPass.self, Goal.self,
         HelpShown.self, HelpTaken.self,
         LessonDay.self, Person.self, PlayTime.self, PracticeSession.self,
-        QuizAnswer.self, QuizDay.self, ReplyItemSent.self, ReportComment.self,
-        ReportCommentPeriod.self, ReportSuggestion.self, RepRecord.self, RunThroughRecord.self,
-        ScaleColdRun.self, ScaleProgress.self, SessionStep.self, Setlist.self, SetlistEntry.self,
-        SongProgress.self, SongRecord.self, SuggestedGoalTarget.self, TheoryLessonDone.self,
+        QuizAnswer.self, QuizDay.self, ReportComment.self, ReportSuggestion.self, RepRecord.self,
+        RunThroughRecord.self, ScaleColdRun.self, ScaleProgress.self, SessionStep.self,
+        Setlist.self, SetlistEntry.self, SongProgress.self, SongRecord.self,
+        TakenBackReplyItem.self, TheoryLessonDone.self,
     ])
 
     /// The journal's version, which goes up by one exactly when a build
     /// must not read the journals before it: its layout's fingerprint
     /// changed, or a stored enum lost a raw value.
-    public static let schemaVersion = 11
+    public static let schemaVersion = 12
 
     /// The journal's shape, as `just journal-shape` lists it.
     public static var shape: JournalShape {
@@ -46,7 +46,7 @@ extension Journal {
 
     /// Every column that stores an enum's raw value.
     private static let storedEnums: [JournalShape.StoredEnum] = [
-        .init("Goal.itemKindValue", Goal.ItemKind.self),
+        .init("Goal.itemKindValue", PracticeItemKind.self),
         .init("Goal.kindValue", Goal.Kind.self),
         .init("Goal.sourceValue", Goal.Source.self),
         .init("HelpShown.reasonValue", HelpReason.self),
@@ -57,13 +57,14 @@ extension Journal {
         .init("PracticeSession.feelingValue", PracticeSession.Feeling.self),
         .init("QuizAnswer.outcomeValue", QuizOutcome.self),
         .init("ReportSuggestion.answerValue", SuggestionAnswer.self),
+        .init("ReportSuggestion.goalKindValue", Goal.Kind.self),
+        .init("ReportSuggestion.itemKindValue", PracticeItemKind.self),
         .init("ReportSuggestion.kindValue", ReportSuggestion.Kind.self),
-        .init("ReportSuggestion.status", SongProgress.Status.self),
+        .init("ReportSuggestion.statusValue", SongProgress.Status.self),
         .init("RepRecord.coverageValue", RepCoverage.Kind.self),
         .init("RunThroughRecord.kindValue", ReviewRun.Kind.self),
         .init("RunThroughRecord.missValue", ReviewRun.Ending.self),
         .init("SessionStep.stepValue", MethodStep.self),
         .init("SongProgress.statusValue", SongProgress.Status.self),
-        .init("SuggestedGoalTarget.kindValue", Goal.Kind.self),
     ]
 }

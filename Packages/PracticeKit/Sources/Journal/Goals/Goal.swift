@@ -6,7 +6,7 @@ import SwiftData
 /// time, or anything the person writes. A goal with a number names the one
 /// item whose reps count toward it.
 @Model
-public final class Goal {
+public final class Goal: PracticeItemColumns {
     #Index<Goal>([\.person, \.dayValue])
 
     /// What kind of goal it is.
@@ -22,11 +22,6 @@ public final class Goal {
         case teacher
         /// PracticeKit, when nothing else is set.
         case suggested
-    }
-
-    /// What kind of item a goal is for, as it keeps one.
-    enum ItemKind: String, CaseIterable {
-        case song, section, scale, change
     }
 
     /// The identity.
@@ -47,8 +42,8 @@ public final class Goal {
     /// The number to reach: a tempo, clean runs in a row, or minutes; nil
     /// for a goal in words.
     public var target: Int?
-    /// What kind of item it is for, as an ``ItemKind`` raw value; nil for
-    /// a goal on none.
+    /// What kind of item it is for, as a ``PracticeItemKind`` raw value;
+    /// nil for a goal on none.
     var itemKindValue: String?
     /// The song it is for.
     var itemSong: SongRecord?
@@ -88,13 +83,5 @@ public final class Goal {
     }
 
     /// The item whose reps count toward it; nil for a goal on none.
-    public var item: PracticeItem? {
-        switch itemKindValue.flatMap(ItemKind.init(rawValue:)) {
-        case .song: itemSong.map { .song($0.songID) }
-        case .section: itemSectionID.map { .section(id: $0) }
-        case .scale: itemID.map { .scale(id: $0) }
-        case .change: itemID.map { .change(id: $0) }
-        case nil: nil
-        }
-    }
+    public var item: PracticeItem? { keptItem }
 }

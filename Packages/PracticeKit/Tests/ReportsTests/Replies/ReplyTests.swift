@@ -2,6 +2,7 @@ import Foundation
 import Journal
 import PracticeVocabulary
 import Reports
+import SwiftData
 import Testing
 
 /// Basket Case, the song Sam practiced.
@@ -84,7 +85,7 @@ struct ReplyTests {
 
         // Assert: on the day, about no one session
         let comment = try #require(try journal.comments(for: sam).first)
-        #expect(comment.day == Self.monday && comment.sessionID == nil)
+        #expect(comment.subject == .day(DayNumber(Self.monday, in: .current)))
         #expect(comment.text == "At 0:42 in the take: lovely tone")
     }
 
@@ -100,7 +101,7 @@ struct ReplyTests {
 
         // Assert: about the report's days, not one day nor one session
         let comment = try #require(try journal.comments(for: sam).first)
-        #expect(comment.day == nil && comment.sessionID == nil)
+        #expect(comment.subject == .period(Self.week))
         #expect(try Self.commentDays(in: journal, for: sam) == [comment.id: Self.week])
     }
 
@@ -116,10 +117,10 @@ struct ReplyTests {
         let dec12 = try #require(
             calendar.date(from: DateComponents(year: 2026, month: 12, day: 12)))
         try journal.receive(
-            ReportComment(
-                id: UUID(), personID: sam.id, author: "Ms. Lee", text: "A steady two weeks",
-                receivedAt: dec12),
-            sentAt: dec12, about: DateInterval(start: first, end: end(dec12)))
+            ReportComment.Incoming(
+                replyItemID: UUID(), author: "Ms. Lee", text: "A steady two weeks",
+                subject: .period(DateInterval(start: first, end: end(dec12)))),
+            for: sam, sentAt: dec12, at: dec12)
         return (journal, sam)
     }
 
@@ -166,9 +167,10 @@ struct ReplyTests {
         let calendar = Calendar.current
         let dec1 = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 1)))
         try journal.receive(
-            ReportComment(
-                id: UUID(), personID: sam.id, author: "Ms. Lee", text: "Good", receivedAt: dec1),
-            sentAt: dec1, about: DateInterval(start: dec1, duration: 86_400))
+            ReportComment.Incoming(
+                replyItemID: UUID(), author: "Ms. Lee", text: "Good",
+                subject: .period(DateInterval(start: dec1, duration: 86_400))),
+            for: sam, sentAt: dec1, at: dec1)
         let december = try #require(calendar.dateInterval(of: .month, for: dec1))
 
         // Act
@@ -176,45 +178,6 @@ struct ReplyTests {
 
         // Assert
         #expect(comments.map { $0.heading(calendar: calendar) } == ["Ms. Lee, Dec 1"])
-    }
-
-    /// An older PracticeKit took in a comment on all the days and a goal
-    /// with a number without what it now keeps beside them; taking the
-    /// reply in again adds those.
-    @Test func aReplyTakenInByAnOlderVersionGetsWhatItLeftOut() throws {
-        // Arrange: the comment and the suggestion, as an older version kept them
-        let (journal, sam) = try Self.journal()
-        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
-            by: "Ms. Lee")
-        let comment = PracticeReport.Comment(sessionID: nil, day: nil, text: "A steady week")
-        let goal = PracticeReport.SuggestedGoal(
-            day: Self.monday + 7 * 86_400, target: .tempo(song: "Basket Case", bpm: 90),
-            cleanInARow: 5)
-        reply.comments = [comment]
-        reply.suggestedGoals = [goal]
-        try journal.receive(
-            ReportComment(
-                id: comment.id, personID: sam.id, author: "Ms. Lee", text: comment.text,
-                receivedAt: Self.monday),
-            sentAt: Self.monday)
-        let suggestion = ReportSuggestion(
-            id: goal.id, personID: sam.id, author: "Ms. Lee", kind: .goal)
-        suggestion.text = goal.text
-        suggestion.day = goal.day
-        try journal.receive(suggestion, sentAt: Self.monday)
-
-        // Act
-        let added = try reply.takeIn(to: journal, songs: library)
-
-        // Assert: the comment on its days, the goal tracked by its number
-        #expect(added == .init(brought: 2, takenBack: 0))
-        #expect(try journal.comments(for: sam).count == 1)
-        #expect(try Self.commentDays(in: journal, for: sam) == [comment.id: Self.week])
-        let pending = try #require(try journal.pendingSuggestions(for: sam).first)
-        try journal.accept(pending, for: sam, at: Self.monday)
-        let goals = try journal.goals(for: sam, on: goal.day)
-        #expect(goals.map(\.kind) == [.tempo])
-        #expect(goals.map(\.target) == [90])
     }
 
     @Test func aDeclinedSuggestionChangesNothing() throws {
@@ -233,6 +196,47 @@ struct ReplyTests {
         // Assert
         #expect(try journal.statuses(for: sam)[basketCase] == .workingOn)
         #expect(try journal.pendingSuggestions(for: sam).isEmpty)
+    }
+
+    @Test func aCommentOnASessionComesBackAboutIt() throws {
+        // Arrange: on the session, which also names its day
+        let (journal, sam) = try Self.journal()
+        let report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
+        var reply = report.reply(by: "Ms. Lee")
+        let session = try #require(report.sessions.first)
+        reply.comments = [.init(sessionID: session.id, day: Self.monday, text: "Nice and even")]
+
+        // Act
+        try reply.takeIn(to: journal, songs: [])
+
+        // Assert: about the session, not its day
+        let comment = try #require(try journal.comments(for: sam).first)
+        #expect(comment.subject == .session(session.id))
+    }
+
+    @Test func removingAPersonRemovesTheirRepliesAlone() throws {
+        // Arrange: a reply to Sam's week and one to Ana's, each with a
+        // comment, a mark and a goal taken back
+        let (journal, sam) = try Self.journal()
+        let ana = try journal.addPerson(named: "Ana", role: .student)
+        for person in [sam, ana] {
+            var reply = try PracticeReport.make(from: journal, for: person, in: Self.week).reply(
+                by: "Ms. Lee")
+            reply.comments = [.init(sessionID: nil, day: Self.monday, text: "Nice")]
+            reply.marks = [.init(id: UUID(), song: "Basket Case", status: "ableToPlay")]
+            reply.takenBack = [UUID()]
+            try reply.takeIn(to: journal, songs: library)
+        }
+
+        // Act
+        try journal.remove(sam)
+
+        // Assert: Ana's alone are left
+        let context = journal.container.mainContext
+        #expect(try context.fetchCount(FetchDescriptor<ReportComment>()) == 1)
+        #expect(try context.fetchCount(FetchDescriptor<ReportSuggestion>()) == 1)
+        #expect(try journal.comments(for: ana).map(\.text) == ["Nice"])
+        #expect(try journal.pendingSuggestions(for: ana).map(\.status) == [.ableToPlay])
     }
 
     @Test func aReportIsNotAReplyAndStrangersAreRefused() throws {

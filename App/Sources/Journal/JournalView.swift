@@ -536,12 +536,12 @@ private func addCommentOnTwoWeeks(to library: PreviewLibrary) {
     library.problems.attempt(.notSaved("a preview's comment")) {
         let start = Calendar.current.date(byAdding: .day, value: -14, to: .now) ?? .now
         try journal.receive(
-            ReportComment(
-                id: UUID(), personID: person.id, author: "Ms. Lee",
+            ReportComment.Incoming(
+                replyItemID: UUID(), author: "Ms. Lee",
                 text: "Two steady weeks. Keep the chorus slow until it's clean five times.",
-                receivedAt: .now),
-            sentAt: .now,
-            about: DateInterval(start: Calendar.current.startOfDay(for: start), end: .now))
+                subject: .period(
+                    DateInterval(start: Calendar.current.startOfDay(for: start), end: .now))),
+            for: person, sentAt: .now)
     }
 }
 

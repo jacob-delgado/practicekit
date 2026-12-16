@@ -115,7 +115,7 @@ struct ReplyDraftTests {
         #expect(
             try journal.comments(for: reported.sam).map(\.text) == ["Lovely tone. Mind the bridge."]
         )
-        #expect(try journal.pendingSuggestions(for: reported.sam).map(\.status) == ["fullyLearned"])
+        #expect(try journal.pendingSuggestions(for: reported.sam).map(\.status) == [.fullyLearned])
     }
 
     @Test func aMarkAnsweredThenChangedIsOfferedAgain() throws {
@@ -135,7 +135,7 @@ struct ReplyDraftTests {
             to: journal, songs: Self.library)
 
         // Assert: waiting for an answer again, as changed
-        #expect(try journal.pendingSuggestions(for: reported.sam).map(\.status) == ["fullyLearned"])
+        #expect(try journal.pendingSuggestions(for: reported.sam).map(\.status) == [.fullyLearned])
     }
 
     @Test func aMarkAnsweredIsNotOfferedAgainByTheSameReply() throws {

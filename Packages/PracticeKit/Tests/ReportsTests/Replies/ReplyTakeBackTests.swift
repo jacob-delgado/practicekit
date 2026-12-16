@@ -70,7 +70,8 @@ struct ReplyTakeBackTests {
         /// What the person has from the reply, by kind, in order.
         func received() throws -> [String] {
             let comments = try journal.comments(for: sam).map { _ in TakenOut.comment.rawValue }
-            return (comments + (try journal.pendingSuggestions(for: sam).map(\.kindValue))).sorted()
+            let suggestions = try journal.pendingSuggestions(for: sam).map(\.kind.rawValue)
+            return (comments + suggestions).sorted()
         }
     }
 
@@ -159,12 +160,12 @@ struct ReplyTakeBackTests {
         // Arrange: Ana's comment, named by a reply for Sam
         let sent = try Sent()
         let ana = try sent.journal.addPerson(named: "Ana", role: .student)
-        let anas = ReportComment(
-            id: UUID(), personID: ana.id, author: "Ms. Lee", text: "Keep the wrist loose",
-            receivedAt: Self.monday)
-        try sent.journal.receive(anas, sentAt: Self.monday)
+        let anas = ReportComment.Incoming(
+            replyItemID: UUID(), author: "Ms. Lee", text: "Keep the wrist loose",
+            subject: .day(DayNumber(Self.monday, in: .current)))
+        try sent.journal.receive(anas, for: ana, sentAt: Self.monday)
         var reply = sent.draft.reply(to: sent.report, by: "Ms. Lee", at: Self.monday + 2 * 86_400)
-        reply.takenBack = [anas.id]
+        reply.takenBack = [anas.replyItemID]
 
         // Act
         try reply.takeIn(to: sent.journal, songs: Self.library)
@@ -180,20 +181,22 @@ struct ReplyTakeBackTests {
         // Arrange: Ana's comment and goal, and a reply for Sam naming them
         let sent = try Sent()
         let ana = try sent.journal.addPerson(named: "Ana", role: .student)
-        let comment = ReportComment(
-            id: UUID(), personID: ana.id, author: "Ms. Lee", text: "Keep the wrist loose",
-            receivedAt: Self.monday)
-        try sent.journal.receive(comment, sentAt: Self.monday)
-        let goal = ReportSuggestion(id: UUID(), personID: ana.id, author: "Ms. Lee", kind: .goal)
-        goal.text = "Slow verse"
-        goal.day = Self.monday
-        try sent.journal.receive(goal, sentAt: Self.monday)
+        let comment = ReportComment.Incoming(
+            replyItemID: UUID(), author: "Ms. Lee", text: "Keep the wrist loose",
+            subject: .day(DayNumber(Self.monday, in: .current)))
+        try sent.journal.receive(comment, for: ana, sentAt: Self.monday)
+        let goal = ReportSuggestion.Incoming(
+            replyItemID: UUID(), author: "Ms. Lee",
+            proposal: .goal(
+                text: "Slow verse", kind: .text, target: nil, item: nil,
+                dueBy: DayNumber(Self.monday, in: .current)))
+        try sent.journal.receive(goal, for: ana, sentAt: Self.monday)
         var reply = sent.draft.reply(to: sent.report, by: "Ms. Lee", at: Self.monday + 2 * 86_400)
         reply.comments = [
             PracticeReport.Comment(
-                id: comment.id, sessionID: nil, day: Self.monday, text: "Mine now")
+                id: comment.replyItemID, sessionID: nil, day: Self.monday, text: "Mine now")
         ]
-        reply.suggestedGoals = [.init(id: goal.id, day: Self.monday, text: "Mine now")]
+        reply.suggestedGoals = [.init(id: goal.replyItemID, day: Self.monday, text: "Mine now")]
 
         // Act
         let changed = try reply.takeIn(to: sent.journal, songs: Self.library)
