@@ -251,12 +251,8 @@ struct RunThroughOutcome: View {
             try journal.setStatus(
                 .ableToPlay, of: song.id, for: person, at: lastWeek - 86_400)
             let session = try journal.startSession(
-                for: person, plannedMinutes: 10, song: nil,
-                steps: [
-                    SessionStep.Plan(
-                        kind: .review, minutes: 10, title: song.name,
-                        item: .song(song.id))
-                ],
+                for: person, song: nil,
+                steps: [SessionStep.Plan(step: .review, minutes: 10, item: .song(song.id))],
                 at: lastWeek)
             guard let step = session.orderedSteps.first else { return }
             try journal.recordRep(

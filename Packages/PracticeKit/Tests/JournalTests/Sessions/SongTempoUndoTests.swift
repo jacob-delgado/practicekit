@@ -35,8 +35,8 @@ struct SongTempoUndoTests {
         _ journal: Journal, _ person: Person, tempos: [Int]
     ) throws -> PracticeSession {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 20, song: harborRoad,
-            steps: [.init(kind: .song, minutes: 10)], at: day)
+            for: person, song: harborRoad,
+            steps: [.init(step: .song, minutes: 10)], at: day)
         for (index, tempo) in tempos.enumerated() {
             try journal.recordRep(
                 clean: true, coldRun: false, tempoBPM: tempo, in: session.orderedSteps[0],
@@ -124,8 +124,8 @@ struct SongTempoUndoTests {
             recordedBefore: .now)
         let putBack = Self.day + 3_600
         let after = try journal.startSession(
-            for: sam, plannedMinutes: 20, song: harborRoad,
-            steps: [.init(kind: .song, minutes: 10)], at: putBack + 60)
+            for: sam, song: harborRoad,
+            steps: [.init(step: .song, minutes: 10)], at: putBack + 60)
         try journal.recordRep(
             clean: true, coldRun: false, tempoBPM: 184, in: after.orderedSteps[0],
             at: putBack + 61)

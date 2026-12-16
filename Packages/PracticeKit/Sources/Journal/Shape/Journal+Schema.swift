@@ -14,14 +14,14 @@ extension Journal {
         QuizAnswer.self, QuizDay.self, ReplyItemSent.self, ReportComment.self,
         ReportCommentPeriod.self, ReportSuggestion.self, RepRecord.self, ScaleColdRun.self,
         ScaleProgress.self, SessionStep.self, Setlist.self,
-        SetlistEntry.self, SongProgress.self, SongRecord.self, StepDetail.self,
-        StepTime.self, SuggestedGoalTarget.self, TheoryLessonDone.self,
+        SetlistEntry.self, SongProgress.self, SongRecord.self, SuggestedGoalTarget.self,
+        TheoryLessonDone.self,
     ])
 
     /// The journal's version, which goes up by one exactly when a build
     /// must not read the journals before it: its layout's fingerprint
     /// changed, or a stored enum lost a raw value.
-    public static let schemaVersion = 3
+    public static let schemaVersion = 4
 
     /// The journal's shape, as `just journal-shape` lists it.
     public static var shape: JournalShape {
@@ -61,9 +61,8 @@ extension Journal {
         .init("ReportSuggestion.answerValue", SuggestionAnswer.self),
         .init("ReportSuggestion.kindValue", ReportSuggestion.Kind.self),
         .init("ReportSuggestion.status", SongProgress.Status.self),
-        .init("SessionStep.kind", StepKind.self),
+        .init("SessionStep.stepValue", MethodStep.self),
         .init("SongProgress.statusValue", SongProgress.Status.self),
-        .init("StepTime.kind", StepKind.self),
         .init("SuggestedGoalTarget.kindValue", Goal.Kind.self),
     ]
 }

@@ -27,7 +27,7 @@ struct ReportTakesTests {
         for hour in [0.0, 4] {
             let start = monday + hour * 3_600
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
+                for: sam, song: songA, steps: [(.song, 10)],
                 at: start)
             try journal.finish(session, at: start + 600, pausedSeconds: 0)
         }

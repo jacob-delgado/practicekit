@@ -419,7 +419,7 @@ struct PlayedStretchTests {
 }
 
 struct ChartedRunsTests {
-    @Test(arguments: [StepKind.song, .eyesClosed, .oneItem])
+    @Test(arguments: [StepKind.song, .eyesClosed])
     func aStepOnTheSessionsSongHasItsRunsCharted(kind: StepKind) {
         // Act & Assert
         #expect(kind.chartsRuns)
@@ -433,7 +433,7 @@ struct ChartedRunsTests {
 }
 
 struct RepTempoTests {
-    @Test(arguments: [StepKind.song, .hearIt, .eyesClosed, .review, .oneItem])
+    @Test(arguments: [StepKind.song, .hearIt, .eyesClosed, .review])
     func aStepThatPlaysTheSongTakesTheSongsTempo(kind: StepKind) {
         // Act & Assert
         #expect(kind.repTempo(songBPM: 120, clickBPM: 80) == 120)

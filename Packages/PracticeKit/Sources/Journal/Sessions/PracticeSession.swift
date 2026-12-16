@@ -34,8 +34,6 @@ public final class PracticeSession {
     public var id = UUID()
     /// Who practiced, one way.
     public var person: Person
-    /// The minutes the person said they would practice.
-    public var plannedMinutes = 0
     /// The song worked on, one way.
     var song: SongRecord?
     /// When the session started.
@@ -61,13 +59,15 @@ public final class PracticeSession {
     @Relationship(deleteRule: .cascade, inverse: \HelpTaken.session)
     var helpTaken: [HelpTaken]? = []
 
-    /// A session for `person` of `plannedMinutes` on `song`.
-    init(person: Person, plannedMinutes: Int, song: SongRecord?, startedAt: Date) {
+    /// A session for `person` on `song`.
+    init(person: Person, song: SongRecord?, startedAt: Date) {
         self.person = person
-        self.plannedMinutes = plannedMinutes
         self.song = song
         self.startedAt = startedAt
     }
+
+    /// The minutes the person said they would practice: their steps'.
+    public var plannedMinutes: Int { (steps ?? []).map(\.plannedMinutes).reduce(0, +) }
 
     /// The song worked on.
     public var songID: SongID? { song?.songID }
@@ -100,38 +100,64 @@ public final class PracticeSession {
     }
 }
 
-/// One step of a session and what happened in it.
+/// One step of a session and what happened in it: the step of the method
+/// it played, what it worked on, and its reps.
 @Model
 public final class SessionStep {
     /// The identity.
     public var id = UUID()
     /// The session it belongs to.
-    public var session: PracticeSession?
+    public var session: PracticeSession
     /// Its place in the session, from 0.
     public var order = 0
-    /// What it is, as a `StepKind` raw value.
-    public var kind = ""
+    /// The step of the method it played, as a ``MethodStep`` raw value.
+    public var stepValue = MethodStep.song.rawValue
     /// The minutes planned for it.
     public var plannedMinutes = 0
     /// When it was first started, if it was.
     public var startedAt: Date?
     /// When it was last left.
     public var endedAt: Date?
+    /// The seconds it took with the pauses left out, kept as its session
+    /// ends: what Progress counts as early, on time or over. Nil while
+    /// the session runs, and for a step never entered or cut short,
+    /// which isn't paced.
+    public var actualSeconds: Double?
+    /// The identity of the part of the song it worked on; nil for the
+    /// whole song, or a step on no song.
+    public var itemSectionID: String?
+    /// That part's name as it was then: "Chorus".
+    public var itemSectionName: String?
+    /// The scale, chord change or warm-up exercise it worked on, by its
+    /// id in Practice's catalogs.
+    public var itemID: String?
+    /// The song a review step played, one way.
+    var reviewedSong: SongRecord?
     /// Every rep played in it.
     @Relationship(deleteRule: .cascade, inverse: \RepRecord.step)
     public var reps: [RepRecord]? = []
 
-    /// Step `order` of `kind` with `plannedMinutes`.
-    public init(order: Int, kind: String, plannedMinutes: Int) {
+    /// Step `order` of `session`, `step` for `plannedMinutes`.
+    init(session: PracticeSession, order: Int, step: MethodStep, plannedMinutes: Int) {
+        self.session = session
         self.order = order
-        self.kind = kind
+        stepValue = step.rawValue
         self.plannedMinutes = plannedMinutes
     }
+
+    /// The step of the method it played.
+    public var step: MethodStep { MethodStep(rawValue: stepValue) ?? .song }
+
+    /// The kind of step it is shown as.
+    public var kind: StepKind { step.kind }
 
     /// The reps in the order they were played.
     public var orderedReps: [RepRecord] {
         (reps ?? []).sorted { $0.playedAt < $1.playedAt }
     }
+
+    /// The seconds planned for it.
+    public var plannedSeconds: Double { Double(plannedMinutes * 60) }
 }
 
 extension SessionStep {
@@ -142,20 +168,40 @@ extension SessionStep {
     /// The seconds from its first start to when it was last left, or its
     /// session ended; none for a step never entered.
     var secondsSpent: TimeInterval {
-        guard let start = startedAt, let end = endedAt ?? session?.endedAt, end > start else {
+        guard let start = startedAt, let end = endedAt ?? session.endedAt, end > start else {
             return 0
         }
         return end.timeIntervalSince(start)
     }
 
     /// Whether the step plays the song its session works on: the song,
-    /// eyes closed, or a short session's one item when it has a song.
-    public var playsTheSessionsSong: Bool {
+    /// in any of its steps, or eyes closed.
+    public var playsTheSessionsSong: Bool { kind == .song || kind == .eyesClosed }
+
+    /// The song it played: a review's own, or its session's for a step
+    /// that plays that; nil for any other.
+    public var song: SongID? {
+        if step == .review { return reviewedSong?.songID }
+        return kind.playsTheSessionsSongWhenItHasOne ? session.songID : nil
+    }
+
+    /// What it worked on, as a goal names it: its part, or its song, a
+    /// scale or a chord change; nil for a step on no one item.
+    public var item: PracticeItem? {
+        if let id = itemSectionID { return .section(id: id) }
         switch kind {
-        case "song", "eyesClosed": true
-        case "oneItem": session?.song != nil
-        default: false
+        case .scale: return itemID.map { .scale(id: $0) }
+        case .chordChanges: return itemID.map { .change(id: $0) }
+        default: return song.map(PracticeItem.song)
         }
+    }
+}
+
+extension StepKind {
+    /// Whether a step of this kind plays its session's song, when the
+    /// session has one: hearing it, playing it, or eyes closed.
+    fileprivate var playsTheSessionsSongWhenItHasOne: Bool {
+        self == .hearIt || self == .song || self == .eyesClosed
     }
 }
 
@@ -168,7 +214,7 @@ extension PracticeSession {
     public var songTempoBPM: Int? {
         guard song != nil else { return nil }
         let playing = orderedSteps.filter(\.playsTheSessionsSong)
-        return Self.lastTempo(in: playing.filter { $0.kind != "eyesClosed" })
+        return Self.lastTempo(in: playing.filter { $0.kind != .eyesClosed })
             ?? Self.lastTempo(in: playing)
     }
 

@@ -399,7 +399,7 @@ extension TodayModel {
         // played alone; with no tempo recorded, by passes.
         let byDay = Dictionary(
             grouping: try journal.stretches(in: order.flatMap { days[$0] ?? [] }),
-            by: { calendar.startOfDay(for: $0.step.session?.startedAt ?? .distantPast) })
+            by: { calendar.startOfDay(for: $0.step.session.startedAt) })
         let covered = order.map { byDay[$0] ?? [] }
         let best = { (coverage: RepCoverage) in
             covered.map { groups in

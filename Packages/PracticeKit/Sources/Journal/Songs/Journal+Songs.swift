@@ -133,7 +133,7 @@ extension Journal {
         recordedBefore date: Date
     ) throws -> MovedTempos {
         return try write {
-            let reps = try steps(playing: song, items: items).flatMap { $0.reps ?? [] }
+            let reps = try steps(playing: song).flatMap { $0.reps ?? [] }
                 .filter { $0.playedAt < date }
             let goals = try tempoGoals(on: items).filter { goal, _ in goal.createdAt < date }
             let before = MovedTempos(
@@ -167,9 +167,7 @@ extension Journal {
     /// anything changes, so a read that fails changes nothing.
     public func restoreTempos(_ moved: MovedTempos, recordedBefore date: Date) throws {
         try write {
-            let reps = try steps(playing: moved.song, items: moved.items).flatMap {
-                $0.reps ?? []
-            }
+            let reps = try steps(playing: moved.song).flatMap { $0.reps ?? [] }
             let goals = try tempoGoals(on: moved.items)
             let undone = FullSpeedChange(from: moved.change.new, to: moved.change.old)
             for rep in reps {
@@ -195,37 +193,26 @@ extension Journal {
     /// (``rescaleTempos(ofSong:items:by:recordedBefore:)``); nil with
     /// none. `items` are the keys reviews name the song and its parts by.
     public func bestCleanTempo(ofSong song: SongID, items: Set<String>) throws -> Int? {
-        try steps(playing: song, items: items).flatMap { $0.reps ?? [] }
+        try steps(playing: song).flatMap { $0.reps ?? [] }
             .filter(\.isClean).compactMap(\.tempoBPM).max()
     }
 
     /// How many tempos a correction of `song` moves: its runs with a tempo
     /// and the tempo goals on it or its parts (`items`).
     public func tempoValuesMoved(bySong song: SongID, items: Set<String>) throws -> Int {
-        let runs = try steps(playing: song, items: items).flatMap { $0.reps ?? [] }
+        let runs = try steps(playing: song).flatMap { $0.reps ?? [] }
         return runs.count { $0.tempoBPM != nil } + (try tempoGoals(on: items).count)
     }
 
     /// The steps of anyone's sessions that played `song`: those on the
-    /// song of a session on it, and reviews of it or its parts (`items`)
-    /// in any session.
-    private func steps(playing song: SongID, items: Set<String>) throws -> [SessionStep] {
+    /// song of a session on it, and reviews of it in any session.
+    private func steps(playing song: SongID) throws -> [SessionStep] {
+        guard let recordID = try existingRecord(of: song)?.persistentModelID else { return [] }
         let sessions = try sessions(on: song)
-        var steps = Dictionary(
-            sessions.flatMap(\.orderedSteps).filter(\.playsTheSessionsSong).map { ($0.id, $0) },
-            uniquingKeysWith: { first, _ in first })
-        let reviews = try context.fetch(FetchDescriptor<StepDetail>())
-            .filter { $0.item.map(items.contains) == true }
-        for detail in reviews {
-            let sessionID = detail.sessionID
-            let session = try context.fetch(
-                FetchDescriptor<PracticeSession>(predicate: #Predicate { $0.id == sessionID })
-            ).first
-            guard let step = session?.orderedSteps.first(where: { $0.order == detail.order })
-            else { continue }
-            steps[step.id] = step
-        }
-        return Array(steps.values)
+        let reviews = try context.fetch(
+            FetchDescriptor<SessionStep>(
+                predicate: #Predicate { $0.reviewedSong?.persistentModelID == recordID }))
+        return sessions.flatMap(\.orderedSteps).filter(\.playsTheSessionsSong) + reviews
     }
 
     /// The tempo goals on `items`, each with its target: the number, and

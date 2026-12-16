@@ -195,15 +195,14 @@ extension Journal {
             guard let run = step.orderedReps.first, run.playedAt == playedAt else {
                 throw ReviewRun.Failure.runNotSaved
             }
-            guard let session = step.session else { return }
-            let personID = session.person.id
+            let personID = step.session.person.id
             let runID = run.id
             if let kept = try context.fetch(
                 FetchDescriptor<KeptRunThrough>(predicate: #Predicate { $0.repID == runID })
             ).first {
                 kept.rate(rating)
             } else {
-                let item = try details(of: session)[step.order]?.item ?? ""
+                let item = step.item?.key ?? ""
                 context.insert(
                     KeptRunThrough(
                         repID: runID, personID: personID, item: item, playedAt: run.playedAt,
@@ -234,7 +233,7 @@ extension Journal {
     /// that kept none: any but a review, one not played yet, or one from
     /// before run throughs were kept.
     func keptRunThrough(of step: SessionStep) throws -> KeptRunThrough? {
-        guard step.kind == SessionStep.reviewKind, let first = step.orderedReps.first else {
+        guard step.kind == .review, let first = step.orderedReps.first else {
             return nil
         }
         let runID = first.id
@@ -274,9 +273,4 @@ extension Journal {
         let id = person.id
         try context.delete(model: KeptRunThrough.self, where: #Predicate { $0.personID == id })
     }
-}
-
-extension SessionStep {
-    /// The kind a review step is kept as.
-    static let reviewKind = "review"
 }

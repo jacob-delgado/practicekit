@@ -311,11 +311,12 @@ extension Journal {
         let (reps, passages) = try ownReps(of: step, coverages: coverages)
         let cleanTempos = StepTally.cleanTempos(of: reps)
         var changes: [StepTally.Changes] = []
-        if step.timesChanges, let person = step.session?.person, let start = step.startedAt,
-            let end = step.endedAt ?? step.session?.endedAt, end > start
+        if step.timesChanges, let start = step.startedAt,
+            let end = step.endedAt ?? step.session.endedAt, end > start
         {
             let later = step.laterChordStepWindows
-            changes = try changeHistory(for: person, in: DateInterval(start: start, end: end))
+            let timed = DateInterval(start: start, end: end)
+            changes = try changeHistory(for: step.session.person, in: timed)
                 .filter { minute in !later.contains { $0.contains(minute.at) } }
                 .map { StepTally.Changes(change: $0.change, count: $0.count) }
         }
@@ -336,9 +337,9 @@ extension Journal {
         if let cold = step.orderedReps.first(where: \.isColdRun) {
             return StepTally.FirstRun(isDaysColdRun: true, isClean: cold.isClean)
         }
-        guard let session = step.session, let song = session.songID,
+        guard let song = step.session.songID,
             try hasPlayedColdRun(
-                ofSong: song, for: session.person, onDayOf: first.playedAt, calendar: calendar)
+                ofSong: song, for: step.session.person, onDayOf: first.playedAt, calendar: calendar)
         else { return nil }
         return StepTally.FirstRun(isDaysColdRun: false, isClean: first.isClean)
     }
@@ -349,18 +350,18 @@ extension SessionStep {
     /// changes step (`StepKind.chordChanges`) times them. Counting by time
     /// alone, a step returned to would also claim the minutes timed in the
     /// steps between its first entry and its last exit.
-    fileprivate var timesChanges: Bool { kind == "chordChanges" }
+    fileprivate var timesChanges: Bool { kind == .chordChanges }
 
-    /// Whether its coach asks for a run alone before counting: the song and
-    /// the one item, as `StepKind.startsWithColdRun` says in Practice.
-    fileprivate var asksForItsFirstRun: Bool { kind == "song" || kind == "oneItem" }
+    /// Whether its coach asks for a run alone before counting: the song's,
+    /// as `StepKind.startsWithColdRun` says in Practice.
+    fileprivate var asksForItsFirstRun: Bool { kind == .song }
 
     /// When the session's chord changes steps started after this one were
     /// open. A long session has one in each stretch; returned to, this
     /// step's time spans a later one's, and a minute timed in the later
     /// step is that step's alone.
     fileprivate var laterChordStepWindows: [DateInterval] {
-        guard let session, let start = startedAt else { return [] }
+        guard let start = startedAt else { return [] }
         return session.orderedSteps.compactMap { other in
             guard other.timesChanges, let otherStart = other.startedAt, otherStart > start,
                 let otherEnd = other.endedAt ?? session.endedAt, otherEnd > otherStart

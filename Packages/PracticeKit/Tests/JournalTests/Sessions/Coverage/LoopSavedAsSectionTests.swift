@@ -33,8 +33,8 @@ struct LoopSavedAsSectionTests {
     ) throws {
         let start = noon + Double(days) * day
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, song: song,
-            steps: [.init(kind: .song, minutes: 10)], at: start)
+            for: person, song: song,
+            steps: [.init(step: .song, minutes: 10)], at: start)
         let step = try #require(session.orderedSteps.first)
         for (offset, (bpm, loop)) in zip(bpms, loops).enumerated() {
             try journal.recordRep(

@@ -13,7 +13,7 @@ struct SessionHelpTests {
 
     private static func session(_ journal: Journal, _ person: Person) throws -> PracticeSession {
         try journal.startSession(
-            for: person, plannedMinutes: 10, song: theSong, steps: [(.song, 10)], at: noon)
+            for: person, song: theSong, steps: [(.song, 10)], at: noon)
     }
 
     @Test func eachTimeHelpAppearsItsReasonIsKeptWithTheSuggestionsTaken() throws {

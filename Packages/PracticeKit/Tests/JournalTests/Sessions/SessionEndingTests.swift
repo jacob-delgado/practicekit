@@ -1,6 +1,5 @@
 import Foundation
 import Journal
-import SwiftData
 import Testing
 
 @MainActor
@@ -12,8 +11,8 @@ struct SessionEndingTests {
         at date: Date = noon
     ) throws -> PracticeSession {
         try journal.startSession(
-            for: person, plannedMinutes: 10, song: nil,
-            steps: steps ?? [.init(kind: .warmUp, minutes: 4), .init(kind: .scale, minutes: 6)],
+            for: person, song: nil,
+            steps: steps ?? [.init(step: .warmUp, minutes: 4), .init(step: .scale, minutes: 6)],
             at: date)
     }
 
@@ -31,7 +30,7 @@ struct SessionEndingTests {
         // Assert
         #expect(session.state == .ended(.stopped, at: Self.noon + 300))
         #expect(session.pausedSeconds == 20)
-        #expect(try journal.stepTimes(for: sam).map(\.order) == [0])
+        #expect(session.orderedSteps.map(\.actualSeconds) == [250, nil])
     }
 
     @Test func finishingKeepsStepTimesAlreadyRecorded() throws {
@@ -47,111 +46,57 @@ struct SessionEndingTests {
         try journal.finish(session, at: Self.noon + 600, pausedSeconds: 0)
 
         // Assert
-        #expect(try journal.stepTimes(for: sam).count == 2)
+        #expect(session.orderedSteps.map(\.actualSeconds) == [200, 300])
         #expect(session.state == .ended(.finished, at: Self.noon + 600))
     }
 
-    @Test func stepsWithATitleKeepWhatTheyWere() throws {
+    /// The scale step planned on F major, after tuning.
+    private static let fMajorStep: [SessionStep.Plan] = [
+        .init(step: .tune, minutes: 1),
+        .init(step: .scale, minutes: 4, item: .scale(id: "5-major-3")),
+    ]
+
+    @Test func aStepWorkingOnSomethingElseKeepsWhatItBecame() throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-
-        // Act
-        let session = try Self.session(
-            journal, for: sam,
-            steps: [
-                .init(kind: .tune, minutes: 1),
-                .init(
-                    kind: .scale, minutes: 4, title: "F major, position 3",
-                    item: .scale(id: "F-major-3")),
-            ])
-
-        // Assert
-        let details = try journal.details(of: session)
-        #expect(details.keys.sorted() == [1])
-        #expect(details[1]?.title == "F major, position 3")
-        #expect(details[1]?.item == "F-major-3")
-    }
-
-    @Test func aStepWorkingOnSomethingElseKeepsWhatItBecame() throws {
-        // Arrange: the scale step planned as F major
-        let journal = try Journal(storage: .inMemory)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        let session = try Self.session(
-            journal, for: sam,
-            steps: [
-                .init(kind: .tune, minutes: 1),
-                .init(
-                    kind: .scale, minutes: 4, title: "F major, position 3",
-                    item: .scale(id: "F-major-3")),
-            ])
+        let session = try Self.session(journal, for: sam, steps: Self.fMajorStep)
 
         // Act: changed in the step to D Dorian
-        try journal.change(
-            stepAt: 1, of: session, to: "D Dorian, position 1", item: .scale(id: "D-dorian-1"))
+        try journal.change(stepAt: 1, of: session, to: .scale(id: "2-dorian-1"))
 
         // Assert
-        let details = try journal.details(of: session)
-        #expect(details.keys.sorted() == [1])
-        #expect(details[1]?.title == "D Dorian, position 1")
-        #expect(details[1]?.item == "D-dorian-1")
+        #expect(session.orderedSteps.last?.item == .scale(id: "2-dorian-1"))
     }
 
-    @Test func aStepChangedAfterItsRunsKeepsBothOnNoOneItem() throws {
+    @Test func aStepChangedAfterItsRunsIsLeftOnNoOneItem() throws {
         // Arrange: F major's runs played in the scale step
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let session = try Self.session(
-            journal, for: sam,
-            steps: [
-                .init(kind: .tune, minutes: 1),
-                .init(
-                    kind: .scale, minutes: 4, title: "F major, position 3",
-                    item: .scale(id: "F-major-3")),
-            ])
+        let session = try Self.session(journal, for: sam, steps: Self.fMajorStep)
         let step = try #require(session.orderedSteps.last)
         try journal.recordRep(
             clean: true, coldRun: false, tempoBPM: 80, in: step, at: Self.noon + 120)
 
         // Act: changed in the step to D Dorian
-        try journal.change(
-            stepAt: 1, of: session, to: "D Dorian, position 1", item: .scale(id: "D-dorian-1"))
+        try journal.change(stepAt: 1, of: session, to: .scale(id: "2-dorian-1"))
 
-        // Assert: F major's run isn't D Dorian's
-        let details = try journal.details(of: session)
-        #expect(details[1]?.title == "F major, position 3, then D Dorian, position 1")
-        #expect(details[1]?.item == nil)
+        // Assert: F major's run isn't D Dorian's, nor F major's alone
+        #expect(step.item == nil)
+        #expect(step.itemID == nil)
     }
 
-    @Test func aStepPlannedWithoutATitleChangedAfterItsRunsIsOnNoOneItem() throws {
-        // Arrange: runs of the path's scale, in a step planned without one
-        let journal = try Journal(storage: .inMemory)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        let session = try Self.session(journal, for: sam)
-        let step = try #require(session.orderedSteps.last)
-        try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: 80, in: step, at: Self.noon + 120)
-
-        // Act
-        try journal.change(
-            stepAt: 1, of: session, to: "D Dorian, position 1", item: .scale(id: "D-dorian-1"))
-
-        // Assert
-        #expect(try journal.details(of: session)[1]?.item == nil)
-    }
-
-    @Test func aStepPlannedWithoutATitleKeepsTheOneItWasGiven() throws {
-        // Arrange: a scale step whose kind said it all
+    @Test func aStepPlannedOnNoItemKeepsTheOneItIsGiven() throws {
+        // Arrange: a scale step on the path's scale, none known
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(journal, for: sam)
 
         // Act
-        try journal.change(
-            stepAt: 1, of: session, to: "D Dorian, position 1", item: .scale(id: "D-dorian-1"))
+        try journal.change(stepAt: 1, of: session, to: .scale(id: "2-dorian-1"))
 
         // Assert
-        #expect(try journal.details(of: session)[1]?.title == "D Dorian, position 1")
+        #expect(session.orderedSteps.last?.item == .scale(id: "2-dorian-1"))
     }
 
     @Test func anUnfinishedSessionIsEndedAtItsLastActivityAsInterrupted() throws {
@@ -173,7 +118,7 @@ struct SessionEndingTests {
         #expect(ended == 1)
         #expect(left.state == .ended(.interrupted, at: Self.noon + 420))
         #expect(live.state == .running)
-        #expect(try journal.stepTimes(for: sam).isEmpty)
+        #expect(left.orderedSteps.allSatisfy { $0.actualSeconds == nil })
         #expect(
             try journal.sessions(for: sam, in: DateInterval(start: Self.noon, duration: 7_200))
                 .count == 1)
@@ -199,23 +144,4 @@ struct SessionEndingTests {
         // Assert: six minutes practiced, not 66
         #expect(left.practicedSeconds == 360)
     }
-
-    @Test func stepDetailsGoWithThePerson() throws {
-        // Arrange
-        let journal = try Journal(storage: .inMemory)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        _ = try journal.addPerson(named: "Alex", role: .student)
-        let session = try Self.session(
-            journal, for: sam, steps: [.init(kind: .scale, minutes: 5, title: "A minor")])
-        try journal.end(
-            session, as: .finished, at: Self.noon + 300, pausedSeconds: 0, stepSeconds: [300])
-
-        // Act
-        try journal.remove(sam)
-
-        // Assert
-        let context = journal.container.mainContext
-        #expect(try context.fetchCount(FetchDescriptor<StepDetail>()) == 0)
-    }
-
 }

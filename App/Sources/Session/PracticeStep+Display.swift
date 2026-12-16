@@ -78,7 +78,7 @@ extension PracticeStep {
     private static func name(of choice: Drill.ChangeChoice) -> String {
         switch choice {
         case .fromSong: "The song's chords"
-        case .pair(let change): "\(change.from.symbol) to \(change.to.symbol)"
+        case .pair(let change): change.name
         }
     }
 
@@ -153,8 +153,7 @@ extension StepKind {
     /// The name of a kept step of kind `kind`, as the session showed it:
     /// "Play-through" for a review whose run through, `runThrough`, was
     /// one.
-    static func title(ofKept kind: String, runThrough: StepTally.RunThrough?) -> String {
-        if runThrough?.rating.kind == .playThrough { return playThroughTitle }
-        return StepKind(rawValue: kind)?.title ?? kind
+    static func title(ofKept kind: StepKind, runThrough: StepTally.RunThrough?) -> String {
+        runThrough?.rating.kind == .playThrough ? playThroughTitle : kind.title
     }
 }

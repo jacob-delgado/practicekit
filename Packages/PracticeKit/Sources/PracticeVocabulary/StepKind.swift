@@ -1,4 +1,6 @@
-/// What a step of a guided session is for.
+/// What a step of a guided session is for: how the session shows a step
+/// of the method (``MethodStep/kind``) and how Progress and a report
+/// group them.
 public enum StepKind: String, CaseIterable, Sendable, Codable {
     /// Tune the guitar.
     case tune
@@ -18,6 +20,4 @@ public enum StepKind: String, CaseIterable, Sendable, Codable {
     case eyesClosed
     /// Off the guitar.
     case rest
-    /// A short session's single item: five clean in a row.
-    case oneItem
 }

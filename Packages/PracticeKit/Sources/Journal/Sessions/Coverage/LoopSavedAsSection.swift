@@ -37,7 +37,7 @@ extension Journal {
         return try context.fetch(
             FetchDescriptor<RepRecord>(predicate: #Predicate { ids.contains($0.id) })
         )
-        .filter { $0.step?.session?.songID == song }
+        .filter { $0.step?.session.songID == song }
         .map(\.id)
     }
 }

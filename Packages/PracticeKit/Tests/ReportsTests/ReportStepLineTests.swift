@@ -23,7 +23,7 @@ struct ReportStepLineTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
+            for: sam, song: songA, steps: [(.song, 10)],
             at: monday)
         let step = try #require(session.orderedSteps.first)
         for (offset, rep) in reps.enumerated() {
@@ -85,10 +85,10 @@ struct ReportStepLineTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, song: songA,
+            for: sam, song: songA,
             steps: [
                 SessionStep.Plan(
-                    kind: .review, minutes: 10, title: "Song B", item: .song(songB))
+                    step: .review, minutes: 10, item: .song(songB))
             ],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
@@ -125,10 +125,10 @@ struct ReportStepLineTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, song: songA,
+            for: sam, song: songA,
             steps: [
                 SessionStep.Plan(
-                    kind: .review, minutes: 10, title: "Song B", item: .song(songB))
+                    step: .review, minutes: 10, item: .song(songB))
             ],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
@@ -167,7 +167,7 @@ struct ReportStepLineTests {
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
+            for: sam, song: songA, steps: [(.song, 10)],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
@@ -196,7 +196,7 @@ struct ReportStepLineTests {
         for (index, played) in days.enumerated() {
             let start = Self.monday + Double(index - 1) * 86_400
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
+                for: sam, song: songA, steps: [(.song, 10)],
                 at: start)
             let step = try #require(session.orderedSteps.first)
             for (offset, bpm) in ([played.coldRun] + played.reps).enumerated() {
@@ -232,7 +232,7 @@ struct ReportStepLineTests {
         ]
         for played in sessions {
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, song: songA, steps: [(.song, 10)],
+                for: sam, song: songA, steps: [(.song, 10)],
                 at: played.start)
             let step = try #require(session.orderedSteps.first)
             for (offset, bpm) in played.coldRunThenReps.enumerated() {

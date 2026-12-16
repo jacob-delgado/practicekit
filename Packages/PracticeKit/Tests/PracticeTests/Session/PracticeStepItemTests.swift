@@ -47,7 +47,7 @@ struct PracticeStepItemTests {
         #expect(item == expected)
     }
 
-    @Test func aColdRunAloneIsKeptAsASongStep() {
+    @Test func aColdRunAloneIsShownAsASongStep() {
         // Arrange
         let step = PracticeStep.coldRun(.whole(songA))
 
@@ -58,5 +58,29 @@ struct PracticeStepItemTests {
         #expect(kind == .song)
         #expect(kind.chartsRuns && kind.startsWithColdRun)
         #expect(step.song == .whole(songA))
+    }
+
+    /// Each step, and the step of the method the journal keeps it as.
+    static func methodSteps() throws -> [(PracticeStep, MethodStep)] {
+        let change = ChordChange(
+            from: try #require(Chord(symbol: "G")), to: try #require(Chord(symbol: "C")))
+        return [
+            (.tune, .tune), (.hearIt(.whole(songA)), .hearIt), (.coldRun(.whole(songA)), .coldRun),
+            (.song(.part(songA, verse)), .song), (.putBackTogether(songA), .putBackTogether),
+            (.partMissedMost(.whole(songA)), .partMissedMost), (.review, .review),
+            (.eyesClosed(.whole(songA)), .eyesClosed), (.drill(.warmUp), .warmUp),
+            (.drill(.scale(.chosen(fMajor))), .scale),
+            (.scaleFromMemory(.nextOnPath), .scaleFromMemory),
+            (.drill(.changes(.pair(change))), .chordChanges), (.rest, .rest),
+        ]
+    }
+
+    @Test(arguments: try methodSteps())
+    func eachStepIsKeptAsItsStepOfTheMethod(step: PracticeStep, expected: MethodStep) {
+        // Act
+        let kept = step.methodStep
+
+        // Assert
+        #expect(kept == expected)
     }
 }

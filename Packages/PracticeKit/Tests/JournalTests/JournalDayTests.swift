@@ -18,7 +18,7 @@ struct JournalDayTests {
         reps: [(Bool, Bool)] = []
     ) throws {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, song: nil, steps: [(.song, 10)], at: date)
+            for: person, song: nil, steps: [(.song, 10)], at: date)
         let step = try #require(session.orderedSteps.first)
         for (index, rep) in reps.enumerated() {
             try journal.recordRep(

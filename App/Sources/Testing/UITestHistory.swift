@@ -60,10 +60,9 @@ import PracticeVocabulary
 
         /// What a test can ask for: "Song B", a song learned a week
         /// before, whose review the day before stopped.
-        private static var askedReviewStopped: (name: String, song: SongID)? {
-            ProcessInfo.processInfo.environment[reviewStoppedVariable].map {
-                ($0, SongID(sampleNamed: $0))
-            }
+        private static var askedReviewStopped: SongID? {
+            ProcessInfo.processInfo.environment[reviewStoppedVariable].map(
+                SongID.init(sampleNamed:))
         }
 
         /// What a test can ask for: "Song B", a song played on five days
@@ -99,9 +98,7 @@ import PracticeVocabulary
                     askedStuck.song, at: askedStuck.bpm, by: person, in: journal, before: date)
             }
             if let askedReviewStopped {
-                try reviewStopped(
-                    askedReviewStopped.song, titled: askedReviewStopped.name, by: person,
-                    in: journal, before: date)
+                try reviewStopped(askedReviewStopped, by: person, in: journal, before: date)
             }
             if let askedComparable {
                 try practiceComparable(askedComparable, by: person, in: journal, before: date)
@@ -118,8 +115,8 @@ import PracticeVocabulary
         ) throws {
             for day in 1...days {
                 let session = try journal.startSession(
-                    for: person, plannedMinutes: 15, song: nil,
-                    steps: [(kind: .song, minutes: 15)], at: noon(days + 1 - day, before: date))
+                    for: person, song: nil,
+                    steps: [(step: .song, minutes: 15)], at: noon(days + 1 - day, before: date))
                 try journal.finish(
                     session, at: session.startedAt.addingTimeInterval(15 * 60), pausedSeconds: 0)
                 try journal.rate(
@@ -135,25 +132,23 @@ import PracticeVocabulary
         ) throws {
             for days in [14, 13, 12, 11, 10, 2, 1] {
                 let session = try journal.startSession(
-                    for: person, plannedMinutes: 15, song: song,
-                    steps: [(kind: .song, minutes: 15)], at: noon(days, before: date))
+                    for: person, song: song,
+                    steps: [(step: .song, minutes: 15)], at: noon(days, before: date))
                 let reps = [true, true, false, true].map { (clean: $0, coldRun: false) }
                 try play(session, reps: reps, at: 100, in: journal)
             }
         }
 
-        /// Records `song`, titled `title`, learned by `person` a
-        /// week before `date`, and its review the day before, which
-        /// stopped: one more stop makes it fading.
+        /// Records `song` learned by `person` a week before `date`, and its
+        /// review the day before, which stopped: one more stop makes it
+        /// fading.
         private static func reviewStopped(
-            _ song: SongID, titled title: String, by person: Person, in journal: Journal,
-            before date: Date
+            _ song: SongID, by person: Person, in journal: Journal, before date: Date
         ) throws {
             try journal.setStatus(.ableToPlay, of: song, for: person, at: noon(7, before: date))
-            let review = SessionStep.Plan(
-                kind: .review, minutes: 4, title: title, item: .song(song))
+            let review = SessionStep.Plan(step: .review, minutes: 4, item: .song(song))
             let session = try journal.startSession(
-                for: person, plannedMinutes: 4, song: nil, steps: [review],
+                for: person, song: nil, steps: [review],
                 at: noon(1, before: date))
             guard let step = session.orderedSteps.first else { return }
             let runAt = session.startedAt.addingTimeInterval(60)
@@ -175,8 +170,8 @@ import PracticeVocabulary
         ) throws {
             for days in (1...6).reversed() {
                 let session = try journal.startSession(
-                    for: person, plannedMinutes: 15, song: song,
-                    steps: [(kind: .song, minutes: 15)], at: noon(days, before: date))
+                    for: person, song: song,
+                    steps: [(step: .song, minutes: 15)], at: noon(days, before: date))
                 let reps = [true, true, false, true].map { (clean: $0, coldRun: false) }
                 try play(session, reps: reps, at: bpm, in: journal)
             }
@@ -191,14 +186,14 @@ import PracticeVocabulary
         ) throws {
             let fiveClean = Array(repeating: (clean: true, coldRun: false), count: 5)
             let holding = try journal.startSession(
-                for: person, plannedMinutes: 15, song: held.song,
-                steps: [(kind: .song, minutes: 15)],
+                for: person, song: held.song,
+                steps: [(step: .song, minutes: 15)],
                 at: noon(held.after == .nothing ? 1 : 2, before: date))
             try play(holding, reps: fiveClean, at: held.bpm, in: journal)
             guard held.after != .nothing else { return }
             let next = try journal.startSession(
-                for: person, plannedMinutes: 15, song: held.song,
-                steps: [(kind: .song, minutes: 15)], at: noon(1, before: date))
+                for: person, song: held.song,
+                steps: [(step: .song, minutes: 15)], at: noon(1, before: date))
             switch held.after {
             case .nothing: return
             case .playedAlone:

@@ -153,20 +153,19 @@ struct PreviewLibrary {
 }
 
 extension PreviewLibrary {
-    /// Saves a finished session of one `kind` step to the journal:
+    /// Saves a finished session of one `step` to the journal:
     /// `minutes` long from `start`, on `song`, with `cleanReps` reps at
     /// `tempoBPM` in it, rated `feeling` with `note` when one is given. A
     /// failure is said through ``problems``.
     func practice(
-        _ kind: StepKind, minutes: Int, on song: Song? = nil, at start: Date,
+        _ step: MethodStep, minutes: Int, on song: Song? = nil, at start: Date,
         cleanReps: Int = 0, tempoBPM: Int? = nil, covering: RepCoverage = .wholeSong,
         feeling: PracticeSession.Feeling? = nil, note: String = ""
     ) {
         guard let person else { return }
         problems.attempt(.notSaved("a preview's practice")) { [journal] in
             let session = try journal.startSession(
-                for: person, plannedMinutes: minutes, song: song?.id,
-                steps: [(kind: kind, minutes: minutes)], at: start)
+                for: person, song: song?.id, steps: [(step: step, minutes: minutes)], at: start)
             for step in session.orderedSteps {
                 for _ in 0..<cleanReps {
                     try journal.recordRep(
@@ -223,24 +222,20 @@ private struct PreviewHistory {
     private func session(daysAgo: Int, on song: Song, tempoBPM: Int) throws {
         let start = Self.day(daysAgo).addingTimeInterval(18 * 3600)
         var steps = [
-            SessionStep.Plan(kind: .warmUp, minutes: 5),
-            SessionStep.Plan(kind: .chordChanges, minutes: 5),
-            SessionStep.Plan(kind: .song, minutes: 15),
+            SessionStep.Plan(step: .warmUp, minutes: 5, exerciseID: WarmUp.spider.id),
+            SessionStep.Plan(step: .chordChanges, minutes: 5),
+            SessionStep.Plan(step: .song, minutes: 15),
         ]
         let played = PreviewLibrary.lessFamiliarSong
         if daysAgo == Self.playThroughDay {
-            steps.append(
-                SessionStep.Plan(
-                    kind: .review, minutes: 4, title: played.name,
-                    item: .song(played.id)))
+            steps.append(SessionStep.Plan(step: .review, minutes: 4, item: .song(played.id)))
         }
         let session = try journal.startSession(
-            for: person, plannedMinutes: steps.map(\.minutes).reduce(0, +),
-            song: song.id, steps: steps, at: start)
+            for: person, song: song.id, steps: steps, at: start)
         var clock = start
         for step in session.orderedSteps {
             try journal.enter(step, at: clock)
-            if step.kind == StepKind.song.rawValue {
+            if step.kind == .song {
                 // A cold run, clean but every third day, two clean, a miss,
                 // then five clean in a row, so Progress has a tempo line
                 // to draw and cold runs beside it. In the last week a clean
@@ -255,10 +250,10 @@ private struct PreviewHistory {
                         at: clock.addingTimeInterval(Double(rep) * 60))
                 }
             }
-            if step.kind == StepKind.review.rawValue {
+            if step.kind == .review {
                 try playThrough(played, in: step, at: clock)
             }
-            if step.kind == StepKind.chordChanges.rawValue {
+            if step.kind == .chordChanges {
                 try journal.recordChanges(
                     18 + daysAgo % 5, of: "G→C", in: song.id, for: person, at: clock)
             }
