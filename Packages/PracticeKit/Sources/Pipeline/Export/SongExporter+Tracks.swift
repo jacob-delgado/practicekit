@@ -74,26 +74,8 @@ extension SongExporter {
                 FileManager.default.removeWorkingItem(at: file)
             }
         }
-        putInTheTrash(aside, named: "Earlier mixes of \(song.name)")
-    }
-
-    /// Puts `aside` in the Trash, named `name` there; a disk without a
-    /// Trash keeps it where it is.
-    private func putInTheTrash(_ aside: URL, named name: String) {
-        let trashed: URL
-        do {
-            trashed = try trashItem(aside)
-        } catch {
-            // A disk without a Trash: kept aside in the song's folder.
-            return
-        }
-        do {
-            try FileManager.default.moveItem(
-                at: trashed,
-                to: trashed.deletingLastPathComponent().appending(
-                    path: name, directoryHint: .isDirectory))
-        } catch {
-            // In the Trash still, under the name it went with.
-        }
+        // A disk without a Trash keeps them aside in the song's folder.
+        _ = ImportStaging.putInTheTrash(
+            aside, named: "Earlier mixes of \(song.name)", trash: trashItem)
     }
 }
