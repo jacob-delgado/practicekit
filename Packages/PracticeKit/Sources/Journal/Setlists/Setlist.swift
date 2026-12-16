@@ -36,7 +36,7 @@ final class SetlistEntry {
     /// The identity.
     var id = UUID()
     /// The setlist it is in.
-    var setlist: Setlist?
+    var setlist: Setlist
     /// Its place, from 0.
     var position = 0
     /// The song, one way.

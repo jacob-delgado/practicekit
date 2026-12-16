@@ -31,7 +31,7 @@ struct InvariantRule {
     /// count, as `position` reads them, grouped by `parent`.
     static func positions<Model: PersistentModel>(
         _ column: String, of _: Model.Type,
-        in parent: @escaping @MainActor (Model) -> PersistentIdentifier?,
+        in parent: @escaping @MainActor (Model) -> PersistentIdentifier,
         at position: @escaping @MainActor (Model) -> Int
     ) -> InvariantRule {
         InvariantRule(name: "order \(String(describing: Model.self)).\(column)") { context in
