@@ -3,17 +3,17 @@ import SwiftData
 
 /// A Theory page lesson a person marked done.
 @Model
-public final class TheoryLessonDone {
+final class TheoryLessonDone {
     #Index<TheoryLessonDone>([\.person, \.lessonID])
 
     /// The identity.
-    public var id = UUID()
+    var id = UUID()
     /// Who marked it done.
-    public var person: Person
+    var person: Person
     /// The lesson, by its stable ID.
-    public var lessonID = ""
+    var lessonID = ""
     /// When it was marked done.
-    public var doneAt = Date.now
+    var doneAt = Date.now
 
     /// `lessonID` marked done by `person` at `date`.
     init(person: Person, lessonID: String, at date: Date) {

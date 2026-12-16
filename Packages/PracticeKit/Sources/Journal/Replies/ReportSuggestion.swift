@@ -44,13 +44,13 @@ public final class ReportSuggestion: PracticeItemColumns {
     }
 
     /// The identity.
-    public var id = UUID()
+    public internal(set) var id = UUID()
     /// Whose journal it is in.
-    public var person: Person
+    public internal(set) var person: Person
     /// The reviewer's identity for it, which every send of it carries.
-    public var replyItemID = UUID()
+    public internal(set) var replyItemID = UUID()
     /// Who suggested it.
-    public var author = ""
+    public internal(set) var author = ""
     /// When the reviewer sent the reply it last came in.
     public internal(set) var sentAt = Date.distantPast
     /// A ``Kind`` raw value.

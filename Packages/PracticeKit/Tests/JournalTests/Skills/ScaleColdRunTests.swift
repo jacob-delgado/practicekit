@@ -1,6 +1,5 @@
 import Foundation
-import Journal
-import SwiftData
+@_spi(JournalInvariants) import Journal
 import Testing
 
 /// A passed scale played once from memory: each run kept, and a scale
@@ -118,7 +117,7 @@ struct ScaleColdRunTests {
         try await journal.continueRemoval()
 
         // Assert
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<ScaleColdRun>()) == 0)
+        #expect(try journal.rowCounts()["ScaleColdRun"] == 0)
     }
 
 }

@@ -1,6 +1,5 @@
 import Foundation
-import Journal
-import SwiftData
+@_spi(JournalInvariants) import Journal
 import Testing
 
 @MainActor
@@ -20,8 +19,7 @@ struct TheoryLessonDoneTests {
         // Assert
         #expect(try journal.theoryLessonsDone(for: sam) == ["keys.notes"])
         #expect(try journal.theoryLessonsDone(for: alex).isEmpty)
-        let context = journal.container.mainContext
-        #expect(try context.fetchCount(FetchDescriptor<TheoryLessonDone>()) == 1)
+        #expect(try journal.rowCounts()["TheoryLessonDone"] == 1)
     }
 
     @Test func aLessonCanBeMarkedNotDoneAgain() throws {
@@ -52,8 +50,7 @@ struct TheoryLessonDoneTests {
         try await journal.continueRemoval()
 
         // Assert: Alex's alone is left
-        let context = journal.container.mainContext
-        #expect(try context.fetchCount(FetchDescriptor<TheoryLessonDone>()) == 1)
+        #expect(try journal.rowCounts()["TheoryLessonDone"] == 1)
         #expect(try journal.theoryLessonsDone(for: alex) == ["keys.notes"])
     }
 

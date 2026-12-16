@@ -1,7 +1,6 @@
 import Foundation
-import Journal
+@_spi(JournalInvariants) import Journal
 import PracticeVocabulary
-import SwiftData
 import Testing
 
 /// The song "Song A" names in these tests.
@@ -179,7 +178,7 @@ struct GoalTests {
         try await journal.continueRemoval()
 
         // Assert: Alex's alone is left
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<Goal>()) == 1)
+        #expect(try journal.rowCounts()["Goal"] == 1)
         #expect(
             try journal.goals(for: alex, on: Self.monday, calendar: Self.calendar).map(\.item)
                 == [.song(songA)])

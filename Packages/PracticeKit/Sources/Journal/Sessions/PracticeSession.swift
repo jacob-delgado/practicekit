@@ -31,27 +31,27 @@ public final class PracticeSession {
 
     /// The identity, also sent in reports so a session imported twice is
     /// stored once.
-    public var id = UUID()
+    public internal(set) var id = UUID()
     /// Who practiced, one way.
-    public var person: Person
+    public internal(set) var person: Person
     /// The song worked on, one way.
     var song: SongRecord?
     /// When the session started.
-    public var startedAt = Date.now
+    public internal(set) var startedAt = Date.now
     /// When it ended; nil while it runs.
-    public var endedAt: Date?
+    public internal(set) var endedAt: Date?
     /// How it ended, as an ``Ending`` raw value: set exactly when
     /// ``endedAt`` is.
-    public var endingValue: String?
+    var endingValue: String?
     /// Seconds spent paused.
-    public var pausedSeconds = 0.0
+    public internal(set) var pausedSeconds = 0.0
     /// How it felt, as a ``Feeling`` raw value.
-    public var feelingValue: String?
+    var feelingValue: String?
     /// The person's note.
-    public var note = ""
+    public internal(set) var note = ""
     /// Its steps, in order.
     @Relationship(deleteRule: .cascade, inverse: \SessionStep.session)
-    public var steps: [SessionStep]? = []
+    var steps: [SessionStep]? = []
     /// Each time the coach offered help in it.
     @Relationship(deleteRule: .cascade, inverse: \HelpShown.session)
     var helpShown: [HelpShown]? = []
@@ -84,7 +84,7 @@ public final class PracticeSession {
     }
 
     /// How it felt.
-    public var feeling: Feeling? {
+    public internal(set) var feeling: Feeling? {
         get { feelingValue.flatMap(Feeling.init) }
         set { feelingValue = newValue?.rawValue }
     }
@@ -105,37 +105,37 @@ public final class PracticeSession {
 @Model
 public final class SessionStep {
     /// The identity.
-    public var id = UUID()
+    public internal(set) var id = UUID()
     /// The session it belongs to.
-    public var session: PracticeSession
+    public internal(set) var session: PracticeSession
     /// Its place in the session, from 0.
-    public var order = 0
+    public internal(set) var order = 0
     /// The step of the method it played, as a ``MethodStep`` raw value.
-    public var stepValue = MethodStep.song.rawValue
+    var stepValue = MethodStep.song.rawValue
     /// The minutes planned for it.
-    public var plannedMinutes = 0
+    public internal(set) var plannedMinutes = 0
     /// When it was first started, if it was.
-    public var startedAt: Date?
+    public internal(set) var startedAt: Date?
     /// When it was last left.
-    public var endedAt: Date?
+    public internal(set) var endedAt: Date?
     /// The seconds it took with the pauses left out, kept as its session
     /// ends: what Progress counts as early, on time or over. Nil while
     /// the session runs, and for a step never entered or cut short,
     /// which isn't paced.
-    public var actualSeconds: Double?
+    public internal(set) var actualSeconds: Double?
     /// The identity of the part of the song it worked on; nil for the
     /// whole song, or a step on no song.
-    public var itemSectionID: String?
+    public internal(set) var itemSectionID: String?
     /// That part's name as it was then: "Chorus".
-    public var itemSectionName: String?
+    public internal(set) var itemSectionName: String?
     /// The scale, chord change or warm-up exercise it worked on, by its
     /// id in Practice's catalogs.
-    public var itemID: String?
+    public internal(set) var itemID: String?
     /// The song a review step played, one way.
     var reviewedSong: SongRecord?
     /// Every rep played in it.
     @Relationship(deleteRule: .cascade, inverse: \RepRecord.step)
-    public var reps: [RepRecord]? = []
+    var reps: [RepRecord]? = []
 
     /// Step `order` of `session`, `step` for `plannedMinutes`.
     init(session: PracticeSession, order: Int, step: MethodStep, plannedMinutes: Int) {

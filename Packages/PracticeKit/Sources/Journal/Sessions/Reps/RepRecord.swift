@@ -8,43 +8,43 @@ import SwiftData
 @Model
 public final class RepRecord {
     /// The identity.
-    public var id = UUID()
+    public internal(set) var id = UUID()
     /// The step it was played in.
-    public var step: SessionStep
+    public internal(set) var step: SessionStep
     /// Whether it was clean.
-    public var isClean = false
+    public internal(set) var isClean = false
     /// Whether it was the first, unwarmed try.
-    public var isColdRun = false
+    public internal(set) var isColdRun = false
     /// The tempo it was played at, if known.
-    public var tempoBPM: Int?
+    public internal(set) var tempoBPM: Int?
     /// When it was played.
-    public var playedAt = Date.now
+    public internal(set) var playedAt = Date.now
     /// Whether it was played with the song's guitar part left out and the
     /// band heard, so the person played the part themselves.
-    public var isGuitarOff = false
+    public internal(set) var isGuitarOff = false
     /// How far Key moved the song from the key it was recorded in, in
     /// semitones, up when positive: a run a half step up isn't the song
     /// in the band's key.
-    public var keyShiftSemitones = 0
+    public internal(set) var keyShiftSemitones = 0
     /// What it covered of its song, as ``RepCoverage/Kind`` raw value;
     /// nil for a rep that didn't say, in a step that plays no song or
     /// another than its session's, which covered no loop.
-    public var coverageValue: String?
+    var coverageValue: String?
     /// The section it covered, by identity.
-    public var coveredSectionID: String?
+    public internal(set) var coveredSectionID: String?
     /// That section's name when the rep was played: "Bridge".
-    public var coveredSectionName: String?
+    public internal(set) var coveredSectionName: String?
     /// Where the loop it was played over started, in seconds of the song:
     /// set for a rep over a section or a plain loop, with its end and
     /// leeway.
-    public var loopStartSeconds: Double?
+    public internal(set) var loopStartSeconds: Double?
     /// Where the loop ended.
-    public var loopEndSeconds: Double?
+    public internal(set) var loopEndSeconds: Double?
     /// Seconds an edge could move and still be the same loop.
-    public var loopLeewaySeconds: Double?
+    public internal(set) var loopLeewaySeconds: Double?
     /// Whether it was a run once more, as its step's run through was
     /// played, after the part it slipped in held.
-    public var isOnceMore = false
+    public internal(set) var isOnceMore = false
     /// The run through it was, as rated: only a review step's first rep.
     @Relationship(deleteRule: .cascade, inverse: \RunThroughRecord.rep)
     var runThrough: RunThroughRecord?

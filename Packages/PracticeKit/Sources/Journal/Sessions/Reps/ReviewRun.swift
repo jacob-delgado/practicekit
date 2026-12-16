@@ -7,27 +7,27 @@ import SwiftData
 /// again as a miss says whether it kept going and where it slipped. The
 /// song is its step's, and when it was played its rep's.
 @Model
-public final class RunThroughRecord {
+final class RunThroughRecord {
     /// The identity.
-    public var id = UUID()
+    var id = UUID()
     /// The run: its review step's first rep.
-    public var rep: RepRecord
+    var rep: RepRecord
     /// What it was, as a ``ReviewRun/Kind`` raw value.
-    public var kindValue = ReviewRun.Kind.review.rawValue
+    var kindValue = ReviewRun.Kind.review.rawValue
     /// The identity of the one part it played; nil for the whole song.
-    public var partID: String?
+    var partID: String?
     /// That part's name as it was then: "Verse".
-    public var partName: String?
+    var partName: String?
     /// The song's full speed then, when known.
-    public var fullSpeedBPM: Int?
+    var fullSpeedBPM: Int?
     /// How a run that wasn't clean went, as a ``ReviewRun/Ending`` raw
     /// value, once the person said: kept going or stopped. Nil for a clean
     /// run, and for a miss not yet said further.
-    public var missValue: String?
+    var missValue: String?
     /// The identity of the part where it slipped, when the person said.
-    public var slippedPartID: String?
+    var slippedPartID: String?
     /// That part's name as it was then: "Bridge".
-    public var slippedPartName: String?
+    var slippedPartName: String?
 
     /// `rep`, the run through, as `rating` says.
     init(rep: RepRecord, rating: ReviewRun.Rating) {
