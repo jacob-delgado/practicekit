@@ -183,12 +183,15 @@ and Progress whether cards come right the first time more often.
 
 ### `QuizDay`
 
-A day's Daily Quiz: written at Start, which uses up the day, and ended when
-the last question is answered or the person leaves it.
+A day's Daily Quiz: written at Start, which uses up the calendar day it
+was started on, and ended when the last question is answered or the
+person leaves it (a quiz still under way from an earlier day ends early,
+as it started). Its answers are its own.
 
 ### `QuizAnswer`
 
-One question of a day's quiz: which, and how it went.
+One question of a day's quiz: which, its topic and rank as the bank had
+them when asked (the bank is tuned between versions), and how it went.
 
 ### `TheoryLessonDone`
 
@@ -253,6 +256,8 @@ are allowed only in the combinations listed.
   and its name then, or neither); a run that wasn't clean says how it
   went (kept going or stopped) once the person says, and may name the
   part it slipped in. A clean run says neither.
+- **A quiz's state** (`QuizDay`): under way, with no end; or ended at a
+  time, early or not.
 - **A comment's subject** (`ReportComment`, `ReportCommentPeriod`): a
   session (its identity), a day (a day and no session), or the report's
   days as a whole (neither, with a period).
@@ -273,6 +278,7 @@ changes.
 | `RunThroughRecord.fullSpeedBPM` | the song's full speed when it was played; its tempo can be corrected later |
 | `ReportComment.author`, `ReportSuggestion.author` | the reviewer as their reply named them |
 | `CardReview.box` | the schedule's decision at the last answer, by its rule then |
+| `QuizAnswer.topic`, `rank` | what the quiz asked then; the bank's ranks are tuned between versions |
 
 ## Rules a journal keeps
 

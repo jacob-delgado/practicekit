@@ -120,9 +120,10 @@ final class QuizModel {
         guard case .ready = phase,
             let quiz = try journal.startQuiz(for: person, at: now, calendar: calendar)
         else { return }
+        let today = quiz.day.start(in: calendar)
         let planner = QuizPlanner(
-            bank: Self.questions, history: history, learnedCards: learned, today: quiz.day,
-            seed: QuizRandom.seed(day: quiz.day, person: person.id))
+            bank: Self.questions, history: history, learnedCards: learned, today: today,
+            seed: QuizRandom.seed(day: today, person: person.id))
         guard
             let run = QuizRun.start(
                 planner: planner, standings: standingsOutsideAQuiz, at: now,
@@ -225,18 +226,15 @@ final class QuizModel {
     /// Keeps `question` of today's quiz, `quiz`, in the journal, once
     /// answered or left.
     private func keep(_ question: QuizRun.Asked, of quiz: QuizDay) {
-        guard let person, let outcome = question.outcome?.rawValue
-        else { return }
+        guard let outcome = question.outcome else { return }
         let asked = question.item.question
-        let (personID, day, order) = (person.id, quiz.day, question.order)
-        let choice = question.choice.map { question.item.choices[$0] } ?? ""
-        let seconds = question.seconds
+        let answer = QuizDay.Answer(
+            order: question.order, questionID: asked.id, topic: asked.topic.rawValue,
+            rank: asked.rank.rawValue, outcome: outcome,
+            choice: question.choice.map { question.item.choices[$0] } ?? "",
+            seconds: question.seconds)
         problems.attempt(.notSaved("your answer")) { [journal] in
-            try journal.record(
-                QuizAnswer(
-                    personID: personID, day: day, order: order, questionID: asked.id,
-                    topic: asked.topic.rawValue, rank: asked.rank.rawValue, outcome: outcome,
-                    choice: choice, seconds: seconds))
+            try journal.record(answer, in: quiz)
         }
     }
 
@@ -257,7 +255,7 @@ final class QuizModel {
     private func todaysQuestions(
         in day: DateInterval, of person: Person, from journal: Journal
     ) throws -> [QuizRun.Asked] {
-        try journal.quizAnswers(for: person, in: day).compactMap { answer in
+        try journal.quizAnswers(for: person, in: day, calendar: calendar).compactMap { answer in
             guard let question = Self.bank[answer.questionID] else { return nil }
             let choices = question.fixedChoices ?? Array(question.choices)
             let item = QuizItem(
@@ -265,12 +263,10 @@ final class QuizModel {
                 answerIndex: choices.firstIndex(of: question.answer) ?? 0, isReview: false)
             let choice = choices.firstIndex(of: answer.choice)
             let answered: QuizRun.Asked.Answer =
-                switch QuizOutcome(rawValue: answer.outcome) {
+                switch answer.outcome {
                 case .right: .answered(choice: choice, right: true, seconds: answer.seconds)
                 case .wrong: .answered(choice: choice, right: false, seconds: answer.seconds)
-                // One a newer version names counts as unanswered, as the
-                // score does.
-                case .unanswered, nil: .left(seconds: answer.seconds)
+                case .unanswered: .left(seconds: answer.seconds)
                 }
             return QuizRun.Asked(order: answer.order, item: item, root: 0, answer: answered)
         }
@@ -349,13 +345,12 @@ extension QuizModel {
                 let question = questions[(daysAgo * 3 + order) % questions.count]
                 let right = (order + daysAgo) % 4 != 0
                 try journal.record(
-                    QuizAnswer(
-                        personID: person.id, day: quiz.day, order: order,
-                        questionID: question.id, topic: topic.rawValue,
-                        rank: question.rank.rawValue,
-                        outcome: (right ? QuizOutcome.right : .wrong).rawValue,
+                    QuizDay.Answer(
+                        order: order, questionID: question.id, topic: topic.rawValue,
+                        rank: question.rank.rawValue, outcome: right ? .right : .wrong,
                         choice: right ? question.answer : question.choices.last ?? "",
-                        seconds: 6 + Double(order % 5) * 3))
+                        seconds: 6 + Double(order % 5) * 3),
+                    in: quiz)
             }
             try journal.endQuiz(quiz, early: false, at: evening.addingTimeInterval(240))
         }
