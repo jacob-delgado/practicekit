@@ -91,6 +91,9 @@ struct FixtureLibrary {
     /// A song played on five days two weeks before the test and on the
     /// two days before it, if any: enough days to compare.
     var comparable: String?
+    /// How many days before the test hold a session with a note, if any:
+    /// a day's notes are offered in the report sheet one switch a day.
+    var notedDays: Int?
 
     /// What importing waits on, as the app's UI-test hook reads it.
     enum ImportHold: String {
@@ -166,6 +169,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_STUCK_AT": stuckAt.map { "\($0.song)@\($0.bpm)" },
             "PRACTICEKIT_UI_TEST_REVIEW_STOPPED": reviewStopped,
             "PRACTICEKIT_UI_TEST_COMPARABLE": comparable,
+            "PRACTICEKIT_UI_TEST_NOTED_DAYS": notedDays.map(String.init),
             "PRACTICEKIT_UI_TEST_IMPORT": imports.isEmpty ? nil : imports.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_IMPORT_HOLDS": importHolds?.rawValue,
             UITestQuitSignal.variable: UITestQuitSignal.runToken,

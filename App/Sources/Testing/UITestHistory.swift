@@ -7,13 +7,14 @@
     /// at its full speed, 5 clean in a row, on an earlier day, which takes
     /// a day to reach, and maybe played alone since; or a song stuck at a
     /// tempo for days; or a learned song whose review stopped; or a song
-    /// played on enough days to compare.
+    /// played on enough days to compare; or days, each with a note.
     @MainActor
     enum UITestHistory {
         static let variable = "PRACTICEKIT_UI_TEST_HELD_AT_FULL_SPEED"
         static let stuckVariable = "PRACTICEKIT_UI_TEST_STUCK_AT"
         static let reviewStoppedVariable = "PRACTICEKIT_UI_TEST_REVIEW_STOPPED"
         static let comparableVariable = "PRACTICEKIT_UI_TEST_COMPARABLE"
+        static let notedDaysVariable = "PRACTICEKIT_UI_TEST_NOTED_DAYS"
 
         /// A song held at `bpm`, 5 clean in a row, on an earlier day (its
         /// full speed, or under it, as a test asks for it), and what came
@@ -66,13 +67,22 @@
             ProcessInfo.processInfo.environment[comparableVariable]
         }
 
+        /// What a test can ask for: "20", a session with a note on each of
+        /// the 20 days before.
+        private static var askedNotedDays: Int? {
+            guard let spec = ProcessInfo.processInfo.environment[notedDaysVariable],
+                let days = Int(spec), days > 0
+            else { return nil }
+            return days
+        }
+
         /// Records what the test asks for, before `date`, for the person
         /// who practices here, when they have practiced nothing yet: as
         /// the library opens, before Today reads it.
         static func practiceIfAsked(in journal: Journal, on date: Date) throws {
             guard
                 asked != nil || askedStuck != nil || askedReviewStopped != nil
-                    || askedComparable != nil,
+                    || askedComparable != nil || askedNotedDays != nil,
                 let person = try journal.peopleAddingFirst(named: PeopleModel.firstName()).first,
                 try journal.sessions(for: person, in: DateInterval(start: .distantPast, end: date))
                     .isEmpty
@@ -87,6 +97,25 @@
             }
             if let askedComparable {
                 try practiceComparable(askedComparable, by: person, in: journal, before: date)
+            }
+            if let askedNotedDays {
+                try note(days: askedNotedDays, by: person, in: journal, before: date)
+            }
+        }
+
+        /// Records `person` finishing a session on each of the `days` days
+        /// before `date`, each with a note saying which day it was.
+        private static func note(
+            days: Int, by person: Person, in journal: Journal, before date: Date
+        ) throws {
+            for day in 1...days {
+                let session = try journal.startSession(
+                    for: person, plannedMinutes: 15, songPath: nil,
+                    steps: [(kind: "song", minutes: 15)], at: noon(days + 1 - day, before: date))
+                try journal.finish(
+                    session, at: session.startedAt.addingTimeInterval(15 * 60), pausedSeconds: 0)
+                try journal.rate(
+                    session, feeling: nil, note: "Day \(day): the chorus change is still slow")
             }
         }
 

@@ -145,6 +145,32 @@ final class ReportsUITests: UITestCase {
         app.sheets.buttons["Cancel"].click()
     }
 
+    /// Weeks of noted days leave the sheet's buttons on the screen: a
+    /// switch a day, unscrolled, put Save Report… below a laptop's.
+    @MainActor
+    func testWeeksOfNotesLeaveTheButtonsOnTheScreen() throws {
+        // Arrange: a note on each of the 20 days before today
+        let app = FixtureLibrary(songs: ["Song A"], notedDays: 20).launch()
+        XCTAssertTrue(app.windows.firstMatch.appears(within: 10))
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Share Practice Report…"].click()
+        XCTAssertTrue(app.sheets.radioButtons["30 Days"].appears(within: 5))
+
+        // Act
+        app.sheets.radioButtons["30 Days"].click()
+
+        // Assert: the first day's note in sight, and the buttons on the screen
+        let firstNote = app.sheets.checkBoxes.matching(
+            NSPredicate(format: "label CONTAINS 'Day 1:'")
+        ).firstMatch
+        XCTAssertTrue(firstNote.appears(within: 5), "the first day's note is listed")
+        XCTAssertTrue(firstNote.isHittable, "the first day's note is in sight")
+        let save = app.sheets.buttons["Save Report…"]
+        XCTAssertTrue(save.satisfies(within: 5) { $0.isHittable }, "Save Report… is on the screen")
+        XCTAssertTrue(app.sheets.buttons["Cancel"].isHittable, "Cancel is on the screen")
+        app.sheets.buttons["Cancel"].click()
+    }
+
     /// A day's notes show what they say, so the person knows which to keep
     /// private without remembering each by date; and Share… opens the
     /// system's share menu on the report. Which notes are read is
