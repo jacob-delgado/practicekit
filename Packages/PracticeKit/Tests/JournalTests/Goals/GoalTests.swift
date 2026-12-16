@@ -160,7 +160,7 @@ struct GoalTests {
         #expect(left.first?.isDone == true)
     }
 
-    @Test func removingAPersonRemovesTheirGoalsAlone() throws {
+    @Test func removingAPersonRemovesTheirGoalsAlone() async throws {
         // Arrange: a goal on a song each, and Sam's teacher's in words
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -175,7 +175,8 @@ struct GoalTests {
             by: Self.monday + 7 * Self.day, calendar: Self.calendar)
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert: Alex's alone is left
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<Goal>()) == 1)

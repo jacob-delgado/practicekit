@@ -8,18 +8,18 @@ extension Journal {
     /// `Tests/JournalTests/Shape/journal.shape.txt` lists their shape.
     public static let schema = Schema([
         CardAnswer.self, CardReview.self, ChangeDrill.self, GatePartPass.self, Goal.self,
-        HelpShown.self, HelpTaken.self,
-        LessonDay.self, Person.self, PlayTime.self, PracticeSession.self,
-        QuizAnswer.self, QuizDay.self, ReportComment.self, ReportSuggestion.self, RepRecord.self,
-        RunThroughRecord.self, ScaleColdRun.self, ScaleProgress.self, SessionStep.self,
-        Setlist.self, SetlistEntry.self, SongProgress.self, SongRecord.self,
-        TakenBackReplyItem.self, TheoryLessonDone.self,
+        HelpShown.self, HelpTaken.self, LessonDay.self, Person.self, PlayTime.self,
+        PracticeSession.self, QuizAnswer.self, QuizDay.self, RemovedPerson.self,
+        ReportComment.self, ReportSuggestion.self, RepRecord.self, RunThroughRecord.self,
+        ScaleColdRun.self, ScaleProgress.self, SessionStep.self, Setlist.self,
+        SetlistEntry.self, SongProgress.self, SongRecord.self, TakenBackReplyItem.self,
+        TheoryLessonDone.self,
     ])
 
     /// The journal's version, which goes up by one exactly when a build
     /// must not read the journals before it: its layout's fingerprint
     /// changed, or a stored enum lost a raw value.
-    public static let schemaVersion = 12
+    public static let schemaVersion = 13
 
     /// The journal's shape, as `just journal-shape` lists it.
     public static var shape: JournalShape {
@@ -27,7 +27,8 @@ extension Journal {
             schema: schema, version: schemaVersion, owners: owners, enums: storedEnums)
     }
 
-    /// Whose each model's rows are: only a person is this Mac's record.
+    /// Whose each model's rows are: only a person, and who was removed,
+    /// are this Mac's record.
     private static var owners: [String: JournalShape.Owner] {
         Dictionary(
             uniqueKeysWithValues: schema.entities.map {
@@ -38,7 +39,7 @@ extension Journal {
     /// Whose rows of the model `name` are.
     private static func owner(of name: String) -> JournalShape.Owner {
         switch name {
-        case "Person": .macsRecord
+        case "Person", "RemovedPerson": .macsRecord
         case "SongRecord": .songsFact
         default: .personsOwn
         }

@@ -91,7 +91,7 @@ struct SessionHelpTests {
             ])
     }
 
-    @Test func aSessionsHelpGoesWithItsPerson() throws {
+    @Test func aSessionsHelpGoesWithItsPerson() async throws {
         // Arrange: help shown and taken in a session each
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -103,7 +103,8 @@ struct SessionHelpTests {
         }
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert: Alex's alone remain
         let context = journal.container.mainContext

@@ -156,7 +156,7 @@ struct SongTempoUndoTests {
         #expect([before, after].map(\.target) == [184, 184])
     }
 
-    @Test func undoingAfterARunAndGoalWereDeletedPutsBackTheRest() throws {
+    @Test func undoingAfterARunAndGoalWereDeletedPutsBackTheRest() async throws {
         // Arrange: Sam's and Ana's runs and goals moved, then Ana removed
         // with everything that is hers
         let journal = try Journal(storage: .inMemory)
@@ -169,7 +169,8 @@ struct SongTempoUndoTests {
         let moved = try journal.rescaleTempos(
             ofSong: harborRoad, items: Self.harborRoadItems, by: Self.halving,
             recordedBefore: .now)
-        try journal.remove(ana)
+        try journal.beginRemoving(ana)
+        try await journal.continueRemoval()
 
         // Act
         try journal.restoreTempos(moved, recordedBefore: .now)

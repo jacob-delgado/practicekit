@@ -107,14 +107,15 @@ struct ScaleColdRunTests {
         }
     }
 
-    @Test func coldRunsGoWithThePerson() throws {
+    @Test func coldRunsGoWithThePerson() async throws {
         // Arrange
         let (journal, sam) = try Self.passed()
         _ = try journal.addPerson(named: "Alex", role: .student)
         try journal.recordColdRun(of: "Am-1", clean: true, for: sam, at: Self.monday + Self.aDay)
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<ScaleColdRun>()) == 0)

@@ -214,7 +214,7 @@ struct ReplyTests {
         #expect(comment.subject == .session(session.id))
     }
 
-    @Test func removingAPersonRemovesTheirRepliesAlone() throws {
+    @Test func removingAPersonRemovesTheirRepliesAlone() async throws {
         // Arrange: a reply to Sam's week and one to Ana's, each with a
         // comment, a mark and a goal taken back
         let (journal, sam) = try Self.journal()
@@ -229,7 +229,8 @@ struct ReplyTests {
         }
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert: Ana's alone are left
         let context = journal.container.mainContext

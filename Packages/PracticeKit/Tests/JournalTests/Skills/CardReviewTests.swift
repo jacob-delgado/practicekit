@@ -76,7 +76,7 @@ struct CardReviewTests {
         #expect(count == 2)
     }
 
-    @Test func removingAPersonRemovesTheirCardsAndAnswersAlone() throws {
+    @Test func removingAPersonRemovesTheirCardsAndAnswersAlone() async throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -86,7 +86,8 @@ struct CardReviewTests {
         }
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert
         let context = journal.container.mainContext

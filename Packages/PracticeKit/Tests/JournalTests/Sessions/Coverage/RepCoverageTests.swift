@@ -341,7 +341,7 @@ struct RepCoverageTests {
         #expect(overALoop[songA] == nil)
     }
 
-    @Test func removingAPersonRemovesTheirLoops() throws {
+    @Test func removingAPersonRemovesTheirLoops() async throws {
         // Arrange: Ana's and Sam's runs over the chorus
         let journal = try Journal(storage: .inMemory)
         let ana = try journal.addPerson(named: "Ana", role: .student)
@@ -351,7 +351,8 @@ struct RepCoverageTests {
         }
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert: Ana's alone are left
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<RepRecord>()) == 1)

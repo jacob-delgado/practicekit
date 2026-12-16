@@ -38,7 +38,7 @@ struct TheoryLessonDoneTests {
         #expect(try journal.theoryLessonsDone(for: sam) == ["keys.intervals"])
     }
 
-    @Test func lessonsDoneGoWithThePerson() throws {
+    @Test func lessonsDoneGoWithThePerson() async throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -48,7 +48,8 @@ struct TheoryLessonDoneTests {
         }
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert: Alex's alone is left
         let context = journal.container.mainContext
