@@ -98,8 +98,15 @@ public final class LibraryProblems {
     private var said: [Failed] { failed.filter { $0.hearing == .said } }
     /// The failure the notice names: the latest said, passing over work
     /// the library or a song does again on its own, which loses nothing,
-    /// unless nothing else is said.
-    private var named: Failed? { said.last { !$0.isTidy } ?? said.last }
+    /// unless nothing else is said. While nobody practices, the people not
+    /// read come first: Record points at them, and they say why the notice
+    /// can't be put away (``canDismiss``).
+    private var named: Failed? {
+        if practicing == nil, let people = said.last(where: \.problem.isPeopleNotRead) {
+            return people
+        }
+        return said.last { !$0.isTidy } ?? said.last
+    }
     /// Whether the journal didn't open, so nothing is saved at all.
     public private(set) var isNotOpened = false
     /// Who practices, nil while nobody does: what failed for someone else
