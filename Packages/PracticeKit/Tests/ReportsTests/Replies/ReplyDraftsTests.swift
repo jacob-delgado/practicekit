@@ -29,6 +29,7 @@ struct ReplyDraftsTests {
 
         init() throws {
             journal = try Journal(storage: .inMemory)
+            try journal.know(basketCase)
             sam = try journal.addPerson(named: "Sam", role: .student)
             let session = try journal.startSession(
                 for: sam, song: basketCase,

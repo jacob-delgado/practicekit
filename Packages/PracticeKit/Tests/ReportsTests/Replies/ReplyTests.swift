@@ -19,7 +19,7 @@ struct ReplyTests {
     /// A journal with Sam's session on Monday, on Basket Case, which they
     /// are working on.
     private static func journal() throws -> (Journal, Person) {
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: basketCase)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: basketCase,
@@ -264,6 +264,7 @@ struct ReplyTests {
         let (journal, sam) = try Self.journal()
         let report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
         let other = try Journal(storage: .inMemory)
+        try other.know(basketCase)
 
         // Act & Assert
         #expect(throws: PracticeReport.ReplyFailure.notAReply) {

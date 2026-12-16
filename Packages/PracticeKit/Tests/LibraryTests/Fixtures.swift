@@ -1,9 +1,14 @@
 import Foundation
+import Library
 import PracticeVocabulary
+import Synchronization
 
-/// A throwaway folder for one test, removed when the test's `defer` runs.
-struct TemporaryFolder {
+/// A throwaway folder for one test, removed when the test's `defer` runs,
+/// and what the journal would know of the songs written in it.
+final class TemporaryFolder: Sendable {
     let url: URL
+    /// The songs written, as the journal would know them.
+    private let known = Mutex<[SongID: SongFacts]>([:])
 
     init() throws {
         url = FileManager.default.temporaryDirectory
@@ -36,22 +41,37 @@ struct TemporaryFolder {
 
     /// Writes a song as the library keeps it: `Songs/<id>/`, with its four
     /// stems (empty FLAC files) in a `stems-<uuid>` folder unless `stems`
-    /// is false, and an `info.json` holding `title` when one is given.
+    /// is false, and notes what the journal would know of it: `title`, its
+    /// `artist` and those stems, stored at `gainDB`.
     @discardableResult
     func writeSong(
-        _ id: SongID = SongID(), title: String? = nil, stems: Bool = true
-    ) throws
-        -> SongID
-    {
+        _ id: SongID = SongID(), title: String = "Song", artist: String? = nil,
+        stems: Bool = true, gainDB: Double = 0
+    ) throws -> SongID {
         try FileManager.default.createDirectory(
             at: url.appending(path: songPath(id)), withIntermediateDirectories: true)
+        let stemsID = UUID()
         if stems {
-            try writeStems(in: "\(songPath(id))/stems-\(UUID().uuidString)", fileExtension: "flac")
+            try writeStems(in: "\(songPath(id))/stems-\(stemsID.uuidString)", fileExtension: "flac")
         }
-        if let title {
-            try write(#"{"title": "\#(title)"}"#, at: "\(songPath(id))/info.json")
+        known.withLock {
+            $0[id] = SongFacts(
+                title: title, artist: artist, album: nil, recordingSeconds: 180,
+                recordingTuningSemitones: nil, stemsID: stemsID, stemsGainDB: gainDB)
         }
         return id
+    }
+
+    /// What the journal would know of the songs written.
+    var facts: [SongID: SongFacts] { known.withLock { $0 } }
+
+    /// The library in the folder.
+    var library: LibraryLocation { LibraryLocation(folder: url) }
+
+    /// The library's songs, as a window lists them: its folders, joined
+    /// to what the journal would know.
+    func songs() throws -> [Song] {
+        try LibraryScanner.scan(in: library).songs(knowing: facts)
     }
 
     func remove() {

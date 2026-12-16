@@ -35,7 +35,7 @@ struct OpenedReport {
         // The library's own folder, where its journal is kept.
         try FileManager.default.createDirectory(
             at: drafts.folder.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: basketCase)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: basketCase,

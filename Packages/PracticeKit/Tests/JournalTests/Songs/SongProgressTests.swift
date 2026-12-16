@@ -14,7 +14,7 @@ struct SongProgressTests {
 
     @Test func eachPersonPlacesSongsInTheirOwnGroups() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
 
@@ -30,7 +30,7 @@ struct SongProgressTests {
 
     @Test func aPersonsSongsAndPlayingGoWithThem() async throws {
         // Arrange: Sam and Alex each placed Song A and played it
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         for person in [sam, alex] {
@@ -51,7 +51,7 @@ struct SongProgressTests {
 
     @Test func timeOnASongSplitsPracticeFromJustPlaying() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA, steps: [(.song, 10)], at: Self.start)
@@ -73,7 +73,7 @@ struct SongProgressTests {
 
     @Test func comingBackAfterCanPlayIsARevisit() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.recordPlay(of: songA, for: sam, from: Self.start, seconds: 60)
         try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start + 100)
@@ -89,7 +89,7 @@ struct SongProgressTests {
 
     @Test func aMomentOfPlayingIsNotRecorded() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -101,7 +101,7 @@ struct SongProgressTests {
 
     @Test func eachStatusSaysWhenItWasReached() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.setStatus(.workingOn, of: songA, for: sam, at: Self.start)
 
@@ -115,7 +115,7 @@ struct SongProgressTests {
 
     @Test func aSongCanBePlayedFromWhenItReachedAbleToPlayThoughFullyLearnedLater() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.setStatus(.workingOn, of: songA, for: sam, at: Self.start)
         try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start + 100)
@@ -129,7 +129,7 @@ struct SongProgressTests {
 
     @Test func aSongMovedBackAndLearnedAgainCanBePlayedFromTheSecondTime() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start)
         try journal.setStatus(.workingOn, of: songA, for: sam, at: Self.start + 100)
@@ -143,7 +143,7 @@ struct SongProgressTests {
 
     @Test func revisitsCountFromTheFirstTimeThoughLearnedAgain() throws {
         // Arrange: played the day after it could be, then moved back
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start)
         try journal.recordPlay(of: songA, for: sam, from: Self.start + 86_400, seconds: 60)

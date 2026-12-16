@@ -21,6 +21,11 @@ public final class Journal {
         /// A row of someone being removed: nothing of theirs may be added
         /// or changed.
         case personBeingRemoved
+        /// A song the journal has no record of, or one still importing:
+        /// nothing is kept of a song it can't name.
+        case songUnknown
+        /// An import begun of a song the journal has a record of.
+        case songKnown
     }
 
     /// The container, which a read of its own opens a context on.

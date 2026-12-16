@@ -40,16 +40,18 @@ are added as features land:
 The library (by default `~/Music/PracticeKit`, a Debug build's
 `~/Music/PracticeKit Debug`) is the app's: each song is a folder in
 `Songs/` named for its `SongID`, exactly its `uuidString`, and nothing
-else in the library is listed. A song's title is in its `info.json`, so a
-rename changes no folder:
+else in the library is listed. A song's facts (its title, tags, length,
+tuning, and which tracks play with their gain) are in the journal's
+`SongRecord`, so a rename changes no folder, and the scan lists a folder
+only once the journal knows its song:
 
 ```text
 Songs/<SongID>/
-  stems-<uuid>/      drums, bass, other, vocals (.flac, 24-bit) + headroom.json;
-                     the newest complete folder plays
+  stems-<uuid>/      drums, bass, other, vocals (.flac, 24-bit); the folder the
+                     journal names (`stemsID`) plays
   mixes/             exported practice tracks, <title> - <label>[ - N BPM].<ext> (`MixFileName`)
   Earlier mixes[ N]/ mixes from tracks since made again, on a disk with no Trash
-  info.json          its title, tags, length, tempo and tuning
+  info.json          its tempo
   takes/<person>/    each person's takes, in a folder named for their ID: takes.json
                      listing them, and <take>.flac each (`TakeFiles`)
 .practicekit/
@@ -60,7 +62,7 @@ Songs/<SongID>/
 .importing/<Mac>/<launch>/
   launch.lock           locked by the run of the app that made it, while it runs (`ImportLaunch`)
   <import>/             one import's work: song (its song's ID), <SongID>/stems-<uuid>/
-                        (a new song whole, or a song's new tracks), replaced/ (its old tracks)
+                        (a new song whole, or a song's new tracks)
 ```
 
 Import writes what isn't a song's own (`Sources/Pipeline/CLAUDE.md`,

@@ -46,7 +46,10 @@ enum ReportFiles {
             }
             let songs: [(id: SongID, title: String)]
             do {
-                songs = try LibraryScanner.songs(in: open.location).map { ($0.id, $0.name) }
+                let scan = try LibraryScanner.completeScan(in: open.location)
+                songs = scan.songs(knowing: try journal.journal.songs(withIDs: scan.ids)).map {
+                    ($0.id, $0.name)
+                }
             } catch let unopened as LibraryProblems.FoldersNotOpened {
                 let isOne = unopened.folders.count == 1
                 let folders = unopened.folders.map { "“\($0)”" }.formatted(.list(type: .and))

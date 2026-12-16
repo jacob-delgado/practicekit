@@ -81,12 +81,12 @@ extension PlayerModel {
         }
     }
 
-    /// The song as LRCLIB is asked for it; nil when its title or artist,
-    /// which LRCLIB needs, is unknown.
+    /// The song as LRCLIB is asked for it; nil when its artist, which
+    /// LRCLIB needs, is unknown.
     private var lookupSong: LyricsLookup.Song? {
-        guard let title = song.info.title, let artist = song.info.artist else { return nil }
+        guard let artist = song.facts.artist else { return nil }
         return LyricsLookup.Song(
-            title: title, artist: artist, album: song.info.album,
+            title: song.facts.title, artist: artist, album: song.facts.album,
             duration: durationSeconds > 0 ? durationSeconds : nil)
     }
 

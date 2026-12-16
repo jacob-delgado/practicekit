@@ -10,7 +10,6 @@ import SwiftUI
 @MainActor
 @Observable
 final class StemPreviewModel {
-    let folder: URL
     private(set) var peaks: [Stem: [Float]] = [:]
     /// The stem playing, until it is stopped or plays to its end.
     private(set) var playback = SoundPlayback<Stem>.stopped
@@ -21,9 +20,10 @@ final class StemPreviewModel {
     @ObservationIgnored private let player = SoundFilePlayer()
     private let files: StemFiles?
 
-    init(folder: URL) {
-        self.folder = folder
-        files = StemFiles.newest(among: SongFolder.stemsFolders(in: folder))
+    /// The instruments `files` holds; none, for a preview of a song
+    /// still separating.
+    init(_ files: StemFiles?) {
+        self.files = files
     }
 
     /// Reads each stem's waveform, one stem at a time, away from the main
@@ -93,7 +93,7 @@ extension StemPreviewModel {
     static func preview(
         peaks: [Stem: [Float]], unreadable: Set<Stem> = [], soundNotStarted: Bool = false
     ) -> StemPreviewModel {
-        let model = StemPreviewModel(folder: PreviewLibrary.typicalSong.folder)
+        let model = StemPreviewModel(PreviewLibrary.typicalSong.stems)
         model.peaks = peaks
         model.unreadable = unreadable
         model.soundNotStarted = soundNotStarted

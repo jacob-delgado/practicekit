@@ -4,13 +4,13 @@ import Library
 import PracticeVocabulary
 
 /// Where a song from a file goes in the library: the song of the library
-/// it already is, by its title and its length, or a new one.
+/// it already is, by its title and its recording's length, or a new one.
 enum SongPlace: Equatable {
     /// The file's song, already in the library: the queue leaves it be,
     /// and Import Again asks before redoing it.
     case imported(SongID)
-    /// The file's song, its tracks deleted, known by its title and the
-    /// length it keeps: imported into again without asking.
+    /// The file's song, its tracks deleted, known by its title and its
+    /// recording's length: imported into again without asking.
     case withoutTracks(SongID)
     /// No song of the library's: a new one, titled `title`.
     case new(title: String)
@@ -43,84 +43,49 @@ enum SongPlace: Equatable {
         return Double(audio.length) / audio.fileFormat.sampleRate
     }
 
-    /// Where the song from `file` goes in `library`: the song with its
-    /// title, or that title numbered beside another ("Name 2"), that is as
-    /// long, by its tracks or, those deleted or damaged, by the length its
-    /// info keeps; else a new song, titled as the file, numbered when
+    /// Where the song from `file`, `seconds` long, goes among `songs`,
+    /// the library's: the song with its title, or that title numbered
+    /// beside another ("Name 2"), whose recording is as long, one with
+    /// tracks first; else a new song, titled as the file, numbered when
     /// another song has the title. A file that can't be measured is no
     /// song's.
-    init(of file: URL, in library: LibraryLocation) {
+    init(of file: URL, seconds: Double?, among songs: [LibrarySong]) {
         let title = Self.title(of: file)
-        let titled = Self.songs(titled: title, in: library)
-        if let seconds = Self.seconds(of: file), let found = Self.song(as: seconds, among: titled) {
+        let titled = songs.compactMap { song in
+            Self.number(of: song.title, titled: title).map { (song: song, number: $0) }
+        }
+        .sorted { $0.number < $1.number }.map(\.song)
+        if let seconds, let found = Self.song(as: seconds, among: titled) {
             self = found
             return
         }
-        let taken = Set(titled.compactMap(\.info.title))
+        let taken = Set(titled.map(\.title))
         let free = (1...).lazy.map { $0 == 1 ? title : "\(title) \($0)" }.first {
             !taken.contains($0)
         }
         self = .new(title: free ?? title)
     }
 
-    /// Where the song from `file` goes as its import ends: this place, as
-    /// the import began, unless it was a new song and another window's
-    /// import has since saved the file's song; then that song.
-    func atSave(of file: URL, in library: LibraryLocation) -> SongPlace {
+    /// Where the song from `file`, `seconds` long, goes as its import
+    /// ends, among `songs`: this place, as the import began, unless it was
+    /// a new song and another window's import has since saved the file's
+    /// song; then that song.
+    func atSave(of file: URL, seconds: Double?, among songs: [LibrarySong]) -> SongPlace {
         guard case .new = self else { return self }
-        return SongPlace(of: file, in: library)
+        return SongPlace(of: file, seconds: seconds, among: songs)
     }
 
-    /// The song among `titled` that is `seconds` long: one with tracks
-    /// first, measured by them, else one without, by the length it keeps.
-    private static func song(as seconds: Double, among titled: [TitledSong]) -> SongPlace? {
-        var withoutTracks: SongID?
-        for song in titled {
-            guard let stems = StemFiles.newest(among: SongFolder.stemsFolders(in: song.folder))
-            else {
-                if isAsLong(song.info.durationSeconds, as: seconds) {
-                    withoutTracks = withoutTracks ?? song.id
-                }
-                continue
-            }
-            let held = Self.seconds(of: stems.url(for: .drums)) ?? song.info.durationSeconds
-            if isAsLong(held, as: seconds) { return .imported(song.id) }
-        }
-        return withoutTracks.map(SongPlace.withoutTracks)
-    }
-
-    /// The songs in `library` titled `title`, or numbered beside it
-    /// ("Name 2"), the title itself first, then by number. A library that
-    /// can't be read has none.
-    private static func songs(titled title: String, in library: LibraryLocation) -> [TitledSong] {
-        let folders: [(id: SongID, folder: URL)]
-        do {
-            folders = try SongFolder.songFolders(in: library)
-        } catch {
-            // Unread, no song is known to be the file's: it is a new one.
-            return []
-        }
-        return folders.compactMap { song in
-            let info = SongInfo.load(from: SongInfo.url(in: song.folder))
-            guard let number = number(of: info.title, titled: title) else { return nil }
-            return TitledSong(id: song.id, folder: song.folder, info: info, number: number)
-        }
-        .sorted { $0.number < $1.number }
-    }
-
-    /// A song of the library titled as a file's song, or numbered beside
-    /// it: `number` 1 for the title itself.
-    private struct TitledSong {
-        let id: SongID
-        let folder: URL
-        let info: SongInfo
-        let number: Int
+    /// The song among `titled` whose recording is `seconds` long: one with
+    /// tracks first, else one without.
+    private static func song(as seconds: Double, among titled: [LibrarySong]) -> SongPlace? {
+        let asLong = titled.filter { abs($0.recordingSeconds - seconds) < sameLengthSeconds }
+        if let song = asLong.first(where: \.hasTracks) { return .imported(song.id) }
+        return asLong.first.map { .withoutTracks($0.id) }
     }
 
     /// 1 when `songTitle` is `title`, N when it is "`title` N" for N of 2
     /// or more; nil otherwise.
-    private static func number(of songTitle: String?, titled title: String) -> Int? {
-        guard let songTitle else { return nil }
+    private static func number(of songTitle: String, titled title: String) -> Int? {
         if songTitle == title { return 1 }
         guard songTitle.hasPrefix(title + " "),
             let number = Int(songTitle.dropFirst(title.count + 1)), number >= 2,
@@ -128,10 +93,42 @@ enum SongPlace: Equatable {
         else { return nil }
         return number
     }
+}
 
-    /// Whether `held`, a song's length, is a file `seconds` long's.
-    private static func isAsLong(_ held: Double?, as seconds: Double) -> Bool {
-        guard let held else { return false }
-        return abs(held - seconds) < sameLengthSeconds
+/// A song of the library as import asks after it: what the journal knows
+/// of it, and whether its folder holds the tracks it names.
+struct LibrarySong: Equatable, Sendable {
+    let id: SongID
+    let folder: URL
+    let title: String
+    let recordingSeconds: Double
+    let hasTracks: Bool
+
+    /// The songs of `library`: those of its folders the journal knows,
+    /// as `songs` says. A library that can't be read has none, so a file
+    /// is a new song.
+    @MainActor
+    static func songs(
+        of library: LibraryLocation, known songs: any ImportedSongs
+    ) throws
+        -> [LibrarySong]
+    {
+        let folders: [(id: SongID, folder: URL)]
+        do {
+            folders = try SongFolder.songFolders(in: library)
+        } catch {
+            // Unread, no song is known to be the file's: it is a new one.
+            return []
+        }
+        let facts = try songs.facts(of: Set(folders.map(\.id)))
+        return folders.compactMap { found in
+            facts[found.id].map { facts in
+                LibrarySong(
+                    id: found.id, folder: found.folder, title: facts.title,
+                    recordingSeconds: facts.recordingSeconds,
+                    hasTracks: StemFiles.isComplete(
+                        SongFolder.stems(facts.stemsID, in: found.folder)))
+            }
+        }
     }
 }

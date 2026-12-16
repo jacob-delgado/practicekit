@@ -40,7 +40,7 @@ struct RepStretchesTests {
     @Test func aStepsRepsGoInStretchesPlayedBackToBack() throws {
         // Arrange: a whole-song step looping the chorus and two bars, then
         // playing it all again, then a scale step
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(
             [
@@ -71,7 +71,7 @@ struct RepStretchesTests {
     @Test func runsOverTwoLoopsBackToBackAreTwoStretchesEachWithItsSeconds() throws {
         // Arrange: three over one loop, the last nudged by a beat, then two
         // over another
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA,
@@ -95,7 +95,7 @@ struct RepStretchesTests {
 
     @Test func aRepOverASectionInAStepOnAnotherPartIsThatSections() throws {
         // Arrange: the verse looped in a step on the chorus
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let verse = RepCoverage.section(id: "verse-id", name: "Verse")
         let session = try Self.session(
@@ -117,7 +117,7 @@ struct RepStretchesTests {
 
     @Test func severalSessionsStretchesComeSessionBySession() throws {
         // Arrange: the chorus in one session, the whole song in the next
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let first = try Self.session(
             [(.init(step: .song, minutes: 10), [(80, Self.chorus)])], by: sam, in: journal)

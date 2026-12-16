@@ -33,18 +33,21 @@ struct RemovedPeoplesTakesTests {
         "Harbor Road": SongID(), "Night Drive": SongID(), "Low Tide": SongID(),
     ]
 
+    /// The songs' titles, as the journal knows them.
+    private static let titles = Dictionary(uniqueKeysWithValues: ids.map { ($0.value, $0.key) })
+
     /// The folder in `library` of the song titled `song`.
     private static func folder(of song: String, in library: LibraryLocation) -> URL {
         SongFolder.folder(of: ids[song] ?? SongID(), in: library)
     }
 
-    /// Adds the song titled `song` to `library`, a folder with its info,
-    /// with a take of each of `people`'s.
+    /// Adds the song titled `song` to `library`, its folder, with a take of
+    /// each of `people`'s.
     private static func addSong(
         _ song: String, recordedBy people: [UUID], to library: LibraryLocation
     ) throws {
         let songFolder = folder(of: song, in: library)
-        try SongInfo(title: song).save(to: SongInfo.url(in: songFolder))
+        try FileManager.default.createDirectory(at: songFolder, withIntermediateDirectories: true)
         for person in people {
             _ = try TakeFiles.save(
                 Take(samples: [Float](repeating: 0.1, count: 4_410), sourceStart: 0, speed: 1),
@@ -94,7 +97,7 @@ struct RemovedPeoplesTakesTests {
         _ = try removed.add(Self.sam)
 
         // Act
-        try await removed.delete(Self.sam)
+        try await removed.delete(Self.sam, titles: Self.titles)
 
         // Assert: Sam's gone from both, Alex's kept
         for song in ["Harbor Road", "Night Drive"] {
@@ -114,7 +117,7 @@ struct RemovedPeoplesTakesTests {
         _ = try removed.add(Self.sam)
 
         // Act
-        try await removed.delete(Self.sam)
+        try await removed.delete(Self.sam, titles: Self.titles)
 
         // Assert
         #expect(!Self.hasTakes(Self.sam.id, of: "Harbor Road", in: library))
@@ -129,7 +132,7 @@ struct RemovedPeoplesTakesTests {
         _ = try RemovedPeoplesTakes(in: library).add(Self.sam)
 
         // Act
-        try await RemovedPeoplesTakes(in: library).delete(Self.sam)
+        try await RemovedPeoplesTakes(in: library).delete(Self.sam, titles: Self.titles)
 
         // Assert: on record once, read again as the library next opens
         #expect(try RemovedPeoplesTakes(in: library).toDelete(sparing: [Self.me]) == [Self.sam])
@@ -143,12 +146,12 @@ struct RemovedPeoplesTakesTests {
         defer { try? FileManager.default.removeItem(at: library.folder) }
         let removed = RemovedPeoplesTakes(in: library)
         _ = try removed.add(Self.sam)
-        try await removed.delete(Self.sam)
+        try await removed.delete(Self.sam, titles: Self.titles)
         try Self.addSong("Night Drive", recordedBy: [Self.sam.id], to: library)
 
         // Act: the library opens again
         for person in try removed.toDelete(sparing: [Self.me]) {
-            try await removed.delete(person)
+            try await removed.delete(person, titles: Self.titles)
         }
 
         // Assert
@@ -189,7 +192,7 @@ struct RemovedPeoplesTakesTests {
         _ = try removed.add(Self.sam)
 
         // Act
-        try await removed.delete(Self.sam)
+        try await removed.delete(Self.sam, titles: Self.titles)
 
         // Assert: the take from before gone, the one since kept, its sound too
         let listed = TakeFiles.list(recordedBy: Self.sam.id, in: harborRoad)
@@ -213,7 +216,7 @@ struct RemovedPeoplesTakesTests {
         _ = try removed.add(Self.sam)
 
         // Act
-        try await removed.delete(Self.sam)
+        try await removed.delete(Self.sam, titles: Self.titles)
 
         // Assert
         #expect(!FileManager.default.fileExists(atPath: theirs.path(percentEncoded: false)))
@@ -319,7 +322,7 @@ extension RemovedPeoplesTakesTests {
         _ = try removed.add(Self.sam)
 
         // Act
-        try await removed.delete(Self.sam)
+        try await removed.delete(Self.sam, titles: Self.titles)
 
         // Assert
         #expect(
@@ -350,7 +353,7 @@ extension RemovedPeoplesTakesTests {
 
         // Act
         let error = await #expect(throws: LibraryProblems.TakesNotDeleted.self) {
-            try await removed.delete(Self.sam)
+            try await removed.delete(Self.sam, titles: Self.titles)
         }
 
         // Assert: Harbor Road named, all of Sam's in it kept, Night Drive's gone
@@ -375,7 +378,7 @@ extension RemovedPeoplesTakesTests {
 
         // Act & Assert: never taken for a library with no songs
         await #expect(throws: LibraryProblems.TakesNotDeleted(of: "Sam", .libraryNotReached)) {
-            try await removed.delete(Self.sam)
+            try await removed.delete(Self.sam, titles: Self.titles)
         }
     }
 
@@ -394,11 +397,11 @@ extension RemovedPeoplesTakesTests {
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: old)
 
         // Act: deleted, then the folder opens, and the library opens again
-        try await removed.delete(Self.sam)
+        try await removed.delete(Self.sam, titles: Self.titles)
         let harborRoadsDeleted = !Self.hasTakes(Self.sam.id, of: "Harbor Road", in: library)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: old)
         for person in try removed.toDelete(sparing: [Self.me]) {
-            try await removed.delete(person)
+            try await removed.delete(person, titles: Self.titles)
         }
 
         // Assert
@@ -426,7 +429,7 @@ extension RemovedPeoplesTakesTests {
         // Act
         var cause: LibraryProblems.TakesNotDeleted.Cause?
         do {
-            try await removed.delete(Self.sam)
+            try await removed.delete(Self.sam, titles: Self.titles)
         } catch {
             cause = error.cause
         }
@@ -460,7 +463,7 @@ extension RemovedPeoplesTakesTests {
         let removed = RemovedPeoplesTakes(in: library)
 
         // Act
-        let failures = await removed.delete([Self.sam, jo])
+        let failures = await removed.delete([Self.sam, jo], titles: Self.titles)
 
         // Assert
         #expect(failures.keys.sorted() == [jo.id])
@@ -483,7 +486,8 @@ extension RemovedPeoplesTakesTests {
         try FileManager.default.removeItem(at: library.folder)
 
         // Act
-        let failures = await RemovedPeoplesTakes(in: library).delete([Self.sam, jo])
+        let failures = await RemovedPeoplesTakes(in: library).delete(
+            [Self.sam, jo], titles: Self.titles)
 
         // Assert
         #expect(

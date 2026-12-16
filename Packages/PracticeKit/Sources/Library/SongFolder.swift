@@ -3,7 +3,8 @@ import PracticeVocabulary
 
 /// Where a library keeps its songs, and what a song's folder holds: the
 /// songs in `Songs/`, each in a folder named for its ID, holding its
-/// tracks in `stems-<uuid>/`, its mixes, its info and its artwork.
+/// tracks in `stems-<uuid>/`, its mixes and its artwork. What is known of
+/// each is the journal's.
 public enum SongFolder {
     /// The name of the library's folder of songs.
     public static let songsFolderName = "Songs"
@@ -55,6 +56,17 @@ public enum SongFolder {
     /// Whether `folder` is a folder of a song's tracks, by its name.
     public static func isStems(_ folder: URL) -> Bool {
         folder.lastPathComponent.hasPrefix(stemsPrefix)
+    }
+
+    /// The ID a folder of tracks is named for, `stems-<id>/`, spelled as
+    /// ``stems(_:in:)`` spells it; nil for any other name.
+    public static func stemsID(of folder: URL) -> UUID? {
+        let name = folder.lastPathComponent
+        guard name.hasPrefix(stemsPrefix),
+            let id = UUID(uuidString: String(name.dropFirst(stemsPrefix.count))),
+            name == "\(stemsPrefix)\(id.uuidString)"
+        else { return nil }
+        return id
     }
 
     /// The folders of tracks in the song folder `song`, whole or not; none

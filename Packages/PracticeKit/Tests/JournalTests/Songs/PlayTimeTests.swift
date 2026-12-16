@@ -17,7 +17,7 @@ struct PlayTimeTests {
 
     @Test func freePlayIsPlayingNotAPracticeDay() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB, songC)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: twenty minutes on Play, no song
@@ -30,7 +30,7 @@ struct PlayTimeTests {
 
     @Test func playCountedAsPracticeMakesAPracticeDay() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB, songC)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let play = try #require(
             try journal.recordPlay(of: nil, for: sam, from: Self.start, seconds: 720))
@@ -48,7 +48,7 @@ struct PlayTimeTests {
 
     @Test func onlyCountedPlaysAddToTheSecondsPlayedEachDay() throws {
         // Arrange: two days of play, one play not counted
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB, songC)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
@@ -69,7 +69,7 @@ struct PlayTimeTests {
 
     @Test func aCountedPlayAddsToTheSessionsThatDay() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB, songC)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA, steps: [(.song, 5)], at: Self.start)
@@ -86,7 +86,7 @@ struct PlayTimeTests {
 
     @Test func aCountedPlayOfASongIsItsPracticeNotItsPlaying() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB, songC)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let play = try #require(
             try journal.recordPlay(of: songA, for: sam, from: Self.start, seconds: 180))
@@ -104,7 +104,7 @@ struct PlayTimeTests {
     @Test func theSongsLastSpentTimeWithComeLatestFirst() throws {
         // Arrange: a session on Song A, then Song B played, then Song A
         // played again, and free play with no song last
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB, songC)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA, steps: [(.song, 5)], at: Self.start)
@@ -123,7 +123,7 @@ struct PlayTimeTests {
 
     @Test func theSongsLastSpentTimeWithAreThePersonsOwn() throws {
         // Arrange: Alex's song, and a session of Sam's not finished
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB, songC)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try journal.recordPlay(of: songA, for: alex, from: Self.start, seconds: 60)
@@ -139,7 +139,7 @@ struct PlayTimeTests {
 
     @Test func playUnderASecondIsNotRecorded() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB, songC)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act

@@ -1,8 +1,9 @@
+import Audio
 import Foundation
 import PracticeVocabulary
 
 /// One song in the library: a folder named for its ID, holding its
-/// tracks, mixes and info.
+/// tracks and mixes, joined to what the journal knows of it.
 public struct Song: Equatable, Sendable, Identifiable {
     /// The song's identity, which names its folder.
     public let id: SongID
@@ -10,16 +11,23 @@ public struct Song: Equatable, Sendable, Identifiable {
     public let folder: URL
     /// The stems, or nil when they were deleted or never finished separating.
     public let stems: StemFiles?
-    /// What analysis has learned about the song, and its title.
+    /// What the journal knows of the song: its title, its tags, its
+    /// recording.
+    public let facts: SongFacts
+    /// The song's tempo, kept beside it.
     public let info: SongInfo
     /// The album or song artwork saved beside the song, if it had any.
     public let coverArt: URL?
 
-    /// What a song is called when its title is lost with its info.
+    /// What a song is called whose title isn't known.
     public static let untitled = "A song without a name"
 
     /// The song's title, as the library lists it.
-    public var name: String { info.title ?? Self.untitled }
+    public var name: String { facts.title }
+
+    /// How far the recording sits from A440; positive is sharp. Nil when
+    /// it wasn't measured.
+    public var tuningOffset: Semitones? { facts.recordingTuningSemitones.map(Semitones.init) }
 
     /// Whether the player can open the song: it needs all four stems.
     public var isPlayable: Bool { stems != nil }
@@ -32,34 +40,88 @@ public struct Song: Equatable, Sendable, Identifiable {
     /// A song made of its parts, taken as given: nothing is read or
     /// checked. The scanner's songs keep their stems in `folder`; these
     /// `stems` may be anywhere, or files that don't exist.
-    public init(id: SongID, folder: URL, stems: StemFiles?, info: SongInfo, coverArt: URL?) {
+    public init(
+        id: SongID, folder: URL, stems: StemFiles?, facts: SongFacts, info: SongInfo = SongInfo(),
+        coverArt: URL? = nil
+    ) {
         self.id = id
         self.folder = folder
         self.stems = stems
+        self.facts = facts
         self.info = info
         self.coverArt = coverArt
     }
 
+    /// The song in the folder `found`, as the journal knows it, `facts`:
+    /// its tracks are the folder of them its facts name, whole.
+    public init(_ found: SongFolderFound, facts: SongFacts) {
+        self.init(
+            id: found.id, folder: found.folder,
+            stems: found.completeStems[facts.stemsID].flatMap {
+                StemFiles.find(in: $0, storedGain: Decibels(facts.stemsGainDB))
+            },
+            facts: facts, info: found.info, coverArt: found.coverArt)
+    }
+
     /// The song with `info` in place of its own, as a save changes it.
     public func with(_ info: SongInfo) -> Song {
-        Song(id: id, folder: folder, stems: stems, info: info, coverArt: coverArt)
+        Song(id: id, folder: folder, stems: stems, facts: facts, info: info, coverArt: coverArt)
     }
 }
 
-/// Finds the songs in a library folder.
+/// A song's folder as a scan found it, before it is joined to what the
+/// journal knows of the song (``Song/init(_:facts:)``).
+public struct SongFolderFound: Equatable, Sendable {
+    /// The song the folder is named for.
+    public let id: SongID
+    /// The folder, `Songs/<id>/`.
+    public let folder: URL
+    /// The folders of tracks in it holding all four, by the ID each is
+    /// named for.
+    public let completeStems: [UUID: URL]
+    /// The song's artwork, if it has any.
+    public let coverArt: URL?
+    /// The song's tempo, kept beside it.
+    public let info: SongInfo
+
+    /// A folder as given: nothing is read or checked.
+    public init(
+        id: SongID, folder: URL, completeStems: [UUID: URL] = [:], coverArt: URL? = nil,
+        info: SongInfo = SongInfo()
+    ) {
+        self.id = id
+        self.folder = folder
+        self.completeStems = completeStems
+        self.coverArt = coverArt
+        self.info = info
+    }
+}
+
+/// Finds the songs' folders in a library folder.
 ///
 /// A song is a folder in the library's `Songs/` folder named exactly for
 /// its ID (``SongFolder``). Anything else there, or beside it, is left
-/// alone and never listed.
+/// alone and never listed. What a song is called, and which of its
+/// folders of tracks plays, is the journal's: the app joins the two.
 public enum LibraryScanner {
-    /// The songs of the library, and the folders in it that couldn't be
+    /// The song folders of the library, and those in it that couldn't be
     /// opened, whose songs aren't listed.
     public struct Scan: Equatable, Sendable {
-        /// Every song found, sorted by name.
-        public let songs: [Song]
+        /// Every song folder found, in the order of their names.
+        public let folders: [SongFolderFound]
         /// The song folders that couldn't be opened, relative to the
         /// library, in the order found: none when every one could.
         public let unopenedFolders: [String]
+
+        /// The songs of the folders found that `facts` knows, sorted by
+        /// name: a folder the journal has nothing of isn't listed.
+        public func songs(knowing facts: [SongID: SongFacts]) -> [Song] {
+            folders.compactMap { found in facts[found.id].map { Song(found, facts: $0) } }
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        }
+
+        /// The IDs of the song folders found.
+        public var ids: Set<SongID> { Set(folders.map(\.id)) }
     }
 
     /// Reads the library at `location`, skipping a song folder in it that
@@ -69,52 +131,52 @@ public enum LibraryScanner {
     public static func scan(
         in location: LibraryLocation, fileManager: FileManager = .default
     ) throws -> Scan {
-        var found: [Song] = []
+        var found: [SongFolderFound] = []
         var unopened: [String] = []
         for (id, folder) in try SongFolder.songFolders(in: location, fileManager: fileManager) {
             try Task.checkCancellation()
             do {
-                found.append(try song(id, at: folder, fileManager: fileManager))
+                found.append(try songFolder(id, at: folder, fileManager: fileManager))
             } catch {
                 unopened.append("\(SongFolder.songsFolderName)/\(id.folderName)")
             }
         }
-        found.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        return Scan(songs: found, unopenedFolders: unopened)
+        return Scan(folders: found, unopenedFolders: unopened)
     }
 
-    /// Every song in the library, sorted by name, or none: a folder that
-    /// can't be opened throws ``LibraryProblems/FoldersNotOpened``, for work
-    /// that would go wrong without one of its songs (taking in a reply that
+    /// Every song folder in the library, or none: a folder that can't be
+    /// opened throws ``LibraryProblems/FoldersNotOpened``, for work that
+    /// would go wrong without one of its songs (taking in a reply that
     /// names it). ``scan(in:fileManager:)`` lists the rest.
-    public static func songs(
+    public static func completeScan(
         in location: LibraryLocation, fileManager: FileManager = .default
-    ) throws -> [Song] {
+    ) throws -> Scan {
         let scan = try scan(in: location, fileManager: fileManager)
         guard scan.unopenedFolders.isEmpty else {
             throw LibraryProblems.FoldersNotOpened(scan.unopenedFolders, in: location.folder)
         }
-        return scan.songs
+        return scan
     }
 
-    /// The song `id` in `folder`; throws when the folder can't be listed.
-    private static func song(
+    /// The song folder of `id` at `folder`; throws when it can't be listed.
+    private static func songFolder(
         _ id: SongID, at folder: URL, fileManager: FileManager
-    ) throws
-        -> Song
-    {
+    ) throws -> SongFolderFound {
         let inside = try fileManager.contentsOfDirectory(
-            at: folder, includingPropertiesForKeys: [.creationDateKey],
-            options: [.skipsHiddenFiles])
+            at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
         let names = Set(inside.map(\.lastPathComponent))
-        return Song(
-            id: id,
-            folder: folder,
-            stems: StemFiles.newest(
-                among: inside.filter(SongFolder.isStems), fileManager: fileManager),
-            info: SongInfo.load(from: SongInfo.url(in: folder)),
-            coverArt: CoverArt.names.first(where: names.contains).map { folder.appending(path: $0) }
-        )
+        let stems = inside.compactMap { stems in
+            SongFolder.stemsID(of: stems).flatMap {
+                StemFiles.isComplete(stems, fileManager: fileManager) ? ($0, stems) : nil
+            }
+        }
+        return SongFolderFound(
+            id: id, folder: folder,
+            completeStems: Dictionary(stems, uniquingKeysWith: { first, _ in first }),
+            coverArt: CoverArt.names.first(where: names.contains).map {
+                folder.appending(path: $0)
+            },
+            info: SongInfo.load(from: SongInfo.url(in: folder)))
     }
 }
 

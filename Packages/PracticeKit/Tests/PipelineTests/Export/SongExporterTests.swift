@@ -4,6 +4,7 @@ import Library
 import Pipeline
 import Testing
 
+@MainActor
 struct SongExporterTests {
     private static let artwork = Data([0xFF, 0xD8, 0xFF, 0xE0, 9, 9, 9, 9])
 
@@ -11,9 +12,11 @@ struct SongExporterTests {
     private static func importedSong(in workspace: Workspace) async throws -> Song {
         let file = try await workspace.writeTaggedSong(
             named: "Morning.m4a", title: "Morning Tone", artist: "The Sines", artwork: artwork)
-        _ = try await SongImporter(library: workspace.library, separator: FakeSeparator())
-            .importSong(from: file)
-        return try #require(try LibraryScanner.songs(in: workspace.library).first)
+        _ = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        )
+        .importSong(from: file)
+        return try #require(try workspace.listed().first)
     }
 
     /// An export's progress that does `change` once its first mix is
@@ -47,10 +50,10 @@ struct SongExporterTests {
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Harbor Road.wav")
         let importer = SongImporter(
-            library: workspace.library, separator: FakeSeparator(),
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
             trashItem: workspace.trash.trash)
         _ = try await importer.importSong(from: source)
-        let song = try #require(try LibraryScanner.songs(in: workspace.library).first)
+        let song = try #require(try workspace.listed().first)
         let options = Self.options()
         _ = try await SongExporter(options: options, trashItem: workspace.trash.trash)
             .export(song)
@@ -158,7 +161,7 @@ struct SongExporterTests {
         defer { workspace.remove() }
         let song = try await Self.importedSong(in: workspace)
         try FileManager.default.removeItem(at: try #require(song.stems).folder)
-        let stemless = try #require(try LibraryScanner.songs(in: workspace.library).first)
+        let stemless = try #require(try workspace.listed().first)
 
         // Act & Assert
         await #expect(throws: SongExporter.Failure.noStems) {

@@ -25,8 +25,8 @@ import PracticeVocabulary
         /// `separation-slow` separates each song over about six seconds;
         /// `separation-slow-to-stop` holds each song separating, and takes
         /// a minute to stop;
-        /// `tracks-caught-aside` has a crash catch a song's tracks aside as
-        /// an earlier run separated it again, for the window to put back as
+        /// `tracks-set-aside` leaves tracks an earlier build set aside as
+        /// it separated a song again, for the window to put in the Trash as
         /// it opens;
         /// `separator-wont-start-once` fails the model's first load, as a
         /// separator that won't start, and loads it after;
@@ -73,39 +73,27 @@ import PracticeVocabulary
             }
         }
 
-        /// Imports “Song Caught” into `library`, then separates it again
-        /// as an earlier run of the app on this Mac, which a crash stops
-        /// with its tracks moved aside, as the hold asks.
-        static func catchTracksAside(in library: LibraryLocation) async {
-            guard ProcessInfo.processInfo.environment[holdsVariable] == "tracks-caught-aside"
+        /// Leaves in `library` tracks an earlier build of the app on this
+        /// Mac set aside as it separated a song again, its run ended, as
+        /// the hold asks.
+        static func leaveTracksSetAside(in library: LibraryLocation) {
+            guard ProcessInfo.processInfo.environment[holdsVariable] == "tracks-set-aside"
             else { return }
+            let run = library.folder.appending(
+                path: ".importing/\(ImportLaunch.current.mac)/\(UUID().uuidString)",
+                directoryHint: .isDirectory)
+            let left = run.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            let stems = left.appending(
+                path: "replaced/stems-\(UUID().uuidString)", directoryHint: .isDirectory)
             do {
-                try await importThenCrash(in: library)
+                try FileManager.default.createDirectory(
+                    at: stems, withIntermediateDirectories: true)
+                try Data(count: 1_000).write(to: stems.appending(path: "drums.flac"))
+                try Data(SongID().folderName.utf8).write(to: left.appending(path: "song"))
+                try Data().write(to: run.appending(path: ImportLaunch.lockFileName))
             } catch {
-                // The test finds the song unplayable, and says so.
-                NSLog("UI test: catching tracks aside failed: \(error)")
-            }
-        }
-
-        private static func importThenCrash(in library: LibraryLocation) async throws {
-            let folder = FileManager.default.temporaryDirectory
-                .appending(path: "PracticeKitUITestCaught-\(UUID().uuidString)")
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let file = folder.appending(path: "Song Caught.wav")
-            try writeTone(to: file, sampleRate: 44_100, seconds: 2)
-            _ = try await SongImporter(
-                library: library, separator: CopySeparator(), trashItem: UITestLibrary.trash,
-                trashHolds: UITestLibrary.trashHolds
-            ).importSong(from: file)
-            let crash = MovesStopAfterTheFirst()
-            let earlierRun = SongImporter(
-                library: library, separator: CopySeparator(),
-                launch: ImportLaunch(on: ImportLaunch.current.mac), moveItem: crash.move,
-                trashItem: UITestLibrary.trash, trashHolds: UITestLibrary.trashHolds)
-            do {
-                _ = try await earlierRun.importSong(from: file)
-            } catch {
-                // The crash, as asked: its tracks are aside.
+                // The test finds nothing said, and says so.
+                NSLog("UI test: leaving tracks set aside failed: \(error)")
             }
         }
 
@@ -212,21 +200,6 @@ import PracticeVocabulary
             // point.
             _ = await Task { try await Task.sleep(for: .seconds(60)) }.result
             throw CancellationError()
-        }
-    }
-
-    /// Moves files as the file system does, until a crash stops it after
-    /// the first: what moved stays where it went.
-    private final class MovesStopAfterTheFirst: Sendable {
-        private let moves = Mutex(0)
-
-        func move(_ item: URL, to destination: URL) throws {
-            let move = moves.withLock {
-                $0 += 1
-                return $0
-            }
-            guard move == 1 else { throw CocoaError(.fileWriteUnknown) }
-            try FileManager.default.moveItem(at: item, to: destination)
         }
     }
 

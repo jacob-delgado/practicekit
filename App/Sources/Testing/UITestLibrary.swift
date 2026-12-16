@@ -2,6 +2,7 @@
     import AppKit
     import Audio
     import AudioEngine
+    import Journal
     import Library
     import PracticeVocabulary
     import Tabs
@@ -117,17 +118,14 @@
                 let mixes = songFolder(song, in: folder).appending(path: "mixes")
                 try? FileManager.default.createDirectory(
                     at: mixes, withIntermediateDirectories: true)
-                try? SongInfo(title: song).save(to: SongInfo.url(in: songFolder(song, in: folder)))
                 try? Data().write(to: mixes.appending(path: "\(song) - drums only.m4a"))
             }
             return folder
         }
 
         /// A playable song for `song`, four seconds long, with what its name
-        /// asks for.
+        /// asks for; the journal keeps its title (``know(in:)``).
         private static func write(_ song: String, in folder: URL) {
-            // Each is titled with its name, as an import titles a song.
-            try? SongInfo(title: song).save(to: SongInfo.url(in: songFolder(song, in: folder)))
             // A name with "Long" in it gets a 64-second song whose drums
             // are quiet, then loud, every 16 seconds: parts to suggest.
             try? writeStems(in: stemsFolder(song, in: folder), long: song.contains("Long"))
@@ -137,12 +135,6 @@
                     SongSection(name: "Verse", start: 0, end: 2),
                     SongSection(name: "Chorus", start: 2, end: 4),
                 ]).save(to: songFolder(song, in: folder))
-            }
-            // A name ending in "Tagged" names its title and artist, as a
-            // file from a store does.
-            if song.hasSuffix("Tagged") {
-                try? SongInfo(title: song, artist: "The Fixtures").save(
-                    to: songFolder(song, in: folder).appending(path: "info.json"))
             }
             // A name with "Sung" in it has its lyrics kept beside it.
             if song.contains("Sung") {
@@ -174,18 +166,16 @@
             // already, as an import would have saved it. The drums
             // pulse at 120 BPM, so 120 is theirs and 40 every third
             // pulse: a slower tempo makes a longer bar.
-            // Written with a "Detuned" name's offset, as both live in
-            // info.json.
             if let tempo = song.split(separator: " ").last.flatMap({ Double($0) }) {
-                try? SongInfo(tempoBPM: tempo, tuningOffset: detuning(of: song)).save(
+                try? SongInfo(tempoBPM: tempo).save(
                     to: songFolder(song, in: folder).appending(path: "info.json"))
             }
         }
 
         /// How far from A = 440 Hz `song` was recorded, as its name asks:
         /// one with "Detuned" in it 22 cents flat.
-        private static func detuning(of song: String) -> Semitones? {
-            song.contains("Detuned") ? Semitones(-0.22) : nil
+        private static func detuning(of song: String) -> Double? {
+            song.contains("Detuned") ? -0.22 : nil
         }
 
         /// How `song` was set up, as its name asks: its tuning, its Key
@@ -198,10 +188,6 @@
             }
             if song.contains("Flat") {
                 try? SongTuning(tuning: .halfStepDown).save(to: songFolder(song, in: folder))
-            }
-            if let offset = detuning(of: song) {
-                try? SongInfo(tuningOffset: offset).save(
-                    to: songFolder(song, in: folder).appending(path: "info.json"))
             }
             // A name with "Shifted" in it has its Key saved up 2 frets,
             // and one with "Slowed" in it its speed at 75%.
@@ -263,6 +249,32 @@
 
         private static func names(_ list: Substring?) -> [String] {
             (list ?? "").split(separator: ";").map(String.init)
+        }
+
+        /// Keeps the test's songs in `journal`, as their imports would
+        /// have, but those it knows already, from the launch before a
+        /// relaunch: each titled with its name, as an import titles a
+        /// song; a name ending in "Tagged" by "The Fixtures", as a file
+        /// from a store names its artist.
+        @MainActor
+        static func know(in journal: Journal) throws {
+            let environment = ProcessInfo.processInfo.environment
+            guard let spec = environment[variable] else { return }
+            let parts = spec.split(separator: "|", omittingEmptySubsequences: false)
+            let songs =
+                names(parts.first) + names(parts.dropFirst().first)
+                + [environment["PRACTICEKIT_UI_TEST_LOCKED_SONG"]].compactMap(\.self)
+            let known = try journal.songs(withIDs: Set(songs.map { SongID(sampleNamed: $0) }))
+            for song in songs where known[SongID(sampleNamed: song)] == nil {
+                let id = SongID(sampleNamed: song)
+                try journal.begin(
+                    FoundSong(
+                        id: id, title: song,
+                        artist: song.hasSuffix("Tagged") ? "The Fixtures" : nil,
+                        recordingSeconds: song.contains("Long") ? 64 : 4,
+                        recordingTuningSemitones: detuning(of: song), stemsID: id.uuid))
+                try journal.finish(id)
+            }
         }
 
         /// Chords found in the song, G D C F three times and G, two

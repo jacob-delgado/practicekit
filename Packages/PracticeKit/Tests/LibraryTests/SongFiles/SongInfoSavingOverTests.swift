@@ -29,9 +29,9 @@ struct SongInfoSavingOverTests {
         let folder = try TemporaryFolder()
         defer { folder.remove() }
         let file = folder.url.appending(path: "info.json")
-        let found = SongInfo(tempoBPM: 184, title: "Harbor Road")
+        let found = SongInfo(tempoBPM: 184)
         try found.save(to: file)
-        let halved = SongInfo(tempoBPM: 92, isTempoConfirmed: true, title: "Harbor Road")
+        let halved = SongInfo(tempoBPM: 92, isTempoConfirmed: true)
         var savedWhileFailing: SongInfo?
 
         // Act
@@ -81,7 +81,7 @@ struct SongInfoSavingOverTests {
         let folder = try TemporaryFolder()
         defer { folder.remove() }
         let file = folder.url.appending(path: "info.json")
-        let found = SongInfo(tempoBPM: 184, title: "Harbor Road")
+        let found = SongInfo(tempoBPM: 184)
         try found.save(to: file)
         let halved = try #require(found.correctingTempo(.halve))
         try halved.save(to: file, over: found) {}

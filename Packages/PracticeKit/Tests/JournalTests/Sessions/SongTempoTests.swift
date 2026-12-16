@@ -88,7 +88,7 @@ struct SongTempoTests {
     @Test func halvingASongsTempoHalvesItsRunsSoHalfSpeedStaysHalfSpeed() throws {
         // Arrange: the whole song and its verse, each at 184, the tempo
         // found, and at 92, half speed
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad, morningLight)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.practice(
             journal, sam, song: harborRoad,
@@ -109,7 +109,7 @@ struct SongTempoTests {
 
     @Test func everyonesRunsOnTheSongMove() throws {
         // Arrange: the song is the library's, shared by everyone
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad, morningLight)
         let sessions = try ["Sam", "Ana"].map { name in
             try Self.practice(
                 journal, try journal.addPerson(named: name, role: .student),
@@ -129,7 +129,7 @@ struct SongTempoTests {
     @Test func anotherSongsRunsAndTheClicksTemposAreUntouched() throws {
         // Arrange: a scale and a warm-up to the click in a session on the
         // song, and a session on another song
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad, morningLight)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let clicks = try Self.practice(
             journal, sam, song: harborRoad,
@@ -152,7 +152,7 @@ struct SongTempoTests {
     @Test func aReviewOfTheSongMovesInAnotherSongsSession() throws {
         // Arrange: a session on Morning Light that reviews Harbor Road, then
         // a scale
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad, morningLight)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.practice(
             journal, sam, song: morningLight,
@@ -175,7 +175,7 @@ struct SongTempoTests {
 
     @Test func tempoGoalsOnTheSongOrItsPartsMoveWithTheirWords() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad, morningLight)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let goals = try [
             (
@@ -215,7 +215,7 @@ struct SongTempoTests {
 
     @Test func aTempoGoalJustUnderFullSpeedStaysUnderIt() throws {
         // Arrange: a goal one BPM under the 184 found
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad, morningLight)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let goal = try journal.addGoal(
             "Harbor Road: 5 clean in a row at 183 BPM", kind: .tempo, target: 183,
@@ -234,7 +234,7 @@ struct SongTempoTests {
     @Test func aRunPlayedAfterTheTempoChangedIsLeftAsItIs() throws {
         // Arrange: a run at full speed as found, 184, then, once the song
         // had its new tempo but before its runs moved, one at the new 92
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad, morningLight)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.practice(
             journal, sam, song: harborRoad, steps: [.init(step: .song, minutes: 10)],
@@ -252,7 +252,7 @@ struct SongTempoTests {
 
     @Test func aTempoGoalSetAfterTheTempoChangedIsLeftAsItIs() throws {
         // Arrange: a goal set at the new tempo, 92, after it changed
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad, morningLight)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let tempoChanged = Date.now
         let goal = try journal.addGoal(
@@ -275,6 +275,7 @@ struct SongTempoTests {
         let journal = try Journal(storage: .inMemory) {
             if disk.isFull { throw DiskFull() }
         }
+        try journal.know(harborRoad)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.practice(
             journal, sam, song: harborRoad, steps: [.init(step: .song, minutes: 10)],

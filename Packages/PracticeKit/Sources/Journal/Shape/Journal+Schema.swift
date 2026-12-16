@@ -22,7 +22,7 @@ extension Journal {
     /// The journal's version, which goes up by one exactly when a build
     /// must not read the journals before it: its layout's fingerprint
     /// changed, or a stored enum lost a raw value.
-    public static let schemaVersion = 13
+    public static let schemaVersion = 14
 
     /// The journal's shape, as `just journal-shape` lists it.
     public static var shape: JournalShape {
@@ -71,5 +71,6 @@ extension Journal {
         .init("RunThroughRecord.missValue", ReviewRun.Ending.self),
         .init("SessionStep.stepValue", MethodStep.self),
         .init("SongProgress.statusValue", SongProgress.Status.self),
+        .init("SongRecord.stateValue", SongRecord.State.self),
     ]
 }

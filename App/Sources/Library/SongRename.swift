@@ -1,31 +1,51 @@
 import Foundation
+import Journal
 import Library
 import Observation
 import SwiftUI
 
-/// Renaming a song from its row in the sidebar: its title changes, and its
-/// folder, named for its ID, stays, so its practice and everything kept
-/// beside it stay its own.
+/// Renaming a song from its row in the sidebar: its title, kept by the
+/// journal, changes, and its folder, named for its ID, stays, so its
+/// practice and everything kept beside it stay its own.
 @MainActor
 @Observable
 final class SongRename {
+    /// A rename the journal couldn't save, to say so and try again.
+    struct Failed: Equatable {
+        let song: Song
+        let title: String
+    }
+
     /// The song whose new title is being asked for.
     var asked: Song?
-    /// Why the last rename didn't happen, to say so.
-    var problem: String?
+    /// The rename that couldn't be saved, until it is tried again or
+    /// given up.
+    var failed: Failed?
+    @ObservationIgnored private let journal: Journal
+
+    /// Renames songs as `journal` keeps them.
+    init(journal: Journal) {
+        self.journal = journal
+    }
 
     /// Gives `song` the title `title`, then tells the windows the library
-    /// changed, or says why it couldn't.
+    /// changed, or keeps what failed, to say so and try again.
     func rename(_ song: Song, to title: String) {
         do {
-            try SongInfo.saveTitle(title, inSongFolder: song.folder)
+            try journal.setTitle(title, ofSong: song.id)
         } catch {
-            problem =
-                "\(song.name) couldn't be renamed. Check that you can open its folder in Finder, "
-                + "then try again."
+            // Said, with Try Again: the title typed is kept to save again.
+            failed = Failed(song: song, title: title)
             return
         }
+        failed = nil
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
+    }
+
+    /// What a rename that couldn't be saved says.
+    static func sentence(_ failed: Failed) -> String {
+        "PracticeKit couldn't save the new title for “\(failed.song.name)”. Click Try Again to "
+            + "save it once more."
     }
 }
 
@@ -41,18 +61,16 @@ struct AsksForSongTitle: ViewModifier {
                     rename.rename(song, to: $0)
                 }
             }
-            .alert("Couldn't Rename the Song", isPresented: hasProblem) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(rename.problem ?? "")
+            .alert("Couldn't Rename the Song", item: $rename.failed) { failed in
+                Button("Try Again") {
+                    // On the next turn, once the alert has let `failed`
+                    // go, so a second failure is said again.
+                    Task { rename.rename(failed.song, to: failed.title) }
+                }
+                .keyboardShortcut(.defaultAction)
+                Button("Cancel", role: .cancel) {}
+            } message: { failed in
+                Text(SongRename.sentence(failed))
             }
-    }
-
-    private var hasProblem: Binding<Bool> {
-        Binding {
-            rename.problem != nil
-        } set: {
-            if !$0 { rename.problem = nil }
-        }
     }
 }

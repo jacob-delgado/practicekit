@@ -45,7 +45,7 @@ struct BlockWeeksTests {
         // Arrange: week 1 has a full day at 80 and a short day at 90, five
         // clean in a row each; week 2 has five full days, meeting a
         // five-day goal
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(journal, sam, at: Self.monday + 3_600, minutes: 20, bpm: 80)
         try Self.practice(journal, sam, at: Self.monday + Self.day + 3_600, minutes: 5, bpm: 90)
@@ -81,7 +81,7 @@ struct BlockWeeksTests {
         // Arrange: in one week ten minutes each of a warm-up at 100, a scale
         // at 80, the song at 92 and with eyes closed at 94, and a review of
         // an older song at 120
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let reps: [(MethodStep, Int)] = [
             (.warmUp, 100), (.scale, 80), (.song, 92), (.eyesClosed, 94), (.review, 120),
@@ -107,7 +107,7 @@ struct BlockWeeksTests {
 
     @Test func aScaleStepNeverReachedIsntAScaleWorkedOn() throws {
         // Arrange: a warm-up and a scale planned, stopped in the warm-up
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: nil, steps: [(.warmUp, 5), (.scale, 5)],
@@ -130,7 +130,7 @@ struct BlockWeeksTests {
     @Test func eachSongKeepsItsOwnTempoForFiveCleanInARow() throws {
         // Arrange: Song A's cold run at 95, then five clean at 80; Song B
         // five clean at 70, and four at 90
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
             journal, sam, at: Self.monday, minutes: 10, bpm: 95, reps: 1, coldRun: true)
@@ -159,7 +159,7 @@ struct BlockWeeksTests {
 
     @Test func oneFastRunIsntTheWeeksTempo() throws {
         // Arrange: one clean run at 100, then four at 80
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA, steps: [(.song, 10)],
@@ -185,7 +185,7 @@ struct BlockWeeksTests {
 
     @Test func aPartsCleanRunsArentTheWeeksTempo() throws {
         // Arrange: the whole song held at 70, then its chorus alone at 95
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(journal, sam, at: Self.monday, minutes: 10, bpm: 70)
         let chorus = try journal.startSession(
@@ -220,7 +220,7 @@ struct BlockWeeksTests {
     @Test func aWeekOfASectionAloneKeepsItsBestSection() throws {
         // Arrange: only the chorus that week, five clean at 72, and the
         // verse five clean at 64
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for (offset, part, bpm) in [(0.0, "Chorus", 72), (3_600.0, "Verse", 64)] {
             let session = try journal.startSession(
@@ -257,7 +257,7 @@ struct BlockWeeksTests {
 
     @Test func aSongsTimeIsTheTimeInItsStepsPausesLeftOut() throws {
         // Arrange: Song A's step open half an hour, 25 minutes of it paused
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(journal, sam, at: Self.monday + 3_600, minutes: 30, bpm: 80)
         let session = try #require(
@@ -279,7 +279,7 @@ struct BlockWeeksTests {
 
     @Test func lessonDaysCountAsFullDaysTowardTheGoal() throws {
         // Arrange: three full days of practice and two lesson days in week 1
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for offset in 0..<3 {
             try Self.practice(
@@ -303,7 +303,7 @@ struct BlockWeeksTests {
 
     @Test func thereIsNoBlockBeforeTheFirstSession() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act & Assert

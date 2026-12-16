@@ -159,8 +159,11 @@ folder, replacing only the tracks (and the cover, if the file has one),
 and a tempo the person confirmed stays. Every *Import Again…* opens the
 file panel saying "Choose the file “Old Demo” came from." Every row's menu offers
 *Rename…*, which asks for the song's title in a sheet titled "Rename
-Song", its title filled in, and *Move to Trash…* (*Moving a song to the
-Trash*, under Settings). Every
+Song", its title filled in; a title the journal couldn't save is said in
+an alert, "PracticeKit couldn't save the new title for “Old Demo”. Click
+Try Again to save it once more.", with *Try Again* (Return) and
+*Cancel*. And *Move to Trash…* (*Moving a song to the Trash*, under
+Settings). Every
 row's help gives the song's whole name, which a narrow sidebar cuts
 short.
 
@@ -2419,7 +2422,7 @@ suggestion the user takes is recorded.
   stays its own. A file of the same title and length is the song already
   there, and skipped; one of another length is a different song, imported
   beside it as "Name 2". A song whose tracks were deleted, or can't be
-  measured, is measured by the length its `info.json` keeps, so Import
+  measured, is measured by the length its journal keeps, so Import
   again repairs a damaged one. Two windows importing different songs of
   one title at once each make a song of their own.
   Nothing is ever replaced

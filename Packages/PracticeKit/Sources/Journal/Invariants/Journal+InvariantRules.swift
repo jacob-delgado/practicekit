@@ -6,7 +6,7 @@ extension Journal {
     /// `docs/data-model.md`, *Rules a journal keeps*.
     static var invariantRules: [InvariantRule] {
         keyRules + positionRules + oneWayLinks.map(linkRule) + sessionFaceRules + itemFaceRules
-            + replyFaceRules + [commentSessionRule]
+            + replyFaceRules + [commentSessionRule, importingSongRule]
     }
 
     /// The natural keys the listing notes, by model.
@@ -98,6 +98,20 @@ extension Journal {
                 }
                 return person != comment.person.persistentModelID
             }
+        }
+    }
+
+    /// No history names a song still importing: only a ready song is
+    /// listed, and so practiced. One importing is named by nothing, so
+    /// its import can be abandoned.
+    private static var importingSongRule: InvariantRule {
+        InvariantRule(name: "state SongRecord importing") { context in
+            let importing = SongRecord.State.importing.rawValue
+            let songs = try context.fetchIdentifiers(
+                FetchDescriptor<SongRecord>(predicate: #Predicate { $0.stateValue == importing }))
+            guard !songs.isEmpty else { return 0 }
+            return try oneWayLinks.filter { $0.parent == "SongRecord" }
+                .reduce(0) { $0 + (try $1.rowsNaming(context, songs)) }
         }
     }
 

@@ -12,9 +12,7 @@ struct CoverArtFinderTests {
         let library = try TemporaryFolder()
         try library.writeSong(title: "No Artist")
         for title in ["Has Art", "Found", "Missing"] {
-            let id = try library.writeSong()
-            try SongInfo(title: title, artist: "The Band").save(
-                to: library.url.appending(path: "\(library.songPath(id))/info.json"))
+            let id = try library.writeSong(title: title, artist: "The Band")
             if title == "Has Art" {
                 try library.write("x", at: "\(library.songPath(id))/cover.jpg")
             }
@@ -49,7 +47,7 @@ struct CoverArtFinderTests {
         let library = try Self.library()
         defer { library.remove() }
         let asked = Asked()
-        let songs = try LibraryScanner.songs(in: LibraryLocation(folder: library.url))
+        let songs = try library.songs()
 
         // Act
         let given = await Self.finder(asked: asked).findMissing(in: songs, at: Self.noon)
@@ -57,7 +55,7 @@ struct CoverArtFinderTests {
         // Assert
         #expect(asked.terms.sorted() == ["The Band Found", "The Band Missing"])
         #expect(given == 1)
-        let again = try LibraryScanner.songs(in: LibraryLocation(folder: library.url))
+        let again = try library.songs()
         #expect(again.first { $0.name == "Found" }?.coverArt?.lastPathComponent == "cover.jpg")
         #expect(again.first { $0.name == "Missing" }?.coverArt == nil)
     }
@@ -67,12 +65,12 @@ struct CoverArtFinderTests {
         let library = try Self.library()
         defer { library.remove() }
         let first = Asked()
-        let songs = try LibraryScanner.songs(in: LibraryLocation(folder: library.url))
+        let songs = try library.songs()
         await Self.finder(asked: first).findMissing(in: songs, at: Self.noon)
         let second = Asked()
 
         // Act: the next day, with the library read again
-        let now = try LibraryScanner.songs(in: LibraryLocation(folder: library.url))
+        let now = try library.songs()
         await Self.finder(asked: second).findMissing(
             in: now, at: Self.noon.addingTimeInterval(86_400))
 
@@ -85,7 +83,7 @@ struct CoverArtFinderTests {
         let library = try Self.library()
         defer { library.remove() }
         let asked = Asked()
-        let songs = try LibraryScanner.songs(in: LibraryLocation(folder: library.url))
+        let songs = try library.songs()
 
         // Act
         let given = await Self.finder(asked: asked, status: 429).findMissing(

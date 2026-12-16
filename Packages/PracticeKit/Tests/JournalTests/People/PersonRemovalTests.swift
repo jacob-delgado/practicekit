@@ -91,7 +91,7 @@ struct PersonRemovalTests {
 
     @Test func beginningARemovalHidesThePersonAtOnce() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: Self.song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.addPerson(named: "Alex", role: .student)
 
@@ -105,7 +105,7 @@ struct PersonRemovalTests {
 
     @Test func theLastPersonLeftCannotBeRemoved() throws {
         // Arrange: Sam being removed
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: Self.song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try journal.beginRemoving(sam)
@@ -117,7 +117,7 @@ struct PersonRemovalTests {
 
     @Test func aRemovalDeletesEverythingOfThePersonsAndThenThem() async throws {
         // Arrange: Sam and Alex each with a row of every model a person owns
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: Self.song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try Self.practice(in: journal, for: sam)
@@ -149,7 +149,7 @@ struct PersonRemovalTests {
     /// them.
     @Test func rowsDatedLongAgoAndAheadAreGoneOnceTheRemovalEnds() async throws {
         // Arrange: Sam's sessions in 1990 and 2100, a clock set wrong
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: Self.song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.addPerson(named: "Alex", role: .student)
         for date in [
@@ -169,7 +169,7 @@ struct PersonRemovalTests {
 
     @Test func aRowForSomeoneBeingRemovedIsRefused() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: Self.song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try journal.beginRemoving(sam)
@@ -187,6 +187,7 @@ struct PersonRemovalTests {
         let folder = try TemporaryFolder()
         do {
             let journal = try Journal(storage: .folder(folder.journal))
+            try journal.know(Self.song)
             let sam = try journal.addPerson(named: "Sam", role: .student)
             try journal.addPerson(named: "Alex", role: .student)
             try Self.practice(in: journal, for: sam)

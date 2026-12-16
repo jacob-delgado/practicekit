@@ -102,9 +102,9 @@ struct FixtureLibrary {
         case slowSeparation = "separation-slow"
         /// Each song's separation, which takes a minute to stop.
         case slowToStop = "separation-slow-to-stop"
-        /// A song's tracks, caught aside by a crash as an earlier run of the
-        /// app separated it again, for the window to put back as it opens.
-        case tracksCaughtAside = "tracks-caught-aside"
+        /// Tracks an earlier build of the app set aside as it separated a
+        /// song again, for the window to put in the Trash as it opens.
+        case tracksSetAside = "tracks-set-aside"
         /// The separator, which won't start the first time it is loaded.
         case separatorWontStartOnce = "separator-wont-start-once"
         /// The separation model's download, which runs as the app opens.

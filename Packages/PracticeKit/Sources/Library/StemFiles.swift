@@ -6,8 +6,8 @@ import PracticeVocabulary
 ///
 /// FLAC stems are 24-bit, and 24-bit cannot hold the peaks above full scale a
 /// separated stem can have, so the stems were scaled down together before
-/// storing and `headroom.json` records by how much. Playback undoes
-/// ``storedGain`` to restore the separation exactly.
+/// storing, and the journal keeps by how much (``SongFacts/stemsGainDB``).
+/// Playback undoes ``storedGain`` to restore the separation exactly.
 public struct StemFiles: Equatable, Sendable {
     private let drums: URL
     private let bass: URL
@@ -18,8 +18,8 @@ public struct StemFiles: Equatable, Sendable {
     public let storedGain: Decibels
 
     /// The four stems' files, stored scaled by `storedGain`, taken as
-    /// given: nothing is read or checked. ``find(in:)`` finds them in a
-    /// folder of a song's tracks instead.
+    /// given: nothing is read or checked. ``find(in:storedGain:fileManager:)``
+    /// finds them in a folder of a song's tracks instead.
     public init(drums: URL, bass: URL, other: URL, vocals: URL, storedGain: Decibels) {
         self.drums = drums
         self.bass = bass
@@ -41,55 +41,30 @@ public struct StemFiles: Equatable, Sendable {
     /// The folder the four files are in.
     public var folder: URL { drums.deletingLastPathComponent() }
 
-    /// The newest complete set of stems among `folders`, a song's folders
-    /// of tracks: the one made last, should a set made again be found
-    /// beside the one it replaced. None when no folder holds all four.
-    public static func newest(
-        among folders: [URL], fileManager: FileManager = .default
-    )
-        -> StemFiles?
-    {
-        folders.sorted { created($0) > created($1) }.lazy
-            .compactMap { find(in: $0, fileManager: fileManager) }.first
-    }
-
-    /// When `folder` was made; long ago when that can't be read.
-    private static func created(_ folder: URL) -> Date {
-        do {
-            return try folder.resourceValues(forKeys: [.creationDateKey]).creationDate
-                ?? .distantPast
-        } catch {
-            // Unknown: counted oldest, so a folder dated is preferred.
-            return .distantPast
-        }
-    }
-
-    /// The complete stem set in a folder of tracks: all four in FLAC, as
-    /// the app writes them, or none.
-    public static func find(in folder: URL, fileManager: FileManager = .default) -> StemFiles? {
+    /// The four stems' files in the folder of a song's tracks `folder`,
+    /// in FLAC as the app writes them, stored scaled by `storedGain`, taken
+    /// as given: nothing is read or checked.
+    public init(in folder: URL, storedGain: Decibels) {
         func file(_ stem: Stem) -> URL { folder.appending(path: "\(stem.rawValue).flac") }
-        let complete = Stem.allCases.allSatisfy {
-            fileManager.fileExists(atPath: file($0).path(percentEncoded: false))
-        }
-        guard complete else { return nil }
-        return StemFiles(
+        self.init(
             drums: file(.drums), bass: file(.bass), other: file(.other), vocals: file(.vocals),
-            storedGain: storedGain(in: folder))
+            storedGain: storedGain)
     }
 
-    private struct Headroom: Decodable {
-        let gainDB: Double
-
-        enum CodingKeys: String, CodingKey { case gainDB = "gain_db" }
+    /// The complete stem set in a folder of tracks, stored at
+    /// `storedGain`: all four in FLAC, as the app writes them, or none.
+    public static func find(
+        in folder: URL, storedGain: Decibels, fileManager: FileManager = .default
+    ) -> StemFiles? {
+        let stems = StemFiles(in: folder, storedGain: storedGain)
+        let complete = Stem.allCases.allSatisfy {
+            fileManager.fileExists(atPath: stems.url(for: $0).path(percentEncoded: false))
+        }
+        return complete ? stems : nil
     }
 
-    /// The gain the stems were written at. A file that can't be read counts
-    /// as none, for the library's list: the stems play as written.
-    private static func storedGain(in folder: URL) -> Decibels {
-        guard
-            let headroom = SongFile.peek(
-                Headroom.self, from: folder.appending(path: "headroom.json"))
-        else { return Decibels(0) }
-        return Decibels(headroom.gainDB)
+    /// Whether `folder` holds all four stems.
+    public static func isComplete(_ folder: URL, fileManager: FileManager = .default) -> Bool {
+        find(in: folder, storedGain: Decibels(0), fileManager: fileManager) != nil
     }
 }

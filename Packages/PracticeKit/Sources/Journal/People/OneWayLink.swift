@@ -50,6 +50,9 @@ struct OneWayLink {
     /// How many rows link to a parent that isn't there, read in the
     /// context given.
     let danglingRows: @MainActor (ModelContext) throws -> Int
+    /// How many rows link to one of the parents given, read in the
+    /// context given: those naming a song still importing.
+    let rowsNaming: @MainActor (ModelContext, [PersistentIdentifier]) throws -> Int
     /// How the rows go with a person removed: nil for a link to a song.
     let removal: Removal?
 
@@ -60,6 +63,10 @@ struct OneWayLink {
         OneWayLink(
             model: String(describing: Row.self), link: "person", parent: "Person", role: .history,
             danglingRows: { try dangling(link, among: Person.self, in: $0) },
+            rowsNaming: {
+                try $0.fetchCount(
+                    FetchDescriptor(predicate: LinkPredicate.rows(whose: link, isAmong: $1)))
+            },
             removal: Removal(
                 removeRows: { journal, person in
                     try await journal.removeRows(linkedBy: link, to: person, split: split)
@@ -74,6 +81,10 @@ struct OneWayLink {
         OneWayLink(
             model: String(describing: Row.self), link: name, parent: "SongRecord",
             role: .history, danglingRows: { try dangling(link, among: SongRecord.self, in: $0) },
+            rowsNaming: {
+                try $0.fetchCount(
+                    FetchDescriptor(predicate: LinkPredicate.rows(whose: link, isAmong: $1)))
+            },
             removal: nil)
     }
 
@@ -85,6 +96,10 @@ struct OneWayLink {
         OneWayLink(
             model: String(describing: Row.self), link: name, parent: "SongRecord",
             role: .history, danglingRows: { try dangling(link, among: SongRecord.self, in: $0) },
+            rowsNaming: {
+                try $0.fetchCount(
+                    FetchDescriptor(predicate: LinkPredicate.rows(whose: link, isAmong: $1)))
+            },
             removal: nil)
     }
 
@@ -163,6 +178,37 @@ enum LinkPredicate {
                     rhs: PredicateExpressions.build_Comparison(
                         lhs: PredicateExpressions.build_KeyPath(root: row, keyPath: key),
                         rhs: PredicateExpressions.build_Arg(range.upperBound), op: .lessThan)))
+        }
+    }
+
+    /// The rows whose `link` names a parent among `parents`.
+    static func rows<Row: PersistentModel, Parent: PersistentModel>(
+        whose link: KeyPath<Row, Parent> & Sendable, isAmong parents: [PersistentIdentifier]
+    ) -> Predicate<Row> {
+        Predicate { row in
+            PredicateExpressions.build_contains(
+                PredicateExpressions.build_Arg(parents),
+                PredicateExpressions.build_KeyPath(
+                    root: PredicateExpressions.build_KeyPath(root: row, keyPath: link),
+                    keyPath: \Parent.persistentModelID))
+        }
+    }
+
+    /// The rows whose `link` names a parent, one among `parents`.
+    static func rows<Row: PersistentModel, Parent: PersistentModel>(
+        whose link: KeyPath<Row, Parent?> & Sendable, isAmong parents: [PersistentIdentifier]
+    ) -> Predicate<Row> {
+        Predicate { row in
+            PredicateExpressions.build_NilCoalesce(
+                lhs: PredicateExpressions.build_flatMap(
+                    PredicateExpressions.build_KeyPath(root: row, keyPath: link)
+                ) { parent in
+                    PredicateExpressions.build_contains(
+                        PredicateExpressions.build_Arg(parents),
+                        PredicateExpressions.build_KeyPath(
+                            root: parent, keyPath: \Parent.persistentModelID))
+                },
+                rhs: PredicateExpressions.build_Arg(false))
         }
     }
 

@@ -17,14 +17,15 @@ public struct ImportQueue: Equatable, Sendable {
         /// The stage it is at.
         public var stage: ImportStage
         /// What analysis has found, once it has.
-        public var found: SongInfo?
+        public var found: ImportFindings?
         /// The stems saved so far, each as its file is written.
         public var savedStems: [Stem]
 
         /// Come as far as `stage`, having found `found` and saved
         /// `savedStems`.
-        public init(stage: ImportStage = .reading, found: SongInfo? = nil, savedStems: [Stem] = [])
-        {
+        public init(
+            stage: ImportStage = .reading, found: ImportFindings? = nil, savedStems: [Stem] = []
+        ) {
             self.stage = stage
             self.found = found
             self.savedStems = savedStems
@@ -42,10 +43,10 @@ public struct ImportQueue: Equatable, Sendable {
         case stopping(Progress)
         /// In the library, as `song`: the file's name, or a number after it
         /// beside another song of the name; with what analysis found.
-        case imported(as: String, found: SongInfo?)
+        case imported(as: String, found: ImportFindings?)
         /// In the library, as `song`, its new tracks in, but `unsaved` not
         /// saved with them: said apart, as the song has changed.
-        case partlyImported(as: String, without: SongImporter.Unsaved, found: SongInfo?)
+        case partlyImported(as: String, without: SongImporter.Unsaved, found: ImportFindings?)
         /// Left alone because the library already has it, as `song`.
         case alreadyInLibrary(as: String)
         /// Stopped by the person before it finished.
@@ -269,9 +270,9 @@ public struct ImportQueue: Equatable, Sendable {
         updateProgress(of: id) { $0.stage = stage }
     }
 
-    /// Analysis found `info` about the song `id`, importing.
-    public mutating func noteFound(_ info: SongInfo, for id: Item.ID) {
-        updateProgress(of: id) { $0.found = info }
+    /// Analysis found `findings` about the song `id`, importing.
+    public mutating func noteFound(_ findings: ImportFindings, for id: Item.ID) {
+        updateProgress(of: id) { $0.found = findings }
     }
 
     /// The song `id`'s `stem` was saved into the library.

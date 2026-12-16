@@ -25,10 +25,7 @@ enum ExportFixtures {
                 title: name, tempo: nil, fileExtension: AudioFileFormat.aac.fileExtension)
             try Data().write(to: mixes.appending(path: file))
         }
-        return Song(
-            id: id, folder: folder, stems: nil,
-            info: SongInfo(tuningOffset: tuningOffset.map(Semitones.init), title: name),
-            coverArt: nil)
+        return Song.untracked(id, in: folder, titled: name, tuningOffset: tuningOffset)
     }
 }
 
@@ -269,9 +266,7 @@ struct ExportPlanTests {
         let folder = workspace.library.folder.appending(path: "Songs/\(id.folderName)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Data().write(to: folder.appending(path: "mixes"))
-        let unreadable = Song(
-            id: id, folder: folder, stems: nil, info: SongInfo(title: "Morning Tone"),
-            coverArt: nil)
+        let unreadable = Song.untracked(id, in: folder, titled: "Morning Tone")
 
         // Act
         let plan = await SongExporter.plan(

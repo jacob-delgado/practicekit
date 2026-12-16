@@ -26,7 +26,7 @@ struct ReportTempoTrendTests {
     /// Tuesday five clean at 66, a miss, then four clean at 70; Wednesday
     /// a scale five clean at 80 and the song three clean at 74.
     private static func report(fullSpeed: Int? = 92) throws -> PracticeReport {
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let cold = { Rep(isClean: true, isColdRun: true, tempoBPM: $0) }
         let clean = { Rep(isClean: true, isColdRun: false, tempoBPM: $0) }

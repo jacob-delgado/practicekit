@@ -67,9 +67,11 @@ struct InvariantTests {
     @Test func aRunThroughKeptForASongStepIsFound() throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
+        let song = SongID()
+        try journal.know(song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, song: SongID(), steps: [(.song, 10)], at: .now)
+            for: sam, song: song, steps: [(.song, 10)], at: .now)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
             clean: true, coldRun: false, tempoBPM: 90, in: step, at: session.startedAt + 60)
@@ -88,13 +90,14 @@ struct InvariantTests {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let song = SongID()
+        let (song, reviewed) = (SongID(), SongID())
+        try journal.know(song, reviewed)
         let plans: [SessionStep.Plan] = [
             .init(step: .warmUp, minutes: 3, exerciseID: "fingerOrder-2-1-3-4"),
             .init(step: .coldRun, minutes: 2, item: .section(id: "verse-id"), sectionName: "Verse"),
             .init(step: .scaleFromMemory, minutes: 4, item: .scale(id: "5-major-3")),
             .init(step: .chordChanges, minutes: 3, item: .change(id: "G→C")),
-            .init(step: .review, minutes: 5, item: .song(SongID())),
+            .init(step: .review, minutes: 5, item: .song(reviewed)),
         ]
 
         // Act
@@ -134,13 +137,13 @@ struct InvariantTests {
         // Arrange: a text goal with a number, a tempo goal with none, and a
         // text goal on a song, as addGoal, which takes any kind, number and
         // item, writes them for a caller that doesn't keep the face
-        let journal = try Journal(storage: .inMemory)
+        let song = SongID()
+        let journal = try Journal.inMemory(knowing: song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.addGoal("Verse", kind: .text, target: 90, source: .person, for: sam, on: .now)
         try journal.addGoal("At 90 BPM", kind: .tempo, source: .person, for: sam, on: .now)
         try journal.addGoal(
-            "The chorus", kind: .text, item: .song(SongID()), source: .person, for: sam,
-            on: .now)
+            "The chorus", kind: .text, item: .song(song), source: .person, for: sam, on: .now)
 
         // Act
         let violations = try journal.invariantViolations()

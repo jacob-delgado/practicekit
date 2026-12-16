@@ -44,14 +44,17 @@ final class ImportModel {
     /// (``lookForTheTrash()``).
     private(set) var libraryHasTrash = true
 
+    /// A window's importing into `library`, the songs kept by `songs`,
+    /// separated by the app's `separation` model, its endings told by
+    /// `notifier`.
     convenience init(
-        library: LibraryLocation, separation: SeparationModel,
+        library: LibraryLocation, songs: any ImportedSongs, separation: SeparationModel,
         notifier: any ReadyNotifying = ReadyNotifier()
     ) {
         self.init(
             runner: ImportRunner(
-                library: library, separation: separation, trashItem: AppTrash.moveItem,
-                trashHolds: AppTrash.holds
+                library: library, songs: songs, separation: separation,
+                trashItem: AppTrash.moveItem, trashHolds: AppTrash.holds
             ) {
                 AppSettings.store.object(forKey: Setting.keepAwake) as? Bool ?? true
             }, library: library, notifier: notifier)
@@ -225,37 +228,33 @@ final class ImportModel {
         return "Songs are saved in the “\(name)” folder in \(within)."
     }
 
-    /// The title of the song imported into `folder`.
-    private static func title(of folder: URL) -> String {
-        SongInfo.load(from: SongInfo.url(in: folder)).title ?? Song.untitled
-    }
-
     /// Shows an imported song's instruments and tells the person how a
     /// song's import ended, then measures the space left.
     private func ended(_ item: ImportQueue.Item, _ ending: ImportEnding) async {
         switch ending {
-        case .imported(let folder):
-            await arrived(item, in: folder, said: "\(Self.title(of: folder)) is in your library.")
-        case .partlyImported(let folder, let unsaved):
-            let song = Self.title(of: folder)
+        case .imported(let song):
+            await arrived(item, as: song, said: "\(song.title) is in your library.")
+        case .partlyImported(let song, let unsaved):
             await arrived(
-                item, in: folder,
-                said: "\(song) is in your library. "
-                    + unsaved.explanation(naming: .separateAgain(song: song)))
+                item, as: song,
+                said: "\(song.title) is in your library. "
+                    + unsaved.explanation(naming: .separateAgain(song: song.title)))
         case .stopped: break
         case .failed(let failure): say(item.announcement(of: failure))
         }
         await measureFreeSpace()
     }
 
-    /// Shows the instruments of the song `item` brought into `folder`,
-    /// says `sentence`, and sends the notification, where allowed.
-    private func arrived(_ item: ImportQueue.Item, in folder: URL, said sentence: String) async {
-        previews[item.id] = StemPreviewModel(folder: folder)
+    /// Shows `item`'s instruments, imported as `song`, says `sentence`,
+    /// and posts a notification naming the song, if the person asked for
+    /// one.
+    private func arrived(_ item: ImportQueue.Item, as song: SavedSong, said sentence: String) async
+    {
+        previews[item.id] = StemPreviewModel(song.stems)
         onImported()
         say(sentence)
         if AppSettings.store.bool(forKey: Setting.notify) {
-            await notifier.announce(folder.lastPathComponent)
+            await notifier.announce(song.title)
         }
     }
 

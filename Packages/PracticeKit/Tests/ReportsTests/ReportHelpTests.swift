@@ -22,7 +22,7 @@ struct ReportHelpTests {
     @Test func aSessionSaysEachTimeHelpAppearedAndWhatWasTried() throws {
         // Arrange: three misses and a suggestion taken; then stuck, nothing
         // taken
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA, steps: [(.song, 10)],
@@ -49,7 +49,7 @@ struct ReportHelpTests {
 
     @Test func aReportFromBeforeHelpWasKeptStillOpens() throws {
         // Arrange: report.json without its sessions' help
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA, steps: [(.song, 10)],

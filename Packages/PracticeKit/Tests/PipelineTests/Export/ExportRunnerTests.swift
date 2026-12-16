@@ -21,16 +21,17 @@ struct ExportRunnerTests {
         let id = SongID()
         let folder = SongFolder.folder(of: id, in: workspace.library)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return Song(
-            id: id, folder: folder, stems: nil, info: SongInfo(title: name), coverArt: nil)
+        return Song.untracked(id, in: folder, titled: name)
     }
 
     /// A song imported from a synthesized recording, as the library holds it.
     private static func importedSong(in workspace: Workspace) async throws -> Song {
         let file = try workspace.writeSong(named: "Morning.wav")
-        _ = try await SongImporter(library: workspace.library, separator: FakeSeparator())
-            .importSong(from: file)
-        return try #require(try LibraryScanner.songs(in: workspace.library).first)
+        _ = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        )
+        .importSong(from: file)
+        return try #require(try workspace.listed().first)
     }
 
     /// What each song's fake export saw of the run as it began.

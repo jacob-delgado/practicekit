@@ -23,7 +23,7 @@ struct ReportEndingTests {
     private static func write(
         endedAs ending: PracticeSession.Ending, to package: URL
     ) throws {
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA, steps: [(.song, 10)],

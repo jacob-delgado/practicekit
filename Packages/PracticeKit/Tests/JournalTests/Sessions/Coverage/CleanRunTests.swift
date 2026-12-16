@@ -45,7 +45,7 @@ struct CleanRunTests {
 
     @Test func theLongestRunHoldsItsSlowestRepsTempo() throws {
         // Arrange: the cold run at 100, two clean, a miss, then three clean
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let session = try Self.session(
             in: journal, [.song],
             reps: [
@@ -66,7 +66,7 @@ struct CleanRunTests {
     @Test func aRunDoesntCarryFromOneStepToTheNext() throws {
         // Arrange: two clean ending the song step at 70, two more starting
         // the scale at 90
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let session = try Self.session(
             in: journal, [.song, .scale],
             reps: [[Played(bpm: 70), Played(bpm: 70)], [Played(bpm: 90), Played(bpm: 90)]])
@@ -80,7 +80,7 @@ struct CleanRunTests {
 
     @Test func aLoopBetweenWholeRunsEndsTheirRunAndIsNoneItself() throws {
         // Arrange: two whole runs, three over a plain loop, two whole again
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let session = try Self.session(
             in: journal, [.song],
             reps: [
@@ -99,7 +99,7 @@ struct CleanRunTests {
     @Test func aSectionsRunInAWholeSongStepIsNoneOfItsRuns() throws {
         // Arrange: two whole runs, then five clean on the chorus, which a
         // step on the whole song can't pass on
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let chorus = RepCoverage.section(id: "chorus", name: "Chorus")
         let session = try Self.session(
             in: journal, [.song],
@@ -117,7 +117,7 @@ struct CleanRunTests {
 
     @Test func aRunWithARepWithoutATempoHoldsNone() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let session = try Self.session(
             in: journal, [.song], reps: [[Played(bpm: 80), Played(bpm: nil)]])
 
@@ -130,7 +130,7 @@ struct CleanRunTests {
 
     @Test func aRunPastFiveHoldsItsFastestFiveInARowAsProgressDoes() throws {
         // Arrange: five clean at 60, then, sped up, five at 70, no miss
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let session = try Self.session(
             in: journal, [.song],
             reps: [
@@ -148,7 +148,7 @@ struct CleanRunTests {
 
     @Test func fiveInARowAcrossARepWithoutATempoHoldNone() throws {
         // Arrange: six clean, the third without a tempo
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let session = try Self.session(
             in: journal, [.song],
             reps: [
@@ -166,7 +166,7 @@ struct CleanRunTests {
 
     @Test func aSessionWithoutACleanWarmRepHasNoRun() throws {
         // Arrange: a clean cold run, then a miss
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let session = try Self.session(
             in: journal, [.song],
             reps: [[Played(isColdRun: true, bpm: 80), Played(isClean: false, bpm: 80)]])

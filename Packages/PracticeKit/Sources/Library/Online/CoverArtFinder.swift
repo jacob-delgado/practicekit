@@ -22,13 +22,13 @@ public struct CoverArtFinder: Sendable {
     ) async -> Int {
         var given = 0
         for song in songs where song.coverArt == nil {
-            guard let title = song.info.title, let artist = song.info.artist, !artist.isEmpty,
+            guard let artist = song.facts.artist, !artist.isEmpty,
                 CoverArt.shouldLookUp(in: song.folder, at: date)
             else { continue }
             do {
                 try await Task.sleep(for: pause)
                 let asked = CoverArtLookup.Song(
-                    title: title, artist: artist, album: song.info.album)
+                    title: song.name, artist: artist, album: song.facts.album)
                 if let data = try await lookup.artwork(for: asked) {
                     try CoverArt.save(data, in: song.folder)
                     given += 1

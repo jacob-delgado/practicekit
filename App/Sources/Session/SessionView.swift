@@ -559,9 +559,7 @@ private struct PausedBanner: View {
 @MainActor
 private func stemsDeletedSong(tempoBPM: Double) -> Song {
     let deleted = PreviewLibrary.stemsDeletedSong
-    return Song(
-        id: deleted.id, folder: deleted.folder, stems: nil,
-        info: SongInfo(tempoBPM: tempoBPM, title: deleted.name), coverArt: nil)
+    return deleted.with(SongInfo(tempoBPM: tempoBPM))
 }
 
 #Preview("A step over its time") {

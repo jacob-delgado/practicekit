@@ -63,7 +63,7 @@ struct SongTempoUndoTests {
 
     @Test func undoingAHalvingPutsBackAnOddTempoExactly() throws {
         // Arrange: 91 halves to 46, which would double back to 92
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.practice(journal, sam, tempos: [184, 91])
         let moved = try journal.rescaleTempos(
@@ -79,7 +79,7 @@ struct SongTempoUndoTests {
 
     @Test func undoingPutsBackATempoGoalsWordsAndTarget() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad)
         let goal = try Self.tempoGoal(
             journal, try journal.addPerson(named: "Sam", role: .student), at: 91)
         let moved = try journal.rescaleTempos(
@@ -97,7 +97,7 @@ struct SongTempoUndoTests {
     @Test func aRunPlayedAfterTheCorrectionMovesBackWithTheSongOnUndo() throws {
         // Arrange: a run at 184 halved to 92, then one played at the new
         // full speed, 92
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let before = try Self.practice(journal, sam, tempos: [184])
         let moved = try journal.rescaleTempos(
@@ -116,7 +116,7 @@ struct SongTempoUndoTests {
     @Test func aRunPlayedAfterTheTempoWasPutBackStaysAsItWas() throws {
         // Arrange: a run at 184 halved to 92; the song's tempo put back at
         // 184 an hour later, its runs not yet; then a run played at 184
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let before = try Self.practice(journal, sam, tempos: [184])
         let moved = try journal.rescaleTempos(
@@ -141,7 +141,7 @@ struct SongTempoUndoTests {
     @Test func aTempoGoalSetAfterTheTempoWasPutBackStaysWhileOneSetBeforeMovesBack() throws {
         // Arrange: the song halved, a goal at 92 set; then its tempo put
         // back at 184, its runs not yet, and a goal at 184 set
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let moved = try journal.rescaleTempos(
             ofSong: harborRoad, items: Self.harborRoadItems, by: Self.halving,
@@ -159,7 +159,7 @@ struct SongTempoUndoTests {
     @Test func undoingAfterARunAndGoalWereDeletedPutsBackTheRest() async throws {
         // Arrange: Sam's and Ana's runs and goals moved, then Ana removed
         // with everything that is hers
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let samsRuns = try Self.practice(journal, sam, tempos: [91])
@@ -187,6 +187,7 @@ struct SongTempoUndoTests {
         let journal = try Journal(storage: .inMemory) {
             if disk.isFull { throw DiskFull() }
         }
+        try journal.know(harborRoad)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.practice(journal, sam, tempos: [91])
         let goal = try Self.tempoGoal(journal, sam, at: 91)

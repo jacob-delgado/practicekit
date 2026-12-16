@@ -15,7 +15,7 @@ struct SessionStepTests {
 
     /// A session on Song A of the steps `plans`.
     private static func session(_ plans: [SessionStep.Plan]) throws -> PracticeSession {
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         return try journal.startSession(for: sam, song: songA, steps: plans, at: noon)
     }

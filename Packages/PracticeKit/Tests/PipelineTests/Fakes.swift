@@ -148,9 +148,12 @@ final class FakeTrash: Sendable {
     }
 }
 
-/// A throwaway folder for one test, removed when the test's `defer` runs.
+/// A throwaway folder for one test, removed when the test's `defer` runs,
+/// and what the journal keeps of the songs imported into its library.
 struct Workspace {
     let url: URL
+    /// The journal's songs of the library.
+    let songs = KeptSongs()
 
     init() throws {
         url = FileManager.default.temporaryDirectory.appending(
@@ -159,6 +162,26 @@ struct Workspace {
     }
 
     var library: LibraryLocation { LibraryLocation(folder: url.appending(path: "Library")) }
+
+    /// The library's songs, as a window lists them: its folders, joined
+    /// to what the journal keeps.
+    @MainActor
+    func listed() throws -> [Song] {
+        try LibraryScanner.scan(in: library).songs(knowing: songs.ready)
+    }
+
+    /// A runner importing into the library, its songs kept by ``songs``,
+    /// with `separation`, never keeping the Mac awake.
+    @MainActor
+    func runner(on separation: SeparationModel) -> ImportRunner {
+        ImportRunner(library: library, songs: songs, separation: separation) { false }
+    }
+
+    /// What the journal keeps of `song`, once it is ready.
+    @MainActor
+    func facts(of song: SavedSong) -> SongFacts? {
+        SongID(folderName: song.folder.lastPathComponent).flatMap { songs.ready[$0] }
+    }
 
     /// Its Trash, for an exporter or importer that must never reach the
     /// Mac's.
@@ -257,20 +280,35 @@ struct Workspace {
     }
 }
 
+extension Song {
+    /// The song `id`, titled `title`, in `folder`, without tracks, its
+    /// recording `tuningOffset` semitones off A440 when known: what a test
+    /// of exporting's plan needs.
+    static func untracked(
+        _ id: SongID, in folder: URL, titled title: String, tuningOffset: Double? = nil
+    ) -> Song {
+        Song(
+            id: id, folder: folder, stems: nil,
+            facts: SongFacts(
+                title: title, recordingSeconds: 2, recordingTuningSemitones: tuningOffset,
+                stemsID: UUID()))
+    }
+}
+
 extension SongImporter {
     /// An importer as the app makes one, but whose Trash is the one of
     /// the test's workspace, beside `library`: a test never reaches the
     /// Mac's unless it asks for it.
     init(
-        library: LibraryLocation, separator: any StemSeparating,
+        library: LibraryLocation, songs: any ImportedSongs, separator: any StemSeparating,
         launch: ImportLaunch = .current,
         moveItem: @escaping @Sendable (URL, URL) throws -> Void = {
             try FileManager.default.moveItem(at: $0, to: $1)
         }
     ) {
         self.init(
-            library: library, separator: separator, launch: launch, moveItem: moveItem,
-            trashItem: FakeTrash(beside: library).trash)
+            library: library, songs: songs, separator: separator, launch: launch,
+            moveItem: moveItem, trashItem: FakeTrash(beside: library).trash)
     }
 }
 
@@ -279,12 +317,12 @@ extension ImportRunner {
     /// things and the one it knows, is the test's workspace's, beside
     /// `library`.
     convenience init(
-        library: LibraryLocation, separation: SeparationModel,
+        library: LibraryLocation, songs: any ImportedSongs, separation: SeparationModel,
         keepsMacAwake: @escaping @MainActor () -> Bool
     ) {
         let trash = FakeTrash(beside: library)
         self.init(
-            library: library, separation: separation, trashItem: trash.trash,
+            library: library, songs: songs, separation: separation, trashItem: trash.trash,
             trashHolds: trash.holds(item:), keepsMacAwake: keepsMacAwake)
     }
 }

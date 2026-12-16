@@ -18,7 +18,7 @@ struct ImportRunnerModelTests {
             store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
             asset: TestModel.asset, makeSeparator: SeparatorLoads().load)
         await separation.lookOnDisk()
-        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
+        let runner = workspace.runner(on: separation)
 
         // Act
         runner.add([try workspace.writeSong(named: "Song.wav")])
@@ -36,7 +36,7 @@ struct ImportRunnerModelTests {
             store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
             asset: TestModel.asset, makeSeparator: SeparatorLoads().load)
         await separation.lookOnDisk()
-        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
+        let runner = workspace.runner(on: separation)
         runner.add([try workspace.writeSong(named: "Song.wav")])
         await until { runner.isAskingToDownload }
         let run = runner.start()
@@ -61,7 +61,7 @@ struct ImportRunnerModelTests {
             store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
             asset: TestModel.asset, makeSeparator: SeparatorLoads().load)
         await separation.lookOnDisk()
-        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
+        let runner = workspace.runner(on: separation)
         runner.add([try workspace.writeSong(named: "Song.wav")])
 
         // Act
@@ -83,7 +83,7 @@ struct ImportRunnerModelTests {
             makeSeparator: SeparatorLoads(failing: StemSeparator.Failure.modelUnavailable).load)
         await separation.download()
         try TestModel.damage(in: workspace)
-        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
+        let runner = workspace.runner(on: separation)
         let endings = Endings(of: runner)
 
         // Act
@@ -106,7 +106,7 @@ struct ImportRunnerModelTests {
             makeSeparator: SeparatorLoads(failing: StemSeparator.Failure.modelUnavailable).load)
         await separation.download()
         try TestModel.damage(in: workspace)
-        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
+        let runner = workspace.runner(on: separation)
         let endings = Endings(of: runner)
 
         // Act
@@ -131,7 +131,7 @@ struct ImportRunnerModelTests {
             store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
             asset: TestModel.asset, makeSeparator: loads.load)
         await separation.download()
-        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
+        let runner = workspace.runner(on: separation)
         // The model and the rows are read first, as they are what is
         // watched: the count of loads isn't.
         let settled = { (tries: Int) in
@@ -172,8 +172,8 @@ struct ImportRunnerModelTests {
             asset: TestModel.asset, makeSeparator: loads.load)
         await separation.download()
         try TestModel.damage(in: workspace)
-        let first = ImportRunner(library: workspace.library, separation: separation) { false }
-        let second = ImportRunner(library: workspace.library, separation: separation) { false }
+        let first = workspace.runner(on: separation)
+        let second = workspace.runner(on: separation)
         first.add([try workspace.writeSong(named: "First.wav")])
         await loads.untilStarted()
         second.add([try workspace.writeSong(named: "Second.wav")])
@@ -199,7 +199,7 @@ struct ImportRunnerModelTests {
         await SeparationModel(store: store, asset: TestModel.asset).download()
         let separation = SeparationModel(
             store: store, asset: TestModel.asset, makeSeparator: SeparatorLoads().load)
-        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
+        let runner = workspace.runner(on: separation)
         runner.add([try workspace.writeSong(named: "Song.wav")])
         let run = runner.start()
 
@@ -219,7 +219,7 @@ struct ImportRunnerModelTests {
         let separation = SeparationModel(
             store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
             asset: TestModel.asset, makeSeparator: SeparatorLoads().load)
-        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
+        let runner = workspace.runner(on: separation)
         runner.add([try workspace.writeSong(named: "Song.wav")])
 
         // Act
@@ -238,8 +238,8 @@ struct ImportRunnerModelTests {
             store: TestModel.store(in: workspace, transport: ModelTransport(.file)),
             asset: TestModel.asset, makeSeparator: SeparatorLoads().load)
         await separation.lookOnDisk()
-        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
-        let other = ImportRunner(library: workspace.library, separation: separation) { false }
+        let runner = workspace.runner(on: separation)
+        let other = workspace.runner(on: separation)
         runner.add([try workspace.writeSong(named: "Song.wav")])
         let run = runner.start()
 
@@ -261,8 +261,8 @@ struct ImportRunnerModelTests {
             store: TestModel.store(in: workspace, transport: transport), asset: TestModel.asset,
             makeSeparator: SeparatorLoads().load)
         await separation.lookOnDisk()
-        let runner = ImportRunner(library: workspace.library, separation: separation) { false }
-        let other = ImportRunner(library: workspace.library, separation: separation) { false }
+        let runner = workspace.runner(on: separation)
+        let other = workspace.runner(on: separation)
         runner.add([try workspace.writeSong(named: "First.wav")])
         other.add([try workspace.writeSong(named: "Second.wav")])
         await until { runner.isAskingToDownload && other.isAskingToDownload }
@@ -288,8 +288,8 @@ struct ImportRunnerModelTests {
             asset: TestModel.asset
         ) { _ in separator }
         await separation.download()
-        let first = ImportRunner(library: workspace.library, separation: separation) { false }
-        let second = ImportRunner(library: workspace.library, separation: separation) { false }
+        let first = workspace.runner(on: separation)
+        let second = workspace.runner(on: separation)
         first.add([try workspace.writeSong(named: "First.wav")])
         await separator.untilStarted()
 
@@ -316,8 +316,8 @@ struct ImportRunnerModelTests {
             asset: TestModel.asset
         ) { _ in separator }
         await separation.download()
-        let first = ImportRunner(library: workspace.library, separation: separation) { false }
-        let second = ImportRunner(library: workspace.library, separation: separation) { false }
+        let first = workspace.runner(on: separation)
+        let second = workspace.runner(on: separation)
         first.add([try workspace.writeSong(named: "First.wav")])
         await separator.untilStarted()
         second.add([try workspace.writeSong(named: "Second.wav")])

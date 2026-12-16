@@ -62,7 +62,7 @@ struct LoopSavedAsSectionTests {
 
     @Test func runsOverALoopSavedAsASectionMakeItsLine() throws {
         // Arrange: five clean over a plain loop
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(
             Array(repeating: 90, count: 5), over: Array(repeating: Self.riff, count: 5), by: sam,
@@ -83,7 +83,7 @@ struct LoopSavedAsSectionTests {
     @Test func onlyRunsOverThatLoopAreMarked() throws {
         // Arrange: five clean at 100 looping the solo, then five at 80
         // looping the riff, and five at 100 looping the riff in another song
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(
             Array(repeating: 100, count: 5) + Array(repeating: 80, count: 5),
@@ -104,7 +104,7 @@ struct LoopSavedAsSectionTests {
     @Test func aRunOverAnythingElseStaysAsItWas() throws {
         // Arrange: five clean of the whole song at 100, then five at 80
         // over a plain loop
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(
             Array(repeating: 100, count: 5) + Array(repeating: 80, count: 5),
@@ -123,7 +123,7 @@ struct LoopSavedAsSectionTests {
     @Test func anEarlierDaysRunsOverTheLoopAreMarkedToo() throws {
         // Arrange: yesterday five at 70 over the riff nudged by a beat,
         // today five at 80 over it
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let nudged = RepLoop(seconds: 62.5...68.5, leeway: 2)
         try Self.play(

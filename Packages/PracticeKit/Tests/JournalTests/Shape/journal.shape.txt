@@ -1,4 +1,4 @@
-schema version 13
+schema version 14
 
 model CardAnswer
   -- owner: person's own
@@ -321,7 +321,17 @@ model SongRecord
   -- owner: a song's fact
   -- natural key: (id)
   index: (binary, id)
+  addedAt: Date
+  album: String?
+  artist: String?
   id: UUID
+  recordingSeconds: Double
+  recordingTuningSemitones: Double?
+  stateChangedAt: Date
+  stateValue: String
+  stemsGainDB: Double
+  stemsID: UUID
+  title: String
 
 model TakenBackReplyItem
   -- owner: person's own
@@ -363,3 +373,4 @@ enum RunThroughRecord.kindValue: review, playThrough
 enum RunThroughRecord.missValue: clean, missed, keptGoing, stopped
 enum SessionStep.stepValue: tune, hearIt, coldRun, song, putBackTogether, partMissedMost, review, eyesClosed, warmUp, scale, scaleFromMemory, chordChanges, rest
 enum SongProgress.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
+enum SongRecord.stateValue: importing, ready

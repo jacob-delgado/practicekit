@@ -116,10 +116,34 @@ rep's.
 One song of the library, by its `SongID`: the name of its folder,
 `Songs/<SongID>/`. Every model that names a song links to its record one
 way, so a song is named by its identity, never by a path that moving or
-renaming its folder would change. A record is made by the first write that
-names its song, and only by finding or making it (`record(of:)`), so there
-is one per song; it is never deleted, as history names it. It holds no
-more than the identity yet: the song's facts are still in its folder.
+renaming its folder would change.
+
+An import makes the record, `importing`, as it begins to move the song's
+folder in (`begin(_:)`), and makes it `ready` once the folder is in
+(`finish(_:)`); a scan that finds the folder of a record still importing,
+begun before the scan, finishes it, as a crash between the two leaves it
+(`syncSongs(_:scanStartedAt:)`). Only a `ready` song is listed, named in
+history or kept by any other write (`record(of:)` refuses the rest,
+`Failure.songUnknown`), so a record importing is named by nothing. A
+`ready` record is never deleted, as history names it. `stateChangedAt`
+says when it last changed state, `addedAt` when its import began.
+
+Its faces are the song's facts (`SongFacts`), which the library's folder
+no longer keeps:
+
+- `title`, `artist` and `album`: the title as the person last named it,
+  first its file's title tag or name; the artist and album from its tags.
+  Import Again never changes the title, and keeps an artist or album its
+  file no longer has.
+- `recordingSeconds`: how long the recording is, measured as it was
+  imported; it tells one recording of a title from another, even once
+  its tracks are deleted.
+- `recordingTuningSemitones`: how far from A = 440 Hz the recording was
+  found, when it was measured.
+- `stemsID` and `stemsGainDB`: which `stems-<stemsID>` folder of the
+  song's plays, and how far its four tracks were scaled down together as
+  they were written, which playback undoes. Both change in one write, as
+  tracks made again replace the old.
 
 ### `PlayTime`
 
@@ -393,6 +417,11 @@ combinations their face reads.
 - `face ReportComment.subject`: about one session, one day or one period
   (both its ends), or none of them, which is the report's days.
 
+**States.** A row in a state is named only as that state allows.
+
+- `state SongRecord importing`: no row names a song still importing, so
+  its import can be abandoned without touching history.
+
 **People.** A row about another row of the journal is its person's.
 
 - `person ReportComment.aboutSessionID`: a comment about a session in
@@ -451,7 +480,9 @@ combinations their face reads.
   (ARCHITECTURE.md, *The library on disk*); they go with their person.
 - **Songs** are folders of the library, `Songs/<SongID>/`, named in the
   journal by their `SongRecord`, whose `id` is the folder's name: renaming
-  a song changes neither.
+  a song changes neither. The folder holds the song's tracks, its tempo
+  (`info.json`) and what is kept beside it; its title, tags, length,
+  tuning and which tracks play are in its record.
 
 ## A second context
 

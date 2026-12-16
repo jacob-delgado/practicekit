@@ -135,7 +135,7 @@ struct TakeSavesTests {
         let library = FileManager.default.temporaryDirectory.appending(
             path: "TakeSaves-\(UUID().uuidString)", directoryHint: .isDirectory)
         let song = SongFolder.folder(of: SongID(), in: LibraryLocation(folder: library))
-        try SongInfo(title: "Harbor Road").save(to: SongInfo.url(in: song))
+        try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: library) }
         let take = Take(samples: [Float](repeating: 0.1, count: 4_410), sourceStart: 0, speed: 1)
         let stopped = Date.now
@@ -150,12 +150,12 @@ struct TakeSavesTests {
         }
 
         // Act: deleted past the wait, the take saved, the library opened again
-        try await removed.delete(sam, waitingAtMost: .milliseconds(100))
+        try await removed.delete(sam, titles: [:], waitingAtMost: .milliseconds(100))
         letGo.signal()
         _ = try await holding.value
         let landedAfter = TakeFiles.list(recordedBy: sam.id, in: song).count
         for person in try removed.toDelete(sparing: [UUID()]) {
-            try await removed.delete(person)
+            try await removed.delete(person, titles: [:])
         }
 
         // Assert
@@ -183,8 +183,10 @@ struct TakeSavesTests {
         // Act
         var deleted: Result<Void, any Error> = .success(())
         let wait = await ContinuousClock().measure {
-            deleted = await Task { try await removed.delete(sam, waitingAtMost: .seconds(5)) }
-                .result
+            deleted = await Task {
+                try await removed.delete(sam, titles: [:], waitingAtMost: .seconds(5))
+            }
+            .result
         }
         letGo.signal()
         _ = try await alexs.value

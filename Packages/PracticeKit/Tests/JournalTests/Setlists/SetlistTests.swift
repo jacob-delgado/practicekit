@@ -17,6 +17,7 @@ struct SetlistTests {
 
         let songA = SongID()
         let songB = SongID()
+        try journal.know(songA, songB)
 
         // Act
         try journal.setSongs([songB, songA, songB], of: setlist)
@@ -33,6 +34,7 @@ struct SetlistTests {
         let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
         let songA = SongID()
         let songB = SongID()
+        try journal.know(songA, songB)
         try journal.setSongs([songA, songB, songA], of: setlist)
 
         // Act
@@ -49,6 +51,7 @@ struct SetlistTests {
         let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
         let songA = SongID()
         let songB = SongID()
+        try journal.know(songA, songB)
         try journal.setSongs([songA], of: setlist)
         let heard = Mutex(false)
         withObservationTracking {
