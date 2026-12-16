@@ -235,7 +235,8 @@ private func removalWords(
 }
 
 #Preview("Move to the Trash, with nobody practicing") {
-    removalWords(all: 4)
+    // Nobody practices only while the people aren't read: none are shared.
+    removalWords(all: 4, isShared: false)
 }
 
 #Preview("Move to the Trash, with no takes") {
