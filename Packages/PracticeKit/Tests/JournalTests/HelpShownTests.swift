@@ -77,18 +77,4 @@ struct HelpShownTests {
         #expect(said == line)
     }
 
-    @Test func aBackupFromBeforeHelpReasonsStillReads() throws {
-        // Arrange: an archive's JSON without the field
-        var json = try #require(
-            try JSONSerialization.jsonObject(
-                with: FileCoding.encoder.encode(JournalArchive())) as? [String: Any])
-        json["helpShown"] = nil
-        let data = try JSONSerialization.data(withJSONObject: json)
-
-        // Act
-        let archive = try FileCoding.decoder.decode(JournalArchive.self, from: data)
-
-        // Assert
-        #expect(archive.helpShown.isEmpty)
-    }
 }

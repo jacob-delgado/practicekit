@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import SwiftData
 import Testing
 
 /// A run played with the song moved from its recorded key: not the song
@@ -49,7 +50,7 @@ struct KeyShiftedRepTests {
         try journal.remove(sam)
 
         // Assert: Ana's alone is left
-        #expect(try journal.archive().keyShiftedReps.count == 1)
+        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<KeyShiftedRep>()) == 1)
         #expect(try journal.keyShifts(ofRepsIn: anasStep).values.sorted() == [2])
     }
 }

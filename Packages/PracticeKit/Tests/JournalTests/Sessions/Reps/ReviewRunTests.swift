@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import SwiftData
 import Testing
 
 /// A review plays its song once through: its first run is kept as it is
@@ -214,7 +215,8 @@ struct ReviewRunTests {
         try journal.remove(sam)
 
         // Assert: Ana's alone is left
-        #expect(try journal.archive().runThroughs.count == 1)
+        #expect(
+            try journal.container.mainContext.fetchCount(FetchDescriptor<KeptRunThrough>()) == 1)
         #expect(try journal.reviewRuns(for: ana).map(\.ending) == [.stopped])
     }
 

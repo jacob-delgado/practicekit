@@ -16,9 +16,8 @@ extension FocusedValues {
     @Entry var setlists: SetlistsModel?
 }
 
-/// File → New Setlist…, Import Songs…, Export Practice Mixes…, Move to
-/// Trash…, Back Up Library… and Restore from Backup…, beside New (HIG:
-/// "The menu bar").
+/// File → New Setlist…, Import Songs…, Export Practice Mixes… and Move to
+/// Trash…, beside New (HIG: "The menu bar").
 struct LibraryCommands: Commands {
     @FocusedValue(\.importer) private var importer
     @FocusedValue(\.exporter) private var exporter
@@ -65,16 +64,6 @@ struct LibraryCommands: Commands {
             .disabled(
                 library?.selectedSong == nil || songRemoval == nil
                     || TextFieldTyping.shared.isTyping || windowShowsASheet)
-            Divider()
-            // Dimmed under a sheet as the commands that show one are: a
-            // panel over a sheet would ask about the library while the
-            // sheet waits on it.
-            Button("Back Up Library…") { SheetInFront.unlessShowing { BackupActions.backUp() } }
-                .disabled(windowShowsASheet)
-            Button("Restore from Backup…") {
-                SheetInFront.unlessShowing { BackupActions.restore() }
-            }
-            .disabled(windowShowsASheet)
             Divider()
             Button("Share Practice Report…") {
                 SheetInFront.unlessShowing { reportSharing?.open() }

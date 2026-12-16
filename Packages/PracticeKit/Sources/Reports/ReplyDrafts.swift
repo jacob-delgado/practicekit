@@ -130,7 +130,7 @@ public struct ReplyDrafts: Sendable {
     /// Moves the kept reply at `file` to a free name beside it, `label`
     /// added, and returns the name: "<report>.damaged.json", then
     /// "<report>.damaged 2.json". None is a kept reply's name, so no
-    /// report goes on from it, but a backup carries it as it is.
+    /// report goes on from it.
     private static func setAside(_ file: URL, as label: String) throws(Failure) -> String {
         let folder = file.deletingLastPathComponent()
         let base = file.deletingPathExtension().lastPathComponent
@@ -184,8 +184,7 @@ public struct ReplyDrafts: Sendable {
     /// read now though it didn't before: one a newer version kept is
     /// left as it is (``Failure/newerVersion``), for that version to go
     /// on from. One that can't be moved, nor seen, as when its folder
-    /// can't be searched, is ``Failure/unreadable``. A backup carries it
-    /// as it is.
+    /// can't be searched, is ``Failure/unreadable``.
     public func setAside(_ copy: Copy, of report: PracticeReport) throws(Failure) -> String? {
         let file = file(for: report, copy)
         switch reading(file) {
@@ -214,79 +213,10 @@ public struct ReplyDrafts: Sendable {
         return formatter.string(from: date)
     }
 
-    /// The reply files a backup carries, and those it couldn't read.
-    public struct Carried: Sendable {
-        /// Each reply kept, and each one set aside, as its file's bytes,
-        /// by the file's name: a damaged one may not be text at all.
-        public var files: [String: Data] = [:]
-        /// The names of those that couldn't be read, left out; the
-        /// folder's own name when it couldn't be opened at all.
-        public var unread: [String] = []
-    }
-
-    /// Every reply kept, and every one set aside, as it is, by its file's
-    /// name: what a backup carries. One that can't be read is left out
-    /// and named, never failing the rest. None when nothing was ever sent;
-    /// the folder named when its library can't be seen.
-    public func allKept() -> Carried {
-        let names: [String]
-        do {
-            names = try FileManager.default.contentsOfDirectory(
-                atPath: folder.path(percentEncoded: false))
-        } catch let error as CocoaError
-            where error.code == .fileReadNoSuchFile && isLibraryThere
-        {
-            return Carried()
-        } catch {
-            return Carried(unread: [folder.lastPathComponent])
-        }
-        var carried = Carried()
-        for name in names.filter(Self.isCarried).sorted() {
-            do {
-                carried.files[name] = try Data(contentsOf: folder.appending(path: name))
-            } catch {
-                carried.unread.append(name)
-            }
-        }
-        return carried
-    }
-
-    /// Keeps each of `kept`, by file name as ``allKept()`` gave it, that
-    /// isn't kept here already: one here is as new or newer. A name that
-    /// isn't a report's reply, or one set aside, is passed over. Returns
-    /// how many were kept.
-    public func restore(_ kept: [String: Data]) throws -> Int {
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        var restored = 0
-        for (name, contents) in kept where Self.isCarried(name) {
-            let file = folder.appending(path: name)
-            guard !FileManager.default.fileExists(atPath: file.path(percentEncoded: false))
-            else { continue }
-            try contents.write(to: file, options: .atomic)
-            restored += 1
-        }
-        return restored
-    }
-
     private func file(for report: PracticeReport, _ copy: Copy) -> URL {
         switch copy {
         case .sent: folder.appending(path: "\(report.id.uuidString).json")
         case .written: folder.appending(path: "\(report.id.uuidString).written.json")
         }
-    }
-
-    /// Whether `name` is a reply's file, "<report>.json" or
-    /// "<report>.written.json", or one set aside, "<report>.damaged.json",
-    /// "<report>.written.2026-12-14 195812.json" or either with " 2"
-    /// added: a report's identity first, so nothing else is carried and
-    /// no name leaves the folder.
-    private static func isCarried(_ name: String) -> Bool {
-        guard
-            let match = name.wholeMatch(
-                of:
-                    /(?<report>[^.]+)(\.written)?(\.(damaged|[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{6})( [0-9]+)?)?\.json/
-            )
-        else { return false }
-        return UUID(uuidString: String(match.report)) != nil
     }
 }

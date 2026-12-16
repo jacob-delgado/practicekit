@@ -89,25 +89,6 @@ struct ScaleColdRunTests {
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<ScaleColdRun>()) == 0)
     }
 
-    @Test func coldRunsAreBackedUpAndRestored() throws {
-        // Arrange
-        let (journal, sam) = try Self.passed()
-        try journal.recordColdRun(of: "Am-1", clean: false, for: sam, at: Self.monday + Self.aDay)
-
-        // Act
-        let restored = try Journal(url: nil)
-        _ = try restored.restore(try journal.archive())
-
-        // Assert
-        let person = try #require(try restored.people().first { $0.name == "Sam" })
-        #expect(
-            try restored.scaleColdRuns(for: person) == [
-                "Am-1": [
-                    ColdRunPlayed(scaleID: "Am-1", at: Self.monday + Self.aDay, isClean: false)
-                ]
-            ])
-    }
-
     @Test func aVersionNineteenJournalOpensAndKeepsColdRuns() throws {
         // Arrange: a store written by version 19
         let folder = FileManager.default.temporaryDirectory.appending(

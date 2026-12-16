@@ -72,7 +72,7 @@ public final class CoveredRep {
 }
 
 extension RepCoverage {
-    /// What kind of coverage it is, as ``CoveredRep`` and a backup keep it.
+    /// What kind of coverage it is, as ``CoveredRep`` keeps it.
     var kind: String {
         switch self {
         case .wholeSong: "song"
