@@ -94,7 +94,7 @@ struct PeopleSettingsView: View {
 
     /// What goes, and that it goes for good: their practice, and the takes
     /// they recorded, counted, which are deleted outright, never to the
-    /// Trash.
+    /// Trash; and, unless they recorded none, how to keep those first.
     static func consequence(_ asked: Removing) -> String {
         let name = asked.person.name
         let practice =
@@ -104,7 +104,10 @@ struct PeopleSettingsView: View {
             case 1: "practice sessions, goals, journal and one recorded take"
             case let takes?: "practice sessions, goals, journal and \(takes) recorded takes"
             }
-        return "\(name)'s \(practice) are deleted from this Mac, and can't be brought back."
+        let gone = "\(name)'s \(practice) are deleted from this Mac, and can't be brought back."
+        guard asked.takes != 0 else { return gone }
+        return gone + " To keep \(name)'s recordings, choose \(name) and share a report with "
+            + "them first."
     }
 
     private var isConfirming: Binding<Bool> {
