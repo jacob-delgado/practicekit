@@ -17,7 +17,7 @@ struct JournalOpeningTests {
         // Assert
         #expect(
             try folder.text(of: "journal.version")
-                == "version 1\nshape \(Journal.shape.fingerprint)\n")
+                == "version \(Journal.schemaVersion)\nshape \(Journal.shape.fingerprint)\n")
         #expect(folder.exists("journal.store"))
     }
 
@@ -52,14 +52,15 @@ struct JournalOpeningTests {
         // Arrange: a store this build can't read, which a newer one wrote
         let folder = try TemporaryFolder()
         try OtherShape.writeStore(in: folder.journal)
-        try Data("version 2\nshape 0000\n".utf8).write(to: folder.file("journal.version"))
+        let newer = "version \(Journal.schemaVersion + 1)\nshape 0000\n"
+        try Data(newer.utf8).write(to: folder.file("journal.version"))
 
         // Act & Assert: refused as newer, not as a store it couldn't open
         #expect(throws: Journal.OpenFailure.newer) {
             try Journal(storage: .folder(folder.journal))
         }
         #expect(try OtherShape.tunes(in: folder.journal) == 1)
-        #expect(try folder.text(of: "journal.version") == "version 2\nshape 0000\n")
+        #expect(try folder.text(of: "journal.version") == newer)
         #expect(try folder.asides().isEmpty)
     }
 
