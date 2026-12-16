@@ -399,7 +399,8 @@ private struct RigOn: View {
 #Preview("Nothing playing") {
     PlayerBar(
         player: nil, session: nil,
-        rig: PlayModel(journal: nil, problems: LibraryProblems(), offline: true),
+        rig: PlayModel(
+            journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true),
         startSession: {}, showPlay: {}
     )
     .environment(MetronomeModel(offline: true))
@@ -409,7 +410,8 @@ private struct RigOn: View {
 #Preview("Nothing playing, the narrowest window") {
     PlayerBar(
         player: nil, session: nil,
-        rig: PlayModel(journal: nil, problems: LibraryProblems(), offline: true),
+        rig: PlayModel(
+            journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true),
         startSession: {}, showPlay: {}
     )
     .environment(MetronomeModel(offline: true))
@@ -419,7 +421,8 @@ private struct RigOn: View {
 #Preview("A song open") {
     PlayerBar(
         player: .preview(), session: nil,
-        rig: PlayModel(journal: nil, problems: LibraryProblems(), offline: true),
+        rig: PlayModel(
+            journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true),
         startSession: {}, showPlay: {}
     )
     .environment(MetronomeModel(offline: true))
@@ -429,7 +432,8 @@ private struct RigOn: View {
 #Preview("A long title, the narrowest window") {
     PlayerBar(
         player: .preview(PreviewLibrary.longTitleSong), session: nil,
-        rig: PlayModel(journal: nil, problems: LibraryProblems(), offline: true),
+        rig: PlayModel(
+            journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true),
         startSession: {}, showPlay: {}
     )
     .environment(MetronomeModel(offline: true))

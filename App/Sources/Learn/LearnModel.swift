@@ -48,7 +48,7 @@ final class LearnModel {
     private(set) var lessonsDone: Set<String> = []
     /// The scale path's steps the person passed, by ID.
     private(set) var scalesPassed: Set<String> = []
-    private let journal: Journal?
+    private let journal: Journal
     private let problems: PersonProblems
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
@@ -63,7 +63,7 @@ final class LearnModel {
     /// The page for `person`, on `journal`, keeping each person's choice of
     /// Keys or Modes in `defaults`: the app's settings, or a preview's own.
     init(
-        for person: Person?, journal: Journal?, problems: PersonProblems, silent: Bool,
+        for person: Person?, journal: Journal, problems: PersonProblems, silent: Bool,
         defaults: UserDefaults = AppSettings.store
     ) {
         self.person = person
@@ -97,10 +97,10 @@ final class LearnModel {
         let opensAnew = !hasOpened
         hasOpened = true
         // None to read without a journal or a person: none answered.
-        cardStandings = journal != nil && person != nil ? .unread : .read([:])
+        cardStandings = person != nil ? .unread : .read([:])
         dealAnew(deck, on: .now, hearing: deal.hearing)
         openPath()
-        if let journal, let person {
+        if let person {
             problems.attempt(.notRead("your flash cards and lessons")) { [self] in
                 try load(for: person, from: journal)
                 openPath()
@@ -148,7 +148,7 @@ final class LearnModel {
     /// The card's Try Again: reads the person's cards again, after they
     /// couldn't be.
     func readCardsAgain() {
-        guard let journal, let person else { return }
+        guard let person else { return }
         problems.attempt(.notRead("your flash cards")) { [self] in
             try readCardStandings(for: person, from: journal)
         }
@@ -243,7 +243,7 @@ final class LearnModel {
 
     /// Marks `lesson` done for the person.
     func markDone(_ lesson: TheoryLesson) {
-        guard let journal, let person else { return }
+        guard let person else { return }
         let date = Date.now
         let lessonID = lesson.id
         problems.attempt(.notSaved("whether you finished the lesson", of: lessonID)) { [self] in
@@ -254,7 +254,7 @@ final class LearnModel {
 
     /// Marks `lesson` not done again.
     func markNotDone(_ lesson: TheoryLesson) {
-        guard let journal, let person else { return }
+        guard let person else { return }
         let lessonID = lesson.id
         problems.attempt(.notSaved("whether you finished the lesson", of: lessonID)) { [self] in
             try journal.markTheoryLessonNotDone(lesson.id, for: person)
@@ -405,12 +405,12 @@ extension LearnModel {
     func answer(knewIt: Bool) {
         guard case .answer(let card) = deal.face else { return }
         stopSounds()
-        if let journal, let person {
+        if let person {
             let date = Date.now
             guard
                 let box = cardStandings.box(afterAnswering: card.id, wasRight: knewIt, now: date)
             else { return }
-            problems.attempt(.notSaved("the flash card's review")) {
+            problems.attempt(.notSaved("the flash card's review")) { [journal] in
                 try journal.review(card: card.id, wasRight: knewIt, box: box, for: person, at: date)
             }
             problems.attempt(.notRead("your flash cards")) { [self] in
@@ -448,10 +448,11 @@ extension LearnModel {
 }
 
 extension LearnModel {
-    /// A model with no journal and no sound, for previews.
+    /// A model with nobody practicing and no sound, for previews.
     static func preview() -> LearnModel {
         LearnModel(
-            for: nil, journal: nil, problems: LibraryProblems().owned(by: nil), silent: true,
+            for: nil, journal: PreviewLibrary.inMemoryJournal(),
+            problems: LibraryProblems().owned(by: nil), silent: true,
             defaults: .previews)
     }
 

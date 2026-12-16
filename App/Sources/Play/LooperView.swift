@@ -147,7 +147,8 @@ struct LooperView: View {
 }
 
 #Preview("Looper off") {
-    let play = PlayModel(journal: nil, problems: LibraryProblems(), offline: true)
+    let play = PlayModel(
+        journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true)
     UserDefaults.previews.set(false, forKey: AppSettings.showsLooper)
     return LooperView(model: LooperModel(play: play, offline: true), starting: {})
         .frame(width: 720, alignment: .leading)
@@ -155,7 +156,8 @@ struct LooperView: View {
 }
 
 #Preview("Looper on, ready to record") {
-    let play = PlayModel(journal: nil, problems: LibraryProblems(), offline: true)
+    let play = PlayModel(
+        journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true)
     let looper = LooperModel(play: play, offline: true)
     looper.start()
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
@@ -165,7 +167,8 @@ struct LooperView: View {
 }
 
 #Preview("Looper paused with the amp off") {
-    let play = PlayModel(journal: nil, problems: LibraryProblems(), offline: true)
+    let play = PlayModel(
+        journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true)
     let looper = LooperModel(play: play, offline: true)
     looper.start()
     play.toggle()
@@ -178,7 +181,8 @@ struct LooperView: View {
 #Preview("Looper paused, the guitar's sound stopped") {
     // As the rig says it lost its input, which an offline rig never does.
     let play = PlayModel(
-        journal: nil, problems: LibraryProblems(), offline: true, state: .unavailable(.inputStopped)
+        journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true,
+        state: .unavailable(.inputStopped)
     )
     let looper = LooperModel(
         play: play, offline: true, engagement: .engaged(droppedLayer: false, rigStopsSeen: 0))

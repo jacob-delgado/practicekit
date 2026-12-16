@@ -18,17 +18,17 @@ final class SongStatusModel {
     private(set) var byLastTime: [String] = []
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
-    private let journal: Journal?
+    private let journal: Journal
     private let problems: PersonProblems
 
-    init(for person: Person?, journal: Journal?, problems: PersonProblems) {
+    init(for person: Person?, journal: Journal, problems: PersonProblems) {
         self.person = person
         self.journal = journal
         self.problems = problems
     }
 
     func refresh() {
-        guard let journal, let person else {
+        guard let person else {
             statuses = [:]
             since = [:]
             return
@@ -57,7 +57,7 @@ final class SongStatusModel {
     }
 
     func set(_ status: SongProgress.Status, for song: Song) {
-        guard let journal, let person else { return }
+        guard let person else { return }
         let path = song.relativePath
         problems.attempt(.notSaved("group", ofSong: song.name, subject: path)) { [self] in
             try journal.setStatus(status, of: path, for: person)
@@ -67,7 +67,7 @@ final class SongStatusModel {
 
     /// Reads the person's time with `song` into ``times``.
     func readTime(on song: Song) {
-        guard let journal, let person else { return }
+        guard let person else { return }
         let path = song.relativePath
         problems.attempt(.notRead("your time with this song")) { [self] in
             times[path] = try journal.time(on: path, for: person)
@@ -77,7 +77,7 @@ final class SongStatusModel {
     /// Reads which songs the person spent time with last into
     /// ``byLastTime``.
     func readLastTimes() {
-        guard let journal, let person else { return }
+        guard let person else { return }
         problems.attempt(.notRead("the songs you practiced last")) { [self] in
             byLastTime = try journal.songsByLastTime(for: person)
         }
@@ -102,9 +102,9 @@ final class SongStatusModel {
     }
 
     private func recordPlay(of song: Song, by personID: UUID?, from start: Date, seconds: Double) {
-        guard let journal, let personID else { return }
+        guard let personID else { return }
         let path = song.relativePath
-        problems.attempt(.notSaved("your time just playing")) {
+        problems.attempt(.notSaved("your time just playing")) { [journal] in
             guard let person = try journal.people().first(where: { $0.id == personID }) else {
                 return
             }

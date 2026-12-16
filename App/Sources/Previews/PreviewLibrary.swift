@@ -12,10 +12,10 @@ import PracticeVocabulary
 struct PreviewLibrary {
     /// Where a failed save or read in a preview is said.
     let problems = LibraryProblems()
-    /// The journal, kept in memory; nil if it couldn't be made, which
-    /// ``problems`` says.
-    let journal: Journal?
-    /// The person practicing.
+    /// The journal, kept in memory.
+    let journal: Journal
+    /// The person practicing; nil if they or their practice couldn't be
+    /// written, which ``problems`` says.
     let person: Person?
 
     /// A journal with one student who has practiced nothing yet.
@@ -31,17 +31,25 @@ struct PreviewLibrary {
         }
     }
 
-    private init(history: (Journal, Person) throws -> Void) {
+    private init(history: @escaping @MainActor (Journal, Person) throws -> Void) {
+        let journal = Self.inMemoryJournal()
+        var added: Person?
+        problems.attempt(.notSaved("the preview's practice")) {
+            let sam = try journal.addPerson(named: "Sam", role: .student)
+            try history(journal, sam)
+            added = sam
+        }
+        self.journal = journal
+        person = added
+    }
+
+    /// An empty journal kept in memory, which opens unless the journal's
+    /// schema is wrong, as every journal test would fail first.
+    static func inMemoryJournal() -> Journal {
         do {
-            let journal = try Journal(storage: .inMemory)
-            let person = try journal.addPerson(named: "Sam", role: .student)
-            try history(journal, person)
-            self.journal = journal
-            self.person = person
+            return try Journal(storage: .inMemory)
         } catch {
-            journal = nil
-            person = nil
-            problems.noteNotOpened()
+            preconditionFailure("An in-memory journal opens unless its schema is wrong: \(error)")
         }
     }
 
@@ -154,8 +162,8 @@ extension PreviewLibrary {
         cleanReps: Int = 0, tempoBPM: Int? = nil, covering: RepCoverage = .wholeSong,
         feeling: PracticeSession.Feeling? = nil, note: String = ""
     ) {
-        guard let journal, let person else { return }
-        problems.attempt(.notSaved("a preview's practice")) {
+        guard let person else { return }
+        problems.attempt(.notSaved("a preview's practice")) { [journal] in
             let session = try journal.startSession(
                 for: person, plannedMinutes: minutes, songPath: song?.relativePath,
                 steps: [(kind: kind, minutes: minutes)], at: start)

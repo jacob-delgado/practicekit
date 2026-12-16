@@ -21,7 +21,7 @@ final class PeopleModel {
     private var choices: [UUID: OnlineChoice] = [:]
     /// The one writer of who's practicing.
     private let switcher = PersonSwitcher(practicing: nil)
-    private let journal: Journal?
+    private let journal: Journal
     /// The takes of the people removed, deleted from every song with them,
     /// and those people, on record for good.
     private let removedTakes: RemovedPeoplesTakes
@@ -39,7 +39,7 @@ final class PeopleModel {
     /// The takes of those removed go with them, from `removedTakes`'
     /// library, and any of theirs left are deleted as it opens.
     init(
-        journal: Journal?, removedTakes: RemovedPeoplesTakes, problems: LibraryProblems,
+        journal: Journal, removedTakes: RemovedPeoplesTakes, problems: LibraryProblems,
         defaults: UserDefaults = AppSettings.store
     ) {
         self.journal = journal
@@ -128,14 +128,10 @@ final class PeopleModel {
         switcher.showSession()
     }
 
-    /// Whether anyone can be added: not without the journal they're kept in.
-    var canAdd: Bool { journal != nil }
-
     /// Adds a person and switches to them. While a session is open they
     /// are only added, for the person menu once it's over, as
     /// ``addingNote(for:)`` says where they're added.
     func add(name: String, role: Person.Role) {
-        guard let journal else { return }
         let name = name.trimmingCharacters(in: .whitespaces)
         problems.attempt(.couldNot("add \(name)")) { [self] in
             let person = try journal.addPerson(named: name, role: role)
@@ -156,7 +152,6 @@ final class PeopleModel {
 
     /// Changes `person`'s name and role.
     func update(_ person: Person, name: String, role: Person.Role) {
-        guard let journal else { return }
         let name = name.trimmingCharacters(in: .whitespaces)
         let theirs = problems.owned(by: LibraryProblems.Owner(person))
         theirs.attempt(.notSaved("the change to your name and role", of: person.id)) { [self] in
@@ -178,7 +173,7 @@ final class PeopleModel {
     /// Keeps `person`'s choice of what to look up online; nothing for
     /// someone removed, whose choices went with them.
     func setLookups(_ choice: OnlineChoice, for person: Person) {
-        guard let journal, people.contains(where: { $0.id == person.id }) else { return }
+        guard people.contains(where: { $0.id == person.id }) else { return }
         let date = Date.now
         let what = "your choice of what to look up online"
         let theirs = problems.owned(by: LibraryProblems.Owner(person))
@@ -196,7 +191,7 @@ final class PeopleModel {
     /// closes before they go. Try Again does the same, so it never removes
     /// someone chosen again since.
     func remove(_ person: Person) {
-        guard let journal, people.count > 1 else { return }
+        guard people.count > 1 else { return }
         let id = person.id
         problems.attempt(.couldNot("remove \(person.name)")) { [self] in
             if current?.id == id {
@@ -328,7 +323,6 @@ final class PeopleModel {
     /// read, as the library opens or by Try Again, the takes of those
     /// removed before are deleted, if any are left.
     private func load() {
-        guard let journal else { return }
         problems.attempt(.peopleNotRead) { [self] in
             let isFirstRead = people.isEmpty
             try load(from: journal)
@@ -384,26 +378,21 @@ private final class ProblemsPart: PersonSwitchParticipant {
 extension PeopleModel {
     /// The people of a journal kept in memory, `names` in order, each a
     /// `role`, the first practicing, held there by a session as `held`;
-    /// nobody when the journal can't be made. Who practices is kept in the
+    /// those not added said in its problems. Who practices is kept in the
     /// previews' settings, apart from the app's.
     static func preview(
         _ names: [String] = ["Sam"], role: Person.Role = .student, held: SessionHold? = nil
     ) -> PeopleModel {
         let problems = LibraryProblems()
-        do {
-            let journal = try Journal(storage: .inMemory)
+        let journal = PreviewLibrary.inMemoryJournal()
+        problems.attempt(.notSaved("the preview's people")) {
             for name in names { _ = try journal.addPerson(named: name, role: role) }
-            let people = PeopleModel(
-                journal: journal, removedTakes: PreviewLibrary.removedTakes, problems: problems,
-                defaults: .previews)
-            if let held { people.join(PreviewSession.holding(held)) }
-            return people
-        } catch {
-            // Nobody is practicing then, which the preview shows.
-            return PeopleModel(
-                journal: nil, removedTakes: PreviewLibrary.removedTakes, problems: problems,
-                defaults: .previews)
         }
+        let people = PeopleModel(
+            journal: journal, removedTakes: PreviewLibrary.removedTakes, problems: problems,
+            defaults: .previews)
+        if let held { people.join(PreviewSession.holding(held)) }
+        return people
     }
 }
 

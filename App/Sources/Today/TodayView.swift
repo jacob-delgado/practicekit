@@ -346,7 +346,8 @@ private func todayPreview(
 /// next week, and a teacher's suggestion waiting for an answer.
 @MainActor
 private func addGoalsAndSuggestion(to library: PreviewLibrary) {
-    guard let journal = library.journal, let person = library.person else { return }
+    let journal = library.journal
+    guard let person = library.person else { return }
     library.problems.attempt(.notSaved("today's goals")) {
         let verse = try journal.addGoal(
             "Memorize the verse", kind: .text, source: .person, for: person, on: .now)

@@ -106,13 +106,13 @@ final class ProgressModel {
     /// Where the sections that share a name with another of their song's
     /// start, in seconds, by line, to tell them apart.
     private(set) var sectionStarts: [TempoLine: Double] = [:]
-    let journal: Journal?
+    let journal: Journal
     private let problems: PersonProblems
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
     let calendar = Calendar.current
 
-    init(for person: Person?, journal: Journal?, problems: PersonProblems) {
+    init(for person: Person?, journal: Journal, problems: PersonProblems) {
         self.person = person
         self.journal = journal
         self.problems = problems
@@ -141,7 +141,7 @@ final class ProgressModel {
     /// Reads everything over `range`, up to now, and shows it once all of
     /// it is read. A read that fails keeps the figures shown.
     private func load(over range: Range) {
-        guard let journal, let person else { return }
+        guard let person else { return }
         problems.attempt(.notRead("your progress")) { [self] in
             figures = try readFigures(for: person, over: range, from: journal, now: .now)
         }
