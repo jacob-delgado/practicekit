@@ -5,7 +5,7 @@ import Testing
 
 struct SongStorageTests {
     private static func song(in folder: TemporaryFolder) throws -> Song {
-        try #require(try LibraryScanner.songs(in: LibraryLocation(folder: folder.url)).first)
+        try #require(try folder.songs().first)
     }
 
     @Test func stemsAndMixesAreMeasuredSeparately() throws {
@@ -148,7 +148,7 @@ struct SongStorageTests {
         try folder.writeSong(title: "Song")
         try folder.writeSong(title: "Other")
         let library = LibraryLocation(folder: folder.url)
-        let song = try #require(try LibraryScanner.songs(in: library).first { $0.name == "Song" })
+        let song = try #require(try folder.songs().first { $0.name == "Song" })
         var trashed: [URL] = []
 
         // Act
@@ -159,7 +159,7 @@ struct SongStorageTests {
 
         // Assert: the song's folder, all of it, and nothing else
         #expect(trashed.map(\.lastPathComponent) == [song.folder.lastPathComponent])
-        #expect(try LibraryScanner.songs(in: library).map(\.name) == ["Other"])
+        #expect(try folder.songs().map(\.name) == ["Other"])
     }
 
     @Test func aSongIsMovedToTheTrashByItsOwnFolderAlone() throws {
@@ -168,7 +168,11 @@ struct SongStorageTests {
         defer { folder.remove() }
         let library = LibraryLocation(folder: folder.url)
         let id = SongID()
-        let song = Song(id: id, folder: folder.url, stems: nil, info: SongInfo(), coverArt: nil)
+        let song = Song(
+            id: id, folder: folder.url, stems: nil,
+            facts: SongFacts(
+                title: "Song", artist: nil, album: nil, recordingSeconds: 180,
+                recordingTuningSemitones: nil, stemsID: UUID()))
         var trashed: [URL] = []
 
         // Act

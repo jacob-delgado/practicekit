@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import PracticeVocabulary
 import Synchronization
 
 /// The takes of the people removed from a library, deleted from every
@@ -91,21 +92,26 @@ public struct RemovedPeoplesTakes: Sendable {
     /// folder isn't there (gone, it is never taken for one with no songs)
     /// or can't be read, deleting nothing, and when a song's takes of
     /// theirs can't be deleted, naming the folder, the rest deleted all
-    /// the same.
+    /// the same, the song named by its title in `titles`.
     @concurrent
     public func delete(
-        _ person: Removed, waitingAtMost limit: DispatchTimeInterval = .seconds(10)
+        _ person: Removed, titles: [SongID: String],
+        waitingAtMost limit: DispatchTimeInterval = .seconds(10)
     ) async throws(LibraryProblems.TakesNotDeleted) {
-        if let failure = await delete([person], waitingAtMost: limit)[person.id] { throw failure }
+        if let failure = await delete([person], titles: titles, waitingAtMost: limit)[person.id] {
+            throw failure
+        }
     }
 
-    /// Deletes the takes of each of `people` as ``delete(_:waitingAtMost:)``
-    /// does, from one read of the library's songs for them all, as the
-    /// library opens with everyone on record. Returns what couldn't be
-    /// deleted, each person's by their ID; none when everything went.
+    /// Deletes the takes of each of `people` as
+    /// ``delete(_:titles:waitingAtMost:)`` does, from one read of the
+    /// library's songs for them all, as the library opens with everyone on
+    /// record. Returns what couldn't be deleted, each person's by their
+    /// ID; none when everything went.
     @concurrent
     public func delete(
-        _ people: [Removed], waitingAtMost limit: DispatchTimeInterval = .seconds(10)
+        _ people: [Removed], titles: [SongID: String],
+        waitingAtMost limit: DispatchTimeInterval = .seconds(10)
     ) async -> [UUID: LibraryProblems.TakesNotDeleted] {
         for person in people {
             _ = await TakeSaves.stillSaving(recordedBy: person.id, after: limit)
@@ -113,12 +119,12 @@ public struct RemovedPeoplesTakes: Sendable {
         let notReached = { (person: Removed) in
             LibraryProblems.TakesNotDeleted(of: person.name, .libraryNotReached)
         }
-        guard let songs = songsIfThere() else {
+        guard let songs = songFoldersIfThere() else {
             return Dictionary(people.map { ($0.id, notReached($0)) }) { first, _ in first }
         }
         var failures: [UUID: LibraryProblems.TakesNotDeleted] = [:]
         for person in people {
-            let left = deleteTakes(of: person, from: songs)
+            let left = deleteTakes(of: person, from: songs, titles: titles)
             guard !left.isEmpty else { continue }
             // A drive gone as they were deleted fails every song alike.
             failures[person.id] =
@@ -127,12 +133,12 @@ public struct RemovedPeoplesTakes: Sendable {
         return failures
     }
 
-    /// The library's songs, nil when its folder isn't there (gone, it is
-    /// never taken for one with no songs) or can't be read.
-    private func songsIfThere() -> [Song]? {
+    /// The library's songs' folders, nil when its folder isn't there
+    /// (gone, it is never taken for one with no songs) or can't be read.
+    private func songFoldersIfThere() -> [SongFolderFound]? {
         guard isLibraryThere else { return nil }
         do {
-            return try LibraryScanner.scan(in: location).songs
+            return try LibraryScanner.scan(in: location).folders
         } catch {
             // Said as the library not reached.
             return nil
@@ -141,9 +147,10 @@ public struct RemovedPeoplesTakes: Sendable {
 
     /// Deletes what `person` recorded until they were removed from each of
     /// `songs`, returning the folders of theirs that couldn't be: named in
-    /// the failure, to delete again, the rest gone all the same.
+    /// the failure by the song's title in `titles`, to delete again, the
+    /// rest gone all the same.
     private func deleteTakes(
-        of person: Removed, from songs: [Song]
+        of person: Removed, from songs: [SongFolderFound], titles: [SongID: String]
     ) -> [LibraryProblems.TakesNotDeleted.Left] {
         songs.compactMap { song in
             do {
@@ -152,7 +159,7 @@ public struct RemovedPeoplesTakes: Sendable {
                 return nil
             } catch {
                 return .init(
-                    song: song.name,
+                    song: titles[song.id] ?? Song.untitled,
                     folder: TakeFiles.folder(recordedBy: person.id, in: song.folder))
             }
         }
@@ -166,7 +173,7 @@ public struct RemovedPeoplesTakes: Sendable {
         // Gone, it is never taken for a library with none.
         guard isLibraryThere else { return nil }
         do {
-            return try LibraryScanner.scan(in: location).songs.reduce(0) { count, song in
+            return try LibraryScanner.scan(in: location).folders.reduce(0) { count, song in
                 count + TakeFiles.list(recordedBy: person, in: song.folder).count
             }
         } catch {

@@ -177,7 +177,7 @@ private struct ImportRow: View {
     private var savedStems: [Stem] { item.status.progress?.savedStems ?? [] }
 
     /// What analysis found: so far, while it imports, and once imported.
-    private var found: SongInfo? {
+    private var found: ImportFindings? {
         switch item.status {
         case .imported(_, let found), .partlyImported(_, _, let found): return found
         case .waiting, .importing, .stopping, .alreadyInLibrary, .stopped, .failed: break
@@ -418,7 +418,7 @@ private let previewSeparating = ImportModel.PreviewSong(
     status: .importing(
         .init(
             stage: .separating(0.37),
-            found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(-0.18)))),
+            found: ImportFindings(tempoBPM: 76, tuningOffset: Semitones(-0.18)))),
     concerns: [.lowBitRate(kilobitsPerSecond: 128, format: "MP3")])
 
 #Preview("Nothing to import") {
@@ -479,7 +479,7 @@ private let previewSeparating = ImportModel.PreviewSong(
         file: "Morning Light.mp3",
         status: .importing(
             .init(
-                stage: .saving, found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(0.01)),
+                stage: .saving, found: ImportFindings(tempoBPM: 76, tuningOffset: Semitones(0.01)),
                 savedStems: [.drums, .bass])))
     return importPreview(.preview([saving] + previewWaiting), width: 520, height: 560)
 }
@@ -493,7 +493,7 @@ private let previewSeparating = ImportModel.PreviewSong(
         file: "Morning Light.mp3",
         status: .importing(
             .init(
-                stage: .saving, found: SongInfo(tempoBPM: 76, tuningOffset: Semitones(0.01)),
+                stage: .saving, found: ImportFindings(tempoBPM: 76, tuningOffset: Semitones(0.01)),
                 savedStems: [.drums, .bass])))
     return importPreview(.preview([saving] + previewWaiting))
 }
@@ -509,7 +509,8 @@ private let previewSeparating = ImportModel.PreviewSong(
         .init(
             file: "Harbor Road.m4a",
             status: .imported(
-                as: "Harbor Road", found: SongInfo(tempoBPM: 92, tuningOffset: Semitones(0.02)))),
+                as: "Harbor Road",
+                found: ImportFindings(tempoBPM: 92, tuningOffset: Semitones(0.02)))),
         .init(file: "Morning Light.mp3", status: .alreadyInLibrary(as: "Morning Light")),
         .init(file: "Night Drive.mp3", status: .imported(as: "Night Drive 2", found: nil)),
         .init(file: "Harbor Road.wav", status: .alreadyInLibrary(as: "Harbor Road 2")),

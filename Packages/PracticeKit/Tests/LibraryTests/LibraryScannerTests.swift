@@ -1,3 +1,4 @@
+import Audio
 import Foundation
 import Library
 import PracticeVocabulary
@@ -9,12 +10,11 @@ struct LibraryScannerTests {
         let folder = try TemporaryFolder()
         defer { folder.remove() }
         let warning = try folder.writeSong(title: "19 Warning")
-        try folder.write(
-            #"{"title": "19 Warning", "bpm": 123.0}"#, at: "\(folder.songPath(warning))/info.json")
+        try folder.write(#"{"bpm": 123.0}"#, at: "\(folder.songPath(warning))/info.json")
         let sweet = try folder.writeSong(title: "02 Sweet Disposition")
 
         // Act
-        let songs = try LibraryScanner.songs(in: LibraryLocation(folder: folder.url))
+        let songs = try folder.songs()
 
         // Assert
         #expect(songs.map(\.name) == ["02 Sweet Disposition", "19 Warning"])
@@ -30,7 +30,7 @@ struct LibraryScannerTests {
         try folder.write(at: "\(folder.songPath(id))/mixes/Song - drums only.m4a")
 
         // Act
-        let songs = try LibraryScanner.songs(in: LibraryLocation(folder: folder.url))
+        let songs = try folder.songs()
 
         // Assert
         let song = try #require(songs.first)
@@ -52,41 +52,65 @@ struct LibraryScannerTests {
         try folder.write(at: "Songs/\(UUID().uuidString)")
 
         // Act
-        let songs = try LibraryScanner.songs(in: LibraryLocation(folder: folder.url))
+        let scan = try LibraryScanner.scan(in: folder.library)
 
         // Assert
-        #expect(songs.map(\.id) == [id])
-        #expect(songs.first?.isPlayable == true)
+        #expect(scan.folders.map(\.id) == [id])
+        #expect(scan.songs(knowing: folder.facts).first?.isPlayable == true)
     }
 
-    @Test func aSongPlaysItsCompleteTracks() throws {
-        // Arrange: tracks half made, beside the song's whole ones
+    @Test func aSongPlaysTheTracksTheJournalNamesAtTheirGain() throws {
+        // Arrange: other whole tracks, and tracks half made, beside the
+        // song's own
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        let id = try folder.writeSong(title: "Song")
+        let id = try folder.writeSong(title: "Song", gainDB: -2.5)
+        try folder.writeStems(
+            in: "\(folder.songPath(id))/stems-\(UUID().uuidString)", fileExtension: "flac")
         try folder.write(at: "\(folder.songPath(id))/stems-\(UUID().uuidString)/drums.flac")
+        let named = try #require(folder.facts[id]).stemsID
 
         // Act
-        let songs = try LibraryScanner.songs(in: LibraryLocation(folder: folder.url))
+        let songs = try folder.songs()
 
         // Assert
         let stems = try #require(songs.first?.stems)
         #expect(
-            FileManager.default.fileExists(
-                atPath: stems.url(for: .vocals).path(percentEncoded: false)))
+            stems.url(for: .vocals).deletingLastPathComponent().lastPathComponent
+                == "stems-\(named.uuidString)")
+        #expect(stems.storedGain == Decibels(-2.5))
     }
 
-    @Test func aSongWithoutATitleIsSaidToHaveNone() throws {
-        // Arrange: its details lost
+    @Test func aSongWhoseNamedTracksAreGoneHasNoneThoughOthersAreThere() throws {
+        // Arrange: whole tracks the journal doesn't name
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        try folder.writeSong()
+        let id = try folder.writeSong(title: "Song", stems: false)
+        try folder.writeStems(
+            in: "\(folder.songPath(id))/stems-\(UUID().uuidString)", fileExtension: "flac")
 
         // Act
-        let songs = try LibraryScanner.songs(in: LibraryLocation(folder: folder.url))
+        let songs = try folder.songs()
 
         // Assert
-        #expect(songs.map(\.name) == ["A song without a name"])
+        #expect(songs.map(\.id) == [id])
+        #expect(songs.first?.stems == nil)
+    }
+
+    @Test func aFolderTheJournalDoesntKnowIsFoundButNotListed() throws {
+        // Arrange: a song's folder from another journal
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let stranger = SongID()
+        try folder.writeStems(
+            in: "\(folder.songPath(stranger))/stems-\(UUID().uuidString)", fileExtension: "flac")
+
+        // Act
+        let scan = try LibraryScanner.scan(in: folder.library)
+
+        // Assert
+        #expect(scan.ids == [stranger])
+        #expect(scan.songs(knowing: folder.facts) == [])
     }
 
     @Test func aSongThatCannotBeOpenedIsSkippedAndNamed() throws {
@@ -110,7 +134,7 @@ struct LibraryScannerTests {
         let scan = try LibraryScanner.scan(in: LibraryLocation(folder: folder.url))
 
         // Assert
-        #expect(scan.songs.map(\.id) == [open])
+        #expect(scan.songs(knowing: folder.facts).map(\.id) == [open])
         #expect(scan.unopenedFolders == [folder.songPath(closed)])
     }
 
@@ -134,7 +158,7 @@ struct LibraryScannerTests {
         // Act & Assert: work that needs every song (taking in a reply
         // that names one) never goes on with some
         #expect(throws: LibraryProblems.FoldersNotOpened.self) {
-            try LibraryScanner.songs(in: LibraryLocation(folder: folder.url))
+            try LibraryScanner.completeScan(in: folder.library)
         }
     }
 
@@ -151,7 +175,7 @@ struct LibraryScannerTests {
 
         // Assert
         #expect(scan == (try LibraryScanner.scan(in: location)))
-        #expect(scan.songs.first?.info.tempoBPM == 123.0)
+        #expect(scan.folders.first?.info.tempoBPM == 123.0)
     }
 
     @Test func aLibraryThatDoesNotExistYetIsEmpty() throws {
@@ -161,10 +185,10 @@ struct LibraryScannerTests {
         let missing = LibraryLocation(folder: folder.url.appending(path: "Nothing Here"))
 
         // Act
-        let songs = try LibraryScanner.songs(in: missing)
+        let scan = try LibraryScanner.scan(in: missing)
 
         // Assert
-        #expect(songs.isEmpty)
+        #expect(scan.folders.isEmpty)
     }
 
     @Test(arguments: ["cover.jpg", "cover.png"])
@@ -176,7 +200,7 @@ struct LibraryScannerTests {
         try folder.write("image", at: "\(folder.songPath(id))/\(file)")
 
         // Act
-        let songs = try LibraryScanner.songs(in: LibraryLocation(folder: folder.url))
+        let songs = try folder.songs()
 
         // Assert
         #expect(songs.first?.coverArt?.lastPathComponent == file)
@@ -189,7 +213,7 @@ struct LibraryScannerTests {
         try folder.writeSong(title: "Song")
 
         // Act
-        let songs = try LibraryScanner.songs(in: LibraryLocation(folder: folder.url))
+        let songs = try folder.songs()
 
         // Assert
         #expect(songs.first?.coverArt == nil)
@@ -214,7 +238,10 @@ struct SongListingTests {
     private let song = Song(
         id: SongID(),
         folder: URL(filePath: "/Music/PracticeKit/Songs/Harbor Road", directoryHint: .isDirectory),
-        stems: nil, info: SongInfo(title: "Harbor Road"), coverArt: nil)
+        stems: nil,
+        facts: SongFacts(
+            title: "Harbor Road", artist: nil, album: nil, recordingSeconds: 180,
+            recordingTuningSemitones: nil, stemsID: UUID()))
 
     @Test func aFirstReadThatFailsListsNoSongs() {
         // Arrange

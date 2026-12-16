@@ -101,7 +101,7 @@ struct MixerInspector: View {
     /// cents sharp", in tune within a tuner's 3 cents, and the pitch it's
     /// pulled to when the tuner's isn't 440 Hz.
     private var tuningWords: String {
-        guard let offset = model.song.info.tuningOffset else {
+        guard let offset = model.song.tuningOffset else {
             return "Its tuning hasn't been measured yet, so there's nothing to match."
         }
         let recording = RecordingPitch(offset: offset)

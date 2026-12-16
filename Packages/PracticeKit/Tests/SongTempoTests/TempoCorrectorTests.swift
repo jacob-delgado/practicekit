@@ -107,7 +107,7 @@ struct TempoCorrectorTests {
         try corrector.undo(saved)
 
         // Assert: estimated again, as found
-        #expect(song.info == SongInfo(tempoBPM: 184, title: "Harbor Road"))
+        #expect(song.info == SongInfo(tempoBPM: 184))
         #expect(song.tempos == [70, 84])
     }
 

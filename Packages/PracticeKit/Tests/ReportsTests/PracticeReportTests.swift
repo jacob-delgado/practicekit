@@ -24,7 +24,7 @@ struct PracticeReportTests {
 
     /// A journal with Sam's two sessions on Monday and Tuesday.
     private static func journal() throws -> (Journal, Person) {
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: basketCase, songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for day in 0..<2 {
             let start = monday + Double(day) * 86_400
@@ -124,7 +124,7 @@ struct PracticeReportTests {
 
     @Test func aReportSaysHowEachSessionEndedAndWhatItsStepsWere() throws {
         // Arrange: a scale session stopped early
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: basketCase, songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: nil,
@@ -143,7 +143,7 @@ struct PracticeReportTests {
 
     @Test func aSessionNamesEachStepThatWorkedOnSomethingOrCameToSomething() throws {
         // Arrange: a scale with nothing counted, a rest, and a song with reps
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: basketCase, songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA,
@@ -168,7 +168,7 @@ struct PracticeReportTests {
 
     @Test func aReportSaysTheTempoOfEachStepsCleanRepsAndItsChordChanges() throws {
         // Arrange: clean reps at 80 and 88, and a minute of changes
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: basketCase, songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA, steps: [(.chordChanges, 10)],
@@ -195,7 +195,7 @@ struct PracticeReportTests {
     @Test func aReportSaysWhatLoopAStepsRunsWereOver() throws {
         // Arrange: a song step, a run of the whole song at 70, then two
         // over a loop at 76, a minute apart
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: basketCase, songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA, steps: [(.song, 10)],

@@ -17,7 +17,7 @@ struct SessionHelpTests {
 
     @Test func eachTimeHelpAppearsItsReasonIsKeptWithTheSuggestionsTaken() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: theSong)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(journal, sam)
 
@@ -54,7 +54,7 @@ struct SessionHelpTests {
 
     @Test func aSlowDownsAmountIsKeptOnlyWithSlowingDownBy() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: theSong)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(journal, sam)
 
@@ -74,7 +74,7 @@ struct SessionHelpTests {
 
     @Test func helpTakenIsListedWithWhenForAPersonsDays() throws {
         // Arrange: Sam takes two suggestions; Alex one
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: theSong)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         let session = try Self.session(journal, sam)
@@ -96,7 +96,7 @@ struct SessionHelpTests {
 
     @Test func aSessionsHelpGoesWithItsPerson() async throws {
         // Arrange: help shown and taken in a session each
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: theSong)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         for person in [sam, alex] {

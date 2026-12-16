@@ -24,7 +24,7 @@ struct MainWindow: View {
     @State private var models: WindowModels
     /// The song opened from Play to play along with, guitar part off.
     @State private var removal: SongRemoval
-    @State private var rename = SongRename()
+    @State private var rename: SongRename
     private let tempoCorrector: TempoCorrector
     @State private var columns = NavigationSplitViewVisibility.all
     /// Whether the window shows a sheet, for the questions it asks with
@@ -55,7 +55,8 @@ struct MainWindow: View {
         Self.tunedThisLaunch = true
         let problems = open.problems
         self.problems = problems
-        let library = LibraryModel(location: open.location, problems: problems, showing: start)
+        let library = LibraryModel(
+            location: open.location, journal: opened.journal, problems: problems, showing: start)
         _library = State(initialValue: library)
         _exports = State(initialValue: ExportModel(library: library.location))
         _removal = State(
@@ -65,12 +66,15 @@ struct MainWindow: View {
             )
         )
         journal = opened.journal
+        _rename = State(initialValue: SongRename(journal: opened.journal))
         tempoCorrector = opened.tempoCorrector
         people = opened.people
         _models = State(
             initialValue: WindowModels(on: open, journal: opened, offline: Self.isOffline))
         _imports = State(
-            initialValue: ImportModel(library: library.location, separation: separation))
+            initialValue: ImportModel(
+                library: library.location, songs: JournalSongs(journal: opened.journal),
+                separation: separation))
     }
 
     // In three parts, `columnsAndBar`, `presenting` and this, cut where the
@@ -261,7 +265,7 @@ struct MainWindow: View {
         let journal = OpenJournal.preview(on: open) { journal in
             let sam = try journal.addPerson(named: "Sam", role: .student)
             try journal.setOnlineLookups(OnlineLookups(), for: sam, at: .now)
-            try PreviewLibrary.writeSongs(songs, into: open.location)
+            try PreviewLibrary.writeSongs(songs, into: open.location, knownBy: journal)
             if let practiced {
                 try journal.recordPlay(
                     of: practiced.id, for: sam, from: .now - 3_600, seconds: 600)
@@ -686,9 +690,8 @@ extension MainWindow {
 
     private func prepare() async {
         #if DEBUG
-            if UITestLibrary.isActive { await UITestImport.catchTracksAside(in: library.location) }
+            if UITestLibrary.isActive { UITestImport.leaveTracksSetAside(in: library.location) }
         #endif
-        // First, so a song whose tracks a crash left aside lists whole.
         let swept = await imports.sweepEarlierLaunches()
         if let sentence = swept.sentence { problems.tell(sentence, showing: swept.trashed) }
         library.reload()

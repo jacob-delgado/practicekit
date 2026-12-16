@@ -1,4 +1,5 @@
 import Foundation
+import Journal
 import Library
 import Observation
 import Separation
@@ -27,9 +28,9 @@ final class StorageModel {
         var id: String { "\(row.id)-\(part)" }
     }
 
-    /// Reads the songs in a library and what each takes, away from the
-    /// main actor.
-    typealias SongsReader = @Sendable (LibraryLocation) throws -> [Row]
+    /// Reads the songs in a library and what each takes, the files away
+    /// from the main actor.
+    typealias SongsReader = @MainActor (LibraryLocation) async throws -> [Row]
     /// What the installed separation model takes, or nil with none installed.
     typealias ModelSizer = @MainActor () async -> Int64?
 
@@ -58,10 +59,10 @@ final class StorageModel {
     @ObservationIgnored private let sizeModel: ModelSizer
 
     /// The library at `location`, its songs read by `readSongs` and the
-    /// separation model measured by `sizeModel`: the disk, unless a preview
-    /// hands it figures.
+    /// separation model measured by `sizeModel`: the disk and the journal
+    /// (``songsOnDisk(knownBy:)``), unless a preview hands it figures.
     init(
-        location: LibraryLocation, readSongs: @escaping SongsReader = StorageModel.songsOnDisk,
+        location: LibraryLocation, readSongs: @escaping SongsReader,
         sizeModel: @escaping ModelSizer = StorageModel.modelSizeOnDisk
     ) {
         self.location = location
@@ -77,11 +78,10 @@ final class StorageModel {
     var stemBytes: Int64 { rows.map(\.storage.stems).reduce(0, +) }
     var mixBytes: Int64 { rows.map(\.storage.mixes).reduce(0, +) }
 
-    /// Reads the songs and measures them away from the main actor.
+    /// Reads the songs and measures them.
     func load() async {
-        let (location, readSongs) = (location, readSongs)
         do {
-            reading = .read(try await Task.detached { try readSongs(location) }.value)
+            reading = .read(try await readSongs(location))
         } catch {
             // Said in place of the songs, with Try Again.
             reading = .failed
@@ -89,11 +89,20 @@ final class StorageModel {
         modelSize = await sizeModel().map(ModelSize.bytes) ?? .notDownloaded
     }
 
-    /// The songs in the library at `location`, each measured on disk: those
-    /// it can open, as the window's notice names a folder it can't, and
-    /// not one gone since it was listed.
-    nonisolated static func songsOnDisk(in location: LibraryLocation) throws -> [Row] {
-        try LibraryScanner.scan(in: location).songs.compactMap { song in
+    /// Reads the songs in a library as `journal` knows them, each
+    /// measured on disk away from the main actor: those it can open, as
+    /// the window's notice names a folder it can't, and not one gone since
+    /// it was listed.
+    static func songsOnDisk(knownBy journal: Journal) -> SongsReader {
+        { location in
+            let scan = try await LibraryScanner.scanInBackground(in: location)
+            return await measure(scan.songs(knowing: try journal.songs(withIDs: scan.ids)))
+        }
+    }
+
+    @concurrent
+    private static func measure(_ songs: [Song]) async -> [Row] {
+        songs.compactMap { song in
             let folder: FolderIdentity
             do {
                 folder = try FolderIdentity(of: song.folder)

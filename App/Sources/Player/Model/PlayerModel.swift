@@ -457,7 +457,7 @@ extension PlayerModel {
     /// mixer says.
     func applyPitch() {
         let tuner = Semitones(AppSettings.tuningPitchOfA.semitonesFromStandard)
-        let measured = song.info.tuningOffset.map {
+        let measured = song.tuningOffset.map {
             RecordingPitch(offset: $0).correction(toTunerAt: tuner).value
         }
         let correction = correctsTuning ? measured ?? 0 : 0

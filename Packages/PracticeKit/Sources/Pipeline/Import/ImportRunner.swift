@@ -1,14 +1,15 @@
 import Foundation
 import Library
 import Observation
+import PracticeVocabulary
 
 /// How a song's import ended, as ``ImportRunner`` tells its window.
 public enum ImportEnding: Equatable, Sendable {
-    /// In the library, in this folder.
-    case imported(URL)
-    /// In the library, in this folder, its new tracks in, but `unsaved`
-    /// not saved with them.
-    case partlyImported(URL, without: SongImporter.Unsaved)
+    /// In the library, as this song.
+    case imported(SavedSong)
+    /// In the library, as this song, its new tracks in, but `unsaved` not
+    /// saved with them.
+    case partlyImported(SavedSong, without: SongImporter.Unsaved)
     /// Stopped by the person before it finished.
     case stopped
     /// Could not be imported, for this reason.
@@ -66,15 +67,16 @@ public final class ImportRunner {
     private var run = Run.idle
     /// The work importing the song ``ImportQueue`` has importing, which
     /// Stop cancels.
-    private var work: Task<URL, any Error>?
+    private var work: Task<SavedSong, any Error>?
 
-    /// Imports into `library` with `separation`, putting what it would
-    /// delete but mustn't in the Trash with `trashItem`
+    /// Imports into `library`, which the journal knows as `songs`, with
+    /// `separation`, putting what it would delete but mustn't in the Trash
+    /// with `trashItem`
     /// (``SongImporter/systemTrash`` in the app), which `trashHolds` says
     /// an item is in, and keeping the Mac awake while it does when
     /// `keepsMacAwake` says so.
     public init(
-        library: LibraryLocation, separation: SeparationModel,
+        library: LibraryLocation, songs: any ImportedSongs, separation: SeparationModel,
         trashItem: @escaping @Sendable (URL) throws -> URL,
         trashHolds: @escaping @Sendable (URL) -> Bool = SongImporter.trashHolds,
         keepsMacAwake: @escaping @MainActor () -> Bool
@@ -84,7 +86,7 @@ public final class ImportRunner {
         let importerID = UUID()
         self.importerID = importerID
         importer = SongImporter(
-            library: library,
+            library: library, songs: songs,
             separator: LoadOnFirstUseSeparator(model: separation, importer: importerID),
             trashItem: trashItem, trashHolds: trashHolds)
     }
@@ -95,7 +97,8 @@ public final class ImportRunner {
         _ queue: ImportQueue, library: LibraryLocation, separation: SeparationModel
     ) -> ImportRunner {
         let runner = ImportRunner(
-            library: library, separation: separation, trashItem: SongImporter.systemTrash
+            library: library, songs: NoSongs(), separation: separation,
+            trashItem: SongImporter.systemTrash
         ) { false }
         runner.queue = queue
         return runner
@@ -327,21 +330,20 @@ public final class ImportRunner {
     /// Settles the song `id` as its `work` ended, and returns how; nil
     /// when it is back in line, waiting for the model.
     private func settle(
-        _ id: ImportQueue.Item.ID, after work: Task<URL, any Error>
+        _ id: ImportQueue.Item.ID, after work: Task<SavedSong, any Error>
     ) async
         -> ImportEnding?
     {
         do {
-            let folder = try await work.value
-            queue.noteImported(id, as: ImportStaging.title(of: folder))
-            return .imported(folder)
+            let song = try await work.value
+            queue.noteImported(id, as: song.title)
+            return .imported(song)
         } catch is CancellationError {
             queue.noteStopped(id)
             return .stopped
-        } catch SongImporter.Failure.tracksInWithout(let unsaved, let folder) {
-            queue.notePartlyImported(
-                id, as: ImportStaging.title(of: folder), without: unsaved)
-            return .partlyImported(folder, without: unsaved)
+        } catch SongImporter.Failure.tracksInWithout(let unsaved, let song) {
+            queue.notePartlyImported(id, as: song.title, without: unsaved)
+            return .partlyImported(song, without: unsaved)
         } catch SeparationModel.Failure.notReady {
             queue.noteModelNotReady(id)
             return isStopped(id) ? .stopped : nil
@@ -355,4 +357,15 @@ public final class ImportRunner {
     private func isStopped(_ id: ImportQueue.Item.ID) -> Bool {
         queue.items.contains { $0.id == id && $0.status == .stopped }
     }
+}
+
+/// The songs a runner that imports nothing knows, a preview's: none.
+private struct NoSongs: ImportedSongs {
+    /// What a runner that imports nothing is asked to keep: nothing is.
+    struct ImportsNothing: Error {}
+
+    func facts(of songs: Set<SongID>) -> [SongID: SongFacts] { [:] }
+    func begin(_ found: FoundSong) throws { throw ImportsNothing() }
+    func finish(_ song: SongID) throws { throw ImportsNothing() }
+    func updateFound(_ found: FoundSong) throws { throw ImportsNothing() }
 }

@@ -104,7 +104,7 @@ struct ImportQueueTests {
         var queue = ImportQueue()
         queue.add([first]) { _ in nil }
         let song = try queue.beginRequired()
-        let info = SongInfo(tempoBPM: 92)
+        let info = ImportFindings(tempoBPM: 92, tuningOffset: nil)
 
         // Act
         queue.reach(.saving, for: song.id)
@@ -140,7 +140,7 @@ struct ImportQueueTests {
 
         // Act
         queue.reach(.saving, for: song.id)
-        queue.noteFound(SongInfo(tempoBPM: 92), for: song.id)
+        queue.noteFound(ImportFindings(tempoBPM: 92, tuningOffset: nil), for: song.id)
         queue.noteSaved(.drums, for: song.id)
         queue.noteImported(song.id, as: "First")
         queue.noteFailed(song.id, because: .unexpected)
@@ -168,7 +168,7 @@ struct ImportQueueTests {
         var queue = ImportQueue()
         queue.add([first]) { _ in nil }
         let song = try queue.beginRequired()
-        let info = SongInfo(tempoBPM: 92)
+        let info = ImportFindings(tempoBPM: 92, tuningOffset: nil)
         queue.noteFound(info, for: song.id)
 
         // Act
@@ -183,7 +183,7 @@ struct ImportQueueTests {
         var queue = ImportQueue()
         queue.add([first]) { _ in nil }
         let song = try queue.beginRequired()
-        queue.noteFound(SongInfo(tempoBPM: 92), for: song.id)
+        queue.noteFound(ImportFindings(tempoBPM: 92, tuningOffset: nil), for: song.id)
         queue.noteSaved(.drums, for: song.id)
         queue.noteStopped(song.id)
         try queue.importAgain(song.id)

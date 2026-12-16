@@ -9,13 +9,18 @@ the rules are about never leaving it half-written.
   its song by its `SongID` (the `song` file) and assembles it as
   `<SongID>/stems-<uuid>/`; the scanner reads only `Songs/`. A new song
   appears only when its folder, whole, is moved to `Songs/<SongID>/` in
-  one rename. Tracks made again replace a song's own only once whole:
-  the old `stems-*` folders are moved aside, the new moved in, and only
-  then the old deleted (`ImportStaging`), so a failure or a crash leaves
-  the old or the new, never neither. A window opening its library sweeps what
-  imports left (`SongImporter.sweepEarlierLaunches(at:)`), putting
-  tracks caught aside back, and the banner says what it did, once
-  (`ImportSweep`). It never touches an import going now: this run's are
+  one rename, between the journal's `begin` (its record, importing) and
+  `finish` (ready, so listed). Tracks made again replace a song's own
+  only once whole and named: the new `stems-<uuid>` folder is moved in
+  beside the old, which play on, as the journal names them; then the
+  journal names the new (`updateFound`, with their gain and what was
+  measured), and only then are the old deleted (`ImportStaging`). A
+  failure before takes the new back out; a crash before leaves them in
+  the song's folder unplayed, as the journal names the old. The song
+  keeps its old tracks or its new, never neither. A window opening its
+  library sweeps what imports left
+  (`SongImporter.sweepEarlierLaunches(at:)`), and the banner says what it
+  did, once (`ImportSweep`). It never touches an import going now: this run's are
   known in use, and another run's on this Mac, as a build beside the
   installed app, by the `flock` each run holds on `launch.lock` in its
   folder while it runs (`ImportLaunch`); a run's folder is settled only
@@ -24,10 +29,9 @@ the rules are about never leaving it half-written.
   Mac's under its name before Migration Assistant) and another build's
   (a release's `.importing/<UUID>/stems`, an earlier one's
   `.importing/<launch>/<import>`) for a week, as one may be importing
-  still, even through days asleep. Then it puts their tracks back where
-  their song has none, and puts each working folder, known by what it
-  holds at whatever depth, in the Trash whole: **nothing another Mac or
-  build left is deleted**. A folder is judged by one listing, and left
+  still, even through days asleep. Then it puts each working folder,
+  known by what it holds at whatever depth, in the Trash whole:
+  **nothing another Mac or build left is deleted**. A folder is judged by one listing, and left
   alone when that fails, even for a moment. A folder of working folders
   is removed only once empty but for a lock no run holds (`rmdir`, never
   recursively), and anything else left there goes to the Trash.
@@ -36,14 +40,12 @@ the rules are about never leaving it half-written.
   downgrade, a bisect), may delete this one's working folders as its
   own, and this one a later build's, unless that build is running and
   holds its run's lock. Give such a build a library of its own.
-  **Tracks set aside are
-  never deleted** while their song lacks tracks: ones whose song can't be
-  found (moved away, or its ID lost) go to the Trash. Banners and the
-  Trash name a song by its title, from its `info.json`. A
-  song's mixes, made from its old tracks, are put aside before the new
-  move in, then go to the Trash; a disk without one keeps them aside in
-  the song's folder (`SongFolder.earlierMixes(in:)`), where Export never
-  counts them as made.
+  **Tracks an earlier build set aside are never deleted**: they go to
+  the Trash, as "Earlier tracks of a song". A song's mixes, made from its
+  old tracks, are put aside before the journal names the new, then go to
+  the Trash, named by the song's title; a disk without one keeps them
+  aside in the song's folder (`SongFolder.earlierMixes(in:)`), where
+  Export never counts them as made.
 - **Resumable means repeatable.** A song with all four stems is already
   imported (`SongImporter.songInLibrary(from:)`); running again skips it. A song with
   missing stems is redone whole.
@@ -52,7 +54,8 @@ the rules are about never leaving it half-written.
   named for its `SongID`, never its title. A file is a song of the library
   only when that song has its title (or the title numbered, "Name 2")
   and is as long, within half a second, measured by its tracks, or, once
-  they are deleted or damaged, by the length its `info.json` keeps. A
+  they are deleted or damaged, by the length its journal record keeps
+  (`recordingSeconds`). A
   file that can't be measured is no song's. A new song is decided as an
   import begins; as it ends, a song of the file another import has saved
   meanwhile is imported into instead. Another song of the title goes
@@ -61,10 +64,12 @@ the rules are about never leaving it half-written.
   `Task.checkCancellation()` between stages; a cancelled import leaves the
   library as it was.
 - **The app owns the library's layout.** `Songs/<SongID>/`, the
-  `uuidString` exactly, holds `stems-<uuid>/*.flac` + `headroom.json`,
-  `info.json` (its title, `bpm`, `tuning`, other keys preserved), its
-  mixes and what is kept beside it; anything else in the library is
-  never listed. The newest complete `stems-*` folder plays.
+  `uuidString` exactly, holds `stems-<uuid>/*.flac`, `info.json` (its
+  tempo, other keys preserved), its mixes and what is kept beside it;
+  anything else in the library is never listed. Its title, tags, length,
+  tuning and which `stems-*` folder plays, with that folder's gain, are
+  in the journal (`SongRecord`), which import reaches through
+  `ImportedSongs`, as Pipeline doesn't depend on the journal.
   ARCHITECTURE.md has the map.
 - **A mix is named by `MixFileName`, and known by its variant.**
   `<title> - <label>[ - 120 BPM].<ext>`, the title made safe for a file

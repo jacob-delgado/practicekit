@@ -426,10 +426,7 @@ private func fullSpeedPreview(_ bpm: Double) -> some View {
     let reached = PreviewLibrary.songs.map { song in
         song.id != PreviewLibrary.lessFamiliarSong.id
             ? song
-            : Song(
-                id: song.id, folder: song.folder, stems: song.stems,
-                info: SongInfo(tempoBPM: bpm, title: song.name, artist: song.info.artist),
-                coverArt: nil)
+            : song.with(SongInfo(tempoBPM: bpm))
     }
     return ProgressPreview(
         library,

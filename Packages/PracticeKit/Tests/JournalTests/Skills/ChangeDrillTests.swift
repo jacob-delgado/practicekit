@@ -18,7 +18,7 @@ struct ChangeDrillTests {
 
     @Test func aChangeKeepsItsLastAndBestMinute() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: otherSong, songA, songB, theSong)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: 18, then 31, then 27 changes
@@ -36,7 +36,7 @@ struct ChangeDrillTests {
 
     @Test func scoresBelongToOneSongAndOnePerson() async throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: otherSong, songA, songB, theSong)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try journal.recordChanges(20, of: "G→D", in: theSong, for: sam, at: Self.monday)
@@ -54,7 +54,7 @@ struct ChangeDrillTests {
 
     @Test func aSongsScoresLeaveOutAnotherSongsAndTwoChordsInNoSong() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: otherSong, songA, songB, theSong)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.recordChanges(31, of: "G→D", in: otherSong, for: sam, at: Self.monday)
         try journal.recordChanges(40, of: "G→D", in: nil, for: sam, at: Self.monday)
@@ -73,7 +73,7 @@ struct ChangeDrillTests {
 
     @Test func eachChangeShowsItsMinutesOverTimeAcrossSongs() throws {
         // Arrange: G→D in two songs, C→G once, and Alex's minute
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: otherSong, songA, songB, theSong)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         let noon = Date(timeIntervalSince1970: 1_796_040_000)

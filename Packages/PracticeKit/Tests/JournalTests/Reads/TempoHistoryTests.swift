@@ -41,7 +41,7 @@ struct TempoHistoryTests {
     /// A journal with Sam's practice on `days` days after the start, at a
     /// tempo rising by one a day, and Alex's on the first three.
     private static func journal(days: [Int] = [0, 35, 70]) throws -> Practiced {
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: Self.song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         for daysIn in days {
@@ -80,7 +80,7 @@ struct TempoHistoryTests {
     @Test(.timeLimit(.minutes(1)))
     func sessionsBegunAtOneMomentAreEachReadOnce() async throws {
         // Arrange: more sessions begun together than one slice reads
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: Self.song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for _ in 0..<20 { try Self.practice(sam, at: Self.start, bpm: 80, in: journal) }
         var ids: [UUID] = []

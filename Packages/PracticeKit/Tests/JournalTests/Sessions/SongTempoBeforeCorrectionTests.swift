@@ -69,7 +69,7 @@ struct SongTempoBeforeCorrectionTests {
 
     @Test func theBestCleanRunOnTheSongIsAnyonesFastestThatMoves() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad, morningLight, paperBoats)
         try Self.harborRoadRuns(journal)
 
         // Act
@@ -81,7 +81,7 @@ struct SongTempoBeforeCorrectionTests {
 
     @Test func aSongWithNoCleanRunsHasNoBestTempo() throws {
         // Arrange: only runs on another song
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad, morningLight, paperBoats)
         try Self.harborRoadRuns(journal)
 
         // Act
@@ -94,7 +94,7 @@ struct SongTempoBeforeCorrectionTests {
 
     @Test func aCorrectionMovesTheRunsWithATempoAndTheTempoGoals() throws {
         // Arrange: five runs with a tempo, a tempo goal, and a streak goal
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: harborRoad, morningLight, paperBoats)
         try Self.harborRoadRuns(journal)
         let lee = try journal.addPerson(named: "Lee", role: .student)
         for (text, kind, target) in [

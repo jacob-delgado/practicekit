@@ -7,14 +7,15 @@ import Testing
 /// the installed app, keeps its imports from a sweep by the lock it holds
 /// in its folder, until it ends; a run that can't be locked is left a
 /// week, as another Mac's is.
+@MainActor
 struct ImportSweepRunTests {
-    @Test func anotherRunStillGoingKeepsItsImportsUntilItEnds() async throws {
+    @Test func anotherRunStillGoingKeepsItsImportsUntilItEnds() throws {
         // Arrange: tracks aside in a run of PracticeKit that another copy
         // of it, still running on this Mac, holds
         let workspace = try Workspace()
         defer { workspace.remove() }
         let mac = UUID().uuidString
-        let (_, mark) = try await ImportSweepTests.tracksCaughtAside(in: workspace, on: mac)
+        try ImportSweepTests.tracksSetAside(in: workspace, on: mac)
         let running = try #require(Self.LockHeld(launchOf: mac, in: workspace))
 
         // Act: this run opens the library
@@ -22,25 +23,25 @@ struct ImportSweepRunTests {
 
         // Assert: left to it, whole
         #expect(whileRunning == SweptTracks())
-        #expect(!FileManager.default.fileExists(atPath: mark.path(percentEncoded: false)))
+        #expect(!workspace.leftovers.isEmpty)
 
         // Act: the other copy quits, and a window opens again
         running.release()
         let once = ImportSweepTests.sweep(workspace, on: mac)
 
-        // Assert: put back, and nothing left of the other copy's run
-        #expect(once.putBack == ["Song"])
+        // Assert: in the Trash, and nothing left of the other copy's run
+        #expect(once.trashed.count == 1)
         #expect(workspace.leftovers.isEmpty)
         #expect(Self.lockFile(ofLaunchOf: mac, in: workspace) == nil)
     }
 
-    @Test func aRunThatCantBeLockedIsLeftAWeek() async throws {
+    @Test func aRunThatCantBeLockedIsLeftAWeek() throws {
         // Arrange: tracks aside in a run with no lock, as on a disk that
         // can't lock, or in a build from before locks
         let workspace = try Workspace()
         defer { workspace.remove() }
         let mac = UUID().uuidString
-        let (_, mark) = try await ImportSweepTests.tracksCaughtAside(in: workspace, on: mac)
+        try ImportSweepTests.tracksSetAside(in: workspace, on: mac)
         let lock = try #require(Self.lockFile(ofLaunchOf: mac, in: workspace))
         try FileManager.default.removeItem(at: lock)
 
@@ -54,8 +55,8 @@ struct ImportSweepRunTests {
         let later = ImportSweepTests.sweep(workspace, on: mac, at: ImportSweepTests.pastAnyImport)
 
         // Assert
-        #expect(later.putBack == ["Song"])
-        #expect(FileManager.default.fileExists(atPath: mark.path(percentEncoded: false)))
+        #expect(later.trashed.count == 1)
+        #expect(workspace.leftovers.isEmpty)
     }
 
     @Test func anotherMacsRunStillGoingIsLeftWhole() throws {
@@ -85,7 +86,9 @@ struct ImportSweepRunTests {
 extension ImportSweepRunTests {
     /// The lock file of the one run of `mac` whose imports are in
     /// `workspace`'s library; nil when there is none.
-    private static func lockFile(ofLaunchOf mac: String, in workspace: Workspace) -> URL? {
+    private nonisolated static func lockFile(
+        ofLaunchOf mac: String, in workspace: Workspace
+    ) -> URL? {
         let launches = workspace.library.folder.appending(path: ".importing/\(mac)")
         let found: [URL]
         do {

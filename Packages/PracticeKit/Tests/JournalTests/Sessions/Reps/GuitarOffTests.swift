@@ -51,7 +51,7 @@ struct GuitarOffTests {
     @Test func eachColdRunSaysWhetherTheGuitarWasOff() throws {
         // Arrange: clean with the guitar off; clean with it on; missed with
         // it off; and a warm rep with it off after a cold run with it on
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(songA, coldRunAt: 100, day: 0, by: sam, in: journal)
         try Self.play(songA, coldRunAt: 110, guitar: .heard, day: 1, by: sam, in: journal)
@@ -70,7 +70,7 @@ struct GuitarOffTests {
     @Test func aPartsColdRunOrAnotherStepsIsNotTheSongs() throws {
         // Arrange: the whole song at 100; its chorus alone at 120; a scale
         // step in a session on it at 130
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(songA, coldRunAt: 100, day: 0, by: sam, in: journal)
         try Self.play(
@@ -92,7 +92,7 @@ struct GuitarOffTests {
     @Test func eachPersonFindsTheirOwn() throws {
         // Arrange: Ana at 100 with the guitar off, Sam at 110 with it on,
         // on the same song
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(songA, coldRunAt: 100, day: 0, by: ana, in: journal)
@@ -109,7 +109,7 @@ struct GuitarOffTests {
 
     @Test func removingAPersonRemovesTheirGuitarOffReps() async throws {
         // Arrange: Ana's and Sam's cold runs with the guitar off
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(songA, coldRunAt: 100, day: 0, by: ana, in: journal)

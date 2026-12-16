@@ -33,8 +33,7 @@ struct StemWriterTests {
         let gain = try StemWriter.write(stems, to: folder)
 
         // Assert
-        let found = try #require(StemFiles.find(in: folder))
-        #expect(found.storedGain == gain)
+        let found = try #require(StemFiles.find(in: folder, storedGain: gain))
         #expect(gain.value < -4 && gain.value > -4.1)
         let other = try AudioFile.load(found.url(for: .other))
         let restored = (other.channels[0].map(abs).max() ?? 0) * Float(pow(10, -gain.value / 20))
@@ -51,23 +50,23 @@ struct StemWriterTests {
 
         // Assert
         #expect(gain == Decibels(0))
-        #expect(try #require(StemFiles.find(in: folder)).storedGain == Decibels(0))
+        #expect(StemFiles.isComplete(folder))
     }
 
-    @Test func noPartFilesAreLeftBehind() throws {
+    @Test func theFourStemsAloneAreLeft() throws {
         // Arrange
         let folder = Self.makeFolder()
         defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
 
         // Act
-        try StemWriter.write(Self.stems(loudest: 0.5), to: folder)
+        _ = try StemWriter.write(Self.stems(loudest: 0.5), to: folder)
 
         // Assert
         let names = try FileManager.default.contentsOfDirectory(
             atPath: folder.path(percentEncoded: false))
         #expect(
             names.sorted() == [
-                "bass.flac", "drums.flac", "headroom.json", "other.flac", "vocals.flac",
+                "bass.flac", "drums.flac", "other.flac", "vocals.flac",
             ])
     }
 
@@ -80,7 +79,7 @@ struct StemWriterTests {
 
         // Act & Assert
         #expect(throws: StemWriter.Failure.missingStem(.vocals)) {
-            try StemWriter.write(stems, to: folder)
+            _ = try StemWriter.write(stems, to: folder)
         }
     }
 }

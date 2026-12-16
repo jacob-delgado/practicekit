@@ -26,7 +26,7 @@ struct SessionTests {
 
     @Test func aSessionKeepsItsPlannedStepsInOrder() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -39,7 +39,7 @@ struct SessionTests {
 
     @Test func practicedTimeLeavesOutPauses() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.start(journal, sam, at: Self.monday)
 
@@ -52,7 +52,7 @@ struct SessionTests {
 
     @Test func everyRepIsKeptWithTheColdRunMarked() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let step = try #require(try Self.start(journal, sam, at: Self.monday).orderedSteps.last)
 
@@ -69,7 +69,7 @@ struct SessionTests {
 
     @Test func practiceDaysCountFinishedSessionsOnlyAndOnlyTheirOwner() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         let day = 86_400.0
@@ -95,7 +95,7 @@ struct SessionTests {
 
     @Test func fiveMinutesMakeAShortPracticeDay() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.finish(
             try Self.start(journal, sam, at: Self.monday + 3_600), at: Self.monday + 3_900,
@@ -113,7 +113,7 @@ struct SessionTests {
     @Test func aLessonDayIsAFullPracticeDay() throws {
         // Arrange: a lesson on Tuesday with no practice, and one on
         // Wednesday after five minutes of practice
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let day = 86_400.0
         try journal.setLessonDay(true, on: Self.monday + day, for: sam, calendar: Self.calendar)
@@ -134,7 +134,7 @@ struct SessionTests {
 
     @Test func removingAPersonRemovesTheirSessionsStepsAndRepsAlone() async throws {
         // Arrange: a session each, each with a rep
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         for person in [sam, alex] {
@@ -159,7 +159,7 @@ struct SessionTests {
 
     @Test func aStepKeepsItsFirstStartAndLastLeave() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let step = try #require(try Self.start(journal, sam, at: Self.monday).orderedSteps.first)
 
@@ -176,7 +176,7 @@ struct SessionTests {
 
     @Test func aSessionIsRatedWithAFeelingAndANote() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.start(journal, sam, at: Self.monday)
 

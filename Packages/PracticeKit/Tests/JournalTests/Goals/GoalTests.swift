@@ -25,7 +25,7 @@ struct GoalTests {
     ])
     func aGoalKeepsItsNumberAndTheItemItIsFor(item: PracticeItem) throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -42,7 +42,7 @@ struct GoalTests {
 
     @Test func aGoalInWordsHasNoNumberAndNoItem() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -59,7 +59,7 @@ struct GoalTests {
 
     @Test func aGoalIsOnTheDayItWasAddedOnAlone() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -79,7 +79,7 @@ struct GoalTests {
 
     @Test func aTeachersGoalRunsEveryDayUntilItsDueDay() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let wednesday = Self.monday + 2 * Self.day
 
@@ -100,7 +100,7 @@ struct GoalTests {
 
     @Test func aDueDayNoLaterThanItsDayLeavesOneDay() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: due the day before it was taken in
@@ -117,7 +117,7 @@ struct GoalTests {
 
     @Test func goalsBelongToTheirDayAndPerson() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try journal.addGoal(
@@ -140,7 +140,7 @@ struct GoalTests {
 
     @Test func goalsAreCheckedOffAndRemoved() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let keep = try journal.addGoal(
             "Verse", kind: .text, source: .person, for: sam, on: Self.monday,
@@ -161,7 +161,7 @@ struct GoalTests {
 
     @Test func removingAPersonRemovesTheirGoalsAlone() async throws {
         // Arrange: a goal on a song each, and Sam's teacher's in words
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         for person in [sam, alex] {

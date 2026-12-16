@@ -26,15 +26,51 @@ public enum ImportStage: Equatable, Sendable {
     case analyzing
     /// Separating the instruments; the fraction done, 0 to 1.
     case separating(Double)
-    /// Writing the stems and info into the library.
+    /// Writing the stems into the library, and what was found into the
+    /// journal.
     case saving
 }
 
+/// What analysis found of a song as it imports, in seconds, before the
+/// minutes of separation: its tempo and how far it sits from A440.
+public struct ImportFindings: Equatable, Sendable {
+    /// The tempo found, in beats per minute; nil when none was.
+    public let tempoBPM: Double?
+    /// How far the recording sits from A440; positive is sharp. Nil when
+    /// it couldn't be measured.
+    public let tuningOffset: Semitones?
+
+    /// Findings as given.
+    public init(tempoBPM: Double?, tuningOffset: Semitones?) {
+        self.tempoBPM = tempoBPM
+        self.tuningOffset = tuningOffset
+    }
+}
+
+/// A song an import saved into the library: its folder, and its title.
+public struct SavedSong: Equatable, Sendable {
+    /// The song's folder, `Songs/<id>/`.
+    public let folder: URL
+    /// The song's title, as the library lists it.
+    public let title: String
+    /// The tracks the import made, in the song's folder.
+    public let stems: StemFiles
+
+    /// A song saved as given.
+    public init(folder: URL, title: String, stems: StemFiles) {
+        self.folder = folder
+        self.title = title
+        self.stems = stems
+    }
+}
+
 /// Brings one song file into the library: separated stems in
-/// `Songs/<id>/stems-<uuid>/`, and its title, tempo and tuning in
-/// `info.json`. A new song is assembled in a hidden folder and moved into
-/// place last, so the library never shows a half-imported song, and a
-/// song's tracks made again replace its own only once they are whole.
+/// `Songs/<id>/stems-<uuid>/`, its tempo in `info.json`, and what else was
+/// found of it in the journal (``ImportedSongs``). A new song is assembled
+/// in a hidden folder and moved into place last, begun in the journal
+/// before and finished after, so the library never shows a half-imported
+/// song; a song's tracks made again play only once they are whole, and
+/// the journal names them.
 public struct SongImporter: Sendable {
     /// Why a file could not be imported.
     public enum Failure: Error, Equatable {
@@ -56,12 +92,13 @@ public struct SongImporter: Sendable {
         case songGone(String, now: URL?)
         /// The new tracks are in `song`, but what goes with them, as
         /// `unsaved` says, couldn't be saved.
-        case tracksInWithout(Unsaved, song: URL)
+        case tracksInWithout(Unsaved, song: SavedSong)
     }
 
     /// What couldn't be saved with a song's new tracks.
     public enum Unsaved: Equatable, Sendable {
-        /// What was found about it: its tempo, pitch, tags and length.
+        /// What was found about it: its tempo, or, for a new song, all of
+        /// it, so it isn't listed until the library is looked at again.
         case details
         /// Its artwork.
         case artwork
@@ -88,18 +125,21 @@ public struct SongImporter: Sendable {
     ]
 
     private let library: LibraryLocation
+    private let songs: any ImportedSongs
     private let separator: any StemSeparating
     private let launch: ImportLaunch
     private let moveItem: ImportStaging.Move
     private let trashItem: ImportStaging.Trash
     private let trashHolds: @Sendable (URL) -> Bool
 
-    /// An importer adding songs to `library`, separating them with
-    /// `separator`, in `launch`, the app's run, moving its files into place
-    /// with `moveItem`, and to the Trash with `trashItem`, which returns
-    /// where each went; `trashHolds` says whether an item is in the Trash.
+    /// An importer adding songs to `library`, which the journal knows as
+    /// `songs`, separating them with `separator`, in `launch`, the app's
+    /// run, moving its files into place with `moveItem`, and to the Trash
+    /// with `trashItem`, which returns where each went; `trashHolds` says
+    /// whether an item is in the Trash.
     public init(
-        library: LibraryLocation, separator: any StemSeparating, launch: ImportLaunch = .current,
+        library: LibraryLocation, songs: any ImportedSongs, separator: any StemSeparating,
+        launch: ImportLaunch = .current,
         moveItem: @escaping @Sendable (URL, URL) throws -> Void = {
             try FileManager.default.moveItem(at: $0, to: $1)
         },
@@ -107,6 +147,7 @@ public struct SongImporter: Sendable {
         trashHolds: @escaping @Sendable (URL) -> Bool = SongImporter.trashHolds
     ) {
         self.library = library
+        self.songs = songs
         self.separator = separator
         self.launch = launch
         self.moveItem = moveItem
@@ -115,13 +156,12 @@ public struct SongImporter: Sendable {
     }
 
     /// Clears away, at `now`, what imports left in the library as Quit, a
-    /// crash or a power loss stopped them, or as their tracks couldn't be
-    /// put back: tracks being replaced go back to their song, or to the
-    /// Trash when it can't be found. The rest of this Mac's is deleted;
-    /// imports going now are left alone, so it can run while one saves.
-    /// Another Mac's, and a released version's, are left a week, as one
-    /// may be importing still, then put back or put in the Trash, never
-    /// deleted. Returns what it did, for the person to be told.
+    /// crash or a power loss stopped them: this Mac's is deleted, but
+    /// tracks an earlier build set aside, which go to the Trash; imports
+    /// going now are left alone, so it can run while one saves. Another
+    /// Mac's, and a released version's, are left a week, as one may be
+    /// importing still, then put in the Trash, never deleted. Returns what
+    /// it did, for the person to be told.
     @discardableResult
     public func sweepEarlierLaunches(at now: Date = .now) -> SweptTracks {
         ImportSweep(library: library, launch: launch, trash: trashItem, now: now).run()
@@ -153,44 +193,57 @@ public struct SongImporter: Sendable {
     /// library lists it ("Harbor Road 2"), so importing it again would only
     /// repeat the work, or repair tracks that can't be read: a song of its
     /// title, as long. Nil when it has none; another song of the title is
-    /// imported beside it.
+    /// imported beside it, as is a file asked after while the journal
+    /// can't say.
+    @MainActor
     public func songInLibrary(from file: URL) -> String? {
-        guard case .imported(let id) = SongPlace(of: file, in: library) else { return nil }
-        let folder = SongFolder.folder(of: id, in: library)
-        return SongInfo.load(from: SongInfo.url(in: folder)).title ?? SongPlace.title(of: file)
+        let known: [LibrarySong]
+        do {
+            known = try LibrarySong.songs(of: library, known: songs)
+        } catch {
+            // The journal can't say: the import that begins asks again,
+            // and fails as it can't begin the song.
+            return nil
+        }
+        let place = SongPlace(of: file, seconds: SongPlace.seconds(of: file), among: known)
+        guard case .imported(let id) = place else { return nil }
+        return known.first { $0.id == id }?.title
     }
 
-    /// Imports `file`, reporting each stage, and returns the song's folder.
+    /// Imports `file`, reporting each stage, and returns the song saved.
     /// The tempo and tuning are found first, in seconds, and reported to
     /// `found` while the minutes of separation run. Cancelling the task
     /// stops before anything is written.
     public func importSong(
         from file: URL, stage: @escaping @Sendable (ImportStage) -> Void = { _ in },
-        found: @escaping @Sendable (SongInfo) -> Void = { _ in },
+        found: @escaping @Sendable (ImportFindings) -> Void = { _ in },
         stemSaved: @escaping @Sendable (Stem) -> Void = { _ in }
-    ) async throws -> URL {
-        let place = SongPlace(of: file, in: library)
-        let held = HeldPlaces(
-            library: library.folder, song: place.song.map { SongFolder.folder(of: $0, in: library) }
-        )
+    ) async throws -> SavedSong {
+        let seconds = SongPlace.seconds(of: file)
+        let known = try await LibrarySong.songs(of: library, known: songs)
+        let place = SongPlace(of: file, seconds: seconds, among: known)
+        let song = known.first { $0.id == place.song }
+        let held = HeldPlaces(library: library.folder, song: song?.folder, title: song?.title)
         stage(.reading)
         let audio = try read(file)
         let tags = await SongTags.read(from: file)
         try Task.checkCancellation()
         stage(.analyzing)
-        let info = SongInfo(
-            tempoBPM: Tempo.estimate(of: audio), tuningOffset: Tuning.offset(of: audio),
-            title: SongPlace.title(of: file), artist: tags.artist, album: tags.album,
-            durationSeconds: Double(audio.frameCount) / audio.sampleRate)
-        found(info)
+        let findings = ImportFindings(
+            tempoBPM: Tempo.estimate(of: audio), tuningOffset: Tuning.offset(of: audio))
+        found(findings)
         try Task.checkCancellation()
         stage(.separating(0))
         let stems = try await separator.separate(audio) { stage(.separating($0)) }
         try Task.checkCancellation()
         stage(.saving)
-        return try save(
-            stems, beside: BesideTracks(info: info, artwork: tags.artwork),
-            at: place.atSave(of: file, in: library), held: held, stemSaved: stemSaved)
+        let recording = Recording(
+            seconds: Double(audio.frameCount) / audio.sampleRate, findings: findings,
+            artist: tags.artist, album: tags.album, artwork: tags.artwork)
+        let atSave = place.atSave(
+            of: file, seconds: seconds,
+            among: try await LibrarySong.songs(of: library, known: songs))
+        return try await save(stems, of: recording, at: atSave, held: held, stemSaved: stemSaved)
     }
 
     private func read(_ file: URL) throws -> AudioSamples {
@@ -204,67 +257,88 @@ public struct SongImporter: Sendable {
         }
     }
 
-    /// Saves the song at `place`, its tracks `stems` and what goes `beside`
-    /// them, unless the library, or the song the import began on (`held`),
-    /// went as it was imported. A new song is assembled whole out of sight
-    /// and moved in last.
+    /// Saves the song at `place`, its tracks `stems` and what was found of
+    /// its `recording`, unless the library, or the song the import began
+    /// on (`held`), went as it was imported. A new song is assembled whole
+    /// out of sight, begun in the journal, moved in last, and finished.
     private func save(
-        _ stems: [Stem: AudioSamples], beside: BesideTracks, at place: SongPlace, held: HeldPlaces,
-        stemSaved: (Stem) -> Void
-    ) throws -> URL {
+        _ stems: [Stem: AudioSamples], of recording: Recording, at place: SongPlace,
+        held: HeldPlaces, stemSaved: (Stem) -> Void
+    ) async throws -> SavedSong {
         try held.checkStillThere(trashHolds: trashHolds)
-        let staging = ImportStaging(in: library, launch: launch, move: moveItem, trash: trashItem)
-        defer { staging.clear() }
         let id = place.song ?? SongID()
+        let staging = ImportStaging(
+            in: library, launch: launch, move: moveItem, trash: trashItem)
+        defer { staging.clear() }
         let staged = try staging.song(id)
-        let newStems = SongFolder.stems(UUID(), in: staged)
-        try StemWriter.write(stems, to: newStems, written: stemSaved)
+        let stemsID = UUID()
+        let gain = try StemWriter.write(
+            stems, to: SongFolder.stems(stemsID, in: staged), written: stemSaved)
         guard case .new(let title) = place else {
-            return try save(
-                newStems, beside: beside, into: SongFolder.folder(of: id, in: library), held: held,
-                staging: staging)
+            let found = recording.found(id, titled: held.title, stemsID: stemsID, gain: gain)
+            return try await save(
+                SongFolder.stems(stemsID, in: staged), found: found, beside: recording,
+                held: held, staging: staging)
         }
-        try Self.info(beside.info, titled: title).save(to: SongInfo.url(in: staged))
-        if let artwork = beside.artwork {
+        try recording.tempo.save(to: SongInfo.url(in: staged))
+        if let artwork = recording.artwork {
             try artwork.write(
                 to: staged.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)
         }
         try held.checkStillThere(trashHolds: trashHolds)
-        return try staging.moveIn(staged)
+        try await songs.begin(recording.found(id, titled: title, stemsID: stemsID, gain: gain))
+        let folder = try staging.moveIn(staged)
+        let placed = SavedSong(
+            folder: folder, title: title,
+            stems: StemFiles(in: SongFolder.stems(stemsID, in: folder), storedGain: gain))
+        do {
+            try await songs.finish(id)
+        } catch {
+            // In the library, unlisted until a scan finds its folder.
+            throw Failure.tracksInWithout(.details, song: placed)
+        }
+        return placed
     }
 
-    /// `info` titled `title`; with none, a save keeps the title saved.
-    private static func info(_ info: SongInfo, titled title: String?) -> SongInfo {
-        SongInfo(
-            tempoBPM: info.tempoBPM, tuningOffset: info.tuningOffset, title: title,
-            artist: info.artist, album: info.album, durationSeconds: info.durationSeconds)
-    }
-
-    /// Moves the tracks `newStems` into the song in its folder `song`, then
-    /// what goes `beside` them, its title kept as it is, unless the
-    /// library, or the song (`held`), went as they were written. Once its
-    /// new tracks are in, what goes with them is each tried, and what
-    /// couldn't be saved is said apart (``Failure/tracksInWithout(_:song:)``),
-    /// as the song has changed.
+    /// Moves the tracks `newStems` into the song `found` names, beside its
+    /// own, and names them in the journal with what else was `found`, then
+    /// saves what goes `beside` them, unless the library, or
+    /// the song (`held`), went as they were written. The old tracks are
+    /// deleted once the journal names the new; should it not, the new go.
+    /// Once they are in, what goes with them is each tried, and what
+    /// couldn't be saved is said apart
+    /// (``Failure/tracksInWithout(_:song:)``), as the song has changed.
     private func save(
-        _ newStems: URL, beside: BesideTracks, into song: URL, held: HeldPlaces,
+        _ newStems: URL, found: FoundSong, beside recording: Recording, held: HeldPlaces,
         staging: ImportStaging
-    ) throws -> URL {
+    ) async throws -> SavedSong {
         try held.checkStillThere(trashHolds: trashHolds)
-        try staging.moveStems(newStems, into: song)
-        let kept = Self.info(beside.info, titled: nil)
-        let detailsSaved = Self.saved { try kept.save(to: SongInfo.url(in: song)) }
+        let song = SongFolder.folder(of: found.id, in: library)
+        let saved = SavedSong(
+            folder: song, title: held.title,
+            stems: StemFiles(
+                in: SongFolder.stems(found.stemsID, in: song),
+                storedGain: Decibels(found.stemsGainDB)))
+        let replacement = try staging.moveIn(newStems, beside: song)
+        do {
+            try await songs.updateFound(found)
+        } catch {
+            staging.undo(replacement)
+            throw error
+        }
+        staging.keep(replacement, naming: held.title)
+        let tempoSaved = Self.saved { try recording.tempo.save(to: SongInfo.url(in: song)) }
         let artworkSaved = Self.saved {
-            if let artwork = beside.artwork {
+            if let artwork = recording.artwork {
                 try artwork.write(
                     to: song.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)
             }
         }
-        switch (detailsSaved, artworkSaved) {
-        case (true, true): return song
-        case (false, true): throw Failure.tracksInWithout(.details, song: song)
-        case (true, false): throw Failure.tracksInWithout(.artwork, song: song)
-        case (false, false): throw Failure.tracksInWithout(.detailsAndArtwork, song: song)
+        switch (tempoSaved, artworkSaved) {
+        case (true, true): return saved
+        case (false, true): throw Failure.tracksInWithout(.details, song: saved)
+        case (true, false): throw Failure.tracksInWithout(.artwork, song: saved)
+        case (false, false): throw Failure.tracksInWithout(.detailsAndArtwork, song: saved)
         }
     }
 
@@ -304,11 +378,28 @@ extension SongImporter {
     }
 }
 
-/// What is saved beside a song's tracks once they are in: its details,
-/// and its cover art, if it has any.
-private struct BesideTracks {
-    let info: SongInfo
+/// What an import found of a song's recording, which goes with its
+/// tracks: its length, its tempo and tuning, its tags and its cover art,
+/// if it has any.
+private struct Recording {
+    let seconds: Double
+    let findings: ImportFindings
+    let artist: String?
+    let album: String?
     let artwork: Data?
+
+    /// The tempo found, as `info.json` keeps it: saved, it never replaces
+    /// one the person confirmed.
+    var tempo: SongInfo { SongInfo(tempoBPM: findings.tempoBPM) }
+
+    /// What was found of the song `id`, titled `title`, its tracks in
+    /// `stems-<stemsID>/`, stored at `gain`.
+    func found(_ id: SongID, titled title: String, stemsID: UUID, gain: Decibels) -> FoundSong {
+        FoundSong(
+            id: id, title: title, artist: artist, album: album, recordingSeconds: seconds,
+            recordingTuningSemitones: findings.tuningOffset?.value, stemsID: stemsID,
+            stemsGainDB: gain.value)
+    }
 }
 
 /// The library, and the song, an import began on, held to say where
@@ -325,10 +416,10 @@ private struct HeldPlaces {
     /// it couldn't be made.
     private let songBookmark: Data?
 
-    init(library: URL, song: URL?) {
+    init(library: URL, song: URL?, title: String?) {
         self.library = Self.exists(library) ? library : nil
         self.song = song.flatMap { Self.exists($0) ? $0 : nil }
-        title = song.flatMap { SongInfo.load(from: SongInfo.url(in: $0)).title } ?? Song.untitled
+        self.title = title ?? Song.untitled
         guard let song = self.song else {
             songBookmark = nil
             return

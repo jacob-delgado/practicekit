@@ -43,13 +43,26 @@ struct PreviewLibrary {
         person = added
     }
 
-    /// An empty journal kept in memory, which opens unless the journal's
-    /// schema is wrong, as every journal test would fail first.
+    /// A journal kept in memory that knows the sample songs and nothing
+    /// else, which opens unless the journal's schema is wrong, as every
+    /// journal test would fail first.
     static func inMemoryJournal() -> Journal {
         do {
-            return try Journal(storage: .inMemory)
+            let journal = try Journal(storage: .inMemory)
+            try know(songs, in: journal)
+            return journal
         } catch {
             preconditionFailure("An in-memory journal opens unless its schema is wrong: \(error)")
+        }
+    }
+
+    /// Keeps `songs` in `journal`, as their imports would have, but those
+    /// it knows already.
+    static func know(_ songs: [Song], in journal: Journal) throws {
+        let known = try journal.songs(withIDs: Set(songs.map(\.id)))
+        for song in songs where known[song.id] == nil {
+            try journal.begin(FoundSong(id: song.id, facts: song.facts))
+            try journal.finish(song.id)
         }
     }
 
@@ -75,12 +88,9 @@ struct PreviewLibrary {
     static let confirmedTempoSong = typicalSong(with: typicalSong.info.confirmingTempo())
     /// The typical song, found at 92 BPM and corrected to half.
     static let halvedTempoSong = typicalSong(
-        with: SongInfo(
-            tempoBPM: 46, isTempoConfirmed: true, foundTempoBPM: 92, title: typicalSong.name,
-            artist: typicalSong.info.artist))
+        with: SongInfo(tempoBPM: 46, isTempoConfirmed: true, foundTempoBPM: 92))
     /// The typical song with no tempo found.
-    static let noTempoSong = typicalSong(
-        with: SongInfo(title: typicalSong.name, artist: typicalSong.info.artist))
+    static let noTempoSong = typicalSong(with: SongInfo())
 
     /// A typical library: playable songs, one with a long title, and one
     /// whose stems were deleted.
@@ -118,17 +128,19 @@ struct PreviewLibrary {
             storedGain: Decibels(0))
     }
 
-    /// Folders for `songs` in `library` as an import leaves them: a
-    /// playable song's with empty stem files, another's with only its
-    /// mixes, each titled.
-    static func writeSongs(_ songs: [Song], into library: LibraryLocation) throws {
+    /// Folders for `songs` in `library` as an import leaves them, and
+    /// their records in `journal`: a playable song's with empty stem
+    /// files, another's with only its mixes.
+    static func writeSongs(
+        _ songs: [Song], into library: LibraryLocation, knownBy journal: Journal
+    ) throws {
+        try know(songs, in: journal)
         for song in songs {
             let folder = SongFolder.folder(of: song.id, in: library)
             let files =
                 song.isPlayable
                 ? SongFolder.stems(song.id.uuid, in: folder) : SongFolder.mixes(in: folder)
             try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
-            try SongInfo(title: song.name).save(to: SongInfo.url(in: folder))
             guard song.isPlayable else { continue }
             for stem in Stem.allCases {
                 try Data().write(to: files.appending(path: "\(stem.rawValue).flac"))
@@ -148,7 +160,9 @@ struct PreviewLibrary {
         let folder = SongFolder.folder(of: id, in: LibraryLocation(folder: Self.folder))
         return Song(
             id: id, folder: folder, stems: isPlayable ? stems(in: folder) : nil,
-            info: SongInfo(tempoBPM: tempoBPM, title: name, artist: artist), coverArt: nil)
+            facts: SongFacts(
+                title: name, artist: artist, recordingSeconds: 214, stemsID: id.uuid),
+            info: SongInfo(tempoBPM: tempoBPM))
     }
 }
 

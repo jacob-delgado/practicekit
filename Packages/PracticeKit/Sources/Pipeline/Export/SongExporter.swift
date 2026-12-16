@@ -145,7 +145,7 @@ public struct SongExporter: Sendable {
         storedGain: Decibels, in mixes: URL
     ) async throws -> URL {
         let mix = try MixRenderer.render(
-            stems, storedGain: storedGain, variant: variant, tuningOffset: song.info.tuningOffset,
+            stems, storedGain: storedGain, variant: variant, tuningOffset: song.tuningOffset,
             loudness: options.loudness)
         let format = options.format
         let name = variant.fileName(
@@ -180,8 +180,8 @@ public struct SongExporter: Sendable {
     private func mp3Tags(for variant: ExportVariant, of song: Song) -> MP3Encoder.Tags {
         MP3Encoder.Tags(
             title: variant.title(song: song.name, tempo: song.info.tempoBPM),
-            artist: song.info.artist,
-            album: "\(song.info.album ?? "Practice") (Practice Tracks)",
+            artist: song.facts.artist,
+            album: "\(song.facts.album ?? "Practice") (Practice Tracks)",
             artwork: Self.artwork(of: song))
     }
 
@@ -205,9 +205,9 @@ public struct SongExporter: Sendable {
                     as NSString),
             Self.item(
                 .commonIdentifierAlbumName,
-                "\(song.info.album ?? "Practice") (Practice Tracks)" as NSString),
+                "\(song.facts.album ?? "Practice") (Practice Tracks)" as NSString),
         ]
-        if let artist = song.info.artist {
+        if let artist = song.facts.artist {
             items.append(Self.item(.commonIdentifierArtist, artist as NSString))
         }
         if let artwork = Self.artwork(of: song) {
@@ -305,7 +305,7 @@ extension SongExporter {
                 plan.add(
                     song.id, toMake: toMake, kept: every.count - toMake,
                     retuning: ExportPlan.Retuning(tuning, of: song.name),
-                    offPitch: song.info.tuningOffset.flatMap {
+                    offPitch: song.tuningOffset.flatMap {
                         ExportPlan.OffPitch(song.name, recordedAt: RecordingPitch(offset: $0))
                     })
             } catch {

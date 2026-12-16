@@ -21,7 +21,7 @@ struct ReplyGoalTests {
 
     /// A journal with Sam's session on Monday, on Basket Case.
     private static func journal() throws -> (Journal, Person) {
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: basketCase, basketCaseCover)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: basketCase, steps: [(.song, 10)], at: monday)
@@ -315,6 +315,7 @@ struct ReplyGoalTests {
         // Arrange: Basket Case twice, Song B once, and a session of no song
         let (journal, sam) = try Self.journal()
         let songB = SongID()
+        try journal.know(songB)
         for (offset, song) in [basketCase, songB, nil].enumerated() {
             let start = Self.monday + Double(offset + 1) * 3_600
             let session = try journal.startSession(

@@ -61,10 +61,13 @@
         }
 
         /// Writes what the test asks for into `opened`'s journal, on
-        /// `library`: passed scales, yesterday's practice, people, and takes
-        /// that can't be played.
+        /// `library`: its songs, passed scales, yesterday's practice,
+        /// people, and takes that can't be played.
         static func setUp(_ opened: OpenJournal, on library: OpenLibrary) {
             let journal = opened.journal
+            library.problems.attempt(.notSaved("the test's songs")) {
+                try UITestLibrary.know(in: journal)
+            }
             library.problems.attempt(.notSaved("the test's passed scales")) {
                 try UITestScales.passIfAsked(in: journal, on: .now)
             }

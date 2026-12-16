@@ -5,8 +5,8 @@ import Library
 import PracticeVocabulary
 
 /// Stores a song's four stems the way the library reads them: 24-bit FLAC in
-/// a folder of the song's tracks, with `headroom.json` recording the gain
-/// applied.
+/// a folder of the song's tracks, returning the gain applied, for the
+/// journal to keep.
 ///
 /// 24-bit FLAC cannot hold peaks above full scale, which separated stems can
 /// have, so all four are scaled down together to stay half a decibel below
@@ -27,7 +27,6 @@ public enum StemWriter {
     /// written beside their final names and moved into place last, so a
     /// half-written set never looks complete. `written` hears each stem
     /// as its file is done, for an import to show them appearing.
-    @discardableResult
     public static func write(
         _ stems: [Stem: AudioSamples], to folder: URL, written: (Stem) -> Void = { _ in }
     ) throws -> Decibels {
@@ -42,8 +41,6 @@ public enum StemWriter {
             try writeFLAC(audio, scaledBy: factor, as: stem, to: partURL(stem, in: folder))
             written(stem)
         }
-        let headroom = try JSONSerialization.data(withJSONObject: ["gain_db": gain.value])
-        try headroom.write(to: folder.appending(path: "headroom.json"), options: .atomic)
         for (stem, _) in ordered {
             let final = folder.appending(path: "\(stem.rawValue).flac")
             _ = try FileManager.default.replaceItemAt(final, withItemAt: partURL(stem, in: folder))

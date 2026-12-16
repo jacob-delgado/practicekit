@@ -25,7 +25,7 @@ struct ImportRunnerTests {
                 .imported(as: "First", found: nil), .imported(as: "Second", found: nil),
             ])
         #expect(endings.names == ["First: imported", "Second: imported"])
-        #expect(try LibraryScanner.songs(in: workspace.library).map(\.name) == ["First", "Second"])
+        #expect(try workspace.listed().map(\.name) == ["First", "Second"])
     }
 
     @Test func whatAnalysisFoundStaysWithTheSongImported() async throws {
@@ -65,7 +65,7 @@ struct ImportRunnerTests {
         // Assert
         #expect(runner.queue.items.map(\.status) == [.stopped])
         #expect(endings.names == ["Song: stopped"])
-        #expect(try LibraryScanner.songs(in: workspace.library).isEmpty)
+        #expect(try workspace.listed().isEmpty)
     }
 
     @Test func aStoppedSongWhoseSeparationEndsInAnErrorIsStopped() async throws {
@@ -129,7 +129,7 @@ struct ImportRunnerTests {
         // Assert
         #expect(
             runner.queue.items.map(\.status.foundLeftOut) == [.imported(as: "First", found: nil)])
-        #expect(try LibraryScanner.songs(in: workspace.library).map(\.name) == ["First"])
+        #expect(try workspace.listed().map(\.name) == ["First"])
     }
 
     @Test func aSongInTheLibraryIsSeparatedAgainOnlyWhenAsked() async throws {
@@ -166,7 +166,7 @@ struct ImportRunnerTests {
         let first = try await Self.runner(in: workspace)
         first.add([file])
         await first.start()?.value
-        let folder = try #require(try LibraryScanner.songs(in: workspace.library).first).folder
+        let folder = try #require(try workspace.listed().first).folder
         let held = HeldSeparator()
         let runner = try await Self.runner(in: workspace, separator: held)
         let told = ToldItems(of: runner)
@@ -284,8 +284,10 @@ struct ImportRunnerTests {
             in: workspace, separator: FakeSeparator(failing: CocoaError(.fileReadUnknown)))
         runner.add([file])
         await runner.start()?.value
-        _ = try await SongImporter(library: workspace.library, separator: FakeSeparator())
-            .importSong(from: file)
+        _ = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        )
+        .importSong(from: file)
         let song = try #require(runner.queue.items.first)
 
         // Act
@@ -304,7 +306,9 @@ struct ImportRunnerTests {
         defer { workspace.remove() }
         let separator = OverlapCountingSeparator()
         let first = try await Self.runner(in: workspace, separator: separator)
-        let second = ImportRunner(library: workspace.library, separation: first.separation) {
+        let second = ImportRunner(
+            library: workspace.library, songs: workspace.songs, separation: first.separation
+        ) {
             false
         }
         let song = try workspace.writeSong(named: "Song.wav")
@@ -336,7 +340,7 @@ struct ImportRunnerTests {
         ) { _ in separator }
         await separation.download()
         try #require(separation.isReady)
-        return ImportRunner(library: workspace.library, separation: separation) { false }
+        return workspace.runner(on: separation)
     }
 
     /// The path of the song `name`'s folder in `workspace`'s library.

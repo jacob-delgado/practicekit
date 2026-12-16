@@ -51,8 +51,8 @@ extension PlayerModel {
         }
         return preview(
             Song(
-                id: typical.id, folder: folder, stems: typical.stems, info: typical.info,
-                coverArt: nil),
+                id: typical.id, folder: folder, stems: typical.stems, facts: typical.facts,
+                info: typical.info),
             problems: problems)
     }
 

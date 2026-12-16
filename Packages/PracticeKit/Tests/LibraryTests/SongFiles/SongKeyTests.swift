@@ -97,7 +97,9 @@ struct SongKeyTests {
         let dorian = try Self.scale("D", .dorian)
         try SongKey(heard: nil, chosen: dorian).save(to: keyed)
         let songs = [keyed, unknown].map { folder in
-            Song(id: SongID(), folder: folder, stems: nil, info: SongInfo(), coverArt: nil)
+            Song(
+                id: SongID(), folder: folder, stems: nil,
+                facts: SongFacts(title: "Song", recordingSeconds: 180, stemsID: UUID()))
         }
 
         // Act

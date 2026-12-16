@@ -1,0 +1,98 @@
+import Foundation
+import PracticeVocabulary
+import SwiftData
+
+/// The songs' facts: what import found, joined by the library to the
+/// folders it finds, and the one write of each import's steps.
+extension Journal {
+    /// The facts of the songs among `ids` the journal holds ready, by ID:
+    /// the library's songs, as a scan of its folders lists them. A song
+    /// still importing, or one the journal has no record of, isn't there.
+    public func songs(withIDs ids: Set<SongID>) throws -> [SongID: SongFacts] {
+        let uuids = ids.map(\.uuid)
+        let ready = SongRecord.State.ready.rawValue
+        let records = try context.fetch(
+            FetchDescriptor<SongRecord>(
+                predicate: #Predicate { uuids.contains($0.id) && $0.stateValue == ready }))
+        return Dictionary(uniqueKeysWithValues: records.map { ($0.songID, $0.facts) })
+    }
+
+    /// The titles of the songs the journal holds ready, by ID: how a song
+    /// is named where only its folder is at hand.
+    public func songTitles() throws -> [SongID: String] {
+        let ready = SongRecord.State.ready.rawValue
+        let records = try context.fetch(
+            FetchDescriptor<SongRecord>(predicate: #Predicate { $0.stateValue == ready }))
+        return Dictionary(uniqueKeysWithValues: records.map { ($0.songID, $0.title) })
+    }
+
+    /// Begins importing the song `found` at `date`: its record, importing,
+    /// so a song whose folder moves into the library is known before it
+    /// is listed. A song the journal has a record of is refused
+    /// (``Failure/songKnown``): a song imported again is updated
+    /// (``updateFound(_:at:)``).
+    public func begin(_ found: FoundSong, at date: Date = .now) throws {
+        try write {
+            guard try existingRecord(of: found.id) == nil else { throw Failure.songKnown }
+            context.insert(SongRecord(found, at: date))
+        }
+    }
+
+    /// Ends the import of `song` at `date`, its folder in the library: it
+    /// is ready, and listed. One ready already, as a scan found its folder
+    /// first, stays so. Throws ``Failure/songUnknown`` for a song never
+    /// begun.
+    public func finish(_ song: SongID, at date: Date = .now) throws {
+        try write {
+            guard let record = try existingRecord(of: song) else { throw Failure.songUnknown }
+            record.change(to: record.state.finished(), at: date)
+        }
+    }
+
+    /// Keeps what an import of a song the library has found: its new
+    /// tracks, at their gain, which play from now on, and the recording's
+    /// length and tuning. Its title stays the person's; a tag the file
+    /// lacked keeps the one the song has. Throws ``Failure/songUnknown``
+    /// for a song the journal has no record of.
+    public func updateFound(_ found: FoundSong) throws {
+        try write {
+            guard let record = try existingRecord(of: found.id) else { throw Failure.songUnknown }
+            record.stemsID = found.stemsID
+            record.stemsGainDB = found.stemsGainDB
+            record.recordingSeconds = found.recordingSeconds
+            record.recordingTuningSemitones = found.recordingTuningSemitones
+            record.artist = found.artist ?? record.artist
+            record.album = found.album ?? record.album
+        }
+    }
+
+    /// Gives `song` the title `title`: a rename, which leaves its folder,
+    /// named for its ID, and everything named by it as they are.
+    public func setTitle(_ title: String, ofSong song: SongID) throws {
+        try write {
+            guard let record = try existingRecord(of: song) else { throw Failure.songUnknown }
+            record.title = title
+        }
+    }
+
+    /// Brings the songs' records in line with `folders`, the songs a scan
+    /// begun at `scanStartedAt` found in the library: a song still
+    /// importing whose folder is there is ready, as an import cut short
+    /// after its folder moved in leaves it. A record whose state changed
+    /// since the scan began is left as it is: the scan may have missed
+    /// what changed it. Writes nothing when nothing changes.
+    public func syncSongs(_ folders: Set<SongID>, scanStartedAt: Date) throws {
+        let importing = SongRecord.State.importing.rawValue
+        let uuids = folders.map(\.uuid)
+        let found = try context.fetch(
+            FetchDescriptor<SongRecord>(
+                predicate: #Predicate {
+                    $0.stateValue == importing && uuids.contains($0.id)
+                        && $0.stateChangedAt < scanStartedAt
+                }))
+        guard !found.isEmpty else { return }
+        try write {
+            for record in found { record.change(to: record.state.found(), at: .now) }
+        }
+    }
+}

@@ -5,6 +5,7 @@ import Journal
 import Library
 import Observation
 import Practice
+import PracticeVocabulary
 
 /// Who is practicing on this Mac, and who is practicing now: one for the
 /// app, so every window and Settings practice as the same person. A switch
@@ -272,8 +273,16 @@ final class PeopleModel {
     /// next opening does too.
     private func beginDeleting(_ removed: [RemovedPeoplesTakes.Removed]) {
         guard !removed.isEmpty else { return }
+        let titles: [SongID: String]
+        do {
+            titles = try journal.songTitles()
+        } catch {
+            // The takes go all the same; a song whose takes couldn't be
+            // deleted is said without its title.
+            titles = [:]
+        }
         Task { [weak self, removedTakes, problems] in
-            let failures = await removedTakes.delete(removed)
+            let failures = await removedTakes.delete(removed, titles: titles)
             for person in removed {
                 let deleteAgain: @MainActor () -> Void = { [weak self] in
                     self?.deleteTakes(of: person)

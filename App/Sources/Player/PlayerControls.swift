@@ -424,9 +424,7 @@ private func clicking(foundBPM: Double, savingIn name: String) -> PlayerModel {
 @MainActor
 private func confirmingTempo(of model: PlayerModel) {
     let song = model.song
-    model.song = Song(
-        id: song.id, folder: song.folder, stems: song.stems, info: song.info.confirmingTempo(),
-        coverArt: nil)
+    model.song = song.with(song.info.confirmingTempo())
 }
 
 #Preview("The click on, its accent moved") {

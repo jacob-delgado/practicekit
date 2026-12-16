@@ -51,7 +51,7 @@ struct BestTempoTests {
     @Test func eachDayKeepsTheFastestTempoHeldForFiveCleanInARow() throws {
         // Arrange: Monday 70 72 72 74 75 76 clean, the last five held at
         // 72; Wednesday 80 five times
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
             journal, sam, song: songA, at: Self.monday + 3_600,
@@ -78,7 +78,7 @@ struct BestTempoTests {
     @Test func eachDayKeepsItsFastestCleanRunAlone() throws {
         // Arrange: a clean cold run at 95, then 70 72 76 clean, a miss at
         // 90, and 74 clean
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
             journal, sam, song: songA, at: Self.monday + 3_600,
@@ -98,7 +98,7 @@ struct BestTempoTests {
 
     @Test func aMissStartsTheCountAgain() throws {
         // Arrange: four clean, a miss, four clean
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let four = Array(repeating: (true, Optional(90)), count: 4)
         try Self.practice(
@@ -111,7 +111,7 @@ struct BestTempoTests {
     @Test func aRunWithoutATempoStartsTheCountAgain() throws {
         // Arrange: four clean at 90, one clean without a tempo, one at 90:
         // blank is not zero, nor is it skipped
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let four = Array(repeating: (true, Optional(90)), count: 4)
         try Self.practice(
@@ -124,7 +124,7 @@ struct BestTempoTests {
     @Test func onlyTheSongsWarmRunsCount() throws {
         // Arrange: a clean cold run at 90 before four clean at 72; the scale
         // five times at 80
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
             journal, sam, song: songA, at: Self.monday,
@@ -139,7 +139,7 @@ struct BestTempoTests {
 
     @Test func eachSongHasItsOwnLine() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for (offset, song) in [songA, songB].enumerated() {
             try Self.practice(
@@ -160,7 +160,7 @@ struct BestTempoTests {
 
     @Test func aColdRunsTempoIsKeptAndReadBack() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: missed at 72
@@ -177,7 +177,7 @@ struct BestTempoTests {
     @Test func aPartsCleanRunsAreNotTheSongsLine() throws {
         // Arrange: the whole song held at 70; its chorus alone at 95 the
         // same day
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
             journal, sam, song: songA, at: Self.monday,
@@ -208,7 +208,7 @@ struct BestTempoTests {
     @Test func eachDaysColdRunIsAPointApartFromTheHeldLine() throws {
         // Arrange: Monday clean at 72, then five warm at 80; Tuesday missed
         // at 75; Wednesday clean at 78
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
             journal, sam, song: songA, at: Self.monday,
@@ -239,7 +239,7 @@ struct BestTempoTests {
     @Test func aDaysFirstColdRunOfTheWholeSongIsItsPoint() throws {
         // Arrange: Monday, a clean cold run at 70 and a second sitting's at
         // 90; Tuesday, the chorus's alone at 95
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(journal, sam, song: songA, at: Self.monday, reps: [], coldRun: 70)
         try Self.practice(
@@ -269,7 +269,7 @@ struct BestTempoTests {
 
     @Test func aColdRunWithKeyMovedSaysSo() throws {
         // Arrange: Monday's cold run a whole step up
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA,
@@ -294,7 +294,7 @@ struct BestTempoTests {
     @Test func aDayWhoseColdRunWasOverALoopIsKeptApart() throws {
         // Arrange: Monday, the whole song's cold run; Tuesday, the chorus's
         // alone; Wednesday, a plain loop's
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(journal, sam, song: songA, at: Self.monday, reps: [], coldRun: 70)
         for (day, covering) in [
@@ -320,7 +320,7 @@ struct BestTempoTests {
     @Test func aSessionStillUnderWayHoldsItsTempoOnItsLine() throws {
         // Arrange: a session not yet finished, five clean of the chorus at
         // 84 after five of the whole song at 80
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA, steps: [(.song, 10)],

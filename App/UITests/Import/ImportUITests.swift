@@ -159,32 +159,26 @@ final class ImportUITests: UITestCase {
         XCTAssertFalse(stop.isEnabled, "Stop dimmed")
     }
 
-    /// A song's tracks that a crash caught aside as an earlier run
-    /// separated it again are put back as the window opens, so the song
-    /// plays, and the window says so once. The app's only check that a
-    /// window sweeps what earlier runs left; ImportSweepTests and
-    /// ImportSweepRunTests pin the sweep's rules.
+    /// Tracks an earlier build set aside as it separated a song again go
+    /// to the Trash as the window opens, never deleted, and the window
+    /// says so once. The app's only check that a window sweeps what
+    /// earlier runs left; ImportSweepTests and ImportSweepRunTests pin the
+    /// sweep's rules.
     @MainActor
-    func testTracksAnEarlierRunLeftAsideAreBackAsTheWindowOpens() throws {
-        // Arrange: an earlier run's crash caught Song Caught's tracks aside
-        let fixture = FixtureLibrary(songs: ["Song A"], importHolds: .tracksCaughtAside)
+    func testTracksAnEarlierBuildSetAsideGoToTheTrashAsTheWindowOpens() throws {
+        // Arrange: an earlier build's tracks, set aside
+        let fixture = FixtureLibrary(songs: ["Song A"], importHolds: .tracksSetAside)
 
         // Act: the window opens
         let app = fixture.launch()
 
-        // Assert: said
+        // Assert: said, by the name they have in the Trash
         let said = app.staticTexts.matching(
-            .words(beginning: "An import that was interrupted had set Song Caught's tracks aside"))
-        XCTAssertTrue(said.firstMatch.appears(within: 20), "the tracks put back, said")
-
-        // Act: the song chosen
-        let song = app.outlines["Songs"].staticTexts["Song Caught"]
-        XCTAssertTrue(song.appears(within: 20), "Song Caught listed")
-        song.click()
-
-        // Assert: whole, so it plays
-        XCTAssertTrue(app.buttons["Show Mixer"].appears(within: 10), "Song Caught plays")
-        XCTAssertFalse(app.staticTexts["Can't Play This Song"].exists, "its tracks back")
+            .words(
+                beginning:
+                    "Tracks an interrupted import left are in the Trash, as “Earlier tracks of a song”"
+            ))
+        XCTAssertTrue(said.firstMatch.appears(within: 20), "the tracks in the Trash, said")
     }
 
     /// A song imports on while its window is minimized: the window's run

@@ -3,32 +3,96 @@ import Library
 import Pipeline
 import Testing
 
-/// Tracks made again replace a song's own only once whole: the old are
-/// moved aside, the new moved in, and a failure between puts the old back.
-/// The song's mixes, made from the old tracks, never count as made after.
+/// Tracks made again replace a song's own only once whole and named by
+/// the journal: the new are moved in beside the old, which play until the
+/// journal names the new, and only then are the old deleted. A failure
+/// before leaves the old as they were. The song's mixes, made from the old
+/// tracks, never count as made after.
+@MainActor
 struct ImportStagingTests {
-    @Test func aFailureAsTracksAreReplacedPutsTheOldBack() async throws {
+    /// A song imported into `workspace`'s library from `source`, its
+    /// tracks marked so the same ones can be told apart: its folder, and
+    /// the mark.
+    private static func markedSong(
+        from source: URL, in workspace: Workspace
+    ) async throws -> (song: URL, mark: URL) {
+        let song = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        ).importSong(from: source).folder
+        let mark = try #require(SongFolder.stemsFolders(in: song).first).appending(path: "old")
+        try Data().write(to: mark)
+        return (song, mark)
+    }
+
+    @Test func aFailureAsTheNewTracksMoveInLeavesTheOld() async throws {
         // Arrange: a song in the library, its tracks marked
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
-        let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
-            .importSong(from: source)
-        let mark = try #require(SongFolder.stemsFolders(in: song).first).appending(path: "old")
-        try Data().write(to: mark)
-        let failing = FileMoves(failing: .only(2))
+        let (song, mark) = try await Self.markedSong(from: source, in: workspace)
         let importer = SongImporter(
-            library: workspace.library, separator: FakeSeparator(), moveItem: failing.move)
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
+            moveItem: FileMoves(failing: .only(1)).move)
 
         // Act: separated again, the new tracks fail to move in
         await #expect(throws: CocoaError.self) {
             _ = try await importer.importSong(from: source)
         }
 
-        // Assert: the old tracks, as they were; nothing left over
+        // Assert: the old tracks, as they were, and named; nothing left over
         #expect(FileManager.default.fileExists(atPath: mark.path(percentEncoded: false)))
-        #expect(try LibraryScanner.songs(in: workspace.library).first?.isPlayable == true)
+        #expect(SongFolder.stemsFolders(in: song).count == 1)
+        #expect(try workspace.listed().first?.isPlayable == true)
         #expect(workspace.leftovers.isEmpty)
+    }
+
+    @Test func aJournalThatCantNameTheNewTracksKeepsTheOld() async throws {
+        // Arrange: a song in the library, its tracks marked, and a journal
+        // that can't keep what is found
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let (song, mark) = try await Self.markedSong(from: source, in: workspace)
+        let named = try #require(workspace.songs.ready.first?.value.stemsID)
+        workspace.songs.failing = [.updateFound]
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
+
+        // Act
+        await #expect(throws: KeptSongs.Refused.self) {
+            _ = try await importer.importSong(from: source)
+        }
+
+        // Assert: the old tracks play on, and the new are gone
+        #expect(FileManager.default.fileExists(atPath: mark.path(percentEncoded: false)))
+        #expect(SongFolder.stemsFolders(in: song).map(\.lastPathComponent) == ["stems-\(named)"])
+        #expect(try workspace.listed().first?.isPlayable == true)
+        #expect(workspace.leftovers.isEmpty)
+    }
+
+    @Test func theOldTracksGoOnceTheJournalNamesTheNew() async throws {
+        // Arrange: a song in the library, its tracks marked
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let (song, mark) = try await Self.markedSong(from: source, in: workspace)
+        var besideAsNamed: [URL] = []
+        workspace.songs.onStep = { step in
+            if step == .updateFound { besideAsNamed = SongFolder.stemsFolders(in: song) }
+        }
+
+        // Act: separated again
+        _ = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        ).importSong(from: source)
+
+        // Assert: both sets in the song as the journal named the new; then
+        // the new alone
+        let named = try #require(workspace.songs.ready.first?.value.stemsID)
+        #expect(besideAsNamed.count == 2)
+        #expect(SongFolder.stemsFolders(in: song).map(\.lastPathComponent) == ["stems-\(named)"])
+        #expect(!FileManager.default.fileExists(atPath: mark.path(percentEncoded: false)))
+        #expect(try workspace.listed().first?.isPlayable == true)
     }
 
     @Test func separatingAgainPutsTheSongsOldMixesInTheTrash() async throws {
@@ -36,8 +100,9 @@ struct ImportStagingTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
-        let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
-            .importSong(from: source)
+        let song = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        ).importSong(from: source).folder
         let mixes = song.appending(path: "mixes", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: mixes, withIntermediateDirectories: true)
         try Data().write(to: mixes.appending(path: "Song - no guitar.m4a"))
@@ -45,7 +110,8 @@ struct ImportStagingTests {
 
         // Act: separated again
         _ = try await SongImporter(
-            library: workspace.library, separator: FakeSeparator(), trashItem: trash.trash
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
+            trashItem: trash.trash
         ).importSong(from: source)
 
         // Assert: made from the old tracks, so in the Trash, not kept as made
@@ -65,8 +131,9 @@ struct ImportStagingTests {
         defer { workspace.remove() }
         let source = try await workspace.writeTaggedSong(
             named: "Song.m4a", title: title, artist: "The Tide", artwork: Data())
-        let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
-            .importSong(from: source)
+        let song = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        ).importSong(from: source).folder
         let mixes = SongFolder.mixes(in: song)
         try FileManager.default.createDirectory(at: mixes, withIntermediateDirectories: true)
         try Data().write(to: mixes.appending(path: "Song - no guitar.m4a"))
@@ -74,7 +141,8 @@ struct ImportStagingTests {
 
         // Act: separated again
         _ = try await SongImporter(
-            library: workspace.library, separator: FakeSeparator(), trashItem: trash.trash
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
+            trashItem: trash.trash
         ).importSong(from: source)
 
         // Assert: one item in the Trash, its mix inside
@@ -87,15 +155,16 @@ struct ImportStagingTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
-        let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
-            .importSong(from: source)
+        let song = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        ).importSong(from: source).folder
         let mixes = SongFolder.mixes(in: song)
         try FileManager.default.createDirectory(at: mixes, withIntermediateDirectories: true)
         try Data().write(to: mixes.appending(path: "Song - no guitar.m4a"))
 
         // Act: separated again
         _ = try await SongImporter(
-            library: workspace.library, separator: FakeSeparator(),
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
             trashItem: { _ in throw CocoaError(.featureUnsupported) }
         ).importSong(from: source)
 
@@ -111,15 +180,16 @@ struct ImportStagingTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
-        let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
-            .importSong(from: source)
+        let song = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        ).importSong(from: source).folder
         let mix = SongFolder.mixes(in: song).appending(path: "Song - no guitar.m4a")
         try FileManager.default.createDirectory(
             at: mix.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data().write(to: mix)
         let importer = SongImporter(
-            library: workspace.library, separator: FakeSeparator(),
-            moveItem: FileMoves(failing: .only(3)).move)
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
+            moveItem: FileMoves(failing: .only(2)).move)
 
         // Act: separated again, the new tracks fail to move in
         await #expect(throws: CocoaError.self) {

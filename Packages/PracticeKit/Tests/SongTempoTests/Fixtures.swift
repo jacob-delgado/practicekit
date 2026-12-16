@@ -66,12 +66,21 @@ struct PlayedSong {
     init(name: String = "Harbor Road", tempoBPM: Double = 184) throws {
         folder = FileManager.default.temporaryDirectory
             .appending(path: "SongTempoTests-\(UUID().uuidString)/\(name)")
-        let info = SongInfo(tempoBPM: tempoBPM, title: name)
+        let info = SongInfo(tempoBPM: tempoBPM)
         try info.save(to: SongInfo.url(in: folder))
-        song = Song(id: SongID(), folder: folder, stems: nil, info: info, coverArt: nil)
+        let id = SongID()
+        let found = FoundSong(id: id, title: name, recordingSeconds: 214, stemsID: UUID())
+        song = Song(
+            id: id, folder: folder, stems: nil,
+            facts: SongFacts(
+                title: name, artist: nil, album: nil, recordingSeconds: 214,
+                recordingTuningSemitones: nil, stemsID: found.stemsID),
+            info: info)
         let disk = Disk()
         self.disk = disk
         journal = try Journal(storage: .inMemory, beforeSaving: disk.beforeSaving)
+        try journal.begin(found)
+        try journal.finish(id)
         sam = try journal.addPerson(named: "Sam", role: .student)
         session = try journal.startSession(
             for: sam, song: song.id,

@@ -3,6 +3,7 @@ import Library
 import Pipeline
 import Testing
 
+@MainActor
 struct SongTagsTests {
     private static let artwork = Data([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4])
 
@@ -43,16 +44,17 @@ struct SongTagsTests {
         let file = try await workspace.writeTaggedSong(
             named: "Track 01.m4a", title: "Morning Tone", artist: "The Sines", artwork: Self.artwork
         )
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
 
         // Act
         _ = try await importer.importSong(from: file)
 
         // Assert
-        let song = try #require(try LibraryScanner.songs(in: workspace.library).first)
+        let song = try #require(try workspace.listed().first)
         let cover = try #require(song.coverArt)
         #expect(try Data(contentsOf: cover) == Self.artwork)
-        #expect(song.info.title == "Morning Tone")
-        #expect(song.info.artist == "The Sines")
+        #expect(song.facts.title == "Morning Tone")
+        #expect(song.facts.artist == "The Sines")
     }
 }

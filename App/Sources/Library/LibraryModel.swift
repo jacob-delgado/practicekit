@@ -1,4 +1,5 @@
 import Foundation
+import Journal
 import Library
 import Navigation
 import Observation
@@ -16,11 +17,15 @@ enum SidebarItem: Hashable {
     case song(Song.ID)
 }
 
-/// The songs in the user's library and which one is selected.
+/// The songs in the user's library, as its folders and the journal's
+/// facts of them together say, and which one is selected.
 @MainActor
 @Observable
 final class LibraryModel {
     let location: LibraryLocation
+    /// What the journal keeps of the songs: their titles, tags, length
+    /// and tracks.
+    @ObservationIgnored private let journal: Journal
     /// The songs, once the library is first read: until then a screen
     /// waits rather than say there are none.
     private(set) var listing = SongListing.notYetRead
@@ -38,11 +43,15 @@ final class LibraryModel {
     func goBack() { history.goBack() }
     func goForward() { history.goForward() }
 
-    /// The songs of the library at `location`, whose reads that fail are
-    /// said by `problems`, showing `start` first: Today, as a window opens.
-    init(location: LibraryLocation, problems: LibraryProblems, showing start: SidebarItem? = .today)
-    {
+    /// The songs of the library at `location`, as `journal` knows them,
+    /// whose reads that fail are said by `problems`, showing `start`
+    /// first: Today, as a window opens.
+    init(
+        location: LibraryLocation, journal: Journal, problems: LibraryProblems,
+        showing start: SidebarItem? = .today
+    ) {
         self.location = location
+        self.journal = journal
         self.problems = problems
         history = History(start: start)
     }
@@ -77,13 +86,16 @@ final class LibraryModel {
         return songs.first { $0.id == id }
     }
 
-    /// Reads the songs again, after an import or a deletion in Settings,
-    /// away from the main thread: each song's info is a file to read and
-    /// parse. A read begun earlier is given up for this one, changing
-    /// nothing. A folder of the library that can't be opened is skipped and
-    /// named, and a library that can't be read at all is said, the songs
-    /// listed kept, or none listed if it was never read; Try Again reads
-    /// it again.
+    /// Reads the songs again, after an import or a deletion in Settings:
+    /// the library's folders away from the main thread, each a folder to
+    /// list, then what the journal keeps of them. A song whose import a
+    /// crash cut short once its folder was in is finished as it is found
+    /// (``Journal/syncSongs(_:scanStartedAt:)``); a folder the journal
+    /// knows nothing of isn't listed. A read begun earlier is given up for
+    /// this one, changing nothing. A folder of the library that can't be
+    /// opened is skipped and named, and a library that can't be read at
+    /// all is said, the songs listed kept, or none listed if it was never
+    /// read; Try Again reads it again.
     func reload() {
         reading?.cancel()
         reading = Task { await read() }
@@ -96,6 +108,7 @@ final class LibraryModel {
         // gives the retry up as it gives up any older read.
         let readAgain: @MainActor () -> Void = { [weak self] in self?.reload() }
         let listed = await problems.attempt(problem, beginAgain: readAgain) { [weak self] in
+            let scanStartedAt = Date.now
             let scan: LibraryScanner.Scan
             do {
                 scan = try await LibraryScanner.scanInBackground(in: location)
@@ -104,7 +117,8 @@ final class LibraryModel {
                 return
             }
             guard let self, !Task.isCancelled else { return }
-            listing = .listed(scan.songs)
+            try journal.syncSongs(scan.ids, scanStartedAt: scanStartedAt)
+            listing = .listed(scan.songs(knowing: try journal.songs(withIDs: scan.ids)))
             guard scan.unopenedFolders.isEmpty else {
                 throw LibraryProblems.FoldersNotOpened(scan.unopenedFolders, in: location.folder)
             }

@@ -5,19 +5,21 @@ import PracticeVocabulary
 import Synchronization
 import Testing
 
+@MainActor
 struct SongImporterTests {
     @Test func importingWritesStemsAndInfoWhereTheLibraryFindsThem() async throws {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Practice Song.wav")
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
 
         // Act
-        let folder = try await importer.importSong(from: source)
+        let folder = try await importer.importSong(from: source).folder
 
         // Assert: in the library's songs, in a folder named for its ID
-        let songs = try LibraryScanner.songs(in: workspace.library)
+        let songs = try workspace.listed()
         #expect(songs.map(\.name) == ["Practice Song"])
         #expect(songs.first?.isPlayable == true)
         #expect(songs.first?.folder.standardizedFileURL == folder.standardizedFileURL)
@@ -31,13 +33,14 @@ struct SongImporterTests {
         defer { workspace.remove() }
         let tagged = try await workspace.writeTaggedSong(
             named: "01 Track.m4a", title: "Harbor Road", artist: "The Tide", artwork: Data())
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
 
         // Act
         _ = try await importer.importSong(from: tagged)
 
         // Assert
-        #expect(try LibraryScanner.songs(in: workspace.library).map(\.name) == ["Harbor Road"])
+        #expect(try workspace.listed().map(\.name) == ["Harbor Road"])
         #expect(importer.songInLibrary(from: tagged) == "Harbor Road")
     }
 
@@ -46,7 +49,8 @@ struct SongImporterTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
         let stages = Mutex<[ImportStage]>([])
 
         // Act
@@ -66,7 +70,8 @@ struct SongImporterTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
         let saved = Mutex<[Stem]>([])
 
         // Act
@@ -85,7 +90,8 @@ struct SongImporterTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
         let events = Mutex<[String]>([])
 
         // Act
@@ -107,7 +113,8 @@ struct SongImporterTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
         let before = importer.songInLibrary(from: source)
 
         // Act
@@ -124,17 +131,18 @@ struct SongImporterTests {
         defer { workspace.remove() }
         let first = try workspace.writeSong(named: "Song.wav")
         let second = try workspace.writeSong(named: "Song.wav", in: "Desktop", seconds: 3)
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
         _ = try await importer.importSong(from: first)
 
         // Act
         let wasImported = importer.songInLibrary(from: second)
-        let folder = try await importer.importSong(from: second)
+        let saved = try await importer.importSong(from: second)
 
         // Assert: both kept, the first as it was
         #expect(wasImported == nil)
-        #expect(SongInfo.load(from: SongInfo.url(in: folder)).title == "Song 2")
-        #expect(try LibraryScanner.songs(in: workspace.library).map(\.name) == ["Song", "Song 2"])
+        #expect(saved.title == "Song 2")
+        #expect(try workspace.listed().map(\.name) == ["Song", "Song 2"])
         #expect(importer.songInLibrary(from: first) == "Song")
         #expect(importer.songInLibrary(from: second) == "Song 2")
     }
@@ -144,12 +152,13 @@ struct SongImporterTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
-        let folder = try await importer.importSong(from: source)
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
+        let folder = try await importer.importSong(from: source).folder
         let before = SongFolder.stemsFolders(in: folder)
 
         // Act
-        let again = try await importer.importSong(from: source)
+        let again = try await importer.importSong(from: source).folder
 
         // Assert: one set of tracks, the new
         let after = SongFolder.stemsFolders(in: folder)
@@ -157,7 +166,7 @@ struct SongImporterTests {
         #expect(before.count == 1)
         #expect(after.count == 1)
         #expect(after.map(\.lastPathComponent) != before.map(\.lastPathComponent))
-        #expect(try LibraryScanner.songs(in: workspace.library).map(\.name) == ["Song"])
+        #expect(try workspace.listed().map(\.name) == ["Song"])
     }
 
     @Test func importingASongAgainKeepsTheTempoThePersonCorrected() async throws {
@@ -165,8 +174,9 @@ struct SongImporterTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
-        let folder = try await importer.importSong(from: source)
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
+        let folder = try await importer.importSong(from: source).folder
         let corrected = SongInfo(tempoBPM: 77, isTempoConfirmed: true)
         try corrected.save(to: SongInfo.url(in: folder))
 
@@ -186,7 +196,8 @@ struct SongImporterTests {
         let source = workspace.url.appending(path: "notes.m4a")
         try Data("not audio".utf8).write(to: source)
         let separator = FakeSeparator()
-        let importer = SongImporter(library: workspace.library, separator: separator)
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: separator)
 
         // Act & Assert
         await #expect(throws: SongImporter.Failure.unreadable) {
@@ -200,7 +211,8 @@ struct SongImporterTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = workspace.url.appending(path: "Gone.m4a")
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
 
         // Act & Assert
         await #expect(throws: SongImporter.Failure.missing) {
@@ -214,7 +226,7 @@ struct SongImporterTests {
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
         let importer = SongImporter(
-            library: workspace.library,
+            library: workspace.library, songs: workspace.songs,
             separator: FakeSeparator(failing: CocoaError(.featureUnsupported)))
 
         // Act
@@ -223,7 +235,7 @@ struct SongImporterTests {
         }
 
         // Assert
-        #expect(try LibraryScanner.songs(in: workspace.library).isEmpty)
+        #expect(try workspace.listed().isEmpty)
     }
 
     @Test func theSoundOfAVideoIsImported() async throws {
@@ -231,13 +243,14 @@ struct SongImporterTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try await workspace.writeMovie(named: "Lesson.mov")
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
 
         // Act
         _ = try await importer.importSong(from: source)
 
         // Assert
-        let songs = try LibraryScanner.songs(in: workspace.library)
+        let songs = try workspace.listed()
         #expect(songs.map(\.name) == ["Lesson"])
         #expect(songs.first?.isPlayable == true)
     }
@@ -308,24 +321,32 @@ struct SongImporterTests {
 
 /// Importing a song of a name the library has: the same song is redone in
 /// its folder, keeping what the person added; another goes beside it.
+@MainActor
 struct SongImporterAgainTests {
     @Test func aSongWhoseTracksCantBeMeasuredIsTheSameSongToRedo() async throws {
         // Arrange: Song imported, then its drums damaged
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
-        let folder = try await importer.importSong(from: source)
-        let stems = try #require(StemFiles.newest(among: SongFolder.stemsFolders(in: folder)))
-        try Data("not audio".utf8).write(to: stems.url(for: .drums))
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
+        let folder = try await importer.importSong(from: source).folder
+        try Self.damageTheDrums(of: folder)
 
         // Act
         let song = importer.songInLibrary(from: source)
-        let again = try await importer.importSong(from: source)
+        let again = try await importer.importSong(from: source).folder
 
         // Assert: imported again, it repairs the song, not a copy beside it
         #expect(song == "Song")
         #expect(again.standardizedFileURL == folder.standardizedFileURL)
+    }
+
+    /// Writes over the drums of the song in `folder`, so its tracks can't
+    /// be measured.
+    static func damageTheDrums(of folder: URL) throws {
+        let stems = try #require(SongFolder.stemsFolders(in: folder).first)
+        try Data("not audio".utf8).write(to: stems.appending(path: "\(Stem.drums.rawValue).flac"))
     }
 
     @Test func importingAgainKeepsTheTagsTheFileDoesntHave() async throws {
@@ -334,17 +355,18 @@ struct SongImporterAgainTests {
         defer { workspace.remove() }
         let tagged = try await workspace.writeTaggedSong(
             named: "Song.m4a", title: "Harbor Road", artist: "The Tide", artwork: Data())
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
-        let folder = try await importer.importSong(from: tagged)
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
+        _ = try await importer.importSong(from: tagged)
         let untagged = try workspace.writeSong(named: "Harbor Road.wav", in: "Desktop")
 
         // Act
-        _ = try await importer.importSong(from: untagged)
+        let saved = try await importer.importSong(from: untagged)
 
         // Assert: what the lyrics are found by stays
-        let info = SongInfo.load(from: SongInfo.url(in: folder))
-        #expect(info.title == "Harbor Road")
-        #expect(info.artist == "The Tide")
+        let facts = try #require(workspace.facts(of: saved))
+        #expect(facts.title == "Harbor Road")
+        #expect(facts.artist == "The Tide")
     }
 
     @Test func aSongWhoseTracksWereDeletedKeepsItsFolderForItself() async throws {
@@ -353,8 +375,9 @@ struct SongImporterAgainTests {
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
         let longer = try workspace.writeSong(named: "Song.wav", in: "Desktop", seconds: 4)
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
-        let folder = try await importer.importSong(from: source)
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
+        let folder = try await importer.importSong(from: source).folder
         for stems in SongFolder.stemsFolders(in: folder) {
             try FileManager.default.removeItem(at: stems)
         }
@@ -367,14 +390,15 @@ struct SongImporterAgainTests {
         // Assert: another song goes beside it; the same one, unasked,
         // brings it back
         #expect(wasImported == nil)
-        #expect(another.standardizedFileURL != folder.standardizedFileURL)
-        #expect(SongInfo.load(from: SongInfo.url(in: another)).title == "Song 2")
-        #expect(same.standardizedFileURL == folder.standardizedFileURL)
+        #expect(another.folder.standardizedFileURL != folder.standardizedFileURL)
+        #expect(another.title == "Song 2")
+        #expect(same.folder.standardizedFileURL == folder.standardizedFileURL)
     }
 }
 
 /// Which folder a file of a name the library has goes to when what is there
 /// can't be measured, or isn't a song.
+@MainActor
 struct SongImporterPlaceTests {
     @Test func aSongWhoseTracksCantBeMeasuredIsTheSameOnlyAtItsKeptLength() async throws {
         // Arrange: Song imported, then its drums damaged; a longer Song
@@ -382,10 +406,10 @@ struct SongImporterPlaceTests {
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
         let longer = try workspace.writeSong(named: "Song.wav", in: "Desktop", seconds: 4)
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
-        let folder = try await importer.importSong(from: source)
-        let stems = try #require(StemFiles.newest(among: SongFolder.stemsFolders(in: folder)))
-        try Data("not audio".utf8).write(to: stems.url(for: .drums))
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
+        let folder = try await importer.importSong(from: source).folder
+        try SongImporterAgainTests.damageTheDrums(of: folder)
 
         // Act
         let song = importer.songInLibrary(from: longer)
@@ -393,7 +417,7 @@ struct SongImporterPlaceTests {
 
         // Assert: told apart by the length the song keeps
         #expect(song == nil)
-        #expect(SongInfo.load(from: SongInfo.url(in: another)).title == "Song 2")
+        #expect(another.title == "Song 2")
     }
 
     @Test func aFileThatCantBeMeasuredIsNeverASongInTheLibrary() async throws {
@@ -401,7 +425,8 @@ struct SongImporterPlaceTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
-        let importer = SongImporter(library: workspace.library, separator: FakeSeparator())
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
         _ = try await importer.importSong(from: source)
         let damaged = workspace.url.appending(path: "Desktop/Song.m4a")
         try FileManager.default.createDirectory(
@@ -423,23 +448,25 @@ struct SongImporterPlaceTests {
         let other = try workspace.writeSong(named: "Song.wav", in: "Desktop", seconds: 4)
         let held = HeldSeparator()
         let importing = Task {
-            try await SongImporter(library: workspace.library, separator: held)
-                .importSong(from: first)
+            try await SongImporter(
+                library: workspace.library, songs: workspace.songs, separator: held
+            )
+            .importSong(from: first)
         }
         await held.untilStarted()
 
         // Act: another window imports the other Song meanwhile
-        let otherFolder = try await SongImporter(
-            library: workspace.library, separator: FakeSeparator()
+        let otherSong = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
         ).importSong(from: other)
         held.letGo()
-        let firstFolder = try await importing.value
+        let firstSong = try await importing.value
 
         // Assert: each in its own folder, the other kept whole
-        #expect(otherFolder.standardizedFileURL != firstFolder.standardizedFileURL)
-        #expect(SongInfo.load(from: SongInfo.url(in: otherFolder)).title == "Song")
-        #expect(SongInfo.load(from: SongInfo.url(in: firstFolder)).title == "Song 2")
-        #expect(SongInfo.load(from: SongInfo.url(in: otherFolder)).durationSeconds == 4)
+        #expect(otherSong.folder.standardizedFileURL != firstSong.folder.standardizedFileURL)
+        #expect(otherSong.title == "Song")
+        #expect(firstSong.title == "Song 2")
+        #expect(workspace.facts(of: otherSong)?.recordingSeconds == 4)
     }
 
     @Test func aSongMovedToTheTrashAsItIsSeparatedAgainIsSaidToBeThere() async throws {
@@ -519,12 +546,14 @@ struct SongImporterPlaceTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
-        let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
-            .importSong(from: source)
+        let song = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        ).importSong(from: source).folder
         let trash = FakeTrash(in: workspace)
         let first = Mutex(true)
         let importer = SongImporter(
-            library: workspace.library, separator: FakeSeparator(), trashItem: trash.trash,
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
+            trashItem: trash.trash,
             trashHolds: trash.holds(item:))
 
         // Act
@@ -554,12 +583,15 @@ struct SongImporterPlaceTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
-        let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
-            .importSong(from: source)
+        let song = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        ).importSong(from: source).folder
         let separator = HeldSeparator()
         let again = Task {
-            try await SongImporter(library: workspace.library, separator: separator)
-                .importSong(from: source)
+            try await SongImporter(
+                library: workspace.library, songs: workspace.songs, separator: separator
+            )
+            .importSong(from: source)
         }
         await separator.untilStarted()
 
@@ -571,10 +603,14 @@ struct SongImporterPlaceTests {
         let result = await again.result
 
         // Assert: the new tracks in, and what wasn't saved named
-        #expect(throws: SongImporter.Failure.tracksInWithout(.details, song: song)) {
-            try result.get()
+        guard case .tracksInWithout(.details, let saved) = Self.failure(of: result) else {
+            Issue.record("said \(String(describing: Self.failure(of: result)))")
+            return
         }
-        #expect(try LibraryScanner.songs(in: workspace.library).first?.isPlayable == true)
+        let listed = try #require(workspace.listed().first)
+        #expect(saved.folder == song)
+        #expect(saved.stems.folder.lastPathComponent == listed.stems?.folder.lastPathComponent)
+        #expect(listed.isPlayable)
     }
 
     /// The song "Song", imported into `workspace`'s library, then
@@ -584,14 +620,16 @@ struct SongImporterPlaceTests {
     private static func separatedAgain(
         in workspace: Workspace, trash: FakeTrash? = nil,
         meanwhile: (URL) throws -> Void
-    ) async throws -> (song: URL, result: Result<URL, any Error>) {
+    ) async throws -> (song: URL, result: Result<SavedSong, any Error>) {
         let source = try workspace.writeSong(named: "Song.wav")
-        let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
-            .importSong(from: source)
+        let song = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        ).importSong(from: source).folder
         let trash = trash ?? FakeTrash(in: workspace)
         let separator = HeldSeparator()
         let importer = SongImporter(
-            library: workspace.library, separator: separator, trashItem: trash.trash,
+            library: workspace.library, songs: workspace.songs, separator: separator,
+            trashItem: trash.trash,
             trashHolds: trash.holds(item:))
         let again = Task { try await importer.importSong(from: source) }
         await separator.untilStarted()
@@ -601,7 +639,7 @@ struct SongImporterPlaceTests {
     }
 
     /// Why `result` failed, as the importer says.
-    private static func failure(of result: Result<URL, any Error>) -> SongImporter.Failure? {
+    private static func failure(of result: Result<SavedSong, any Error>) -> SongImporter.Failure? {
         guard case .failure(let error) = result else { return nil }
         return error as? SongImporter.Failure
     }

@@ -101,7 +101,10 @@ struct PracticeKitApp: App {
             WhileJournalOpen(host: host, updates: updates) { opened in
                 let open = OpenLibrary.current()
                 SettingsView(
-                    storage: StorageModel(location: open.location), people: opened.people,
+                    storage: StorageModel(
+                        location: open.location,
+                        readSongs: StorageModel.songsOnDisk(knownBy: opened.journal)),
+                    people: opened.people,
                     problems: open.problems, pedals: pedals, updates: updates)
             }
         }

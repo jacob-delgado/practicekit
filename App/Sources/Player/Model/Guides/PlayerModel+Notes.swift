@@ -30,7 +30,7 @@ extension PlayerModel {
         let stems = stems
         findingNotes.insert(stem)
         noteProblems[stem] = nil
-        let offset = song.info.tuningOffset?.value ?? 0
+        let offset = song.tuningOffset?.value ?? 0
         let voices = stem == .other ? 4 : 1
         // Read from disk for this: the player holds its own copy of the
         // song, which it never shares.

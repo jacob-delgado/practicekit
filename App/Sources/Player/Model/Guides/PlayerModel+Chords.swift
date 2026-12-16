@@ -8,7 +8,7 @@ extension PlayerModel {
     /// Edits to the chords it replaces leave `undoManager`.
     func findChords(undoManager: UndoManager?) async {
         await chordLane.findDraft(
-            stems: stems, key: keyGuess, tuningOffset: song.info.tuningOffset?.value ?? 0,
+            stems: stems, key: keyGuess, tuningOffset: song.tuningOffset?.value ?? 0,
             undoManager: undoManager)
         // The chords found weigh in the song's likely key.
         readKey()

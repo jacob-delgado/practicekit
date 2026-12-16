@@ -1,22 +1,20 @@
-import Audio
 import Foundation
 import Library
 import Testing
 
 struct SongInfoTests {
-    @Test func readsTempoAndTuningWrittenByThePythonScript() throws {
+    @Test func readsTheTempoKept() throws {
         // Arrange
         let folder = try TemporaryFolder()
         defer { folder.remove() }
         let file = try folder.write(
-            #"{"bpm": 123.0, "tuning": 0.17, "music_added": ["a.m4a"]}"#, at: "info.json")
+            #"{"bpm": 123.0, "music_added": ["a.m4a"]}"#, at: "info.json")
 
         // Act
         let info = SongInfo.load(from: file)
 
         // Assert
         #expect(info.tempoBPM == 123.0)
-        #expect(info.tuningOffset == Semitones(0.17))
     }
 
     @Test func aMissingFileMeansNothingIsKnownYet() throws {
@@ -80,12 +78,12 @@ struct SongInfoTests {
         #expect(info == SongInfo(tempoBPM: 92.4, isTempoConfirmed: true))
     }
 
-    @Test func savingWritesWhatTheScriptReadsAndKeepsItsOtherKeys() throws {
+    @Test func savingKeepsTheFilesOtherKeys() throws {
         // Arrange
         let folder = try TemporaryFolder()
         defer { folder.remove() }
         let file = try folder.write(#"{"music_added": ["a.m4a"]}"#, at: "info.json")
-        let info = SongInfo(tempoBPM: 96, tuningOffset: Semitones(-0.2))
+        let info = SongInfo(tempoBPM: 96)
 
         // Act
         try info.save(to: file)
@@ -108,21 +106,6 @@ struct SongInfoTests {
 
         // Assert
         #expect(SongInfo.load(from: file) == SongInfo(tempoBPM: 120))
-    }
-
-    @Test func theSongsTagsAreKeptToo() throws {
-        // Arrange
-        let folder = try TemporaryFolder()
-        defer { folder.remove() }
-        let file = folder.url.appending(path: "info.json")
-        let info = SongInfo(
-            tempoBPM: 120, title: "Morning Tone", artist: "The Sines", album: "Waves")
-
-        // Act
-        try info.save(to: file)
-
-        // Assert
-        #expect(SongInfo.load(from: file) == info)
     }
 
     @Test func savingOverADamagedFileSetsItAsideFirst() throws {
@@ -174,7 +157,7 @@ struct SongInfoTests {
     ])
     func aCorrectedTempoIsConfirmed(correction: TempoCorrection, found: Double, corrected: Double) {
         // Arrange
-        let info = SongInfo(tempoBPM: found, title: "Harbor Road")
+        let info = SongInfo(tempoBPM: found)
 
         // Act
         let fixed = info.correctingTempo(correction)
@@ -182,9 +165,7 @@ struct SongInfoTests {
         // Assert: the tempo moves and is confirmed, the one found kept
         #expect(
             fixed
-                == SongInfo(
-                    tempoBPM: corrected, isTempoConfirmed: true, foundTempoBPM: found,
-                    title: "Harbor Road"))
+                == SongInfo(tempoBPM: corrected, isTempoConfirmed: true, foundTempoBPM: found))
     }
 
     @Test func goingBackToTheFoundTempoGivesItExactly() throws {
@@ -296,63 +277,14 @@ struct SongInfoTests {
         let folder = try TemporaryFolder()
         defer { folder.remove() }
         let file = folder.url.appending(path: "info.json")
-        try SongInfo(tempoBPM: 92, isTempoConfirmed: true, title: "Harbor Road").save(to: file)
+        try SongInfo(tempoBPM: 92, isTempoConfirmed: true).save(to: file)
 
         // Act
-        try SongInfo(tempoBPM: 184, title: "Harbor Road (Live)").save(to: file)
+        try SongInfo(tempoBPM: 184).save(to: file)
 
-        // Assert: the rest of what was found is saved, the tempo as found
+        // Assert: the tempo found is kept as found
         #expect(
             SongInfo.load(from: file)
-                == SongInfo(
-                    tempoBPM: 92, isTempoConfirmed: true, foundTempoBPM: 184,
-                    title: "Harbor Road (Live)"))
-    }
-
-    @Test func aRenameChangesOnlyTheTitle() throws {
-        // Arrange: a song with its tempo confirmed and its tags
-        let folder = try TemporaryFolder()
-        defer { folder.remove() }
-        let info = SongInfo(
-            tempoBPM: 92, isTempoConfirmed: true, foundTempoBPM: 90, tuningOffset: Semitones(0.2),
-            title: "Harbor Road 2", artist: "The Sines", durationSeconds: 184)
-        try info.save(to: SongInfo.url(in: folder.url))
-
-        // Act
-        try SongInfo.saveTitle("Harbor Road (Live)", inSongFolder: folder.url)
-
-        // Assert
-        #expect(
-            SongInfo.load(from: SongInfo.url(in: folder.url))
-                == SongInfo(
-                    tempoBPM: 92, isTempoConfirmed: true, foundTempoBPM: 90,
-                    tuningOffset: Semitones(0.2), title: "Harbor Road (Live)", artist: "The Sines",
-                    durationSeconds: 184))
-    }
-
-    @Test func aRenameOfASongWhoseInfoCantBeReadIsRefused() throws {
-        // Arrange: a folder stands where the file would be
-        let folder = try TemporaryFolder()
-        defer { folder.remove() }
-        try FileManager.default.createDirectory(
-            at: SongInfo.url(in: folder.url), withIntermediateDirectories: true)
-
-        // Act & Assert
-        #expect(throws: SongFile.Failure.unreadable) {
-            try SongInfo.saveTitle("Harbor Road (Live)", inSongFolder: folder.url)
-        }
-    }
-
-    @Test func aRenameOfASongThatIsGoneLeavesItGone() throws {
-        // Arrange: the song's folder moved to the Trash
-        let folder = try TemporaryFolder()
-        defer { folder.remove() }
-        let song = folder.url.appending(path: "Songs/\(UUID().uuidString)")
-
-        // Act & Assert
-        #expect(throws: (any Error).self) {
-            try SongInfo.saveTitle("Harbor Road (Live)", inSongFolder: song)
-        }
-        #expect(!FileManager.default.fileExists(atPath: song.path(percentEncoded: false)))
+                == SongInfo(tempoBPM: 92, isTempoConfirmed: true, foundTempoBPM: 184))
     }
 }

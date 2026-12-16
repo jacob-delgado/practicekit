@@ -2,39 +2,23 @@ import Foundation
 import Library
 
 /// What a sweep did with tracks imports left aside, for the person to be
-/// told once: put back into their songs, or moved to the Trash.
+/// told once: moved to the Trash.
 public struct SweptTracks: Equatable, Sendable {
-    /// The songs whose tracks were put back, by title.
-    public internal(set) var putBack: [String] = []
-    /// Where tracks went in the Trash, each named for its song where that
-    /// is known: "Earlier tracks of Harbor Road".
+    /// Where tracks went in the Trash: "Earlier tracks of a song".
     public internal(set) var trashed: [URL] = []
 
     /// Nothing done.
     public init() {}
 
-    /// What to tell the person, naming each song and where its tracks
-    /// went; nil when nothing was done.
+    /// What to tell the person: where the tracks went; nil when nothing
+    /// was done.
     public var sentence: String? {
-        var said: [String] = []
-        if putBack.count == 1, let song = putBack.first {
-            said.append(
-                "An import that was interrupted had set \(song)'s tracks aside; they're back in place."
-            )
-        } else if !putBack.isEmpty {
-            said.append(
-                "Imports that were interrupted had set the tracks of "
-                    + "\(putBack.formatted(.list(type: .and))) aside; they're back in place.")
-        }
-        if !trashed.isEmpty {
-            let names = trashed.map { "“\($0.lastPathComponent)”" }.formatted(.list(type: .and))
-            said.append("Tracks an interrupted import left are in the Trash, as \(names).")
-        }
-        return said.isEmpty ? nil : said.joined(separator: " ")
+        guard !trashed.isEmpty else { return nil }
+        let names = trashed.map { "“\($0.lastPathComponent)”" }.formatted(.list(type: .and))
+        return "Tracks an interrupted import left are in the Trash, as \(names)."
     }
 
     mutating func add(_ other: SweptTracks) {
-        putBack += other.putBack
         trashed += other.trashed
     }
 }
@@ -115,9 +99,9 @@ struct ImportSweep {
     }
 
     /// Settles this Mac's working folder `folder`
-    /// (``ImportStaging/settle(_:in:move:trash:)``).
+    /// (``ImportStaging/settle(_:trash:)``).
     private func settle(_ folder: URL) -> SweptTracks {
-        ImportStaging.settle(folder, in: library, move: ImportStaging.moveItem, trash: trash)
+        ImportStaging.settle(folder, trash: trash)
     }
 
     /// The working folders in a run's folder `run`: all it holds but its
@@ -175,35 +159,18 @@ struct ImportSweep {
     }
 
     /// Settles the working folder `folder` that another Mac, or another
-    /// build, left, never deleting any of it: its song gets the tracks
-    /// set aside back if it has none, then the folder goes to the Trash
-    /// whole, named for the song. Tracks that couldn't be put back stay
-    /// for a later sweep. Returns what it did, the folder said only when
-    /// it held tracks.
+    /// build, left, never deleting any of it: it goes to the Trash whole.
+    /// Returns what it did, the folder said only when it held tracks.
     private func settleLeftBehind(_ folder: URL) -> SweptTracks {
         var swept = SweptTracks()
-        let id = ImportStaging.songID(in: folder)
-        let old = ImportStaging.oldStems(in: folder)
-        if ImportStaging.exists(old) {
-            switch ImportStaging.putBack(
-                old, toSong: id, in: library, move: ImportStaging.moveItem)
-            {
-            case .putBack(let title): swept.putBack.append(title)
-            case .songHasTracks, .songNotFound: break
-            case .failed: return swept
-            }
-        }
-        let staged = id.map { folder.appending(path: $0.folderName) }
+        let staged = ImportStaging.songID(in: folder).map { folder.appending(path: $0.folderName) }
         let holdsTracks =
-            ImportStaging.exists(old) || ImportStaging.exists(folder.appending(path: "stems"))
+            ImportStaging.exists(ImportStaging.oldStems(in: folder))
+            || ImportStaging.exists(folder.appending(path: "stems"))
             || staged.map(ImportStaging.exists) == true
-        let song = id.map { SongFolder.folder(of: $0, in: library) }.flatMap {
-            ImportStaging.exists($0) ? $0 : nil
-        }
-        let named =
-            "Tracks from an interrupted import"
-            + (song.map { " of \(ImportStaging.title(of: $0))" } ?? "")
-        if let went = ImportStaging.putInTheTrash(folder, named: named, trash: trash), holdsTracks {
+        if let went = ImportStaging.putInTheTrash(
+            folder, named: "Tracks from an interrupted import", trash: trash), holdsTracks
+        {
             swept.trashed.append(went)
         }
         return swept
