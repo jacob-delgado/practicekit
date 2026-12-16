@@ -45,7 +45,7 @@ struct ScaleProgressTests {
         #expect(progress.partsPassed == ["one"])
     }
 
-    @Test func eachPersonHasTheirOwnProgressAndItGoesWithThem() throws {
+    @Test func eachPersonHasTheirOwnProgressAndItGoesWithThem() async throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -55,7 +55,8 @@ struct ScaleProgressTests {
 
         // Act
         let alexBefore = try journal.scaleProgress(for: alex)
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert
         #expect(alexBefore.isEmpty)

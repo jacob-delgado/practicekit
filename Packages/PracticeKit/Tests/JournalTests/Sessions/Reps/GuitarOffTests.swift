@@ -108,7 +108,7 @@ struct GuitarOffTests {
         #expect(sams.map(\.bpm) == [110] && sams.map(\.guitar) == [.heard])
     }
 
-    @Test func removingAPersonRemovesTheirGuitarOffReps() throws {
+    @Test func removingAPersonRemovesTheirGuitarOffReps() async throws {
         // Arrange: Ana's and Sam's cold runs with the guitar off
         let journal = try Journal(storage: .inMemory)
         let ana = try journal.addPerson(named: "Ana", role: .student)
@@ -117,7 +117,8 @@ struct GuitarOffTests {
         try Self.play(songA, coldRunAt: 110, day: 0, by: sam, in: journal)
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert: Ana's alone are left
         #expect(

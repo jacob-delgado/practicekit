@@ -29,7 +29,7 @@ struct SongProgressTests {
         #expect(try journal.statuses(for: alex) == [songA: .fullyLearned])
     }
 
-    @Test func aPersonsSongsAndPlayingGoWithThem() throws {
+    @Test func aPersonsSongsAndPlayingGoWithThem() async throws {
         // Arrange: Sam and Alex each placed Song A and played it
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -40,7 +40,8 @@ struct SongProgressTests {
         }
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert: Alex's alone remain
         let context = journal.container.mainContext

@@ -43,13 +43,33 @@ their own, and nothing of one person's points at another's; the library of
 songs is shared. Their sessions, songs' progress, play time, change
 drills, setlists, goals, card reviews, quiz days, scale progress, lesson
 days, Theory lessons done and reviewers' replies link to them one way,
-with no relationship back, and are found by a predicate on that link;
-removing the person deletes them in the same save, each with its own
-children.
+with no relationship back, and are found by a predicate on that link.
+`Journal.oneWayLinks` lists each such link once.
+
+Removing a person is two steps. `beginRemoving(_:)` writes a
+`RemovedPerson`, and from that save on they are left out of `people()`
+and a write that adds a row of theirs is refused
+(`Failure.personBeingRemoved`). `continueRemoval()` then deletes their
+rows link by link in `oneWayLinks`' order, one `delete(model:where:)` for
+a kind, saved on its own, yielding between statements so no other write
+waits long: sessions a quarter at a time, goals, play time and quiz days
+a year at a time, each range the one of the oldest row left, and card
+reviews fifty at a time, each split kind ended by one statement on the
+person alone. A count of each kind, finding none left, comes in the same
+write as the person's own delete. Each statement takes each row's own
+children with it, so a removal cut short leaves a smaller journal that
+holds together, and the next open carries it on.
 
 What they let PracticeKit look up online for their songs (cover art,
 lyrics) is kept on them: each off until they say yes, and no choice at all
 until they are asked.
+
+### `RemovedPerson`
+
+Someone removed, by their ID, and when their removal began: the Mac's
+record, like `Person`. While a `Person` of that ID is still there, the
+removal hasn't finished, and the next open carries it on. It stays once
+the removal ends.
 
 ### `PracticeSession`
 

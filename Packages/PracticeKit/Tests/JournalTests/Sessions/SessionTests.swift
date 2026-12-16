@@ -133,7 +133,7 @@ struct SessionTests {
         #expect(days == [Self.monday + day: .full, Self.monday + 2 * day: .full])
     }
 
-    @Test func removingAPersonRemovesTheirSessionsStepsAndRepsAlone() throws {
+    @Test func removingAPersonRemovesTheirSessionsStepsAndRepsAlone() async throws {
         // Arrange: a session each, each with a rep
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -149,7 +149,8 @@ struct SessionTests {
         let stepsEach = try context.fetchCount(FetchDescriptor<SessionStep>()) / 2
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert: Alex's alone remain
         #expect(try context.fetchCount(FetchDescriptor<PracticeSession>()) == 1)

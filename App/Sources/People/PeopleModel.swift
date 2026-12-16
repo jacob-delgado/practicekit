@@ -175,7 +175,8 @@ final class PeopleModel {
     }
 
     /// Removes `person` and everything that is theirs, their takes of
-    /// every song too. The last person stays; removing the one practicing
+    /// every song too: they're gone from the people at once, and what is
+    /// theirs is deleted in the background. The last person stays; removing the one practicing
     /// switches to the first left first: their sessions end, so there is
     /// no one to wait for, and everything of theirs stops, saves and
     /// closes before they go. Try Again does the same, so it never removes
@@ -195,7 +196,7 @@ final class PeopleModel {
             // as of now, once a take of theirs being recorded has stopped.
             let removed = RemovedPeoplesTakes.Removed(id: id, name: person.name, removedAt: .now)
             if let setAside = try removedTakes.add(removed) { notePeopleRemovedDamaged(setAside) }
-            try journal.remove(person)
+            try journal.beginRemoving(person, at: removed.removedAt)
             problems.personRemoved(id)
             forgetSettings(of: id)
             // Gone from the list as soon as the removal is saved, so a read
@@ -203,6 +204,22 @@ final class PeopleModel {
             people.removeAll { $0.id == id }
             load()
             deleteTakes(of: removed)
+            continueRemovals()
+        }
+    }
+
+    /// Deletes, in the background, what is left of everyone being removed,
+    /// and then them: as a removal begins, and as each journal opens, for
+    /// a removal the last one left unfinished. Try Again carries on.
+    func continueRemovals() {
+        Task { [weak self] in await self?.continueRemovalsNow() }
+    }
+
+    private func continueRemovalsNow() async {
+        let carryOn: @MainActor () -> Void = { [weak self] in self?.continueRemovals() }
+        let problem = LibraryProblems.Problem.notDeleted("the practice of people who were removed")
+        await problems.attempt(problem, beginAgain: carryOn) { [journal] in
+            try await journal.continueRemoval()
         }
     }
 

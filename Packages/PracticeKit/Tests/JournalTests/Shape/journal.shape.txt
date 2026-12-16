@@ -1,4 +1,4 @@
-schema version 12
+schema version 13
 
 model CardAnswer
   -- owner: person's own
@@ -156,6 +156,11 @@ model QuizDay
   endedEarly: Bool
   id: UUID
   startedAt: Date
+
+model RemovedPerson
+  -- owner: the Mac's record
+  id: UUID
+  removedAt: Date
 
 model RepRecord
   -- owner: person's own

@@ -96,7 +96,7 @@ struct SetlistTests {
         #expect(try journal.setlists(for: sam).map(\.name) == ["Warm-up"])
     }
 
-    @Test func setlistsGoWithThePerson() throws {
+    @Test func setlistsGoWithThePerson() async throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -104,7 +104,8 @@ struct SetlistTests {
         try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<Setlist>()) == 0)

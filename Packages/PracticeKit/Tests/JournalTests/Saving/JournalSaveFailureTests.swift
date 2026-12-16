@@ -106,7 +106,7 @@ struct JournalSaveFailureTests {
         let store = Store()
         let journal = try Self.journal(on: store)
         let ana = try journal.addPerson(named: "Ana", role: .student)
-        #expect(throws: Journal.Failure.lastPerson) { try journal.remove(ana) }
+        #expect(throws: Journal.Failure.lastPerson) { try journal.beginRemoving(ana) }
 
         // Act
         try journal.addPerson(named: "Ben", role: .student)

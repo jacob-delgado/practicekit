@@ -42,7 +42,7 @@ struct RepKeyShiftTests {
         #expect(shifts == [1, 0, -2])
     }
 
-    @Test func removingAPersonRemovesTheirRunsKeys() throws {
+    @Test func removingAPersonRemovesTheirRunsKeys() async throws {
         // Arrange: Ana's and Sam's runs with Key moved
         let journal = try Journal(storage: .inMemory)
         let ana = try journal.addPerson(named: "Ana", role: .student)
@@ -51,7 +51,8 @@ struct RepKeyShiftTests {
         _ = try Self.play(shifted: [3], by: sam, in: journal)
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert: Ana's alone is left
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<RepRecord>()) == 1)
