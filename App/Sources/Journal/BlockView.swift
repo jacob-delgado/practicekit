@@ -250,7 +250,7 @@ private struct WeekCell: View {
     /// The scale the week worked on.
     let scale: GateProgress?
     /// The song the week practiced most.
-    let song: SongTempo?
+    let song: HeldTempo?
     /// Its best section played alone, when the whole song has no figure.
     let section: SectionTempo?
     let songName: String?

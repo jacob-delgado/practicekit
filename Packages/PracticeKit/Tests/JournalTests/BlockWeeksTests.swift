@@ -336,7 +336,7 @@ struct BlockWeekFigureTests {
         let song = week.mostPracticedSong(fullSpeeds: [songA: 92, songB: 100])
 
         // Assert: the song worked on, though another was played faster
-        #expect(song == SongTempo(song: songA, bpm: 60, fullSpeedBPM: 92))
+        #expect(song == HeldTempo(song: songA, bpm: 60, fullSpeedBPM: 92))
     }
     @Test func theWeeksSongIsKnownWithoutAFigure() {
         // Arrange: A worked on longest, never five clean in a row
@@ -377,7 +377,7 @@ struct BlockWeekFigureTests {
         #expect(
             section
                 == SectionTempo(
-                    name: "Chorus", tempo: SongTempo(song: songA, bpm: 72, fullSpeedBPM: 92)))
+                    name: "Chorus", tempo: HeldTempo(song: songA, bpm: 72, fullSpeedBPM: 92)))
     }
     @Test func aWeekWithTheWholeSongHasNoSectionFigure() {
         // Arrange: A held whole at 60, its chorus alone at 72
@@ -419,7 +419,7 @@ struct BlockWeekFigureTests {
         bpm: Int, fullSpeed: Int, figure: String, said: String
     ) throws {
         // Arrange
-        let tempo = SongTempo(song: songA, bpm: bpm, fullSpeedBPM: fullSpeed)
+        let tempo = HeldTempo(song: songA, bpm: bpm, fullSpeedBPM: fullSpeed)
 
         // Act
         let share = try #require(tempo.fullSpeedShare)
