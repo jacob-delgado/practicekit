@@ -10,7 +10,7 @@ private let songA = SongID()
 /// A run played with the song moved from its recorded key: not the song
 /// in the band's key, so the run keeps how far.
 @MainActor
-struct KeyShiftedRepTests {
+struct RepKeyShiftTests {
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
 
     /// `person`'s session of Song A in `journal`, its reps played with Key
@@ -36,10 +36,10 @@ struct KeyShiftedRepTests {
         let step = try Self.play(shifted: [1, 0, -2], by: sam, in: journal)
 
         // Act
-        let shifts = try journal.keyShifts(ofRepsIn: step)
+        let shifts = step.orderedReps.map(\.keyShiftSemitones)
 
         // Assert: the run in the recorded key keeps none
-        #expect(step.orderedReps.map { shifts[$0.id] } == [1, nil, -2])
+        #expect(shifts == [1, 0, -2])
     }
 
     @Test func removingAPersonRemovesTheirRunsKeys() throws {
@@ -54,7 +54,7 @@ struct KeyShiftedRepTests {
         try journal.remove(sam)
 
         // Assert: Ana's alone is left
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<KeyShiftedRep>()) == 1)
-        #expect(try journal.keyShifts(ofRepsIn: anasStep).values.sorted() == [2])
+        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<RepRecord>()) == 1)
+        #expect(anasStep.orderedReps.map(\.keyShiftSemitones) == [2])
     }
 }

@@ -68,35 +68,24 @@ position 3") are composed from these as it is read, never stored.
 
 ### `RepRecord`
 
-One try at an item: clean or not, at what tempo, and whether it was the
-cold run.
+One try at an item: clean or not, at what tempo, whether it was the cold
+run, and how it was played: with the song's guitar part silent (the
+person played it themselves) or heard, how far Key moved the song from
+its recorded key (a run a half step up isn't the song in the band's key),
+what it covered of the song (the whole song, a section, a plain loop, or
+the click alone) and the loop it was played over, in seconds of the song,
+since a section's edges can move later and a plain loop has no other
+record of where it was. A review's runs once more, after the part its run
+through slipped in held, say so.
 
-### `CoveredRep`
+### `RunThroughRecord`
 
-What a rep of a step on the session's song covered: the whole song, a
-section, a plain loop, or the click alone.
-
-### `LoopedRep`
-
-The loop a rep was played over, in seconds of the song: a section's edges
-can move later, and a plain loop has no other record of where it was.
-
-### `GuitarOffRep`
-
-A rep played with the guitar part silent, so the person played it
-themselves. A rep with none was played with the guitar heard.
-
-### `KeyShiftedRep`
-
-How far Key moved the song from its recorded key for a rep: a run a half
-step up isn't the song in the band's key. A rep with none was played in the
-band's key.
-
-### `KeptRunThrough`
-
-A review step's first rep, its run through: what it played, the song's
-full speed then, and how it went. Kept as soon as the run is rated, and
-again as each question about a miss is answered.
+A review step's first rep, its run through: a review or a play-through,
+of the whole song or one part, the song's full speed then, and how a run
+that wasn't clean went (kept going or stopped, and the part it slipped
+in). Kept as soon as the run is rated, and again as each question about a
+miss is answered. Its song is its step's, and when it was played its
+rep's.
 
 ### `SongRecord`
 
@@ -252,20 +241,22 @@ are allowed only in the combinations listed.
   minutes) and may name the item whose reps count, never an item without
   a target. Only a teacher's goal has a due day, and it is after the
   goal's day.
-- **An item's key** (`GoalItem.item`, `KeptRunThrough.item`): a
-  `PracticeItem` key.
+- **An item's key** (`GoalItem.item`): a `PracticeItem` key.
 - **What a step worked on** (`SessionStep`): a part of the song only on a
   step that plays the song (hearing it, playing it, eyes closed); a
   catalog id only on a scale, chord changes or warm-up step; a song only
   on a review.
-- **What a rep covered** (`CoveredRep`, `LoopedRep`): the whole song, with
-  no section and no loop; a section, with its identity and its name then;
-  a plain loop, with no section; or the click alone, with no section. Any
-  but the whole song may keep the loop it was played over.
-- **A run through** (`KeptRunThrough`): a review or a play-through, of the
-  whole song or one part (its identity and its name then, or neither); it
-  ended clean, missed, kept going or stopped, and a run that wasn't clean
-  may name the part it slipped in, once the person says.
+- **What a rep covered** (`RepRecord`): the whole song, with no section
+  and no loop; a section, with its identity and its name then; a plain
+  loop, with no section; or the click alone, with no section. Any but the
+  whole song may keep the loop it was played over, its start, end and
+  leeway together. A rep of a step that doesn't play its session's song
+  says nothing for the whole song.
+- **A run through** (`RunThroughRecord`): a review step's first rep; a
+  review or a play-through, of the whole song or one part (its identity
+  and its name then, or neither); a run that wasn't clean says how it
+  went (kept going or stopped) once the person says, and may name the
+  part it slipped in. A clean run says neither.
 - **A comment's subject** (`ReportComment`, `ReportCommentPeriod`): a
   session (its identity), a day (a day and no session), or the report's
   days as a whole (neither, with a period).
@@ -281,9 +272,9 @@ changes.
 
 | Column | Why it is a fact |
 | --- | --- |
-| `CoveredRep.sectionName`, `KeptRunThrough.partName`, `KeptRunThrough.slippedPartName`, `SessionStep.itemSectionName` | the section's name when the rep was played; a section renamed later keeps its reps under the name they were played as |
-| `LoopedRep.startSeconds`, `endSeconds` | where the loop was then; a section's edges can move later |
-| `KeptRunThrough.fullSpeedBPM` | the song's full speed when it was played; its tempo can be corrected later |
+| `RepRecord.coveredSectionName`, `RunThroughRecord.partName`, `RunThroughRecord.slippedPartName`, `SessionStep.itemSectionName` | the section's name when the rep was played; a section renamed later keeps its reps under the name they were played as |
+| `RepRecord.loopStartSeconds`, `loopEndSeconds` | where the loop was then; a section's edges can move later |
+| `RunThroughRecord.fullSpeedBPM` | the song's full speed when it was played; its tempo can be corrected later |
 | `ReportComment.author`, `ReportSuggestion.author` | the reviewer as their reply named them |
 
 ## Rules a journal keeps

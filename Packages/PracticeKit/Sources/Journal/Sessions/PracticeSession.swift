@@ -224,28 +224,3 @@ extension PracticeSession {
             .max { $0.playedAt < $1.playedAt }?.tempoBPM
     }
 }
-
-/// One try at an item: clean or not, and whether it was the cold run.
-@Model
-public final class RepRecord {
-    /// The identity.
-    public var id = UUID()
-    /// The step it was played in.
-    public var step: SessionStep?
-    /// Whether it was clean.
-    public var isClean = false
-    /// Whether it was the first, unwarmed try.
-    public var isColdRun = false
-    /// The tempo it was played at, if known.
-    public var tempoBPM: Int?
-    /// When it was played.
-    public var playedAt = Date.now
-
-    /// A rep played at `playedAt`.
-    public init(isClean: Bool, isColdRun: Bool, tempoBPM: Int?, playedAt: Date) {
-        self.isClean = isClean
-        self.isColdRun = isColdRun
-        self.tempoBPM = tempoBPM
-        self.playedAt = playedAt
-    }
-}

@@ -1,77 +1,70 @@
 import Foundation
 import SwiftData
 
-/// A review's run through its song, its first rep, as kept: what it
+/// A review's run through its song, its first rep, as rated: what it
 /// played (a review or a play-through, of the song or one part of it),
 /// at what full speed, and how it went. Kept as soon as it is rated, and
-/// again as a miss says whether it kept going and where it slipped; a
-/// review from before version 24 has none, and its first rep is a rep.
+/// again as a miss says whether it kept going and where it slipped. The
+/// song is its step's, and when it was played its rep's.
 @Model
-public final class KeptRunThrough {
+public final class RunThroughRecord {
     /// The identity.
     public var id = UUID()
-    /// The run: a ``RepRecord/id``.
-    public var repID = UUID()
-    /// Whose run: a ``Person/id``.
-    public var personID = UUID()
-    /// What the review played, as its step keeps it: "song:Harbor Road".
-    public var item = ""
-    /// When it was played.
-    public var playedAt = Date.distantPast
-    /// What it was: "review" or "playThrough".
-    public var kind = "review"
+    /// The run: its review step's first rep.
+    public var rep: RepRecord
+    /// What it was, as a ``ReviewRun/Kind`` raw value.
+    public var kindValue = ReviewRun.Kind.review.rawValue
     /// The identity of the one part it played; nil for the whole song.
     public var partID: String?
     /// That part's name as it was then: "Verse".
     public var partName: String?
     /// The song's full speed then, when known.
     public var fullSpeedBPM: Int?
-    /// How it went: "clean", "missed" (not yet said how), "keptGoing"
-    /// or "stopped".
-    public var ending = "missed"
+    /// How a run that wasn't clean went, as a ``ReviewRun/Ending`` raw
+    /// value, once the person said: kept going or stopped. Nil for a clean
+    /// run, and for a miss not yet said further.
+    public var missValue: String?
     /// The identity of the part where it slipped, when the person said.
     public var slippedPartID: String?
     /// That part's name as it was then: "Bridge".
     public var slippedPartName: String?
-    /// The runs once more after the part it slipped in held, as the run
-    /// through was played: their ``RepRecord/id``s, in order.
-    public var onceMoreRepIDs: [UUID] = []
 
-    /// `repID` of `personID`, the run through `item` at `playedAt`, as
-    /// `rating` says.
-    public init(
-        repID: UUID, personID: UUID, item: String, playedAt: Date, rating: ReviewRun.Rating
-    ) {
-        self.repID = repID
-        self.personID = personID
-        self.item = item
-        self.playedAt = playedAt
+    /// `rep`, the run through, as `rating` says.
+    init(rep: RepRecord, rating: ReviewRun.Rating) {
+        self.rep = rep
         rate(rating)
     }
 
     /// What `rating` says of it, kept.
     func rate(_ rating: ReviewRun.Rating) {
-        kind = rating.kind.rawValue
+        kindValue = rating.kind.rawValue
         partID = rating.part?.id
         partName = rating.part?.name
         fullSpeedBPM = rating.fullSpeedBPM
-        ending = rating.ending.rawValue
+        missValue =
+            rating.ending == .keptGoing || rating.ending == .stopped
+            ? rating.ending.rawValue : nil
         slippedPartID = rating.slippedIn?.id
         slippedPartName = rating.slippedIn?.name
     }
 
-    /// The run through as the journal reads it back.
-    var run: ReviewRun {
-        ReviewRun(item: item, playedAt: playedAt, rating: rating)
+    /// How it went: clean as its rep was, or how the miss went.
+    var ending: ReviewRun.Ending {
+        rep.isClean ? .clean : missValue.flatMap(ReviewRun.Ending.init(rawValue:)) ?? .missed
     }
 
     /// What it played and how it went, as kept.
     var rating: ReviewRun.Rating {
         ReviewRun.Rating(
-            kind: ReviewRun.Kind(rawValue: kind) ?? .review,
+            kind: ReviewRun.Kind(rawValue: kindValue) ?? .review,
             part: ReviewRun.Part(id: partID, name: partName), fullSpeedBPM: fullSpeedBPM,
-            ending: ReviewRun.Ending(rawValue: ending) ?? .missed,
-            slippedIn: ReviewRun.Part(id: slippedPartID, name: slippedPartName))
+            ending: ending, slippedIn: ReviewRun.Part(id: slippedPartID, name: slippedPartName))
+    }
+
+    /// The run through as the journal reads it back: what its step
+    /// reviewed, and when.
+    var run: ReviewRun {
+        ReviewRun(item: rep.step.item?.key ?? "", playedAt: rep.playedAt, rating: rating)
     }
 }
 
@@ -195,18 +188,12 @@ extension Journal {
             guard let run = step.orderedReps.first, run.playedAt == playedAt else {
                 throw ReviewRun.Failure.runNotSaved
             }
-            let personID = step.session.person.id
-            let runID = run.id
-            if let kept = try context.fetch(
-                FetchDescriptor<KeptRunThrough>(predicate: #Predicate { $0.repID == runID })
-            ).first {
+            if let kept = run.runThrough {
                 kept.rate(rating)
             } else {
-                let item = step.item?.key ?? ""
-                context.insert(
-                    KeptRunThrough(
-                        repID: runID, personID: personID, item: item, playedAt: run.playedAt,
-                        rating: rating))
+                let kept = RunThroughRecord(rep: run, rating: rating)
+                context.insert(kept)
+                run.runThrough = kept
             }
         }
     }
@@ -216,61 +203,41 @@ extension Journal {
     /// kept no run through.
     public func keepOnceMore(in step: SessionStep) throws {
         try write {
-            guard let kept = try keptRunThrough(of: step), let last = step.orderedReps.last,
-                last.id != kept.repID, !kept.onceMoreRepIDs.contains(last.id)
+            guard step.runThrough != nil, let last = step.orderedReps.last,
+                last.runThrough == nil
             else { return }
-            kept.onceMoreRepIDs.append(last.id)
+            last.isOnceMore = true
         }
-    }
-
-    /// `step`'s runs once more after its run through: their
-    /// ``RepRecord/id``s.
-    public func onceMoreRepIDs(in step: SessionStep) throws -> Set<UUID> {
-        Set(try keptRunThrough(of: step)?.onceMoreRepIDs ?? [])
-    }
-
-    /// The run through kept for `step`, its first rep; nil for a step
-    /// that kept none: any but a review, one not played yet, or one from
-    /// before run throughs were kept.
-    func keptRunThrough(of step: SessionStep) throws -> KeptRunThrough? {
-        guard step.kind == .review, let first = step.orderedReps.first else {
-            return nil
-        }
-        let runID = first.id
-        return try context.fetch(
-            FetchDescriptor<KeptRunThrough>(predicate: #Predicate { $0.repID == runID })
-        ).first
     }
 
     /// `step`'s run through, its first rep, as its tally says it; nil when
-    /// it kept none (``keptRunThrough(of:)``).
-    func runThrough(of step: SessionStep) throws -> StepTally.RunThrough? {
-        guard let kept = try keptRunThrough(of: step), let run = step.orderedReps.first else {
-            return nil
-        }
-        let runID = run.id
-        let guitarOff = try context.fetchCount(
-            FetchDescriptor<GuitarOffRep>(predicate: #Predicate { $0.repID == runID }))
-        let onceMore = step.orderedReps.filter { kept.onceMoreRepIDs.contains($0.id) }.map {
+    /// it kept none.
+    func runThrough(of step: SessionStep) -> StepTally.RunThrough? {
+        guard let kept = step.runThrough else { return nil }
+        let onceMore = step.orderedReps.filter(\.isOnceMore).map {
             StepTally.RunThrough.OnceMore(isClean: $0.isClean, tempoBPM: $0.tempoBPM)
         }
         return StepTally.RunThrough(
-            kept.rating, tempoBPM: run.tempoBPM, isGuitarOff: guitarOff > 0, onceMore: onceMore)
+            kept.rating, tempoBPM: kept.rep.tempoBPM, isGuitarOff: kept.rep.isGuitarOff,
+            onceMore: onceMore)
     }
 
     /// `person`'s run throughs, oldest first: each review step's first
     /// rep, with what it played and how it went, in one fetch.
     public func reviewRuns(for person: Person) throws -> [ReviewRun] {
-        let personID = person.id
-        var descriptor = FetchDescriptor<KeptRunThrough>(
-            predicate: #Predicate { $0.personID == personID })
-        descriptor.sortBy = [SortDescriptor(\.playedAt)]
-        return try context.fetch(descriptor).map(\.run)
+        let id = person.persistentModelID
+        let kept = try context.fetch(
+            FetchDescriptor<RunThroughRecord>(
+                predicate: #Predicate { $0.rep.step.session.person.persistentModelID == id }))
+        return kept.map(\.run).sorted { $0.playedAt < $1.playedAt }
     }
+}
 
-    /// Removes `person`'s run throughs, with the person.
-    func removeRunThroughs(of person: Person) throws {
-        let id = person.id
-        try context.delete(model: KeptRunThrough.self, where: #Predicate { $0.personID == id })
+extension SessionStep {
+    /// The run through it kept, its first rep's; nil for a step that kept
+    /// none: any but a review, or one not played yet.
+    var runThrough: RunThroughRecord? {
+        guard kind == .review else { return nil }
+        return orderedReps.first?.runThrough
     }
 }

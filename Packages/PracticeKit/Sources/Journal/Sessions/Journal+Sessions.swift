@@ -50,13 +50,12 @@ extension Journal {
     ) throws {
         try write {
             let rep = RepRecord(
-                isClean: clean, isColdRun: coldRun, tempoBPM: tempoBPM, playedAt: date)
+                step: step, isClean: clean, isColdRun: coldRun, tempoBPM: tempoBPM,
+                playedAt: date)
             context.insert(rep)
-            rep.step = step
-            if guitar == .silent { markGuitarOff(rep, in: step) }
-            markKeyShift(keyShiftSemitones, of: rep, in: step)
-            markCoverage(covering, of: rep, in: step)
-            markLoop(loop, of: rep, covering: covering, in: step)
+            rep.isGuitarOff = guitar == .silent
+            rep.keyShiftSemitones = keyShiftSemitones
+            mark(rep, covering: covering, over: loop)
         }
     }
 
@@ -74,7 +73,7 @@ extension Journal {
             predicate: #Predicate { $0.isColdRun && $0.playedAt >= start && $0.playedAt < date })
         let personID = person.id
         return try context.fetch(descriptor).contains {
-            $0.step?.session.person.id == personID && $0.step?.session.songID == song
+            $0.step.session.person.id == personID && $0.step.session.songID == song
         }
     }
 
@@ -133,9 +132,8 @@ extension Journal {
         for person: Person, in interval: DateInterval, inARow: Int,
         calendar: Calendar = .current
     ) throws -> HeldTempoLines {
-        try Self.heldTempoLines(
-            of: sessions(for: person, in: interval), coverages: coverages(of: person),
-            inARow: inARow, calendar: calendar)
+        Self.heldTempoLines(
+            of: try sessions(for: person, in: interval), inARow: inARow, calendar: calendar)
     }
 
     /// `sessions`' tempo held for `inARow` clean runs in a row, each day,
@@ -143,9 +141,8 @@ extension Journal {
     /// or not: a session under way holds what it has played so far.
     public func heldTempoLines(
         of sessions: [PracticeSession], inARow: Int, calendar: Calendar = .current
-    ) throws -> HeldTempoLines {
-        try Self.heldTempoLines(
-            of: sessions, coverages: coverages(in: sessions), inARow: inARow, calendar: calendar)
+    ) -> HeldTempoLines {
+        Self.heldTempoLines(of: sessions, inARow: inARow, calendar: calendar)
     }
 
     /// The tempo each of `person`'s finished sessions in `interval` began
@@ -161,7 +158,6 @@ extension Journal {
     ) throws -> [UUID: Int] {
         let history = try sessions(
             for: person, in: DateInterval(start: .distantPast, end: interval.end))
-        let coverages = try coverages(of: person)
         var lines = HeldTempoLines.Builder()
         var lastHeld: [UUID: Int] = [:]
         // Sessions begun at the same moment hold nothing before each other.
@@ -172,19 +168,18 @@ extension Journal {
                 lastHeld[session.id] = session.songID.flatMap { lines.latestHeld(ofSong: $0) }
             }
             for session in together {
-                Self.hold(
-                    session, in: &lines, coverages: coverages, inARow: inARow, calendar: calendar)
+                Self.hold(session, in: &lines, inARow: inARow, calendar: calendar)
             }
         }
         return lastHeld
     }
 
     private static func heldTempoLines(
-        of sessions: [PracticeSession], coverages: Coverages, inARow: Int, calendar: Calendar
+        of sessions: [PracticeSession], inARow: Int, calendar: Calendar
     ) -> HeldTempoLines {
         var lines = HeldTempoLines.Builder()
         for session in sessions {
-            hold(session, in: &lines, coverages: coverages, inARow: inARow, calendar: calendar)
+            hold(session, in: &lines, inARow: inARow, calendar: calendar)
         }
         return lines.lines
     }
@@ -192,12 +187,12 @@ extension Journal {
     /// Adds to `lines` each tempo `session` held for `inARow` clean runs
     /// in a row.
     private static func hold(
-        _ session: PracticeSession, in lines: inout HeldTempoLines.Builder,
-        coverages: Coverages, inARow: Int, calendar: Calendar
+        _ session: PracticeSession, in lines: inout HeldTempoLines.Builder, inARow: Int,
+        calendar: Calendar
     ) {
         guard let song = session.songID else { return }
         for step in session.orderedSteps where step.playsTheSessionsSong {
-            for stretch in coverages.stretches(of: step) where stretch.coverage != .loop {
+            for stretch in step.stretches where stretch.coverage != .loop {
                 for (day, bpm) in heldTempos(of: stretch.reps, inARow: inARow, calendar: calendar) {
                     lines.hold(bpm, on: day, over: stretch.coverage, of: song)
                 }

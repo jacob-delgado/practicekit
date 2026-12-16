@@ -123,22 +123,18 @@ extension Journal {
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> [SongID: [ColdRunPoint]] {
         var cold: [SongID: [Date: ColdRunPoint]] = [:]
-        let coverages = try coverages(of: person)
-        let guitarOff = try guitarOffRepIDs(of: person)
-        let keyShifted = try keyShiftedRepIDs(of: person)
         for session in try sessions(for: person, in: interval) {
             guard let song = session.songID else { continue }
             for step in session.orderedSteps where step.playsTheSessionsSong {
                 for rep in step.orderedReps
-                where rep.isColdRun && coverages.of(rep, in: step) == .wholeSong {
+                where rep.isColdRun && rep.covered == .wholeSong {
                     guard let bpm = rep.tempoBPM else { continue }
                     let day = calendar.startOfDay(for: rep.playedAt)
                     // The day's first, should a day hold two.
                     guard cold[song]?[day] == nil else { continue }
                     cold[song, default: [:]][day] = ColdRunPoint(
                         day: day, bpm: bpm, isClean: rep.isClean,
-                        guitar: guitarOff.contains(rep.id) ? .silent : .heard,
-                        keyShifted: keyShifted.contains(rep.id))
+                        guitar: rep.guitar, keyShifted: rep.keyShiftSemitones != 0)
                 }
             }
         }
@@ -152,7 +148,6 @@ extension Journal {
     public func coldRunsOverALoop(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> [SongID: [Date]] {
-        let coverages = try coverages(of: person)
         var looped: [SongID: Set<Date>] = [:]
         var whole: [SongID: Set<Date>] = [:]
         for session in try sessions(for: person, in: interval) {
@@ -160,7 +155,7 @@ extension Journal {
             for step in session.orderedSteps where step.playsTheSessionsSong {
                 for rep in step.orderedReps where rep.isColdRun {
                     let day = calendar.startOfDay(for: rep.playedAt)
-                    switch coverages.of(rep, in: step) {
+                    switch rep.covered {
                     case .wholeSong: whole[song, default: []].insert(day)
                     case .section, .loop: looped[song, default: []].insert(day)
                     case .clickAlone: continue

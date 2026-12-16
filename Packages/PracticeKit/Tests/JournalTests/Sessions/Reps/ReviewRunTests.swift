@@ -229,7 +229,7 @@ struct ReviewRunTests {
 
         // Assert: Ana's alone is left
         #expect(
-            try journal.container.mainContext.fetchCount(FetchDescriptor<KeptRunThrough>()) == 1)
+            try journal.container.mainContext.fetchCount(FetchDescriptor<RunThroughRecord>()) == 1)
         #expect(try journal.reviewRuns(for: ana).map(\.ending) == [.stopped])
     }
 

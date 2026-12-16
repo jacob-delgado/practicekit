@@ -94,11 +94,6 @@ public final class Journal {
             try removeReportReplies(of: person)
             try removeQuizzes(of: person)
             try removeOnlineLookups(of: person)
-            try removeGuitarOffReps(of: person)
-            try removeCoveredReps(of: person)
-            try removeLoopedReps(of: person)
-            try removeKeyShiftedReps(of: person)
-            try removeRunThroughs(of: person)
             let id = person.id
             try context.delete(model: GoalTarget.self, where: #Predicate { $0.personID == id })
             try context.delete(model: GoalItem.self, where: #Predicate { $0.personID == id })
