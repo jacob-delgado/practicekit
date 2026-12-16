@@ -101,23 +101,24 @@ extension Journal {
     public func pass(
         _ part: String, of scaleID: String, allParts: Set<String>, for person: Person, at date: Date
     ) throws -> ScaleProgress {
-        let progress =
-            try scaleProgress(for: person)[scaleID]
-            ?? {
-                let new = ScaleProgress(personID: person.id, scaleID: scaleID)
-                context.insert(new)
-                return new
-            }()
-        if !progress.partsPassed.contains(part) {
-            progress.partsPassed.append(part)
-            context.insert(
-                GatePartPass(personID: person.id, scaleID: scaleID, part: part, at: date))
+        return try write {
+            let progress =
+                try scaleProgress(for: person)[scaleID]
+                ?? {
+                    let new = ScaleProgress(personID: person.id, scaleID: scaleID)
+                    context.insert(new)
+                    return new
+                }()
+            if !progress.partsPassed.contains(part) {
+                progress.partsPassed.append(part)
+                context.insert(
+                    GatePartPass(personID: person.id, scaleID: scaleID, part: part, at: date))
+            }
+            if progress.passedAt == nil, allParts.isSubset(of: Set(progress.partsPassed)) {
+                progress.passedAt = date
+            }
+            return progress
         }
-        if progress.passedAt == nil, allParts.isSubset(of: Set(progress.partsPassed)) {
-            progress.passedAt = date
-        }
-        try commit()
-        return progress
     }
 
     /// Puts `person`'s progress on `scaleID` back to `parts` passed, and the
@@ -128,21 +129,22 @@ extension Journal {
     public func unpass(
         _ scaleID: String, keeping parts: [String], markedKnownAt date: Date, for person: Person
     ) throws {
-        guard let progress = try scaleProgress(for: person)[scaleID] else { return }
-        if parts.isEmpty {
-            context.delete(progress)
-        } else {
-            progress.partsPassed = parts
-            progress.passedAt = nil
+        try write {
+            guard let progress = try scaleProgress(for: person)[scaleID] else { return }
+            if parts.isEmpty {
+                context.delete(progress)
+            } else {
+                progress.partsPassed = parts
+                progress.passedAt = nil
+            }
+            let id = person.id
+            try context.delete(
+                model: GatePartPass.self,
+                where: #Predicate {
+                    $0.personID == id && $0.scaleID == scaleID && !parts.contains($0.part)
+                        && $0.passedAt >= date
+                })
         }
-        let id = person.id
-        try context.delete(
-            model: GatePartPass.self,
-            where: #Predicate {
-                $0.personID == id && $0.scaleID == scaleID && !parts.contains($0.part)
-                    && $0.passedAt >= date
-            })
-        try commit()
     }
 
     /// Every gate part `person` has passed, oldest first. A part the

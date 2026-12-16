@@ -40,17 +40,19 @@ extension Journal {
 
     /// Marks `lessonID` done for `person`; marking it again changes nothing.
     public func markTheoryLessonDone(_ lessonID: String, for person: Person, at date: Date) throws {
-        guard try !theoryLessonsDone(for: person).contains(lessonID) else { return }
-        context.insert(TheoryLessonDone(personID: person.id, lessonID: lessonID, at: date))
-        try commit()
+        try write {
+            guard try !theoryLessonsDone(for: person).contains(lessonID) else { return }
+            context.insert(TheoryLessonDone(personID: person.id, lessonID: lessonID, at: date))
+        }
     }
 
     /// Marks `lessonID` not done for `person` again.
     public func markTheoryLessonNotDone(_ lessonID: String, for person: Person) throws {
-        for done in try lessonsDone(by: person) where done.lessonID == lessonID {
-            context.delete(done)
+        try write {
+            for done in try lessonsDone(by: person) where done.lessonID == lessonID {
+                context.delete(done)
+            }
         }
-        try commit()
     }
 
     /// Removes `person`'s lessons done, with the person.

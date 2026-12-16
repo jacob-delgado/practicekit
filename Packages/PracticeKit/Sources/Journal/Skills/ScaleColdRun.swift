@@ -73,9 +73,11 @@ extension Journal {
     public func recordColdRun(
         of scaleID: String, clean: Bool, for person: Person, at date: Date
     ) throws {
-        context.insert(ScaleColdRun(personID: person.id, scaleID: scaleID, at: date, clean: clean))
-        if let progress = try scaleProgress(for: person)[scaleID] { progress.reviewedAt = date }
-        try commit()
+        try write {
+            context.insert(
+                ScaleColdRun(personID: person.id, scaleID: scaleID, at: date, clean: clean))
+            if let progress = try scaleProgress(for: person)[scaleID] { progress.reviewedAt = date }
+        }
     }
 
     /// Records that `person` missed the passed scale `scaleID` from memory
@@ -85,16 +87,17 @@ extension Journal {
     public func recordSlip(
         of scaleID: String, relearning part: String, for person: Person, at date: Date
     ) throws {
-        context.insert(
-            ScaleColdRun(
-                personID: person.id, scaleID: scaleID, at: date, clean: false,
-                relearnedPart: part))
-        if let progress = try scaleProgress(for: person)[scaleID] {
-            progress.partsPassed.removeAll { $0 == part }
-            progress.passedAt = nil
-            progress.reviewedAt = nil
+        try write {
+            context.insert(
+                ScaleColdRun(
+                    personID: person.id, scaleID: scaleID, at: date, clean: false,
+                    relearnedPart: part))
+            if let progress = try scaleProgress(for: person)[scaleID] {
+                progress.partsPassed.removeAll { $0 == part }
+                progress.passedAt = nil
+                progress.reviewedAt = nil
+            }
         }
-        try commit()
     }
 
     /// Every run from memory `person` has played, by scale, oldest first.

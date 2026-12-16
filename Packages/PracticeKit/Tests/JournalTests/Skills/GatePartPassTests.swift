@@ -89,6 +89,7 @@ struct GatePartPassTests {
         started.partsPassed = ["one"]
         journal.container.mainContext.insert(passed)
         journal.container.mainContext.insert(started)
+        try journal.container.mainContext.save()
 
         // Act
         let passes = try journal.gatePartPasses(for: sam)

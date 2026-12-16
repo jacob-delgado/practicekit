@@ -55,19 +55,21 @@ extension Journal {
     public func review(
         card cardID: String, wasRight: Bool, box: Int, for person: Person, at date: Date
     ) throws {
-        context.insert(
-            CardAnswer(personID: person.id, cardID: cardID, at: date, wasRight: wasRight))
-        if let existing = try cardReviews(for: person)[cardID] {
-            existing.box = box
-            existing.reviewedAt = date
-            existing.wasRight = wasRight
-            existing.reviews += 1
-        } else {
+        try write {
             context.insert(
-                CardReview(
-                    personID: person.id, cardID: cardID, box: box, at: date, wasRight: wasRight))
+                CardAnswer(personID: person.id, cardID: cardID, at: date, wasRight: wasRight))
+            if let existing = try cardReviews(for: person)[cardID] {
+                existing.box = box
+                existing.reviewedAt = date
+                existing.wasRight = wasRight
+                existing.reviews += 1
+            } else {
+                context.insert(
+                    CardReview(
+                        personID: person.id, cardID: cardID, box: box, at: date, wasRight: wasRight)
+                )
+            }
         }
-        try commit()
     }
 
     /// Removes `person`'s card reviews and answers, with the person.

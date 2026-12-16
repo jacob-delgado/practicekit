@@ -223,22 +223,21 @@ struct ReviewRunTests {
     }
 
     @Test func aRatingWaitsForItsRunToBeSaved() throws {
-        // Arrange: the run through's save failed, as on a full disk; the
-        // disk freed, a run after it was saved
-        let disk = Disk()
-        let journal = try Journal(url: nil) { context in
-            if disk.isFull { throw CocoaError(.fileWriteOutOfSpace) }
-            try context.save()
+        // Arrange: the run through's save was refused, then a run after
+        // it was saved
+        let store = Store()
+        let journal = try Journal(url: nil) {
+            if store.refuses { throw Store.invalid }
         }
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let step = try Self.review(.song(path: "Song B"), by: sam, in: journal)
-        disk.isFull = true
-        #expect(throws: CocoaError.self) {
+        store.refuses = true
+        #expect(throws: Journal.Failure.notSaved) {
             try journal.recordRep(
                 clean: false, coldRun: false, tempoBPM: 92, guitar: .heard, in: step,
                 at: Self.noon + 60)
         }
-        disk.isFull = false
+        store.refuses = false
         try journal.recordRep(
             clean: true, coldRun: false, tempoBPM: 84, guitar: .heard, in: step,
             at: Self.noon + 300)
@@ -253,8 +252,13 @@ struct ReviewRunTests {
     }
 }
 
-/// A disk that fills up and is freed.
+/// The journal's store, which can refuse its saves as invalid, the one
+/// failed save the journal carries on after.
 @MainActor
-private final class Disk {
-    var isFull = false
+private final class Store {
+    /// A required value missing (Core Data's
+    /// `NSValidationMissingMandatoryPropertyError`).
+    static let invalid = NSError(domain: NSCocoaErrorDomain, code: 1_570)
+
+    var refuses = false
 }

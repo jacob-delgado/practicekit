@@ -308,7 +308,7 @@ Simple-UX principles that hold everywhere:
 | `App/CLAUDE.md` | anything under `App/`: scenes, views, UI tests, HIG specifics |
 | `Packages/PracticeKit/CLAUDE.md` | Swift in the package: module rules, Swift-specific style, tests |
 | `Packages/PracticeKit/Sources/Audio/CLAUDE.md` | a sound file playing, or sounds played in turn |
-| `Packages/PracticeKit/Sources/Journal/CLAUDE.md` | Progress's tempo chart, worked out from one read, or the switch of who's practicing |
+| `Packages/PracticeKit/Sources/Journal/CLAUDE.md` | a journal write or read (one context, `write { }`, closing on a failed save), Progress's tempo chart, or the switch of who's practicing |
 | `Packages/PracticeKit/Sources/Pipeline/CLAUDE.md` | import or export: writing into the library, the import queue, its run and the separation model, the export sheet and its run |
 | `Packages/PracticeKit/Sources/AudioEngine/CLAUDE.md` | playback, the click (its hand-off in `Sources/Metronome` too), takes or the rig: what the audio threads may do, how state reaches them, the playback machines |
 | `Packages/PracticeKit/Sources/PracticeVocabulary/CLAUDE.md` | a value the journal stores and every module shares: a step's kind, what a step works on, the stems |

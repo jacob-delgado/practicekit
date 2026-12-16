@@ -112,21 +112,22 @@ extension Journal {
         for person: Person, plannedMinutes: Int, songPath: String?, steps: [SessionStep.Plan],
         at date: Date
     ) throws -> PracticeSession {
-        let session = PracticeSession(
-            person: person, plannedMinutes: plannedMinutes, songPath: songPath, startedAt: date)
-        context.insert(session)
-        session.steps = steps.enumerated().map { order, step in
-            SessionStep(order: order, kind: step.kind.rawValue, plannedMinutes: step.minutes)
+        return try write {
+            let session = PracticeSession(
+                person: person, plannedMinutes: plannedMinutes, songPath: songPath, startedAt: date)
+            context.insert(session)
+            session.steps = steps.enumerated().map { order, step in
+                SessionStep(order: order, kind: step.kind.rawValue, plannedMinutes: step.minutes)
+            }
+            for (order, step) in steps.enumerated() {
+                guard let title = step.title else { continue }
+                context.insert(
+                    StepDetail(
+                        sessionID: session.id, personID: person.id, order: order, title: title,
+                        item: step.item?.stepItem(for: step.kind)))
+            }
+            return session
         }
-        for (order, step) in steps.enumerated() {
-            guard let title = step.title else { continue }
-            context.insert(
-                StepDetail(
-                    sessionID: session.id, personID: person.id, order: order, title: title,
-                    item: step.item?.stepItem(for: step.kind)))
-        }
-        try commit()
-        return session
     }
 
     /// Ends `session` as `ending` at `date`, in one save: its end, the
@@ -137,26 +138,25 @@ extension Journal {
         _ session: PracticeSession, as ending: PracticeSession.Ending, at date: Date,
         pausedSeconds: Double, stepSeconds: [Double?]
     ) throws {
-        session.endedAt = date
-        session.pausedSeconds = pausedSeconds
-        let id = session.id
-        guard let person = session.person else {
-            try commit()
-            return
-        }
-        try context.delete(model: SessionEnding.self, where: #Predicate { $0.sessionID == id })
-        context.insert(SessionEnding(sessionID: id, personID: person.id, reason: ending, at: date))
-        if !stepSeconds.isEmpty {
-            try context.delete(model: StepTime.self, where: #Predicate { $0.sessionID == id })
-        }
-        for (step, spent) in zip(session.orderedSteps, stepSeconds) {
-            guard let spent else { continue }
+        try write {
+            session.endedAt = date
+            session.pausedSeconds = pausedSeconds
+            let id = session.id
+            guard let person = session.person else { return }
+            try context.delete(model: SessionEnding.self, where: #Predicate { $0.sessionID == id })
             context.insert(
-                StepTime(
-                    personID: person.id, sessionID: id, order: step.order, kind: step.kind,
-                    plannedSeconds: Double(step.plannedMinutes * 60), actualSeconds: spent))
+                SessionEnding(sessionID: id, personID: person.id, reason: ending, at: date))
+            if !stepSeconds.isEmpty {
+                try context.delete(model: StepTime.self, where: #Predicate { $0.sessionID == id })
+            }
+            for (step, spent) in zip(session.orderedSteps, stepSeconds) {
+                guard let spent else { continue }
+                context.insert(
+                    StepTime(
+                        personID: person.id, sessionID: id, order: step.order, kind: step.kind,
+                        plannedSeconds: Double(step.plannedMinutes * 60), actualSeconds: spent))
+            }
         }
-        try commit()
     }
 
     /// How each of `sessions` ended, by session; one with no record (from
@@ -185,25 +185,28 @@ extension Journal {
     public func change(
         stepAt order: Int, of session: PracticeSession, to title: String, item: PracticeItem?
     ) throws {
-        let steps = session.orderedSteps
-        let step = steps.indices.contains(order) ? steps[order] : nil
-        let kept = step.flatMap { StepKind(rawValue: $0.kind) }.flatMap { item?.stepItem(for: $0) }
-        let hasRuns = !(step?.orderedReps.isEmpty ?? true)
-        if let detail = try details(of: session)[order] {
-            if hasRuns, detail.title != title {
-                detail.title = "\(detail.title), then \(title)"
-                detail.item = nil
-            } else {
-                detail.title = title
-                detail.item = kept
+        try write {
+            let steps = session.orderedSteps
+            let step = steps.indices.contains(order) ? steps[order] : nil
+            let kept = step.flatMap { StepKind(rawValue: $0.kind) }.flatMap {
+                item?.stepItem(for: $0)
             }
-        } else if let personID = session.person?.id {
-            context.insert(
-                StepDetail(
-                    sessionID: session.id, personID: personID, order: order, title: title,
-                    item: hasRuns ? nil : kept))
+            let hasRuns = !(step?.orderedReps.isEmpty ?? true)
+            if let detail = try details(of: session)[order] {
+                if hasRuns, detail.title != title {
+                    detail.title = "\(detail.title), then \(title)"
+                    detail.item = nil
+                } else {
+                    detail.title = title
+                    detail.item = kept
+                }
+            } else if let personID = session.person?.id {
+                context.insert(
+                    StepDetail(
+                        sessionID: session.id, personID: personID, order: order, title: title,
+                        item: hasRuns ? nil : kept))
+            }
         }
-        try commit()
     }
 
     /// Ends every session started before `cutoff` that never ended (the app
@@ -212,24 +215,27 @@ extension Journal {
     /// was practiced counts; no step is paced. Returns how many it ended.
     @discardableResult
     public func endUnfinishedSessions(startedBefore cutoff: Date) throws -> Int {
-        let open = try context.fetch(
-            FetchDescriptor<PracticeSession>(
-                predicate: #Predicate { $0.endedAt == nil && $0.startedAt < cutoff }))
-        for session in open {
-            let steps = session.orderedSteps
-            let times =
-                [session.startedAt] + steps.compactMap(\.startedAt) + steps.compactMap(\.endedAt)
-                + steps.flatMap(\.orderedReps).map(\.playedAt)
-            let last = times.max() ?? session.startedAt
-            session.endedAt = last
-            if let person = session.person {
-                context.insert(
-                    SessionEnding(
-                        sessionID: session.id, personID: person.id, reason: .interrupted, at: last))
+        return try write {
+            let open = try context.fetch(
+                FetchDescriptor<PracticeSession>(
+                    predicate: #Predicate { $0.endedAt == nil && $0.startedAt < cutoff }))
+            for session in open {
+                let steps = session.orderedSteps
+                let times =
+                    [session.startedAt] + steps.compactMap(\.startedAt)
+                    + steps.compactMap(\.endedAt)
+                    + steps.flatMap(\.orderedReps).map(\.playedAt)
+                let last = times.max() ?? session.startedAt
+                session.endedAt = last
+                if let person = session.person {
+                    context.insert(
+                        SessionEnding(
+                            sessionID: session.id, personID: person.id, reason: .interrupted,
+                            at: last))
+                }
             }
+            return open.count
         }
-        try commit()
-        return open.count
     }
 
     /// Removes `person`'s endings and step details, with the person.

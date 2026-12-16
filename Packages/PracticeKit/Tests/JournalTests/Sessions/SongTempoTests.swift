@@ -257,9 +257,8 @@ struct SongTempoTests {
     @Test func aRescaleThatCantBeSavedLeavesEverythingAsItWas() throws {
         // Arrange
         let disk = Disk()
-        let journal = try Journal(url: nil) { context in
+        let journal = try Journal(url: nil) {
             if disk.isFull { throw DiskFull() }
-            try context.save()
         }
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.practice(
@@ -271,7 +270,7 @@ struct SongTempoTests {
         disk.isFull = true
 
         // Act
-        #expect(throws: DiskFull.self) {
+        #expect(throws: Journal.Failure.closed) {
             try journal.rescaleTempos(
                 ofSong: "Harbor Road", items: Self.harborRoad, by: Self.halving,
                 recordedBefore: .now)
