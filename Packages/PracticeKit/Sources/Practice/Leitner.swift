@@ -34,11 +34,21 @@ public enum Leitner {
 }
 
 extension Leitner {
+    /// The start of the earliest day whose review can keep a card from
+    /// being due on `now`'s day: one reviewed before it is due in every
+    /// box, so no earlier answer need be read.
+    public static func lookBack(from now: Date, calendar: Calendar = .current) -> Date {
+        let longest = days.max() ?? 1
+        let today = calendar.startOfDay(for: now)
+        return calendar.date(byAdding: .day, value: 1 - longest, to: today) ?? today
+    }
+
     /// Where a card stands: its box, and when it was last reviewed.
     public struct Standing: Equatable, Sendable {
         /// Its box, 1 to 3.
         public let box: Int
-        /// When it was last reviewed; nil if never.
+        /// When it was last reviewed; nil if never, or before the
+        /// ``Leitner/lookBack(from:calendar:)``, which leaves it due.
         public let reviewed: Date?
 
         /// A card in `box`, last reviewed at `reviewed`.

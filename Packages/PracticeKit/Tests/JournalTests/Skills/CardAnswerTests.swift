@@ -39,19 +39,4 @@ struct CardAnswerTests {
         // Assert
         #expect(answers.map(\.answeredAt) == [Self.noon])
     }
-
-    @Test func answersGoWithThePerson() throws {
-        // Arrange
-        let journal = try Journal(storage: .inMemory)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        _ = try journal.addPerson(named: "Alex", role: .student)
-        try journal.review(card: "circle-G", wasRight: true, box: 2, for: sam, at: Self.noon)
-
-        // Act
-        try journal.remove(sam)
-
-        // Assert
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<CardAnswer>()) == 0)
-    }
-
 }

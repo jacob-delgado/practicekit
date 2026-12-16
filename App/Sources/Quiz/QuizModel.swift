@@ -116,7 +116,7 @@ final class QuizModel {
     /// the day unused.
     private func begin(for person: Person, in journal: Journal, at now: Date) throws {
         try load(for: person, from: journal, now: now)
-        let learned = Set(try journal.cardReviews(for: person).filter { $0.value.box >= 2 }.keys)
+        let learned = Set(try journal.cardBoxes(for: person).filter { $0.value >= 2 }.keys)
         guard case .ready = phase,
             let quiz = try journal.startQuiz(for: person, at: now, calendar: calendar)
         else { return }
@@ -245,8 +245,9 @@ final class QuizModel {
         guard let person, let card = question.cardID else { return }
         let date = Date.now
         problems.attempt(.notSaved("the flash card's review")) { [journal] in
-            let review = try journal.cardReviews(for: person)[card]
-            let standing = review.map { Leitner.Standing(box: $0.box, reviewed: $0.reviewedAt) }
+            let standing = try journal.cardStandings(
+                for: person, answeredSince: Leitner.lookBack(from: date)
+            )[card].map { Leitner.Standing(box: $0.box, reviewed: $0.lastAnsweredAt) }
             let box = Leitner.box(after: standing, wasRight: right, now: date)
             try journal.review(card: card, wasRight: right, box: box, for: person, at: date)
         }

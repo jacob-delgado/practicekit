@@ -1,22 +1,24 @@
-schema version 6
+schema version 7
 
 model CardAnswer
   -- owner: person's own
+  index: (binary, review, answeredAt)
+  review -> CardReview, to-one, inverse answers, required
+  -- delete rule: nullify
   answeredAt: Date
-  cardID: String
   id: UUID
-  personID: UUID
   wasRight: Bool
 
 model CardReview
   -- owner: person's own
+  index: (binary, person, cardID)
+  answers -> CardAnswer, to-many, inverse review
+  -- delete rule: cascade
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
   box: Int
   cardID: String
   id: UUID
-  personID: UUID
-  reviewedAt: Date
-  reviews: Int
-  wasRight: Bool
 
 model ChangeDrill
   -- owner: person's own

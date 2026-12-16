@@ -19,7 +19,7 @@ extension Journal {
     /// The journal's version, which goes up by one exactly when a build
     /// must not read the journals before it: its layout's fingerprint
     /// changed, or a stored enum lost a raw value.
-    public static let schemaVersion = 6
+    public static let schemaVersion = 7
 
     /// The journal's shape, as `just journal-shape` lists it.
     public static var shape: JournalShape {
