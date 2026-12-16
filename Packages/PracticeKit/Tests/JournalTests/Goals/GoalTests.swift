@@ -122,8 +122,8 @@ struct GoalTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try journal.addGoal(
-            "Verse at 80 BPM", kind: .tempo, source: .teacher, for: sam, on: Self.monday + 100,
-            calendar: Self.calendar)
+            "Verse at 80 BPM", kind: .tempo, target: 80, source: .teacher, for: sam,
+            on: Self.monday + 100, calendar: Self.calendar)
         try journal.addGoal(
             "Chorus", kind: .text, source: .person, for: sam, on: Self.monday + 90_000,
             calendar: Self.calendar)

@@ -52,13 +52,18 @@ public struct JournalShape: Sendable {
     }
 
     /// The shape of `schema` at `version`, noting each model's owner from
-    /// `owners`, by model name, and the raw values of `enums`.
+    /// `owners` and its natural key from `naturalKeys`, by model name, and
+    /// the raw values of `enums`.
     public init(
-        schema: Schema, version: Int, owners: [String: Owner] = [:], enums: [StoredEnum] = []
+        schema: Schema, version: Int, owners: [String: Owner] = [:],
+        naturalKeys: [String: String] = [:], enums: [StoredEnum] = []
     ) {
         var lines = ["schema version \(version)"]
         for entity in schema.entities.sorted(by: { $0.name < $1.name }) {
-            lines += [""] + Self.lines(of: entity, owner: owners[entity.name])
+            lines +=
+                [""]
+                + Self.lines(
+                    of: entity, owner: owners[entity.name], naturalKey: naturalKeys[entity.name])
         }
         let enumLines = enums.sorted { $0.column < $1.column }.map {
             "enum \($0.column): \($0.rawValues.joined(separator: ", "))"
@@ -71,9 +76,12 @@ public struct JournalShape: Sendable {
         line.hasPrefix("model ") || (line.hasPrefix("  ") && !line.hasPrefix("  --"))
     }
 
-    private static func lines(of entity: Schema.Entity, owner: Owner?) -> [String] {
+    private static func lines(
+        of entity: Schema.Entity, owner: Owner?, naturalKey: String?
+    ) -> [String] {
         var lines = ["model \(entity.name)"]
         if let owner { lines.append("  -- owner: \(owner.rawValue)") }
+        if let naturalKey { lines.append("  -- natural key: \(naturalKey)") }
         lines += entity.uniquenessConstraints.map { "  unique: (\($0.joined(separator: ", ")))" }
             .sorted()
         lines += entity.indices.map { "  index: (\($0.joined(separator: ", ")))" }.sorted()
