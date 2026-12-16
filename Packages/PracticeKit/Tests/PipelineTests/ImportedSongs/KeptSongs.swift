@@ -17,14 +17,15 @@ final class KeptSongs: ImportedSongs {
 
     /// A step told to fail.
     enum Step: Equatable {
-        case begin, finish, updateFound
+        case begin, finish, abandon, updateFound
     }
 
     /// Why a step failed: it was told to.
     struct Refused: Error {}
 
     private(set) var songs: [SongID: Kept] = [:]
-    /// The calls made, in order: "begin", "finish", "updateFound".
+    /// The calls made, in order: "begin", "finish", "abandon",
+    /// "updateFound".
     private(set) var calls: [String] = []
     /// The steps that fail.
     var failing: Set<Step> = []
@@ -52,6 +53,11 @@ final class KeptSongs: ImportedSongs {
     func finish(_ song: SongID) throws {
         try take(.finish)
         songs[song]?.isReady = true
+    }
+
+    func abandon(_ song: SongID) throws {
+        try take(.abandon)
+        if songs[song]?.isReady == false { songs[song] = nil }
     }
 
     func updateFound(_ found: FoundSong) throws {

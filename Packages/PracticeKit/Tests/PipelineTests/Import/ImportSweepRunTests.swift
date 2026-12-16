@@ -9,7 +9,7 @@ import Testing
 /// week, as another Mac's is.
 @MainActor
 struct ImportSweepRunTests {
-    @Test func anotherRunStillGoingKeepsItsImportsUntilItEnds() throws {
+    @Test func anotherRunStillGoingKeepsItsImportsUntilItEnds() async throws {
         // Arrange: tracks aside in a run of PracticeKit that another copy
         // of it, still running on this Mac, holds
         let workspace = try Workspace()
@@ -19,7 +19,7 @@ struct ImportSweepRunTests {
         let running = try #require(Self.LockHeld(launchOf: mac, in: workspace))
 
         // Act: this run opens the library
-        let whileRunning = ImportSweepTests.sweep(workspace, on: mac)
+        let whileRunning = await ImportSweepTests.sweep(workspace, on: mac)
 
         // Assert: left to it, whole
         #expect(whileRunning == SweptTracks())
@@ -27,7 +27,7 @@ struct ImportSweepRunTests {
 
         // Act: the other copy quits, and a window opens again
         running.release()
-        let once = ImportSweepTests.sweep(workspace, on: mac)
+        let once = await ImportSweepTests.sweep(workspace, on: mac)
 
         // Assert: in the Trash, and nothing left of the other copy's run
         #expect(once.trashed.count == 1)
@@ -35,7 +35,7 @@ struct ImportSweepRunTests {
         #expect(Self.lockFile(ofLaunchOf: mac, in: workspace) == nil)
     }
 
-    @Test func aRunThatCantBeLockedIsLeftAWeek() throws {
+    @Test func aRunThatCantBeLockedIsLeftAWeek() async throws {
         // Arrange: tracks aside in a run with no lock, as on a disk that
         // can't lock, or in a build from before locks
         let workspace = try Workspace()
@@ -46,20 +46,21 @@ struct ImportSweepRunTests {
         try FileManager.default.removeItem(at: lock)
 
         // Act: a window opens the library now
-        let now = ImportSweepTests.sweep(workspace, on: mac)
+        let now = await ImportSweepTests.sweep(workspace, on: mac)
 
         // Assert: left, as an import may still be going
         #expect(now == SweptTracks())
 
         // Act: a window opens it once no import could be going
-        let later = ImportSweepTests.sweep(workspace, on: mac, at: ImportSweepTests.pastAnyImport)
+        let later = await ImportSweepTests.sweep(
+            workspace, on: mac, at: ImportSweepTests.pastAnyImport)
 
         // Assert
         #expect(later.trashed.count == 1)
         #expect(workspace.leftovers.isEmpty)
     }
 
-    @Test func anotherMacsRunStillGoingIsLeftWhole() throws {
+    @Test func anotherMacsRunStillGoingIsLeftWhole() async throws {
         // Arrange: a week-old import of a run another Mac still holds
         let workspace = try Workspace()
         defer { workspace.remove() }
@@ -72,7 +73,7 @@ struct ImportSweepRunTests {
         let trash = FakeTrash(in: workspace)
 
         // Act
-        let swept = ImportSweepTests.sweep(
+        let swept = await ImportSweepTests.sweep(
             workspace, on: UUID().uuidString, trash: trash, at: ImportSweepTests.pastAnyImport)
 
         // Assert

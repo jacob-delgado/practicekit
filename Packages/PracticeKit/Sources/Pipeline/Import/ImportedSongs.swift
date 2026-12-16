@@ -21,6 +21,11 @@ public protocol ImportedSongs: Sendable {
     /// A song already finished, as a scan found its folder first, stays so.
     func finish(_ song: SongID) throws
 
+    /// Forgets `song` if its import never finished: as an import's
+    /// working folder is settled with the song's folder still in it,
+    /// never moved into the library. A song ready is left as it is.
+    func abandon(_ song: SongID) throws
+
     /// Keeps what an import of a song the library has found, `found`: its
     /// new tracks, which play from now on, and its recording's facts.
     func updateFound(_ found: FoundSong) throws

@@ -23,6 +23,10 @@ struct JournalSongs: ImportedSongs {
         try journal.finish(song)
     }
 
+    func abandon(_ song: SongID) throws {
+        try journal.abandon(song)
+    }
+
     func updateFound(_ found: FoundSong) throws {
         try journal.updateFound(found)
     }

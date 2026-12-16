@@ -156,7 +156,7 @@ public final class ImportRunner {
 
     @concurrent
     private static func sweepEarlierLaunches(of importer: SongImporter) async -> SweptTracks {
-        importer.sweepEarlierLaunches()
+        await importer.sweepEarlierLaunches()
     }
 
     /// Whether the window's run ended as the window closed: its songs
@@ -367,5 +367,7 @@ private struct NoSongs: ImportedSongs {
     func facts(of songs: Set<SongID>) -> [SongID: SongFacts] { [:] }
     func begin(_ found: FoundSong) throws { throw ImportsNothing() }
     func finish(_ song: SongID) throws { throw ImportsNothing() }
+    /// Nothing begun, nothing to forget: its working folders go.
+    func abandon(_ song: SongID) {}
     func updateFound(_ found: FoundSong) throws { throw ImportsNothing() }
 }

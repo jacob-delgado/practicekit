@@ -126,6 +126,57 @@ struct ImportedSongsTests {
         #expect(try workspace.listed().isEmpty)
     }
 
+    @Test func aNewSongThatCantMoveInIsForgotten() async throws {
+        // Arrange: the song's folder can't move into the library
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
+            moveItem: FileMoves(failing: .only(1)).move)
+
+        // Act
+        await #expect(throws: CocoaError.self) {
+            _ = try await importer.importSong(from: source)
+        }
+
+        // Assert: begun, then forgotten, no record left with no folder
+        // ever to find; nothing left behind
+        #expect(workspace.songs.calls == ["begin", "abandon"])
+        #expect(workspace.songs.songs.isEmpty)
+        #expect(workspace.leftovers.isEmpty)
+    }
+
+    /// A song the journal can't forget, closed as the import fails, keeps
+    /// its working folder, so the next sweep forgets it then.
+    @Test func aSongTheJournalCantForgetIsForgottenByTheNextSweep() async throws {
+        // Arrange: the song's folder can't move in, nor the journal forget
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
+            moveItem: FileMoves(failing: .only(1)).move)
+        workspace.songs.failing = [.abandon]
+
+        // Act: the import fails
+        await #expect(throws: CocoaError.self) {
+            _ = try await importer.importSong(from: source)
+        }
+
+        // Assert: begun, its working folder kept
+        #expect(workspace.songs.songs.count == 1)
+        #expect(!workspace.leftovers.isEmpty)
+
+        // Act: the journal open again, a window sweeps
+        workspace.songs.failing = []
+        await importer.sweepEarlierLaunches()
+
+        // Assert: forgotten, and nothing left behind
+        #expect(workspace.songs.songs.isEmpty)
+        #expect(workspace.leftovers.isEmpty)
+    }
+
     /// How many songs' folders `library` holds.
     private static func songFolders(in library: LibraryLocation) -> Int {
         do {

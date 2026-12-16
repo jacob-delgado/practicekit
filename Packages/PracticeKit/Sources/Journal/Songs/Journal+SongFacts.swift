@@ -49,6 +49,15 @@ extension Journal {
         }
     }
 
+    /// Forgets `song` if its import never finished: one ended before its
+    /// folder moved into the library, which no scan will ever find. A
+    /// song ready, or one the journal has no record of, is left as it
+    /// is, whatever asks, so there is no time to guard.
+    public func abandon(_ song: SongID) throws {
+        guard let record = try existingRecord(of: song), record.state == .importing else { return }
+        try write { context.delete(record) }
+    }
+
     /// Keeps what an import of a song the library has found: its new
     /// tracks, at their gain, which play from now on, and the recording's
     /// length and tuning. Its title stays the person's; a tag the file
