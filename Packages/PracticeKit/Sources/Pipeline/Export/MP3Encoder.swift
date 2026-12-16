@@ -2,8 +2,8 @@ import Audio
 import Darwin
 import Foundation
 
-/// Writes MP3 with LAME (LGPL), as the Python script did: VBR at LAME's top
-/// quality (V0) with ID3v2 tags. LAME is never linked here: the app links
+/// Writes MP3 with LAME (LGPL): VBR at LAME's top quality (V0) with ID3v2
+/// tags. LAME is never linked here: the app links
 /// its own libLAME (embedded, so it stays a separate, replaceable library)
 /// and this looks its functions up in the running program by name. Without
 /// it, MP3 is simply not offered.

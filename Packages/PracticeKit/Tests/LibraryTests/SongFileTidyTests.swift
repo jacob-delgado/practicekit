@@ -3,15 +3,15 @@ import Library
 import Testing
 
 /// What a song works out as it opens, saved beside it (sections
-/// suggested, its tuning from the library's transpose.txt): never over
-/// the person's, whenever it is saved, and never asked about on leaving,
+/// suggested): never over the person's, whenever it is saved, and never asked about on leaving,
 /// as the song's next opening works it out again.
 @MainActor
 struct SongFileTidyTests {
     private struct Failure: Error {}
 
     private static let sections = URL(filePath: "/Users/sam/Music/PracticeKit/Song A/sections.json")
-    private static let tuning = URL(filePath: "/Users/sam/Music/PracticeKit/Song A/transpose.txt")
+    private static let songBSections = URL(
+        filePath: "/Users/sam/Music/PracticeKit/Song B/sections.json")
 
     private let problems = LibraryProblems()
 
@@ -135,33 +135,6 @@ struct SongFileTidyTests {
         #expect(problems.message == nil)
     }
 
-    /// Try Again tries the person's waiting save before the song's own
-    /// work, and takes each out of the notice only as it tries it, so
-    /// work tried again in the same pass never finds the person's save
-    /// gone and writes over it.
-    @Test func tryAgainNeverTidiesOverThePersonsSaveItHasYetToTry() {
-        // Arrange: work that tidies, failed before it could, then the
-        // person's save of the same file
-        let reads = reads()
-        var isTriedAgain = false
-        var tidies = 0
-        problems.attempt(.couldNot("set Song A's sections from the old rules", of: "rules")) {
-            guard isTriedAgain else {
-                isTriedAgain = true
-                throw Failure()
-            }
-            reads.tidy("sections", ofSong: "Song A", file: Self.sections) { tidies += 1 }
-        }
-        reads.save("sections", ofSong: "Song A", file: Self.sections) { throw Failure() }
-
-        // Act
-        problems.tryAgain()
-
-        // Assert: not tidied, and the person's save still asked about
-        #expect(tidies == 0)
-        #expect(problems.lost(by: .quitting) != nil)
-    }
-
     /// A song's own work that failed doesn't take the notice from the
     /// person's failed saves, which Quit asks about: theirs are said.
     @Test func aTidyThatFailsAfterThePersonsSaveDoesntHideIt() {
@@ -193,8 +166,8 @@ struct SongFileTidyTests {
         var tidies = 0
 
         // Act
-        reads("Song A's tuning", file: Self.tuning).tidy(
-            "tuning", ofSong: "Song A", file: Self.tuning
+        reads("Song B's sections", file: Self.songBSections).tidy(
+            "sections", ofSong: "Song B", file: Self.songBSections
         ) {
             tidies += 1
             throw Failure()

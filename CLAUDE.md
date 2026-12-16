@@ -14,10 +14,8 @@ into drums, bass, other (where the guitar lives) and vocals, then plays the
 four stems live with per-instrument faders, mute and solo, A-B loops, a speed
 trainer, slow-down and transpose without changing pitch or tempo, and
 automatic correction of recordings that are slightly off A440. It also
-exports fixed practice mixes for other players. It replaces
-`make_practice_tracks.py`, the Python script one directory up; the library's
-layout is the app's own (ARCHITECTURE.md, *The library on disk*), so songs
-from the script are imported again.
+exports fixed practice mixes for other players. The library's layout is the
+app's own (ARCHITECTURE.md, *The library on disk*).
 
 It ships as one ad-hoc-signed DMG on GitHub Releases with Sparkle updates: a
 user never needs Homebrew, Python or the Terminal. Separation runs Demucs

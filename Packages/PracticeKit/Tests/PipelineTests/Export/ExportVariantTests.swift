@@ -3,7 +3,7 @@ import Pipeline
 import Testing
 
 struct ExportVariantTests {
-    @Test func aSongInItsOwnKeyGetsTheScriptsTwelveFiles() {
+    @Test func aSongInItsOwnKeyGetsTwelveFiles() {
         // Act
         let labels = ExportVariant.all(transpose: Semitones(0), speeds: [0.75]).map(\.label)
 

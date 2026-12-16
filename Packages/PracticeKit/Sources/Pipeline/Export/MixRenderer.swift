@@ -5,8 +5,7 @@ import Library
 import PracticeVocabulary
 import Stretch
 
-/// Renders one practice mix from a song's stems, the way the Python script
-/// did: sum the recipe's stems, change speed and key (with tuning
+/// Renders one practice mix from a song's stems: sum the recipe's stems, change speed and key (with tuning
 /// correction), match the loudness, and limit the peaks.
 public enum MixRenderer {
     /// The peak ceiling, about half a decibel below full scale.

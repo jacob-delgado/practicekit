@@ -2,7 +2,7 @@ import AVFoundation
 
 /// A kind of audio file PracticeKit writes.
 public enum AudioFileFormat: String, CaseIterable, Sendable {
-    /// AAC at 256 kbit/s in an M4A, the script's default: small, plays almost anywhere.
+    /// AAC at 256 kbit/s in an M4A, the default: small, plays almost anywhere.
     case aac
     /// Apple Lossless, 24-bit, in an M4A.
     case alac

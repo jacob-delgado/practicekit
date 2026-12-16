@@ -11,7 +11,7 @@ public struct Semitones: Hashable, Sendable, CustomStringConvertible {
         self.value = value
     }
 
-    /// `+1 semitone`, `-2 semitones`, as the script's file names spell it.
+    /// `+1 semitone`, `-2 semitones`, as a mix's file name spells it.
     public var description: String {
         let number = value.formatted(.number.sign(strategy: .always()))
         return abs(value) == 1 ? "\(number) semitone" : "\(number) semitones"
