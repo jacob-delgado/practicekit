@@ -25,6 +25,9 @@ struct ScaleColdRunTests {
         // Arrange
         let (journal, sam) = try Self.passed()
         let alex = try journal.addPerson(named: "Alex", role: .student)
+        for part in Self.gate {
+            try journal.pass(part, of: "Am-1", allParts: Self.gate, for: alex, at: Self.monday)
+        }
 
         // Act
         try journal.recordColdRun(of: "Am-1", clean: true, for: sam, at: Self.monday + Self.aDay)
@@ -74,6 +77,34 @@ struct ScaleColdRunTests {
         // Assert
         let progress = try #require(try journal.scaleProgress(for: sam)["Am-1"])
         #expect(progress.passedAt == Self.monday + 2 * Self.aDay)
+    }
+
+    @Test func aRunBeforeTheScalePassesReviewsNothing() throws {
+        // Arrange: one part of three passed
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.pass("one", of: "Am-1", allParts: Self.gate, for: sam, at: Self.monday)
+
+        // Act
+        try journal.recordColdRun(of: "Am-1", clean: true, for: sam, at: Self.monday + Self.aDay)
+
+        // Assert
+        let progress = try #require(try journal.scaleProgress(for: sam)["Am-1"])
+        #expect(progress.reviewedAt == nil)
+        #expect(try journal.scaleColdRuns(for: sam)["Am-1"]?.count == 1)
+    }
+
+    @Test func aColdRunOfAScaleNotStartedIsRefused() throws {
+        // Arrange
+        let (journal, sam) = try Self.passed()
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.scaleNotStarted) {
+            try journal.recordColdRun(of: "E-open", clean: true, for: sam, at: Self.monday)
+        }
+        #expect(throws: Journal.Failure.scaleNotStarted) {
+            try journal.recordSlip(of: "E-open", relearning: "one", for: sam, at: Self.monday)
+        }
     }
 
     @Test func coldRunsGoWithThePerson() throws {

@@ -1,4 +1,4 @@
-schema version 8
+schema version 9
 
 model CardAnswer
   -- owner: person's own
@@ -34,11 +34,11 @@ model ChangeDrill
 
 model GatePartPass
   -- owner: person's own
+  progress -> ScaleProgress, to-one, inverse passes, required
+  -- delete rule: nullify
   id: UUID
   part: String
   passedAt: Date
-  personID: UUID
-  scaleID: String
 
 model Goal
   -- owner: person's own
@@ -231,20 +231,24 @@ model RunThroughRecord
 
 model ScaleColdRun
   -- owner: person's own
+  progress -> ScaleProgress, to-one, inverse coldRuns, required
+  -- delete rule: nullify
   id: UUID
   isClean: Bool
-  personID: UUID
   playedAt: Date
   relearnedPart: String?
-  scaleID: String
 
 model ScaleProgress
   -- owner: person's own
+  index: (binary, person, scaleID)
+  coldRuns -> ScaleColdRun, to-many, inverse progress
+  -- delete rule: cascade
+  passes -> GatePartPass, to-many, inverse progress
+  -- delete rule: cascade
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
   id: UUID
-  partsPassed: [String]
   passedAt: Date?
-  personID: UUID
-  reviewedAt: Date?
   scaleID: String
 
 model SessionStep

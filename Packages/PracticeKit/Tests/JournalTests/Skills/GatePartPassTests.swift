@@ -78,32 +78,6 @@ struct GatePartPassTests {
         #expect(try journal.gatePartPasses(for: sam).isEmpty)
     }
 
-    @Test func partsPassedBeforeDatesWereKeptCountFromWhenTheScalePassed() throws {
-        // Arrange: progress kept without its parts' dates, one scale passed
-        let journal = try Journal(storage: .inMemory)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        let passed = ScaleProgress(personID: sam.id, scaleID: "Am-1")
-        passed.partsPassed = ["one", "two", "eyesClosed"]
-        passed.passedAt = Self.monday
-        let started = ScaleProgress(personID: sam.id, scaleID: "E-open")
-        started.partsPassed = ["one"]
-        journal.container.mainContext.insert(passed)
-        journal.container.mainContext.insert(started)
-        try journal.container.mainContext.save()
-
-        // Act
-        let passes = try journal.gatePartPasses(for: sam)
-
-        // Assert: the started scale's part, undated, comes first
-        #expect(
-            passes == [
-                PartPassed(scaleID: "E-open", part: "one", at: nil),
-                PartPassed(scaleID: "Am-1", part: "eyesClosed", at: Self.monday),
-                PartPassed(scaleID: "Am-1", part: "one", at: Self.monday),
-                PartPassed(scaleID: "Am-1", part: "two", at: Self.monday),
-            ])
-    }
-
     @Test func passesGoWithThePerson() throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)

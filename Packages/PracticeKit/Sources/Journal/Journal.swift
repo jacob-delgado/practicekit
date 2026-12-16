@@ -16,6 +16,8 @@ public final class Journal {
         /// A save failed, as on a full disk, and the journal closed: it
         /// writes nothing more, and only a journal opened afresh does.
         case closed
+        /// A run from memory of a scale the person never started.
+        case scaleNotStarted
     }
 
     /// The container, for tests that count what the store holds.
@@ -86,8 +88,6 @@ public final class Journal {
                 throw Failure.lastPerson
             }
             try removeOneWayRows(of: person)
-            try removeScaleProgress(of: person)
-            try removeScaleColdRuns(of: person)
             try removeLessons(of: person)
             try removeTheoryLessonsDone(of: person)
             try removeReportReplies(of: person)
@@ -118,6 +118,9 @@ public final class Journal {
             model: CardReview.self, where: #Predicate { $0.person.persistentModelID == personID })
         try context.delete(
             model: QuizDay.self, where: #Predicate { $0.person.persistentModelID == personID })
+        try context.delete(
+            model: ScaleProgress.self,
+            where: #Predicate { $0.person.persistentModelID == personID })
     }
 
     /// Changes `person`'s name and role.
