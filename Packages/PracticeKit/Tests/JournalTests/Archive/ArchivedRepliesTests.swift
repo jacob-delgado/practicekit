@@ -50,7 +50,8 @@ struct ArchivedRepliesTests {
         // number, and the mark waiting, each with when it was sent
         let sam = try #require(try restored.people().first)
         #expect(try restored.comments(for: sam).map(\.text) == ["Lovely tone"])
-        #expect(try restored.commentPeriods(for: sam).values.first == Self.week)
+        let always = DateInterval(start: .distantPast, end: .distantFuture)
+        #expect(try restored.periodComments(for: sam, in: always).map(\.days) == [Self.week])
         #expect(try restored.pendingSuggestions(for: sam).map(\.kind) == [.status])
         let again = try restored.archive()
         #expect(again.reportComments == original.reportComments)

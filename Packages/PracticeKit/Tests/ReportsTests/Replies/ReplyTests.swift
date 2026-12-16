@@ -24,6 +24,18 @@ struct ReplyTests {
         return (journal, sam)
     }
 
+    /// The days each of `person`'s comments on a report's days as a whole
+    /// is about, by the comment's identity.
+    private static func commentDays(
+        in journal: Journal, for person: Person
+    ) throws -> [UUID: DateInterval] {
+        let always = DateInterval(start: .distantPast, end: .distantFuture)
+        return Dictionary(
+            uniqueKeysWithValues: try journal.periodComments(for: person, in: always).map {
+                ($0.comment.id, $0.days)
+            })
+    }
+
     @Test func aReplyComesBackAsCommentsAndSuggestionsToAccept() throws {
         // Arrange: a teacher replies with a comment, a goal and a mark
         let (journal, sam) = try Self.journal()
@@ -84,7 +96,7 @@ struct ReplyTests {
         // Assert: about the report's days, not one day nor one session
         let comment = try #require(try journal.comments(for: sam).first)
         #expect(comment.day == nil && comment.sessionID == nil)
-        #expect(try journal.commentPeriods(for: sam) == [comment.id: Self.week])
+        #expect(try Self.commentDays(in: journal, for: sam) == [comment.id: Self.week])
     }
 
     /// Ms. Lee's comment on Nov 27 to Dec 11, `end` its last day's end:
@@ -188,7 +200,7 @@ struct ReplyTests {
         try reply.takeIn(to: journal, songPaths: [])
 
         // Assert
-        #expect(Array(try journal.commentPeriods(for: sam).values) == [Self.week])
+        #expect(Array(try Self.commentDays(in: journal, for: sam).values) == [Self.week])
     }
 
     /// An older PracticeKit took in a comment on all the days and a goal
@@ -222,7 +234,7 @@ struct ReplyTests {
         // Assert: the comment on its days, the goal tracked by its number
         #expect(added == .init(brought: 2, takenBack: 0))
         #expect(try journal.comments(for: sam).count == 1)
-        #expect(try journal.commentPeriods(for: sam) == [comment.id: Self.week])
+        #expect(try Self.commentDays(in: journal, for: sam) == [comment.id: Self.week])
         let pending = try #require(try journal.pendingSuggestions(for: sam).first)
         try journal.accept(pending, for: sam, at: Self.monday)
         let goals = try journal.goals(for: sam, on: goal.day)
