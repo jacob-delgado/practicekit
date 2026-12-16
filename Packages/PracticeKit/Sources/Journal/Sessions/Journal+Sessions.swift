@@ -63,7 +63,7 @@ extension Journal {
             predicate: #Predicate { $0.isColdRun && $0.playedAt >= start && $0.playedAt < date })
         let personID = person.id
         return try context.fetch(descriptor).contains {
-            $0.step?.session?.person?.id == personID && $0.step?.session?.songID == song
+            $0.step?.session?.person.id == personID && $0.step?.session?.songID == song
         }
     }
 
@@ -96,15 +96,15 @@ extension Journal {
     /// first.
     public func sessions(for person: Person, in interval: DateInterval) throws -> [PracticeSession]
     {
-        let start = interval.start
-        let end = interval.end
-        let descriptor = FetchDescriptor<PracticeSession>(
-            predicate: #Predicate {
-                $0.startedAt >= start && $0.startedAt < end && $0.endedAt != nil
-            },
-            sortBy: [SortDescriptor(\.startedAt)])
-        let personID = person.id
-        return try context.fetch(descriptor).filter { $0.person?.id == personID }
+        let (start, end) = (interval.start, interval.end)
+        let personID = person.persistentModelID
+        return try context.fetch(
+            FetchDescriptor<PracticeSession>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == personID && $0.startedAt >= start
+                        && $0.startedAt < end && $0.endedAt != nil
+                },
+                sortBy: [SortDescriptor(\.startedAt)]))
     }
 
     /// Each song's tempo held for `inARow` clean runs in a row, each day

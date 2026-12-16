@@ -62,7 +62,7 @@ extension Journal {
     /// a plain loop.
     func markLoop(_ loop: RepLoop?, of rep: RepRecord, covering: RepCoverage, in step: SessionStep)
     {
-        guard let loop, covering != .wholeSong, let personID = step.session?.person?.id else {
+        guard let loop, covering != .wholeSong, let personID = step.session?.person.id else {
             return
         }
         context.insert(LoopedRep(repID: rep.id, personID: personID, loop: loop))

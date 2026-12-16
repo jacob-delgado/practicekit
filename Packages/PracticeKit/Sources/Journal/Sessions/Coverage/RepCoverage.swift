@@ -222,7 +222,7 @@ extension Journal {
     /// Keeps what `rep` covered, by `step`'s person: in a step on the
     /// session's song, whatever it was; elsewhere, only a loop.
     func markCoverage(_ coverage: RepCoverage, of rep: RepRecord, in step: SessionStep) {
-        guard let personID = step.session?.person?.id,
+        guard let personID = step.session?.person.id,
             coverage != .wholeSong || step.playsTheSessionsSong
         else { return }
         context.insert(CoveredRep(repID: rep.id, personID: personID, coverage: coverage))

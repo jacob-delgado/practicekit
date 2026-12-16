@@ -29,21 +29,9 @@ struct SessionEndingTests {
             stepSeconds: [250, nil])
 
         // Assert
-        #expect(session.endedAt == Self.noon + 300)
+        #expect(session.state == .ended(.stopped, at: Self.noon + 300))
         #expect(session.pausedSeconds == 20)
-        #expect(try journal.endings(of: [session]) == [session.id: .stopped])
         #expect(try journal.stepTimes(for: sam).map(\.order) == [0])
-    }
-
-    @Test func aSessionWithNoEndingRecordFinished() throws {
-        // Arrange: ended the old way, as before version 13 kept endings
-        let journal = try Journal(storage: .inMemory)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        let session = try Self.session(journal, for: sam)
-        session.endedAt = Self.noon + 600
-
-        // Act & Assert
-        #expect(try journal.endings(of: [session]) == [session.id: .finished])
     }
 
     @Test func finishingKeepsStepTimesAlreadyRecorded() throws {
@@ -60,7 +48,7 @@ struct SessionEndingTests {
 
         // Assert
         #expect(try journal.stepTimes(for: sam).count == 2)
-        #expect(try journal.endings(of: [session]) == [session.id: .finished])
+        #expect(session.state == .ended(.finished, at: Self.noon + 600))
     }
 
     @Test func stepsWithATitleKeepWhatTheyWere() throws {
@@ -183,9 +171,8 @@ struct SessionEndingTests {
 
         // Assert: what was practiced counts; nothing is paced
         #expect(ended == 1)
-        #expect(left.endedAt == Self.noon + 420)
-        #expect(try journal.endings(of: [left]) == [left.id: .interrupted])
-        #expect(live.endedAt == nil)
+        #expect(left.state == .ended(.interrupted, at: Self.noon + 420))
+        #expect(live.state == .running)
         #expect(try journal.stepTimes(for: sam).isEmpty)
         #expect(
             try journal.sessions(for: sam, in: DateInterval(start: Self.noon, duration: 7_200))
@@ -213,7 +200,7 @@ struct SessionEndingTests {
         #expect(left.practicedSeconds == 360)
     }
 
-    @Test func endingsAndDetailsGoWithThePerson() throws {
+    @Test func stepDetailsGoWithThePerson() throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -228,7 +215,6 @@ struct SessionEndingTests {
 
         // Assert
         let context = journal.container.mainContext
-        #expect(try context.fetchCount(FetchDescriptor<SessionEnding>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<StepDetail>()) == 0)
     }
 

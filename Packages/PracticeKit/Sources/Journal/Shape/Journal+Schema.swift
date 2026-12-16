@@ -13,15 +13,15 @@ extension Journal {
         LoopedRep.self, OnlineLookups.self, Person.self, PlayTime.self, PracticeSession.self,
         QuizAnswer.self, QuizDay.self, ReplyItemSent.self, ReportComment.self,
         ReportCommentPeriod.self, ReportSuggestion.self, RepRecord.self, ScaleColdRun.self,
-        ScaleProgress.self, SessionEnding.self, SessionStep.self, Setlist.self,
-        SetlistEntry.self, SongProgress.self, SongRating.self, SongRecord.self, StepDetail.self,
+        ScaleProgress.self, SessionStep.self, Setlist.self,
+        SetlistEntry.self, SongProgress.self, SongRecord.self, StepDetail.self,
         StepTime.self, SuggestedGoalTarget.self, TheoryLessonDone.self,
     ])
 
     /// The journal's version, which goes up by one exactly when a build
     /// must not read the journals before it: its layout's fingerprint
     /// changed, or a stored enum lost a raw value.
-    public static let schemaVersion = 2
+    public static let schemaVersion = 3
 
     /// The journal's shape, as `just journal-shape` lists it.
     public static var shape: JournalShape {
@@ -50,18 +50,19 @@ extension Journal {
     private static let storedEnums: [JournalShape.StoredEnum] = [
         .init("Goal.kindValue", Goal.Kind.self),
         .init("Goal.sourceValue", Goal.Source.self),
+        .init("HelpShown.reasonValue", HelpReason.self),
+        .init("HelpTaken.suggestionValue", CoachSuggestion.self),
         .init("KeptRunThrough.ending", ReviewRun.Ending.self),
         .init("KeptRunThrough.kind", ReviewRun.Kind.self),
         .init("LessonDay.feelingValue", PracticeSession.Feeling.self),
         .init("Person.roleValue", Person.Role.self),
+        .init("PracticeSession.endingValue", PracticeSession.Ending.self),
         .init("PracticeSession.feelingValue", PracticeSession.Feeling.self),
         .init("ReportSuggestion.answerValue", SuggestionAnswer.self),
         .init("ReportSuggestion.kindValue", ReportSuggestion.Kind.self),
         .init("ReportSuggestion.status", SongProgress.Status.self),
-        .init("SessionEnding.reasonValue", PracticeSession.Ending.self),
         .init("SessionStep.kind", StepKind.self),
         .init("SongProgress.statusValue", SongProgress.Status.self),
-        .init("SongRating.feelingValue", PracticeSession.Feeling.self),
         .init("StepTime.kind", StepKind.self),
         .init("SuggestedGoalTarget.kindValue", Goal.Kind.self),
     ]

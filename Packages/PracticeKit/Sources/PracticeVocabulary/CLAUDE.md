@@ -2,9 +2,10 @@
 
 The words the journal stores and every module shares: what a step of a
 session is (`StepKind`), what a step or a goal works on (`PracticeItem`),
-how a quiz question went (`QuizOutcome`), the four stems (`Stem`), a
-stem's fader strip (`StemSettings`, `Placement`) and a song's own click
-(`SongClickSetting`). It depends on nothing, so the journal can name
+why the coach offered help and what it suggested (`HelpReason`,
+`CoachSuggestion`), how a quiz question went (`QuizOutcome`), the four
+stems (`Stem`), a stem's fader strip (`StemSettings`, `Placement`) and a
+song's own click (`SongClickSetting`). It depends on nothing, so the journal can name
 them without importing Practice, Quiz, Library or AudioEngine. The
 package's `CLAUDE.md` still applies; this adds what holds here.
 

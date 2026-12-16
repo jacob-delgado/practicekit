@@ -1,21 +1,4 @@
-/// Why the coach offered help.
-public enum HelpReason: String, Sendable, CaseIterable {
-    /// Misses in a row reached the method's number.
-    case missesInARow
-    /// The person said they're stuck.
-    case stuck
-    /// The person said they feel tense.
-    case tense
-
-    /// The help card's title, recorded each time it appears.
-    public var title: String {
-        switch self {
-        case .missesInARow: "Three misses in a row"
-        case .stuck: "Stuck"
-        case .tense: "Feeling tense"
-        }
-    }
-}
+import PracticeVocabulary
 
 /// A piece of help: what it says, and what the player can do about it when
 /// the person takes it.
@@ -28,15 +11,23 @@ public struct Suggestion: Hashable, Sendable {
         case smallerLoop
     }
 
-    /// What it says.
-    public let text: String
+    /// Which of the coach's suggestions it is.
+    public let kind: CoachSuggestion
     /// What the player does, if anything.
     public let action: Action?
 
-    /// A suggestion saying `text`, doing `action`.
-    public init(_ text: String, action: Action? = nil) {
-        self.text = text
+    /// The suggestion `kind`, doing `action`.
+    public init(_ kind: CoachSuggestion, action: Action? = nil) {
+        self.kind = kind
         self.action = action
+    }
+
+    /// What it says: "Slow down 8 BPM."
+    public var text: String { kind.words(slowDownBPM: slowDownBPM) }
+
+    /// How far it slows the song down, in BPM, when that is what it does.
+    public var slowDownBPM: Int? {
+        if case .slowDown(let bpm) = action { bpm } else { nil }
     }
 }
 
@@ -61,23 +52,19 @@ public enum CoachHelp: Equatable, Sendable {
         let slowDown = rules.tempoDown(forFullSpeed: fullSpeedBPM)
         let struggling = [
             playsSong
-                ? Suggestion("Slow down \(slowDown) BPM.", action: .slowDown(bpm: slowDown))
-                : Suggestion("Slow down until it's clean."),
+                ? Suggestion(.slowDownBy, action: .slowDown(bpm: slowDown))
+                : Suggestion(.slowDownUntilClean),
             playsSong
-                ? Suggestion(
-                    "Make the loop smaller: two bars around the change.", action: .smallerLoop)
-                : Suggestion("Practice just the hard part: a few notes around it."),
-            Suggestion("Hear it first, then try again."),
+                ? Suggestion(.smallerLoop, action: .smallerLoop) : Suggestion(.justTheHardPart),
+            Suggestion(.hearItFirst),
         ]
         switch reason {
         case .missesInARow: return struggling
-        case .stuck: return struggling + [Suggestion("Find what breaks before the next try.")]
+        case .stuck: return struggling + [Suggestion(.findWhatBreaks)]
         case .tense:
-            return [
-                "Use the least pressure that still rings.",
-                "Drop your shoulders and shake your hands out.",
-                "Slow down.", "Sharp pain, numbness or an aching wrist: stop for today.",
-            ].map { Suggestion($0) }
+            return [.leastPressure, .dropYourShoulders, .slowDown, .stopForPain].map {
+                Suggestion($0)
+            }
         }
     }
 }

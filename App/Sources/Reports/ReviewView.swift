@@ -430,9 +430,9 @@ private func previewReport(
         let sessions = try journal.sessions(for: person, in: DateInterval(start: start, end: end))
         if let last = sessions.max(by: { $0.startedAt < $1.startedAt }) {
             let helped = last.startedAt.addingTimeInterval(600)
-            try journal.recordHelpShown("Three misses in a row", in: last, for: person, at: helped)
+            try journal.recordHelpShown(.missesInARow, in: last, at: helped)
             try journal.recordHelpTaken(
-                "Slow down 10 BPM.", in: last, for: person, at: helped.addingTimeInterval(10))
+                .slowDownBy, slowDownBPM: 10, in: last, at: helped.addingTimeInterval(10))
         }
         var report = try PracticeReport.make(
             from: journal, for: person, in: DateInterval(start: start, end: end))

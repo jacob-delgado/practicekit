@@ -88,14 +88,14 @@ public final class Journal {
             try removeOneWayRows(of: person)
             try removeScaleProgress(of: person)
             try removeScaleColdRuns(of: person)
-            try removeLessonsAndRatings(of: person)
+            try removeLessons(of: person)
             try removeStepTimes(of: person)
             try removeCardReviews(of: person)
             try removeTheoryLessonsDone(of: person)
             try removeReportReplies(of: person)
             try removeQuizzes(of: person)
             try removeOnlineLookups(of: person)
-            try removeEndingsAndDetails(of: person)
+            try removeStepDetails(of: person)
             try removeGuitarOffReps(of: person)
             try removeCoveredReps(of: person)
             try removeLoopedReps(of: person)
@@ -122,6 +122,9 @@ public final class Journal {
             model: ChangeDrill.self, where: #Predicate { $0.person.persistentModelID == personID })
         try context.delete(
             model: Setlist.self, where: #Predicate { $0.person.persistentModelID == personID })
+        try context.delete(
+            model: PracticeSession.self,
+            where: #Predicate { $0.person.persistentModelID == personID })
     }
 
     /// Changes `person`'s name and role.
