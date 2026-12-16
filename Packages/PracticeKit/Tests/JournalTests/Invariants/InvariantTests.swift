@@ -35,6 +35,39 @@ struct InvariantTests {
         #expect(declared.sorted() == listed.sorted())
     }
 
+    /// A child's link to the parent that holds it in a to-many is
+    /// required: an entry its setlist let go would group with the other
+    /// orphans under nil, where no rule finds it.
+    @Test func everyChildLinkToItsParentIsRequired() throws {
+        // Arrange: "model Setlist" then "  entries -> SetlistEntry, to-many, inverse setlist"
+        var model = ""
+        var toMany: Set<String> = []
+        var parentSides: [String: String] = [:]
+        var required: Set<String> = []
+        for line in try String(contentsOf: Self.shapeListing, encoding: .utf8).split(
+            separator: "\n")
+        {
+            if line.hasPrefix("model ") { model = String(line.dropFirst("model ".count)) }
+            let parts = line.trimmingCharacters(in: .whitespaces).split(separator: ", ")
+            guard parts.count >= 3, parts[0].contains(" -> "), parts[2].hasPrefix("inverse ")
+            else { continue }
+            let name = parts[0].split(separator: " -> ")
+            let link = "\(model).\(name[0])"
+            if parts[1] == "to-many" { toMany.insert(link) }
+            if parts[1] == "to-one" {
+                parentSides[link] = "\(name[1]).\(parts[2].dropFirst("inverse ".count))"
+                if parts.last == "required" { required.insert(link) }
+            }
+        }
+
+        // Act
+        let children = parentSides.filter { toMany.contains($0.value) }.keys
+
+        // Assert
+        #expect(!children.isEmpty)
+        #expect(children.filter { !required.contains($0) }.sorted() == [])
+    }
+
     @Test func everyRuleHasALineInTheDataModel() throws {
         // Arrange
         let document = try String(contentsOf: Self.dataModel, encoding: .utf8)

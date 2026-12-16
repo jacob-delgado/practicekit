@@ -365,7 +365,10 @@ insert, and no model declares `#Unique`. The shape listing notes each.
 fewer than their count.
 
 - `order SessionStep.order`, a step's natural key with its session.
-- `order SetlistEntry.position`; an entry its setlist let go breaks it too.
+- `order SetlistEntry.position`. An entry always has its setlist, as
+  every child's link to the parent holding it is required (a test reads
+  the listing for it): one let go would group with the others under no
+  setlist, where no rule finds it.
 - `order QuizAnswer.order`.
 
 **One-way links.** Each names a parent that is there: one rule for each

@@ -1,4 +1,4 @@
-schema version 14
+schema version 15
 
 model CardAnswer
   -- owner: person's own
@@ -297,7 +297,7 @@ model Setlist
 
 model SetlistEntry
   -- owner: person's own
-  setlist -> Setlist, to-one, inverse entries, optional
+  setlist -> Setlist, to-one, inverse entries, required
   -- delete rule: nullify
   song -> SongRecord, to-one, one way, required
   -- delete rule: nullify

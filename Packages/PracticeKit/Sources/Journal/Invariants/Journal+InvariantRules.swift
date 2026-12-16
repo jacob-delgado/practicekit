@@ -72,7 +72,7 @@ extension Journal {
         return [
             steps,
             .positions(
-                "position", of: SetlistEntry.self, in: { $0.setlist?.persistentModelID },
+                "position", of: SetlistEntry.self, in: { $0.setlist.persistentModelID },
                 at: \.position),
             .positions(
                 "order", of: QuizAnswer.self, in: { $0.quizDay.persistentModelID }, at: \.order),
