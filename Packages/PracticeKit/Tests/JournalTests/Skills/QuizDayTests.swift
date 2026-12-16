@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import SwiftData
 import Testing
 
@@ -13,12 +14,10 @@ struct QuizDayTests {
         return calendar
     }
 
-    private static func answer(
-        _ person: Person, day: Date, order: Int, outcome: String = "right"
-    ) -> QuizAnswer {
-        QuizAnswer(
-            personID: person.id, day: day, order: order, questionID: "fretboard.note.6-3",
-            topic: "fretboard", rank: 1, outcome: outcome, choice: "G", seconds: 7)
+    private static func answer(order: Int, outcome: QuizOutcome = .right) -> QuizDay.Answer {
+        QuizDay.Answer(
+            order: order, questionID: "fretboard.note.6-3", topic: "fretboard", rank: 1,
+            outcome: outcome, choice: "G", seconds: 7)
     }
 
     @Test func startingTheQuizUsesUpTheDay() throws {
@@ -31,7 +30,7 @@ struct QuizDayTests {
         let again = try journal.startQuiz(for: sam, at: Self.noon + 3_600, calendar: Self.calendar)
 
         // Assert
-        #expect(first != nil)
+        #expect(first?.day == DayNumber(Self.noon, in: Self.calendar))
         #expect(again == nil)
         #expect(try journal.quizDay(for: sam, on: Self.noon, calendar: Self.calendar) != nil)
     }
@@ -60,15 +59,17 @@ struct QuizDayTests {
             try journal.startQuiz(for: sam, at: Self.noon, calendar: Self.calendar))
 
         // Act
-        try journal.record(Self.answer(sam, day: quiz.day, order: 1, outcome: "wrong"))
-        try journal.record(Self.answer(sam, day: quiz.day, order: 0))
+        try journal.record(Self.answer(order: 1, outcome: .wrong), in: quiz)
+        try journal.record(Self.answer(order: 0), in: quiz)
         try journal.endQuiz(quiz, early: false, at: Self.noon + 300)
 
         // Assert
         let answers = try journal.quizAnswers(
-            for: sam, in: DateInterval(start: quiz.day, duration: 86_400))
+            for: sam, in: DateInterval(start: Self.noon - 3_600, duration: 86_400),
+            calendar: Self.calendar)
         #expect(answers.map(\.order) == [0, 1])
-        #expect(quiz.endedAt == Self.noon + 300)
+        #expect(answers.map(\.outcome) == [.right, .wrong])
+        #expect(quiz.state == .ended(at: Self.noon + 300, early: false))
     }
 
     @Test func aQuizLeftUnderWayEndsAtTheNextLaunch() throws {
@@ -82,27 +83,43 @@ struct QuizDayTests {
         try journal.endUnfinishedQuizzes(
             for: sam, before: Self.noon + 86_400, calendar: Self.calendar)
 
-        // Assert
-        #expect(quiz.endedAt != nil)
-        #expect(quiz.endedEarly)
+        // Assert: ended as it started, early
+        #expect(quiz.state == .ended(at: Self.noon, early: true))
     }
 
-    @Test func quizzesGoWithThePerson() throws {
+    @Test func aQuizStartedTodayIsUnderWay() throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        _ = try journal.addPerson(named: "Alex", role: .student)
         let quiz = try #require(
             try journal.startQuiz(for: sam, at: Self.noon, calendar: Self.calendar))
-        try journal.record(Self.answer(sam, day: quiz.day, order: 0))
+
+        // Act
+        try journal.endUnfinishedQuizzes(for: sam, before: Self.noon + 60, calendar: Self.calendar)
+
+        // Assert
+        #expect(quiz.state == .running)
+    }
+
+    @Test func removingAPersonRemovesTheirQuizzesAlone() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        for person in [sam, alex] {
+            let quiz = try #require(
+                try journal.startQuiz(for: person, at: Self.noon, calendar: Self.calendar))
+            try journal.record(Self.answer(order: 0), in: quiz)
+        }
 
         // Act
         try journal.remove(sam)
 
         // Assert
         let context = journal.container.mainContext
-        #expect(try context.fetchCount(FetchDescriptor<QuizDay>()) == 0)
-        #expect(try context.fetchCount(FetchDescriptor<QuizAnswer>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<QuizDay>()) == 1)
+        #expect(try context.fetchCount(FetchDescriptor<QuizAnswer>()) == 1)
+        #expect(try journal.quizDay(for: alex, on: Self.noon, calendar: Self.calendar) != nil)
     }
 
 }

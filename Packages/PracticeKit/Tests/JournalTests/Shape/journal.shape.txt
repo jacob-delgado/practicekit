@@ -1,4 +1,4 @@
-schema version 7
+schema version 8
 
 model CardAnswer
   -- owner: person's own
@@ -136,12 +136,12 @@ model PracticeSession
 
 model QuizAnswer
   -- owner: person's own
+  quizDay -> QuizDay, to-one, inverse answers, required
+  -- delete rule: nullify
   choice: String
-  day: Date
   id: UUID
   order: Int
-  outcome: String
-  personID: UUID
+  outcomeValue: String
   questionID: String
   rank: Int
   seconds: Double
@@ -149,11 +149,15 @@ model QuizAnswer
 
 model QuizDay
   -- owner: person's own
-  day: Date
+  index: (binary, person, dayValue)
+  answers -> QuizAnswer, to-many, inverse quizDay
+  -- delete rule: cascade
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  dayValue: Int
   endedAt: Date?
   endedEarly: Bool
   id: UUID
-  personID: UUID
   startedAt: Date
 
 model RepRecord
@@ -322,6 +326,7 @@ enum LessonDay.feelingValue: tooHard, aboutRight, tooEasy
 enum Person.roleValue: student, teacher
 enum PracticeSession.endingValue: finished, stopped, interrupted
 enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy
+enum QuizAnswer.outcomeValue: right, wrong, unanswered
 enum RepRecord.coverageValue: song, section, loop, click
 enum ReportSuggestion.answerValue: pending, accepted, declined
 enum ReportSuggestion.kindValue: goal, status

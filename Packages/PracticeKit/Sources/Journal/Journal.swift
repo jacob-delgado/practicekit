@@ -91,7 +91,6 @@ public final class Journal {
             try removeLessons(of: person)
             try removeTheoryLessonsDone(of: person)
             try removeReportReplies(of: person)
-            try removeQuizzes(of: person)
             try removeOnlineLookups(of: person)
             context.delete(person)
         }
@@ -117,6 +116,8 @@ public final class Journal {
             model: Goal.self, where: #Predicate { $0.person.persistentModelID == personID })
         try context.delete(
             model: CardReview.self, where: #Predicate { $0.person.persistentModelID == personID })
+        try context.delete(
+            model: QuizDay.self, where: #Predicate { $0.person.persistentModelID == personID })
     }
 
     /// Changes `person`'s name and role.
