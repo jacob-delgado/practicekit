@@ -344,8 +344,10 @@ Two strips stay visible on every screen, and the bar holds the click:
   deleted. Those of every other song are deleted." (*Show in Finder*
   selects Sam's folder of its takes, to unlock it and give Read &
   Write); nothing is deleted while the library's folder isn't there. A
-  damaged record is set aside and begun anew, said once, and never
-  stops a removal. Moving a song to the Trash takes every take of it,
+  damaged record is set aside and begun anew, said once with what it
+  costs ("Couldn't read PracticeKit's record of the people who were
+  removed, so any of their takes still in your songs won't be
+  deleted."), and never stops a removal. Moving a song to the Trash takes every take of it,
   whoever recorded it, and says so (*Moving a song to the Trash*).
 - No profile lock for now. Open question: with no lock, anyone can open the
   Teacher profile (see *Open questions*). The Add and Edit sheets say so

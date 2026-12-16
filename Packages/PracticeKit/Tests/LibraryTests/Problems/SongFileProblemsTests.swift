@@ -180,8 +180,9 @@ struct SongFileProblemsTests {
         #expect(!problems.canTryAgain)
     }
 
-    /// The library's list of people who were removed, damaged, is one list
-    /// begun anew, with nothing to do again in a song.
+    /// The library's record of the people who were removed, damaged, is
+    /// one record begun anew, with nothing to do again in a song: what it
+    /// costs is said, as nobody knows the record is there.
     @Test func aDamagedListOfPeopleRemovedIsSaidAsOne() {
         // Arrange
         let problems = LibraryProblems()
@@ -193,7 +194,8 @@ struct SongFileProblemsTests {
         // Assert
         #expect(
             problems.message
-                == "Couldn't read the list of people who were removed, so it starts empty.")
+                == "Couldn't read PracticeKit's record of the people who were removed, so any "
+                + "of their takes still in your songs won't be deleted.")
         #expect(problems.help == "The damaged file is kept as removed-people.damaged.json.")
         #expect(
             problems.toShowInFinder == [

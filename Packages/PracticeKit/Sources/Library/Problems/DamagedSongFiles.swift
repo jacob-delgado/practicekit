@@ -97,13 +97,13 @@ struct DamagedSongFiles {
         return (String(what[..<possessive.lowerBound]), String(what[possessive.upperBound...]))
     }
 
-    /// The library's list of people who were removed, whose takes are
-    /// deleted wherever found: no song's, and one list.
-    static let peopleRemoved = "the list of people who were removed"
+    /// The library's record of the people who were removed, whose takes
+    /// are deleted wherever found: no song's, and one record. Its name
+    /// holds no "'s ", which would make it a song's.
+    static let peopleRemoved = "the record of the people who were removed"
 
-    /// The parts a song's file holds that are one thing, not many, and the
-    /// library's own files that are.
-    private static let singular: Set<String> = ["key name", "tab", "tuning", peopleRemoved]
+    /// The parts a song's file holds that are one thing, not many.
+    private static let singular: Set<String> = ["key name", "tab", "tuning"]
 
     /// What the person does in the song to have each part back; none for
     /// parts they can't make again (takes) or the app finds itself.
@@ -113,6 +113,11 @@ struct DamagedSongFiles {
     ]
 
     private static func sentence(_ songsFiles: SongsFiles) -> String {
+        // Nobody knows the record is there, so what begun anew costs is said.
+        if songsFiles.song == nil, Set(songsFiles.parts) == [peopleRemoved] {
+            return "Couldn't read PracticeKit's record of the people who were removed, so any of "
+                + "their takes still in your songs won't be deleted."
+        }
         let parts = LibraryProblems.Problem.listed(songsFiles.parts)
         let isOne = songsFiles.parts.count == 1 && singular.contains(songsFiles.parts[0])
         let what = songsFiles.song.map { "\($0)'s \(parts)" } ?? parts
