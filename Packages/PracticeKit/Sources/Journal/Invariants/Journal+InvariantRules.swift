@@ -6,7 +6,7 @@ extension Journal {
     /// `docs/data-model.md`, *Rules a journal keeps*.
     static var invariantRules: [InvariantRule] {
         keyRules + positionRules + oneWayLinks.map(linkRule) + sessionFaceRules + itemFaceRules
-            + replyFaceRules
+            + replyFaceRules + [commentSessionRule]
     }
 
     /// The natural keys the listing notes, by model.
@@ -77,6 +77,28 @@ extension Journal {
             .positions(
                 "order", of: QuizAnswer.self, in: { $0.quizDay.persistentModelID }, at: \.order),
         ]
+    }
+
+    /// A comment about a session of this journal is about one of its
+    /// person's; a session it names may be in another journal alone.
+    private static var commentSessionRule: InvariantRule {
+        InvariantRule(name: "person ReportComment.aboutSessionID") { context in
+            let comments = try context.fetch(
+                FetchDescriptor<ReportComment>(predicate: #Predicate { $0.aboutSessionID != nil }))
+            let sessionIDs = comments.compactMap(\.aboutSessionID)
+            let sessions = try context.fetch(
+                FetchDescriptor<PracticeSession>(
+                    predicate: #Predicate { sessionIDs.contains($0.id) }))
+            let people = Dictionary(
+                sessions.map { ($0.id, $0.person.persistentModelID) },
+                uniquingKeysWith: { first, _ in first })
+            return comments.count { comment in
+                guard let session = comment.aboutSessionID, let person = people[session] else {
+                    return false
+                }
+                return person != comment.person.persistentModelID
+            }
+        }
     }
 
     /// Each row of `link` names a parent that is there.
