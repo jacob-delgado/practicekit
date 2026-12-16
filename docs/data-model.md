@@ -42,10 +42,10 @@ Someone who practices or teaches on this Mac. Each person's practice is
 their own, and nothing of one person's points at another's; the library of
 songs is shared. Their sessions, songs' progress, play time, change
 drills, setlists, goals, card reviews, quiz days, scale progress, lesson
-days and Theory lessons done link to them one way, with no relationship
-back, and are found by a predicate on that link; removing the person
-deletes them in the same save, each with its own children. A reply's
-comments and suggestions still name their person by `personID`.
+days, Theory lessons done and reviewers' replies link to them one way,
+with no relationship back, and are found by a predicate on that link;
+removing the person deletes them in the same save, each with its own
+children.
 
 What they let PracticeKit look up online for their songs (cover art,
 lyrics) is kept on them: each off until they say yes, and no choice at all
@@ -209,27 +209,24 @@ A Theory page lesson the person marked done.
 ### `ReportComment`
 
 A reviewer's comment from a report reply: on a session, a day, or the
-report's days as a whole.
-
-### `ReportCommentPeriod`
-
-The days a comment on a report's days as a whole is about.
+report's days as a whole, kept on the comment itself. It keeps the
+reviewer's identity for it (`replyItemID`, which every send of it carries)
+and when the reply it last came in was sent, so a reply sent before, opened
+again, changes nothing.
 
 ### `ReportSuggestion`
 
 Something a reviewer suggested, waiting for the person to accept or decline
-it: a goal for a day, or a song's new status.
+it: a goal, with its number and item as a goal keeps them and the day it is
+due by; or a song's new status. Like a comment, it keeps the reviewer's
+identity for it and when it was last sent.
 
-### `SuggestedGoalTarget`
+### `TakenBackReplyItem`
 
-A suggested goal's number, as a goal has one: its kind, the number to reach
-and the item whose reps count.
-
-### `ReplyItemSent`
-
-When the reply a comment or suggestion last came in was sent, so a reply
-sent before it, opened again, changes neither. Kept beside the item by its
-identity.
+A comment or suggestion a later reply took out, and when that reply was
+sent: an earlier reply, opened again, doesn't bring it back. One reply item
+of one person is held (a comment or a suggestion), taken back (this), or
+absent, never two at once (`ReplyItemState`).
 
 ## Faces: columns that mean one thing together
 
@@ -267,12 +264,16 @@ are allowed only in the combinations listed.
   run since it passed, and never while it is not passed.
 - **A quiz's state** (`QuizDay`): under way, with no end; or ended at a
   time, early or not.
-- **A comment's subject** (`ReportComment`, `ReportCommentPeriod`): a
-  session (its identity), a day (a day and no session), or the report's
-  days as a whole (neither, with a period).
-- **A suggestion** (`ReportSuggestion`, `SuggestedGoalTarget`): a goal, with
-  words or a target, and a day; or a status, with a song and its status.
-  It is pending, accepted or declined.
+- **A comment's subject** (`ReportComment`): a session (its identity),
+  a day, or the report's days as a whole (a period's start and end):
+  exactly one.
+- **A suggestion** (`ReportSuggestion`): a goal, with its words, kind
+  and day due by, and a target and item as a goal's; or a status, with
+  its song and the status, and none of a goal's columns. It is pending,
+  accepted or declined.
+- **A reply item** (`ReportComment`, `ReportSuggestion`,
+  `TakenBackReplyItem`): for one person and one `replyItemID`, at most
+  one row across the three.
 
 ## Kept facts: copies that are not copies
 

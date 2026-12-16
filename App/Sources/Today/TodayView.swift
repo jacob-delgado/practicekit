@@ -163,13 +163,13 @@ struct TodayView: View {
     private func describe(_ suggestion: ReportSuggestion) -> String {
         switch suggestion.kind {
         case .goal:
-            let due = suggestion.day.map {
-                " by \($0.formatted(.dateTime.month(.abbreviated).day()))"
+            let due = suggestion.dueBy.map {
+                " by \($0.start(in: .current).formatted(.dateTime.month(.abbreviated).day()))"
             }
             return "\(suggestion.author) suggests a goal\(due ?? ""): \(suggestion.text)"
         case .status:
-            return
-                "\(suggestion.author) marks \(name(ofSong: suggestion.song)) as \(SongProgress.Status(rawValue: suggestion.status).map(SongStatusModel.title) ?? suggestion.status)"
+            let status = suggestion.status.map(SongStatusModel.title) ?? ""
+            return "\(suggestion.author) marks \(name(ofSong: suggestion.song)) as \(status)"
         }
     }
 
@@ -362,11 +362,12 @@ private func addGoalsAndSuggestion(to library: PreviewLibrary) {
         try journal.addGoal(
             "Clean at 90 BPM", kind: .tempo, target: 90, source: .teacher, for: person,
             on: .now.addingTimeInterval(-2 * 86_400), by: .now.addingTimeInterval(5 * 86_400))
-        let suggestion = ReportSuggestion(
-            id: UUID(), personID: person.id, author: "Ms. Rivera", kind: .goal)
-        suggestion.text = "Play the chorus with the click at 70 BPM"
-        suggestion.day = .now.addingTimeInterval(7 * 86_400)
-        try journal.receive(suggestion, sentAt: .now)
+        let suggestion = ReportSuggestion.Incoming(
+            replyItemID: UUID(), author: "Ms. Rivera",
+            proposal: .goal(
+                text: "Play the chorus with the click at 70 BPM", kind: .text, target: nil,
+                item: nil, dueBy: DayNumber(.now.addingTimeInterval(7 * 86_400), in: .current)))
+        try journal.receive(suggestion, for: person, sentAt: .now)
     }
 }
 

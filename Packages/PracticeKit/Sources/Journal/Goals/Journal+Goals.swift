@@ -32,7 +32,7 @@ extension Journal {
         try write {
             try insertGoal(
                 text, kind: kind, target: target, item: item, source: source, for: person, on: date,
-                by: due, calendar: calendar)
+                by: due.map { DayNumber($0, in: calendar) }, calendar: calendar)
         }
     }
 
@@ -41,7 +41,7 @@ extension Journal {
     @discardableResult
     func insertGoal(
         _ text: String, kind: Goal.Kind, target: Int? = nil, item: PracticeItem? = nil,
-        source: Goal.Source, for person: Person, on date: Date, by due: Date? = nil,
+        source: Goal.Source, for person: Person, on date: Date, by due: DayNumber? = nil,
         calendar: Calendar = .current
     ) throws -> Goal {
         let day = DayNumber(date, in: calendar)
@@ -49,30 +49,10 @@ extension Journal {
         context.insert(goal)
         goal.target = target
         if let item { try keep(item, in: goal) }
-        if let due = due.map({ DayNumber($0, in: calendar) }), due > day {
+        if let due, due > day {
             goal.lastDayValue = due.rawValue
         }
         return goal
-    }
-
-    /// Keeps `item` as what `goal` is for: a song by its record, a section
-    /// by its identity alone (its song is the section's), a scale or a
-    /// chord change by its id.
-    private func keep(_ item: PracticeItem, in goal: Goal) throws {
-        switch item {
-        case .song(let song):
-            goal.itemKindValue = Goal.ItemKind.song.rawValue
-            goal.itemSong = try record(of: song)
-        case .section(let id):
-            goal.itemKindValue = Goal.ItemKind.section.rawValue
-            goal.itemSectionID = id
-        case .scale(let id):
-            goal.itemKindValue = Goal.ItemKind.scale.rawValue
-            goal.itemID = id
-        case .change(let id):
-            goal.itemKindValue = Goal.ItemKind.change.rawValue
-            goal.itemID = id
-        }
     }
 
     /// Marks `goal` met or not.
