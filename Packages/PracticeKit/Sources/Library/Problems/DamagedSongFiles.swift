@@ -113,9 +113,10 @@ struct DamagedSongFiles {
     ]
 
     private static func sentence(_ songsFiles: SongsFiles) -> String {
-        // Nobody knows the record is there, so what begun anew costs is said.
+        // Nobody knows the record is there, so what begun anew costs is said:
+        // "before", as one found in a removal goes on with the one removed.
         if songsFiles.song == nil, Set(songsFiles.parts) == [peopleRemoved] {
-            return "Couldn't read PracticeKit's record of the people who were removed, so any of "
+            return "Couldn't read PracticeKit's record of the people removed before, so any of "
                 + "their takes still in your songs won't be deleted."
         }
         let parts = LibraryProblems.Problem.listed(songsFiles.parts)
