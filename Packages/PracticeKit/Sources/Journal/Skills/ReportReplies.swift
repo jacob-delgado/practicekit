@@ -41,11 +41,6 @@ public final class ReportSuggestion {
         case status
     }
 
-    /// Where the person stands on it.
-    public enum Answer: String, CaseIterable, Sendable {
-        case pending, accepted, declined
-    }
-
     /// The identity, from the reply.
     public var id = UUID()
     /// Whose journal: a ``Person/id``.
@@ -62,8 +57,8 @@ public final class ReportSuggestion {
     public var songPath = ""
     /// The suggested status, as a ``SongProgress/Status`` raw value.
     public var status = ""
-    /// An ``Answer`` raw value.
-    public var answerValue = Answer.pending.rawValue
+    /// A ``SuggestionAnswer`` raw value.
+    public var answerValue = SuggestionAnswer.pending.rawValue
 
     /// A suggestion of `kind` by `author` for `personID`.
     public init(id: UUID, personID: UUID, author: String, kind: Kind) {
@@ -76,7 +71,7 @@ public final class ReportSuggestion {
     /// What is suggested.
     public var kind: Kind { Kind(rawValue: kindValue) ?? .goal }
     /// Where the person stands on it.
-    public var answer: Answer { Answer(rawValue: answerValue) ?? .pending }
+    public var answer: SuggestionAnswer { SuggestionAnswer(rawValue: answerValue) ?? .pending }
 
     /// Whether it suggests what `other` does: the same goal on the same
     /// day, or the same status of the song the reviewer named alike.
@@ -115,7 +110,7 @@ public final class ReportSuggestion {
         day = edited.day
         songPath = edited.songPath
         status = edited.status
-        answerValue = Answer.pending.rawValue
+        answerValue = SuggestionAnswer.pending.rawValue
     }
 }
 
@@ -414,7 +409,7 @@ extension Journal {
     /// `person`'s suggestions still waiting for an answer.
     public func pendingSuggestions(for person: Person) throws -> [ReportSuggestion] {
         let id = person.id
-        let pending = ReportSuggestion.Answer.pending.rawValue
+        let pending = SuggestionAnswer.pending.rawValue
         return try context.fetch(
             FetchDescriptor<ReportSuggestion>(
                 predicate: #Predicate { $0.personID == id && $0.answerValue == pending }))
@@ -445,7 +440,7 @@ extension Journal {
                     try changeStatus(status, of: suggestion.songPath, for: person, at: date)
                 }
             }
-            suggestion.answerValue = ReportSuggestion.Answer.accepted.rawValue
+            suggestion.answerValue = SuggestionAnswer.accepted.rawValue
         }
     }
 
@@ -455,7 +450,7 @@ extension Journal {
     public func decline(_ suggestion: ReportSuggestion) throws {
         try write {
             guard try isKept(suggestion) else { return }
-            suggestion.answerValue = ReportSuggestion.Answer.declined.rawValue
+            suggestion.answerValue = SuggestionAnswer.declined.rawValue
         }
     }
 

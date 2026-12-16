@@ -46,7 +46,7 @@ extension Journal {
         .init("LessonDay.feelingValue", PracticeSession.Feeling.self),
         .init("Person.roleValue", Person.Role.self),
         .init("PracticeSession.feelingValue", PracticeSession.Feeling.self),
-        .init("ReportSuggestion.answerValue", ReportSuggestion.Answer.self),
+        .init("ReportSuggestion.answerValue", SuggestionAnswer.self),
         .init("ReportSuggestion.kindValue", ReportSuggestion.Kind.self),
         .init("ReportSuggestion.status", SongProgress.Status.self),
         .init("SessionEnding.reasonValue", PracticeSession.Ending.self),
