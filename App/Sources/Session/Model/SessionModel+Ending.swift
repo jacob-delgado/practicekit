@@ -83,10 +83,7 @@ extension SessionModel {
                 record, as: PracticeSession.Ending(rawValue: ending.rawValue) ?? .finished,
                 at: endedAt, pausedSeconds: paused, stepSeconds: paced)
         }
-        problems.attempt(.notRead("your longest clean run")) { [self] in
-            longestCleanRun = try journal.longestCleanRun(
-                in: record, passingAt: rules.cleanToPass)
-        }
+        longestCleanRun = journal.longestCleanRun(in: record, passingAt: rules.cleanToPass)
         wakeLock.hold(false)
     }
 

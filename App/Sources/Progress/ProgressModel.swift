@@ -189,7 +189,7 @@ final class ProgressModel {
         let paced = try journal.pacedSteps(of: person)
         figures.paces = StepPace.counts(
             paced.compactMap { step in step.actualSeconds.map { (step.plannedSeconds, $0) } })
-        figures.bestTimes = try bestTimes(in: sessions, from: journal)
+        figures.bestTimes = bestTimes(in: sessions, from: journal)
         figures.measures = try measuresOfGettingBetter(for: person, now: now)
         figures.firstComparison = Self.firstComparison(
             after: practiced, now: now, measures: figures.measures, calendar: calendar)
@@ -241,8 +241,8 @@ final class ProgressModel {
     /// against its item.
     private func bestTimes(
         in sessions: [PracticeSession], from journal: Journal
-    ) throws -> [BestSlot] {
-        let reps = try sessions.flatMap { try journal.itemReps(of: $0) }.flatMap { item, reps in
+    ) -> [BestSlot] {
+        let reps = sessions.flatMap { journal.itemReps(of: $0) }.flatMap { item, reps in
             reps.filter { !$0.isColdRun }.map {
                 BestTimes.Rep(at: $0.playedAt, isClean: $0.isClean, item: item)
             }

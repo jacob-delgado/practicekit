@@ -190,7 +190,7 @@ final class ColdRunSetUpUITests: UITestCase {
     /// that on a standard guitar, is in the band's key: set up as it is,
     /// counted, and kept as a cold run in the journal. The only checks of
     /// the app's glue into the band's key, whose rules `SongTuningTests`,
-    /// `HowPlayedTests` and `KeyShiftedRepTests` pin: `isInTheBandsKey` in the
+    /// `HowPlayedTests` and `RepKeyShiftTests` pin: `isInTheBandsKey` in the
     /// set-up and its hold, `bandsKey` in `HowPlayed(showing:)`, and
     /// `keyOffTheBands` in the journal's record of the run.
     @MainActor

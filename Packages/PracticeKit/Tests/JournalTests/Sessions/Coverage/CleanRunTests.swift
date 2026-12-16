@@ -57,7 +57,7 @@ struct CleanRunTests {
             ])
 
         // Act
-        let run = try journal.longestCleanRun(in: session, passingAt: 5)
+        let run = journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert: the cold run not one of them
         #expect(run == CleanRun(count: 3, heldBPM: 86, stepIndex: 0))
@@ -72,7 +72,7 @@ struct CleanRunTests {
             reps: [[Played(bpm: 70), Played(bpm: 70)], [Played(bpm: 90), Played(bpm: 90)]])
 
         // Act
-        let run = try journal.longestCleanRun(in: session, passingAt: 5)
+        let run = journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert: two, the faster on a tie, the scale step's
         #expect(run == CleanRun(count: 2, heldBPM: 90, stepIndex: 1))
@@ -90,7 +90,7 @@ struct CleanRunTests {
             ])
 
         // Act
-        let run = try journal.longestCleanRun(in: session, passingAt: 5)
+        let run = journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert: as Progress charts it, not five in a row, nor the loop's
         #expect(run == CleanRun(count: 2, heldBPM: 84, stepIndex: 0))
@@ -109,7 +109,7 @@ struct CleanRunTests {
             ])
 
         // Act
-        let run = try journal.longestCleanRun(in: session, passingAt: 5)
+        let run = journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert: the step's own two, not the chorus's five
         #expect(run == CleanRun(count: 2, heldBPM: 80, stepIndex: 0))
@@ -122,7 +122,7 @@ struct CleanRunTests {
             in: journal, [.song], reps: [[Played(bpm: 80), Played(bpm: nil)]])
 
         // Act
-        let run = try journal.longestCleanRun(in: session, passingAt: 5)
+        let run = journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert
         #expect(run == CleanRun(count: 2, heldBPM: nil, stepIndex: 0))
@@ -139,7 +139,7 @@ struct CleanRunTests {
             ])
 
         // Act
-        let run = try journal.longestCleanRun(in: session, passingAt: 5)
+        let run = journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert: all ten, and the five at 70 Progress charts, not the 60
         // the first of them were played at
@@ -157,7 +157,7 @@ struct CleanRunTests {
             ])
 
         // Act
-        let run = try journal.longestCleanRun(in: session, passingAt: 5)
+        let run = journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert: six clean, but no five with a tempo each, as Progress
         // restarts its count there
@@ -172,7 +172,7 @@ struct CleanRunTests {
             reps: [[Played(isColdRun: true, bpm: 80), Played(isClean: false, bpm: 80)]])
 
         // Act
-        let run = try journal.longestCleanRun(in: session, passingAt: 5)
+        let run = journal.longestCleanRun(in: session, passingAt: 5)
 
         // Assert
         #expect(run == nil)

@@ -87,7 +87,7 @@ extension SessionModel {
         // still the step's that passed, against its song's full speed.
         let (step, session, fullSpeed) = (run.index, record, songPlaying.fullSpeedBPM)
         problems.attempt(.notRead("the tempo for next time")) { [self] in
-            let held = try journal.heldTempoLines(
+            let held = journal.heldTempoLines(
                 of: [session], inARow: rules.cleanToPass, calendar: calendar)
             guard let pass = StepPass(ofStepOn: line, in: held) else { return }
             ladders[step] = PracticeProgress.TempoLadder(

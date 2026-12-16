@@ -214,7 +214,7 @@ extension TodayModel {
     ) throws -> PracticeProgress.DayTotals {
         let sessions = try journal.sessions(
             for: person, in: DateInterval(start: start, end: max(start, end)))
-        let steps = try sessions.flatMap { try journal.itemReps(of: $0) }.map { item, reps in
+        let steps = sessions.flatMap { journal.itemReps(of: $0) }.map { item, reps in
             PracticeProgress.ItemReps(
                 item: item,
                 reps: reps.map {

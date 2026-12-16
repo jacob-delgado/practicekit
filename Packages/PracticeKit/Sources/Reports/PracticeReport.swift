@@ -386,11 +386,9 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                 savedEnding: session.ending?.rawValue,
                 fullSpeedBPM: session.songID.flatMap { fullSpeeds[$0] },
                 help: try journal.help(in: session),
-                heldBPM: try session.songID.flatMap { song in
-                    try journal.heldTempoLines(
-                        of: [session], inARow: cleanInARow, calendar: calendar
-                    )
-                    .songs[song]?.map(\.bpm).max()
+                heldBPM: session.songID.flatMap { song in
+                    journal.heldTempoLines(of: [session], inARow: cleanInARow, calendar: calendar)
+                        .songs[song]?.map(\.bpm).max()
                 },
                 sections: session.songID.flatMap { sections[$0] }.flatMap {
                     $0.isEmpty ? nil : $0
@@ -450,9 +448,7 @@ extension PracticeReport.Step {
         let song = step.song.map { songTitles[$0] ?? PracticeReport.songNotInTheLibrary }
         let title = step.step.detail(song: song, section: step.itemSectionName, itemID: step.itemID)
         let tally = try journal.tally(of: step)
-        let passageOf = try journal.passageOfEachRep(in: step)
-        let keyShifts = try journal.keyShifts(ofRepsIn: step)
-        let onceMore = try journal.onceMoreRepIDs(in: step)
+        let passageOf = journal.passageOfEachRep(in: step)
         self.init(
             kind: step.kind.rawValue, plannedMinutes: step.plannedMinutes, clean: tally.clean,
             missed: tally.missed, title: title, cleanTempos: tally.cleanTempos,
@@ -461,8 +457,9 @@ extension PracticeReport.Step {
                 PracticeReport.Rep(
                     isClean: $0.isClean, isColdRun: $0.isColdRun, tempoBPM: $0.tempoBPM,
                     over: passageOf[$0.id],
-                    keyShift: keyShifts[$0.id].map(KeyShift.init(semitones:)),
-                    run: onceMore.contains($0.id) ? .onceMore : nil)
+                    keyShift: $0.keyShiftSemitones == 0
+                        ? nil : KeyShift(semitones: $0.keyShiftSemitones),
+                    run: $0.isOnceMore ? .onceMore : nil)
             }, passages: tally.passages, runThrough: tally.runThrough)
     }
 }

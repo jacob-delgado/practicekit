@@ -120,7 +120,9 @@ struct GuitarOffTests {
         try journal.remove(sam)
 
         // Assert: Ana's alone are left
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<GuitarOffRep>()) == 1)
+        #expect(
+            try journal.container.mainContext.fetchCount(
+                FetchDescriptor<RepRecord>(predicate: #Predicate { $0.isGuitarOff })) == 1)
         #expect(try Self.coldRuns(of: songA, for: ana, in: journal).map(\.guitar) == [.silent])
     }
 }

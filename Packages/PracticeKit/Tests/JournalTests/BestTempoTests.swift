@@ -337,8 +337,7 @@ struct BestTempoTests {
         }
 
         // Act
-        let held = try journal.heldTempoLines(
-            of: [session], inARow: 5, calendar: Self.calendar)
+        let held = journal.heldTempoLines(of: [session], inARow: 5, calendar: Self.calendar)
 
         // Assert: each line its own, and none for a line not played
         #expect(

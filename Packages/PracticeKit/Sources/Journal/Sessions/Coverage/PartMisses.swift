@@ -50,7 +50,7 @@ extension Journal {
         var played = try sessions(for: person, in: day)
         if let session, !played.contains(where: { $0.id == session.id }) { played.append(session) }
         var runs: [PartRun] = []
-        for (number, stretch) in try stretches(in: played.filter { $0.songID == song.song })
+        for (number, stretch) in stretches(in: played.filter { $0.songID == song.song })
             .enumerated()
         {
             guard let over = song.over(stretch) else { continue }

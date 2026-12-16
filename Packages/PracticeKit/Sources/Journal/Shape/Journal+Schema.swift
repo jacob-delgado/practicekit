@@ -7,21 +7,19 @@ extension Journal {
     /// migrations. docs/data-model.md says why each exists, and
     /// `Tests/JournalTests/Shape/journal.shape.txt` lists their shape.
     public static let schema = Schema([
-        CardAnswer.self, CardReview.self, ChangeDrill.self, CoveredRep.self, GatePartPass.self,
-        Goal.self, GoalDueDay.self, GoalItem.self, GoalTarget.self, GuitarOffRep.self,
-        HelpShown.self, HelpTaken.self, KeptRunThrough.self, KeyShiftedRep.self, LessonDay.self,
-        LoopedRep.self, OnlineLookups.self, Person.self, PlayTime.self, PracticeSession.self,
+        CardAnswer.self, CardReview.self, ChangeDrill.self, GatePartPass.self, Goal.self,
+        GoalDueDay.self, GoalItem.self, GoalTarget.self, HelpShown.self, HelpTaken.self,
+        LessonDay.self, OnlineLookups.self, Person.self, PlayTime.self, PracticeSession.self,
         QuizAnswer.self, QuizDay.self, ReplyItemSent.self, ReportComment.self,
-        ReportCommentPeriod.self, ReportSuggestion.self, RepRecord.self, ScaleColdRun.self,
-        ScaleProgress.self, SessionStep.self, Setlist.self,
-        SetlistEntry.self, SongProgress.self, SongRecord.self, SuggestedGoalTarget.self,
-        TheoryLessonDone.self,
+        ReportCommentPeriod.self, ReportSuggestion.self, RepRecord.self, RunThroughRecord.self,
+        ScaleColdRun.self, ScaleProgress.self, SessionStep.self, Setlist.self, SetlistEntry.self,
+        SongProgress.self, SongRecord.self, SuggestedGoalTarget.self, TheoryLessonDone.self,
     ])
 
     /// The journal's version, which goes up by one exactly when a build
     /// must not read the journals before it: its layout's fingerprint
     /// changed, or a stored enum lost a raw value.
-    public static let schemaVersion = 4
+    public static let schemaVersion = 5
 
     /// The journal's shape, as `just journal-shape` lists it.
     public static var shape: JournalShape {
@@ -52,8 +50,6 @@ extension Journal {
         .init("Goal.sourceValue", Goal.Source.self),
         .init("HelpShown.reasonValue", HelpReason.self),
         .init("HelpTaken.suggestionValue", CoachSuggestion.self),
-        .init("KeptRunThrough.ending", ReviewRun.Ending.self),
-        .init("KeptRunThrough.kind", ReviewRun.Kind.self),
         .init("LessonDay.feelingValue", PracticeSession.Feeling.self),
         .init("Person.roleValue", Person.Role.self),
         .init("PracticeSession.endingValue", PracticeSession.Ending.self),
@@ -61,6 +57,9 @@ extension Journal {
         .init("ReportSuggestion.answerValue", SuggestionAnswer.self),
         .init("ReportSuggestion.kindValue", ReportSuggestion.Kind.self),
         .init("ReportSuggestion.status", SongProgress.Status.self),
+        .init("RepRecord.coverageValue", RepCoverage.Kind.self),
+        .init("RunThroughRecord.kindValue", ReviewRun.Kind.self),
+        .init("RunThroughRecord.missValue", ReviewRun.Ending.self),
         .init("SessionStep.stepValue", MethodStep.self),
         .init("SongProgress.statusValue", SongProgress.Status.self),
         .init("SuggestedGoalTarget.kindValue", Goal.Kind.self),
