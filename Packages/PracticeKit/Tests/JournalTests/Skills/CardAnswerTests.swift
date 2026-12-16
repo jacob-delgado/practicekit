@@ -54,22 +54,6 @@ struct CardAnswerTests {
         #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<CardAnswer>()) == 0)
     }
 
-    @Test func answersAreBackedUpAndRestored() throws {
-        // Arrange
-        let journal = try Journal(url: nil)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        try journal.review(card: "circle-G", wasRight: false, box: 1, for: sam, at: Self.noon)
-
-        // Act
-        let restored = try Journal(url: nil)
-        _ = try restored.restore(try journal.archive())
-
-        // Assert
-        let person = try #require(try restored.people().first { $0.name == "Sam" })
-        let answers = try restored.cardAnswers(for: person, in: Self.day)
-        #expect(answers.map(\.cardID) == ["circle-G"] && answers.map(\.wasRight) == [false])
-    }
-
     @Test func aVersionFifteenJournalOpensAndKeepsAnswers() throws {
         // Arrange: a store written by version 15
         let folder = FileManager.default.temporaryDirectory.appending(

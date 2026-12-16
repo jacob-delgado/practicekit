@@ -54,8 +54,8 @@ your practice, keeps a journal of it, and shows whether you are getting better.
 - **Play** through a pedalboard and amp drawn as hardware, with four rigs that
   can switch by song section or with a footswitch; play along with a drone, a
   drum groove, the metronome or a song with its guitar part off.
-- **MIDI pedals** for hands-free control, **practice reports** to share with a
-  teacher, and a **backup** of your library, journal and rigs.
+- **MIDI pedals** for hands-free control, and **practice reports** to share
+  with a teacher.
 - **Updates** install themselves, from releases signed for this app only.
 
 ## Requirements

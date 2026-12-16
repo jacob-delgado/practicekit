@@ -240,8 +240,7 @@ final class PeopleModel {
     /// Deletes the takes of `removed` as the record says whose to delete,
     /// up to when it says they went, which may be later than `removed`
     /// says (a record from a Mac whose clock ran ahead): never while
-    /// they're among the people, as one restored from a backup since is.
-    /// Try Again does the same.
+    /// they're among the people. Try Again does the same.
     private func deleteTakes(of removed: RemovedPeoplesTakes.Removed) {
         problems.attempt(Self.takesNotDeleted(of: removed)) { [self] in
             beginDeleting(try peopleRemoved().filter { $0.id == removed.id })
@@ -321,7 +320,7 @@ final class PeopleModel {
     }
 
     /// Reads the people again after the journal changed without this
-    /// model: a backup restored, or a reply taken in.
+    /// model: a reply taken in.
     func reload() {
         load()
     }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// The JSON coding of PracticeKit's files (backups, reports): readable,
+/// The JSON coding of PracticeKit's files (reports, replies): readable,
 /// sorted keys, and dates in ISO 8601 with fractions of a second, so a
 /// time read back is the time written.
 public enum FileCoding {

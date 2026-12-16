@@ -118,28 +118,6 @@ struct RepCoverageTests {
         #expect(lines.sections.isEmpty)
     }
 
-    @Test func aStepOnAPartIsItsSectionWhenItsRunsWerentMarked() throws {
-        // Arrange: a backup from before version 19, which marked no run
-        let before = try Journal(url: nil)
-        let sam = try before.addPerson(named: "Sam", role: .student)
-        try Self.play(
-            Array(repeating: 90, count: 5), covering: Array(repeating: Self.chorus, count: 5),
-            step: .init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus-id"),
-            by: sam, in: before)
-        var backup = try before.archive()
-        backup.coveredReps = []
-        let journal = try Journal(url: nil)
-        _ = try journal.restore(backup)
-
-        // Act
-        let lines = try Self.lines(for: try #require(try journal.people().first), in: journal)
-
-        // Assert: the part's name, after the song's
-        #expect(lines.songs["Song A"] == nil)
-        #expect(lines.sections["Song A"]?.map(\.name) == ["Chorus"])
-        #expect(lines.sections["Song A"]?.map(\.id) == ["chorus-id"])
-    }
-
     @Test func wholeRunsInAStepOnAPartAreTheSongs() throws {
         // Arrange: a step on the chorus, its loop cleared to play it all
         let journal = try Journal(url: nil)
@@ -357,6 +335,6 @@ struct RepCoverageTests {
         try journal.remove(sam)
 
         // Assert: Ana's alone are left
-        #expect(try journal.archive().coveredReps.count == 1)
+        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<CoveredRep>()) == 1)
     }
 }

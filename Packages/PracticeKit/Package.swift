@@ -22,7 +22,6 @@ let package = Package(
         .library(name: "Theory", targets: ["Theory"]),
         .library(name: "Quiz", targets: ["Quiz"]),
         .library(name: "Tabs", targets: ["Tabs"]),
-        .library(name: "Backup", targets: ["Backup"]),
         .library(name: "Controllers", targets: ["Controllers"]),
         .library(name: "Reports", targets: ["Reports"]),
         .library(name: "SongTempo", targets: ["SongTempo"]),
@@ -114,9 +113,6 @@ let package = Package(
         .testTarget(name: "QuizTests", dependencies: ["Quiz", "PracticeVocabulary", "Theory"]),
         .target(name: "Tabs", dependencies: ["Library"]),
         .testTarget(name: "TabsTests", dependencies: ["Tabs", "Library"]),
-        .target(name: "Backup", dependencies: ["Library", "Journal", "Reports", "Tabs"]),
-        .testTarget(
-            name: "BackupTests", dependencies: ["Backup", "Library", "Journal", "Reports"]),
         .target(name: "Controllers"),
         .testTarget(name: "ControllersTests", dependencies: ["Controllers"]),
         .target(

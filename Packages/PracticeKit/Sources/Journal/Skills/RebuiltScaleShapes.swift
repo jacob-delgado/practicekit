@@ -5,9 +5,8 @@ import SwiftData
 /// was rebuilt from three notes a string into its major or minor
 /// pentatonic's box with two notes more. Positions 1 to 5 kept their
 /// names and 6 and 7 went, so progress saved under those names is on
-/// shapes the person never played: the journal forgets it once, and a
-/// backup from before brings none of it back. The open position didn't
-/// change, nor did the pentatonic scales' and the blues'.
+/// shapes the person never played: the journal forgets it once. The open
+/// position didn't change, nor did the pentatonic scales' and the blues'.
 enum RebuiltScaleShapes {
     /// The name the journal's one-time tidy goes by.
     static let tidyName = "forgetRebuiltScaleShapes"
@@ -45,21 +44,5 @@ extension Journal {
         where RebuiltScaleShapes.contains(run.scaleID) {
             context.delete(run)
         }
-    }
-}
-
-extension JournalArchive {
-    /// The first version made since the shapes were rebuilt.
-    static let rebuiltScaleShapesVersion = 2
-
-    /// This backup as it restores: one from before the shapes were rebuilt
-    /// without its progress on them.
-    var restorable: JournalArchive {
-        guard version < Self.rebuiltScaleShapesVersion else { return self }
-        var archive = self
-        archive.scales.removeAll { RebuiltScaleShapes.contains($0.scaleID) }
-        archive.gatePartPasses.removeAll { RebuiltScaleShapes.contains($0.scaleID) }
-        archive.scaleColdRuns.removeAll { RebuiltScaleShapes.contains($0.scaleID) }
-        return archive
     }
 }

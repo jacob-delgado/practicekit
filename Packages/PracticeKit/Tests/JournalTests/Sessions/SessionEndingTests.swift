@@ -207,49 +207,6 @@ struct SessionEndingTests {
         #expect(left.practicedSeconds == 360)
     }
 
-    @Test func endingsAndDetailsAreKeptInABackup() throws {
-        // Arrange
-        let journal = try Journal(url: nil)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        let session = try Self.session(
-            journal, for: sam, steps: [.init(kind: "scale", minutes: 5, title: "A minor")])
-        try journal.end(
-            session, as: .stopped, at: Self.noon + 120, pausedSeconds: 0, stepSeconds: [nil])
-        let data = try JSONEncoder().encode(try journal.archive())
-
-        // Act
-        let restored = try Journal(url: nil)
-        _ = try restored.restore(try JSONDecoder().decode(JournalArchive.self, from: data))
-
-        // Assert
-        let person = try #require(try restored.people().first { $0.id == sam.id })
-        let back = try #require(
-            try restored.sessions(for: person, in: DateInterval(start: Self.noon, duration: 600))
-                .first)
-        #expect(try restored.endings(of: [back]) == [back.id: .stopped])
-        #expect(try restored.details(of: back)[0]?.title == "A minor")
-    }
-
-    @Test func aBackupFromBeforeVersion13StillRestores() throws {
-        // Arrange: an archive with no endings or details
-        let journal = try Journal(url: nil)
-        _ = try journal.addPerson(named: "Sam", role: .student)
-        let json = try JSONSerialization.jsonObject(
-            with: JSONEncoder().encode(try journal.archive()))
-        var old = try #require(json as? [String: Any])
-        old["sessionEndings"] = nil
-        old["stepDetails"] = nil
-
-        // Act
-        let archive = try JSONDecoder().decode(
-            JournalArchive.self, from: JSONSerialization.data(withJSONObject: old))
-
-        // Assert
-        #expect(archive.sessionEndings.isEmpty)
-        #expect(archive.stepDetails.isEmpty)
-        #expect(try Journal(url: nil).restore(archive).records >= 1)
-    }
-
     @Test func endingsAndDetailsGoWithThePerson() throws {
         // Arrange
         let journal = try Journal(url: nil)

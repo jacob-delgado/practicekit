@@ -142,7 +142,7 @@ struct GuitarOffTests {
         try journal.remove(sam)
 
         // Assert: Ana's alone are left
-        #expect(try journal.archive().guitarOffReps.count == 1)
+        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<GuitarOffRep>()) == 1)
         #expect(try Self.coldRuns(of: "Song A", for: ana, in: journal).map(\.guitar) == [.silent])
     }
 }

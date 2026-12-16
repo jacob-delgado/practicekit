@@ -7,7 +7,6 @@
 #   gh run download <run> --pattern 'ui-test-seconds-*' --dir tmp/seconds
 #   sort -k2 tmp/seconds/*/*.txt
 0 AccessibilityAuditUITests
-6 BackupUITests
 96 BlockUITests
 42 CantPlayUITests
 34 ChordChooserUITests
