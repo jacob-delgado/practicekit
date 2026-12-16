@@ -134,8 +134,10 @@ final class JournalUnavailableUITests: UITestCase {
     /// gives a text either.
     @MainActor
     private static func text(_ words: String, in element: XCUIElement) -> XCUIElement {
+        // The first bound, not `firstMatch`, which misses a title inside a
+        // group carrying the same words (EmptyStateView's).
         element.staticTexts.matching(
             NSPredicate(format: "label == %@ OR value == %@", words, words)
-        ).firstMatch
+        ).element(boundBy: 0)
     }
 }
