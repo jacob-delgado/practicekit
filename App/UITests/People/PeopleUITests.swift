@@ -106,7 +106,9 @@ final class PeopleUITests: UITestCase {
         waitUntil(menu, reads: "Who's practicing: \(first)")
 
         // Assert: Song A says others' takes show to them
-        let others = "Takes others recorded show when they're practicing."
+        let others =
+            "Takes others recorded show when they're practicing, or in a report they share with "
+            + "their recordings."
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", others, others)

@@ -384,8 +384,11 @@ private struct TakesList: View {
             if model.takeProblem == nil { Text(PlayerModel.takesKeptForTheirPlayer) }
         } else if model.othersRecorded {
             // Theirs, which this person may have heard recorded, aren't
-            // gone: each person's takes show only to them.
-            Text("Takes others recorded show when they're practicing.")
+            // gone: each person's takes show only to them, and in what
+            // they share, which is how a teacher hears a student's.
+            Text(
+                "Takes others recorded show when they're practicing, or in a report they share "
+                    + "with their recordings.")
         }
         if !model.takes.isEmpty || !model.unreadableTakes.isEmpty {
             VStack(alignment: .leading, spacing: 6) {

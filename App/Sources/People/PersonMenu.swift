@@ -279,9 +279,7 @@ extension PersonSheet {
                     + "comment on."
             case .teacher:
                 "A teacher reads each student's journal here and comments on it, and keeps a "
-                    + "journal too. A student's recorded takes are theirs alone: to hear them, "
-                    + "have the student share a report, or choose the student in Who's "
-                    + "Practicing. A teacher on another Mac needs no one added here: the "
+                    + "journal too. A teacher on another Mac needs no one added here: the "
                     + "student shares a report, and the teacher sends a reply."
             }
         let said = does + " Anyone using this Mac can switch to any person."
