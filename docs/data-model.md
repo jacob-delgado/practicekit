@@ -314,9 +314,79 @@ changes.
 
 ## Rules a journal keeps
 
-No rule is checked yet. The invariant check, `invariantViolations()`, comes
-with the journal's new models, and each rule it declares gets a line here
-in the same change.
+`Journal.invariantViolations()`, of the `JournalInvariants` SPI, checks
+each rule below with fetches alone, in a context of its own, and returns
+each rule rows break, with how many. Tests run it, and so does every Debug
+launch. Each rule has a line here by the name the check gives it
+(`InvariantTests` checks).
+
+**Natural keys.** No two rows share one. A find-or-create is the only
+insert, and no model declares `#Unique`. The shape listing notes each.
+
+- `key Person (id)`, `key RemovedPerson (id)` and `key SongRecord (id)`:
+  one row for each identity.
+- `key SongProgress (person, song)`: one status for a person's song.
+- `key CardReview (person, cardID)`: one standing for a person's card.
+- `key ScaleProgress (person, scaleID)`: one progress for a person's
+  scale.
+- `key QuizDay (person, dayValue)` and `key LessonDay (person, dayValue)`:
+  one of each for a person's day.
+- `key TheoryLessonDone (person, lessonID)`: one mark for a person's
+  lesson.
+- `key RunThroughRecord (rep)`: one rating for a run.
+- `key reply item (person, replyItemID)`: a reply's item is a person's
+  comment, suggestion or item taken back, one row of the three.
+
+**Positions.** The rows of one parent hold the positions from 0 to one
+fewer than their count.
+
+- `order SessionStep.order`, a step's natural key with its session.
+- `order SetlistEntry.position`; an entry its setlist let go breaks it too.
+- `order QuizAnswer.order`.
+
+**One-way links.** Each names a parent that is there: one rule for each
+entry of `Journal.oneWayLinks`, which `InvariantTests` checks against the
+listing's one-way lines. A row left for a person removed is caught here
+once the person is gone.
+
+- To a person: `link PracticeSession.person`, `link Goal.person`,
+  `link PlayTime.person`, `link QuizDay.person`, `link ChangeDrill.person`,
+  `link LessonDay.person`, `link CardReview.person`,
+  `link ScaleProgress.person`, `link Setlist.person`,
+  `link SongProgress.person`, `link TheoryLessonDone.person`,
+  `link ReportComment.person`, `link ReportSuggestion.person` and
+  `link TakenBackReplyItem.person`.
+- To a song: `link ChangeDrill.song`, `link Goal.itemSong`,
+  `link PlayTime.song`, `link PracticeSession.song`,
+  `link ReportSuggestion.itemSong`, `link SessionStep.reviewedSong`,
+  `link SetlistEntry.song` and `link SongProgress.song`.
+
+**Faces.** The columns that mean one thing together hold one of the
+combinations their face reads.
+
+- `face PracticeSession.ending`: `endedAt` and `endingValue` are set
+  together.
+- `face SessionStep.section`: `itemSectionID` and `itemSectionName` are
+  set together.
+- `face SessionStep.actualSeconds`: set only once its session ended.
+- `face RepRecord.coverage`: the section's columns are set exactly when it
+  covered a section.
+- `face RepRecord.loop`: the loop's start, end and leeway are set
+  together.
+- `face RunThroughRecord.part`: each part's ID and name are set together.
+- `face HelpTaken.slowDownBPM`: set only when the suggestion was "slow
+  down by".
+- `face QuizDay.ending`: ended early only once it ended.
+- `face Goal.aim`: a goal in words with no target and no item; a tempo,
+  streak or time goal with its target.
+- `face Goal.days`: its last day not before its day.
+- `face Goal.item`: one item or none: each item column set only for its
+  kind, and each kind with its column set.
+- `face ReportSuggestion.proposal`: its item as a goal's; a suggested goal
+  with its kind and due day and no status; a suggested status with its
+  status and song, and nothing of a goal's.
+- `face ReportComment.subject`: about one session, one day or one period
+  (both its ends), or none of them, which is the report's days.
 
 ## Files beside the store
 
