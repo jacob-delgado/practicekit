@@ -1,0 +1,75 @@
+import Foundation
+import PracticeVocabulary
+import SwiftData
+
+extension Journal {
+    /// Every model the journal stores, in one store: no versions and no
+    /// migrations. docs/data-model.md says why each exists, and
+    /// `Tests/JournalTests/Shape/journal.shape.txt` lists their shape.
+    public static let schema = Schema(models)
+
+    /// The models, by type.
+    static let models: [any PersistentModel.Type] = [
+        CardAnswer.self, CardReview.self, ChangeDrill.self, GatePartPass.self, Goal.self,
+        HelpShown.self, HelpTaken.self, LessonDay.self, Person.self, PlayTime.self,
+        PracticeSession.self, QuizAnswer.self, QuizDay.self, RemovedPerson.self,
+        ReportComment.self, ReportSuggestion.self, RepRecord.self, RunThroughRecord.self,
+        ScaleColdRun.self, ScaleProgress.self, SessionStep.self, Setlist.self,
+        SetlistEntry.self, SongProgress.self, SongRecord.self, TakenBackReplyItem.self,
+        TheoryLessonDone.self,
+    ]
+
+    /// The journal's version, which goes up by one exactly when a build
+    /// must not read the journals before it: its layout's fingerprint
+    /// changed, or a stored enum lost a raw value.
+    public static let schemaVersion = 13
+
+    /// The journal's shape, as `just journal-shape` lists it.
+    public static var shape: JournalShape {
+        JournalShape(
+            schema: schema, version: schemaVersion, owners: owners, naturalKeys: naturalKeys,
+            enums: storedEnums)
+    }
+
+    /// Whose each model's rows are: only a person, and who was removed,
+    /// are this Mac's record.
+    private static var owners: [String: JournalShape.Owner] {
+        Dictionary(
+            uniqueKeysWithValues: schema.entities.map {
+                ($0.name, owner(of: $0.name))
+            })
+    }
+
+    /// Whose rows of the model `name` are.
+    private static func owner(of name: String) -> JournalShape.Owner {
+        switch name {
+        case "Person", "RemovedPerson": .macsRecord
+        case "SongRecord": .songsFact
+        default: .personsOwn
+        }
+    }
+
+    /// Every column that stores an enum's raw value.
+    private static let storedEnums: [JournalShape.StoredEnum] = [
+        .init("Goal.itemKindValue", PracticeItemKind.self),
+        .init("Goal.kindValue", Goal.Kind.self),
+        .init("Goal.sourceValue", Goal.Source.self),
+        .init("HelpShown.reasonValue", HelpReason.self),
+        .init("HelpTaken.suggestionValue", CoachSuggestion.self),
+        .init("LessonDay.feelingValue", PracticeSession.Feeling.self),
+        .init("Person.roleValue", Person.Role.self),
+        .init("PracticeSession.endingValue", PracticeSession.Ending.self),
+        .init("PracticeSession.feelingValue", PracticeSession.Feeling.self),
+        .init("QuizAnswer.outcomeValue", QuizOutcome.self),
+        .init("ReportSuggestion.answerValue", SuggestionAnswer.self),
+        .init("ReportSuggestion.goalKindValue", Goal.Kind.self),
+        .init("ReportSuggestion.itemKindValue", PracticeItemKind.self),
+        .init("ReportSuggestion.kindValue", ReportSuggestion.Kind.self),
+        .init("ReportSuggestion.statusValue", SongProgress.Status.self),
+        .init("RepRecord.coverageValue", RepCoverage.Kind.self),
+        .init("RunThroughRecord.kindValue", ReviewRun.Kind.self),
+        .init("RunThroughRecord.missValue", ReviewRun.Ending.self),
+        .init("SessionStep.stepValue", MethodStep.self),
+        .init("SongProgress.statusValue", SongProgress.Status.self),
+    ]
+}

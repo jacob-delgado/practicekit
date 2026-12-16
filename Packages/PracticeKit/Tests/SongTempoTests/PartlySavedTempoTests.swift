@@ -20,7 +20,7 @@ struct PartlySavedTempoTests {
         song.fillDisk(lockingTheSong: true)
 
         // Act
-        #expect(throws: Disk.Full.self) { try corrector.save(typing) }
+        #expect(throws: Journal.Failure.notSaved) { try corrector.save(typing) }
 
         // Assert: still halved, its runs waiting to move
         #expect(song.savedTempo == 92)

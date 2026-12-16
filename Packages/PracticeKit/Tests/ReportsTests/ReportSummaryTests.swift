@@ -1,7 +1,11 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// The days of a report at a glance, at the top of a review.
 @MainActor
@@ -37,8 +41,8 @@ struct ReportSummaryTests {
     {
         let start = sitting.start
         let session = try journal.startSession(
-            for: person, plannedMinutes: sitting.planned, songPath: "Song A",
-            steps: [("song", sitting.planned / 2), ("chordChanges", sitting.planned / 2)],
+            for: person, song: songA,
+            steps: [(.song, sitting.planned / 2), (.chordChanges, sitting.planned / 2)],
             at: start)
         let song = session.orderedSteps[0]
         if sitting.coldRun != .none {
@@ -51,7 +55,7 @@ struct ReportSummaryTests {
         try journal.enter(drill, at: start + 120)
         if let changes = sitting.changes {
             try journal.recordChanges(
-                changes, of: "G→C", in: "Song A", for: person, at: start + 150)
+                changes, of: "G→C", in: songA, for: person, at: start + 150)
         }
         try journal.leave(drill, at: start + 200)
         try journal.finish(session, at: start + Double(sitting.practiced) * 60, pausedSeconds: 0)
@@ -60,7 +64,7 @@ struct ReportSummaryTests {
 
     @Test func theSummarySaysTheDaysColdRunsChangesAndFeelings() throws {
         // Arrange: two sittings on Monday, one each on Tuesday and Wednesday
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let sittings = [
             Sitting(
@@ -92,7 +96,7 @@ struct ReportSummaryTests {
 
     @Test func aChangeTimedOnceSaysItsOneMinute() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
             Sitting(start: Self.monday, planned: 10, practiced: 10, changes: 21), in: journal,
@@ -114,7 +118,7 @@ struct ReportSummaryTests {
 
     @Test func aChangeSaysItsBestMinuteAsWellAsItsFirstAndLast() throws {
         // Arrange: G→C timed at 18, then 22, then 19
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for (day, changes) in [18, 22, 19].enumerated() {
             try Self.practice(
@@ -135,12 +139,12 @@ struct ReportSummaryTests {
 
     @Test func theMinutesAreAddedBeforeTheyAreRounded() throws {
         // Arrange: four sittings of seven and a half minutes each
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for sitting in 0..<4 {
             let start = Self.monday + Double(sitting) * 3_600
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)], at: start)
+                for: sam, song: songA, steps: [(.song, 10)], at: start)
             try journal.finish(session, at: start + 450, pausedSeconds: 0)
         }
         let report = try PracticeReport.make(
@@ -158,7 +162,7 @@ struct ReportSummaryTests {
         let auckland = try #require(TimeZone(identifier: "Pacific/Auckland"))
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = auckland
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for start in [Self.monday - 3 * 3_600, Self.monday + 3_600] {
             try Self.practice(
@@ -177,7 +181,7 @@ struct ReportSummaryTests {
 
     @Test func daysWithNoSessionHaveNothingToSum() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
 

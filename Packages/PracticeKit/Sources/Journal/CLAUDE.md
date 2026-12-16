@@ -1,12 +1,183 @@
 # Journal (`Sources/Journal/`)
 
-The person's practice as kept: SwiftData models in versioned schemas,
-and the reads a screen works from. The package's `CLAUDE.md` still
+The person's practice as kept: SwiftData models in one schema,
+the writes that change them and the reads a screen works from. The package's `CLAUDE.md` still
 applies; this names the state worked out here, so a change to it
 starts from its type and its tests. ARCHITECTURE.md, *State machines*,
 maps the rest.
 
+## The schema
+
+- **One `Schema`, no migrations** (`Shape/Journal+Schema.swift`): every
+  model is listed in `Journal.schema`, and a journal of another shape is
+  never migrated. A new model goes in that list.
+- **A change of shape is a diff.** Run `just journal-shape` after changing
+  a model, and commit `Tests/JournalTests/Shape/journal.shape.txt` with it;
+  `JournalShapeTests` fails until they match. Raise
+  `Journal.schemaVersion` when the listing's fingerprint changes, or a
+  stored enum loses or renames a raw value; a column that stores an enum's
+  raw value goes in `storedEnums`, so the listing shows its values.
+- **A column is a plain value**: `Bool`, `Int`, `Double`, `String`,
+  `Date`, `UUID`, `Data` and the like, optional or in an array, never a
+  struct SwiftData encodes. The listing names such a struct alone, so a
+  change inside it would leave the fingerprint, and the journal would
+  meet a store it can't read instead of starting fresh
+  (`JournalShapeTests.everyColumnIsAPlainValue`).
+- **A song is its `SongRecord`, named by `SongID`** (`Songs/SongRecord.swift`).
+  A write that names a song finds or makes its record with
+  `record(of:)`, the only way one is inserted, so there is one per song;
+  a read that only looks uses `existingRecord(of:)`. A record is never
+  deleted. A model links to its song one way, with no relationship back.
+- **Everything a person owns links to them one way** (songs' progress,
+  play time, change drills, setlists, sessions, goals, card reviews, quiz
+  days, scale progress, lesson days, Theory lessons done and reviewers'
+  replies; `person: Person`, no inverse). They are found by a predicate
+  on that link (`$0.person.persistentModelID == personID`). A new model
+  linked so joins `Journal.oneWayLinks` (`People/OneWayLink.swift`), which
+  the removal reads, and is a `PersonsRow` (`People/PersonsRow.swift`),
+  which the refusal of a row for someone being removed reads.
+- **A read too long for one turn runs a few sessions at a time**
+  (`Reads/Journal+LongRead.swift`; Progress's tempo history, and its All
+  range): in a throwaway `ModelContext(container)`, made on the main actor
+  for the read, that **never saves**. That is its whole conflict plan: a
+  context that never saves can't overwrite anything. Each slice is
+  fetched afresh, after a cursor on `startedAt`, with its steps and their
+  reps in one more fetch, and its sessions let go before
+  `await Task.yield()`, so no model is held across a yield and a row
+  deleted between slices is never read; a caller copies values within the
+  slice it is handed. A slice is sized by how long the last one took,
+  aiming at 25 ms: a calendar month of daily practice took 63 ms a
+  slice; sized so, two years of it read in slices of 25 ms median and
+  36 ms at most. The journal owns the one long read in flight: a newer
+  one cancels it, `beginRemoving` cancels it, and `continueRemoval` waits
+  for its end before its first delete. Never a `@ModelActor` or a context
+  off the main actor: one made from main-actor code ran on the main
+  thread, and one off it crashed when the writing context deleted what it
+  read.
+- **A removal is many writes, never one big save**
+  (`People/Journal+Removal.swift`): `beginRemoving(_:)` hides the person,
+  and `continueRemoval()` deletes their rows a kind or a range at a time,
+  then them; a write that adds a row of theirs meanwhile is refused.
+  The app carries a removal on at every open, once a window shows.
+- **Models are read-only outside the journal.** A model a module or the
+  app reads is a `@Model public final class`, the others internal; its
+  stored attributes are `public internal(set)`, its to-manys internal (a
+  sorted public read such as `orderedSteps` stands in), and
+  `Journal.container` is internal. Every change goes through a `Journal`
+  function, so a write's rules (the refusal, find-or-create) hold. Only
+  this module and its tests import SwiftData or reach a model's own
+  SwiftData members (SwiftLint `swiftdata_in_journal`).
+- **docs/data-model.md changes with it**: a heading for each model, saying
+  why it exists, and its faces, kept facts and files (a test checks the
+  headings).
+- **Every rule the rows keep is in the invariant check**
+  (`Invariants/`): a natural key, a list of positions, a one-way link (from
+  `oneWayLinks`) or the columns of a face, each a fetch that counts the
+  rows breaking it, with a line in docs/data-model.md under its name (a
+  test checks). `invariantViolations()` and the counts tests read are the
+  `JournalInvariants` SPI: tests import it, and in the app only
+  `JournalRulesCheck`, the debug build's check at each open (SwiftLint
+  `journal_invariants_spi`).
+
+## Opening
+
+- **A journal is kept in a folder of its own, or in memory**
+  (`Journal.Storage`, `Store/Journal+Storage.swift`): the app's is
+  `Journal/` in its Application Support folder; previews and unit tests
+  use memory, and a test of opening a temporary folder.
+- **An open never changes a store it can't use** (`Store/StoreFolder.swift`):
+  FileManager checks of what stands in the folder's way first, then
+  `journal.version` (`Store/VersionFile.swift`), so a newer journal is
+  refused before anything else of it is touched, then the store's files
+  checked, then a read-only open, which SwiftData refuses rather than
+  migrate, and only then the open that saves. Of this version, the
+  read-only open decides, not the fingerprint, which is SwiftData's
+  description of the schema on this Mac: one it reads as it is opens,
+  and its version file is put right. Each refusal is a
+  `Journal.OpenFailure` the app says in a sentence; one that stands in
+  the folder's way (`Unavailability`) is also how a failed save is
+  sorted (`Journal.whyUnavailable(in:)`). Shipped code reaches the store
+  only through SwiftData and FileManager: no SQL, PRAGMA or Core Data.
+- **A journal is set aside, never deleted** (`Store/SetAside.swift`):
+  by Start Over (`Journal.startingNew(in:)`), or as an open finds an
+  earlier version, or another shape SwiftData can't read as it is. Two
+  renames, the folder's name the marker of how far it got, so every
+  folder open first finishes a setting aside a launch cut short; what is removed is only
+  what an open began in a folder without a version file. Tests:
+  `SettingAsideTests`, and `FullDiskTests` for a new journal with no
+  room.
+- **A journal that started afresh is said once**
+  (`Store/StartedFreshNotices.swift`): an earlier version set aside
+  beside the journal's folder, the newest by when it was made, due
+  until a flag for this `schemaVersion` says it was shown, as each
+  change of shape sets another aside; a library keeping its own journal
+  as builds before kept it, until one flag, of no version, says so, as
+  the library keeps it. The flags are in the app's settings. Tests:
+  `StartedFreshNoticesTests`.
+- **A store's bytes can't show an open left it alone:** Core Data
+  closes a store, and writes its log into it, when it chooses. A test
+  checks what the open would have changed instead: the version file, and
+  a store of another shape still reading as that shape
+  (`JournalOpeningTests`).
+
+## Writes and reads
+
+- **One writing context.** The journal owns one `ModelContext(container)`,
+  autosave off, for its life: never `container.mainContext`. A second
+  context's save silently overwrites a property the first changed, so
+  any other context needs a written conflict plan before it lands; the
+  only one planned is a read context that never saves.
+- **Every change goes through `write { }`,** which saves what its work
+  changed, all of it or none. A write never calls another (an assertion
+  says so): a change two writes share is a helper that changes without
+  saving, as `changeStatus` serves both `setStatus` and `accept`.
+- **When a write fails.** A throw from its work undoes the work and is
+  rethrown. A save the store refuses as invalid (Cocoa's validation
+  codes, 1550–1679, read as domain and code) is undone and throws
+  `Failure.notSaved`, and the journal carries on. **Any other failed
+  save closes the journal:** a context whose save failed on a full disk
+  saves what it undid once there is room again (spike R5b), so the
+  journal undoes the work, throws `Failure.closed` for that write and
+  every write after, and calls `onClose` on the main actor's next turn,
+  for its holder to open the journal afresh. Nothing is reloaded in
+  place. `FullDiskTests` proves it on a real disk image (`just
+  test-journal-disk`, which `just check` runs).
+- **Durability, as SwiftData leaves it.** A save is all or nothing. A
+  save that never returned (a crash, a quit) may still be in the store:
+  after a crash, read, don't assume. A power cut can roll back the last
+  few seconds of saves, and SwiftData has no setting for that.
+- **Each context holds as little as it can.** Every save costs time for
+  each model the context keeps alive (about 0.6 µs each), so a named
+  query returns values, not models, and no caller keeps arrays of
+  models; a read of more than about a thousand rows runs in a throwaway
+  read context that never saves.
+- **No predicate crosses an optional to-one partway along a key path.**
+  `$0.step.session.song` makes Core Data join the whole path with
+  `LEFT OUTER JOIN` and scan the base table, growing with the whole
+  household's history. An optional link on the fetched entity itself is
+  fine: fetch the entity that holds the link, or its ids first, then the
+  rows that point at them.
+- **An optional link or column in a predicate is chained**
+  (`$0.song?.persistentModelID == recordID`), never unwrapped with `!`,
+  which swift-format refuses, and never `if let` or `??`, which SwiftData
+  can't translate. A row whose link is nil fails the test, as SQL's NULL
+  does. Every predicate has a test that runs it with such a row beside.
+
 ## State machines
+
+- **The app's journal** (`Store/JournalState.swift`,
+  `Store/JournalLock.swift`): `JournalState` is open, unavailable for a
+  `JournalProblem` (open elsewhere, not opened for an `OpenFailure`, or
+  a save failed, for what stands in the way if anything does), or
+  `noLocation`, and each event is a function returning the next state
+  (`launch`, `journalClosed(because:)`, `tryAgain`, `startingNew`,
+  `reopened`), the opening itself passed in, so the rule is tested
+  without a store. An unavailable state knows whether Try Again failed,
+  and `newJournalOffer` says from that when Start Over is offered.
+  `JournalLock` is `journal.lock`, held with `flock` for the run's
+  life, so a second copy is told apart (`heldElsewhere`).
+  The app's `JournalHost` holds both. Tests: `JournalStateTests`,
+  `JournalLockTests`.
 
 - **A song past full speed** (`Sessions/ColdRuns.swift`):
   `FullSpeedStage`, `belowFullSpeed`, `atFullSpeed(since:,

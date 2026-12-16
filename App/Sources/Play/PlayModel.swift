@@ -36,7 +36,7 @@ final class PlayModel {
     private(set) var level: Float = 0
     @ObservationIgnored private let player = RigPlayer()
     @ObservationIgnored private let store = RigStore(defaults: AppSettings.store)
-    @ObservationIgnored private let journal: Journal?
+    @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: LibraryProblems
     @ObservationIgnored private var person: Person?
     /// Free play, or playing within a session (Practice's ``PlayTiming``).
@@ -51,7 +51,7 @@ final class PlayModel {
     /// A rig for `journal`; `state` other than stopped shows it so with
     /// nothing started, for previews.
     init(
-        journal: Journal?, problems: LibraryProblems, offline: Bool = false,
+        journal: Journal, problems: LibraryProblems, offline: Bool = false,
         state: State = .stopped
     ) {
         self.journal = journal
@@ -174,8 +174,9 @@ final class PlayModel {
 
     /// Counts the last stretch of playing as practice.
     func countLastPlayAsPractice() {
-        guard let journal, let lastPlay else { return }
+        guard let lastPlay else { return }
         self.lastPlay = nil
+        let journal = journal
         countedLastPlay = theirs.attempt(.notSaved("that your playing counts as practice")) {
             try journal.countAsPractice(lastPlay)
         }
@@ -195,11 +196,11 @@ final class PlayModel {
     /// A stretch whose save failed isn't offered to count: trying it again
     /// later saves the time without offering it over a newer stretch.
     private func recordPlaying(_ stretch: DateInterval) {
-        guard let journal, let person else { return }
+        guard let person else { return }
         var recorded: PlayTime?
-        theirs.attempt(.notSaved("your time just playing")) {
+        theirs.attempt(.notSaved("your time just playing")) { [journal] in
             recorded = try journal.recordPlay(
-                of: "", for: person, from: stretch.start, seconds: stretch.duration)
+                of: nil, for: person, from: stretch.start, seconds: stretch.duration)
         }
         lastPlay = recorded
     }

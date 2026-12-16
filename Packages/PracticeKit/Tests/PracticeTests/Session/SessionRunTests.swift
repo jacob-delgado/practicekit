@@ -1,11 +1,15 @@
 import Foundation
 import Practice
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 struct SessionRunTests {
     private static let start = Date(timeIntervalSinceReferenceDate: 1_000)
 
-    private static let song = SongFocus.whole(path: "Song A")
+    private static let song = SongFocus.whole(songA)
 
     /// Warm-up 2 min, song 5 min, eyes closed 1 min.
     private static func run(at date: Date = start) throws -> SessionRun {
@@ -281,19 +285,19 @@ struct SessionRunTests {
             Issue.record("no help offered")
             return
         }
-        #expect(suggestions.contains(Suggestion("Slow down 18 BPM.", action: .slowDown(bpm: 18))))
+        #expect(suggestions.contains(Suggestion(.slowDownBy, action: .slowDown(bpm: 18))))
     }
 
     @Test func aSuggestionIsTakenOnceAndOnlyWhenOffered() throws {
         // Arrange
         var coach = RepCoach(for: .song)
-        let suggestion = Suggestion("Slow down.")
+        let suggestion = Suggestion(.slowDown)
 
         // Act & Assert
         #expect(throws: RepCoach.HelpFailure.noHelpOffered) { try coach.take(suggestion) }
         coach.ask(.tense)
         #expect(throws: RepCoach.HelpFailure.notOffered) {
-            try coach.take(Suggestion("Not one of them."))
+            try coach.take(Suggestion(.hearItFirst))
         }
         try coach.take(suggestion)
         #expect(throws: RepCoach.HelpFailure.alreadyTaken) { try coach.take(suggestion) }
@@ -425,7 +429,7 @@ struct SessionRunCountTests {
         SessionRun(
             plan: try PlanDraft(suggested: [
                 PlannedStep(.drill(.warmUp), minutes: 2),
-                PlannedStep(.song(.whole(path: "Song A")), minutes: 5),
+                PlannedStep(.song(.whole(songA)), minutes: 5),
             ]).approve(),
             at: start)
     }

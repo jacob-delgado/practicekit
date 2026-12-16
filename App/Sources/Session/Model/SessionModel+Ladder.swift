@@ -80,15 +80,14 @@ extension SessionModel {
     /// session has held over the step's own stretch, against the best held
     /// on each earlier day.
     func noteLadder() {
-        guard run.step.kind.chartsRuns, let line = stepLine, let person = record.person else {
-            return
-        }
+        guard run.step.kind.chartsRuns, let line = stepLine else { return }
+        let person = record.person
         let calendar = Calendar.current
         // Try Again may come after the session has moved on: the ladder is
         // still the step's that passed, against its song's full speed.
         let (step, session, fullSpeed) = (run.index, record, songPlaying.fullSpeedBPM)
         problems.attempt(.notRead("the tempo for next time")) { [self] in
-            let held = try journal.heldTempoLines(
+            let held = journal.heldTempoLines(
                 of: [session], inARow: rules.cleanToPass, calendar: calendar)
             guard let pass = StepPass(ofStepOn: line, in: held) else { return }
             ladders[step] = PracticeProgress.TempoLadder(
@@ -116,10 +115,10 @@ extension SessionModel {
     /// The tempo line the step's runs chart on: its part's, or the whole
     /// song's.
     private var stepLine: TempoLine? {
-        guard let path = record.songPath else { return nil }
+        guard let song = record.songID else { return nil }
         if case .part(_, let part) = stepSong {
-            return TempoLine(songPath: path, sectionID: part.id)
+            return TempoLine(song: song, sectionID: part.id)
         }
-        return TempoLine(songPath: path, sectionID: nil)
+        return TempoLine(song: song, sectionID: nil)
     }
 }

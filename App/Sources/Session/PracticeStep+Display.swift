@@ -2,6 +2,7 @@ import Foundation
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 
 extension PracticeStep {
     /// What the step works on, in words, beside its kind: "Song A, Chorus",
@@ -39,10 +40,10 @@ extension PracticeStep {
             Self.name(of: song, in: songs)
         case .eyesClosed(let song):
             "\(Self.name(of: song, in: songs)), without looking"
-        case .putBackTogether(let path):
-            "\(Self.name(ofSong: path, in: songs)), start to finish"
-        case .partMissedMost(.whole(let path)):
-            "\(Self.name(ofSong: path, in: songs)), the part missed most today"
+        case .putBackTogether(let songID):
+            "\(Self.name(ofSong: songID, in: songs)), start to finish"
+        case .partMissedMost(.whole(let songID)):
+            "\(Self.name(ofSong: songID, in: songs)), the part missed most today"
         case .partMissedMost(let song):
             Self.name(of: song, in: songs)
         default:
@@ -77,19 +78,19 @@ extension PracticeStep {
     private static func name(of choice: Drill.ChangeChoice) -> String {
         switch choice {
         case .fromSong: "The song's chords"
-        case .pair(let change): "\(change.from.symbol) to \(change.to.symbol)"
+        case .pair(let change): change.name
         }
     }
 
-    /// The name of the song at `path` in `songs`, or its folder's.
-    fileprivate static func name(ofSong path: String, in songs: [Song]) -> String {
-        songs.first { $0.relativePath == path }?.name ?? URL(filePath: path).lastPathComponent
+    /// The name of `song` in `songs`, or the name a song without one has.
+    fileprivate static func name(ofSong song: SongID, in songs: [Song]) -> String {
+        songs.first { $0.id == song }?.name ?? Song.untitled
     }
 
     /// The song in `songs` and the part `focus` works on: "Song A,
     /// Chorus", or the song's name for the whole song.
     private static func name(of focus: SongFocus, in songs: [Song]) -> String {
-        let name = name(ofSong: focus.path, in: songs)
+        let name = name(ofSong: focus.song, in: songs)
         return focus.part.map { "\(name), \($0.name)" } ?? name
     }
 }
@@ -97,7 +98,7 @@ extension PracticeStep {
 extension ReviewTarget {
     /// The song's name, of those in `songs`.
     fileprivate func name(in songs: [Song]) -> String {
-        PracticeStep.name(ofSong: path, in: songs)
+        PracticeStep.name(ofSong: song, in: songs)
     }
 }
 
@@ -152,8 +153,7 @@ extension StepKind {
     /// The name of a kept step of kind `kind`, as the session showed it:
     /// "Play-through" for a review whose run through, `runThrough`, was
     /// one.
-    static func title(ofKept kind: String, runThrough: StepTally.RunThrough?) -> String {
-        if runThrough?.rating.kind == .playThrough { return playThroughTitle }
-        return StepKind(rawValue: kind)?.title ?? kind
+    static func title(ofKept kind: StepKind, runThrough: StepTally.RunThrough?) -> String {
+        runThrough?.rating.kind == .playThrough ? playThroughTitle : kind.title
     }
 }

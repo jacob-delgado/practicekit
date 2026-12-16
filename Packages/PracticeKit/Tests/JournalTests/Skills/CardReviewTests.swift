@@ -1,100 +1,96 @@
 import Foundation
-import Journal
-import SwiftData
+@_spi(JournalInvariants) import Journal
 import Testing
 
+/// Where a person's flash cards stand: each card's box, and its latest
+/// answer as far back as the schedule looks.
 @MainActor
 struct CardReviewTests {
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
+    private static let day: TimeInterval = 86_400
 
-    @Test func aCardKeepsItsBoxAndLastReview() throws {
+    @Test func aCardStandsInTheBoxOfItsLastAnswer() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: right into box 2, then wrong back to box 1
         try journal.review(card: "circle-G", wasRight: true, box: 2, for: sam, at: Self.noon)
         try journal.review(
-            card: "circle-G", wasRight: false, box: 1, for: sam, at: Self.noon + 86_400)
+            card: "circle-G", wasRight: false, box: 1, for: sam, at: Self.noon + Self.day)
 
         // Assert
-        let review = try #require(try journal.cardReviews(for: sam)["circle-G"])
-        #expect(review.box == 1 && !review.wasRight && review.reviews == 2)
-        #expect(review.reviewedAt == Self.noon + 86_400)
+        let standings = try journal.cardStandings(for: sam, answeredSince: Self.noon - Self.day)
+        #expect(
+            standings == ["circle-G": CardStanding(box: 1, lastAnsweredAt: Self.noon + Self.day)])
+        #expect(try journal.cardBoxes(for: sam) == ["circle-G": 1])
     }
 
-    @Test func reviewsGoWithThePerson() throws {
+    @Test func aCardAnsweredBeforeTheLookBackKeepsItsBoxAlone() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        _ = try journal.addPerson(named: "Alex", role: .student)
+        try journal.review(card: "circle-G", wasRight: true, box: 3, for: sam, at: Self.noon)
+
+        // Act: looking back a week from eight days on
+        let standings = try journal.cardStandings(
+            for: sam, answeredSince: Self.noon + Self.day)
+
+        // Assert
+        #expect(standings == ["circle-G": CardStanding(box: 3, lastAnsweredAt: nil)])
+    }
+
+    @Test func eachPersonStandsWithTheirOwnCards() throws {
+        // Arrange: Alex answers the same card later
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
         try journal.review(card: "circle-G", wasRight: true, box: 2, for: sam, at: Self.noon)
 
         // Act
-        try journal.remove(sam)
+        try journal.review(card: "circle-G", wasRight: false, box: 1, for: alex, at: Self.noon + 60)
 
         // Assert
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<CardReview>()) == 0)
+        let since = Self.noon - Self.day
+        #expect(
+            try journal.cardStandings(for: sam, answeredSince: since)
+                == ["circle-G": CardStanding(box: 2, lastAnsweredAt: Self.noon)])
+        #expect(
+            try journal.cardStandings(for: alex, answeredSince: since)
+                == ["circle-G": CardStanding(box: 1, lastAnsweredAt: Self.noon + 60)])
     }
 
-    @Test func aVersionFiveJournalOpens() throws {
-        // Arrange: a store written by version 5
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "CardReviewTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV5.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
+    @Test func answersAreCountedForTheCardsAsked() throws {
+        // Arrange: G twice, D once
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.review(card: "circle-G", wasRight: false, box: 1, for: sam, at: Self.noon)
+        try journal.review(card: "circle-G", wasRight: true, box: 2, for: sam, at: Self.noon + 60)
+        try journal.review(card: "circle-D", wasRight: true, box: 2, for: sam, at: Self.noon + 120)
+
+        // Act
+        let count = try journal.cardAnswerCount(for: sam, ofCards: ["circle-G", "circle-A"])
+
+        // Assert
+        #expect(count == 2)
+    }
+
+    @Test func removingAPersonRemovesTheirCardsAndAnswersAlone() async throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        for person in [sam, alex] {
+            try journal.review(card: "circle-G", wasRight: true, box: 2, for: person, at: Self.noon)
         }
 
         // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        try journal.review(card: "circle-G", wasRight: true, box: 2, for: sam, at: Self.noon)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert
-        #expect(try journal.cardReviews(for: sam).count == 1)
-    }
-}
-
-@MainActor
-struct JournalVersionSevenTests {
-    @Test func aVersionSixJournalOpensAndTakesComments() throws {
-        // Arrange: a store written by version 6
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "VersionSeven-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV6.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        let added = try journal.receive(
-            ReportComment(
-                id: UUID(), personID: sam.id, author: "Ms. Lee", text: "Good", receivedAt: .now),
-            sentAt: .now)
-
-        // Assert
-        #expect(added)
-        #expect(try journal.comments(for: sam).count == 1)
+        #expect(try journal.rowCounts()["CardReview"] == 1)
+        #expect(try journal.rowCounts()["CardAnswer"] == 1)
+        #expect(try journal.cardBoxes(for: alex) == ["circle-G": 2])
     }
 }

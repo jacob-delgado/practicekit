@@ -1,6 +1,10 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
+
+/// The song "Basket Case" names in these tests.
+private let basketCase = SongID()
 
 /// A report on Sam's week with one session, and a library of its own for
 /// the replies kept, on a drive mounted under `root`: the replies' and
@@ -31,11 +35,11 @@ struct OpenedReport {
         // The library's own folder, where its journal is kept.
         try FileManager.default.createDirectory(
             at: drafts.folder.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Green Day/Basket Case",
-            steps: [("song", 10)], at: OpenedReport.monday)
+            for: sam, song: basketCase,
+            steps: [(.song, 10)], at: OpenedReport.monday)
         try journal.finish(session, at: OpenedReport.monday + 600, pausedSeconds: 0)
         report = try PracticeReport.make(from: journal, for: sam, in: OpenedReport.week)
     }

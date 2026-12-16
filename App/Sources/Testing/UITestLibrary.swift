@@ -1,9 +1,9 @@
 #if DEBUG
-    import AVFoundation
     import AppKit
     import Audio
     import AudioEngine
     import Library
+    import PracticeVocabulary
     import Tabs
     import Theory
     import Foundation
@@ -81,22 +81,14 @@
                 .appending(
                     path: "\(libraryPrefix)\(UUID().uuidString)", directoryHint: .isDirectory)
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            // A journal that can't be opened: a file stands where its
-            // folder would go.
-            if environment["PRACTICEKIT_UI_TEST_JOURNAL"] == "unopenable" {
-                try? Data().write(to: folder.appending(path: ".practicekit"))
-            }
+            UITestJournal.prepareIfAsked(inLibrary: folder, environment: environment)
             for song in names(parts.first) { write(song, in: folder) }
-            // A name with "Ruled" in it has a rule in the library's old
-            // transpose.txt: recorded a half step down.
-            if names(parts.first).contains(where: { $0.contains("Ruled") }) {
-                try? Data("+1 | Ruled\n".utf8).write(to: folder.appending(path: "transpose.txt"))
-            }
-            // One of a song's files that can't be read: no one may read it.
+            // One of a song's files that can't be read, "<song>/<file>":
+            // no one may read it.
             if let locked = environment["PRACTICEKIT_UI_TEST_LOCKED_FILE"] {
                 try? FileManager.default.setAttributes(
                     [.posixPermissions: 0],
-                    ofItemAtPath: folder.appending(path: locked).path(percentEncoded: false))
+                    ofItemAtPath: songPath(locked, in: folder).path(percentEncoded: false))
             }
             // Replies kept to go on from that can't be read: no one may
             // open their folder.
@@ -112,19 +104,20 @@
             if let readOnly = environment["PRACTICEKIT_UI_TEST_READ_ONLY_SONG"] {
                 try? FileManager.default.setAttributes(
                     [.posixPermissions: 0o555],
-                    ofItemAtPath: folder.appending(path: readOnly).path(percentEncoded: false))
+                    ofItemAtPath: songFolder(readOnly, in: folder).path(percentEncoded: false))
             }
-            // A folder of songs that can't be opened: no one may read it.
-            if let locked = environment["PRACTICEKIT_UI_TEST_LOCKED_FOLDER"] {
-                let lockedFolder = folder.appending(path: locked, directoryHint: .isDirectory)
-                write("Locked Song", in: lockedFolder)
+            // A song whose folder can't be opened: no one may read it.
+            if let locked = environment["PRACTICEKIT_UI_TEST_LOCKED_SONG"] {
+                write(locked, in: folder)
                 try? FileManager.default.setAttributes(
-                    [.posixPermissions: 0], ofItemAtPath: lockedFolder.path(percentEncoded: false))
+                    [.posixPermissions: 0],
+                    ofItemAtPath: songFolder(locked, in: folder).path(percentEncoded: false))
             }
             for song in names(parts.dropFirst().first) {
-                let mixes = folder.appending(path: "\(song)/mixes")
+                let mixes = songFolder(song, in: folder).appending(path: "mixes")
                 try? FileManager.default.createDirectory(
                     at: mixes, withIntermediateDirectories: true)
+                try? SongInfo(title: song).save(to: SongInfo.url(in: songFolder(song, in: folder)))
                 try? Data().write(to: mixes.appending(path: "\(song) - drums only.m4a"))
             }
             return folder
@@ -133,32 +126,33 @@
         /// A playable song for `song`, four seconds long, with what its name
         /// asks for.
         private static func write(_ song: String, in folder: URL) {
+            // Each is titled with its name, as an import titles a song.
+            try? SongInfo(title: song).save(to: SongInfo.url(in: songFolder(song, in: folder)))
             // A name with "Long" in it gets a 64-second song whose drums
             // are quiet, then loud, every 16 seconds: parts to suggest.
-            try? writeStems(
-                in: folder.appending(path: "\(song)/stems"), long: song.contains("Long"))
+            try? writeStems(in: stemsFolder(song, in: folder), long: song.contains("Long"))
             // A name with "Parts" in it has a verse and a chorus marked
             if song.contains("Parts") {
                 try? SongSections([
                     SongSection(name: "Verse", start: 0, end: 2),
                     SongSection(name: "Chorus", start: 2, end: 4),
-                ]).save(to: folder.appending(path: song))
+                ]).save(to: songFolder(song, in: folder))
             }
             // A name ending in "Tagged" names its title and artist, as a
             // file from a store does.
             if song.hasSuffix("Tagged") {
                 try? SongInfo(title: song, artist: "The Fixtures").save(
-                    to: folder.appending(path: "\(song)/info.json"))
+                    to: songFolder(song, in: folder).appending(path: "info.json"))
             }
             // A name with "Sung" in it has its lyrics kept beside it.
             if song.contains("Sung") {
                 try? SongLyrics(lrc: "[00:00.00]Kept line\n").save(
-                    to: folder.appending(path: song))
+                    to: songFolder(song, in: folder))
             }
             // A name with "Tabbed" in it has a tab beside it: two parts,
             // four bars of quarter notes at 120.
             if song.contains("Tabbed") {
-                Self.writeTab(in: folder.appending(path: song))
+                Self.writeTab(in: songFolder(song, in: folder))
             }
             // A name ending in "Chorded" has had its chords found, G D
             // C F three times and an end on G, F being the rock song's
@@ -166,13 +160,13 @@
             // song hears its tones again, as A, at a time a test can't
             // know; on G at both ends and most often, it stays G major.
             if song.hasSuffix("Chorded") {
-                Self.writeFoundChords(in: folder.appending(path: song))
+                Self.writeFoundChords(in: songFolder(song, in: folder))
             }
             // A name with "Keyed" in it has its key confirmed as G
             // Mixolydian.
             if song.contains("Keyed") {
                 try? SongKey(heard: nil, chosen: ModalScale(home: PitchClass(7), mode: .mixolydian))
-                    .save(to: folder.appending(path: song))
+                    .save(to: songFolder(song, in: folder))
             }
             writeSetup(of: song, in: folder)
             writeDamage(to: song, in: folder)
@@ -184,7 +178,7 @@
             // info.json.
             if let tempo = song.split(separator: " ").last.flatMap({ Double($0) }) {
                 try? SongInfo(tempoBPM: tempo, tuningOffset: detuning(of: song)).save(
-                    to: folder.appending(path: "\(song)/info.json"))
+                    to: songFolder(song, in: folder).appending(path: "info.json"))
             }
         }
 
@@ -200,14 +194,14 @@
             // A name with "Dropped" in it was recorded in Drop D, and one
             // with "Flat" in it in E♭ standard, a half step down.
             if song.contains("Dropped") {
-                try? SongTuning(tuning: .dropD).save(to: folder.appending(path: song))
+                try? SongTuning(tuning: .dropD).save(to: songFolder(song, in: folder))
             }
             if song.contains("Flat") {
-                try? SongTuning(tuning: .halfStepDown).save(to: folder.appending(path: song))
+                try? SongTuning(tuning: .halfStepDown).save(to: songFolder(song, in: folder))
             }
             if let offset = detuning(of: song) {
                 try? SongInfo(tuningOffset: offset).save(
-                    to: folder.appending(path: "\(song)/info.json"))
+                    to: songFolder(song, in: folder).appending(path: "info.json"))
             }
             // A name with "Shifted" in it has its Key saved up 2 frets,
             // and one with "Slowed" in it its speed at 75%.
@@ -215,7 +209,7 @@
                 var settings = SongSettings()
                 if song.contains("Shifted") { settings.keyShift = KeyShift(semitones: 2) }
                 if song.contains("Slowed") { settings.speed = 0.75 }
-                try? settings.save(to: folder.appending(path: song))
+                try? settings.save(to: songFolder(song, in: folder))
             }
         }
 
@@ -225,28 +219,29 @@
             // A name ending in "Damaged" has a sections file that isn't
             // what PracticeKit saves.
             if song.hasSuffix("Damaged") {
-                try? Data("{".utf8).write(to: folder.appending(path: "\(song)/sections.json"))
+                try? Data("{".utf8).write(
+                    to: songFolder(song, in: folder).appending(path: "sections.json"))
             }
             // A name ending in "Unreadable" has its drums damaged, so its
             // separated tracks are there but can't be read.
             if song.hasSuffix("Unreadable") {
                 try? Data("not audio".utf8).write(
-                    to: folder.appending(path: "\(song)/stems/drums.wav"))
+                    to: stemsFolder(song, in: folder).appending(path: "drums.flac"))
             }
             // A name ending in "Mismatched" has drums a second long beside
             // four-second tracks: each reads, but they don't line up.
             if song.hasSuffix("Mismatched") {
-                try? writeSilentDrums(seconds: 1, in: folder.appending(path: "\(song)/stems"))
+                try? writeSilentDrums(seconds: 1, in: stemsFolder(song, in: folder))
             }
             // A name with "Beatless" in it has silent drums, so no beats
             // are found in it.
             if song.contains("Beatless") {
-                try? writeSilentDrums(seconds: 4, in: folder.appending(path: "\(song)/stems"))
+                try? writeSilentDrums(seconds: 4, in: stemsFolder(song, in: folder))
             }
             // A name ending in "Unsaved" can't keep a take: a file
             // stands where its takes folder would go.
             if song.hasSuffix("Unsaved") {
-                try? Data().write(to: folder.appending(path: "\(song)/takes"))
+                try? Data().write(to: songFolder(song, in: folder).appending(path: "takes"))
             }
         }
 
@@ -268,48 +263,6 @@
 
         private static func names(_ list: Substring?) -> [String] {
             (list ?? "").split(separator: ";").map(String.init)
-        }
-
-        private static func writeStems(in folder: URL, long: Bool = false) throws {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let sampleRate = long ? 22_050.0 : 44_100.0
-            let frames = AVAudioFrameCount((long ? 64 : 4) * sampleRate)
-            guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2),
-                let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames),
-                let data = buffer.floatChannelData
-            else { throw CocoaError(.featureUnsupported) }
-            buffer.frameLength = frames
-            for (index, stem) in ["drums", "bass", "other", "vocals"].enumerated() {
-                let frequency = 220.0 * Double(index + 1)
-                for frame in 0..<Int(frames) {
-                    let seconds = Double(frame) / sampleRate
-                    let quiet = long && stem == "drums" && Int(seconds / 16) % 2 == 0
-                    // The drums pulse at 120 BPM (a tone that dies away on
-                    // each beat), so the beat tracker has beats to find.
-                    let pulse =
-                        stem == "drums"
-                        ? exp(-seconds.truncatingRemainder(dividingBy: 0.5) / 0.05) : 1
-                    let sample = Float(
-                        (quiet ? 0.01 : 0.2) * pulse * sin(2 * .pi * frequency * seconds))
-                    data[0][frame] = sample
-                    data[1][frame] = sample
-                }
-                let file = try AVAudioFile(
-                    forWriting: folder.appending(path: "\(stem).wav"), settings: format.settings)
-                try file.write(from: buffer)
-            }
-        }
-
-        /// `seconds` of silent drums in `folder`, over the drums there.
-        private static func writeSilentDrums(seconds: Int, in folder: URL) throws {
-            let frames = AVAudioFrameCount(seconds * 44_100)
-            guard let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2),
-                let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)
-            else { throw CocoaError(.featureUnsupported) }
-            buffer.frameLength = frames
-            let file = try AVAudioFile(
-                forWriting: folder.appending(path: "drums.wav"), settings: format.settings)
-            try file.write(from: buffer)
         }
 
         /// Chords found in the song, G D C F three times and G, two
@@ -340,7 +293,7 @@
             for song in songs {
                 let take = Take(
                     samples: [Float](repeating: 0, count: 4_410), sourceStart: 0, speed: 1)
-                let songFolder = folder.appending(path: song)
+                let songFolder = Self.songFolder(song, in: folder)
                 let theirs = TakeFiles.folder(recordedBy: person, in: songFolder)
                 _ = try? TakeFiles.save(
                     take, recordedBy: person, in: songFolder, sampleRate: 44_100)
@@ -370,6 +323,63 @@
                 + part("P2", frets: [5, 7, 5, 7]) + "</score-partwise>"
             try? Data(score.utf8).write(to: song.appending(path: "tab.musicxml"))
             try? SongTab(fileName: "tab.musicxml").save(to: song)
+        }
+    }
+
+    extension UITestLibrary {
+        /// The folder of the sample song `song` in the library `folder`,
+        /// named for its ID, the same at every launch.
+        static func songFolder(_ song: String, in folder: URL) -> URL {
+            SongFolder.folder(
+                of: SongID(sampleNamed: song), in: LibraryLocation(folder: folder))
+        }
+
+        /// The sample song `song`'s tracks in the library `folder`.
+        private static func stemsFolder(_ song: String, in folder: URL) -> URL {
+            SongFolder.stems(SongID(sampleNamed: song).uuid, in: songFolder(song, in: folder))
+        }
+
+        /// What `path`, "<song>/<file>" as a test names it, is in the
+        /// library `folder`.
+        private static func songPath(_ path: String, in folder: URL) -> URL {
+            let parts = path.split(separator: "/", maxSplits: 1).map(String.init)
+            let song = songFolder(parts.first ?? path, in: folder)
+            return parts.count > 1 ? song.appending(path: parts[1]) : song
+        }
+    }
+
+    extension UITestLibrary {
+        /// Four tones in `folder`, drums, bass, other and vocals, four
+        /// seconds long, or 64 when `long`, the drums pulsing at 120 BPM,
+        /// in FLAC as an import writes them.
+        private static func writeStems(in folder: URL, long: Bool = false) throws {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let sampleRate = long ? 22_050.0 : 44_100.0
+            let frames = Int(Double(long ? 64 : 4) * sampleRate)
+            for (index, stem) in ["drums", "bass", "other", "vocals"].enumerated() {
+                let frequency = 220.0 * Double(index + 1)
+                let tone = (0..<frames).map { frame in
+                    let seconds = Double(frame) / sampleRate
+                    let quiet = long && stem == "drums" && Int(seconds / 16) % 2 == 0
+                    // The drums pulse at 120 BPM (a tone that dies away on
+                    // each beat), so the beat tracker has beats to find.
+                    let pulse =
+                        stem == "drums"
+                        ? exp(-seconds.truncatingRemainder(dividingBy: 0.5) / 0.05) : 1
+                    return Float((quiet ? 0.01 : 0.2) * pulse * sin(2 * .pi * frequency * seconds))
+                }
+                try AudioFile.write(
+                    AudioSamples(channels: [tone, tone], sampleRate: sampleRate),
+                    to: folder.appending(path: "\(stem).flac"), as: .flac)
+            }
+        }
+
+        /// `seconds` of silent drums in `folder`, over the drums there.
+        private static func writeSilentDrums(seconds: Int, in folder: URL) throws {
+            let silence = [Float](repeating: 0, count: seconds * 44_100)
+            try AudioFile.write(
+                AudioSamples(channels: [silence, silence], sampleRate: 44_100),
+                to: folder.appending(path: "drums.flac"), as: .flac)
         }
     }
 

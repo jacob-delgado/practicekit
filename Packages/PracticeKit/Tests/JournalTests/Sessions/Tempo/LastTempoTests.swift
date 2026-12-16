@@ -1,6 +1,10 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// The tempo a session's song was last played at: what its rating asked
 /// about, said again beside the rating in the journal.
@@ -10,12 +14,12 @@ struct LastTempoTests {
 
     /// A session in `journal` of `steps`, on Song A unless `song` is nil.
     private static func session(
-        in journal: Journal, song: String? = "Song A",
-        steps: [(kind: String, minutes: Int)] = [("song", 10), ("song", 10)]
+        in journal: Journal, song: SongID? = songA,
+        steps: [(step: MethodStep, minutes: Int)] = [(.song, 10), (.song, 10)]
     ) throws -> PracticeSession {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         return try journal.startSession(
-            for: sam, plannedMinutes: 20, songPath: song, steps: steps, at: monday)
+            for: sam, song: song, steps: steps, at: monday)
     }
 
     /// Plays a clean rep at each of `tempos` in `steps`, a minute apart.
@@ -33,7 +37,7 @@ struct LastTempoTests {
     @Test func theLastRunWithATempoGivesIt() throws {
         // Arrange: 80 in the first step, 84 in the second, then a run with
         // the click off
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let session = try Self.session(in: journal)
         try Self.play([(0, 80), (1, 84), (1, nil)], in: session, journal: journal)
 
@@ -46,8 +50,8 @@ struct LastTempoTests {
 
     @Test func aWarmUpPlayedLaterIsntTheSongs() throws {
         // Arrange
-        let journal = try Journal(url: nil)
-        let session = try Self.session(in: journal, steps: [("song", 10), ("warmUp", 5)])
+        let journal = try Journal(storage: .inMemory)
+        let session = try Self.session(in: journal, steps: [(.song, 10), (.warmUp, 5)])
         try Self.play([(0, 80), (1, 120)], in: session, journal: journal)
 
         // Act
@@ -59,8 +63,8 @@ struct LastTempoTests {
 
     @Test func eyesClosedPlayedSlowerLeavesTheSongStepsTempo() throws {
         // Arrange: the song at 84, then with eyes closed at 72
-        let journal = try Journal(url: nil)
-        let session = try Self.session(in: journal, steps: [("song", 10), ("eyesClosed", 5)])
+        let journal = try Journal(storage: .inMemory)
+        let session = try Self.session(in: journal, steps: [(.song, 10), (.eyesClosed, 5)])
         try Self.play([(0, 84), (1, 72)], in: session, journal: journal)
 
         // Act
@@ -72,8 +76,8 @@ struct LastTempoTests {
 
     @Test func eyesClosedAloneGivesItsTempo() throws {
         // Arrange
-        let journal = try Journal(url: nil)
-        let session = try Self.session(in: journal, steps: [("song", 10), ("eyesClosed", 5)])
+        let journal = try Journal(storage: .inMemory)
+        let session = try Self.session(in: journal, steps: [(.song, 10), (.eyesClosed, 5)])
         try Self.play([(1, 72)], in: session, journal: journal)
 
         // Act
@@ -85,7 +89,7 @@ struct LastTempoTests {
 
     @Test func runsWithoutATempoGiveNone() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let session = try Self.session(in: journal)
         try Self.play([(0, nil)], in: session, journal: journal)
 
@@ -98,8 +102,8 @@ struct LastTempoTests {
 
     @Test func aSessionWithoutASongHasNone() throws {
         // Arrange
-        let journal = try Journal(url: nil)
-        let session = try Self.session(in: journal, song: nil, steps: [("warmUp", 5)])
+        let journal = try Journal(storage: .inMemory)
+        let session = try Self.session(in: journal, song: nil, steps: [(.warmUp, 5)])
         try Self.play([(0, 120)], in: session, journal: journal)
 
         // Act

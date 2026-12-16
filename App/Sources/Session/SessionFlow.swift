@@ -14,7 +14,7 @@ import SongTempo
 final class SessionFlow {
     /// The window's journal, which a session is kept in; nil when the
     /// library's couldn't open.
-    private let journal: Journal?
+    private let journal: Journal
     /// What corrects a song's tempo, as a session's runs find it.
     private let corrector: TempoCorrector
     /// The session, from Start until its summary closes.
@@ -28,7 +28,7 @@ final class SessionFlow {
 
     /// No session yet, in the window whose library keeps `journal`, its
     /// songs' tempos corrected by `corrector`.
-    init(journal: Journal?, corrector: TempoCorrector) {
+    init(journal: Journal, corrector: TempoCorrector) {
         self.journal = journal
         self.corrector = corrector
     }
@@ -51,7 +51,7 @@ final class SessionFlow {
     /// suggested again first, so it opens by tuning.
     func start(person: Person?, today: TodayModel, songs: [Song], stepClick: any StepClick) {
         today.replan()
-        guard let journal, let person, let draft = today.draft else {
+        guard let person, let draft = today.draft else {
             problem = "Choose who's practicing, what to work on and how long, then start."
             return
         }
@@ -61,12 +61,12 @@ final class SessionFlow {
                 journal: journal, problems: today.problems, corrector: corrector,
                 person: person,
                 plan: plan,
-                songPath: today.songPath,
-                songName: songs.first { $0.relativePath == today.songPath }?.name,
+                songID: today.songID,
+                songName: songs.first { $0.id == today.songID }?.name,
                 details: today.details(of: plan, songs: songs),
                 targets: today.targets(songs: songs),
                 rules: today.rules,
-                playableSongPaths: Set(songs.filter(\.isPlayable).map(\.relativePath)),
+                playableSongs: Set(songs.filter(\.isPlayable).map(\.id)),
                 stepClick: stepClick)
             today.sittingStarted()
             problem = nil

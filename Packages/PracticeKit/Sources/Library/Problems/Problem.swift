@@ -132,8 +132,8 @@ extension LibraryProblems {
         }
 
         /// The whole of `file`, holding `part` of the song named `song`
-        /// worked out as it opens (its sections suggested, its tuning from
-        /// the library's old transpose.txt), couldn't be saved. The song's
+        /// worked out as it opens (its sections suggested), couldn't be
+        /// saved. The song's
         /// next opening works it out again, so leaving loses nothing; a
         /// later save of the file stands in for it, as it writes all the
         /// song shows, and it for none but another like it, so it never
@@ -195,14 +195,6 @@ extension LibraryProblems {
         /// `action` couldn't be done: "remove your goal".
         public static func couldNot(_ action: String) -> Problem {
             Problem(kind: .other, what: action)
-        }
-
-        /// `action`, done with `subject`, couldn't be done: "set Harbor
-        /// Road's tuning" from transpose.txt. A later attempt of the same
-        /// replaces this one, so work done each time a song opens is said
-        /// once, and no more once it works.
-        public static func couldNot(_ action: String, of subject: some Hashable) -> Problem {
-            Problem(kind: .other, what: action, subject: AnyHashable(subject))
         }
 
         /// Whether a later attempt stands in for this one. A read reads

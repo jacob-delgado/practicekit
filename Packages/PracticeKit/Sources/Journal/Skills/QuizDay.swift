@@ -1,80 +1,127 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 /// A day's Daily Quiz: written at Start, which uses up the day, and ended
-/// when the last question is answered or the person leaves it.
+/// when the last question is answered or the person leaves it. Its
+/// answers are its own, removed with it.
 @Model
 public final class QuizDay {
-    /// The identity.
-    public var id = UUID()
-    /// Who took it: a ``Person/id``.
-    public var personID = UUID()
-    /// The day, at its start.
-    public var day = Date.now
-    /// When Start was pressed.
-    public var startedAt = Date.now
-    /// When it ended; nil while it is under way.
-    public var endedAt: Date?
-    /// Whether the person left before the last question.
-    public var endedEarly = false
+    #Index<QuizDay>([\.person, \.dayValue])
 
-    /// `personID`'s quiz on `day`, started at `date`.
-    public init(personID: UUID, day: Date, startedAt date: Date) {
-        self.personID = personID
-        self.day = day
+    /// Where a quiz stands.
+    public enum State: Equatable, Sendable {
+        /// Under way.
+        case running
+        /// Ended at a time, early when the person left before the last
+        /// question.
+        case ended(at: Date, early: Bool)
+    }
+
+    /// The identity.
+    public internal(set) var id = UUID()
+    /// Who took it.
+    public internal(set) var person: Person
+    /// The day, as a ``DayNumber`` raw value.
+    var dayValue = 0
+    /// When Start was pressed.
+    public internal(set) var startedAt = Date.now
+    /// When it ended; nil while it is under way.
+    var endedAt: Date?
+    /// Whether the person left before the last question.
+    var endedEarly = false
+    /// Its answers; removed with it.
+    @Relationship(deleteRule: .cascade, inverse: \QuizAnswer.quizDay)
+    var answers: [QuizAnswer]? = []
+
+    /// `person`'s quiz on `day`, started at `date`.
+    init(person: Person, day: DayNumber, startedAt date: Date) {
+        self.person = person
+        dayValue = day.rawValue
         startedAt = date
+    }
+
+    /// The day it was taken.
+    public var day: DayNumber { DayNumber(kept: dayValue) }
+
+    /// Whether it is under way, or how it ended.
+    public var state: State {
+        endedAt.map { .ended(at: $0, early: endedEarly) } ?? .running
     }
 }
 
-/// One question of a day's quiz: which, and how it went.
+extension QuizDay {
+    /// One question of a quiz as answered or left, to keep.
+    public struct Answer: Equatable, Sendable {
+        /// Its place in the day's quiz, from 0.
+        public let order: Int
+        /// The question's id in the bank.
+        public let questionID: String
+        /// Its topic, as the quiz names it, when asked.
+        public let topic: String
+        /// Its rank when asked, 1 (Beginner) to 5 (Expert).
+        public let rank: Int
+        /// How it went.
+        public let outcome: QuizOutcome
+        /// The choice given; empty when unanswered.
+        public let choice: String
+        /// Seconds spent on it.
+        public let seconds: Double
+
+        /// The question `questionID`, asked at `order`, as it went.
+        public init(
+            order: Int, questionID: String, topic: String, rank: Int, outcome: QuizOutcome,
+            choice: String, seconds: Double
+        ) {
+            self.order = order
+            self.questionID = questionID
+            self.topic = topic
+            self.rank = rank
+            self.outcome = outcome
+            self.choice = choice
+            self.seconds = seconds
+        }
+    }
+}
+
+/// One question of a day's quiz: which, as the bank asked it then, and how
+/// it went. The bank's topics and ranks are tuned between versions, so
+/// the question's then are kept.
 @Model
 public final class QuizAnswer {
     /// The identity.
-    public var id = UUID()
-    /// Who answered: a ``Person/id``.
-    public var personID = UUID()
-    /// The quiz's day, at its start.
-    public var day = Date.now
+    public internal(set) var id = UUID()
+    /// The quiz it was asked in.
+    public internal(set) var quizDay: QuizDay
     /// Its place in the day's quiz, from 0.
-    public var order = 0
+    public internal(set) var order = 0
     /// The question's id in the bank.
-    public var questionID = ""
-    /// Its topic, as the quiz names it.
-    public var topic = ""
-    /// Its rank, 1 (Beginner) to 5 (Expert).
-    public var rank = 1
-    /// "right", "wrong" or "unanswered".
-    public var outcome = ""
+    public internal(set) var questionID = ""
+    /// Its topic, as the quiz named it when asked.
+    public internal(set) var topic = ""
+    /// Its rank when asked, 1 (Beginner) to 5 (Expert).
+    public internal(set) var rank = 1
+    /// How it went, as a ``QuizOutcome`` raw value.
+    var outcomeValue = QuizOutcome.unanswered.rawValue
     /// The choice given; empty when unanswered.
-    public var choice = ""
+    public internal(set) var choice = ""
     /// Seconds spent on it.
-    public var seconds = 0.0
+    public internal(set) var seconds = 0.0
 
-    /// An answer to the question `questionID`.
-    public init(
-        personID: UUID, day: Date, order: Int, questionID: String, topic: String, rank: Int,
-        outcome: String, choice: String, seconds: Double
-    ) {
-        self.personID = personID
-        self.day = day
-        self.order = order
-        self.questionID = questionID
-        self.topic = topic
-        self.rank = rank
-        self.outcome = outcome
-        self.choice = choice
-        self.seconds = seconds
+    /// `answer`, asked in `quizDay`.
+    init(_ answer: QuizDay.Answer, in quizDay: QuizDay) {
+        self.quizDay = quizDay
+        order = answer.order
+        questionID = answer.questionID
+        topic = answer.topic
+        rank = answer.rank
+        outcomeValue = answer.outcome.rawValue
+        choice = answer.choice
+        seconds = answer.seconds
     }
-}
 
-/// Version 10 adds the Daily Quiz: ``QuizDay`` and ``QuizAnswer``.
-public enum JournalSchemaV10: VersionedSchema {
-    /// 10.0.0.
-    public static let versionIdentifier = Schema.Version(10, 0, 0)
-    /// Every model in this version.
-    public static var models: [any PersistentModel.Type] {
-        JournalSchemaV9.models + [QuizDay.self, QuizAnswer.self]
-    }
+    /// How it went.
+    public var outcome: QuizOutcome { QuizOutcome(rawValue: outcomeValue) ?? .unanswered }
 }
 
 extension Journal {
@@ -82,80 +129,78 @@ extension Journal {
     public func quizDay(
         for person: Person, on date: Date, calendar: Calendar = .current
     ) throws -> QuizDay? {
-        let id = person.id
-        let day = calendar.startOfDay(for: date)
-        return try context.fetch(
-            FetchDescriptor<QuizDay>(predicate: #Predicate { $0.personID == id && $0.day == day })
-        ).first
+        let id = person.persistentModelID
+        let day = DayNumber(date, in: calendar).rawValue
+        var descriptor = FetchDescriptor<QuizDay>(
+            predicate: #Predicate { $0.person.persistentModelID == id && $0.dayValue == day })
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
     }
 
-    /// Starts `person`'s quiz for the day of `date`, which uses up the day;
-    /// nil if they already started one today.
+    /// Starts `person`'s quiz for the day of `date`, which uses the day up;
+    /// nil when they already took that day's.
     public func startQuiz(
         for person: Person, at date: Date, calendar: Calendar = .current
     ) throws -> QuizDay? {
-        guard try quizDay(for: person, on: date, calendar: calendar) == nil else { return nil }
-        let quiz = QuizDay(
-            personID: person.id, day: calendar.startOfDay(for: date), startedAt: date)
-        context.insert(quiz)
-        try commit()
-        return quiz
+        try write {
+            guard try quizDay(for: person, on: date, calendar: calendar) == nil else { return nil }
+            let quiz = QuizDay(person: person, day: DayNumber(date, in: calendar), startedAt: date)
+            context.insert(quiz)
+            return quiz
+        }
     }
 
-    /// Keeps `answer`, as soon as it is given.
-    public func record(_ answer: QuizAnswer) throws {
-        context.insert(answer)
-        try commit()
+    /// Keeps `answer` in `quiz`.
+    public func record(_ answer: QuizDay.Answer, in quiz: QuizDay) throws {
+        try write {
+            context.insert(QuizAnswer(answer, in: quiz))
+        }
     }
 
-    /// Ends `quiz` at `date`.
+    /// Ends `quiz` at `date`, early when the person left it.
     public func endQuiz(_ quiz: QuizDay, early: Bool, at date: Date) throws {
-        quiz.endedAt = date
-        quiz.endedEarly = early
-        try commit()
+        try write {
+            quiz.endedAt = date
+            quiz.endedEarly = early
+        }
     }
 
-    /// Ends every quiz of `person`'s left under way on a day before
-    /// `date`: the app quit or stopped before the last question.
+    /// Ends each of `person`'s quizzes from a day before `date`'s that is
+    /// still under way, left when the app quit: early, as it started.
     public func endUnfinishedQuizzes(
         for person: Person, before date: Date, calendar: Calendar = .current
     ) throws {
-        let id = person.id
-        let today = calendar.startOfDay(for: date)
-        let open = try context.fetch(
-            FetchDescriptor<QuizDay>(
-                predicate: #Predicate { $0.personID == id && $0.endedAt == nil && $0.day < today }))
-        for quiz in open {
-            quiz.endedAt = quiz.startedAt
-            quiz.endedEarly = true
+        try write {
+            let id = person.persistentModelID
+            let today = DayNumber(date, in: calendar).rawValue
+            let open = try context.fetch(
+                FetchDescriptor<QuizDay>(
+                    predicate: #Predicate {
+                        $0.person.persistentModelID == id && $0.dayValue < today
+                            && $0.endedAt == nil
+                    }))
+            for quiz in open {
+                quiz.endedAt = quiz.startedAt
+                quiz.endedEarly = true
+            }
         }
-        if !open.isEmpty { try commit() }
     }
 
-    /// `person`'s quiz days in `interval`, oldest first.
-    public func quizDays(for person: Person, in interval: DateInterval) throws -> [QuizDay] {
-        let id = person.id
-        let (start, end) = (interval.start, interval.end)
-        return try context.fetch(
+    /// `person`'s quiz answers on the days that begin within `interval`
+    /// in `calendar`, by day, then in the order asked.
+    public func quizAnswers(
+        for person: Person, in interval: DateInterval, calendar: Calendar = .current
+    ) throws -> [QuizAnswer] {
+        let id = person.persistentModelID
+        let days = DayNumber.rawValues(beginningIn: interval, in: calendar)
+        let (first, end) = (days.lowerBound, days.upperBound)
+        let quizzes = try context.fetch(
             FetchDescriptor<QuizDay>(
-                predicate: #Predicate { $0.personID == id && $0.day >= start && $0.day < end },
-                sortBy: [SortDescriptor(\.day)]))
-    }
-
-    /// `person`'s quiz answers in `interval`, in the order asked.
-    public func quizAnswers(for person: Person, in interval: DateInterval) throws -> [QuizAnswer] {
-        let id = person.id
-        let (start, end) = (interval.start, interval.end)
-        return try context.fetch(
-            FetchDescriptor<QuizAnswer>(
-                predicate: #Predicate { $0.personID == id && $0.day >= start && $0.day < end },
-                sortBy: [SortDescriptor(\.day), SortDescriptor(\.order)]))
-    }
-
-    /// Removes `person`'s quizzes, with the person.
-    func removeQuizzes(of person: Person) throws {
-        let id = person.id
-        try context.delete(model: QuizDay.self, where: #Predicate { $0.personID == id })
-        try context.delete(model: QuizAnswer.self, where: #Predicate { $0.personID == id })
+                predicate: #Predicate {
+                    $0.person.persistentModelID == id && $0.dayValue >= first
+                        && $0.dayValue < end
+                },
+                sortBy: [SortDescriptor(\.dayValue)]))
+        return quizzes.flatMap { ($0.answers ?? []).sorted { $0.order < $1.order } }
     }
 }

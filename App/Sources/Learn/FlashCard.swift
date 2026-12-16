@@ -122,7 +122,8 @@ private func cardPreview(_ deck: CardDeck, answered: Bool = false) -> some View 
 @MainActor
 private func dueCardPreview() -> some View {
     let library = PreviewLibrary.empty()
-    if let journal = library.journal, let person = library.person, let card = Cards.all.first {
+    let journal = library.journal
+    if let person = library.person, let card = Cards.all.first {
         let yesterday = Date.now.addingTimeInterval(-24 * 60 * 60)
         library.problems.attempt(.notSaved("the card's review")) {
             try journal.review(card: card.id, wasRight: true, box: 1, for: person, at: yesterday)

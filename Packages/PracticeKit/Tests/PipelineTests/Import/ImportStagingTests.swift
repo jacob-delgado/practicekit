@@ -14,7 +14,7 @@ struct ImportStagingTests {
         let source = try workspace.writeSong(named: "Song.wav")
         let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
             .importSong(from: source)
-        let mark = song.appending(path: "stems/old")
+        let mark = try #require(SongFolder.stemsFolders(in: song).first).appending(path: "old")
         try Data().write(to: mark)
         let failing = FileMoves(failing: .only(2))
         let importer = SongImporter(
@@ -51,6 +51,35 @@ struct ImportStagingTests {
         // Assert: made from the old tracks, so in the Trash, not kept as made
         #expect(trash.holds("Earlier mixes of Song/Song - no guitar.m4a"))
         #expect(!FileManager.default.fileExists(atPath: mixes.path(percentEncoded: false)))
+    }
+
+    /// A song's title, from its file's tags, names what goes to the Trash
+    /// as one item there: a slash never makes a folder of it, nor a ".."
+    /// takes it out of the Trash.
+    @Test(arguments: [
+        ("AC/DC", "Earlier mixes of AC-DC"), ("../../x", "Earlier mixes of ..-..-x"),
+    ])
+    func aTitleNamesOneItemInTheTrash(title: String, named: String) async throws {
+        // Arrange: a song with a mix, titled `title` by its tags
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try await workspace.writeTaggedSong(
+            named: "Song.m4a", title: title, artist: "The Tide", artwork: Data())
+        let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
+            .importSong(from: source)
+        let mixes = SongFolder.mixes(in: song)
+        try FileManager.default.createDirectory(at: mixes, withIntermediateDirectories: true)
+        try Data().write(to: mixes.appending(path: "Song - no guitar.m4a"))
+        let trash = FakeTrash(in: workspace)
+
+        // Act: separated again
+        _ = try await SongImporter(
+            library: workspace.library, separator: FakeSeparator(), trashItem: trash.trash
+        ).importSong(from: source)
+
+        // Assert: one item in the Trash, its mix inside
+        #expect(trash.names == [named])
+        #expect(trash.holds("\(named)/Song - no guitar.m4a"))
     }
 
     @Test func separatingAgainOnADiskWithoutATrashPutsTheOldMixesAside() async throws {

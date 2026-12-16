@@ -1,8 +1,8 @@
 import Audio
 import Foundation
 
-/// One file export makes for a song: a recipe at a speed and a transposition,
-/// named exactly as `make_practice_tracks.py` named it.
+/// One file export makes for a song: a recipe at a speed and a
+/// transposition, named by ``MixFileName``.
 public struct ExportVariant: Equatable, Sendable {
     /// The mix.
     public let recipe: MixRecipe
@@ -35,21 +35,18 @@ public struct ExportVariant: Equatable, Sendable {
         }
     }
 
-    /// The tempo at this speed, rounded as Python rounds (half to even).
+    /// The tempo at this speed, rounded half to even, as a mix's name
+    /// gives it.
     public func beatsPerMinute(from tempo: Double) -> Int {
         Int((tempo * speed).rounded(.toNearestOrEven))
     }
 
-    /// `<song> - <label>`, the part of the file name that identifies the
-    /// variant whatever its tempo.
-    public func prefix(song: String) -> String {
-        "\(song) - \(label)"
-    }
-
-    /// `<song> - <label> - 120 BPM.m4a`, or without the tempo when unknown.
-    public func fileName(song: String, tempo: Double?, fileExtension: String) -> String {
-        let bpm = tempo.map { " - \(beatsPerMinute(from: $0)) BPM" } ?? ""
-        return "\(prefix(song: song))\(bpm).\(fileExtension)"
+    /// `<title> - <label> - 120 BPM.m4a`, or without the tempo when unknown
+    /// (``MixFileName``).
+    public func fileName(title: String, tempo: Double?, fileExtension: String) -> String {
+        MixFileName.name(
+            title: title, label: label, bpm: tempo.map(beatsPerMinute(from:)),
+            fileExtension: fileExtension)
     }
 
     /// `<title> [<label>] (120 BPM)`, the title tag.
@@ -58,13 +55,16 @@ public struct ExportVariant: Equatable, Sendable {
         return "\(title) [\(label)]\(bpm)"
     }
 
-    /// Whether `fileName` is this variant's file at any tempo or none.
-    public func names(_ fileName: String, song: String, fileExtension: String) -> Bool {
-        let prefix = prefix(song: song)
+    /// Whether `fileName` is this variant's file at any tempo or none,
+    /// whatever the song's title: one renamed since keeps its mixes.
+    public func names(_ fileName: String, fileExtension: String) -> Bool {
+        if fileName.hasSuffix(" - \(label).\(fileExtension)") { return true }
         let suffix = " BPM.\(fileExtension)"
-        if fileName == "\(prefix).\(fileExtension)" { return true }
-        guard fileName.hasPrefix(prefix + " - "), fileName.hasSuffix(suffix) else { return false }
-        let middle = fileName.dropFirst(prefix.count + 3).dropLast(suffix.count)
-        return !middle.isEmpty && middle.allSatisfy(\.isNumber)
+        guard fileName.hasSuffix(suffix) else { return false }
+        let named = fileName.dropLast(suffix.count)
+        guard let tempo = named.range(of: " - ", options: .backwards) else { return false }
+        let bpm = named[tempo.upperBound...]
+        return !bpm.isEmpty && bpm.allSatisfy(\.isNumber)
+            && named[..<tempo.lowerBound].hasSuffix(" - \(label)")
     }
 }

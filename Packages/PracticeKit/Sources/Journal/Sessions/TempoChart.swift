@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// Progress's tempo chart: the lines with a day in the range, and the one
 /// charted with all it shows, worked out from one read. The line named
@@ -11,20 +12,20 @@ public struct TempoChart: Equatable, Sendable {
         /// Every line ever, whatever the range: how far past full speed a
         /// song is takes every day.
         public let held: HeldTempoLines
-        /// Each song's cold runs ever, by song path.
-        public let coldRuns: [String: [ColdRunPoint]]
+        /// Each song's cold runs ever, by song.
+        public let coldRuns: [SongID: [ColdRunPoint]]
         /// Each song's days in the range whose cold run was over a section
-        /// or a loop, by song path.
-        public let coldRunsOverALoop: [String: [Date]]
-        /// The day each song came into Can play, by song path.
-        public let canPlay: [String: Date]
+        /// or a loop, by song.
+        public let coldRunsOverALoop: [SongID: [Date]]
+        /// The day each song came into Can play, by song.
+        public let canPlay: [SongID: Date]
         /// The range's first day.
         public let firstDay: Date
 
         /// What was read for the range from `firstDay`.
         public init(
-            held: HeldTempoLines, coldRuns: [String: [ColdRunPoint]],
-            coldRunsOverALoop: [String: [Date]], canPlay: [String: Date], firstDay: Date
+            held: HeldTempoLines, coldRuns: [SongID: [ColdRunPoint]],
+            coldRunsOverALoop: [SongID: [Date]], canPlay: [SongID: Date], firstDay: Date
         ) {
             self.held = held
             self.coldRuns = coldRuns
@@ -89,7 +90,7 @@ public struct TempoChart: Equatable, Sendable {
         let days = held.lines(from: read.firstDay)
         let lines = days.map(\.line)
         let line = wanted.flatMap { lines.contains($0) ? $0 : nil } ?? lines.first
-        let song = line?.sectionID == nil ? line?.songPath : nil
+        let song = line?.sectionID == nil ? line?.song : nil
         let coldRunsEver = song.flatMap { read.coldRuns[$0] } ?? []
         self.lines = lines
         self.line = line
@@ -100,7 +101,7 @@ public struct TempoChart: Equatable, Sendable {
         wholeSong =
             line.flatMap { line in
                 guard line.sectionID != nil else { return nil }
-                let whole = TempoLine(songPath: line.songPath, sectionID: nil)
+                let whole = TempoLine(song: line.song, sectionID: nil)
                 return days.first { $0.line == whole }?.days
             } ?? []
         heldEver = song.flatMap { held.songs[$0] } ?? []

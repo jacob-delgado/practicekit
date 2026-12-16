@@ -7,14 +7,6 @@ struct ChordChangesTests {
         try symbols.split(separator: " ").map { try #require(Chord(symbol: String($0))) }
     }
 
-    @Test(arguments: [
-        ("A♭m→E", "G♯m→E"), ("D♭m7→A", "C♯m7→A"), ("G→D", "G→D"), ("not a change", "not a change"),
-    ])
-    func olderSpellingsAreRespelled(id: String, respelled: String) {
-        // Act & Assert
-        #expect(ChordChange.respelled(id) == respelled)
-    }
-
     @Test func eachChangeIsCountedIncludingBackToTheStart() throws {
         // Arrange: G D Em C, repeated
         let chords = try Self.progression("G D Em C G D Em C")
@@ -111,5 +103,24 @@ struct ChordChangesTests {
 
         // Assert
         #expect(loop?.map(\.symbol) == ["G", "D", "G", "C"])
+    }
+
+    @Test func aChangeIsNamedByItsIDAndSaysItsChords() throws {
+        // Arrange
+        let change = ChordChange(
+            from: try #require(Chord(symbol: "G")), to: try #require(Chord(symbol: "Em")))
+
+        // Act
+        let read = ChordChange(id: change.id)
+
+        // Assert
+        #expect(read == change)
+        #expect(change.name == "G to Em")
+    }
+
+    @Test(arguments: ["", "G", "G→", "G→H", "G→D→A"])
+    func anIDThatNamesNoChangeReadsAsNone(id: String) {
+        // Act & Assert
+        #expect(ChordChange(id: id) == nil)
     }
 }

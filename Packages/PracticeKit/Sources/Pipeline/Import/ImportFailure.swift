@@ -23,9 +23,9 @@ public enum ImportFailure: Error, Equatable, Sendable {
     /// The song whose tracks were being made again was moved to the Trash
     /// meanwhile: its new tracks weren't saved.
     case songInTheTrash
-    /// The song `name`, whose tracks were being made again, was moved or
-    /// renamed meanwhile, to `now`, or deleted (nil): its new tracks
-    /// weren't saved.
+    /// The song titled as the string, whose tracks were being made
+    /// again, was moved out of the library meanwhile, to `now`, or
+    /// deleted (nil): its new tracks weren't saved.
     case songGone(String, now: URL?)
     /// The separation model was damaged, and was deleted to be
     /// downloaded again.
@@ -102,15 +102,15 @@ public enum ImportFailure: Error, Equatable, Sendable {
 
     /// What is said of the song `name`, gone from the library to `now`,
     /// or nowhere to be found (nil), as its tracks were made: where it
-    /// is, or how to look, then `command`.
+    /// is, and how to bring it back, or `command` to import it anew.
     private static func whereSongWent(_ name: String, now: URL?, command: String) -> String {
         guard let now else {
             return
-                "“\(name)” was moved or deleted while PracticeKit made its tracks, so the new tracks weren't saved. To find it, search Finder for “\(name)”. Choose \(command) to import this file again."
+                "“\(name)” was moved or deleted while PracticeKit made its tracks, so the new tracks weren't saved. Choose \(command) to import this file as a new song."
         }
         let folder = now.deletingLastPathComponent().lastPathComponent
         return
-            "“\(name)” was moved or renamed while PracticeKit made its tracks, so the new tracks weren't saved. It's now “\(now.lastPathComponent)”, in “\(folder)”. Choose \(command) to import this file again."
+            "“\(name)” was moved out of your library while PracticeKit made its tracks, so the new tracks weren't saved. Its folder is now in “\(folder)”. Move it back into the Songs folder in your library, then choose \(command)."
     }
 
     /// Whether importing the same file again could end differently.

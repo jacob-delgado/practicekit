@@ -14,9 +14,8 @@ into drums, bass, other (where the guitar lives) and vocals, then plays the
 four stems live with per-instrument faders, mute and solo, A-B loops, a speed
 trainer, slow-down and transpose without changing pitch or tempo, and
 automatic correction of recordings that are slightly off A440. It also
-exports fixed practice mixes for other players. It replaces
-`make_practice_tracks.py`, the Python script one directory up, and keeps its
-library layout so an existing library opens as-is.
+exports fixed practice mixes for other players. The library's layout is the
+app's own (ARCHITECTURE.md, *The library on disk*).
 
 It ships as one ad-hoc-signed DMG on GitHub Releases with Sparkle updates: a
 user never needs Homebrew, Python or the Terminal. Separation runs Demucs
@@ -308,14 +307,15 @@ Simple-UX principles that hold everywhere:
 | `App/CLAUDE.md` | anything under `App/`: scenes, views, UI tests, HIG specifics |
 | `Packages/PracticeKit/CLAUDE.md` | Swift in the package: module rules, Swift-specific style, tests |
 | `Packages/PracticeKit/Sources/Audio/CLAUDE.md` | a sound file playing, or sounds played in turn |
-| `Packages/PracticeKit/Sources/Journal/CLAUDE.md` | Progress's tempo chart, worked out from one read, or the switch of who's practicing |
+| `Packages/PracticeKit/Sources/Journal/CLAUDE.md` | a journal model (one schema, `just journal-shape`), how the journal opens (its folder, `journal.version`, the read-only open), a journal write or read (one context, `write { }`, closing on a failed save), Progress's tempo chart, or the switch of who's practicing |
 | `Packages/PracticeKit/Sources/Pipeline/CLAUDE.md` | import or export: writing into the library, the import queue, its run and the separation model, the export sheet and its run |
 | `Packages/PracticeKit/Sources/AudioEngine/CLAUDE.md` | playback, the click (its hand-off in `Sources/Metronome` too), takes or the rig: what the audio threads may do, how state reaches them, the playback machines |
+| `Packages/PracticeKit/Sources/PracticeVocabulary/CLAUDE.md` | a value the journal stores and every module shares: a step's kind, what a step works on, the stems |
 | `Packages/PracticeKit/Sources/Practice/CLAUDE.md` | the flash cards' state machines (the deal, the standings), and Today's and the session's the app holds |
 | `Packages/PracticeKit/Sources/Quiz/CLAUDE.md` | the Daily Quiz's run and results |
 | `Packages/PracticeKit/Sources/Reports/CLAUDE.md` | a report, its reply as written, the review window's state and its copies of the reply |
-| `Packages/PracticeKit/Sources/Backup/CLAUDE.md` | a backup: what it carries, how a restore merges it, which version to raise, adding to it |
 | `docs/design.md` | any screen, the practice method's rules, or the journal data model |
+| `docs/data-model.md` | a journal model: why each exists, its faces, kept facts and the files beside the store |
 | `scripts/CLAUDE.md` | a gate script, its test, or a data file a gate reads |
 | `.claude/rules/ci-cd.md` | loads for `.github/**`: workflows, pins, required checks |
 | `.claude/rules/build-tooling.md` | loads for `justfile`, `mise.toml`, `lefthook.yml`, `project.yml`, `scripts/**` |

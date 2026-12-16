@@ -1,6 +1,5 @@
 import Foundation
-import Journal
-import SwiftData
+@_spi(JournalInvariants) import Journal
 import Testing
 
 @MainActor
@@ -10,7 +9,7 @@ struct ScaleProgressTests {
 
     @Test func aScaleIsPassedWhenEveryPartOfItsGateIs() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: two parts on Monday, the last on Tuesday
@@ -32,7 +31,7 @@ struct ScaleProgressTests {
 
     @Test func passingAPartTwiceCountsItOnce() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -45,9 +44,9 @@ struct ScaleProgressTests {
         #expect(progress.partsPassed == ["one"])
     }
 
-    @Test func eachPersonHasTheirOwnProgressAndItGoesWithThem() throws {
+    @Test func eachPersonHasTheirOwnProgressAndItGoesWithThem() async throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try journal.pass(
@@ -55,16 +54,17 @@ struct ScaleProgressTests {
 
         // Act
         let alexBefore = try journal.scaleProgress(for: alex)
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert
         #expect(alexBefore.isEmpty)
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<ScaleProgress>()) == 0)
+        #expect(try journal.rowCounts()["ScaleProgress"] == 0)
     }
 
     @Test func aScaleMarkedKnownGoesBackToThePartsItHad() throws {
         // Arrange: "one" passed, then every part at once ("I know this one")
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.pass("one", of: "A-minor", allParts: Self.gate, for: sam, at: Self.monday)
         for part in Self.gate {
@@ -81,7 +81,7 @@ struct ScaleProgressTests {
 
     @Test func aScaleMarkedKnownWithNothingBeforeIsForgotten() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for part in Self.gate {
             try journal.pass(part, of: "A-minor", allParts: Self.gate, for: sam, at: Self.monday)
@@ -94,32 +94,4 @@ struct ScaleProgressTests {
         #expect(try journal.scaleProgress(for: sam)["A-minor"] == nil)
     }
 
-    @Test func aVersionOneJournalOpensWithItsPeopleAndCanKeepScales() throws {
-        // Arrange: a store written by version 1, before scales existed
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "ScaleProgressTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV1.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        try journal.pass(
-            "one", of: "A-minorPentatonic-1", allParts: Self.gate, for: sam, at: Self.monday)
-
-        // Assert
-        #expect(sam.name == "Sam")
-        #expect(try journal.scaleProgress(for: sam).count == 1)
-    }
 }

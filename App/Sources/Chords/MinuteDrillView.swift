@@ -174,8 +174,9 @@ private func minutePreview(
     let gToC = ChordChange(
         from: Chord(root: PitchClass(7), quality: .major),
         to: Chord(root: PitchClass(0), quality: .major))
+    let journal = library.journal
     let model: ChordStepModel? =
-        if let journal = library.journal, let person = library.person {
+        if let person = library.person {
             ChordStepModel(
                 journal: journal, problems: library.problems.owned(by: nil), person: person,
                 source: .pair(gToC), silent: true)

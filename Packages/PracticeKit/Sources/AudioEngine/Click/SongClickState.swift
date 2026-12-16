@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// A song's own click as the main actor keeps it beside the song: on or
 /// off at a level (``SongClickSetting``), held silent while another click

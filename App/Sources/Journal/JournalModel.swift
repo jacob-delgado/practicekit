@@ -14,13 +14,13 @@ final class JournalModel {
     private(set) var monthRead: MonthRead
     var expanded: Set<Date> = []
     let rules = PracticeRules()
-    private let journal: Journal?
+    private let journal: Journal
     private let problems: PersonProblems
     private let calendar = Calendar.current
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
 
-    init(for person: Person?, journal: Journal?, problems: PersonProblems, now: Date = .now) {
+    init(for person: Person?, journal: Journal, problems: PersonProblems, now: Date = .now) {
         self.person = person
         self.journal = journal
         self.problems = problems
@@ -81,7 +81,7 @@ final class JournalModel {
     /// Reads `month`, the first of a month, and shows it once all of it is
     /// read. A read that fails keeps the month shown.
     private func load(_ month: Date) {
-        guard let journal, let person, let interval = calendar.dateInterval(of: .month, for: month)
+        guard let person, let interval = calendar.dateInterval(of: .month, for: month)
         else {
             monthRead = MonthRead(person: person?.id, month: month)
             return
@@ -104,30 +104,30 @@ final class JournalModel {
                 .filter { interval.contains($0.day) }
                 .map { (calendar.startOfDay(for: $0.day), $0) },
             uniquingKeysWith: { first, _ in first })
-        read.lessonDays = try journal.lessonDays(for: person, in: interval)
+        let lessons = try journal.lessons(for: person, in: interval, calendar: calendar)
+        read.lessonDays = Set(lessons.map { $0.day.start(in: calendar) })
         read.isLessonToday = try journal.lesson(on: now, for: person, calendar: calendar) != nil
-        for day in read.lessonDays {
-            read.lessonFeelings[day] = try journal.lesson(on: day, for: person, calendar: calendar)?
-                .feeling
+        for lesson in lessons {
+            read.lessonFeelings[lesson.day.start(in: calendar)] = lesson.feeling
         }
-        let received = try journal.comments(for: person)
-        read.comments = Dictionary(
-            grouping: received.filter { $0.sessionID != nil }, by: { $0.sessionID ?? UUID() })
-        read.dayComments = Dictionary(
-            grouping: received.filter { $0.sessionID == nil && $0.day != nil },
-            by: { calendar.startOfDay(for: $0.day ?? .now) })
+        for comment in try journal.comments(for: person) {
+            switch comment.subject {
+            case .session(let id): read.comments[id, default: []].append(comment)
+            case .day(let day):
+                read.dayComments[day.start(in: calendar), default: []].append(comment)
+            case .period: break
+            }
+        }
         read.periodComments = try journal.periodComments(for: person, in: interval)
         let sessions = read.days.flatMap(\.sessions)
         for session in sessions {
             let episodes = try journal.help(in: session)
             if !episodes.isEmpty { read.help[session.id] = episodes }
         }
-        let endings = try journal.endings(of: sessions)
         for session in sessions {
-            let titles = try journal.details(of: session).mapValues(\.title)
             let tallies = zip(session.orderedSteps.map(\.order), try journal.tallies(of: session))
             read.details[session.id] = SessionDetails(
-                ending: endings[session.id] ?? .finished, titles: titles,
+                ending: session.ending ?? .finished,
                 tallies: Dictionary(tallies, uniquingKeysWith: { first, _ in first }))
         }
         read.block = try journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)
@@ -146,9 +146,8 @@ final class JournalModel {
     private func scalesWorkedOn(
         in weeks: [BlockWeek], by person: Person, from journal: Journal
     ) throws -> [Int: GateProgress] {
-        // A part passed before passes were dated counts from every week.
         let passes = try journal.gatePartPasses(for: person).map {
-            GatePass(scaleID: $0.scaleID, part: $0.part, at: $0.at ?? .distantPast)
+            GatePass(scaleID: $0.scaleID, part: $0.part, at: $0.at)
         }
         let slips = try journal.scaleColdRuns(for: person).values.joined().compactMap { run in
             run.relearnedPart.map { GatePass(scaleID: run.scaleID, part: $0, at: run.at) }
@@ -173,7 +172,7 @@ final class JournalModel {
     /// Marks `date` as a lesson day, or unmarks it, as the journal has it:
     /// today can be changed with another month showing.
     func toggleLesson(_ date: Date) {
-        guard let journal, let person else { return }
+        guard let person else { return }
         let day = calendar.startOfDay(for: date)
         problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
             let isLesson = try journal.lesson(on: date, for: person, calendar: calendar) == nil
@@ -184,7 +183,7 @@ final class JournalModel {
 
     /// Saves how hard the lesson on `date` felt, keeping its note.
     func rateLesson(_ date: Date, _ feeling: PracticeSession.Feeling) {
-        guard let journal, let person else { return }
+        guard let person else { return }
         let day = calendar.startOfDay(for: date)
         problems.attempt(.notSaved("how the lesson felt", of: day)) { [self] in
             let note = try journal.lesson(on: date, for: person, calendar: calendar)?.note ?? ""
@@ -244,8 +243,6 @@ struct MonthRead {
 struct SessionDetails: Equatable {
     /// Finished, stopped early, or interrupted.
     let ending: PracticeSession.Ending
-    /// What each step was, by its order, where it says more than its kind.
-    let titles: [Int: String]
     /// What each step came to, by its order.
     let tallies: [Int: StepTally]
 }

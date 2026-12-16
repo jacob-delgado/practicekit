@@ -7,8 +7,6 @@ struct PeopleSettingsView: View {
     /// Who's practicing: the library's, shared with every window.
     let model: PeopleModel
     let problems: LibraryProblems
-    /// Shows the Library pane, where another library folder is chosen.
-    let showLibrary: () -> Void
     @State private var isAdding = false
     @State private var editing: Person?
     /// Who Remove was clicked for, until the takes going with them are
@@ -56,7 +54,7 @@ struct PeopleSettingsView: View {
                     Button("Add Person…") { isAdding = true }
                 }
             }
-            LibraryProblemBanner(problems: problems, showLibrary: showLibrary)
+            LibraryProblemBanner(problems: problems)
         }
         .sheet(isPresented: $isAdding) {
             PersonSheet(note: model.addingNote(for:)) { model.add(name: $0, role: $1) }
@@ -132,7 +130,7 @@ private func peoplePreview(_ library: PreviewLibrary) -> some View {
         model: PeopleModel(
             journal: library.journal, removedTakes: PreviewLibrary.removedTakes,
             problems: library.problems, defaults: .previews),
-        problems: library.problems, showLibrary: {}
+        problems: library.problems
     )
     .settingsPane()
 }
@@ -172,19 +170,7 @@ private func removeWords(takes: Int?) -> some View {
 #Preview("A student and a teacher") {
     let library = PreviewLibrary.empty()
     library.problems.attempt(.notSaved("the teacher")) {
-        _ = try library.journal?.addPerson(named: "Alexandra Montgomery-Rivera", role: .teacher)
+        _ = try library.journal.addPerson(named: "Alexandra Montgomery-Rivera", role: .teacher)
     }
     return peoplePreview(library)
-}
-
-#Preview("Journal didn't open") {
-    let problems = LibraryProblems()
-    problems.noteNotOpened()
-    return PeopleSettingsView(
-        model: PeopleModel(
-            journal: nil, removedTakes: PreviewLibrary.removedTakes, problems: problems,
-            defaults: .previews),
-        problems: problems, showLibrary: {}
-    )
-    .settingsPane()
 }

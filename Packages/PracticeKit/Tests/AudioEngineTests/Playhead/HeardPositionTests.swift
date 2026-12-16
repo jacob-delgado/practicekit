@@ -2,6 +2,7 @@ import Audio
 import AudioEngine
 import Foundation
 import Library
+import PracticeVocabulary
 import Testing
 
 /// Where the renderer says the song is heard, checked against where its

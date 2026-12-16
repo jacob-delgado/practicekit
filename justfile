@@ -103,6 +103,21 @@ test-scripts:
     # what bash 3.2 does not (an empty array under set -u).
     for test in scripts/*_test.sh scripts/release/*_test.sh; do PATH="/bin:${PATH}" /bin/bash "${test}"; done
 
+# The listing is the journal's shape, committed so a change of shape shows
+# as its diff; JournalShapeTests fails until it is written again.
+#
+# Write the journal's shape listing (Tests/JournalTests/Shape/journal.shape.txt)
+journal-shape:
+    JOURNAL_SHAPE_WRITE=1 swift test --package-path {{ package }} --quiet --filter JournalShapeTests/theCommittedListingIsTheJournalsShape
+
+# A save that fails on a really full disk closes the journal, and nothing
+# of it is kept (Sources/Journal/CLAUDE.md). The test makes, fills and
+# removes a 2 MB disk image, so it runs only here and in `check`.
+#
+# The journal's full-disk test, on a disk image
+test-journal-disk:
+    JOURNAL_DISK_IMAGE_TESTS=1 swift test --package-path {{ package }} --quiet --filter FullDiskTests
+
 # Package unit tests with the coverage floors
 test-cover:
     swift test --package-path {{ package }} --enable-code-coverage --quiet
@@ -220,7 +235,7 @@ secrets-history:
     gitleaks git --redact --no-banner
 
 # The full gate CI runs (CI runs the UI tests apart, in parts: test-ui-shard)
-check: lint test-cover test-scripts secrets build-release
+check: lint test-cover test-journal-disk test-scripts secrets build-release
     swift test --package-path Tools/TestShape --quiet
 
 # Remove build output

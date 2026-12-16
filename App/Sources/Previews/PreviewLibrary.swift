@@ -4,6 +4,7 @@ import Foundation
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 
 /// Sample data for previews: a journal kept in memory and songs that are
 /// only values, so a preview needs no library on disk, network or sound.
@@ -11,10 +12,10 @@ import Practice
 struct PreviewLibrary {
     /// Where a failed save or read in a preview is said.
     let problems = LibraryProblems()
-    /// The journal, kept in memory; nil if it couldn't be made, which
-    /// ``problems`` says.
-    let journal: Journal?
-    /// The person practicing.
+    /// The journal, kept in memory.
+    let journal: Journal
+    /// The person practicing; nil if they or their practice couldn't be
+    /// written, which ``problems`` says.
     let person: Person?
 
     /// A journal with one student who has practiced nothing yet.
@@ -30,17 +31,25 @@ struct PreviewLibrary {
         }
     }
 
-    private init(history: (Journal, Person) throws -> Void) {
+    private init(history: @escaping @MainActor (Journal, Person) throws -> Void) {
+        let journal = Self.inMemoryJournal()
+        var added: Person?
+        problems.attempt(.notSaved("the preview's practice")) {
+            let sam = try journal.addPerson(named: "Sam", role: .student)
+            try history(journal, sam)
+            added = sam
+        }
+        self.journal = journal
+        person = added
+    }
+
+    /// An empty journal kept in memory, which opens unless the journal's
+    /// schema is wrong, as every journal test would fail first.
+    static func inMemoryJournal() -> Journal {
         do {
-            let journal = try Journal(url: nil)
-            let person = try journal.addPerson(named: "Sam", role: .student)
-            try history(journal, person)
-            self.journal = journal
-            self.person = person
+            return try Journal(storage: .inMemory)
         } catch {
-            journal = nil
-            person = nil
-            problems.noteNotOpened()
+            preconditionFailure("An in-memory journal opens unless its schema is wrong: \(error)")
         }
     }
 
@@ -102,45 +111,61 @@ struct PreviewLibrary {
     /// Where a sample song in `folder` keeps its stems: named, never read,
     /// as a preview's player starts loaded or failed, never loading.
     static func stems(in folder: URL) -> StemFiles {
-        func stem(_ stem: Stem) -> URL { folder.appending(path: "stems/\(stem.rawValue).flac") }
+        let stems = folder.appending(path: "stems-\(folder.lastPathComponent)")
+        func stem(_ stem: Stem) -> URL { stems.appending(path: "\(stem.rawValue).flac") }
         return StemFiles(
             drums: stem(.drums), bass: stem(.bass), other: stem(.other), vocals: stem(.vocals),
             storedGain: Decibels(0))
     }
 
+    /// Folders for `songs` in `library` as an import leaves them: a
+    /// playable song's with empty stem files, another's with only its
+    /// mixes, each titled.
+    static func writeSongs(_ songs: [Song], into library: LibraryLocation) throws {
+        for song in songs {
+            let folder = SongFolder.folder(of: song.id, in: library)
+            let files =
+                song.isPlayable
+                ? SongFolder.stems(song.id.uuid, in: folder) : SongFolder.mixes(in: folder)
+            try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
+            try SongInfo(title: song.name).save(to: SongInfo.url(in: folder))
+            guard song.isPlayable else { continue }
+            for stem in Stem.allCases {
+                try Data().write(to: files.appending(path: "\(stem.rawValue).flac"))
+            }
+        }
+    }
+
     /// The typical song, knowing `info` about itself.
     private static func typicalSong(with info: SongInfo) -> Song {
-        Song(
-            name: typicalSong.name, relativePath: typicalSong.relativePath,
-            folder: typicalSong.folder, stems: typicalSong.stems, info: info, coverArt: nil)
+        typicalSong.with(info)
     }
 
     private static func song(
         _ name: String, tempoBPM: Double?, artist: String?, isPlayable: Bool = true
     ) -> Song {
-        let folder = Self.folder.appending(path: name, directoryHint: .isDirectory)
+        let id = SongID(sampleNamed: name)
+        let folder = SongFolder.folder(of: id, in: LibraryLocation(folder: Self.folder))
         return Song(
-            name: name, relativePath: name, folder: folder,
-            stems: isPlayable ? stems(in: folder) : nil,
+            id: id, folder: folder, stems: isPlayable ? stems(in: folder) : nil,
             info: SongInfo(tempoBPM: tempoBPM, title: name, artist: artist), coverArt: nil)
     }
 }
 
 extension PreviewLibrary {
-    /// Saves a finished session of one `kind` step to the journal:
+    /// Saves a finished session of one `step` to the journal:
     /// `minutes` long from `start`, on `song`, with `cleanReps` reps at
     /// `tempoBPM` in it, rated `feeling` with `note` when one is given. A
     /// failure is said through ``problems``.
     func practice(
-        _ kind: StepKind, minutes: Int, on song: Song? = nil, at start: Date,
+        _ step: MethodStep, minutes: Int, on song: Song? = nil, at start: Date,
         cleanReps: Int = 0, tempoBPM: Int? = nil, covering: RepCoverage = .wholeSong,
         feeling: PracticeSession.Feeling? = nil, note: String = ""
     ) {
-        guard let journal, let person else { return }
-        problems.attempt(.notSaved("a preview's practice")) {
+        guard let person else { return }
+        problems.attempt(.notSaved("a preview's practice")) { [journal] in
             let session = try journal.startSession(
-                for: person, plannedMinutes: minutes, songPath: song?.relativePath,
-                steps: [(kind: kind.rawValue, minutes: minutes)], at: start)
+                for: person, song: song?.id, steps: [(step: step, minutes: minutes)], at: start)
             for step in session.orderedSteps {
                 for _ in 0..<cleanReps {
                     try journal.recordRep(
@@ -173,13 +198,13 @@ private struct PreviewHistory {
             let progress = Double(index) / Double(Self.practiceDays.count - 1)
             try session(daysAgo: daysAgo, on: song, tempoBPM: Self.tempo(of: song, at: progress))
         }
-        try journal.setStatus(.ableToPlay, of: PreviewLibrary.typicalSong.relativePath, for: person)
+        try journal.setStatus(.ableToPlay, of: PreviewLibrary.typicalSong.id, for: person)
         try journal.setStatus(
-            .workingOn, of: PreviewLibrary.lessFamiliarSong.relativePath, for: person)
+            .workingOn, of: PreviewLibrary.lessFamiliarSong.id, for: person)
         try journal.setStatus(
-            .workingOn, of: PreviewLibrary.longTitleSong.relativePath, for: person)
+            .workingOn, of: PreviewLibrary.longTitleSong.id, for: person)
         try journal.setStatus(
-            .wantToLearn, of: PreviewLibrary.stemsDeletedSong.relativePath, for: person)
+            .wantToLearn, of: PreviewLibrary.stemsDeletedSong.id, for: person)
     }
 
     /// A tempo that climbs from 65% of the song's own toward full speed as
@@ -197,24 +222,20 @@ private struct PreviewHistory {
     private func session(daysAgo: Int, on song: Song, tempoBPM: Int) throws {
         let start = Self.day(daysAgo).addingTimeInterval(18 * 3600)
         var steps = [
-            SessionStep.Plan(kind: StepKind.warmUp.rawValue, minutes: 5),
-            SessionStep.Plan(kind: StepKind.chordChanges.rawValue, minutes: 5),
-            SessionStep.Plan(kind: StepKind.song.rawValue, minutes: 15),
+            SessionStep.Plan(step: .warmUp, minutes: 5, exerciseID: WarmUp.spider.id),
+            SessionStep.Plan(step: .chordChanges, minutes: 5),
+            SessionStep.Plan(step: .song, minutes: 15),
         ]
         let played = PreviewLibrary.lessFamiliarSong
         if daysAgo == Self.playThroughDay {
-            steps.append(
-                SessionStep.Plan(
-                    kind: StepKind.review.rawValue, minutes: 4, title: played.name,
-                    item: PracticeItem.song(path: played.relativePath).key))
+            steps.append(SessionStep.Plan(step: .review, minutes: 4, item: .song(played.id)))
         }
         let session = try journal.startSession(
-            for: person, plannedMinutes: steps.map(\.minutes).reduce(0, +),
-            songPath: song.relativePath, steps: steps, at: start)
+            for: person, song: song.id, steps: steps, at: start)
         var clock = start
         for step in session.orderedSteps {
             try journal.enter(step, at: clock)
-            if step.kind == StepKind.song.rawValue {
+            if step.kind == .song {
                 // A cold run, clean but every third day, two clean, a miss,
                 // then five clean in a row, so Progress has a tempo line
                 // to draw and cold runs beside it. In the last week a clean
@@ -229,12 +250,12 @@ private struct PreviewHistory {
                         at: clock.addingTimeInterval(Double(rep) * 60))
                 }
             }
-            if step.kind == StepKind.review.rawValue {
+            if step.kind == .review {
                 try playThrough(played, in: step, at: clock)
             }
-            if step.kind == StepKind.chordChanges.rawValue {
+            if step.kind == .chordChanges {
                 try journal.recordChanges(
-                    18 + daysAgo % 5, of: "G→C", in: song.relativePath, for: person, at: clock)
+                    18 + daysAgo % 5, of: "G→C", in: song.id, for: person, at: clock)
             }
             clock = clock.addingTimeInterval(Double(step.plannedMinutes * 60))
             try journal.leave(step, at: clock)

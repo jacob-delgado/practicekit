@@ -2,14 +2,15 @@ import Accelerate
 import Audio
 import Foundation
 import Library
+import PracticeVocabulary
 
 /// Stores a song's four stems the way the library reads them: 24-bit FLAC in
-/// the song's `stems` folder, with `headroom.json` recording the gain applied.
+/// a folder of the song's tracks, with `headroom.json` recording the gain
+/// applied.
 ///
 /// 24-bit FLAC cannot hold peaks above full scale, which separated stems can
 /// have, so all four are scaled down together to stay half a decibel below
-/// full scale, exactly as `make_practice_tracks.py` did. Playback undoes the
-/// gain (``StemFiles/storedGain``).
+/// full scale. Playback undoes the gain (``StemFiles/storedGain``).
 public enum StemWriter {
     /// Why stems could not be written.
     public enum Failure: Error, Equatable {
@@ -46,10 +47,6 @@ public enum StemWriter {
         for (stem, _) in ordered {
             let final = folder.appending(path: "\(stem.rawValue).flac")
             _ = try FileManager.default.replaceItemAt(final, withItemAt: partURL(stem, in: folder))
-            let wav = folder.appending(path: "\(stem.rawValue).wav")
-            if FileManager.default.fileExists(atPath: wav.path(percentEncoded: false)) {
-                try FileManager.default.removeItem(at: wav)
-            }
         }
         return gain
     }

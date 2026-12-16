@@ -14,54 +14,35 @@ extension Journal {
     /// stretch of the song was over, by the rep's identity; a rep over the
     /// step's own, a cold run, or any rep of a step that isn't on its
     /// session's song, has none.
-    public func passageOfEachRep(in step: SessionStep) throws -> [UUID: StepTally.Over] {
-        let passages = try split(step, coverages: try songCoverages(of: step)).passages
-        return passages.reduce(into: [:]) { each, passage in
+    public func passageOfEachRep(in step: SessionStep) -> [UUID: StepTally.Over] {
+        split(step).passages.reduce(into: [:]) { each, passage in
             for rep in passage.reps { each[rep.id] = passage.over }
         }
-    }
-
-    /// What the runs of `step`'s session covered, when it plays the
-    /// session's song; nil for any other step, which has no need.
-    func songCoverages(of step: SessionStep) throws -> Coverages? {
-        guard step.playsTheSessionsSong, let session = step.session else { return nil }
-        return try coverages(in: [session])
     }
 
     /// `step`'s warm reps over its own stretch of the song (the whole
     /// song; for a step on a part, the part or the whole song, as its
     /// coach passes it), and those over anything else as passages, in
-    /// the order first played, from what `coverages` read of its
-    /// session's runs. In a step that isn't on its session's song, every
-    /// rep is its own.
-    func ownReps(
-        of step: SessionStep, coverages: Coverages?
-    ) throws -> (
-        own: [RepRecord], passages: [StepTally.Passage]
-    ) {
-        let (own, passages) = try split(step, coverages: coverages)
+    /// the order first played. In a step that isn't on its session's
+    /// song, every rep is its own.
+    func ownReps(of step: SessionStep) -> (own: [RepRecord], passages: [StepTally.Passage]) {
+        let (own, passages) = split(step)
         return (own, passages.map(\.passage))
     }
 
     /// `step`'s own warm reps, and its passages' with their time.
-    private func split(
-        _ step: SessionStep, coverages: Coverages?
-    ) throws -> (
-        own: [RepRecord], passages: [PassageReps]
-    ) {
+    private func split(_ step: SessionStep) -> (own: [RepRecord], passages: [PassageReps]) {
         // The cold run, and a review's run through and its runs once more,
         // are said on their own.
-        let kept = try keptRunThrough(of: step)
-        let apart = Set((kept.map { [$0.repID] } ?? []) + (kept?.onceMoreRepIDs ?? []))
-        let isWarm = { (rep: RepRecord) in !rep.isColdRun && !apart.contains(rep.id) }
-        guard step.playsTheSessionsSong, let coverages else {
-            return (step.orderedReps.filter(isWarm), [])
+        let isWarm = { (rep: RepRecord) in
+            !rep.isColdRun && rep.runThrough == nil && !rep.isOnceMore
         }
-        let own = coverages.own(of: step)
+        guard step.playsTheSessionsSong else { return (step.orderedReps.filter(isWarm), []) }
+        let own = step.ownCoverage
         var ownReps: [RepRecord] = []
         var passages: [PassageReps] = []
         var before = step.startedAt
-        for stretch in coverages.stretches(of: step) {
+        for stretch in step.stretches {
             defer { before = stretch.reps.last?.playedAt ?? before }
             let warm = stretch.reps.filter(isWarm)
             guard stretch.coverage != own, stretch.coverage != .wholeSong else {
@@ -102,7 +83,7 @@ extension Journal {
         var reps: [RepRecord]
         var seconds: Double
 
-        init(stretch: Coverages.Stretch, reps: [RepRecord], seconds: Double) {
+        init(stretch: SessionStep.Stretch, reps: [RepRecord], seconds: Double) {
             coverage = stretch.coverage
             loop = stretch.loop
             self.reps = reps
@@ -111,7 +92,7 @@ extension Journal {
 
         /// Whether `stretch` is over the same: a section by its identity,
         /// a loop by its passage.
-        func goesOn(_ stretch: Coverages.Stretch) -> Bool {
+        func goesOn(_ stretch: SessionStep.Stretch) -> Bool {
             guard coverage == stretch.coverage else { return false }
             guard coverage == .loop, let loop, let other = stretch.loop else { return true }
             return loop.isSame(as: other.seconds)

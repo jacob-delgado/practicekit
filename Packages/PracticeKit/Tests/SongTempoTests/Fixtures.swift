@@ -1,15 +1,21 @@
 import Foundation
 import Journal
 import Library
+import PracticeVocabulary
 import SongTempo
-import SwiftData
 
 /// The disk the journal and the songs are on: while it is full the
 /// journal's saves fail, and a song's folder can be locked as well, as
-/// when the drive goes away, so its info can't be written either.
+/// when the drive goes away, so its info can't be written either. The
+/// journal is made to refuse each save as invalid, the one failed save it
+/// carries on after (any other closes it), so a change tried again once
+/// the disk is freed is saved by the same journal.
 @MainActor
 final class Disk {
-    struct Full: Error {}
+    /// What the journal's store answers a save while the disk is full: a
+    /// required value missing (Core Data's
+    /// `NSValidationMissingMandatoryPropertyError`).
+    private static let refused = NSError(domain: NSCocoaErrorDomain, code: 1_570)
 
     /// Whether the journal's saves fail.
     var isFull = false
@@ -17,14 +23,14 @@ final class Disk {
     var locksOnFailing: [URL] = []
     private var locked: [URL] = []
 
-    /// Saves `context` unless the disk is full; then locks the folders
-    /// asked for and fails.
-    func save(_ context: ModelContext) throws {
-        guard isFull else { return try context.save() }
+    /// Lets the journal save unless the disk is full; then locks the
+    /// folders asked for and fails.
+    func beforeSaving() throws {
+        guard isFull else { return }
         for folder in locksOnFailing { try Self.set(folder, writable: false) }
         locked += locksOnFailing
         locksOnFailing = []
-        throw Full()
+        throw Self.refused
     }
 
     /// Room again, and every folder locked writable again.
@@ -62,16 +68,14 @@ struct PlayedSong {
             .appending(path: "SongTempoTests-\(UUID().uuidString)/\(name)")
         let info = SongInfo(tempoBPM: tempoBPM, title: name)
         try info.save(to: SongInfo.url(in: folder))
-        song = Song(
-            name: name, relativePath: name, folder: folder, stems: nil, info: info,
-            coverArt: nil)
+        song = Song(id: SongID(), folder: folder, stems: nil, info: info, coverArt: nil)
         let disk = Disk()
         self.disk = disk
-        journal = try Journal(url: nil) { try disk.save($0) }
+        journal = try Journal(storage: .inMemory, beforeSaving: disk.beforeSaving)
         sam = try journal.addPerson(named: "Sam", role: .student)
         session = try journal.startSession(
-            for: sam, plannedMinutes: 20, songPath: name,
-            steps: [.init(kind: "song", minutes: 10)], at: Self.played)
+            for: sam, song: song.id,
+            steps: [.init(step: .song, minutes: 10)], at: Self.played)
         try play([70, 84], at: Self.played)
     }
 

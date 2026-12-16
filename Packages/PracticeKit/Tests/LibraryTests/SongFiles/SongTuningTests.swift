@@ -1,22 +1,10 @@
 import Foundation
 import Library
+import PracticeVocabulary
 import Testing
 import Theory
 
 struct SongTuningTests {
-    @Test(arguments: [
-        (1, GuitarTuning.halfStepDown, 0), (2, .wholeStepDown, 0), (3, .cSharpStandard, 0),
-        (-2, .standard, 2),
-    ])
-    func oldTransposeRulesBecomeTunings(rule: Int, tuning: GuitarTuning, capo: Int) {
-        // Act
-        let song = SongTuning(fromRule: rule)
-
-        // Assert
-        #expect(song.tuning == tuning)
-        #expect(song.recordedCapo == capo)
-    }
-
     @Test(arguments: [
         (GuitarTuning.halfStepDown, 0, 0, 1), (.halfStepDown, 2, 2, 1), (.standard, 2, 0, -2),
         (.standard, 2, 2, 0), (.wholeStepDown, 0, 0, 2),
@@ -186,103 +174,27 @@ struct SongTuningTests {
         #expect(SongTuning(tuning: .dropD).standardShift() == nil)
     }
 
-    @Test func anOldTransposeFileIsReadOnceIntoTheSongsTuning() throws {
-        // Arrange
+    /// For a list of songs, which only shows the tuning: a song with
+    /// none saved is in standard tuning, whatever else the library holds.
+    @Test func aSongWithNoTuningSavedIsPeekedAtAsStandard() throws {
+        // Arrange: a song in a folder of the library, and a file of rules
+        // an earlier version read
         let library = try TemporaryFolder()
         defer { library.remove() }
-        let song = library.url.appending(path: "Warning")
-        try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
-        try Data("+1 | Warning\n".utf8).write(to: library.url.appending(path: "transpose.txt"))
-
-        // Act
-        let first = try SongTuning.resolve(
-            songFolder: song, relativePath: "Warning", libraryFolder: library.url)
-        try FileManager.default.removeItem(at: library.url.appending(path: "transpose.txt"))
-        let again = try SongTuning.resolve(
-            songFolder: song, relativePath: "Warning", libraryFolder: library.url)
-
-        // Assert: kept beside the song, so the file isn't needed again
-        #expect(first.tuning == .halfStepDown)
-        #expect(again == first)
-    }
-
-    /// For a list of songs, which only shows the tuning.
-    @Test func anOldTransposeRuleIsPeekedAtWithoutSavingIt() throws {
-        // Arrange: a song in a folder of the library
-        let library = try TemporaryFolder()
-        defer { library.remove() }
-        let folder = library.url.appending(path: "Live/Warning")
+        let id = SongID()
+        let folder = library.url.appending(path: "Songs/\(id.folderName)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try Data("+1 | Live/Warning\n".utf8).write(to: library.url.appending(path: "transpose.txt"))
         let song = Song(
-            name: "Warning", relativePath: "Live/Warning", folder: folder, stems: nil,
-            info: SongInfo(), coverArt: nil)
+            id: id, folder: folder, stems: nil, info: SongInfo(title: "Warning"), coverArt: nil)
+        try Data("+1 | Songs/\(id.folderName)\n".utf8).write(
+            to: library.url.appending(path: "transpose.txt"))
 
         // Act
         let peeked = SongTuning.peek(for: song)
 
-        // Assert: the rule's tuning, and nothing saved beside the song
-        #expect(peeked.tuning == .halfStepDown)
+        // Assert: standard, and nothing saved beside the song
+        #expect(peeked == SongTuning())
         #expect(!FileManager.default.fileExists(atPath: SongTuning.url(in: folder).path))
-    }
-
-    /// For the song's screen, which saves what the rules give as the
-    /// song's own work, never over the person's tuning waiting to be
-    /// saved: a rule naming the song gives its tuning.
-    @Test func anOldTransposeRuleGivesTheSongsTuning() throws {
-        // Arrange
-        let library = try TemporaryFolder()
-        defer { library.remove() }
-        try Data("+1 | Warning\n".utf8).write(to: library.url.appending(path: "transpose.txt"))
-
-        // Act
-        let tuning = try SongTuning.byOldRules(relativePath: "Warning", libraryFolder: library.url)
-
-        // Assert
-        #expect(tuning.tuning == .halfStepDown)
-    }
-
-    @Test func aSongWithNothingSavedIsInStandardTuning() throws {
-        // Arrange
-        let library = try TemporaryFolder()
-        defer { library.remove() }
-
-        // Act
-        let tuning = try SongTuning.resolve(
-            songFolder: library.url.appending(path: "Song"), relativePath: "Song",
-            libraryFolder: library.url)
-
-        // Assert
-        #expect(tuning == SongTuning())
-    }
-
-    @Test func anOldTransposeFileThatCantBeReadIsSaid() throws {
-        // Arrange: a folder stands where the file would be
-        let library = try TemporaryFolder()
-        defer { library.remove() }
-        try FileManager.default.createDirectory(
-            at: library.url.appending(path: "transpose.txt"), withIntermediateDirectories: true)
-
-        // Act & Assert
-        #expect(throws: (any Error).self) {
-            try SongTuning.resolve(
-                songFolder: library.url.appending(path: "Song"), relativePath: "Song",
-                libraryFolder: library.url)
-        }
-    }
-
-    @Test func aTuningFoundInTheOldFileThatCantBeSavedIsSaid() throws {
-        // Arrange: the song's folder is gone, so nothing can be saved in it
-        let library = try TemporaryFolder()
-        defer { library.remove() }
-        try Data("+1 | Warning\n".utf8).write(to: library.url.appending(path: "transpose.txt"))
-
-        // Act & Assert
-        #expect(throws: (any Error).self) {
-            try SongTuning.resolve(
-                songFolder: library.url.appending(path: "Warning"), relativePath: "Warning",
-                libraryFolder: library.url)
-        }
     }
 
     /// What the guitar needs to play the band's shapes along with the song

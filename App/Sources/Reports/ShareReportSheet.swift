@@ -4,6 +4,7 @@ import Journal
 import Library
 import Observation
 import Practice
+import PracticeVocabulary
 import Reports
 import SwiftUI
 
@@ -257,8 +258,9 @@ struct ReportDraft {
     func write(to url: URL) throws {
         var report = try PracticeReport.make(
             from: journal, for: person, in: interval, privateDays: privateDays,
+            titles: songs.reduce(into: [:]) { titles, song in titles[song.id] = song.name },
             fullSpeeds: songs.reduce(into: [:]) { speeds, song in
-                speeds[song.relativePath] = song.info.fullSpeedBPM
+                speeds[song.id] = song.info.fullSpeedBPM
             }, sections: Self.sections(of: songs), cleanInARow: AppSettings.rules.cleanToPass)
         report.recordings = takes.map(\.recording)
         try report.write(
@@ -266,11 +268,11 @@ struct ReportDraft {
             recordings: Dictionary(uniqueKeysWithValues: takes.map { ($0.recording.id, $0.file) }))
     }
 
-    /// The sections each of `songs` has, as Today offers them to work on,
-    /// by path: what a reviewer's goal can be on.
-    static func sections(of songs: [Song]) -> [String: [PracticeReport.Part]] {
+    /// The sections each of `songs` has, as Today offers them to work on:
+    /// what a reviewer's goal can be on.
+    static func sections(of songs: [Song]) -> [SongID: [PracticeReport.Part]] {
         songs.reduce(into: [:]) { sections, song in
-            sections[song.relativePath] = SongSections.peek(from: song.folder).all
+            sections[song.id] = SongSections.peek(from: song.folder).all
                 .filter(\.isConfirmed)
                 .map { PracticeReport.Part(id: $0.id.uuidString, name: $0.name) }
         }
@@ -356,7 +358,8 @@ private struct ShareAnchor: NSViewRepresentable {
 #Preview("Nothing to share yet") {
     let library = PreviewLibrary.empty()
     return Group {
-        if let journal = library.journal, let person = library.person {
+        let journal = library.journal
+        if let person = library.person {
             ShareReportSheet(journal: journal, person: person)
         } else {
             LibraryProblemBanner(problems: library.problems)
@@ -367,7 +370,8 @@ private struct ShareAnchor: NSViewRepresentable {
 #Preview("A note and takes to share") {
     let library = previewWithNote()
     return Group {
-        if let journal = library.journal, let person = library.person {
+        let journal = library.journal
+        if let person = library.person {
             ShareReportSheet(
                 journal: journal, person: person, songs: PreviewLibrary.songs,
                 findTakes: previewTakes(of:recordedBy:in:))

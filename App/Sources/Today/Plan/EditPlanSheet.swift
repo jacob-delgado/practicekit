@@ -1,4 +1,5 @@
 import Practice
+import PracticeVocabulary
 import SwiftUI
 
 /// Changing the plan before it starts (docs/design.md, *Today*): each

@@ -1,4 +1,6 @@
 import Journal
+import Library
+import PracticeVocabulary
 import SwiftUI
 
 /// The tempo lines, to chart one, listed as Today's chooser lists songs and
@@ -10,8 +12,8 @@ import SwiftUI
 /// double click does; the search is a click or Edit → Find… (⌘F) away.
 struct ChartSongSheet: View {
     let choices: [TempoLineChoice]
-    /// A song's cover art, by its path.
-    let coverArt: (String) -> URL?
+    /// A song's cover art.
+    let coverArt: (SongID) -> URL?
     let choose: (TempoLine) -> Void
     @State private var selection: TempoLine?
     @State private var query = ""
@@ -20,7 +22,7 @@ struct ChartSongSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     init(
-        choices: [TempoLineChoice], chosen: TempoLine?, coverArt: @escaping (String) -> URL?,
+        choices: [TempoLineChoice], chosen: TempoLine?, coverArt: @escaping (SongID) -> URL?,
         choose: @escaping (TempoLine) -> Void
     ) {
         self.choices = choices
@@ -50,7 +52,7 @@ struct ChartSongSheet: View {
                             }
                         } icon: {
                             CoverArtView(
-                                url: coverArt(choice.line.songPath), fallbackSymbol: "music.note",
+                                url: coverArt(choice.line.song), fallbackSymbol: "music.note",
                                 size: 18)
                         }
                     }
@@ -126,14 +128,14 @@ struct ChartSongSheet: View {
             ChartSongSheet(
                 choices: TempoLineChoice.choices(
                     for: lines,
-                    songName: { path in
-                        PreviewLibrary.songs.first { $0.relativePath == path }?.name ?? path
+                    songName: { song in
+                        PreviewLibrary.songs.first { $0.id == song }?.name ?? Song.untitled
                     },
                     sectionName: { sections[$0.sectionID ?? ""]?.name ?? "" },
                     sectionStart: { sections[$0.sectionID ?? ""]?.start }),
                 chosen: chosen,
-                coverArt: { path in
-                    PreviewLibrary.songs.first { $0.relativePath == path }?.coverArt
+                coverArt: { song in
+                    PreviewLibrary.songs.first { $0.id == song }?.coverArt
                 },
                 choose: { _ in })
         }
@@ -141,24 +143,24 @@ struct ChartSongSheet: View {
 
     #Preview("Choosing a song to chart") {
         ChartSongSheet.preview(
-            PreviewLibrary.songs.map { TempoLine(songPath: $0.relativePath, sectionID: nil) },
-            chosen: TempoLine(songPath: PreviewLibrary.typicalSong.relativePath, sectionID: nil))
+            PreviewLibrary.songs.map { TempoLine(song: $0.id, sectionID: nil) },
+            chosen: TempoLine(song: PreviewLibrary.typicalSong.id, sectionID: nil))
     }
 
     #Preview("Choosing a song or one of its sections") {
         // The first song, its choruses told apart by where they start; the
         // second without a line of its own, above its solo and bridge
-        let first = PreviewLibrary.typicalSong.relativePath
-        let second = PreviewLibrary.lessFamiliarSong.relativePath
+        let first = PreviewLibrary.typicalSong.id
+        let second = PreviewLibrary.lessFamiliarSong.id
         ChartSongSheet.preview(
             [
-                TempoLine(songPath: first, sectionID: nil),
-                TempoLine(songPath: first, sectionID: "chorus"),
-                TempoLine(songPath: first, sectionID: "last-chorus"),
-                TempoLine(songPath: second, sectionID: "solo"),
-                TempoLine(songPath: second, sectionID: "bridge"),
+                TempoLine(song: first, sectionID: nil),
+                TempoLine(song: first, sectionID: "chorus"),
+                TempoLine(song: first, sectionID: "last-chorus"),
+                TempoLine(song: second, sectionID: "solo"),
+                TempoLine(song: second, sectionID: "bridge"),
             ],
-            chosen: TempoLine(songPath: first, sectionID: "chorus"),
+            chosen: TempoLine(song: first, sectionID: "chorus"),
             sections: [
                 "chorus": ("Chorus", "1:12"), "last-chorus": ("Chorus", "2:48"),
                 "solo": ("Guitar Solo", "2:05"), "bridge": ("Bridge", "2:40"),

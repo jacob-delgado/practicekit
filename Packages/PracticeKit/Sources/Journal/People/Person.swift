@@ -20,27 +20,21 @@ public final class Person {
     public static let colors = ["blue", "green", "orange", "pink", "purple", "teal"]
 
     /// The person's identity, stable across devices.
-    public var id = UUID()
+    public internal(set) var id = UUID()
     /// The name shown in the person menu.
-    public var name = ""
+    public internal(set) var name = ""
     /// The role, stored as its raw value so sync can carry it.
-    public var roleValue = Role.student.rawValue
+    var roleValue = Role.student.rawValue
     /// The avatar color, one of ``colors``.
-    public var color = "blue"
+    public internal(set) var color = "blue"
     /// When the person was added.
-    public var createdAt = Date.now
-    /// Their sessions; removed with them.
-    @Relationship(deleteRule: .cascade, inverse: \PracticeSession.person)
-    public var sessions: [PracticeSession]? = []
-    /// Their goals; removed with them.
-    @Relationship(deleteRule: .cascade, inverse: \Goal.person)
-    public var goals: [Goal]? = []
-    /// Where they are with each song; removed with them.
-    @Relationship(deleteRule: .cascade, inverse: \SongProgress.person)
-    public var songProgress: [SongProgress]? = []
-    /// Their time just playing; removed with them.
-    @Relationship(deleteRule: .cascade, inverse: \PlayTime.person)
-    public var playTimes: [PlayTime]? = []
+    public internal(set) var createdAt = Date.now
+    /// When the person chose what to look up online; nil until asked.
+    var lookupsChosenAt: Date?
+    /// Whether missing cover art is looked up, once chosen.
+    var coverArtLookup = false
+    /// Whether lyrics are looked up, once chosen.
+    var lyricsLookup = false
 
     /// A person called `name` in `role`.
     public init(name: String, role: Role, color: String) {
@@ -50,7 +44,7 @@ public final class Person {
     }
 
     /// The role; an unknown stored value reads as a student, who sees least.
-    public var role: Role {
+    public internal(set) var role: Role {
         get { Role(rawValue: roleValue) ?? .student }
         set { roleValue = newValue.rawValue }
     }

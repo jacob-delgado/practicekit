@@ -1,7 +1,10 @@
 import Foundation
-import Journal
-import SwiftData
+@_spi(JournalInvariants) import Journal
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 @MainActor
 struct SessionTests {
@@ -17,26 +20,26 @@ struct SessionTests {
         _ journal: Journal, _ person: Person, at date: Date
     ) throws -> PracticeSession {
         try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: "Song A",
-            steps: [("tune", 1), ("song", 9)], at: date)
+            for: person, song: songA,
+            steps: [(.tune, 1), (.song, 9)], at: date)
     }
 
     @Test func aSessionKeepsItsPlannedStepsInOrder() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
         let session = try Self.start(journal, sam, at: Self.monday)
 
         // Assert
-        #expect(session.orderedSteps.map(\.kind) == ["tune", "song"])
+        #expect(session.orderedSteps.map(\.step) == [.tune, .song])
         #expect(session.orderedSteps.map(\.plannedMinutes) == [1, 9])
     }
 
     @Test func practicedTimeLeavesOutPauses() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.start(journal, sam, at: Self.monday)
 
@@ -49,7 +52,7 @@ struct SessionTests {
 
     @Test func everyRepIsKeptWithTheColdRunMarked() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let step = try #require(try Self.start(journal, sam, at: Self.monday).orderedSteps.last)
 
@@ -66,7 +69,7 @@ struct SessionTests {
 
     @Test func practiceDaysCountFinishedSessionsOnlyAndOnlyTheirOwner() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         let day = 86_400.0
@@ -92,7 +95,7 @@ struct SessionTests {
 
     @Test func fiveMinutesMakeAShortPracticeDay() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.finish(
             try Self.start(journal, sam, at: Self.monday + 3_600), at: Self.monday + 3_900,
@@ -110,7 +113,7 @@ struct SessionTests {
     @Test func aLessonDayIsAFullPracticeDay() throws {
         // Arrange: a lesson on Tuesday with no practice, and one on
         // Wednesday after five minutes of practice
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let day = 86_400.0
         try journal.setLessonDay(true, on: Self.monday + day, for: sam, calendar: Self.calendar)
@@ -129,50 +132,34 @@ struct SessionTests {
         #expect(days == [Self.monday + day: .full, Self.monday + 2 * day: .full])
     }
 
-    @Test func goalsBelongToTheirDayAndPerson() throws {
-        // Arrange
-        let journal = try Journal(url: nil)
+    @Test func removingAPersonRemovesTheirSessionsStepsAndRepsAlone() async throws {
+        // Arrange: a session each, each with a rep
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
-        try journal.addGoal(
-            "Verse at 80 BPM", kind: .tempo, source: .teacher, for: sam, on: Self.monday + 100,
-            calendar: Self.calendar)
-        try journal.addGoal(
-            "Chorus", kind: .text, source: .person, for: sam, on: Self.monday + 90_000,
-            calendar: Self.calendar)
-        try journal.addGoal(
-            "Scales", kind: .text, source: .person, for: alex, on: Self.monday,
-            calendar: Self.calendar)
+        for person in [sam, alex] {
+            let session = try Self.start(journal, person, at: Self.monday)
+            let step = try #require(session.orderedSteps.first)
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: 80, in: step, at: Self.monday + 30)
+            try journal.finish(session, at: Self.monday + 60, pausedSeconds: 0)
+        }
+        let stepsEach = try #require(try journal.rowCounts()["SessionStep"]) / 2
 
         // Act
-        let today = try journal.goals(for: sam, on: Self.monday + 5_000, calendar: Self.calendar)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
-        // Assert
-        #expect(today.map(\.text) == ["Verse at 80 BPM"])
-        #expect(today.first?.source == .teacher)
-    }
-
-    @Test func removingAPersonRemovesTheirJournal() throws {
-        // Arrange
-        let journal = try Journal(url: nil)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        let alex = try journal.addPerson(named: "Alex", role: .student)
-        try journal.finish(
-            try Self.start(journal, sam, at: Self.monday), at: Self.monday + 60, pausedSeconds: 0)
-
-        // Act
-        try journal.remove(sam)
-
-        // Assert
-        let context = journal.container.mainContext
-        #expect(try context.fetchCount(FetchDescriptor<PracticeSession>()) == 0)
-        #expect(try context.fetchCount(FetchDescriptor<SessionStep>()) == 0)
+        // Assert: Alex's alone remain
+        #expect(try journal.rowCounts()["PracticeSession"] == 1)
+        #expect(try journal.rowCounts()["SessionStep"] == stepsEach)
+        #expect(try journal.rowCounts()["RepRecord"] == 1)
         #expect(try journal.people().map(\.id) == [alex.id])
     }
 
     @Test func aStepKeepsItsFirstStartAndLastLeave() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let step = try #require(try Self.start(journal, sam, at: Self.monday).orderedSteps.first)
 
@@ -189,7 +176,7 @@ struct SessionTests {
 
     @Test func aSessionIsRatedWithAFeelingAndANote() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.start(journal, sam, at: Self.monday)
 
@@ -199,26 +186,5 @@ struct SessionTests {
         // Assert
         #expect(session.feeling == .tooEasy)
         #expect(session.note == "Chorus change is clean now")
-    }
-
-    @Test func goalsAreCheckedOffAndRemoved() throws {
-        // Arrange
-        let journal = try Journal(url: nil)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        let keep = try journal.addGoal(
-            "Verse", kind: .text, source: .person, for: sam, on: Self.monday,
-            calendar: Self.calendar)
-        let drop = try journal.addGoal(
-            "Solo", kind: .text, source: .person, for: sam, on: Self.monday, calendar: Self.calendar
-        )
-
-        // Act
-        try journal.setDone(keep, true)
-        try journal.remove(drop)
-
-        // Assert
-        let left = try journal.goals(for: sam, on: Self.monday, calendar: Self.calendar)
-        #expect(left.map(\.text) == ["Verse"])
-        #expect(left.first?.isDone == true)
     }
 }

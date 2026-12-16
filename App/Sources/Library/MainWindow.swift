@@ -2,6 +2,7 @@ import Controllers
 import Journal
 import Library
 import Pipeline
+import PracticeVocabulary
 import SongTempo
 import SwiftUI
 import Tuner
@@ -14,7 +15,7 @@ struct MainWindow: View {
     @State private var library: LibraryModel
     @State private var imports: ImportModel
     @State private var exports: ExportModel
-    /// Who's practicing: the library's, shared with every window.
+    /// Who's practicing: the journal's, shared with every window.
     private let people: PeopleModel
     /// Whether this window asks for a person to add.
     @State private var isAddingPerson = false
@@ -23,6 +24,7 @@ struct MainWindow: View {
     @State private var models: WindowModels
     /// The song opened from Play to play along with, guitar part off.
     @State private var removal: SongRemoval
+    @State private var rename = SongRename()
     private let tempoCorrector: TempoCorrector
     @State private var columns = NavigationSplitViewVisibility.all
     /// Whether the window shows a sheet, for the questions it asks with
@@ -35,13 +37,17 @@ struct MainWindow: View {
     @Environment(TunerModel.self) private var tuner: TunerModel?
     @Environment(\.openWindow) private var openWindow
     @Environment(MetronomeModel.self) private var metronome
-    private let journal: Journal?
+    private let journal: Journal
     private let problems: LibraryProblems
     @FocusedValue(\.player) private var player
 
-    /// The window on `open`, importing with the app's `separation` model,
-    /// showing `start` first: Today, unless a preview shows another screen.
-    init(open: OpenLibrary, separation: SeparationModel, showing start: SidebarItem? = .today) {
+    /// The window on `open` and `journal`, importing with the app's
+    /// `separation` model, showing `start` first: Today, unless a preview
+    /// shows another screen.
+    init(
+        open: OpenLibrary, journal opened: OpenJournal, separation: SeparationModel,
+        showing start: SidebarItem? = .today
+    ) {
         _launchTuner = State(
             initialValue: LaunchTunerScreen(
                 firstWindowThisLaunch: !Self.tunedThisLaunch,
@@ -54,13 +60,15 @@ struct MainWindow: View {
         _exports = State(initialValue: ExportModel(library: library.location))
         _removal = State(
             initialValue: SongRemoval(
-                location: library.location, people: { [people = open.people] in people.takeOwners })
+                location: library.location,
+                people: { [people = opened.people] in people.takeOwners }
+            )
         )
-        let journal = open.journal
-        self.journal = journal
-        tempoCorrector = open.tempoCorrector
-        people = open.people
-        _models = State(initialValue: WindowModels(on: open, offline: Self.isOffline))
+        journal = opened.journal
+        tempoCorrector = opened.tempoCorrector
+        people = opened.people
+        _models = State(
+            initialValue: WindowModels(on: open, journal: opened, offline: Self.isOffline))
         _imports = State(
             initialValue: ImportModel(library: library.location, separation: separation))
     }
@@ -177,11 +185,9 @@ struct MainWindow: View {
         columnsAndBar
             .focusedSceneValue(\.exporter, exports)
             .sheet(item: Bindable(reportSharing).person) { person in
-                if let journal {
-                    ShareReportSheet(journal: journal, person: person, songs: library.songs)
-                }
+                ShareReportSheet(journal: journal, person: person, songs: library.songs)
             }
-            .focusedSceneValue(\.reportSharing, journal == nil ? nil : reportSharing)
+            .focusedSceneValue(\.reportSharing, reportSharing)
             .modifier(
                 AsksAboutOnlineLookups(
                     people: people, personal: models.personal, sheet: sheetInWindow)
@@ -209,6 +215,7 @@ struct MainWindow: View {
                 library.reload()
             }
             .modifier(FollowsRemoval(library: library, removal: removal))
+            .modifier(AsksForSongTitle(rename: rename))
             .dropDestination(for: URL.self) { files, _ in
                 queue(files)
                 return true
@@ -251,37 +258,28 @@ struct MainWindow: View {
         setUp: (LibraryProblems) -> Void = { _ in }
     ) -> some View {
         let open = OpenLibrary.empty()
-        open.problems.attempt(.notSaved("the sample library")) {
-            guard let journal = open.journal else { return }
+        let journal = OpenJournal.preview(on: open) { journal in
             let sam = try journal.addPerson(named: "Sam", role: .student)
-            try journal.setOnlineLookups(coverArt: false, lyrics: false, for: sam, at: .now)
-            try writeSongs(songs, into: open.location.folder)
+            try journal.setOnlineLookups(OnlineLookups(), for: sam, at: .now)
+            try PreviewLibrary.writeSongs(songs, into: open.location)
             if let practiced {
                 try journal.recordPlay(
-                    of: practiced.name, for: sam, from: .now - 3_600, seconds: 600)
+                    of: practiced.id, for: sam, from: .now - 3_600, seconds: 600)
             }
         }
         setUp(open.problems)
-        return MainWindow(
-            open: open, separation: SeparationModel(showing: .ready(PreviewLibrary.folder)),
-            showing: start
-        )
-        .environment(MetronomeModel(offline: true))
-        .frame(width: width, height: height)
-    }
-
-    /// Folders for `songs` as an import leaves them: a playable song's
-    /// with empty stem files, another's with only its mixes.
-    private func writeSongs(_ songs: [Song], into library: URL) throws {
-        for song in songs {
-            let folder = library.appending(path: song.name, directoryHint: .isDirectory)
-            let files = folder.appending(path: song.isPlayable ? "stems" : "mixes")
-            try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
-            guard song.isPlayable else { continue }
-            for stem in Stem.allCases {
-                try Data().write(to: files.appending(path: "\(stem.rawValue).flac"))
+        return Group {
+            if let journal {
+                MainWindow(
+                    open: open, journal: journal,
+                    separation: SeparationModel(showing: .ready(PreviewLibrary.folder)),
+                    showing: start)
+            } else {
+                JournalScreen(problem: .notOpened(.couldNotOpen), actions: .preview)
             }
         }
+        .environment(MetronomeModel(offline: true))
+        .frame(width: width, height: height)
     }
 
     #Preview("Empty library") {
@@ -397,12 +395,12 @@ extension MainWindow {
 extension MainWindow {
     /// Plays `setlist` through from its first song, at `pace`.
     private func playThrough(_ setlist: Setlist, at pace: SetlistRun.Pace) {
-        let songs = setlist.songPaths.compactMap { path in
-            library.songs.first { $0.relativePath == path && $0.isPlayable }
+        let songs = setlist.songIDs.compactMap { songID in
+            library.songs.first { $0.id == songID && $0.isPlayable }
         }
         let run = SetlistRun(
             name: setlist.name, songs: songs, pace: pace,
-            guitars: setlists.guitars(along: songs.map(\.relativePath)),
+            guitars: setlists.guitars(along: songs.map(\.id)),
             end: { [weak personal = models.personal] in personal?.setlistRun = nil },
             open: { song in library.selection = .song(song.id) })
         models.personal.setlistRun = run
@@ -435,7 +433,7 @@ extension MainWindow {
     }
 
     /// A song row's menu: import it again if it can't play, add it to a
-    /// setlist, set how it's going, or move it to the Trash.
+    /// setlist, set how it's going, rename it, or move it to the Trash.
     @ViewBuilder
     private func songMenu(_ song: Song) -> some View {
         if !song.isPlayable {
@@ -466,6 +464,7 @@ extension MainWindow {
             }
         }
         Divider()
+        Button("Rename…") { rename.asked = song }
         Button("Move to Trash…") { removal.ask(about: song) }
     }
 
@@ -628,7 +627,7 @@ extension MainWindow {
                     guitarOff: models.personal.playingAlong == song.id,
                     importAgain: imports.chooseFile(of:),
                     // A song it couldn't open takes no runs, on any screen.
-                    loaded: { session?.playerLoaded(song.relativePath, phase: $0) },
+                    loaded: { session?.playerLoaded(song.id, phase: $0) },
                     // Showing the session step's song, it plays for the
                     // step: a run marked after it closes takes in what
                     // it played.
@@ -638,7 +637,7 @@ extension MainWindow {
                         library.selection = .learn
                     },
                     practice: {
-                        today.chooseSong(song.relativePath)
+                        today.chooseSong(song.id)
                         planSession()
                     }
                 )

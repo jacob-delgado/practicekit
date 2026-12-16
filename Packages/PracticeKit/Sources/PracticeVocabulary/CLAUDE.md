@@ -1,0 +1,24 @@
+# PracticeVocabulary (`Sources/PracticeVocabulary/`)
+
+The words the journal stores and every module shares: the step of the
+method a session's step played (`MethodStep`) and the kind it is shown as
+(`StepKind`), what a step or a goal works on (`PracticeItem`),
+why the coach offered help and what it suggested (`HelpReason`,
+`CoachSuggestion`), how a quiz question went (`QuizOutcome`), the four
+stems (`Stem`), a stem's fader strip (`StemSettings`, `Placement`) and a
+song's own click (`SongClickSetting`). It depends on nothing, so the journal can name
+them without importing Practice, Quiz, Library or AudioEngine. The
+package's `CLAUDE.md` still applies; this adds what holds here.
+
+- **A raw value is a stored format.** The journal keeps these values by
+  their raw values, and reports carry some of them, so a case is never
+  renamed and a raw value never changes. Add a case; never rename one.
+- **Values only.** No file I/O, no SwiftData, no audio: a type that needs
+  any of them stays in its module, with an extension there if it must
+  reach one of these (`PracticeStep.item(pathScale:review:)` in
+  Practice, `MixSettings` in AudioEngine).
+- **`StemSettings` stays plain data.** The audio thread copies it from
+  block to block inside `MixSettings`, so it holds nothing on the heap: no
+  `String`, array or class. `PracticeRendererTests`'
+  `aControlHoldsNothingOnTheHeap` (`_isPOD`) guards it through
+  `PlaybackControl`.

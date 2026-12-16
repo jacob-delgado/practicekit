@@ -1,0 +1,48 @@
+import Journal
+import SwiftUI
+
+/// A scene's content on the app's journal: `content` while it is open,
+/// built anew at each open (``JournalHost/generation``), and the journal
+/// screen while it isn't, whose Check for Updates is `updates`'. Shown,
+/// it carries on any removal of a person under way
+/// (``PeopleModel/continueRemovals()``).
+struct WhileJournalOpen<Content: View>: View {
+    let host: JournalHost
+    let updates: AppUpdates
+    @ViewBuilder let content: (OpenJournal) -> Content
+
+    var body: some View {
+        switch host.state {
+        case .open(let opened):
+            content(opened)
+                .id(host.generation)
+                // Once a window shows the journal, not before: a removal
+                // the last open left unfinished never holds up the next.
+                .task(id: host.generation) { opened.people.continueRemovals() }
+        case .unavailable(let problem, let triedAgain):
+            JournalScreen(
+                problem: problem, triedAgain: triedAgain, tries: host.tries, actions: actions)
+        case .noLocation:
+            JournalScreen(problem: nil, tries: host.tries, actions: actions)
+        }
+    }
+
+    private var actions: JournalScreen.Actions {
+        JournalScreen.Actions(
+            tryAgain: { host.tryAgain() }, showInFinder: { host.showInFinder() },
+            checkForUpdates: updates.isAvailable ? { updates.check() } : nil,
+            startNewJournal: host.offersNewJournal ? { host.startNewJournal() } : nil)
+    }
+}
+
+#if DEBUG
+    #Preview("Not open") {
+        WhileJournalOpen(
+            host: JournalHost(previewing: .unavailable(.saveFailed(nil), triedAgain: false)),
+            updates: AppUpdates(enabled: false)
+        ) { _ in
+            Text("Open")
+        }
+        .frame(width: 760, height: 560)
+    }
+#endif

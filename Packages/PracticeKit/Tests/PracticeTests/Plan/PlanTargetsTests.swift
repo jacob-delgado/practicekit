@@ -1,36 +1,44 @@
 import Foundation
 import Practice
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+/// The song "Song B" names in these tests.
+private let songB = SongID()
+/// The song "Song C" names in these tests.
+private let songC = SongID()
 
 /// A long plan's review steps each play a different piece: the next of
 /// the targets, in their order.
 struct PlanTargetsTests {
-    private static let song = SongFocus.whole(path: "Song A")
-    private static let songB = ReviewTarget(path: "Song B", kind: .review)
-    private static let songC = ReviewTarget(path: "Song C", kind: .review)
+    private static let song = SongFocus.whole(songA)
+    private static let reviewB = ReviewTarget(song: songB, kind: .review)
+    private static let reviewC = ReviewTarget(song: songC, kind: .review)
 
     @Test func eachReviewStepPlaysTheNextTarget() {
         // Arrange: two stretches with a review in each
         let steps: [PracticeStep] = [.song(Self.song), .review, .rest, .song(Self.song), .review]
-        let targets = PlanTargets(reviews: [Self.songB, Self.songC])
+        let targets = PlanTargets(reviews: [Self.reviewB, Self.reviewC])
 
         // Act
         let reviews = targets.reviewTargets(of: steps)
 
         // Assert
-        #expect(reviews == [nil, Self.songB, nil, nil, Self.songC])
+        #expect(reviews == [nil, Self.reviewB, nil, nil, Self.reviewC])
     }
 
     @Test func moreReviewsThanTargetsStartTheTargetsOver() {
         // Arrange
         let steps: [PracticeStep] = [.review, .rest, .review, .rest, .review]
-        let targets = PlanTargets(reviews: [Self.songB, Self.songC])
+        let targets = PlanTargets(reviews: [Self.reviewB, Self.reviewC])
 
         // Act
         let reviews = targets.reviewTargets(of: steps)
 
         // Assert
-        #expect(reviews == [Self.songB, nil, Self.songC, nil, Self.songB])
+        #expect(reviews == [Self.reviewB, nil, Self.reviewC, nil, Self.reviewB])
     }
 
     @Test func aReviewWithNothingToPlayHasNoTarget() {
@@ -47,12 +55,12 @@ struct PlanTargetsTests {
     @Test func eachReviewStepIsKeptAsWhatItPlays() {
         // Arrange
         let steps: [PracticeStep] = [.song(Self.song), .review, .rest, .review]
-        let targets = PlanTargets(reviews: [Self.songB, Self.songC])
+        let targets = PlanTargets(reviews: [Self.reviewB, Self.reviewC])
 
         // Act
         let items = targets.items(of: steps)
 
-        // Assert: the song's step is the session's, so kept as nothing
-        #expect(items == [nil, Self.songB.item.key, nil, Self.songC.item.key])
+        // Assert
+        #expect(items == [.song(songA), Self.reviewB.item, nil, Self.reviewC.item])
     }
 }

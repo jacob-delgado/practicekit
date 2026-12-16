@@ -3,6 +3,7 @@ import Audio
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 import Reports
 import SwiftUI
 
@@ -230,7 +231,10 @@ struct ReviewView: View {
 
     /// "Scale, F major, position 3": the step's kind, and what it worked on.
     private static func title(of step: PracticeReport.Step) -> String {
-        let kind = StepKind.title(ofKept: step.kind, runThrough: step.runThrough)
+        let kind =
+            StepKind(rawValue: step.kind).map {
+                StepKind.title(ofKept: $0, runThrough: step.runThrough)
+            } ?? step.kind
         return step.title.map { "\(kind), \($0)" } ?? kind
     }
 
@@ -378,18 +382,6 @@ private struct UnreadableReport: View {
     .preferredColorScheme(.dark)
 }
 
-#Preview("Signed when the people couldn't be read") {
-    let report = previewReport(.practiced())
-    return ReviewView(
-        url: previewReportURL,
-        people: PeopleModel(
-            journal: nil, removedTakes: PreviewLibrary.removedTakes, problems: LibraryProblems(),
-            defaults: .previews),
-        readReport: { _ in try report.get() }
-    )
-    .frame(width: 680, height: 800)
-}
-
 #Preview("No sessions in these days") {
     let report = previewReport(.empty())
     return ReviewView(
@@ -432,7 +424,8 @@ private func previewReport(
     _ library: PreviewLibrary, takes: Int = 0
 ) -> Result<PracticeReport, any Error> {
     Result {
-        guard let journal = library.journal, let person = library.person else {
+        let journal = library.journal
+        guard let person = library.person else {
             throw CocoaError(.fileReadUnknown)
         }
         let end = Date.now
@@ -440,9 +433,9 @@ private func previewReport(
         let sessions = try journal.sessions(for: person, in: DateInterval(start: start, end: end))
         if let last = sessions.max(by: { $0.startedAt < $1.startedAt }) {
             let helped = last.startedAt.addingTimeInterval(600)
-            try journal.recordHelpShown("Three misses in a row", in: last, for: person, at: helped)
+            try journal.recordHelpShown(.missesInARow, in: last, at: helped)
             try journal.recordHelpTaken(
-                "Slow down 10 BPM.", in: last, for: person, at: helped.addingTimeInterval(10))
+                .slowDownBy, slowDownBPM: 10, in: last, at: helped.addingTimeInterval(10))
         }
         var report = try PracticeReport.make(
             from: journal, for: person, in: DateInterval(start: start, end: end))

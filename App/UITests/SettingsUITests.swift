@@ -191,26 +191,6 @@ final class SettingsUITests: UITestCase {
     }
 
     @MainActor
-    func testAJournalThatDidNotOpenLeadsFromPeopleToTheLibraryFolder() throws {
-        // Arrange
-        var library = FixtureLibrary(songs: ["Song A"])
-        library.journalWontOpen = true
-        let app = library.launch()
-        XCTAssertTrue(app.windows.firstMatch.appears(within: 10))
-        app.typeKey(",", modifierFlags: .command)
-        XCTAssertTrue(app.toolbars.buttons["People"].appears(within: 10))
-        app.toolbars.buttons["People"].click()
-        let problem = app.windows["com_apple_SwiftUI_Settings_window"].groups["Library problem"]
-        XCTAssertTrue(problem.appears(within: 10))
-
-        // Act
-        problem.buttons["Choose Library Folder…"].click()
-
-        // Assert
-        XCTAssertTrue(app.buttons["Choose…"].appears(within: 5))
-    }
-
-    @MainActor
     func testRemovingAPersonAsksFirst() throws {
         // Arrange
         let app = openSettings(songs: ["Song A"], people: ["Sam"])

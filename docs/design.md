@@ -62,6 +62,72 @@ disagree, fix one of them in the same change.
 3. Today's session, Progress and everything else are one click away in the
    sidebar.
 
+**While the journal isn't open,** every window, Settings and a Review
+window show the journal screen instead, and the menu bar has nothing of
+it (no File › Who's Practicing): why, in a sentence, with *Try Again*
+(Return) and *Show in Finder*, which shows the journal's folder, what
+stands in the way of it, or, for a permission refused, the app's own
+folder that holds it. It says "practice history", never "journal", the
+Journal page's word, and its symbol isn't the Journal page's. Its titles:
+"Can't Open Your Practice History"; "Your Last Change Wasn't Saved", once
+a save failed and closed the journal, undoing the change, so a disk that
+frees space can't bring it back; and "PracticeKit Is Already Open", while
+another copy holds it, with Try Again alone. Why it couldn't open, or the
+change be saved, is one of; after a save, the sentence begins
+"Everything before it is safe.":
+
+| Why | It says |
+| --- | --- |
+| A newer PracticeKit used it | "Your practice history was last used by a newer version of PracticeKit, which this one can't read. Click Check for Updates to get it." *Check for Updates…* (Return) alone, as Try Again can't open it; in a build that can't update itself, "… Install the newest PracticeKit to open it." with no button |
+| Part of it is missing | "Part of your practice history is missing. If you moved or deleted any of its files, put them back (Show in Finder opens its folder), then click Try Again." |
+| The Mac is almost out of space (under 100 MB free) | "Your Mac is almost out of space. Free some space (System Settings › General › Storage shows what's using it), then click Try Again." Try Again alone: no Show in Finder, whose folder is the one not to empty |
+| No permission | "PracticeKit isn't allowed to change the folder your practice history is kept in. Click Show in Finder, choose File › Get Info, give yourself Read & Write under Sharing & Permissions, and choose Apply to enclosed items. Then click Try Again." (Finder's own words) |
+| Something in the way | "Something named “journal.store” is in the way of your practice history. Click Show in Finder, drag it to your Desktop, then click Try Again.", naming it |
+| Anything else | "PracticeKit couldn't open your practice history. Click Try Again.", or, after a save, "Everything before it is safe. Click Try Again to carry on." |
+
+Once Try Again has failed, the sentence begins "Trying again didn't
+work.", so the screen changes. Then, but on a full disk, which a new
+journal needs room on too, the screen also offers *Start Over…*, and the
+sentence ends "If it still won't open, click Start Over: your practice
+history so far is kept on this Mac."; for a newer journal, only a Debug
+build offers it, as a branch build and a `main` build share one journal
+(the app's journal host refuses it otherwise, whatever asks). It asks
+first: "Start over with a new practice history?" — what it does, then
+what it keeps: "Everyone starts again: the people who practice here and
+all their practice. Nothing is deleted: your practice history so far is
+kept on this Mac, but PracticeKit can't show it again. Your songs stay in
+your library." *Start Over* (destructive) and *Cancel*, Cancel the
+default, so Return never sets aside everyone's practice by habit; Escape
+cancels too. Start Over opens the journal once more and keeps it if it
+opens now; else it sets it aside beside the new one (docs/data-model.md,
+*Files beside the store*).
+
+With nowhere on the Mac to keep a journal, which only a damaged copy of
+the app meets, it says so with no button: "This copy of PracticeKit is
+damaged, so it has nowhere to keep your practice history. Download
+PracticeKit again and replace this copy." VoiceOver says the title and
+the sentence as the screen shows, and again at each Try Again or Start
+Over that fails, once for all the windows. Try Again that works opens
+every window afresh.
+
+**When the journal started afresh,** the main window says so once, as an
+alert titled "PracticeKit started a new practice history." whatever the
+cause, with *OK* (Return or Escape) and *Show in Finder*, by a flag in
+the app's settings. After a change of shape set the earlier journal
+aside, once per journal version: "This version can't read your earlier
+practice history, so everyone starts again. Your earlier history is kept
+on this Mac, not deleted. Your songs are still in your library." Show in
+Finder shows the journal set aside last. For a library that keeps a
+journal of its own, as builds before this one kept it
+(`.practicekit/journal.store`), checked at launch and at each library
+opened, once ever, as the library keeps it until the person removes it:
+"This version keeps practice history and songs in a new way, so everyone
+starts again. Your earlier history and songs are kept on this Mac, not
+deleted. Import your songs again to practice them." Show in Finder shows
+the library. With both
+due, the change of shape is said first, and the other at the next
+launch.
+
 ### Sidebar
 
 | Group | Item | Purpose |
@@ -92,7 +158,9 @@ of the same recording, known by its length, goes into the song's own
 folder, replacing only the tracks (and the cover, if the file has one),
 and a tempo the person confirmed stays. Every *Import Again…* opens the
 file panel saying "Choose the file “Old Demo” came from." Every row's menu offers
-*Move to Trash…* (*Moving a song to the Trash*, under Settings). Every
+*Rename…*, which asks for the song's title in a sheet titled "Rename
+Song", its title filled in, and *Move to Trash…* (*Moving a song to the
+Trash*, under Settings). Every
 row's help gives the song's whole name, which a narrow sidebar cuts
 short.
 
@@ -289,7 +357,9 @@ Two strips stay visible on every screen, and the bar holds the click:
   from its start. A Review window stays open, its reply signed by
   whoever practices. Removing the person practicing ends their session,
   if one is open, then switches to the first left the same way before
-  they go. Something that couldn't be saved for the person before, and
+  they go. They're gone from the people at once; what is theirs in the
+  journal is deleted in the background, a little at a time, and a
+  removal the app quit before finishing goes on as it next opens. Something that couldn't be saved for the person before, and
   wasn't tried again, stays theirs: the window says it with their name
   ("Couldn't save whether Alex finished the lesson."), Try Again saves
   it for them, and nobody else's save of the same lesson or day
@@ -306,16 +376,15 @@ Two strips stay visible on every screen, and the bar holds the click:
   report they share with their recordings.", which is how a teacher
   hears a student's, and the
   People pane's footer, "Everyone here keeps their own journal and
-  recorded takes on this Mac." With nobody practicing, as when
-  the journal didn't open or the people can't be read, the takes area
-  says any takes of the song are kept and show again once PracticeKit
-  knows who's practicing, and Record, left enabled so R answers, says
-  why ("Can't record while your practice journal isn't open, as each
-  take is kept for the person who played it. The notice at the bottom of
-  the window says how to fix that. Your takes are safe, and show here
-  again then.", in place of the takes area's line; "Can't record until
-  PracticeKit knows who's practicing: …" when the people can't be read)
-  and announces it; its tooltip says recording needs someone practicing.
+  recorded takes on this Mac." With nobody practicing, as when the
+  people can't be read, the takes area says any takes of the song are
+  kept and show again once PracticeKit knows who's practicing, and
+  Record, left enabled so R answers, says why ("Can't record until
+  PracticeKit knows who's practicing: each take is kept for the person
+  who played it. The notice at the bottom of the window says how to fix
+  that. Your takes are safe, and show here again then.", in place of the
+  takes area's line) and announces it; its tooltip says recording needs
+  someone practicing.
   Neither notice can be dismissed while nobody practices, and the
   people not read are named then over anything that fails later, so the
   words always lead to it. A take that couldn't be saved stays its
@@ -919,8 +988,7 @@ played Harbor Road clean 5 times in a row at full speed. Now the test: a
 clean cold run on 2 different days means you can play it.", which says
 the day too. The band's key is the song's own, or Key moved by just what the
 song's tuning or capo asks of the person's guitar: Tuning and Capo's
-Shift the Song, or the shift the library's transpose rules set (a song
-in E♭ standard up a fret on a standard-tuned guitar, one recorded with
+Shift the Song (a song in E♭ standard up a fret on a standard-tuned guitar, one recorded with
 capo 2 down two frets without it). The hands play the band's part fret
 for fret, so such a run counts as one in the band's key, and the set-up
 moves Key there, not to the recording's key; the recording's would put
@@ -1719,9 +1787,7 @@ suggestion the user takes is recorded.
   can't be opened (its permissions changed, say) is left out, and a banner
   names it, says its songs and practice are kept, and offers *Show in
   Finder* (every such folder) and *Try Again*, which reads every window's
-  list again; the rest are listed. A backup names it apart from songs
-  with a file it couldn't read: none of its songs' files are in the
-  backup, though their practice is. A reviewer's reply isn't taken in
+  list again; the rest are listed. A reviewer's reply isn't taken in
   until it opens.
 - **The window reads the songs after it opens**, away from the main
   thread, and shows no screen until that first read ends: not read yet
@@ -1756,8 +1822,8 @@ suggestion the user takes is recorded.
   leaves the song, said once, and again after a *Try Again* that still
   fails; a *Try Again* that reads it puts back what was saved. What still
   fails when tried again begins "Still couldn't", so the click is seen to
-  have tried. Work done each time a song opens (its tuning taken from the
-  library's old transpose.txt) is said once, and no more once it works.
+  have tried. Work done each time a song opens (its sections suggested)
+  is said once, and no more once it works.
   Saves that failed are named together, as *Try Again* makes them all,
   and each song once with what of it wasn't saved ("Couldn't save Song
   A's key name and speed and your goal."); several takes of a song are
@@ -1843,9 +1909,8 @@ suggestion the user takes is recorded.
   again, nor does a change refused and not made, work begun again by
   *Try Again*, what opening the library puts right (a session left
   open ending), which the next opening puts right again, or what a song
-  works out as it opens (the key heard in it, its suggested sections,
-  its tuning from the library's old transpose.txt), which its next
-  opening works out again. The banner names the latest failure, by when
+  works out as it opens (the key heard in it, its suggested sections),
+  which its next opening works out again. The banner names the latest failure, by when
   it first failed: what *Try Again* makes again and still can't keeps
   its place, though a read it only begins (a song's takes), or one made
   afresh once it saved something (the person's journal), that fails is
@@ -1961,10 +2026,8 @@ suggestion the user takes is recorded.
 - **Tuning and capo** (#35): a song carries the tuning it was recorded in
   (standard, E♭/D/C♯/B standard, Drop D/C♯/C, Open G/D/E/A/C, DADGAD;
   Drop C♯ spelled in flats as E♭ standard is, "Drop C♯ (D♭)") and the
-  band's capo, in `tuning.json` beside it; an old `transpose.txt` rule is
-  read into it once: shown even where it can't be saved, which Quit
-  doesn't ask about, and never over the person's tuning waiting for
-  *Try Again*. *Shift the Song Up 2 Frets* shifts the song so the band's
+  band's capo, in `tuning.json` beside it; standard until the person
+  says otherwise. *Shift the Song Up 2 Frets* shifts the song so the band's
   shapes fit the person's guitar with no capo or the band's (by −offset −
   band's capo + your capo), and says what it makes up for (the song's
   tuning, the band's capo). A capo of the person's own, at another fret,
@@ -2350,15 +2413,15 @@ suggestion the user takes is recorded.
   that ("The new tracks are in, but its artwork wasn't saved. Choose
   Separate Again to try once more."), never that the library is as it
   was, even when Stop came too late.
-- **A song's folder** is named for its file. A file of the same name and
-  length is the song already there, and skipped; one of another length is a
-  different song, imported beside it as "Name 2". A song whose tracks were
-  deleted, or can't be measured, is measured by the length its `info.json`
-  keeps, so Import again repairs a damaged one; one from before the length
-  was kept is asked about before its folder is used, unless a later folder
-  of the name holds the song. A folder of songs (an album's, say) is never
-  imported into. Two windows importing different songs of one name at
-  once each keep a folder of their own.
+- **A song's title** is its file's title tag, else the file's name, and
+  *Rename…* in its row's menu changes it; its folder in the library's
+  `Songs/` is named for its ID, so a rename moves nothing and its practice
+  stays its own. A file of the same title and length is the song already
+  there, and skipped; one of another length is a different song, imported
+  beside it as "Name 2". A song whose tracks were deleted, or can't be
+  measured, is measured by the length its `info.json` keeps, so Import
+  again repairs a damaged one. Two windows importing different songs of
+  one title at once each make a song of their own.
   Nothing is ever replaced
   without asking: *Separate Again* on a song in the library asks first, and
   makes only its separated tracks again, its old ones kept until the
@@ -2379,9 +2442,9 @@ suggestion the user takes is recorded.
   the song and says which happens on its disk. A song that leaves the
   library as it is separated again isn't made again, checked as the
   first track is written and again just before its folder could be made:
-  the row says it was moved to the Trash only when it is there; moved or
-  renamed, it says where the song is now; deleted, how to look for it in
-  Finder. *Import Again* then imports the file as a new song. A library
+  the row says it was moved to the Trash only when it is there; moved out
+  of the library, which folder it is in now, to move it back into
+  `Songs`; deleted, that *Import Again* imports the file as a new song. A library
   out of reach, its drive disconnected, is said apart, keeps *Separate
   Again*, and nothing is made where it was.
 - **Source quality:** a file recorded below 44.1 kHz, an MP3 or AAC under
@@ -2445,7 +2508,7 @@ suggestion the user takes is recorded.
   bottom left, where a Mac dialog keeps its help, *What the file names
   mean* opens a popover (Escape closes it, never the sheet behind) on
   what the files' names say that isn't plain
-  words (the names stay the script's), a sentence a line, in
+  words (the names keep their short forms), a sentence a line, in
   smaller text, as the people who read the names mostly never see the
   sheet: "“Guitar” in these names means the Guitar
   & Other track, so keys, horns, strings and anything else that isn't
@@ -2487,8 +2550,7 @@ suggestion the user takes is recorded.
   Show in Finder is offered only where there are mixes to show. While
   any sheet, panel or alert shows on the window, the File menu's commands that would show
   another (*New Setlist…*, *Import Songs…*, *Export Practice Mixes…*,
-  *Move to Trash…*, *Back Up Library…*, *Restore from Backup…*, *Share
-  Practice Report…*) are dimmed, as one asked
+  *Move to Trash…*, *Share Practice Report…*) are dimmed, as one asked
   for meanwhile kept the first from closing, and so are Session's *Edit
   Plan…*, *Choose Scale…*, *Choose Changes…* and *Choose Part…*, File ›
   *Who's Practicing*, whose switch can ask a question of its own, and
@@ -2593,7 +2655,13 @@ suggestion the user takes is recorded.
 - Filters: time range (week, 30 days, 12-week block, all; each that
   many whole days, today among them), at the head
   of the totals and charts it governs, below *Are you getting better?*,
-  whose window is fixed and says so; and, for the tempo line, the song or section: *Choose Song or Section…* at the end
+  whose window is fixed and says so. The tempo chart reads every rep
+  ever played, whatever the range, and All reads every session too: a
+  few sessions at a time, the screen and the app free between them. A
+  read past half a second shows a bar under the range, filling by the
+  sessions read and naming the month it is in ("Reading March 2019…"),
+  and the range picked shows at once; the figures change when the read
+  is done. And, for the tempo line, the song or section: *Choose Song or Section…* at the end
   of the chart's title row (the title names it, "Harbor Road – Chorus",
   a dash and not a comma, which a song's name may hold) opens a bordered
   list with a search field, AppKit's own (the magnifier inside, a clear
@@ -3068,8 +3136,7 @@ player's words, "Key: A (up 2 frets) · about 78 BPM (85%)". The guitar is
 the one that plays the band's shapes along with the song as Key moved it:
 the band's capo moved with the song (none below the nut), and standard
 wherever Key makes up for the song's tuning (an E♭-standard song moved up
-2 frets is standard with capo 1). A library's old `transpose.txt` is read
-for a song not yet opened, without saving.
+2 frets is standard with capo 1).
 *Play Setlist* opens each song with its own mix, speed and key and plays
 it, and *Play at Full Speed* plays every song at 100%, as at a gig,
 keeping the speed saved for each (a speed changed during the run is for
@@ -3221,8 +3288,7 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   about it again, and tries it again, unless the report has opened in
   another window since, whose reply went on from what was kept and is
   the newer. A send never replaces a copy this Mac couldn't read: that one is kept beside
-  it, its name dated (`<report>.2026-12-14 195812.json`), and a backup
-  carries it. What goes wrong with this Mac's copy of
+  it, its name dated (`<report>.2026-12-14 195812.json`). What goes wrong with this Mac's copy of
   it is said above *Send Reply…*, as a caution comes before what it's
   about, naming the copy and saying the reply sent isn't affected, as
   a teacher reads "the reply" as the one the student has. When the
@@ -3234,8 +3300,8 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   library's drive is connected, then click Try Again." whenever a copy
   couldn't be read, as an unplugged drive is the likeliest cause. A
   damaged one, no reply at all, is set aside beside it, as
-  `<report>.damaged.json`, so the reply sent next never replaces it,
-  and a backup carries it as it is; the window says "This Mac's copy of
+  `<report>.damaged.json`, so the reply sent next never replaces it;
+  the window says "This Mac's copy of
   the reply you sent Sam before is damaged. …The damaged copy is kept,
   set aside." with *Show in Finder*. One a newer PracticeKit kept is
   left as it is and never kept over, for that version to go on from:
@@ -3398,10 +3464,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   either), what emptying the Trash frees, counting all of it, that the
   practice stays in the journal ("Everyone's practice with it stays in
   their journal" where others practice here too), and that
-  dragging its folder from the Trash back into the folder it was in
-  (named: "PracticeKit", or an album's folder) brings the song back, its
-  practice with it, as the song's place in the library is what the
-  journal knows it by. It doesn't promise Finder's *Put Back*, which
+  dragging its folder, named (“0B4C…”, its ID), from the Trash back into
+  the Songs folder in the library brings the song back, its practice
+  with it, as the song's folder is what the journal knows it by. It doesn't promise Finder's *Put Back*, which
   Finder doesn't reliably offer for an item an app moved to the Trash
   (`FileManager.trashItem`), and never promises that importing again
   does: an import from another place lists a new song, and sections and
@@ -3520,7 +3585,9 @@ marked plays whole, over its minutes.
 
 ## Data model
 
-Stored with SwiftData in the library folder. The model is shaped so iCloud
+Stored with SwiftData in the library folder, in one schema with no
+migrations: docs/data-model.md says why each model exists, and links to
+the listing of its shape. The model is shaped so iCloud
 sync can be added after Developer ID signing (#14): every property optional
 or defaulted, no unique constraints, every relationship optional, and a UUID
 on every record. Sessions and events carry a client-generated ID so a record
@@ -3533,95 +3600,38 @@ verdicts and charts are derived from them, never stored as the truth.
 | Entity | Holds | Belongs to |
 | --- | --- | --- |
 | `Person` | name, role (student or teacher), avatar color | |
-| `Song` | title, artist, key, tempo and whether the person confirmed or corrected it, tuning offset, cover art, folder | the library (shared) |
+| `Song` | its `SongID`, the name of its folder, by which the journal's `SongRecord` names it; and, kept in that folder, its title, artist, key, tempo and whether the person confirmed or corrected it, tuning offset and cover art | the library (shared) |
 | `Section` | name, start, end, confirmed or suggested | `Song` |
-| `SongProgress` | status (want/working/able/mastered), status dates (its last change, and when it first reached Can play), chosen chord shapes. One per person and song: a backup's record of a song already placed takes the later status and the earlier first Can play, and dates a move into Can play as the backup does, or from the move itself in a backup from before that was kept, while a move within Can play keeps the date the song came there, unless the backup has it coming back later, and a song whose place here stands keeps its date here; a journal an earlier restore left with two is tidied to one | `Person`, `Song` |
-| `CanPlayEntry` | when the song last came into Can play from outside it, which its reviews count from: a song moved back to Working On and learned again starts over. A song in Can play since before version 25 has none until it moves, and counts from its last change of status; moved within Can play, it keeps that date | `Person`, `Song` |
+| `SongProgress` | status (want/working/able/mastered), status dates (its last change, when it first reached Can play, and when it last came into Can play from outside it, which its reviews count from: a song moved back to Working On and learned again starts over; moved within Can play, it keeps that date), chosen chord shapes. One per person and song | `Person`, `Song` |
 | `Rig` | slot, name, blocks and their settings, cabinet, mic | `Person` |
 | `SongRigPlan` | section → rig, switching mode (automatic or pedal) | `Person`, `Song` |
 | `PedalMapping` | device, input (left, right, both, long press), action | `Person` |
-| `Session` | planned minutes, started, ended, paused time, plan template, rating, note | `Person` |
-| `Step` | kind, name, planned minutes, actual start and end | `Session` |
-| `SessionEnding` | finished, stopped early, or interrupted (app or window closed, person removed); none means finished | `Session` |
-| `StepDetail` | what a step was in words ("F major, position 3"), and its item's identity | `Step` |
+| `Session` | planned minutes (its steps'), started, ended and how (finished, stopped early, or interrupted: app or window closed, person removed), paused time, plan template, rating, note | `Person` |
+| `Step` | the step of the method (its kind follows), planned minutes, actual start and end, time taken without pauses, what it worked on (a part, a scale, a chord change, a warm-up exercise, a review's song); its words ("F major, position 3") are composed as it is read | `Session` |
 | `PlayTime` | song or rig, minutes, counted as practice or not, revisit flag | `Person` |
-| `Rep` | clean or miss, cold run flag, tempo, timestamp | `Step` or `PlayTime` |
-| `GuitarOffRep` | the rep was played with the guitar part silent and drums, bass and vocals all heard (off for playing along, muted, its fader all the way down, or the other three soloed; only the drums soloed isn't one); none means it was heard | `Rep` |
-| `CoveredRep` | what a rep of a step on the session's song covered: the whole song, a section (its identity, and its name then) or a plain loop; a rep from before version 19 has none, and covered the whole song, or in a step on one part, that part | `Rep` |
-| `LoopedRep` | the loop a rep over a section or a plain loop was played over: its start and end in seconds of the song, and how far an edge can move and still be that loop (a bar); a section's edges can move later, and a plain loop has no other record of where it was. A rep from before version 21 has none | `Rep` |
-| `KeptRunThrough` | a review step's first rep, its run through: what it played (the item; a review of a learned song, or a play-through of one not learned yet; the whole song, or one part, by identity and its name then), the song's full speed then, and how it went: clean, a miss not said further, kept going or stopped, and the section it slipped in, if said. Kept as soon as the run is marked, and again as each question is answered. A review from before version 24 has none, and its reps are all reps | `Rep` |
-| `KeyShiftedRep` | how far Key moved the song from its recorded key for a rep, in semitones, up when positive: a run a half step up isn't the song in the band's key. None means it was played in the band's key: as recorded, or moved just for the song's tuning on the person's guitar; a rep from before version 22 has none | `Rep` |
+| `Rep` | clean or miss, cold run flag, tempo, timestamp; played with the guitar part silent and drums, bass and vocals all heard (off for playing along, muted, its fader all the way down, or the other three soloed; only the drums soloed isn't one) or heard; how far Key moved the song from its recorded key, in semitones, up when positive (a run a half step up isn't the song in the band's key; none means the band's key, as recorded or moved just for the song's tuning on the person's guitar); what a rep of a step on the session's song covered: the whole song, a section (its identity, and its name then), a plain loop, or the click alone; the loop a rep over a section or a plain loop was played over (its start and end in seconds of the song, and how far an edge can move and still be that loop, a bar), as a section's edges can move later and a plain loop has no other record of where it was; and whether it was a run once more after a review's run through | `Step` or `PlayTime` |
+| `RunThrough` | a review step's first rep, its run through: a review of a learned song, or a play-through of one not learned yet; the whole song, or one part (by identity, and its name then); the song's full speed then; and for a run that wasn't clean, whether it kept going or stopped and the section it slipped in, once said. Kept as soon as the run is marked, and again as each question is answered | `Rep` |
 | `ChordDrill` | chord pair, shapes, clean changes in one minute | `Step` |
-| `ScaleProgress` | scale, position, gates passed with dates, passed date. A seven-note scale's numbered positions were rebuilt, from three notes a string into its pentatonic box with two notes more, keeping positions 1 to 5's names: the progress on them, the open position's aside, was on shapes never played, so a journal forgets it, with its passes and runs from memory, when it first opens at version 23, and a backup of format 1 restores without it | `Person` |
-| `ScaleColdRun` | a passed scale played once from memory: when, and clean or missed; a check, or a review's first run; for the miss that slipped, the part it put back to pass again, so the Journal's block counts that part unpassed until it passes again | `Person` |
+| `ScaleProgress` | scale, position, each pass of a gate part with its date, passed date; its runs from memory | `Person` |
+| `ScaleColdRun` | a passed scale played once from memory: when, and clean or missed; a check, or a review's first run; for the miss that slipped, the part it put back to pass again, so the Journal's block counts that part unpassed until it passes again | `ScaleProgress` |
 | `WarmUpProgress` | exercise, finger order, even at 60 BPM date | `Person` |
-| `Goal` | kind (tempo, streak, time/items, free text), target, the song, part, scale or chord change it is for, source (person, teacher, suggested), day, done, and for a teacher's goal the day it is due by (`GoalDueDay`, version 27), running from its day until then; a teacher's suggestion waiting to be accepted keeps its kind, target and song beside it | `Person` |
+| `Goal` | kind (tempo, streak, time/items, free text), target, the song, part, scale or chord change it is for, source (person, teacher, suggested), day, done, and for a teacher's goal the day it is due by, running from its day until then; a teacher's suggestion waiting to be accepted keeps its kind, target and song beside it | `Person` |
 | `Lesson` | date, teacher, rating, notes | `Person` |
 | `Note` | day, what broke, what fixed it, how it felt, tags (relaxed, sore, tense, recorded) | `Person` |
-| `HelpTaken` | trigger (misses, stuck, tense, no progress), suggestion taken | `Step` |
+| `HelpTaken` | the coach's suggestion taken, by its id in the coach's catalog, and for slowing down its amount; with `HelpShown`, the help's reason (misses, stuck, tense) | `Session` |
 | `Card` | deck, prompt, answer, sound, generated from | the app (shared) |
-| `CardReview` | right or wrong, box after | `Person`, `Card` |
+| `CardReview` | box after the last answer, and every answer: when, right or wrong | `Person`, `Card` |
 | `TheoryLessonDone` | lesson, when the person marked it done | `Person` |
-| `Comment` | author, target (day, song moment, session, or a report's days as a whole, kept with those days), text, from a report; it and a suggestion each keep when the reply they last came in was sent (`ReplyItemSent`, version 28), so an earlier send changes neither | `Person` |
+| `Comment` | author, target (day, song moment, session, or a report's days as a whole, kept with those days), text, from a report; it and a suggestion each keep when the reply they last came in was sent, and an item a later reply took out is kept as taken back (`TakenBackReplyItem`), so an earlier send changes neither | `Person` |
 | `Recording` | not in the journal: a take, kept beside its song in the folder of the person who recorded it (`takes/<their ID>/`, ARCHITECTURE.md), its sound in a file of its own and its place in their `takes.json`: where in the song it starts, the speed it was recorded at, when it was recorded (as it stopped), and whether it plays along; deleted with them | `Person` |
-| `TidyDone` | a one-time change to what the journal keeps, by name, made when it first opens in the version that needs it, kept so it is made once | the journal |
 
 Settings that are not per person (appearance, library folder, keep awake)
 live in `UserDefaults`, not the journal. So does where a page was left for
 each person, by their ID (Theory's Keys or Modes): it is this Mac's, not
-a fact of practice, so no backup or report carries it.
+a fact of practice, so no report carries it.
 
-A backup holds the journal as plain values in a numbered format, raised
-whenever an older PracticeKit would drop or misread something in it, so
-that app refuses the backup instead of restoring part of it; a backup in
-an older format restores as its records mean now. Format 2 is the first since the seven-note
-shapes were rebuilt. Format 4 carries the reviewers' comments and
-suggestions a person took in from replies, with a comment's days, a
-goal's number and the person's answer, and when the reply each last
-came in was sent, and of an item a later reply took back, when that
-was sent: a restore on a new Mac keeps them, and a reply opened again
-there is taken in as it would have been here. Of an item both the
-backup and the journal have, the later copy stands, as when a reply is
-taken in: the one from the reply sent later, with its edit, or gone if
-that reply took it back (a suggestion the person had answered stays as
-they answered it, and one sent again unchanged keeps the answer given
-here); of the same reply's, the one the person answered. The restore's
-alert says apart what went: "2 comments or suggestions a reviewer took
-back are gone." A backup in an older format has none.
-
-A backup carries each song's own files (info, practice setup,
-sections, chords, the chord lane as corrected, key, lyrics, and that
-they were removed, the tab with the file added, as it came, and the
-tuning and capo), the whole journal, the replies sent and as written
-since, each file as it is, and everyone's rigs; the save panel says so,
-in words made from the same list of files, and that it holds no
-separated tracks or recordings ("copy the library folder for those"),
-and so does the restore's alert. Carrying the lyrics and tab raised its
-own format to 2; the chord lane, tuning and capo, and the replies as
-they are, to 3. What couldn't be read is left out and said, never
-failing the rest: a folder, a song's file, a reply. A library that
-can't be read to back up ("Check that its drive is connected") is said
-apart from a backup that can't be saved where chosen ("Check that
-there's free space, or choose another place").
-
-A restore is all of the journal or none of it: a backup a newer
-PracticeKit made (its own format or its journal's) is refused before
-anything is written ("This backup was made by a newer PracticeKit, so
-nothing in it was restored. Choose PracticeKit › Check for Updates…,
-then restore it again."), as is one with a song outside the library,
-and a restore that fails to write leaves the journal as it was and says
-so, never blaming the file: "Couldn't restore into your library. Check
-that your Mac has free space and, if your library is on an external
-drive, that it's connected, then try again. The backup file is fine."
-Song files written before such a failure stay, and restoring again
-finishes. A backup that can't be read says why, each with what to do:
-in iCloud Drive and not downloaded ("…Download it, then restore it
-again once it's downloaded.", *Download*), not opened ("Couldn't open
-the backup. Check that its drive is connected, then try again. The
-backup file may be fine.", *Try Again*), made by a newer PracticeKit,
-read from its version first, whatever else changed, and, only for a
-file that isn't a backup at all, "This file isn't a PracticeKit
-backup." with *Choose Another File…*.
+PracticeKit has no backup and no restore before 1.0: the journal's
+shape still changes, and a backup's format would change with it.
 
 ## Report file
 

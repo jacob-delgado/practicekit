@@ -1,6 +1,7 @@
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 import Quiz
 import SwiftUI
 
@@ -297,8 +298,8 @@ private struct DayRow: View {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(day.sessions) { session in
                     SessionSummary(
-                        session: session, songName: songName(session.songPath),
-                        details: sessionDetails[session.id])
+                        session: session, songName: songName(session.songID),
+                        details: sessionDetails[session.id], stepDetails: stepDetails(of: session))
                     ForEach(Array((help[session.id] ?? []).enumerated()), id: \.offset) { item in
                         Label(item.element.line, systemImage: "lifepreserver")
                     }
@@ -370,7 +371,7 @@ private struct DayRow: View {
     /// and how its last rated session felt, at what its rating was of.
     private var details: String? {
         let rated = day.sessions.last { $0.feeling != nil }
-        let names = Array(Set(day.sessions.compactMap { songName($0.songPath) })).sorted()
+        let names = Array(Set(day.sessions.compactMap { songName($0.songID) })).sorted()
         let songs = names.isEmpty ? nil : names.joined(separator: ", ")
         return switch (songs, rated.flatMap(SessionSummary.felt)) {
         case (let songs?, let felt?): "\(songs) · felt \(felt)"
@@ -380,8 +381,19 @@ private struct DayRow: View {
         }
     }
 
-    private func songName(_ path: String?) -> String? {
-        songs.first { $0.relativePath == path }?.name ?? path
+    /// What each of `session`'s steps worked on, in words, by its order,
+    /// where that says more than its kind.
+    private func stepDetails(of session: PracticeSession) -> [Int: String] {
+        Dictionary(
+            session.orderedSteps.compactMap { step in
+                step.step.detail(
+                    song: songName(step.song), section: step.itemSectionName, itemID: step.itemID
+                ).map { (step.order, $0) }
+            }, uniquingKeysWith: { first, _ in first })
+    }
+
+    private func songName(_ song: SongID?) -> String? {
+        song.map { song in songs.first { $0.id == song }?.name ?? Song.untitled }
     }
 }
 
@@ -389,6 +401,8 @@ private struct SessionSummary: View {
     let session: PracticeSession
     let songName: String?
     let details: SessionDetails?
+    /// What each step worked on, in words, by its order.
+    let stepDetails: [Int: String]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -435,7 +449,7 @@ private struct SessionSummary: View {
     private func title(of step: SessionStep) -> String {
         let kind = StepKind.title(
             ofKept: step.kind, runThrough: details?.tallies[step.order]?.runThrough)
-        guard let detail = details?.titles[step.order] else { return kind }
+        guard let detail = stepDetails[step.order] else { return kind }
         return "\(kind), \(detail)"
     }
 }
@@ -517,16 +531,17 @@ private struct QuizDayRow: View {
 /// all those days.
 @MainActor
 private func addCommentOnTwoWeeks(to library: PreviewLibrary) {
-    guard let journal = library.journal, let person = library.person else { return }
+    let journal = library.journal
+    guard let person = library.person else { return }
     library.problems.attempt(.notSaved("a preview's comment")) {
         let start = Calendar.current.date(byAdding: .day, value: -14, to: .now) ?? .now
         try journal.receive(
-            ReportComment(
-                id: UUID(), personID: person.id, author: "Ms. Lee",
+            ReportComment.Incoming(
+                replyItemID: UUID(), author: "Ms. Lee",
                 text: "Two steady weeks. Keep the chorus slow until it's clean five times.",
-                receivedAt: .now),
-            sentAt: .now,
-            about: DateInterval(start: Calendar.current.startOfDay(for: start), end: .now))
+                subject: .period(
+                    DateInterval(start: Calendar.current.startOfDay(for: start), end: .now))),
+            for: person, sentAt: .now)
     }
 }
 

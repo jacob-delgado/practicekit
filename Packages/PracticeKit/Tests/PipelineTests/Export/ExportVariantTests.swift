@@ -3,7 +3,7 @@ import Pipeline
 import Testing
 
 struct ExportVariantTests {
-    @Test func aSongInItsOwnKeyGetsTheScriptsTwelveFiles() {
+    @Test func aSongInItsOwnKeyGetsTwelveFiles() {
         // Act
         let labels = ExportVariant.all(transpose: Semitones(0), speeds: [0.75]).map(\.label)
 
@@ -37,7 +37,7 @@ struct ExportVariantTests {
             })
 
         // Act
-        let file = variant.fileName(song: "Warning", tempo: 123, fileExtension: "m4a")
+        let file = variant.fileName(title: "Warning", tempo: 123, fileExtension: "m4a")
         let title = variant.title(song: "Warning", tempo: 123)
 
         // Assert
@@ -50,7 +50,7 @@ struct ExportVariantTests {
         let variant = try #require(ExportVariant.all(transpose: Semitones(0), speeds: []).first)
 
         // Act
-        let file = variant.fileName(song: "Warning", tempo: nil, fileExtension: "flac")
+        let file = variant.fileName(title: "Warning", tempo: nil, fileExtension: "flac")
 
         // Assert
         #expect(file == "Warning - drums+bass.flac")
@@ -58,15 +58,16 @@ struct ExportVariantTests {
 
     @Test(arguments: [
         ("Warning - drums+bass.m4a", true), ("Warning - drums+bass - 120 BPM.m4a", true),
+        ("Warning (Live) - drums+bass - 120 BPM.m4a", true),
         ("Warning - drums+bass+vocals (no guitar) - 120 BPM.m4a", false),
-        ("Warning - drums+bass - 120 BPM.flac", false),
+        ("Warning - drums+bass - 120 BPM.flac", false), ("drums+bass.m4a", false),
     ])
-    func earlierFilesOfAVariantAreRecognizedAtAnyTempo(name: String, matches: Bool) throws {
-        // Arrange
+    func filesOfAVariantAreRecognizedAtAnyTempoAndTitle(name: String, matches: Bool) throws {
+        // Arrange: the song may have been renamed since its mixes were made
         let variant = try #require(ExportVariant.all(transpose: Semitones(0), speeds: []).first)
 
         // Act
-        let recognized = variant.names(name, song: "Warning", fileExtension: "m4a")
+        let recognized = variant.names(name, fileExtension: "m4a")
 
         // Assert
         #expect(recognized == matches)

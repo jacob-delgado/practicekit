@@ -1,0 +1,459 @@
+# The journal's data model
+
+The journal keeps each person's practice in one SwiftData store. Its shape,
+every model with its columns, relationships, indexes, owner and delete
+rules, is listed in
+[`journal.shape.txt`](../Packages/PracticeKit/Tests/JournalTests/Shape/journal.shape.txt),
+which `just journal-shape` writes from `Journal.schema`. That listing is the
+only place keys, owners, relationships and indexes are written down; this
+document links to it and never restates them, so the two can't drift.
+
+This document holds what an audit needs that the listing can't say: why
+each model exists, the columns that only mean something together, the
+copies kept as facts, the rules a journal keeps, the files beside the store
+and the plan for a second context. docs/design.md, *Data model*, says what
+the journal keeps in the product's words.
+
+## How the shape changes
+
+- **One schema, no migrations.** `Journal.schema` names every model, and a
+  store holds exactly that shape. PracticeKit has no backward compatibility
+  before 1.0: a journal of another shape is never migrated.
+- **The listing shows every change** as its diff. After changing a model,
+  run `just journal-shape` and commit the listing with the change;
+  `JournalShapeTests` fails until it matches.
+- **The fingerprint** is the SHA-256 of the listing's layout lines: each
+  model, its indexes, its relationships and its columns. It skips the
+  notes, lines that begin with `--` (a model's owner, a relationship's
+  delete rule), and the `enum` lines that list a stored enum's raw values.
+  A note corrected, a delete rule changed or a raw value added changes
+  nothing a store holds, so none of them may set a journal aside.
+- **`Journal.schemaVersion` goes up by one** when the fingerprint changes,
+  or when a stored enum loses or renames a raw value, which a store still
+  holding the old value couldn't read.
+- **An index reaches only a new store.** SwiftData never adds an index to a
+  store that exists, nor drops one, so a new index is a change of layout.
+
+## Models
+
+### `Person`
+
+Someone who practices or teaches on this Mac. Each person's practice is
+their own, and nothing of one person's points at another's; the library of
+songs is shared. Their sessions, songs' progress, play time, change
+drills, setlists, goals, card reviews, quiz days, scale progress, lesson
+days, Theory lessons done and reviewers' replies link to them one way,
+with no relationship back, and are found by a predicate on that link.
+`Journal.oneWayLinks` lists each such link once.
+
+Removing a person is two steps. `beginRemoving(_:)` writes a
+`RemovedPerson`, and from that save on they are left out of `people()`
+and a write that adds a row of theirs is refused
+(`Failure.personBeingRemoved`). `continueRemoval()` then deletes their
+rows link by link in `oneWayLinks`' order, one `delete(model:where:)` for
+a kind, saved on its own, yielding between statements so no other write
+waits long: sessions a quarter at a time, goals, play time and quiz days
+a year at a time, each range the one of the oldest row left, and card
+reviews fifty at a time, each split kind ended by one statement on the
+person alone. A count of each kind, finding none left, comes in the same
+write as the person's own delete. Each statement takes each row's own
+children with it, so a removal cut short leaves a smaller journal that
+holds together, and the next open carries it on.
+
+What they let PracticeKit look up online for their songs (cover art,
+lyrics) is kept on them: each off until they say yes, and no choice at all
+until they are asked.
+
+### `RemovedPerson`
+
+Someone removed, by their ID, and when their removal began: the Mac's
+record, like `Person`. While a `Person` of that ID is still there, the
+removal hasn't finished, and the next open carries it on. It stays once
+the removal ends.
+
+### `PracticeSession`
+
+One guided practice session: what was planned, when it ran, how it ended
+(finished, stopped early, or interrupted: the app or window closed, the
+person removed) and how it felt. How it ended is set exactly when its end
+is. Its planned minutes are its steps', and its time and every streak are
+worked out from its steps and reps, never stored.
+
+### `SessionStep`
+
+One step of a session: its place, the step of the method it played (a
+cold run, putting the song back together, a scale from memory: its kind
+is worked out from that), the minutes it was planned for, and how long it
+took with the pauses left out, which Progress counts as early, on time or
+over. What it worked on is the part of the song (its identity and its
+name then), the scale, chord change or warm-up exercise (by its id in the
+catalogs), or for a review the song, one way. Its words ("F major,
+position 3") are composed from these as it is read, never stored.
+
+### `RepRecord`
+
+One try at an item: clean or not, at what tempo, whether it was the cold
+run, and how it was played: with the song's guitar part silent (the
+person played it themselves) or heard, how far Key moved the song from
+its recorded key (a run a half step up isn't the song in the band's key),
+what it covered of the song (the whole song, a section, a plain loop, or
+the click alone) and the loop it was played over, in seconds of the song,
+since a section's edges can move later and a plain loop has no other
+record of where it was. A review's runs once more, after the part its run
+through slipped in held, say so.
+
+### `RunThroughRecord`
+
+A review step's first rep, its run through: a review or a play-through,
+of the whole song or one part, the song's full speed then, and how a run
+that wasn't clean went (kept going or stopped, and the part it slipped
+in). Kept as soon as the run is rated, and again as each question about a
+miss is answered. Its song is its step's, and when it was played its
+rep's.
+
+### `SongRecord`
+
+One song of the library, by its `SongID`: the name of its folder,
+`Songs/<SongID>/`. Every model that names a song links to its record one
+way, so a song is named by its identity, never by a path that moving or
+renaming its folder would change. A record is made by the first write that
+names its song, and only by finding or making it (`record(of:)`), so there
+is one per song; it is never deleted, as history names it. It holds no
+more than the identity yet: the song's facts are still in its folder.
+
+### `PlayTime`
+
+Time spent playing a song outside a session, or playing freely with no
+song: playing, not practice, unless the person counts it.
+
+### `SongProgress`
+
+Where a person is with one song (wanting to learn it, working on it, able
+to play it, or fully learned), when that last changed, when it first
+reached Can play, and when it last came into Can play from outside it,
+which its reviews count from: a song moved back to Working On and learned
+again starts over.
+
+### `Setlist`
+
+A person's ordered list of songs to play through, one after another.
+
+### `SetlistEntry`
+
+One song at one place in a setlist; a song may come more than once.
+Removing the setlist removes its entries.
+
+### `Goal`
+
+Something to reach on the days it is for: a tempo, a clean streak,
+minutes, or anything the person writes; set by the person, their teacher
+or PracticeKit. A goal with a number names the one item whose reps count
+toward it: a song (one way, to its record), a section (by its identity
+alone: its song is the section's), or a scale or chord change (by its id
+in the catalogs). Its day is a calendar day, and a teacher's goal runs
+every day from it to the day it is due by, both included: "by Dec 18"
+means every day until then.
+
+### `HelpShown`
+
+A time the coach offered help in a session, and why ("Three misses in a
+row", "Stuck"), by the reason's id. With the suggestions taken, it shows
+which troubles come up and what was tried for each.
+
+### `HelpTaken`
+
+A suggestion from the coach the person took in a session, by its id in
+the coach's catalog, with the amount for "Slow down 10 BPM." Its words are
+the catalog's as it is read, so rewording a suggestion never changes what
+was taken.
+
+### `LessonDay`
+
+A day the person had a lesson, how it went, and their note on it. Its day
+is the calendar day it was marked on, in the time zone then.
+
+### `ScaleProgress`
+
+How far a person has got with one scale on the scale path: when they passed
+it all, with its passes and runs from memory as its own children. The parts
+passed and when it was last reviewed are read from those children, never
+kept twice.
+
+### `GatePartPass`
+
+When a person passed one part of a scale's gate: first, and again after a
+slip from memory put it back. Read only through its progress.
+
+### `ScaleColdRun`
+
+One run of a passed scale from memory, clean or missed: a check in the days
+after it passed, or the first run of its weekly review; a miss that slipped
+names the part it put back. Not a session's rep, which counts toward the
+scale its step works on. Read only through its progress, which a run needs:
+a run of a scale never started is refused.
+
+### `ChangeDrill`
+
+One minute of changes between two chords, in a song or with none: how many
+clean changes the person made.
+
+### `CardReview`
+
+A person's place with one flash card: its Leitner box, which the
+schedule's rule set at the last answer (replaying a later rule over the
+answers could disagree), and its answers. When it was last answered is its
+latest answer's time, never a copy.
+
+### `CardAnswer`
+
+Each answer to a flash card, right or wrong: the schedule reads a card's
+latest answer as far back as a review can keep it from being due (a week),
+and Progress whether cards come right the first time more often.
+
+### `QuizDay`
+
+A day's Daily Quiz: written at Start, which uses up the calendar day it
+was started on, and ended when the last question is answered or the
+person leaves it (a quiz still under way from an earlier day ends early,
+as it started). Its answers are its own.
+
+### `QuizAnswer`
+
+One question of a day's quiz: which, its topic and rank as the bank had
+them when asked (the bank is tuned between versions), and how it went.
+
+### `TheoryLessonDone`
+
+A Theory page lesson the person marked done.
+
+### `ReportComment`
+
+A reviewer's comment from a report reply: on a session, a day, or the
+report's days as a whole, kept on the comment itself. It keeps the
+reviewer's identity for it (`replyItemID`, which every send of it carries)
+and when the reply it last came in was sent, so a reply sent before, opened
+again, changes nothing.
+
+### `ReportSuggestion`
+
+Something a reviewer suggested, waiting for the person to accept or decline
+it: a goal, with its number and item as a goal keeps them and the day it is
+due by; or a song's new status. Like a comment, it keeps the reviewer's
+identity for it and when it was last sent.
+
+### `TakenBackReplyItem`
+
+A comment or suggestion a later reply took out, and when that reply was
+sent: an earlier reply, opened again, doesn't bring it back. One reply item
+of one person is held (a comment or a suggestion), taken back (this), or
+absent, never two at once (`ReplyItemState`).
+
+## Faces: columns that mean one thing together
+
+Each face below spans columns, or models kept side by side, whose values
+are allowed only in the combinations listed.
+
+- **A person's online lookups** (`Person`): not asked, with no time
+  chosen (both lookups off); or chosen at a time, each on or off.
+- **A goal** (`Goal`): a `text` goal has words, and neither a target nor
+  an item; a `tempo`, `streak` or `time` goal has a target (the tempo, the
+  clean reps in a row, the minutes) and may name the item whose reps
+  count, never an item without a target. Its last day is its own day, or
+  for a teacher's goal a later one it is due by.
+- **A goal's item** (`Goal`): its kind and exactly the column that kind
+  names: a song's record, a section's identity (no song: the section's is
+  its song), or a scale's or chord change's id.
+- **What a step worked on** (`SessionStep`): a part of the song only on a
+  step that plays the song (hearing it, playing it, eyes closed); a
+  catalog id only on a scale, chord changes or warm-up step; a song only
+  on a review.
+- **What a rep covered** (`RepRecord`): the whole song, with no section
+  and no loop; a section, with its identity and its name then; a plain
+  loop, with no section; or the click alone, with no section. Any but the
+  whole song may keep the loop it was played over, its start, end and
+  leeway together. A rep of a step that doesn't play its session's song
+  says nothing for the whole song.
+- **A run through** (`RunThroughRecord`): a review step's first rep; a
+  review or a play-through, of the whole song or one part (its identity
+  and its name then, or neither); a run that wasn't clean says how it
+  went (kept going or stopped) once the person says, and may name the
+  part it slipped in. A clean run says neither.
+- **A scale's progress** (`ScaleProgress`, `GatePartPass`,
+  `ScaleColdRun`): a part is passed while its latest pass comes after the
+  latest slip that put it back; the scale was last reviewed at its latest
+  run since it passed, and never while it is not passed.
+- **A quiz's state** (`QuizDay`): under way, with no end; or ended at a
+  time, early or not.
+- **A comment's subject** (`ReportComment`): a session (its identity),
+  a day, or the report's days as a whole (a period's start and end):
+  exactly one.
+- **A suggestion** (`ReportSuggestion`): a goal, with its words, kind
+  and day due by, and a target and item as a goal's; or a status, with
+  its song and the status, and none of a goal's columns. It is pending,
+  accepted or declined.
+- **A reply item** (`ReportComment`, `ReportSuggestion`,
+  `TakenBackReplyItem`): for one person and one `replyItemID`, at most
+  one row across the three.
+
+## Kept facts: copies that are not copies
+
+Each column below repeats something found elsewhere, and is kept because it
+records what was true then, which the original no longer says once it
+changes.
+
+| Column | Why it is a fact |
+| --- | --- |
+| `RepRecord.coveredSectionName`, `RunThroughRecord.partName`, `RunThroughRecord.slippedPartName`, `SessionStep.itemSectionName` | the section's name when the rep was played; a section renamed later keeps its reps under the name they were played as |
+| `RepRecord.loopStartSeconds`, `loopEndSeconds` | where the loop was then; a section's edges can move later |
+| `RunThroughRecord.fullSpeedBPM` | the song's full speed when it was played; its tempo can be corrected later |
+| `ReportComment.author`, `ReportSuggestion.author` | the reviewer as their reply named them |
+| `CardReview.box` | the schedule's decision at the last answer, by its rule then |
+| `ScaleProgress.passedAt` | the gate's decision when it passed; which parts a gate asks for is code |
+| `QuizAnswer.topic`, `rank` | what the quiz asked then; the bank's ranks are tuned between versions |
+| `dayValue` on `Goal`, `QuizDay`, `LessonDay` | the calendar day it counted for, in the time zone then; no time kept beside it gives that day back after a move between time zones |
+
+## Rules a journal keeps
+
+`Journal.invariantViolations()`, of the `JournalInvariants` SPI, checks
+each rule below with fetches alone, in a context of its own, and returns
+each rule rows break, with how many. Tests run it, and so does every Debug
+launch. Each rule has a line here by the name the check gives it
+(`InvariantTests` checks).
+
+**Natural keys.** No two rows share one. A find-or-create is the only
+insert, and no model declares `#Unique`. The shape listing notes each.
+
+- `key Person (id)`, `key RemovedPerson (id)` and `key SongRecord (id)`:
+  one row for each identity.
+- `key SongProgress (person, song)`: one status for a person's song.
+- `key CardReview (person, cardID)`: one standing for a person's card.
+- `key ScaleProgress (person, scaleID)`: one progress for a person's
+  scale.
+- `key QuizDay (person, dayValue)` and `key LessonDay (person, dayValue)`:
+  one of each for a person's day.
+- `key TheoryLessonDone (person, lessonID)`: one mark for a person's
+  lesson.
+- `key RunThroughRecord (rep)`: one rating for a run.
+- `key reply item (person, replyItemID)`: a reply's item is a person's
+  comment, suggestion or item taken back, one row of the three.
+
+**Positions.** The rows of one parent hold the positions from 0 to one
+fewer than their count.
+
+- `order SessionStep.order`, a step's natural key with its session.
+- `order SetlistEntry.position`; an entry its setlist let go breaks it too.
+- `order QuizAnswer.order`.
+
+**One-way links.** Each names a parent that is there: one rule for each
+entry of `Journal.oneWayLinks`, which `InvariantTests` checks against the
+listing's one-way lines. A row left for a person removed is caught here
+once the person is gone.
+
+- To a person: `link PracticeSession.person`, `link Goal.person`,
+  `link PlayTime.person`, `link QuizDay.person`, `link ChangeDrill.person`,
+  `link LessonDay.person`, `link CardReview.person`,
+  `link ScaleProgress.person`, `link Setlist.person`,
+  `link SongProgress.person`, `link TheoryLessonDone.person`,
+  `link ReportComment.person`, `link ReportSuggestion.person` and
+  `link TakenBackReplyItem.person`.
+- To a song: `link ChangeDrill.song`, `link Goal.itemSong`,
+  `link PlayTime.song`, `link PracticeSession.song`,
+  `link ReportSuggestion.itemSong`, `link SessionStep.reviewedSong`,
+  `link SetlistEntry.song` and `link SongProgress.song`.
+
+**Faces.** The columns that mean one thing together hold one of the
+combinations their face reads.
+
+- `face PracticeSession.ending`: `endedAt` and `endingValue` are set
+  together.
+- `face SessionStep.section`: `itemSectionID` and `itemSectionName` are
+  set together.
+- `face SessionStep.item`: the reviewed song only on a review step, a
+  part only on a step that plays or hears the song, and a catalog item
+  only on a scale or a chord change step.
+- `face SessionStep.actualSeconds`: set only once its session ended.
+- `face RepRecord.coverage`: the section's columns are set exactly when it
+  covered a section.
+- `face RepRecord.loop`: the loop's start, end and leeway are set
+  together.
+- `face RunThroughRecord.part`: each part's ID and name are set together.
+- `face RunThroughRecord.rep`: a run through is a review step's rep's.
+- `face HelpTaken.slowDownBPM`: set only when the suggestion was "slow
+  down by".
+- `face QuizDay.ending`: ended early only once it ended.
+- `face Goal.item`: one item or none: each item column set only for its
+  kind, and each kind with its column set.
+- `face ReportSuggestion.proposal`: its item as a goal's; a suggested goal
+  with its kind and due day and no status; a suggested status with its
+  status and song, and nothing of a goal's.
+- `face ReportComment.subject`: about one session, one day or one period
+  (both its ends), or none of them, which is the report's days.
+
+**People.** A row about another row of the journal is its person's.
+
+- `person ReportComment.aboutSessionID`: a comment about a session in
+  this journal is about one of its person's. A session a reply names may
+  be in another Mac's journal alone, and that breaks nothing.
+
+## Files beside the store
+
+- **The store** is `journal.store` in the journal's own folder,
+  `~/Library/Application Support/<bundle identifier>/Journal/`, apart from
+  the library: Release and Debug have different bundle identifiers, so
+  their journals are apart. SQLite's `-wal` and `-shm` sit beside it.
+  Nothing else in the journal's shape lives outside it. A UI test's launch
+  keeps its folder in its library's temporary folder; previews and unit
+  tests keep the journal in memory (`Journal.Storage`).
+- **`journal.version`**, beside the store, is two lines: `version`
+  followed by `Journal.schemaVersion`, and `shape` followed by the fingerprint of the shape listing's layout lines.
+  It is written whole or not at all, after the first open that finds none,
+  or one of this version that names another shape. An open reads it before
+  the store: one above this build's version is refused as newer, before
+  any other file of it is checked; one of a lower version is set aside
+  (below) and a new journal made; one that can't be read is a journal that
+  couldn't open, and nothing is set aside, as it says nothing of the
+  store's shape. Of this version, the fingerprint doesn't decide, as
+  SwiftData may describe the same schema afresh on another Mac: the
+  read-only open does, and only a store it refuses is set aside.
+- **How it opens** (`Journal(storage:beforeSaving:)`, `JournalOpeningTests`):
+  FileManager checks first, reading nothing of the store (something in
+  the way, no permission, under 100 MB free); then the version file; then
+  the store's files (a log with no store); then a read-only open, which
+  refuses a store of another shape rather than migrate it, and leaves it
+  as it was; then the open that saves. Each refusal is a
+  `Journal.OpenFailure` and leaves the folder as it found it, but an empty
+  store alone, which a create that failed on a full disk leaves, and which
+  is made again.
+- **A journal set aside** is renamed beside `Journal/`, never deleted
+  (`SettingAsideTests`): by Start Over, to `Journal (set aside
+  <yyyy-MM-dd HH.mm.ss>)/`, and as an open finds a journal of an earlier
+  version, or of this version and another shape SwiftData can't read as
+  it is, to `Journal (earlier version, set aside <when>)/`, without
+  asking. A name already taken takes a number after its time, 2, then 3.
+  It takes two renames: first to `… (setting aside <when>)/`, and only
+  once a new journal has opened in its place, with its version file, to
+  `… (set aside <when>)/`; if the new one fails, what it began goes and
+  the old one is put back. The name is the marker: an open that finds a
+  setting aside finishes it, named set aside if `Journal/` has its
+  version file, else put back, but only into a `Journal/` holding nothing
+  but what an open began; anything else there leaves both as they are,
+  and the journal couldn't open. A journal folder that has its version
+  file is never deleted.
+- **SwiftData's change history** is trimmed to its last week as the
+  journal opens (`HistoryTrimTests`): nothing reads it, and kept whole it
+  would outgrow the journal.
+- **Takes** are not in the journal. Each is a file in its song's folder,
+  under `takes/<person's ID>/`, listed in that folder's `takes.json`
+  (ARCHITECTURE.md, *The library on disk*); they go with their person.
+- **Songs** are folders of the library, `Songs/<SongID>/`, named in the
+  journal by their `SongRecord`, whose `id` is the folder's name: renaming
+  a song changes neither.
+
+## A second context
+
+The journal writes through one `ModelContext`, and any other context needs
+a conflict plan written here before it lands: a context saving after
+another silently overwrites the properties both changed. None exists yet.
+The one planned is a throwaway read context for reads too long for one
+turn, and its plan is that it never saves: a context that never saves
+can't overwrite anything.

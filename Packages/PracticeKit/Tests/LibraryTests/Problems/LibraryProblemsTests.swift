@@ -280,35 +280,6 @@ struct LibraryProblemsTests {
         #expect(tries == 1)
     }
 
-    @Test func aJournalThatCouldNotOpenSaysNothingIsBeingSaved() {
-        // Arrange
-        let problems = LibraryProblems()
-
-        // Act
-        problems.noteNotOpened()
-
-        // Assert: there is nothing to try again; another folder is the way
-        #expect(problems.message?.contains("isn't being saved") == true)
-        #expect(!problems.canTryAgain)
-        #expect(problems.isNotOpened)
-    }
-
-    @Test func aJournalThatCouldNotOpenStaysSaidWhenDismissed() {
-        // Arrange: a failed save beside it
-        let problems = LibraryProblems()
-        problems.noteNotOpened()
-        problems.attempt(.notSaved("your goal")) { throw DiskFull() }
-        let couldDismiss = problems.canDismiss
-
-        // Act
-        problems.dismiss()
-
-        // Assert: nothing is being saved until another folder is chosen
-        #expect(!couldDismiss)
-        #expect(problems.isNotOpened)
-        #expect(problems.message?.contains("isn't being saved") == true)
-    }
-
     @Test func aFailedSaveCanBeDismissed() {
         // Arrange
         let problems = LibraryProblems()
@@ -572,45 +543,31 @@ extension LibraryProblemsTests {
         // Assert
         #expect(problems.message?.hasPrefix("Still couldn't open the folder “Old”") == true)
     }
-
-    @Test func nothingIsShownInFinderBesideTheJournalNotOpening() {
-        // Arrange: a folder couldn't be opened
-        let problems = LibraryProblems()
-        problems.attempt(.songsNotListed(by: "the window")) {
-            throw LibraryProblems.FoldersNotOpened(["Old"], in: Self.library)
-        }
-
-        // Act: and the journal didn't open
-        problems.noteNotOpened()
-
-        // Assert: what's said is the journal, which no folder helps
-        #expect(problems.toShowInFinder.isEmpty)
-    }
 }
 
-/// Work done over again, as a song's tuning is set from transpose.txt each
-/// time the song opens.
+/// Work done over again, as the person marks the same lesson day twice:
+/// a save of one subject sets it anew, so only the latest counts.
 @MainActor
 struct LibraryProblemsRepeatedWorkTests {
-    private static let rules = URL(filePath: "/Users/sam/Music/PracticeKit/transpose.txt")
+    private static let day = "2026-12-16"
 
     @Test func workThatFailedTwiceIsSaidOnce() {
         // Arrange
         let problems = LibraryProblems()
-        let problem = LibraryProblems.Problem.couldNot("set Song A's tuning", of: Self.rules)
+        let problem = LibraryProblems.Problem.notSaved("the lesson day", of: Self.day)
         problems.attempt(problem) { throw CocoaError(.fileReadNoPermission) }
 
         // Act
         problems.attempt(problem) { throw CocoaError(.fileReadNoPermission) }
 
         // Assert
-        #expect(problems.message?.components(separatedBy: "Couldn't set").count == 2)
+        #expect(problems.message?.components(separatedBy: "Couldn't save").count == 2)
     }
 
     @Test func workThatWorksLaterIsNoLongerSaid() {
         // Arrange
         let problems = LibraryProblems()
-        let problem = LibraryProblems.Problem.couldNot("set Song A's tuning", of: Self.rules)
+        let problem = LibraryProblems.Problem.notSaved("the lesson day", of: Self.day)
         problems.attempt(problem) { throw CocoaError(.fileReadNoPermission) }
 
         // Act

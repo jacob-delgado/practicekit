@@ -1,3 +1,4 @@
+import Journal
 import Library
 import SwiftUI
 import Theory
@@ -167,7 +168,7 @@ private struct LyricsLines: View {
     let model = PlayerModel.preview()
     model.isLookingUpLyrics = true
     return LyricsPanel(model: model)
-        .environment(\.onlineLookups, OnlineChoice(coverArt: false, lyrics: true))
+        .environment(\.onlineLookups, OnlineLookups(coverArt: false, lyrics: true))
         .frame(width: 720)
         .padding()
 }
@@ -176,7 +177,7 @@ private struct LyricsLines: View {
     let model = PlayerModel.preview()
     model.lyricsProblem = "LRCLIB couldn't be reached. Check the internet connection."
     return LyricsPanel(model: model)
-        .environment(\.onlineLookups, OnlineChoice(coverArt: false, lyrics: true))
+        .environment(\.onlineLookups, OnlineLookups(coverArt: false, lyrics: true))
         .frame(width: 720)
         .padding()
 }

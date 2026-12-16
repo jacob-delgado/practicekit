@@ -2,6 +2,7 @@ import Audio
 import Foundation
 import Library
 import Pipeline
+import PracticeVocabulary
 import Testing
 
 /// Songs for the export's plan to count, and what it says of them.
@@ -14,18 +15,20 @@ enum ExportFixtures {
     static func song(
         _ name: String, in workspace: Workspace, mixesMade: Int = 0, tuningOffset: Double? = nil
     ) throws -> Song {
-        let folder = workspace.library.folder.appending(path: name, directoryHint: .isDirectory)
+        let id = SongID()
+        let folder = SongFolder.folder(of: id, in: workspace.library)
         let mixes = folder.appending(path: "mixes")
         try FileManager.default.createDirectory(at: mixes, withIntermediateDirectories: true)
         let variants = ExportVariant.all(transpose: Semitones(0), speeds: [0.75])
         for variant in variants.prefix(mixesMade) {
             let file = variant.fileName(
-                song: name, tempo: nil, fileExtension: AudioFileFormat.aac.fileExtension)
+                title: name, tempo: nil, fileExtension: AudioFileFormat.aac.fileExtension)
             try Data().write(to: mixes.appending(path: file))
         }
         return Song(
-            name: name, relativePath: name, folder: folder, stems: nil,
-            info: SongInfo(tuningOffset: tuningOffset.map(Semitones.init)), coverArt: nil)
+            id: id, folder: folder, stems: nil,
+            info: SongInfo(tuningOffset: tuningOffset.map(Semitones.init), title: name),
+            coverArt: nil)
     }
 }
 
@@ -51,10 +54,10 @@ struct ExportPlanTests {
         let every = ExportVariant.all(transpose: Semitones(0), speeds: options.slowerSpeeds).count
 
         // Act
-        let plan = await SongExporter.plan(.every(songs), in: workspace.library, options: options)
+        let plan = await SongExporter.plan(.every(songs), options: options)
 
         // Assert
-        #expect(plan.mixesEach == ["Harbor Road": every - 8, "Night Drive": every])
+        #expect(plan.mixesEach == [songs[0].id: every - 8, songs[1].id: every])
     }
 
     @Test func aSongWithNoMixesYetSaysHowManyItMakesAndWhere() async throws {
@@ -65,7 +68,7 @@ struct ExportPlanTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .chosen(song), in: workspace.library, options: SongExporter.Options())
+            .chosen(song), options: SongExporter.Options())
 
         // Assert: 8 mixes, and 4 of them again at 75%
         #expect(plan.filesToMake == 12)
@@ -83,7 +86,7 @@ struct ExportPlanTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .chosen(song), in: workspace.library, options: SongExporter.Options())
+            .chosen(song), options: SongExporter.Options())
 
         // Assert
         #expect(plan.filesToMake == 10)
@@ -99,7 +102,7 @@ struct ExportPlanTests {
         options.replacesExisting = true
 
         // Act
-        let plan = await SongExporter.plan(.chosen(song), in: workspace.library, options: options)
+        let plan = await SongExporter.plan(.chosen(song), options: options)
 
         // Assert
         #expect(plan.filesToMake == 12)
@@ -114,7 +117,7 @@ struct ExportPlanTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .chosen(song), in: workspace.library, options: SongExporter.Options())
+            .chosen(song), options: SongExporter.Options())
 
         // Assert: where they are, and Export has nothing to do
         #expect(
@@ -137,7 +140,7 @@ struct ExportPlanTests {
         options.slowerSpeeds = []
 
         // Act
-        let plan = await SongExporter.plan(.every(songs), in: workspace.library, options: options)
+        let plan = await SongExporter.plan(.every(songs), options: options)
 
         // Assert
         #expect(
@@ -156,7 +159,7 @@ struct ExportPlanTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .every(songs, cantPlay: 1), in: workspace.library, options: SongExporter.Options())
+            .every(songs, cantPlay: 1), options: SongExporter.Options())
 
         // Assert
         #expect(plan.sentence.hasPrefix("Makes 24 mixes of your 2 songs that can play: "))
@@ -171,7 +174,7 @@ struct ExportPlanTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .chosen(song), in: workspace.library, options: SongExporter.Options())
+            .chosen(song), options: SongExporter.Options())
 
         // Assert: the 12, then all but drums only again, 11, in standard
         // tuning, said apart
@@ -198,7 +201,7 @@ struct ExportPlanTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .chosen(song), in: workspace.library, options: SongExporter.Options())
+            .chosen(song), options: SongExporter.Options())
 
         // Assert: the reason, and the bracket its copies' names carry, a
         // semitone a fret
@@ -224,7 +227,7 @@ struct ExportPlanTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .every(songs), in: workspace.library, options: SongExporter.Options())
+            .every(songs), options: SongExporter.Options())
 
         // Assert: the one song named, with why
         #expect(
@@ -246,7 +249,7 @@ struct ExportPlanTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .every(songs), in: workspace.library, options: SongExporter.Options())
+            .every(songs), options: SongExporter.Options())
 
         // Assert
         #expect(
@@ -262,17 +265,17 @@ struct ExportPlanTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let readable = try ExportFixtures.song("Harbor Road", in: workspace)
-        let folder = workspace.library.folder.appending(path: "Morning Tone")
+        let id = SongID()
+        let folder = workspace.library.folder.appending(path: "Songs/\(id.folderName)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Data().write(to: folder.appending(path: "mixes"))
         let unreadable = Song(
-            name: "Morning Tone", relativePath: "Morning Tone", folder: folder, stems: nil,
-            info: SongInfo(), coverArt: nil)
+            id: id, folder: folder, stems: nil, info: SongInfo(title: "Morning Tone"),
+            coverArt: nil)
 
         // Act
         let plan = await SongExporter.plan(
-            .every([readable, unreadable]), in: workspace.library,
-            options: SongExporter.Options())
+            .every([readable, unreadable]), options: SongExporter.Options())
 
         // Assert
         #expect(plan.filesToMake == 12)
@@ -289,7 +292,7 @@ struct ExportPlanTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .chosen(song), in: workspace.library, options: SongExporter.Options())
+            .chosen(song), options: SongExporter.Options())
 
         // Assert: the guitar's track as the mixer names it, and a slower
         // copy in its key, as a tape's wouldn't be
@@ -314,7 +317,7 @@ struct ExportPlanTests {
         options.slowerSpeeds = []
 
         // Act
-        let plan = await SongExporter.plan(.chosen(song), in: workspace.library, options: options)
+        let plan = await SongExporter.plan(.chosen(song), options: options)
 
         // Assert
         #expect(!plan.fileNames.contains { $0.contains("@") })
@@ -330,7 +333,7 @@ struct ExportPlanTests {
 
         // Act
         let plan = await SongExporter.plan(
-            .chosen(song), in: workspace.library, options: SongExporter.Options())
+            .chosen(song), options: SongExporter.Options())
 
         // Assert
         #expect(
@@ -342,13 +345,9 @@ struct ExportPlanTests {
     }
 
     @Test func noSongsToExportSaysToImportOne() async {
-        // Arrange
-        let library = LibraryLocation(
-            folder: URL(filePath: "/nowhere", directoryHint: .isDirectory))
-
         // Act
         let plan = await SongExporter.plan(
-            .every([]), in: library, options: SongExporter.Options())
+            .every([]), options: SongExporter.Options())
 
         // Assert: and no files to name
         #expect(plan.sentence == "There are no songs to export yet. Import a song first.")
@@ -357,13 +356,9 @@ struct ExportPlanTests {
     }
 
     @Test func noSongThatCanPlaySaysToImportOneAgain() async {
-        // Arrange
-        let library = LibraryLocation(
-            folder: URL(filePath: "/nowhere", directoryHint: .isDirectory))
-
         // Act
         let plan = await SongExporter.plan(
-            .every([], cantPlay: 2), in: library, options: SongExporter.Options())
+            .every([], cantPlay: 2), options: SongExporter.Options())
 
         // Assert
         #expect(

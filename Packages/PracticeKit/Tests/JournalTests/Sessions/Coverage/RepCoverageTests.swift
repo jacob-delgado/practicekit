@@ -1,7 +1,10 @@
 import Foundation
-import Journal
-import SwiftData
+@_spi(JournalInvariants) import Journal
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// What a rep covered of its song: the whole song's reps make its tempo
 /// line, a section's make that section's, and a plain loop's neither.
@@ -22,12 +25,12 @@ struct RepCoverageTests {
     /// `covering`.
     private static func play(
         _ bpms: [Int], covering: [RepCoverage], day: Int = 0,
-        step plan: SessionStep.Plan = .init(kind: "song", minutes: 10),
+        step plan: SessionStep.Plan = .init(step: .song, minutes: 10),
         by person: Person, in journal: Journal
     ) throws {
         let date = noon + Double(day) * Self.day
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: "Song A", steps: [plan], at: date)
+            for: person, song: songA, steps: [plan], at: date)
         let step = try #require(session.orderedSteps.first)
         for (offset, (bpm, coverage)) in zip(bpms, covering).enumerated() {
             try journal.recordRep(
@@ -48,9 +51,50 @@ struct RepCoverageTests {
         calendar.startOfDay(for: noon + Double(day) * Self.day)
     }
 
+    @Test func aRepKeepsWhatItCoveredAndTheLoopItWasPlayedOver() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: songA, steps: [(.song, 10)], at: Self.noon)
+        let step = try #require(session.orderedSteps.first)
+        let loop = RepLoop(seconds: 30...45, leeway: 2)
+
+        // Act: the chorus looped, then the whole song, the loop left on
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 90, covering: Self.chorus, over: loop,
+            in: step, at: Self.noon + 1)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 90, covering: .wholeSong, over: loop,
+            in: step, at: Self.noon + 2)
+
+        // Assert: the whole song is played over no loop
+        #expect(step.orderedReps.map(\.coverage) == [Self.chorus, .wholeSong])
+        #expect(step.orderedReps.map(\.loop) == [loop, nil])
+    }
+
+    @Test func aRunOfAnotherSongKeepsOnlyWhatIsntTheWholeSong() throws {
+        // Arrange: a review, which plays a song of its own
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: songA, steps: [(.review, 10)], at: Self.noon)
+        let step = try #require(session.orderedSteps.first)
+
+        // Act
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 90, in: step, at: Self.noon + 1)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempoBPM: 90, covering: .loop, in: step,
+            at: Self.noon + 2)
+
+        // Assert
+        #expect(step.orderedReps.map(\.coverage) == [nil, .loop])
+    }
+
     @Test func aLoopedSectionsCleanRunsMakeItsLineNotTheSongs() throws {
         // Arrange: five clean over the chorus, looped in a whole-song step
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(
             Array(repeating: 95, count: 5), covering: Array(repeating: Self.chorus, count: 5),
@@ -60,9 +104,9 @@ struct RepCoverageTests {
         let lines = try Self.lines(for: sam, in: journal)
 
         // Assert
-        #expect(lines.songs["Song A"] == nil)
+        #expect(lines.songs[songA] == nil)
         #expect(
-            lines.sections["Song A"] == [
+            lines.sections[songA] == [
                 SectionTempos(
                     id: "chorus-id", name: "Chorus",
                     days: [DayTempo(day: Self.onDay(0), bpm: 95)])
@@ -71,7 +115,7 @@ struct RepCoverageTests {
 
     @Test func aPlainLoopsCleanRunsMakeNoLine() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(
             Array(repeating: 95, count: 5), covering: Array(repeating: .loop, count: 5),
@@ -87,7 +131,7 @@ struct RepCoverageTests {
     @Test func aLoopBetweenWholeRunsStartsTheirCountAgain() throws {
         // Arrange: three whole at 92, a loop, two whole at 92, a loop, then
         // five whole at 80
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let whole = { (count: Int) in Array(repeating: RepCoverage.wholeSong, count: count) }
         try Self.play(
@@ -99,12 +143,12 @@ struct RepCoverageTests {
         let lines = try Self.lines(for: sam, in: journal)
 
         // Assert: five in a row only at 80, not five at 92 around a loop
-        #expect(lines.songs["Song A"] == [DayTempo(day: Self.onDay(0), bpm: 80)])
+        #expect(lines.songs[songA] == [DayTempo(day: Self.onDay(0), bpm: 80)])
     }
 
     @Test func aWholeRunBetweenASectionsRunsStartsItsCountAgain() throws {
         // Arrange: four over the chorus, one whole, one over the chorus
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(
             Array(repeating: 90, count: 6),
@@ -118,53 +162,33 @@ struct RepCoverageTests {
         #expect(lines.sections.isEmpty)
     }
 
-    @Test func aStepOnAPartIsItsSectionWhenItsRunsWerentMarked() throws {
-        // Arrange: a backup from before version 19, which marked no run
-        let before = try Journal(url: nil)
-        let sam = try before.addPerson(named: "Sam", role: .student)
-        try Self.play(
-            Array(repeating: 90, count: 5), covering: Array(repeating: Self.chorus, count: 5),
-            step: .init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus-id"),
-            by: sam, in: before)
-        var backup = try before.archive()
-        backup.coveredReps = []
-        let journal = try Journal(url: nil)
-        _ = try journal.restore(backup)
-
-        // Act
-        let lines = try Self.lines(for: try #require(try journal.people().first), in: journal)
-
-        // Assert: the part's name, after the song's
-        #expect(lines.songs["Song A"] == nil)
-        #expect(lines.sections["Song A"]?.map(\.name) == ["Chorus"])
-        #expect(lines.sections["Song A"]?.map(\.id) == ["chorus-id"])
-    }
-
     @Test func wholeRunsInAStepOnAPartAreTheSongs() throws {
         // Arrange: a step on the chorus, its loop cleared to play it all
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(
             Array(repeating: 64, count: 5), covering: Array(repeating: .wholeSong, count: 5),
-            step: .init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus-id"),
+            step: .init(
+                step: .song, minutes: 10, item: .section(id: "chorus-id"), sectionName: "Chorus"),
             by: sam, in: journal)
 
         // Act
         let lines = try Self.lines(for: sam, in: journal)
 
         // Assert
-        #expect(lines.songs["Song A"]?.map(\.bpm) == [64])
-        #expect(lines.sections["Song A"] == nil)
+        #expect(lines.songs[songA]?.map(\.bpm) == [64])
+        #expect(lines.sections[songA] == nil)
     }
 
     @Test func wholeRunsInAStepOnAPartAreTheStepsOwnRuns() throws {
         // Arrange: a step on the chorus passed, as the coach passes it, on
         // five clean runs of the whole song
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(
             Array(repeating: 64, count: 5), covering: Array(repeating: .wholeSong, count: 5),
-            step: .init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus-id"),
+            step: .init(
+                step: .song, minutes: 10, item: .section(id: "chorus-id"), sectionName: "Chorus"),
             by: sam, in: journal)
         let session = try #require(
             try journal.sessions(
@@ -182,11 +206,12 @@ struct RepCoverageTests {
 
     @Test func aPlainLoopInAStepOnAPartMakesNoLine() throws {
         // Arrange: a step on the chorus, its loop made two bars smaller
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(
             Array(repeating: 80, count: 5), covering: Array(repeating: .loop, count: 5),
-            step: .init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus-id"),
+            step: .init(
+                step: .song, minutes: 10, item: .section(id: "chorus-id"), sectionName: "Chorus"),
             by: sam, in: journal)
 
         // Act
@@ -198,7 +223,7 @@ struct RepCoverageTests {
 
     @Test func aSectionsLineIsNamedAsItWasLastPlayed() throws {
         // Arrange: the chorus, renamed Hook by the next day
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let hook = RepCoverage.section(id: "chorus-id", name: "Hook")
         try Self.play(
@@ -209,7 +234,7 @@ struct RepCoverageTests {
             by: sam, in: journal)
 
         // Act
-        let sections = try Self.lines(for: sam, in: journal).sections["Song A"]
+        let sections = try Self.lines(for: sam, in: journal).sections[songA]
 
         // Assert: one line, both days
         #expect(sections?.map(\.name) == ["Hook"])
@@ -218,7 +243,7 @@ struct RepCoverageTests {
 
     @Test func aSectionRenamedMidRunIsStillOneRun() throws {
         // Arrange: three clean over the chorus, then, renamed, two more
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let refrain = RepCoverage.section(id: "chorus-id", name: "Refrain")
         try Self.play(
@@ -230,13 +255,13 @@ struct RepCoverageTests {
         let lines = try Self.lines(for: sam, in: journal)
 
         // Assert: five in a row, under its new name
-        #expect(lines.sections["Song A"]?.map(\.name) == ["Refrain"])
-        #expect(lines.sections["Song A"]?.first?.days.map(\.bpm) == [90])
+        #expect(lines.sections[songA]?.map(\.name) == ["Refrain"])
+        #expect(lines.sections[songA]?.first?.days.map(\.bpm) == [90])
     }
 
     @Test func aWeekOfLoopsOnlyHasNoBlockFigure() throws {
         // Arrange: five clean at 95, each over a loop of the song
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(
             Array(repeating: 95, count: 5), covering: Array(repeating: .loop, count: 5),
@@ -250,17 +275,17 @@ struct RepCoverageTests {
             ).first)
 
         // Assert: worked on, without a figure
-        #expect(week.songs["Song A"] != nil)
-        #expect(week.songs["Song A"]?.heldBPM == nil)
+        #expect(week.songs[songA] != nil)
+        #expect(week.songs[songA]?.heldBPM == nil)
     }
 
     @Test func aColdRunOverALoopIsntTheSongs() throws {
         // Arrange: the day's first run, over a loop
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A",
-            steps: [.init(kind: "song", minutes: 10)], at: Self.noon)
+            for: sam, song: songA,
+            steps: [.init(step: .song, minutes: 10)], at: Self.noon)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
             clean: true, coldRun: true, tempoBPM: 100, covering: .loop, in: step,
@@ -272,13 +297,13 @@ struct RepCoverageTests {
             for: sam, in: DateInterval(start: Self.noon - Self.day, duration: 2 * Self.day))
 
         // Assert
-        #expect(coldRuns["Song A"] == nil)
+        #expect(coldRuns[songA] == nil)
     }
 
     @Test func runsToTheClickAloneHoldNoTempoOfTheSongs() throws {
         // Arrange: five clean at full speed to the click, the song's tracks
         // gone
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(
             Array(repeating: 100, count: 5), covering: Array(repeating: .clickAlone, count: 5),
@@ -288,17 +313,17 @@ struct RepCoverageTests {
         let lines = try Self.lines(for: sam, in: journal)
 
         // Assert
-        #expect(lines.songs["Song A"] == nil)
-        #expect(lines.sections["Song A"] == nil)
+        #expect(lines.songs[songA] == nil)
+        #expect(lines.sections[songA] == nil)
     }
 
     @Test func aColdRunToTheClickAloneIsntTheSongsNorOverALoop() throws {
         // Arrange: the day's first run, clean at full speed to the click
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A",
-            steps: [.init(kind: "song", minutes: 10)], at: Self.noon)
+            for: sam, song: songA,
+            steps: [.init(step: .song, minutes: 10)], at: Self.noon)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
             clean: true, coldRun: true, tempoBPM: 100, guitar: .silent, covering: .clickAlone,
@@ -311,42 +336,13 @@ struct RepCoverageTests {
         let overALoop = try journal.coldRunsOverALoop(for: sam, in: days)
 
         // Assert
-        #expect(coldRuns["Song A"] == nil)
-        #expect(overALoop["Song A"] == nil)
+        #expect(coldRuns[songA] == nil)
+        #expect(overALoop[songA] == nil)
     }
 
-    @Test func aVersionEighteenJournalOpensAndKeepsALoop() throws {
-        // Arrange: a store written by version 18
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "VersionEighteen-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV18.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        try Self.play(
-            Array(repeating: 95, count: 5), covering: Array(repeating: Self.chorus, count: 5),
-            by: sam, in: journal)
-
-        // Assert
-        #expect(try Self.lines(for: sam, in: journal).sections["Song A"]?.count == 1)
-    }
-
-    @Test func removingAPersonRemovesTheirLoops() throws {
+    @Test func removingAPersonRemovesTheirLoops() async throws {
         // Arrange: Ana's and Sam's runs over the chorus
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for person in [ana, sam] {
@@ -354,9 +350,10 @@ struct RepCoverageTests {
         }
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert: Ana's alone are left
-        #expect(try journal.archive().coveredReps.count == 1)
+        #expect(try journal.rowCounts()["RepRecord"] == 1)
     }
 }

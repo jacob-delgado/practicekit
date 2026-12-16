@@ -1,4 +1,5 @@
 import Library
+import PracticeVocabulary
 import SwiftUI
 
 /// Every playable song and its sections, to choose what to work on today:
@@ -6,7 +7,7 @@ import SwiftUI
 /// *Today*: "a picker of every playable song and its sections").
 struct SongPickerSheet: View {
     let songs: [Song]
-    let choose: (String, SongSection?) -> Void
+    let choose: (SongID, SongSection?) -> Void
     /// A song's parts that can be chosen: its confirmed sections, as kept
     /// beside it.
     var parts: (Song) -> [SongSection] = {
@@ -18,7 +19,7 @@ struct SongPickerSheet: View {
 
     /// A row: a song, or one of its sections.
     private struct Choice: Hashable {
-        let path: String
+        let song: SongID
         let sectionID: UUID?
     }
 
@@ -38,12 +39,12 @@ struct SongPickerSheet: View {
                         } icon: {
                             CoverArtView(url: song.coverArt, fallbackSymbol: "music.note", size: 18)
                         }
-                        .tag(Choice(path: song.relativePath, sectionID: nil))
+                        .tag(Choice(song: song.id, sectionID: nil))
                         ForEach(sections[song.id] ?? []) { part in
                             Text(part.name)
                                 .padding(.leading, 26)
                                 .accessibilityLabel("\(song.name), \(part.name)")
-                                .tag(Choice(path: song.relativePath, sectionID: part.id))
+                                .tag(Choice(song: song.id, sectionID: part.id))
                         }
                     }
                 }
@@ -77,10 +78,10 @@ struct SongPickerSheet: View {
 
     /// Works on `choice`, the song or its section, and closes.
     private func finish(choosing choice: Choice) {
-        let part = songs.first { $0.relativePath == choice.path }
+        let part = songs.first { $0.id == choice.song }
             .flatMap { sections[$0.id] }?
             .first { $0.id == choice.sectionID }
-        choose(choice.path, part)
+        choose(choice.song, part)
         dismiss()
     }
 }

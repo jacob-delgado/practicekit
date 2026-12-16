@@ -25,6 +25,7 @@ struct PracticeProgressView: View {
             }
         }
         .task { model.refresh() }
+        .onDisappear { model.stopReading() }
     }
 
     private var nothingYet: some View {
@@ -45,6 +46,7 @@ struct PracticeProgressView: View {
                 Text("Progress").font(.pageTitle).accessibilityAddTraits(.isHeader)
                 gettingBetter
                 rangeHeader
+                if model.rangeRead?.isShown == true { ReadingBar(model: model) }
                 totals
                 BestTempoChart(model: model, songs: songs) { model.refresh() }
                 MinutesChart(
@@ -182,7 +184,8 @@ struct PracticeProgressView: View {
             Spacer()
             Picker(
                 "Range",
-                selection: Binding(get: { model.range }, set: { model.choose($0) })
+                selection: Binding(
+                    get: { model.rangeRead?.range ?? model.range }, set: { model.choose($0) })
             ) {
                 ForEach(ProgressModel.Range.allCases) { Text($0.rawValue).tag($0) }
             }
@@ -332,4 +335,24 @@ private struct Total: View {
         startSession: {}
     )
     .frame(width: 900, height: 900)
+}
+
+/// How far Progress's read has come, by the sessions read, named by the
+/// month it is in: the tempo chart reads every rep ever played. Its own
+/// view, so only it is drawn again as each slice is read.
+private struct ReadingBar: View {
+    let model: ProgressModel
+
+    var body: some View {
+        Group {
+            if let read = model.sessionsRead {
+                ProgressView(value: Double(read.done), total: Double(read.total)) {
+                    Text("Reading \(read.month.formatted(.dateTime.month(.wide).year()))…")
+                }
+            } else {
+                ProgressView { Text("Reading…") }
+            }
+        }
+        .progressViewStyle(.linear)
+    }
 }

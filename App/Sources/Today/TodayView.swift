@@ -1,6 +1,7 @@
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 import SwiftUI
 
 /// Today: the song, how long, the plan, the goals and the week, then Start
@@ -57,7 +58,7 @@ struct TodayView: View {
         .onChange(of: plansBreaks) { model.replan() }
         .onChange(of: songs.map(\.id), initial: true) { model.check(songs) }
         // On appearing too, as the key may have been confirmed elsewhere.
-        .task(id: SongScaleSource(path: model.songPath, passed: model.scalesPassed)) {
+        .task(id: SongScaleSource(song: model.songID, passed: model.scalesPassed)) {
             model.readSongScale(in: songs)
         }
         .task(id: reviewRunSources) { [sources = reviewRunSources] in
@@ -79,8 +80,8 @@ struct TodayView: View {
             }
         }
         .sheet(isPresented: model.showing(.pickSong)) {
-            SongPickerSheet(songs: songs.filter(\.isPlayable)) { path, part in
-                model.chooseSong(path, part: part)
+            SongPickerSheet(songs: songs.filter(\.isPlayable)) { song, part in
+                model.chooseSong(song, part: part)
             }
         }
     }
@@ -162,13 +163,13 @@ struct TodayView: View {
     private func describe(_ suggestion: ReportSuggestion) -> String {
         switch suggestion.kind {
         case .goal:
-            let due = suggestion.day.map {
-                " by \($0.formatted(.dateTime.month(.abbreviated).day()))"
+            let due = suggestion.dueBy.map {
+                " by \($0.start(in: .current).formatted(.dateTime.month(.abbreviated).day()))"
             }
             return "\(suggestion.author) suggests a goal\(due ?? ""): \(suggestion.text)"
         case .status:
-            return
-                "\(suggestion.author) marks \(URL(filePath: suggestion.songPath).lastPathComponent) as \(SongProgress.Status(rawValue: suggestion.status).map(SongStatusModel.title) ?? suggestion.status)"
+            let status = suggestion.status.map(SongStatusModel.title) ?? ""
+            return "\(suggestion.author) marks \(name(ofSong: suggestion.song)) as \(status)"
         }
     }
 
@@ -219,7 +220,13 @@ struct TodayView: View {
     }
 
     /// The chosen song.
-    private var song: Song? { songs.first { $0.relativePath == model.songPath } }
+    private var song: Song? { songs.first { $0.id == model.songID } }
+
+    /// What the library calls `song`: its title, or the name a song
+    /// without one has, as one gone from the library.
+    private func name(ofSong song: SongID?) -> String {
+        songs.first { $0.id == song }?.name ?? Song.untitled
+    }
 
     /// The chosen song's full speed, which the method's steps are a share of.
     private var fullSpeed: Int? { song?.info.fullSpeedBPM }
@@ -346,7 +353,8 @@ private func todayPreview(
 /// next week, and a teacher's suggestion waiting for an answer.
 @MainActor
 private func addGoalsAndSuggestion(to library: PreviewLibrary) {
-    guard let journal = library.journal, let person = library.person else { return }
+    let journal = library.journal
+    guard let person = library.person else { return }
     library.problems.attempt(.notSaved("today's goals")) {
         let verse = try journal.addGoal(
             "Memorize the verse", kind: .text, source: .person, for: person, on: .now)
@@ -354,11 +362,12 @@ private func addGoalsAndSuggestion(to library: PreviewLibrary) {
         try journal.addGoal(
             "Clean at 90 BPM", kind: .tempo, target: 90, source: .teacher, for: person,
             on: .now.addingTimeInterval(-2 * 86_400), by: .now.addingTimeInterval(5 * 86_400))
-        let suggestion = ReportSuggestion(
-            id: UUID(), personID: person.id, author: "Ms. Rivera", kind: .goal)
-        suggestion.text = "Play the chorus with the click at 70 BPM"
-        suggestion.day = .now.addingTimeInterval(7 * 86_400)
-        try journal.receive(suggestion, sentAt: .now)
+        let suggestion = ReportSuggestion.Incoming(
+            replyItemID: UUID(), author: "Ms. Rivera",
+            proposal: .goal(
+                text: "Play the chorus with the click at 70 BPM", kind: .text, target: nil,
+                item: nil, dueBy: DayNumber(.now.addingTimeInterval(7 * 86_400), in: .current)))
+        try journal.receive(suggestion, for: person, sentAt: .now)
     }
 }
 

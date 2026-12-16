@@ -1,6 +1,7 @@
 import Foundation
 import Journal
 import Practice
+import PracticeVocabulary
 import Theory
 
 /// A practice report or a reply to one (docs/design.md, *Report file*): a
@@ -342,14 +343,19 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         case savedTakenBack = "takenBack"
     }
 
+    /// What a report calls a song the library open doesn't hold, whose
+    /// title it can't read.
+    public static let songNotInTheLibrary = "A song no longer in the library"
+
     /// A report on `person` for `interval`. Notes are left out on the days
-    /// in `privateDays` (start of day). `fullSpeeds` are the songs' tempos
-    /// at full speed, in BPM, and `sections` their sections, by path.
+    /// in `privateDays` (start of day). `titles` are the library's songs'
+    /// titles, which the report names them by, `fullSpeeds` their tempos at
+    /// full speed, in BPM, and `sections` their sections.
     @MainActor
     public static func make(
         from journal: Journal, for person: Person, in interval: DateInterval,
-        privateDays: Set<Date> = [], fullSpeeds: [String: Int] = [:],
-        sections: [String: [Part]] = [:],
+        privateDays: Set<Date> = [], titles: [SongID: String] = [:],
+        fullSpeeds: [SongID: Int] = [:], sections: [SongID: [Part]] = [:],
         cleanInARow: Int = PracticeRules().cleanToPass, calendar: Calendar = .current,
         at date: Date = .now
     ) throws -> PracticeReport {
@@ -360,42 +366,38 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         report.timeZone = calendar.timeZone.identifier
         report.cleanInARow = cleanInARow
         let sessions = try journal.sessions(for: person, in: interval)
-        let endings = try journal.endings(of: sessions)
         let lastHeld = try journal.lastHeldTempos(
             for: person, in: interval, inARow: cleanInARow, calendar: calendar)
         report.sessions = try sessions.map { session in
-            let titles = try journal.details(of: session).mapValues(\.title)
-            return Session(
+            Session(
                 id: session.id, startedAt: session.startedAt,
                 plannedMinutes: session.plannedMinutes,
                 practicedMinutes: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
                 practicedSeconds: session.practicedSeconds ?? 0,
-                song: session.songPath.map { URL(filePath: $0).lastPathComponent },
+                song: session.songID.map { titles[$0] ?? Self.songNotInTheLibrary },
                 steps: try session.orderedSteps.map { step in
-                    var shared = try Step(step, titled: titles[step.order], in: journal)
+                    var shared = try Step(step, songTitles: titles, in: journal)
                     if step.playsTheSessionsSong { shared.lastHeldBPM = lastHeld[session.id] }
                     return shared
                 },
-                savedFeeling: session.feelingValue,
+                savedFeeling: session.feeling?.rawValue,
                 note: privateDays.contains(calendar.startOfDay(for: session.startedAt))
                     ? "" : session.note,
-                savedEnding: endings[session.id]?.rawValue,
-                fullSpeedBPM: session.songPath.flatMap { fullSpeeds[$0] },
+                savedEnding: session.ending?.rawValue,
+                fullSpeedBPM: session.songID.flatMap { fullSpeeds[$0] },
                 help: try journal.help(in: session),
-                heldBPM: try session.songPath.flatMap { song in
-                    try journal.heldTempoLines(
-                        of: [session], inARow: cleanInARow, calendar: calendar
-                    )
-                    .songs[song]?.map(\.bpm).max()
+                heldBPM: session.songID.flatMap { song in
+                    journal.heldTempoLines(of: [session], inARow: cleanInARow, calendar: calendar)
+                        .songs[song]?.map(\.bpm).max()
                 },
-                sections: session.songPath.flatMap { sections[$0] }.flatMap {
+                sections: session.songID.flatMap { sections[$0] }.flatMap {
                     $0.isEmpty ? nil : $0
                 })
         }
         report.lessons = try lessons(of: person, in: interval, from: journal, calendar: calendar)
-        report.songs = try journal.statuses(for: person).map { path, status in
+        report.songs = try journal.statuses(for: person).map { song, status in
             SongStatus(
-                id: UUID(), song: URL(filePath: path).lastPathComponent, status: status.rawValue)
+                id: UUID(), song: titles[song] ?? Self.songNotInTheLibrary, status: status.rawValue)
         }
         .sorted { $0.song < $1.song }
         return report
@@ -407,9 +409,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     private static func lessons(
         of person: Person, in interval: DateInterval, from journal: Journal, calendar: Calendar
     ) throws -> [Lesson] {
-        try journal.lessonDays(for: person, in: interval).sorted().map { day in
-            let lesson = try journal.lesson(on: day, for: person, calendar: calendar)
-            return Lesson(day: day, savedFeeling: lesson?.feelingValue)
+        try journal.lessons(for: person, in: interval, calendar: calendar).map {
+            Lesson(day: $0.day.start(in: calendar), savedFeeling: $0.feeling?.rawValue)
         }
     }
 
@@ -438,25 +439,26 @@ public struct PracticeReport: Codable, Equatable, Sendable {
 }
 
 extension PracticeReport.Step {
-    /// `step` as shared, titled `title`: its tally, and every rep with
-    /// what else it was over and how far Key moved the song, from
-    /// `journal`.
+    /// `step` as shared, its song named as `songTitles` title it: what
+    /// it worked on, its tally, and every rep with what else it was over
+    /// and how far Key moved the song, from `journal`.
     @MainActor
-    init(_ step: SessionStep, titled title: String?, in journal: Journal) throws {
+    init(_ step: SessionStep, songTitles: [SongID: String], in journal: Journal) throws {
+        let song = step.song.map { songTitles[$0] ?? PracticeReport.songNotInTheLibrary }
+        let title = step.step.detail(song: song, section: step.itemSectionName, itemID: step.itemID)
         let tally = try journal.tally(of: step)
-        let passageOf = try journal.passageOfEachRep(in: step)
-        let keyShifts = try journal.keyShifts(ofRepsIn: step)
-        let onceMore = try journal.onceMoreRepIDs(in: step)
+        let passageOf = journal.passageOfEachRep(in: step)
         self.init(
-            kind: step.kind, plannedMinutes: step.plannedMinutes, clean: tally.clean,
+            kind: step.kind.rawValue, plannedMinutes: step.plannedMinutes, clean: tally.clean,
             missed: tally.missed, title: title, cleanTempos: tally.cleanTempos,
             changes: tally.changes,
             reps: step.orderedReps.map {
                 PracticeReport.Rep(
                     isClean: $0.isClean, isColdRun: $0.isColdRun, tempoBPM: $0.tempoBPM,
                     over: passageOf[$0.id],
-                    keyShift: keyShifts[$0.id].map(KeyShift.init(semitones:)),
-                    run: onceMore.contains($0.id) ? .onceMore : nil)
+                    keyShift: $0.keyShiftSemitones == 0
+                        ? nil : KeyShift(semitones: $0.keyShiftSemitones),
+                    run: $0.isOnceMore ? .onceMore : nil)
             }, passages: tally.passages, runThrough: tally.runThrough)
     }
 }

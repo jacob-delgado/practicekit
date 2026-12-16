@@ -1,6 +1,12 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+/// The song "Song B" names in these tests.
+private let songB = SongID()
 
 @MainActor
 struct BestTempoTests {
@@ -17,12 +23,12 @@ struct BestTempoTests {
     /// `reps` of (clean, BPM), after a cold run at `coldRun` if given,
     /// clean unless `coldRunMissed`.
     private static func practice(
-        _ journal: Journal, _ person: Person, song: String, at date: Date,
-        reps: [(Bool, Int?)], kind: String = "song", coldRun: Int? = nil,
+        _ journal: Journal, _ person: Person, song: SongID, at date: Date,
+        reps: [(Bool, Int?)], kind: MethodStep = .song, coldRun: Int? = nil,
         coldRunMissed: Bool = false
     ) throws {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: song, steps: [(kind, 10)], at: date)
+            for: person, song: song, steps: [(kind, 10)], at: date)
         let step = try #require(session.orderedSteps.first)
         if let coldRun {
             try journal.recordRep(
@@ -36,21 +42,22 @@ struct BestTempoTests {
         try journal.finish(session, at: date + 600, pausedSeconds: 0)
     }
 
-    private static func lines(_ journal: Journal, _ person: Person) throws -> [String: [DayTempo]] {
-        try journal.cleanStreakTempos(
-            for: person, in: week, inARow: 5, calendar: calendar)
+    private static func lines(_ journal: Journal, _ person: Person) throws -> [SongID: [DayTempo]] {
+        try journal.heldTempoLines(
+            for: person, in: week, inARow: 5, calendar: calendar
+        ).songs
     }
 
     @Test func eachDayKeepsTheFastestTempoHeldForFiveCleanInARow() throws {
         // Arrange: Monday 70 72 72 74 75 76 clean, the last five held at
         // 72; Wednesday 80 five times
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
-            journal, sam, song: "Song A", at: Self.monday + 3_600,
+            journal, sam, song: songA, at: Self.monday + 3_600,
             reps: [70, 72, 72, 74, 75, 76].map { (true, $0) })
         try Self.practice(
-            journal, sam, song: "Song A", at: Self.monday + 2 * 86_400 + 3_600,
+            journal, sam, song: songA, at: Self.monday + 2 * 86_400 + 3_600,
             reps: Array(repeating: (true, 80), count: 5))
 
         // Act
@@ -59,7 +66,7 @@ struct BestTempoTests {
         // Assert
         #expect(
             lines == [
-                "Song A": [
+                songA: [
                     DayTempo(day: Self.monday, bpm: 72),
                     DayTempo(day: Self.monday + 2 * 86_400, bpm: 80),
                 ]
@@ -71,10 +78,10 @@ struct BestTempoTests {
     @Test func eachDayKeepsItsFastestCleanRunAlone() throws {
         // Arrange: a clean cold run at 95, then 70 72 76 clean, a miss at
         // 90, and 74 clean
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
-            journal, sam, song: "Song A", at: Self.monday + 3_600,
+            journal, sam, song: songA, at: Self.monday + 3_600,
             reps: [(true, 70), (true, 72), (true, 76), (false, 90), (true, 74)], coldRun: 95)
 
         // Act
@@ -83,7 +90,7 @@ struct BestTempoTests {
 
         // Assert: the cold run and the miss aside, though faster
         #expect(
-            held.fastest[TempoLine(songPath: "Song A", sectionID: nil)] == [
+            held.fastest[TempoLine(song: songA, sectionID: nil)] == [
                 DayTempo(day: Self.monday, bpm: 76)
             ])
         #expect(held.songs.isEmpty)
@@ -91,11 +98,11 @@ struct BestTempoTests {
 
     @Test func aMissStartsTheCountAgain() throws {
         // Arrange: four clean, a miss, four clean
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let four = Array(repeating: (true, Optional(90)), count: 4)
         try Self.practice(
-            journal, sam, song: "Song A", at: Self.monday, reps: four + [(false, 90)] + four)
+            journal, sam, song: songA, at: Self.monday, reps: four + [(false, 90)] + four)
 
         // Act & Assert: no single fast clean run stands in for five
         #expect(try Self.lines(journal, sam).isEmpty)
@@ -104,11 +111,11 @@ struct BestTempoTests {
     @Test func aRunWithoutATempoStartsTheCountAgain() throws {
         // Arrange: four clean at 90, one clean without a tempo, one at 90:
         // blank is not zero, nor is it skipped
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let four = Array(repeating: (true, Optional(90)), count: 4)
         try Self.practice(
-            journal, sam, song: "Song A", at: Self.monday, reps: four + [(true, nil), (true, 90)])
+            journal, sam, song: songA, at: Self.monday, reps: four + [(true, nil), (true, 90)])
 
         // Act & Assert
         #expect(try Self.lines(journal, sam).isEmpty)
@@ -117,14 +124,14 @@ struct BestTempoTests {
     @Test func onlyTheSongsWarmRunsCount() throws {
         // Arrange: a clean cold run at 90 before four clean at 72; the scale
         // five times at 80
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
-            journal, sam, song: "Song A", at: Self.monday,
+            journal, sam, song: songA, at: Self.monday,
             reps: Array(repeating: (true, 72), count: 4), coldRun: 90)
         try Self.practice(
-            journal, sam, song: "Song A", at: Self.monday + 3_600,
-            reps: Array(repeating: (true, 80), count: 5), kind: "scale")
+            journal, sam, song: songA, at: Self.monday + 3_600,
+            reps: Array(repeating: (true, 80), count: 5), kind: .scale)
 
         // Act & Assert: the cold run isn't one of five, nor is the scale
         #expect(try Self.lines(journal, sam).isEmpty)
@@ -132,9 +139,9 @@ struct BestTempoTests {
 
     @Test func eachSongHasItsOwnLine() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        for (offset, song) in ["Song A", "Song B"].enumerated() {
+        for (offset, song) in [songA, songB].enumerated() {
             try Self.practice(
                 journal, sam, song: song, at: Self.monday + Double(offset) * 3_600,
                 reps: Array(repeating: (true, 60 + offset * 30), count: 5))
@@ -146,19 +153,19 @@ struct BestTempoTests {
         // Assert
         #expect(
             lines == [
-                "Song A": [DayTempo(day: Self.monday, bpm: 60)],
-                "Song B": [DayTempo(day: Self.monday, bpm: 90)],
+                songA: [DayTempo(day: Self.monday, bpm: 60)],
+                songB: [DayTempo(day: Self.monday, bpm: 90)],
             ])
     }
 
     @Test func aColdRunsTempoIsKeptAndReadBack() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: missed at 72
         try Self.practice(
-            journal, sam, song: "Song A", at: Self.monday, reps: [], coldRun: 72,
+            journal, sam, song: songA, at: Self.monday, reps: [], coldRun: 72,
             coldRunMissed: true)
 
         // Assert
@@ -170,14 +177,17 @@ struct BestTempoTests {
     @Test func aPartsCleanRunsAreNotTheSongsLine() throws {
         // Arrange: the whole song held at 70; its chorus alone at 95 the
         // same day
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
-            journal, sam, song: "Song A", at: Self.monday,
+            journal, sam, song: songA, at: Self.monday,
             reps: Array(repeating: (true, 70), count: 5))
         let chorus = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A",
-            steps: [.init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus")],
+            for: sam, song: songA,
+            steps: [
+                .init(
+                    step: .song, minutes: 10, item: .section(id: "chorus"), sectionName: "Chorus")
+            ],
             at: Self.monday + 3_600)
         let step = try #require(chorus.orderedSteps.first)
         for index in 0..<5 {
@@ -192,22 +202,22 @@ struct BestTempoTests {
         let lines = try Self.lines(journal, sam)
 
         // Assert: a clean chorus is not a clean song
-        #expect(lines == ["Song A": [DayTempo(day: Self.monday, bpm: 70)]])
+        #expect(lines == [songA: [DayTempo(day: Self.monday, bpm: 70)]])
     }
 
     @Test func eachDaysColdRunIsAPointApartFromTheHeldLine() throws {
         // Arrange: Monday clean at 72, then five warm at 80; Tuesday missed
         // at 75; Wednesday clean at 78
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
-            journal, sam, song: "Song A", at: Self.monday,
+            journal, sam, song: songA, at: Self.monday,
             reps: Array(repeating: (true, 80), count: 5), coldRun: 72)
         try Self.practice(
-            journal, sam, song: "Song A", at: Self.monday + 86_400, reps: [], coldRun: 75,
+            journal, sam, song: songA, at: Self.monday + 86_400, reps: [], coldRun: 75,
             coldRunMissed: true)
         try Self.practice(
-            journal, sam, song: "Song A", at: Self.monday + 2 * 86_400, reps: [], coldRun: 78)
+            journal, sam, song: songA, at: Self.monday + 2 * 86_400, reps: [], coldRun: 78)
 
         // Act
         let coldRuns = try journal.coldRuns(for: sam, in: Self.week, calendar: Self.calendar)
@@ -215,7 +225,7 @@ struct BestTempoTests {
         // Assert: each, clean or not, and the line still only the warm reps'
         #expect(
             coldRuns == [
-                "Song A": [
+                songA: [
                     ColdRunPoint(day: Self.monday, bpm: 72, isClean: true, guitar: .heard),
                     ColdRunPoint(
                         day: Self.monday + 86_400, bpm: 75, isClean: false, guitar: .heard),
@@ -223,20 +233,23 @@ struct BestTempoTests {
                         day: Self.monday + 2 * 86_400, bpm: 78, isClean: true, guitar: .heard),
                 ]
             ])
-        #expect(try Self.lines(journal, sam) == ["Song A": [DayTempo(day: Self.monday, bpm: 80)]])
+        #expect(try Self.lines(journal, sam) == [songA: [DayTempo(day: Self.monday, bpm: 80)]])
     }
 
     @Test func aDaysFirstColdRunOfTheWholeSongIsItsPoint() throws {
         // Arrange: Monday, a clean cold run at 70 and a second sitting's at
         // 90; Tuesday, the chorus's alone at 95
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.practice(journal, sam, song: "Song A", at: Self.monday, reps: [], coldRun: 70)
+        try Self.practice(journal, sam, song: songA, at: Self.monday, reps: [], coldRun: 70)
         try Self.practice(
-            journal, sam, song: "Song A", at: Self.monday + 3_600, reps: [], coldRun: 90)
+            journal, sam, song: songA, at: Self.monday + 3_600, reps: [], coldRun: 90)
         let chorus = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A",
-            steps: [.init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus")],
+            for: sam, song: songA,
+            steps: [
+                .init(
+                    step: .song, minutes: 10, item: .section(id: "chorus"), sectionName: "Chorus")
+            ],
             at: Self.monday + 86_400)
         let step = try #require(chorus.orderedSteps.first)
         try journal.recordRep(
@@ -250,17 +263,17 @@ struct BestTempoTests {
         // Assert: the day's first, and never a part's
         #expect(
             coldRuns == [
-                "Song A": [ColdRunPoint(day: Self.monday, bpm: 70, isClean: true, guitar: .heard)]
+                songA: [ColdRunPoint(day: Self.monday, bpm: 70, isClean: true, guitar: .heard)]
             ])
     }
 
     @Test func aColdRunWithKeyMovedSaysSo() throws {
         // Arrange: Monday's cold run a whole step up
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A",
-            steps: [.init(kind: "song", minutes: 10)], at: Self.monday)
+            for: sam, song: songA,
+            steps: [.init(step: .song, minutes: 10)], at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
             clean: true, coldRun: true, tempoBPM: 92, keyShiftSemitones: 2, in: step,
@@ -272,7 +285,7 @@ struct BestTempoTests {
 
         // Assert
         #expect(
-            coldRuns["Song A"] == [
+            coldRuns[songA] == [
                 ColdRunPoint(
                     day: Self.monday, bpm: 92, isClean: true, guitar: .heard, keyShifted: true)
             ])
@@ -281,14 +294,14 @@ struct BestTempoTests {
     @Test func aDayWhoseColdRunWasOverALoopIsKeptApart() throws {
         // Arrange: Monday, the whole song's cold run; Tuesday, the chorus's
         // alone; Wednesday, a plain loop's
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.practice(journal, sam, song: "Song A", at: Self.monday, reps: [], coldRun: 70)
+        try Self.practice(journal, sam, song: songA, at: Self.monday, reps: [], coldRun: 70)
         for (day, covering) in [
             (1.0, RepCoverage.section(id: "chorus", name: "Chorus")), (2.0, RepCoverage.loop),
         ] {
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)],
+                for: sam, song: songA, steps: [(.song, 10)],
                 at: Self.monday + day * 86_400)
             let step = try #require(session.orderedSteps.first)
             try journal.recordRep(
@@ -301,16 +314,16 @@ struct BestTempoTests {
         let looped = try journal.coldRunsOverALoop(for: sam, in: Self.week, calendar: Self.calendar)
 
         // Assert
-        #expect(looped == ["Song A": [Self.monday + 86_400, Self.monday + 2 * 86_400]])
+        #expect(looped == [songA: [Self.monday + 86_400, Self.monday + 2 * 86_400]])
     }
 
     @Test func aSessionStillUnderWayHoldsItsTempoOnItsLine() throws {
         // Arrange: a session not yet finished, five clean of the chorus at
         // 84 after five of the whole song at 80
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)],
+            for: sam, song: songA, steps: [(.song, 10)],
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         let chorus = RepCoverage.section(id: "chorus", name: "Chorus")
@@ -324,16 +337,15 @@ struct BestTempoTests {
         }
 
         // Act
-        let held = try journal.heldTempoLines(
-            of: [session], inARow: 5, calendar: Self.calendar)
+        let held = journal.heldTempoLines(of: [session], inARow: 5, calendar: Self.calendar)
 
         // Assert: each line its own, and none for a line not played
         #expect(
-            held.days(of: TempoLine(songPath: "Song A", sectionID: nil))
+            held.days(of: TempoLine(song: songA, sectionID: nil))
                 == [DayTempo(day: Self.monday, bpm: 80)])
         #expect(
-            held.days(of: TempoLine(songPath: "Song A", sectionID: "chorus"))
+            held.days(of: TempoLine(song: songA, sectionID: "chorus"))
                 == [DayTempo(day: Self.monday, bpm: 84)])
-        #expect(held.days(of: TempoLine(songPath: "Song A", sectionID: "verse")).isEmpty)
+        #expect(held.days(of: TempoLine(song: songA, sectionID: "verse")).isEmpty)
     }
 }

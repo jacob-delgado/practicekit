@@ -1,11 +1,15 @@
 import Foundation
 import Practice
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// Plans past half an hour: stretches with breaks between, and past an
 /// hour and a half, two sittings or one with a long break.
 struct LongSessionPlanTests {
-    private static let song = SongFocus.whole(path: "Song A")
+    private static let song = SongFocus.whole(songA)
 
     @Test(arguments: [(31, 1), (45, 1), (60, 1), (61, 2), (90, 2), (91, 2), (180, 5)])
     func longSessionsSplitIntoEvenStretchesOfAtMostHalfAnHour(minutes: Int, breaks: Int) throws {
@@ -105,14 +109,14 @@ struct LongSessionPlanTests {
         #expect(plan.filter { $0.step == .tune }.count == 1)
         #expect(plan.filter { $0.step == .drill(.warmUp) }.count == 1)
         #expect(plan.filter { $0.step == .song(Self.song) }.count == 1)
-        #expect(plan.filter { $0.step == .putBackTogether(path: "Song A") }.count == 1)
+        #expect(plan.filter { $0.step == .putBackTogether(songA) }.count == 1)
         #expect(plan.last?.step == .eyesClosed(Self.song))
     }
 
     @Test func aLongPlansLastStretchPutsAPartBackIntoTheWholeSong() throws {
         // Arrange
         let chorus = SongFocus.Part(id: "chorus", name: "Chorus", seconds: 40...65)
-        let part = SongFocus.part(path: "Song A", chorus)
+        let part = SongFocus.part(songA, chorus)
         var focus = PracticeFocus()
         focus.choose(part)
 
@@ -127,7 +131,7 @@ struct LongSessionPlanTests {
         #expect(stretches.first?.contains(.song(part)) == true)
         #expect(
             stretches.last?.suffix(3) == [
-                .putBackTogether(path: "Song A"), .review, .eyesClosed(part),
+                .putBackTogether(songA), .review, .eyesClosed(part),
             ])
     }
 
@@ -141,7 +145,7 @@ struct LongSessionPlanTests {
 
         // Assert
         #expect(plan.contains { $0.step == .song(Self.song) })
-        #expect(!plan.contains { $0.step == .putBackTogether(path: "Song A") })
+        #expect(!plan.contains { $0.step == .putBackTogether(songA) })
     }
 
     @Test(arguments: [(30, [30]), (90, [90]), (91, [46, 45]), (120, [60, 60]), (180, [90, 90])])
@@ -174,7 +178,7 @@ struct LongSessionPlanTests {
                 [.tune, .hearIt(song), scale, .coldRun(song), changes, .song(song)],
                 [.partMissedMost(song), .review],
                 [
-                    .scaleFromMemory(.nextOnPath), changes, .putBackTogether(path: "Song A"),
+                    .scaleFromMemory(.nextOnPath), changes, .putBackTogether(songA),
                     .eyesClosed(song),
                 ],
             ])
@@ -184,14 +188,14 @@ struct LongSessionPlanTests {
         // Arrange
         var focus = PracticeFocus()
         let verse = SongFocus.Part(id: "verse-id", name: "Verse", seconds: 10...30)
-        focus.choose(.part(path: "Song A", verse))
+        focus.choose(.part(songA, verse))
 
         // Act
         let plan = try SessionPlan.suggest(minutes: 90, focus: focus)
 
         // Assert: the person's part, not one missed most
         let middle = plan.split { $0.step == .rest }.map { $0.map(\.step) }[1]
-        #expect(middle.first == .song(.part(path: "Song A", verse)))
+        #expect(middle.first == .song(.part(songA, verse)))
     }
 
     @Test func aLongPlansLastStretchPlaysTheScaleFromMemory() throws {

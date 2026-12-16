@@ -1,6 +1,10 @@
 import Foundation
 import Practice
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// What a clean run is, said beside Clean and Miss, by what is played.
 struct CleanMeansTests {
@@ -18,7 +22,7 @@ struct CleanMeansTests {
             "Clean: every note clear and even, in time, no stops. Unsure? Call it a miss."
         ),
         (
-            .song(.whole(path: "Song A")),
+            .song(.whole(songA)),
             "Clean: right notes, each clear, no stray strings, in time, no stops. Unsure? Call it a miss."
         ),
         (.review, "Clean: nothing a listener would notice. Unsure? Call it a miss."),

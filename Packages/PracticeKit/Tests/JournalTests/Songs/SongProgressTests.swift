@@ -1,0 +1,158 @@
+import Foundation
+@_spi(JournalInvariants) import Journal
+import PracticeVocabulary
+import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+/// The song "Song B" names in these tests.
+private let songB = SongID()
+
+@MainActor
+struct SongProgressTests {
+    private static let start = Date(timeIntervalSince1970: 1_796_342_400)
+
+    @Test func eachPersonPlacesSongsInTheirOwnGroups() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+
+        // Act
+        try journal.setStatus(.workingOn, of: songA, for: sam)
+        try journal.setStatus(.wantToLearn, of: songB, for: sam)
+        try journal.setStatus(.fullyLearned, of: songA, for: alex)
+
+        // Assert
+        #expect(try journal.statuses(for: sam) == [songA: .workingOn, songB: .wantToLearn])
+        #expect(try journal.statuses(for: alex) == [songA: .fullyLearned])
+    }
+
+    @Test func aPersonsSongsAndPlayingGoWithThem() async throws {
+        // Arrange: Sam and Alex each placed Song A and played it
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        for person in [sam, alex] {
+            try journal.setStatus(.ableToPlay, of: songA, for: person, at: Self.start)
+            try journal.recordPlay(of: songA, for: person, from: Self.start, seconds: 60)
+        }
+
+        // Act
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
+
+        // Assert: Alex's alone remain
+        #expect(try journal.rowCounts()["SongProgress"] == 1)
+        #expect(try journal.rowCounts()["PlayTime"] == 1)
+        #expect(try journal.statuses(for: alex) == [songA: .ableToPlay])
+        #expect(try journal.songsByLastTime(for: alex) == [songA])
+    }
+
+    @Test func timeOnASongSplitsPracticeFromJustPlaying() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: songA, steps: [(.song, 10)], at: Self.start)
+        try journal.finish(session, at: Self.start + 600, pausedSeconds: 0)
+        try journal.recordPlay(of: songA, for: sam, from: Self.start + 1_000, seconds: 180)
+        try journal.recordPlay(of: songB, for: sam, from: Self.start + 2_000, seconds: 999)
+        try journal.recordPlay(of: nil, for: sam, from: Self.start + 3_000, seconds: 777)
+        let other = try journal.startSession(
+            for: sam, song: songB, steps: [(.song, 10)], at: Self.start + 4_000)
+        try journal.finish(other, at: Self.start + 4_900, pausedSeconds: 0)
+
+        // Act
+        let time = try journal.time(on: songA, for: sam)
+
+        // Assert
+        #expect(time.practiceSeconds == 600)
+        #expect(time.playingSeconds == 180)
+    }
+
+    @Test func comingBackAfterCanPlayIsARevisit() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.recordPlay(of: songA, for: sam, from: Self.start, seconds: 60)
+        try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start + 100)
+        try journal.setStatus(.fullyLearned, of: songA, for: sam, at: Self.start + 200)
+
+        // Act
+        try journal.recordPlay(of: songA, for: sam, from: Self.start + 86_400, seconds: 60)
+        try journal.recordPlay(of: songA, for: sam, from: Self.start + 2 * 86_400, seconds: 60)
+
+        // Assert: counted from the first time it could be played
+        #expect(try journal.time(on: songA, for: sam).revisits == 2)
+    }
+
+    @Test func aMomentOfPlayingIsNotRecorded() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+
+        // Act
+        try journal.recordPlay(of: songA, for: sam, from: Self.start, seconds: 0.4)
+
+        // Assert
+        #expect(try journal.time(on: songA, for: sam).playingSeconds == 0)
+    }
+
+    @Test func eachStatusSaysWhenItWasReached() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setStatus(.workingOn, of: songA, for: sam, at: Self.start)
+
+        // Act: mastered ten days later
+        try journal.setStatus(.fullyLearned, of: songA, for: sam, at: Self.start + 864_000)
+        let since = try journal.statusDates(for: sam)
+
+        // Assert
+        #expect(since == [songA: Self.start + 864_000])
+    }
+
+    @Test func aSongCanBePlayedFromWhenItReachedAbleToPlayThoughFullyLearnedLater() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setStatus(.workingOn, of: songA, for: sam, at: Self.start)
+        try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start + 100)
+
+        // Act
+        try journal.setStatus(.fullyLearned, of: songA, for: sam, at: Self.start + 200)
+
+        // Assert
+        #expect(try journal.canPlayDates(for: sam) == [songA: Self.start + 100])
+    }
+
+    @Test func aSongMovedBackAndLearnedAgainCanBePlayedFromTheSecondTime() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start)
+        try journal.setStatus(.workingOn, of: songA, for: sam, at: Self.start + 100)
+
+        // Act
+        try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start + 200)
+
+        // Assert: its playing before starts over
+        #expect(try journal.canPlayDates(for: sam) == [songA: Self.start + 200])
+    }
+
+    @Test func revisitsCountFromTheFirstTimeThoughLearnedAgain() throws {
+        // Arrange: played the day after it could be, then moved back
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start)
+        try journal.recordPlay(of: songA, for: sam, from: Self.start + 86_400, seconds: 60)
+        try journal.setStatus(.workingOn, of: songA, for: sam, at: Self.start + 2 * 86_400)
+
+        // Act
+        try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start + 3 * 86_400)
+
+        // Assert
+        #expect(try journal.time(on: songA, for: sam).revisits == 1)
+    }
+}

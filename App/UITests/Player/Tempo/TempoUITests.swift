@@ -33,36 +33,6 @@ final class TempoUITests: UITestCase {
     }
 
     @MainActor
-    func testATempoCantBeCorrectedWhileTheJournalIsntOpen() throws {
-        // Arrange: the runs at the old tempo couldn't move with a new one
-        var library = FixtureLibrary(songs: ["Song 120"])
-        library.journalWontOpen = true
-        let app = library.launch()
-        app.openSong120()
-
-        // Act
-        app.typeKey("b", modifierFlags: [.command, .option])
-
-        // Assert: no correction to choose, saying why with the way to the
-        // library folder; the tempo found can still be checked by tapping
-        // and kept
-        let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.appears(within: 10))
-        XCTAssertFalse(sheet.radioButtons["Tempo, \(Song120Tempo.half)"].isEnabled)
-        XCTAssertTrue(sheet.buttons["Tap Tempo"].isEnabled)
-        let why =
-            "Your practice journal couldn't open, so you can confirm this tempo but not "
-            + "change it. Choosing your library folder again usually fixes it."
-        // A query by its words: an identifier is at most 128 characters.
-        let warning = sheet.staticTexts.matching(
-            NSPredicate(format: "label == %@ OR value == %@", why, why))
-        XCTAssertTrue(warning.firstMatch.exists, why)
-        XCTAssertTrue(sheet.buttons["Choose Library Folder…"].isEnabled)
-        XCTAssertTrue(sheet.buttons["Sounds Right"].isEnabled)
-        try app.auditAccessibility()
-    }
-
-    @MainActor
     func testATempoCorrectedInOneWindowIsTheOtherWindowsToo() throws {
         // Arrange: Song 120 open in two windows
         let app = FixtureLibrary(songs: ["Song 120"]).launch()

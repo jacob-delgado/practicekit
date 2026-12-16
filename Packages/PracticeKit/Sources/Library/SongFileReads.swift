@@ -179,8 +179,7 @@ extension SongFileReads {
 }
 
 /// What a song works out as it opens, saved beside it: its sections
-/// suggested, its tuning from the library's old transpose.txt. The
-/// person made no change, so it never stands in for one of theirs, and
+/// suggested. The person made no change, so it never stands in for one of theirs, and
 /// leaving never asks about it, as the song's next opening works it out
 /// again.
 extension SongFileReads {

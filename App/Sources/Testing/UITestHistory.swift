@@ -1,6 +1,9 @@
+import PracticeVocabulary
+
 #if DEBUG
     import Foundation
     import Journal
+    import Library
     import Practice
 
     /// Practice before today under UI test and in previews: a song held
@@ -28,8 +31,8 @@
                 case playedAlone = "alone"
             }
 
-            /// The song's folder in the library.
-            let path: String
+            /// The song.
+            let song: SongID
             let bpm: Int
             let after: After
         }
@@ -42,29 +45,31 @@
             let parts = spec.split(separator: "@")
             guard parts.count >= 2, let bpm = Int(parts[1]) else { return nil }
             let after = parts.dropFirst(2).first.flatMap { Held.After(rawValue: String($0)) }
-            return Held(path: String(parts[0]), bpm: bpm, after: after ?? .nothing)
+            return Held(
+                song: SongID(sampleNamed: String(parts[0])), bpm: bpm, after: after ?? .nothing)
         }
 
         /// What a test can ask for: "Song 120@100", the song played on
         /// each of the six days before, clean but never faster than 100 BPM.
-        private static var askedStuck: (path: String, bpm: Int)? {
+        private static var askedStuck: (song: SongID, bpm: Int)? {
             guard let spec = ProcessInfo.processInfo.environment[stuckVariable] else { return nil }
             let parts = spec.split(separator: "@")
             guard parts.count == 2, let bpm = Int(parts[1]) else { return nil }
-            return (String(parts[0]), bpm)
+            return (SongID(sampleNamed: String(parts[0])), bpm)
         }
 
         /// What a test can ask for: "Song B", a song learned a week
         /// before, whose review the day before stopped.
-        private static var askedReviewStopped: String? {
-            ProcessInfo.processInfo.environment[reviewStoppedVariable]
+        private static var askedReviewStopped: SongID? {
+            ProcessInfo.processInfo.environment[reviewStoppedVariable].map(
+                SongID.init(sampleNamed:))
         }
 
         /// What a test can ask for: "Song B", a song played on five days
         /// two weeks before and on the two days before: enough days for
         /// Progress to compare the last 7 days against the 30 before them.
-        private static var askedComparable: String? {
-            ProcessInfo.processInfo.environment[comparableVariable]
+        private static var askedComparable: SongID? {
+            ProcessInfo.processInfo.environment[comparableVariable].map(SongID.init(sampleNamed:))
         }
 
         /// What a test can ask for: "20", a session with a note on each of
@@ -90,7 +95,7 @@
             if let asked { try practice(asked, by: person, in: journal, before: date) }
             if let askedStuck {
                 try practiceStuck(
-                    askedStuck.path, at: askedStuck.bpm, by: person, in: journal, before: date)
+                    askedStuck.song, at: askedStuck.bpm, by: person, in: journal, before: date)
             }
             if let askedReviewStopped {
                 try reviewStopped(askedReviewStopped, by: person, in: journal, before: date)
@@ -110,8 +115,8 @@
         ) throws {
             for day in 1...days {
                 let session = try journal.startSession(
-                    for: person, plannedMinutes: 15, songPath: nil,
-                    steps: [(kind: "song", minutes: 15)], at: noon(days + 1 - day, before: date))
+                    for: person, song: nil,
+                    steps: [(step: .song, minutes: 15)], at: noon(days + 1 - day, before: date))
                 try journal.finish(
                     session, at: session.startedAt.addingTimeInterval(15 * 60), pausedSeconds: 0)
                 try journal.rate(
@@ -119,32 +124,31 @@
             }
         }
 
-        /// Records `person` playing the song at `path` on five days two
+        /// Records `person` playing `song` on five days two
         /// weeks before `date` and on the two days before it, 3 clean of 4
         /// at 100 BPM each day.
         private static func practiceComparable(
-            _ path: String, by person: Person, in journal: Journal, before date: Date
+            _ song: SongID, by person: Person, in journal: Journal, before date: Date
         ) throws {
             for days in [14, 13, 12, 11, 10, 2, 1] {
                 let session = try journal.startSession(
-                    for: person, plannedMinutes: 15, songPath: path,
-                    steps: [(kind: "song", minutes: 15)], at: noon(days, before: date))
+                    for: person, song: song,
+                    steps: [(step: .song, minutes: 15)], at: noon(days, before: date))
                 let reps = [true, true, false, true].map { (clean: $0, coldRun: false) }
                 try play(session, reps: reps, at: 100, in: journal)
             }
         }
 
-        /// Records the song at `path` learned by `person` a week before
-        /// `date`, and its review the day before, which stopped: one more
-        /// stop makes it fading.
+        /// Records `song` learned by `person` a week before `date`, and its
+        /// review the day before, which stopped: one more stop makes it
+        /// fading.
         private static func reviewStopped(
-            _ path: String, by person: Person, in journal: Journal, before date: Date
+            _ song: SongID, by person: Person, in journal: Journal, before date: Date
         ) throws {
-            try journal.setStatus(.ableToPlay, of: path, for: person, at: noon(7, before: date))
-            let review = SessionStep.Plan(
-                kind: "review", minutes: 4, title: path, item: PracticeItem.song(path: path).key)
+            try journal.setStatus(.ableToPlay, of: song, for: person, at: noon(7, before: date))
+            let review = SessionStep.Plan(step: .review, minutes: 4, item: .song(song))
             let session = try journal.startSession(
-                for: person, plannedMinutes: 4, songPath: nil, steps: [review],
+                for: person, song: nil, steps: [review],
                 at: noon(1, before: date))
             guard let step = session.orderedSteps.first else { return }
             let runAt = session.startedAt.addingTimeInterval(60)
@@ -157,17 +161,17 @@
                 pausedSeconds: 0, stepSeconds: [4 * 60])
         }
 
-        /// Records `person` playing the song at `path` on each of the six
+        /// Records `person` playing `song` on each of the six
         /// days before `date`, 3 clean of 4 and never faster than `bpm`:
         /// stuck there.
         private static func practiceStuck(
-            _ path: String, at bpm: Int, by person: Person, in journal: Journal,
+            _ song: SongID, at bpm: Int, by person: Person, in journal: Journal,
             before date: Date
         ) throws {
             for days in (1...6).reversed() {
                 let session = try journal.startSession(
-                    for: person, plannedMinutes: 15, songPath: path,
-                    steps: [(kind: "song", minutes: 15)], at: noon(days, before: date))
+                    for: person, song: song,
+                    steps: [(step: .song, minutes: 15)], at: noon(days, before: date))
                 let reps = [true, true, false, true].map { (clean: $0, coldRun: false) }
                 try play(session, reps: reps, at: bpm, in: journal)
             }
@@ -182,14 +186,14 @@
         ) throws {
             let fiveClean = Array(repeating: (clean: true, coldRun: false), count: 5)
             let holding = try journal.startSession(
-                for: person, plannedMinutes: 15, songPath: held.path,
-                steps: [(kind: "song", minutes: 15)],
+                for: person, song: held.song,
+                steps: [(step: .song, minutes: 15)],
                 at: noon(held.after == .nothing ? 1 : 2, before: date))
             try play(holding, reps: fiveClean, at: held.bpm, in: journal)
             guard held.after != .nothing else { return }
             let next = try journal.startSession(
-                for: person, plannedMinutes: 15, songPath: held.path,
-                steps: [(kind: "song", minutes: 15)], at: noon(1, before: date))
+                for: person, song: held.song,
+                steps: [(step: .song, minutes: 15)], at: noon(1, before: date))
             switch held.after {
             case .nothing: return
             case .playedAlone:

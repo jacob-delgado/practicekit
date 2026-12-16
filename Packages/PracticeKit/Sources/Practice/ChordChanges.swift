@@ -16,13 +16,17 @@ public struct ChordChange: Hashable, Sendable {
     /// "G→D": the name its drills are recorded under.
     public var id: String { "\(from.symbol)→\(to.symbol)" }
 
-    /// `id` spelled as ``Chord/symbol`` spells chords now: drills recorded
-    /// as "A♭m→E" are G♯m to E. An id that isn't two chords stays as it is.
-    public static func respelled(_ id: String) -> String {
-        let parts = id.components(separatedBy: "→")
-        guard parts.count == 2, let from = Chord(symbol: parts[0]), let to = Chord(symbol: parts[1])
-        else { return id }
-        return ChordChange(from: from, to: to).id
+    /// "G to D", as the person reads it.
+    public var name: String { "\(from.symbol) to \(to.symbol)" }
+
+    /// The change `id` names, as ``id`` writes it; nil for an id that
+    /// names none.
+    public init?(id: String) {
+        let symbols = id.split(separator: "→", omittingEmptySubsequences: false)
+        guard symbols.count == 2, let from = Chord(symbol: String(symbols[0])),
+            let to = Chord(symbol: String(symbols[1]))
+        else { return nil }
+        self.init(from: from, to: to)
     }
 }
 

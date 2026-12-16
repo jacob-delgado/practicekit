@@ -50,6 +50,48 @@ anything that can be tested without a window belongs in
   says where it lives and how it takes part in a switch.
 - **Previews** for every view; *Previews* below says what they cover.
 
+## The journal
+
+One journal for the whole app, held by `JournalHost` (`Sources/Store/`),
+which `PracticeKitApp` makes once: open, unavailable for a
+`JournalProblem`, or with nowhere to keep one (`JournalState`, in the
+package's Journal module, where its transitions are tested).
+
+- **A scene reaches the journal through the host,** never through
+  `OpenLibrary`, which holds only the library's own parts. Its content
+  is `WhileJournalOpen`: the scene on `OpenJournal` (the journal, its
+  people, the tempo corrector) while it's open, keyed by the host's
+  `generation` so each open builds every model anew, and the journal
+  screen while it isn't. A command reads `host.opened` and shows
+  nothing of a journal without one.
+- **The journal is the app's, not the library's:** the host opens
+  `Journal/` in the app's own folder in Application Support (a UI
+  test's, `UITestJournal.appFolder`, in its library's temporary
+  folder). Why it didn't open is the journal's `OpenFailure`, which the
+  screen says in a sentence, with Show in Finder; once Try Again
+  failed, Start Over asks, then sets the journal aside
+  (`JournalHost.startNewJournal`), which the host refuses where this
+  build doesn't offer it (`offersNewJournal`), whatever asks. The
+  screen says "practice history", never "journal", the Journal page's
+  word. A journal that started afresh is said once over the main window
+  (`StartedFreshAlert`, from the host's `notice`).
+- **A failed save closes the journal** (the Journal module's
+  `CLAUDE.md`, *Writes and reads*); the host hears it (`onClose`),
+  sorts it by what stands in the way of the journal's folder
+  (`Journal.whyUnavailable(in:)`), and every window shows the journal
+  screen until Try Again opens it afresh. Nothing reloads in place.
+- **The host holds `journal.lock`** in the app's own folder for as
+  long as the app runs, so a second copy says the journal is open
+  elsewhere instead of opening it.
+- **Where it's tested:** the state's transitions, the lock and why an
+  open fails in the package (`JournalStateTests`, `JournalLockTests`,
+  `JournalOpeningTests`, `SettingAsideTests`); the screen in every
+  scene, Try Again, Start Over and a failed save in
+  `JournalUnavailableUITests`, and the started-fresh notices in
+  `JournalUITests`, each set up by `PRACTICEKIT_UI_TEST_JOURNAL`
+  (`FixtureLibrary.journal`: `unopenable`, `save-fails`,
+  `earlier-version`, `kept-in-library`).
+
 ## Who's practicing
 
 One person practices at a time, in the whole app. Choosing someone
@@ -74,8 +116,8 @@ builds anew for the one chosen (`PersonSwitchParticipant.take`).
   too, and a read outside it keys on `models.personal.id`, as
   `AsksAboutOnlineLookups` does.
 - **An app-wide part joins on its own:** the metronome, the pedals and
-  the tuner are kept by `PracticeKitApp` and joined in
-  `joinAppWideParts()`; another scene's part joins as its view appears
+  the tuner are kept by `PracticeKitApp` and joined by `JournalHost` to
+  each journal's people as it opens; another scene's part joins as its view appears
   and leaves as it goes (`ReviewTakes`). A part is held weakly, so keep
   it; a stage runs synchronously and never posts a notification or runs
   a modal.
@@ -202,9 +244,10 @@ and checks the picture against the HIG. A view without one ships unseen.
   audio device or model download: build models with their offline or silent
   initializers, as `ModePanel`'s preview does. A screen that needs a
   library opens an empty one in a temporary folder (`OpenLibrary.empty()`),
-  because opening a library tidies its journal; that function is debug-only,
-  and Swift type-checks a preview in every build, so the preview goes in
-  `#if DEBUG`. Sample data two features share goes in
+  and one that needs the open journal's models a journal in memory
+  (`OpenJournal.preview(on:setUp:)`), never the person's own; those
+  functions are debug-only, and Swift type-checks a preview in every build,
+  so the preview goes in `#if DEBUG`. Sample data two features share goes in
   `App/Sources/Previews/`.
 - **Frame what isn't a window.** A row, panel or sheet gets the size it has
   in the app (`.frame(width:)`), so the preview shows its real layout.
@@ -428,6 +471,12 @@ the flow, and its doc comment lists what else it checks along the way.
   covered the control, or failed.
 - Query by what a user perceives: accessibility labels, text, roles. Never by
   view hierarchy position.
+- Match a text's words by `label == %@ OR value == %@`, as macOS gives
+  them as either; a subscript (`staticTexts[words]`) matches too, up to
+  128 characters. Take the query's `element(boundBy: 0)`, not its
+  `firstMatch`, for a title inside a group carrying the same words, as
+  `EmptyStateView`'s does: there `firstMatch` never exists though the
+  query's `count` is 1.
 - A new screen arrives with a UI test that reaches it and audits it.
 - Never assert on a state that lasts less than the wait: freeze it first
   (pause, stop, or step by key) and then read it. A clock reading that shows

@@ -20,12 +20,12 @@ struct DaysToShareTests {
     private static func journal(
         sessions: [(daysAgo: Int, note: String)]
     ) throws -> (Journal, Person) {
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for (index, sitting) in sessions.enumerated() {
             let start = now - Double(sitting.daysAgo) * 86_400 - 3_600 + Double(index) * 60
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, songPath: nil, steps: [("song", 10)], at: start)
+                for: sam, song: nil, steps: [(.song, 10)], at: start)
             try journal.finish(session, at: start + 30, pausedSeconds: 0)
             try journal.rate(session, feeling: .aboutRight, note: sitting.note)
         }
@@ -148,7 +148,9 @@ struct DaysToShareTests {
 
     /// A journal whose reads fail, as one on a drive that's gone does.
     private struct UnreadableJournal: DaysToShareSource {
-        func lessonDays(for person: Person, in interval: DateInterval) throws -> Set<Date> {
+        func lessonDays(
+            for person: Person, in interval: DateInterval, calendar: Calendar
+        ) throws -> Set<Date> {
             throw CocoaError(.fileReadNoSuchFile)
         }
 

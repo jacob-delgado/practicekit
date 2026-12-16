@@ -2,6 +2,7 @@ import Coaching
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 import SwiftUI
 
 /// A review's run through its song: the run asked for, then, for a miss,
@@ -242,19 +243,16 @@ struct RunThroughOutcome: View {
     /// learned the day before.
     @MainActor
     private func stoppedReview(of song: Song, in library: PreviewLibrary) {
-        guard let journal = library.journal, let person = library.person else { return }
+        let journal = library.journal
+        guard let person = library.person else { return }
         let lastWeek = Date.now.addingTimeInterval(-7 * 86_400)
         library.problems.attempt(.notSaved("the preview's earlier review")) {
             // Learned before it, so the review counts.
             try journal.setStatus(
-                .ableToPlay, of: song.relativePath, for: person, at: lastWeek - 86_400)
+                .ableToPlay, of: song.id, for: person, at: lastWeek - 86_400)
             let session = try journal.startSession(
-                for: person, plannedMinutes: 10, songPath: nil,
-                steps: [
-                    SessionStep.Plan(
-                        kind: StepKind.review.rawValue, minutes: 10, title: song.name,
-                        item: PracticeItem.song(path: song.relativePath).key)
-                ],
+                for: person, song: nil,
+                steps: [SessionStep.Plan(step: .review, minutes: 10, item: .song(song.id))],
                 at: lastWeek)
             guard let step = session.orderedSteps.first else { return }
             try journal.recordRep(

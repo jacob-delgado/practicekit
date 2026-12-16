@@ -2,6 +2,7 @@ import Foundation
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 
 /// Something today's plan works on that a tempo or streak goal can be for.
 struct GoalChoice: Hashable {
@@ -81,10 +82,7 @@ extension TodayModel {
         let review = targets.reviews.first
         return steps.compactMap { step -> GoalChoice? in
             guard
-                let item = PracticeItem(
-                    step: step.kind,
-                    item: step.item(pathScale: targets.pathScale, review: review),
-                    songPath: songPath),
+                let item = step.item(pathScale: targets.pathScale, review: review),
                 seen.insert(item).inserted,
                 let name = step.detail(
                     pathScale: targets.pathScale, review: review, on: today, songs: songs)
@@ -99,7 +97,7 @@ extension TodayModel {
     /// first chosen: the day's scale or chord changes, named as `songs`
     /// name them. None with nothing to drill.
     func suggestedGoal(songs: [Song]) -> SuggestedGoal? {
-        guard songPath == nil else {
+        guard songID == nil else {
             return .inWords("Play the hardest part \(rules.cleanToPass) times clean in a row")
         }
         let steps = draft?.steps.map(\.step) ?? focus.drills.map(PracticeStep.drill)
@@ -152,15 +150,13 @@ extension TodayModel {
     /// tempo goal), or minutes practiced; for a teacher's goal running
     /// longer, since the day it was taken in: "best run so far: 3 of 5".
     func progress(of goal: Goal) -> String? {
-        guard let target = targets[goal.id], let measure = Self.measure(goal.kind) else {
-            return nil
-        }
+        guard let target = goal.target, let measure = Self.measure(goal.kind) else { return nil }
         let totals = totals(for: goal)
         let since = totals.isToday ? "today" : "so far"
         switch measure {
         case .minutes: return "\(totals.practice.minutes) min so far"
         case .tempo, .streak:
-            guard let item = goalItems[goal.id] else { return nil }
+            guard let item = goal.item else { return nil }
             let needed = measure == .tempo ? rules.cleanToPass : target
             let run = totals.practice.longestCleanRun(
                 on: item, atLeast: measure == .tempo ? target : nil)
@@ -171,16 +167,14 @@ extension TodayModel {
     /// The day a teacher's `goal` is due by, when it runs longer than a
     /// day: "By Dec 18".
     func dueDay(of goal: Goal) -> String? {
-        guard case .until(_, let due) = goalDays[goal.id] else { return nil }
+        guard let due = goal.dueBy?.start(in: .current) else { return nil }
         return "By \(due.formatted(.dateTime.month(.abbreviated).day()))"
     }
 
     /// The practice `goal` is measured by: today's, or since its first
     /// day for a teacher's goal taken in before today.
     private func totals(for goal: Goal) -> (practice: PracticeProgress.DayTotals, isToday: Bool) {
-        guard let first = goalDays[goal.id]?.first, let since = practiceSince[first] else {
-            return (todayTotals, true)
-        }
+        guard let since = practiceSince[goal.day] else { return (todayTotals, true) }
         return (since, false)
     }
 
@@ -188,23 +182,21 @@ extension TodayModel {
     /// checks off the goals it has met. A goal met stays checked; one
     /// checked by hand is left alone.
     func checkGoals(of person: Person, journal: Journal, now: Date) throws {
-        targets = try journal.targets(of: goals)
-        goalItems = try journal.items(of: goals).compactMapValues(PracticeItem.init(key:))
-        goalDays = try journal.days(of: goals)
         let calendar = Calendar.current
-        let startOfToday = calendar.startOfDay(for: now)
-        todayTotals = try Self.practice(of: person, in: journal, from: startOfToday, to: now)
+        let today = DayNumber(now, in: calendar)
+        todayTotals = try Self.practice(
+            of: person, in: journal, from: today.start(in: calendar), to: now)
         practiceSince = [:]
-        for first in Set(goalDays.values.map(\.first)) where first < startOfToday {
-            practiceSince[first] = try Self.practice(of: person, in: journal, from: first, to: now)
+        for first in Set(goals.map(\.day)) where first < today {
+            practiceSince[first] = try Self.practice(
+                of: person, in: journal, from: first.start(in: calendar), to: now)
         }
         for goal in goals where !goal.isDone {
-            guard let target = targets[goal.id], let measure = Self.measure(goal.kind),
+            guard let target = goal.target, let measure = Self.measure(goal.kind),
                 totals(for: goal).practice.isMet(
-                    measure, target: target, on: goalItems[goal.id],
-                    cleanToPass: rules.cleanToPass)
+                    measure, target: target, on: goal.item, cleanToPass: rules.cleanToPass)
             else { continue }
-            problems.attempt(.notSaved("the change to your goal", of: goal.id)) {
+            problems.attempt(.notSaved("the change to your goal", of: goal.id)) { [journal] in
                 try journal.setDone(goal, true)
             }
         }
@@ -216,7 +208,7 @@ extension TodayModel {
     ) throws -> PracticeProgress.DayTotals {
         let sessions = try journal.sessions(
             for: person, in: DateInterval(start: start, end: max(start, end)))
-        let steps = try sessions.flatMap { try journal.itemReps(of: $0) }.map { item, reps in
+        let steps = sessions.flatMap { journal.itemReps(of: $0) }.map { item, reps in
             PracticeProgress.ItemReps(
                 item: item,
                 reps: reps.map {
@@ -231,10 +223,10 @@ extension TodayModel {
     /// Adds the goal being typed. The fields clear either way: a goal that
     /// couldn't be saved is kept for Try Again.
     func addGoal() {
-        guard let journal, let person, let text = newGoalText else { return }
+        guard let person, let text = newGoalText else { return }
         let kind = newGoalKind
         let target = kind == .text ? nil : newGoalTarget
-        let item = kind == .tempo || kind == .streak ? newGoalFor?.item.key : nil
+        let item = kind == .tempo || kind == .streak ? newGoalFor?.item : nil
         let day = Date.now
         problems.attempt(.notSaved("your goal")) { [self] in
             try journal.addGoal(
@@ -249,13 +241,13 @@ extension TodayModel {
     /// Adds a goal PracticeKit suggested, with one click: on an item, one
     /// its reps check off. Nothing when it is already today's.
     func addSuggested(_ goal: SuggestedGoal) {
-        guard let journal, let person, !goals.contains(where: { $0.text == goal.text }) else {
+        guard let person, !goals.contains(where: { $0.text == goal.text }) else {
             return
         }
         let day = Date.now
         problems.attempt(.notSaved("your goal")) { [self] in
             try journal.addGoal(
-                goal.text, kind: goal.kind, target: goal.target, item: goal.item?.key,
+                goal.text, kind: goal.kind, target: goal.target, item: goal.item,
                 source: .suggested, for: person, on: day)
             refresh()
         }
@@ -273,12 +265,12 @@ extension TodayModel {
     /// runs are of the whole song or section, which its reps check off; a
     /// loop's, the card's advice before them, don't count toward it.
     func rebuildGoal(song name: String, fullSpeed: Int?) -> SuggestedGoal {
-        guard let songPath, let stuckTempo, let bpm = rebuildBPM(fullSpeed: fullSpeed) else {
+        guard let songID, let stuckTempo, let bpm = rebuildBPM(fullSpeed: fullSpeed) else {
             let down = rules.tempoDown(forFullSpeed: fullSpeed)
             return .inWords("Slow down \(down) BPM and loop the hardest bars")
         }
         let item =
-            stuckTempo.section.map { PracticeItem.section(id: $0.id) } ?? .song(path: songPath)
+            stuckTempo.section.map { PracticeItem.section(id: $0.id) } ?? .song(songID)
         let part = stuckTempo.section.map { "\(name), \($0.name)" } ?? name
         let whole = stuckTempo.section.map { "the whole \($0.name)" } ?? "the whole song"
         return .tempo(
@@ -289,7 +281,6 @@ extension TodayModel {
     /// Ticks `goal` off, or back on. The new state is fixed now, so trying
     /// again never undoes it.
     func toggle(_ goal: Goal) {
-        guard let journal, let person else { return }
         let isDone = !goal.isDone
         problems.attempt(.notSaved("the change to your goal", of: goal.id)) { [self] in
             try journal.setDone(goal, isDone)
@@ -298,7 +289,6 @@ extension TodayModel {
     }
 
     func remove(_ goal: Goal) {
-        guard let journal, let person else { return }
         problems.attempt(.couldNot("remove your goal")) { [self] in
             try journal.remove(goal)
             refresh()

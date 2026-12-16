@@ -1,7 +1,11 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// The help each session took, as a teacher reads it in a report.
 @MainActor
@@ -18,16 +22,15 @@ struct ReportHelpTests {
     @Test func aSessionSaysEachTimeHelpAppearedAndWhatWasTried() throws {
         // Arrange: three misses and a suggestion taken; then stuck, nothing
         // taken
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)],
+            for: sam, song: songA, steps: [(.song, 10)],
             at: Self.monday)
-        try journal.recordHelpShown(
-            "Three misses in a row", in: session, for: sam, at: Self.monday + 60)
+        try journal.recordHelpShown(.missesInARow, in: session, at: Self.monday + 60)
         try journal.recordHelpTaken(
-            "Slow down 10 BPM.", in: session, for: sam, at: Self.monday + 70)
-        try journal.recordHelpShown("Stuck", in: session, for: sam, at: Self.monday + 300)
+            .slowDownBy, slowDownBPM: 10, in: session, at: Self.monday + 70)
+        try journal.recordHelpShown(.stuck, in: session, at: Self.monday + 300)
         try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
         let package = Self.package()
         defer { try? FileManager.default.removeItem(at: package) }
@@ -46,10 +49,10 @@ struct ReportHelpTests {
 
     @Test func aReportFromBeforeHelpWasKeptStillOpens() throws {
         // Arrange: report.json without its sessions' help
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A", steps: [("song", 10)],
+            for: sam, song: songA, steps: [(.song, 10)],
             at: Self.monday)
         try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
         let package = Self.package()

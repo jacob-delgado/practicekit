@@ -217,7 +217,8 @@ private struct WeekKey: View {
 @MainActor
 private func practiceToday(in library: PreviewLibrary) {
     library.practice(.warmUp, minutes: 5, at: .now.addingTimeInterval(-600))
-    guard let journal = library.journal, let person = library.person else { return }
+    let journal = library.journal
+    guard let person = library.person else { return }
     library.problems.attempt(.notSaved("today's lesson")) {
         try journal.setLessonDay(true, on: .now, for: person)
     }

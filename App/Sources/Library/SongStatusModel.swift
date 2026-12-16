@@ -2,33 +2,34 @@ import Foundation
 import Journal
 import Library
 import Observation
+import PracticeVocabulary
 
 /// The current person's place with each song: its group, and their time
 /// on it. Shared with the player through the environment.
 @MainActor
 @Observable
 final class SongStatusModel {
-    private(set) var statuses: [String: SongProgress.Status] = [:]
+    private(set) var statuses: [SongID: SongProgress.Status] = [:]
     /// When each song reached its status.
-    private(set) var since: [String: Date] = [:]
-    /// The person's time with each song read so far, by its path.
-    private(set) var times: [String: SongTime] = [:]
-    /// The songs the person spent time with, by path, the latest first, as
+    private(set) var since: [SongID: Date] = [:]
+    /// The person's time with each song read so far.
+    private(set) var times: [SongID: SongTime] = [:]
+    /// The songs the person spent time with, the latest first, as
     /// last read (``readLastTimes()``).
-    private(set) var byLastTime: [String] = []
+    private(set) var byLastTime: [SongID] = []
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
-    private let journal: Journal?
+    private let journal: Journal
     private let problems: PersonProblems
 
-    init(for person: Person?, journal: Journal?, problems: PersonProblems) {
+    init(for person: Person?, journal: Journal, problems: PersonProblems) {
         self.person = person
         self.journal = journal
         self.problems = problems
     }
 
     func refresh() {
-        guard let journal, let person else {
+        guard let person else {
             statuses = [:]
             since = [:]
             return
@@ -40,12 +41,12 @@ final class SongStatusModel {
     }
 
     func status(of song: Song) -> SongProgress.Status? {
-        statuses[song.relativePath]
+        statuses[song.id]
     }
 
     /// "Mastered November 20" (with the year when it isn't this one).
     func reached(_ song: Song, now: Date = .now) -> String? {
-        guard let status = status(of: song), let date = since[song.relativePath] else {
+        guard let status = status(of: song), let date = since[song.id] else {
             return nil
         }
         let sameYear = Calendar.current.isDate(date, equalTo: now, toGranularity: .year)
@@ -57,27 +58,27 @@ final class SongStatusModel {
     }
 
     func set(_ status: SongProgress.Status, for song: Song) {
-        guard let journal, let person else { return }
-        let path = song.relativePath
-        problems.attempt(.notSaved("group", ofSong: song.name, subject: path)) { [self] in
-            try journal.setStatus(status, of: path, for: person)
+        guard let person else { return }
+        let songID = song.id
+        problems.attempt(.notSaved("group", ofSong: song.name, subject: songID)) { [self] in
+            try journal.setStatus(status, of: songID, for: person)
             refresh()
         }
     }
 
     /// Reads the person's time with `song` into ``times``.
     func readTime(on song: Song) {
-        guard let journal, let person else { return }
-        let path = song.relativePath
+        guard let person else { return }
+        let songID = song.id
         problems.attempt(.notRead("your time with this song")) { [self] in
-            times[path] = try journal.time(on: path, for: person)
+            times[songID] = try journal.time(on: songID, for: person)
         }
     }
 
     /// Reads which songs the person spent time with last into
     /// ``byLastTime``.
     func readLastTimes() {
-        guard let journal, let person else { return }
+        guard let person else { return }
         problems.attempt(.notRead("the songs you practiced last")) { [self] in
             byLastTime = try journal.songsByLastTime(for: person)
         }
@@ -86,7 +87,7 @@ final class SongStatusModel {
     /// Of `songs`, the one the person spent time with last that can play.
     func practicedLast(among songs: [Song]) -> Song? {
         let playable = Dictionary(
-            songs.filter(\.isPlayable).map { ($0.relativePath, $0) },
+            songs.filter(\.isPlayable).map { ($0.id, $0) },
             uniquingKeysWith: { first, _ in first })
         return byLastTime.lazy.compactMap { playable[$0] }.first
     }
@@ -102,13 +103,13 @@ final class SongStatusModel {
     }
 
     private func recordPlay(of song: Song, by personID: UUID?, from start: Date, seconds: Double) {
-        guard let journal, let personID else { return }
-        let path = song.relativePath
-        problems.attempt(.notSaved("your time just playing")) {
+        guard let personID else { return }
+        let songID = song.id
+        problems.attempt(.notSaved("your time just playing")) { [journal] in
             guard let person = try journal.people().first(where: { $0.id == personID }) else {
                 return
             }
-            try journal.recordPlay(of: path, for: person, from: start, seconds: seconds)
+            try journal.recordPlay(of: songID, for: person, from: start, seconds: seconds)
         }
     }
 

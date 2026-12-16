@@ -26,6 +26,7 @@ struct EmptyStateView: View {
                 .accessibilityHidden(true)
             Text(title)
                 .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
             // Primary, not secondary: the secondary gray falls just short of the
             // accessibility audit's contrast minimum for body-size text.
             Text(message)

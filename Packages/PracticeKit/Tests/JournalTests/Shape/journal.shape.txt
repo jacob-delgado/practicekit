@@ -1,0 +1,365 @@
+schema version 13
+
+model CardAnswer
+  -- owner: person's own
+  index: (binary, review, answeredAt)
+  review -> CardReview, to-one, inverse answers, required
+  -- delete rule: nullify
+  answeredAt: Date
+  id: UUID
+  wasRight: Bool
+
+model CardReview
+  -- owner: person's own
+  -- natural key: (person, cardID)
+  index: (binary, person, cardID)
+  answers -> CardAnswer, to-many, inverse review
+  -- delete rule: cascade
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  box: Int
+  cardID: String
+  id: UUID
+
+model ChangeDrill
+  -- owner: person's own
+  index: (binary, person, at)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  song -> SongRecord, to-one, one way, optional
+  -- delete rule: nullify
+  at: Date
+  changeID: String
+  count: Int
+  id: UUID
+
+model GatePartPass
+  -- owner: person's own
+  progress -> ScaleProgress, to-one, inverse passes, required
+  -- delete rule: nullify
+  id: UUID
+  part: String
+  passedAt: Date
+
+model Goal
+  -- owner: person's own
+  index: (binary, person, dayValue)
+  itemSong -> SongRecord, to-one, one way, optional
+  -- delete rule: nullify
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  createdAt: Date
+  dayValue: Int
+  id: UUID
+  isDone: Bool
+  itemID: String?
+  itemKindValue: String?
+  itemSectionID: String?
+  kindValue: String
+  lastDayValue: Int
+  sourceValue: String
+  target: Int?
+  text: String
+
+model HelpShown
+  -- owner: person's own
+  session -> PracticeSession, to-one, inverse helpShown, required
+  -- delete rule: nullify
+  at: Date
+  id: UUID
+  reasonValue: String
+
+model HelpTaken
+  -- owner: person's own
+  session -> PracticeSession, to-one, inverse helpTaken, required
+  -- delete rule: nullify
+  at: Date
+  id: UUID
+  slowDownBPM: Int?
+  suggestionValue: String
+
+model LessonDay
+  -- owner: person's own
+  -- natural key: (person, dayValue)
+  index: (binary, person, dayValue)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  dayValue: Int
+  feelingValue: String?
+  id: UUID
+  note: String
+
+model Person
+  -- owner: the Mac's record
+  -- natural key: (id)
+  color: String
+  coverArtLookup: Bool
+  createdAt: Date
+  id: UUID
+  lookupsChosenAt: Date?
+  lyricsLookup: Bool
+  name: String
+  roleValue: String
+
+model PlayTime
+  -- owner: person's own
+  index: (binary, person, startedAt)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  song -> SongRecord, to-one, one way, optional
+  -- delete rule: nullify
+  countsAsPractice: Bool
+  id: UUID
+  seconds: Double
+  startedAt: Date
+
+model PracticeSession
+  -- owner: person's own
+  index: (binary, person, startedAt)
+  helpShown -> HelpShown, to-many, inverse session
+  -- delete rule: cascade
+  helpTaken -> HelpTaken, to-many, inverse session
+  -- delete rule: cascade
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  song -> SongRecord, to-one, one way, optional
+  -- delete rule: nullify
+  steps -> SessionStep, to-many, inverse session
+  -- delete rule: cascade
+  endedAt: Date?
+  endingValue: String?
+  feelingValue: String?
+  id: UUID
+  note: String
+  pausedSeconds: Double
+  startedAt: Date
+
+model QuizAnswer
+  -- owner: person's own
+  quizDay -> QuizDay, to-one, inverse answers, required
+  -- delete rule: nullify
+  choice: String
+  id: UUID
+  order: Int
+  outcomeValue: String
+  questionID: String
+  rank: Int
+  seconds: Double
+  topic: String
+
+model QuizDay
+  -- owner: person's own
+  -- natural key: (person, dayValue)
+  index: (binary, person, dayValue)
+  answers -> QuizAnswer, to-many, inverse quizDay
+  -- delete rule: cascade
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  dayValue: Int
+  endedAt: Date?
+  endedEarly: Bool
+  id: UUID
+  startedAt: Date
+
+model RemovedPerson
+  -- owner: the Mac's record
+  -- natural key: (id)
+  id: UUID
+  removedAt: Date
+
+model RepRecord
+  -- owner: person's own
+  runThrough -> RunThroughRecord, to-one, inverse rep, optional
+  -- delete rule: cascade
+  step -> SessionStep, to-one, inverse reps, required
+  -- delete rule: nullify
+  coverageValue: String?
+  coveredSectionID: String?
+  coveredSectionName: String?
+  id: UUID
+  isClean: Bool
+  isColdRun: Bool
+  isGuitarOff: Bool
+  isOnceMore: Bool
+  keyShiftSemitones: Int
+  loopEndSeconds: Double?
+  loopLeewaySeconds: Double?
+  loopStartSeconds: Double?
+  playedAt: Date
+  tempoBPM: Int?
+
+model ReportComment
+  -- owner: person's own
+  -- natural key: (person, replyItemID), across the three
+  index: (binary, replyItemID)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  aboutSessionID: UUID?
+  author: String
+  dayValue: Int?
+  id: UUID
+  periodEnd: Date?
+  periodStart: Date?
+  receivedAt: Date
+  replyItemID: UUID
+  sentAt: Date
+  text: String
+
+model ReportSuggestion
+  -- owner: person's own
+  -- natural key: (person, replyItemID), across the three
+  index: (binary, replyItemID)
+  itemSong -> SongRecord, to-one, one way, optional
+  -- delete rule: nullify
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  answerValue: String
+  author: String
+  dayValue: Int?
+  goalKindValue: String?
+  id: UUID
+  itemID: String?
+  itemKindValue: String?
+  itemSectionID: String?
+  kindValue: String
+  replyItemID: UUID
+  sentAt: Date
+  statusValue: String?
+  target: Int?
+  text: String
+
+model RunThroughRecord
+  -- owner: person's own
+  -- natural key: (rep)
+  rep -> RepRecord, to-one, inverse runThrough, required
+  -- delete rule: nullify
+  fullSpeedBPM: Int?
+  id: UUID
+  kindValue: String
+  missValue: String?
+  partID: String?
+  partName: String?
+  slippedPartID: String?
+  slippedPartName: String?
+
+model ScaleColdRun
+  -- owner: person's own
+  progress -> ScaleProgress, to-one, inverse coldRuns, required
+  -- delete rule: nullify
+  id: UUID
+  isClean: Bool
+  playedAt: Date
+  relearnedPart: String?
+
+model ScaleProgress
+  -- owner: person's own
+  -- natural key: (person, scaleID)
+  index: (binary, person, scaleID)
+  coldRuns -> ScaleColdRun, to-many, inverse progress
+  -- delete rule: cascade
+  passes -> GatePartPass, to-many, inverse progress
+  -- delete rule: cascade
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  id: UUID
+  passedAt: Date?
+  scaleID: String
+
+model SessionStep
+  -- owner: person's own
+  -- natural key: (session, order)
+  reps -> RepRecord, to-many, inverse step
+  -- delete rule: cascade
+  reviewedSong -> SongRecord, to-one, one way, optional
+  -- delete rule: nullify
+  session -> PracticeSession, to-one, inverse steps, required
+  -- delete rule: nullify
+  actualSeconds: Double?
+  endedAt: Date?
+  id: UUID
+  itemID: String?
+  itemSectionID: String?
+  itemSectionName: String?
+  order: Int
+  plannedMinutes: Int
+  startedAt: Date?
+  stepValue: String
+
+model Setlist
+  -- owner: person's own
+  entries -> SetlistEntry, to-many, inverse setlist
+  -- delete rule: cascade
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  createdAt: Date
+  id: UUID
+  name: String
+
+model SetlistEntry
+  -- owner: person's own
+  setlist -> Setlist, to-one, inverse entries, optional
+  -- delete rule: nullify
+  song -> SongRecord, to-one, one way, required
+  -- delete rule: nullify
+  id: UUID
+  position: Int
+
+model SongProgress
+  -- owner: person's own
+  -- natural key: (person, song)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  song -> SongRecord, to-one, one way, required
+  -- delete rule: nullify
+  cameIntoCanPlayAt: Date?
+  canPlaySince: Date?
+  changedAt: Date
+  id: UUID
+  statusValue: String
+
+model SongRecord
+  -- owner: a song's fact
+  -- natural key: (id)
+  index: (binary, id)
+  id: UUID
+
+model TakenBackReplyItem
+  -- owner: person's own
+  -- natural key: (person, replyItemID), across the three
+  index: (binary, replyItemID)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  id: UUID
+  replyItemID: UUID
+  sentAt: Date
+
+model TheoryLessonDone
+  -- owner: person's own
+  -- natural key: (person, lessonID)
+  index: (binary, person, lessonID)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  doneAt: Date
+  id: UUID
+  lessonID: String
+
+enum Goal.itemKindValue: song, section, scale, change
+enum Goal.kindValue: tempo, streak, time, text
+enum Goal.sourceValue: person, teacher, suggested
+enum HelpShown.reasonValue: missesInARow, stuck, tense
+enum HelpTaken.suggestionValue: slowDownBy, slowDownUntilClean, smallerLoop, justTheHardPart, hearItFirst, findWhatBreaks, leastPressure, dropYourShoulders, slowDown, stopForPain
+enum LessonDay.feelingValue: tooHard, aboutRight, tooEasy
+enum Person.roleValue: student, teacher
+enum PracticeSession.endingValue: finished, stopped, interrupted
+enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy
+enum QuizAnswer.outcomeValue: right, wrong, unanswered
+enum RepRecord.coverageValue: song, section, loop, click
+enum ReportSuggestion.answerValue: pending, accepted, declined
+enum ReportSuggestion.goalKindValue: tempo, streak, time, text
+enum ReportSuggestion.itemKindValue: song, section, scale, change
+enum ReportSuggestion.kindValue: goal, status
+enum ReportSuggestion.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
+enum RunThroughRecord.kindValue: review, playThrough
+enum RunThroughRecord.missValue: clean, missed, keptGoing, stopped
+enum SessionStep.stepValue: tune, hearIt, coldRun, song, putBackTogether, partMissedMost, review, eyesClosed, warmUp, scale, scaleFromMemory, chordChanges, rest
+enum SongProgress.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned

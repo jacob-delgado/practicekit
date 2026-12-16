@@ -1,9 +1,8 @@
 import Audio
 import Library
+import PracticeVocabulary
 
 /// One practice mix: which stems it holds, how loud, and on which side.
-/// The set and names are `make_practice_tracks.py`'s, so an exported library
-/// matches what the script made.
 public struct MixRecipe: Equatable, Sendable {
     /// The speaker a stem is folded into, mono, when it is not centered.
     public enum Side: Sendable {
@@ -54,7 +53,8 @@ public struct MixRecipe: Equatable, Sendable {
         isTransposed = transposed
     }
 
-    /// Every mix, in the script's order. The guitar is in `other`.
+    /// Every mix, in the order the export makes them. The guitar is in
+    /// `other`.
     public static let all: [MixRecipe] = [
         MixRecipe("drums+bass", said: "drums and bass", [Part(.drums), Part(.bass)]),
         MixRecipe(

@@ -107,8 +107,6 @@ public final class LibraryProblems {
         }
         return said.last { !$0.isTidy } ?? said.last
     }
-    /// Whether the journal didn't open, so nothing is saved at all.
-    public private(set) var isNotOpened = false
     /// Who practices, nil while nobody does: what failed for someone else
     /// is said with their name.
     private var practicing: Owner?
@@ -142,11 +140,6 @@ public final class LibraryProblems {
     /// the library or a song does again on its own only when nothing else
     /// failed); with none, the files set aside and what was done.
     public var message: String? {
-        if isNotOpened {
-            return "Your practice journal couldn't be opened, so what you practice isn't being "
-                + "saved. Connect the drive your library is on and reopen PracticeKit, or choose "
-                + "another library folder."
-        }
         guard let latest = named else { return notes }
         guard latest.isPlainSave else {
             return latest.sentence(practicing: practicing) + " " + latest.advice
@@ -158,7 +151,7 @@ public final class LibraryProblems {
     /// More on what's said, for its help: the names damaged files set
     /// aside were kept under, while they are said; nil otherwise.
     public var help: String? {
-        isNotOpened || !said.isEmpty ? nil : heardDamaged.help
+        said.isEmpty ? heardDamaged.help : nil
     }
 
     /// What to show in Finder, as what's said is there: the folders of the
@@ -166,14 +159,13 @@ public final class LibraryProblems {
     /// read, or the damaged files set aside and what was told of; none
     /// otherwise.
     public var toShowInFinder: [URL] {
-        guard !isNotOpened else { return [] }
         guard let latest = named else { return heardDamaged.urls + told.flatMap(\.urls) }
         if let urls = latest.worded?.urls, !urls.isEmpty { return urls }
         return latest.problem.songFile.map { [$0] } ?? []
     }
 
     /// Whether trying again could help: there is failed work to redo.
-    public var canTryAgain: Bool { !isNotOpened && !said.isEmpty }
+    public var canTryAgain: Bool { !said.isEmpty }
 
     /// Runs `work`. If it throws, says `problem` and keeps `work` to try
     /// again, and `unsaved`, what it would have written, for a screen
@@ -326,12 +318,11 @@ public final class LibraryProblems {
         }
     }
 
-    /// Whether what is said can be put away: not while the journal isn't
-    /// open, since nothing practiced is saved until it is, nor while
-    /// nobody practices as the people couldn't be read, since its Try
-    /// Again is the way to read them.
+    /// Whether what is said can be put away: not while nobody practices
+    /// as the people couldn't be read, since its Try Again is the way to
+    /// read them.
     public var canDismiss: Bool {
-        !isNotOpened && !(practicing == nil && said.contains { $0.problem.isPeopleNotRead })
+        !(practicing == nil && said.contains { $0.problem.isPeopleNotRead })
     }
 
     /// Stops saying what is said: the failures and the work that failed,
@@ -360,12 +351,6 @@ public final class LibraryProblems {
             }
             return unsaid
         }
-    }
-
-    /// Notes that the journal couldn't be opened: nothing will be saved
-    /// until it is.
-    public func noteNotOpened() {
-        isNotOpened = true
     }
 }
 

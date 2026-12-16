@@ -1,6 +1,10 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// A session's reps step by step, in stretches played back to back over
 /// the same of the song, as Today's goals and Progress read them.
@@ -18,7 +22,7 @@ struct RepStretchesTests {
         by person: Person, in journal: Journal
     ) throws -> PracticeSession {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: "Song A", steps: steps.map(\.plan),
+            for: person, song: songA, steps: steps.map(\.plan),
             at: noon)
         var time = noon
         for (step, played) in zip(session.orderedSteps, steps) {
@@ -36,25 +40,25 @@ struct RepStretchesTests {
     @Test func aStepsRepsGoInStretchesPlayedBackToBack() throws {
         // Arrange: a whole-song step looping the chorus and two bars, then
         // playing it all again, then a scale step
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(
             [
                 (
-                    .init(kind: "song", minutes: 10),
+                    .init(step: .song, minutes: 10),
                     [
                         (90, .wholeSong), (80, Self.chorus), (70, .loop), (92, .wholeSong),
                         (94, .wholeSong),
                     ]
                 ),
                 (
-                    .init(kind: "scale", minutes: 5, title: "C Major", item: "c-major"),
+                    .init(step: .scale, minutes: 5, item: .scale(id: "c-major")),
                     [(60, .wholeSong)]
                 ),
             ], by: sam, in: journal)
 
         // Act
-        let stretches = try journal.stretches(in: [session])
+        let stretches = journal.stretches(in: [session])
 
         // Assert: the whole song twice, apart; the scale's covers nothing
         // of the song
@@ -67,11 +71,11 @@ struct RepStretchesTests {
     @Test func runsOverTwoLoopsBackToBackAreTwoStretchesEachWithItsSeconds() throws {
         // Arrange: three over one loop, the last nudged by a beat, then two
         // over another
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, plannedMinutes: 10, songPath: "Song A",
-            steps: [.init(kind: "song", minutes: 10)], at: Self.noon)
+            for: sam, song: songA,
+            steps: [.init(step: .song, minutes: 10)], at: Self.noon)
         let step = try #require(session.orderedSteps.first)
         let nudged = RepLoop(seconds: 62.5...68.5, leeway: 2)
         for (offset, loop) in [Self.riff, Self.riff, nudged, Self.solo, Self.solo].enumerated() {
@@ -82,7 +86,7 @@ struct RepStretchesTests {
         try journal.finish(session, at: Self.noon + 600, pausedSeconds: 0)
 
         // Act
-        let stretches = try journal.stretches(in: [session])
+        let stretches = journal.stretches(in: [session])
 
         // Assert
         #expect(stretches.map(\.reps.count) == [3, 2])
@@ -91,19 +95,21 @@ struct RepStretchesTests {
 
     @Test func aRepOverASectionInAStepOnAnotherPartIsThatSections() throws {
         // Arrange: the verse looped in a step on the chorus
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let verse = RepCoverage.section(id: "verse-id", name: "Verse")
         let session = try Self.session(
             [
                 (
-                    .init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus-id"),
+                    .init(
+                        step: .song, minutes: 10, item: .section(id: "chorus-id"),
+                        sectionName: "Chorus"),
                     [(80, Self.chorus), (70, verse)]
                 )
             ], by: sam, in: journal)
 
         // Act
-        let stretches = try journal.stretches(in: [session])
+        let stretches = journal.stretches(in: [session])
 
         // Assert
         #expect(stretches.map(\.coverage) == [Self.chorus, verse])
@@ -111,18 +117,18 @@ struct RepStretchesTests {
 
     @Test func severalSessionsStretchesComeSessionBySession() throws {
         // Arrange: the chorus in one session, the whole song in the next
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let first = try Self.session(
-            [(.init(kind: "song", minutes: 10), [(80, Self.chorus)])], by: sam, in: journal)
+            [(.init(step: .song, minutes: 10), [(80, Self.chorus)])], by: sam, in: journal)
         let second = try Self.session(
-            [(.init(kind: "song", minutes: 10), [(90, .wholeSong)])], by: sam, in: journal)
+            [(.init(step: .song, minutes: 10), [(90, .wholeSong)])], by: sam, in: journal)
 
         // Act
-        let stretches = try journal.stretches(in: [first, second])
+        let stretches = journal.stretches(in: [first, second])
 
         // Assert
         #expect(stretches.map(\.coverage) == [Self.chorus, .wholeSong])
-        #expect(stretches.map { $0.step.session?.id } == [first.id, second.id])
+        #expect(stretches.map { $0.step.session.id } == [first.id, second.id])
     }
 }

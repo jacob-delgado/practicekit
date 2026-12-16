@@ -4,8 +4,7 @@ import Foundation
 /// How far a recording sits from standard pitch (A440), so a guitar tuned
 /// with a tuner can be made to sound right with it.
 ///
-/// The method is librosa's `estimate_tuning`, which the Python script used:
-/// take the strong spectral peaks of every frame, measure each one's offset
+/// The method is librosa's `estimate_tuning`: take the strong spectral peaks of every frame, measure each one's offset
 /// from the nearest equal-tempered semitone, and take the most common offset.
 /// Every note of a slightly sharp recording is sharp by the same amount, so
 /// the offsets pile up at one value whatever the music is.

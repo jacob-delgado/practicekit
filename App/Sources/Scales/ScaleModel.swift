@@ -192,15 +192,14 @@ final class ScaleModel {
     /// a shape the person knows.
     var passedOn: [String: Date] { ScaleHistory.passedDays(in: histories) }
 
-    /// The day each passed part of the gate being played passed; a part
-    /// passed before the journal kept when has none.
+    /// The day each passed part of the gate being played passed.
     var partsPassedOn: [GatePart: Date] {
         guard case .learning(let step, let gate) = mode else { return [:] }
         let dated = partPasses.compactMap { pass -> (GatePart, Date)? in
-            guard pass.scaleID == step.id, let at = pass.at,
-                let part = GatePart(rawValue: pass.part), gate.passed.contains(part)
+            guard pass.scaleID == step.id, let part = GatePart(rawValue: pass.part),
+                gate.passed.contains(part)
             else { return nil }
-            return (part, at)
+            return (part, pass.at)
         }
         return Dictionary(dated, uniquingKeysWith: max)
     }
@@ -380,7 +379,7 @@ final class ScaleModel {
     }
 
     /// `step`'s gate, with `partsPassed` passed.
-    private func learning(_ step: ScaleStep, partsPassed: [String]) -> Mode {
+    private func learning(_ step: ScaleStep, partsPassed: Set<String>) -> Mode {
         let parts = partsPassed.compactMap(GatePart.init)
         return .learning(step, gate: GateCoach(gate: step.gate, passed: Set(parts), rules: rules))
     }

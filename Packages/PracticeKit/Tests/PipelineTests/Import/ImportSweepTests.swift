@@ -51,14 +51,14 @@ struct ImportSweepTests {
         #expect(swept.putBack == ["Song"])
     }
 
-    @Test func tracksWhoseSongWasRenamedGoToTheTrashNamedForIt() async throws {
-        // Arrange: the song renamed in Finder before the next launch
+    @Test func tracksWhoseSongWasMovedAwayGoToTheTrash() async throws {
+        // Arrange: the song's folder moved out of the library before the
+        // next launch
         let workspace = try Workspace()
         defer { workspace.remove() }
         let mac = UUID().uuidString
-        let (song, _) = try await Self.tracksCaughtAside(in: workspace, on: mac)
-        try FileManager.default.moveItem(
-            at: song, to: song.deletingLastPathComponent().appending(path: "Song (live)"))
+        let (song, mark) = try await Self.tracksCaughtAside(in: workspace, on: mac)
+        try FileManager.default.moveItem(at: song, to: workspace.url.appending(path: "Moved"))
         let trash = FakeTrash(in: workspace)
 
         // Act
@@ -66,13 +66,14 @@ struct ImportSweepTests {
 
         // Assert: found in the Trash, not deleted, and said; nothing left
         // hidden
-        #expect(trash.names == ["Earlier tracks of Song"])
-        #expect(trash.holds("Earlier tracks of Song/old"))
+        let stems = mark.deletingLastPathComponent().lastPathComponent
+        #expect(trash.names == ["Earlier tracks of a song"])
+        #expect(trash.holds("Earlier tracks of a song/\(stems)/old"))
         #expect(workspace.leftovers.isEmpty)
-        #expect(swept.trashed.map(\.lastPathComponent) == ["Earlier tracks of Song"])
+        #expect(swept.trashed.map(\.lastPathComponent) == ["Earlier tracks of a song"])
         #expect(
             swept.sentence
-                == "Tracks an interrupted import left are in the Trash, as “Earlier tracks of Song”."
+                == "Tracks an interrupted import left are in the Trash, as “Earlier tracks of a song”."
         )
     }
 
@@ -92,10 +93,11 @@ struct ImportSweepTests {
 
         // Assert: in the Trash; nothing new in the library
         #expect(trash.names == ["Earlier tracks of a song"])
+        #expect(try LibraryScanner.songs(in: workspace.library).map(\.name) == ["Song"])
         #expect(
             try FileManager.default.contentsOfDirectory(
                 atPath: workspace.library.folder.path(percentEncoded: false)
-            ).filter { !$0.hasPrefix(".") } == ["Song"])
+            ).filter { !$0.hasPrefix(".") } == ["Songs"])
         #expect(workspace.leftovers.isEmpty)
     }
 
@@ -151,6 +153,27 @@ struct ImportSweepTests {
         #expect(swept.trashed.count == 1)
     }
 
+    @Test func aNewSongAnotherMacLeftGoesToTheTrashNotDeleted() throws {
+        // Arrange: another Mac's import of a new song stopped dead as it
+        // wrote its tracks
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let id = UUID().uuidString
+        let left = ".importing/\(UUID())/\(UUID())/\(UUID())"
+        try Self.leave("drums.flac", at: "\(left)/\(id)/stems-1", in: workspace)
+        try Data(id.utf8).write(to: workspace.library.folder.appending(path: "\(left)/song"))
+        let trash = FakeTrash(in: workspace)
+
+        // Act
+        let swept = Self.sweep(
+            workspace, on: UUID().uuidString, trash: trash, at: Self.pastAnyImport)
+
+        // Assert: found there, and said
+        #expect(trash.holds("Tracks from an interrupted import/\(id)/stems-1/drums.flac"))
+        #expect(workspace.leftovers.isEmpty)
+        #expect(swept.trashed.count == 1)
+    }
+
     @Test(arguments: [false, true])
     func tracksAnEarlierVersionLeftGoToTheTrashOnceNoImportCouldBeGoing(
         pastAnyImport: Bool
@@ -181,13 +204,12 @@ struct ImportSweepTests {
         // what a later layout keeps there too
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let song = workspace.library.folder.appending(path: "Song", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
+        let (id, song) = try Self.song(titled: "Song", in: workspace)
         let left = ".importing/\(UUID())/\(UUID())/\(UUID())"
-        try Self.leave("drums.flac", at: "\(left)/replaced", in: workspace)
-        try Self.leave("drums.flac", at: "\(left)/stems", in: workspace)
+        try Self.leave("drums.flac", at: "\(left)/replaced/stems-1", in: workspace)
+        try Self.leave("drums.flac", at: "\(left)/\(id)/stems-2", in: workspace)
         try Self.leave("progress", at: left, in: workspace)
-        try Data("Song".utf8).write(to: workspace.library.folder.appending(path: "\(left)/song"))
+        try Data(id.utf8).write(to: workspace.library.folder.appending(path: "\(left)/song"))
         let trash = FakeTrash(in: workspace)
 
         // Act
@@ -198,8 +220,8 @@ struct ImportSweepTests {
         #expect(swept.putBack == ["Song"])
         #expect(
             FileManager.default.fileExists(
-                atPath: song.appending(path: "stems/drums.flac").path(percentEncoded: false)))
-        #expect(trash.holds("Tracks from an interrupted import of Song/stems/drums.flac"))
+                atPath: song.appending(path: "stems-1/drums.flac").path(percentEncoded: false)))
+        #expect(trash.holds("Tracks from an interrupted import of Song/\(id)/stems-2/drums.flac"))
         #expect(trash.holds("Tracks from an interrupted import of Song/progress"))
         #expect(workspace.leftovers.isEmpty)
     }
@@ -210,13 +232,11 @@ struct ImportSweepTests {
         // PracticeKit staged them, with no folder for its Mac
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let song = workspace.library.folder.appending(path: "Song", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
+        let (id, song) = try Self.song(titled: "Song", in: workspace)
         let left = ".importing/\(UUID())/\(UUID())"
-        try Self.leave("drums.flac", at: "\(left)/replaced", in: workspace)
+        try Self.leave("drums.flac", at: "\(left)/replaced/stems-1", in: workspace)
         if named {
-            try Data("Song".utf8).write(
-                to: workspace.library.folder.appending(path: "\(left)/song"))
+            try Data(id.utf8).write(to: workspace.library.folder.appending(path: "\(left)/song"))
         }
         let trash = FakeTrash(in: workspace)
 
@@ -225,9 +245,10 @@ struct ImportSweepTests {
             workspace, on: UUID().uuidString, trash: trash, at: Self.pastAnyImport)
 
         // Assert: back in their song, or in the Trash without its name
-        let back = song.appending(path: "stems/drums.flac").path(percentEncoded: false)
+        let back = song.appending(path: "stems-1/drums.flac").path(percentEncoded: false)
         #expect(FileManager.default.fileExists(atPath: back) == named)
-        #expect(trash.holds("Tracks from an interrupted import/replaced/drums.flac") == !named)
+        #expect(
+            trash.holds("Tracks from an interrupted import/replaced/stems-1/drums.flac") == !named)
         #expect(swept.putBack == (named ? ["Song"] : []))
         #expect(workspace.leftovers.isEmpty)
     }
@@ -337,7 +358,7 @@ extension ImportSweepTests {
         let source = try workspace.writeSong(named: "Song.wav")
         let song = try await SongImporter(library: workspace.library, separator: FakeSeparator())
             .importSong(from: source)
-        let mark = song.appending(path: "stems/old")
+        let mark = try #require(SongFolder.stemsFolders(in: song).first).appending(path: "old")
         try Data().write(to: mark)
         let crashed = SongImporter(
             library: workspace.library, separator: FakeSeparator(), launch: launch,
@@ -360,6 +381,16 @@ extension ImportSweepTests {
             library: workspace.library, separator: FakeSeparator(), launch: ImportLaunch(on: mac),
             trashItem: (trash ?? FakeTrash(in: workspace)).trash
         ).sweepEarlierLaunches(at: now)
+    }
+
+    /// A song titled `title`, without tracks, in `workspace`'s library:
+    /// its ID's spelling, and its folder.
+    static func song(titled title: String, in workspace: Workspace) throws -> (String, URL) {
+        let id = UUID().uuidString
+        let song = workspace.library.folder.appending(
+            path: "Songs/\(id)", directoryHint: .isDirectory)
+        try SongInfo(title: title).save(to: SongInfo.url(in: song))
+        return (id, song)
     }
 
     /// A file `name` at `path` in `workspace`'s library, as an import

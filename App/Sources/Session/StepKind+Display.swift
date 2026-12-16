@@ -1,4 +1,5 @@
 import Practice
+import PracticeVocabulary
 
 extension StepKind {
     /// The step's name in the steps panel.
@@ -13,7 +14,6 @@ extension StepKind {
         case .review: "Review"
         case .eyesClosed: "Eyes closed"
         case .rest: "Break"
-        case .oneItem: "One item"
         }
     }
 }

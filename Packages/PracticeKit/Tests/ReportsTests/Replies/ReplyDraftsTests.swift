@@ -1,7 +1,11 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
 import Testing
+
+/// The song "Basket Case" names in these tests.
+private let basketCase = SongID()
 
 /// Each report's reply as last sent, kept beside the reviewer's library, so
 /// a report opened again goes on from it.
@@ -24,11 +28,11 @@ struct ReplyDraftsTests {
         let report: PracticeReport
 
         init() throws {
-            journal = try Journal(url: nil)
+            journal = try Journal(storage: .inMemory)
             sam = try journal.addPerson(named: "Sam", role: .student)
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, songPath: "Green Day/Basket Case",
-                steps: [("song", 10)], at: ReplyDraftsTests.monday)
+                for: sam, song: basketCase,
+                steps: [(.song, 10)], at: ReplyDraftsTests.monday)
             try journal.finish(session, at: ReplyDraftsTests.monday + 600, pausedSeconds: 0)
             report = try PracticeReport.make(from: journal, for: sam, in: ReplyDraftsTests.week)
         }
@@ -44,14 +48,14 @@ struct ReplyDraftsTests {
         var draft = ReplyDraft()
         draft[day: Self.monday] = "Lovely tone."
         try draft.reply(to: report, by: "Ms. Lee", at: Self.monday + 86_400).takeIn(
-            to: journal, songPaths: [])
+            to: journal, songs: [])
         try drafts.keep(draft, for: report)
 
         // Act: the report opened again, a sentence added, and sent again
         var reopened = try drafts.draft(for: report)
         reopened[day: Self.monday] += " Mind the bridge."
         let changed = try reopened.reply(to: report, by: "Ms. Lee", at: Self.monday + 2 * 86_400)
-            .takeIn(to: journal, songPaths: [])
+            .takeIn(to: journal, songs: [])
 
         // Assert: one comment, as last sent
         #expect(changed == .init(brought: 1, takenBack: 0))
@@ -170,31 +174,6 @@ struct ReplyDraftsTests {
         #expect(try drafts.draft(for: report).onAllTheDays == "A steady week")
     }
 
-    @Test func aKeptReplySetAsideIsCarriedAndRestoredAsItIs() throws {
-        // Arrange: a reply no version reads, set aside
-        let folder = Self.folder()
-        let elsewhere = Self.folder()
-        defer {
-            try? FileManager.default.removeItem(at: folder)
-            try? FileManager.default.removeItem(at: elsewhere)
-        }
-        let report = try Reported().report
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try "not a reply".write(
-            to: folder.appending(path: "\(report.id.uuidString).json"), atomically: true,
-            encoding: .utf8)
-        #expect(throws: (any Error).self) { try ReplyDrafts(folder: folder).draft(for: report) }
-
-        // Act
-        let restored = try ReplyDrafts(folder: elsewhere).restore(
-            ReplyDrafts(folder: folder).allKept().files)
-
-        // Assert
-        let aside = elsewhere.appending(path: "\(report.id.uuidString).damaged.json")
-        #expect(restored == 1)
-        #expect(try String(contentsOf: aside, encoding: .utf8) == "not a reply")
-    }
-
     @Test func aReportWithNoReplyKeptOpensOnABlankDraft() throws {
         // Arrange: another report's reply kept
         let folder = Self.folder()
@@ -237,35 +216,4 @@ struct ReplyDraftsTests {
         #expect(try drafts.written(for: report) == written)
     }
 
-    @Test func aReplySetAsideByItsDateIsCarriedAndNotGoneOnFrom() throws {
-        // Arrange: a reply sent, and more written
-        let folder = Self.folder()
-        let elsewhere = Self.folder()
-        defer {
-            try? FileManager.default.removeItem(at: folder)
-            try? FileManager.default.removeItem(at: elsewhere)
-        }
-        let report = try Reported().report
-        let drafts = ReplyDrafts(folder: folder)
-        var draft = ReplyDraft()
-        draft.onAllTheDays = "A steady week."
-        try drafts.keep(draft, for: report)
-        try drafts.keepWritten(draft, for: report)
-
-        // Act
-        let sentAside = try #require(try drafts.setAside(.sent, of: report))
-        let writtenAside = try #require(try drafts.setAside(.written, of: report))
-        let restored = try ReplyDrafts(folder: elsewhere).restore(drafts.allKept().files)
-
-        // Assert: neither gone on from, both carried as they are
-        let id = report.id.uuidString
-        let dated = /[0-9A-F-]+(\.written)?\.[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{6}\.json/
-        #expect(sentAside.hasPrefix("\(id).2") && sentAside.wholeMatch(of: dated) != nil)
-        #expect(
-            writtenAside.hasPrefix("\(id).written.2") && writtenAside.wholeMatch(of: dated) != nil)
-        #expect(try drafts.draft(for: report) == ReplyDraft())
-        #expect(try drafts.written(for: report) == nil)
-        #expect(try drafts.setAside(.sent, of: report) == nil)
-        #expect(restored == 2)
-    }
 }

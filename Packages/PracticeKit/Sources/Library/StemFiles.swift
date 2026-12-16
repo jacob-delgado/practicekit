@@ -1,10 +1,6 @@
 import Audio
 import Foundation
-
-/// The four instruments Demucs separates a song into. The guitar is in `other`.
-public enum Stem: String, CaseIterable, Sendable {
-    case drums, bass, other, vocals
-}
+import PracticeVocabulary
 
 /// A song's complete set of stem files.
 ///
@@ -18,12 +14,12 @@ public struct StemFiles: Equatable, Sendable {
     private let other: URL
     private let vocals: URL
 
-    /// The gain applied to every stem when it was stored (0 dB for WAV).
+    /// The gain applied to every stem when it was stored.
     public let storedGain: Decibels
 
     /// The four stems' files, stored scaled by `storedGain`, taken as
     /// given: nothing is read or checked. ``find(in:)`` finds them in a
-    /// song's `stems` folder instead.
+    /// folder of a song's tracks instead.
     public init(drums: URL, bass: URL, other: URL, vocals: URL, storedGain: Decibels) {
         self.drums = drums
         self.bass = bass
@@ -42,22 +38,43 @@ public struct StemFiles: Equatable, Sendable {
         }
     }
 
-    /// The complete stem set in a `stems` folder: FLAC if all four exist,
-    /// otherwise WAV if all four exist, otherwise none.
-    public static func find(in folder: URL, fileManager: FileManager = .default) -> StemFiles? {
-        for format in ["flac", "wav"] {
-            func file(_ stem: Stem) -> URL { folder.appending(path: "\(stem.rawValue).\(format)") }
-            let complete = Stem.allCases.allSatisfy {
-                fileManager.fileExists(atPath: file($0).path(percentEncoded: false))
-            }
-            if complete {
-                return StemFiles(
-                    drums: file(.drums), bass: file(.bass), other: file(.other),
-                    vocals: file(.vocals),
-                    storedGain: format == "flac" ? storedGain(in: folder) : Decibels(0))
-            }
+    /// The folder the four files are in.
+    public var folder: URL { drums.deletingLastPathComponent() }
+
+    /// The newest complete set of stems among `folders`, a song's folders
+    /// of tracks: the one made last, should a set made again be found
+    /// beside the one it replaced. None when no folder holds all four.
+    public static func newest(
+        among folders: [URL], fileManager: FileManager = .default
+    )
+        -> StemFiles?
+    {
+        folders.sorted { created($0) > created($1) }.lazy
+            .compactMap { find(in: $0, fileManager: fileManager) }.first
+    }
+
+    /// When `folder` was made; long ago when that can't be read.
+    private static func created(_ folder: URL) -> Date {
+        do {
+            return try folder.resourceValues(forKeys: [.creationDateKey]).creationDate
+                ?? .distantPast
+        } catch {
+            // Unknown: counted oldest, so a folder dated is preferred.
+            return .distantPast
         }
-        return nil
+    }
+
+    /// The complete stem set in a folder of tracks: all four in FLAC, as
+    /// the app writes them, or none.
+    public static func find(in folder: URL, fileManager: FileManager = .default) -> StemFiles? {
+        func file(_ stem: Stem) -> URL { folder.appending(path: "\(stem.rawValue).flac") }
+        let complete = Stem.allCases.allSatisfy {
+            fileManager.fileExists(atPath: file($0).path(percentEncoded: false))
+        }
+        guard complete else { return nil }
+        return StemFiles(
+            drums: file(.drums), bass: file(.bass), other: file(.other), vocals: file(.vocals),
+            storedGain: storedGain(in: folder))
     }
 
     private struct Headroom: Decodable {

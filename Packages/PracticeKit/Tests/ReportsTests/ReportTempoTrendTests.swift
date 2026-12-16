@@ -1,7 +1,11 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// Each song's tempo held for clean runs in a row each day, at the top of
 /// a review.
@@ -22,27 +26,27 @@ struct ReportTempoTrendTests {
     /// Tuesday five clean at 66, a miss, then four clean at 70; Wednesday
     /// a scale five clean at 80 and the song three clean at 74.
     private static func report(fullSpeed: Int? = 92) throws -> PracticeReport {
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let cold = { Rep(isClean: true, isColdRun: true, tempoBPM: $0) }
         let clean = { Rep(isClean: true, isColdRun: false, tempoBPM: $0) }
         let missed = { Rep(isClean: false, isColdRun: false, tempoBPM: $0) }
-        let days: [[(kind: String, reps: [Rep])]] = [
-            [("song", [cold(70)] + [60, 62, 64, 66, 68].map(clean))],
+        let days: [[(step: MethodStep, reps: [Rep])]] = [
+            [(.song, [cold(70)] + [60, 62, 64, 66, 68].map(clean))],
             [
                 (
-                    "song",
+                    .song,
                     Array(repeating: clean(66), count: 5) + [missed(72)]
                         + [70, 70, 70, 70].map(clean)
                 )
             ],
-            [("scale", Array(repeating: clean(80), count: 5)), ("song", [74, 74, 74].map(clean))],
+            [(.scale, Array(repeating: clean(80), count: 5)), (.song, [74, 74, 74].map(clean))],
         ]
         for (day, steps) in days.enumerated() {
             let start = monday + Double(day) * 86_400
             let session = try journal.startSession(
-                for: sam, plannedMinutes: 10, songPath: "Songs/Song A",
-                steps: steps.map { ($0.kind, 5) }, at: start)
+                for: sam, song: songA,
+                steps: steps.map { ($0.step, 5) }, at: start)
             for (step, planned) in zip(session.orderedSteps, steps) {
                 for (offset, rep) in planned.reps.enumerated() {
                     try journal.recordRep(
@@ -55,7 +59,8 @@ struct ReportTempoTrendTests {
         }
         return try PracticeReport.make(
             from: journal, for: sam, in: DateInterval(start: monday, duration: 3 * 86_400),
-            fullSpeeds: fullSpeed.map { ["Songs/Song A": $0] } ?? [:], cleanInARow: 5,
+            titles: [songA: "Song A"], fullSpeeds: fullSpeed.map { [songA: $0] } ?? [:],
+            cleanInARow: 5,
             calendar: calendar)
     }
 

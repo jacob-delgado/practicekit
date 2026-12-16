@@ -2,6 +2,7 @@ import Audio
 import AudioEngine
 import Foundation
 import Library
+import PracticeVocabulary
 
 /// Loading the song: whether it is loading, ready with its player or
 /// unable to load, and the player its stems make.

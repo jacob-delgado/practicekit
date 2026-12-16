@@ -1,3 +1,5 @@
+import PracticeVocabulary
+
 /// What of its song a step's runs are over for it to pass on them.
 enum OwnStretch: Equatable, Sendable {
     /// Any run: an item that isn't a song, or a song's cold run alone.

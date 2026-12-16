@@ -1,6 +1,18 @@
 import Foundation
-import Journal
+@_spi(JournalInvariants) import Journal
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+/// The song "Song B" names in these tests.
+private let songB = SongID()
+/// The song "Song C" names in these tests.
+private let songC = SongID()
+/// The song "Song D" names in these tests.
+private let songD = SongID()
+/// The song "Song E" names in these tests.
+private let songE = SongID()
 
 /// A review plays its song once through: its first run is kept as it is
 /// rated, Clean or Miss, and again as a miss says whether it kept going
@@ -15,11 +27,11 @@ struct ReviewRunTests {
     /// `person`'s session at `date` reviewing the song `item`: the review
     /// step.
     private static func review(
-        _ item: String, by person: Person, in journal: Journal, at date: Date = noon
+        _ item: PracticeItem, by person: Person, in journal: Journal, at date: Date = noon
     ) throws -> SessionStep {
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: "Song A",
-            steps: [SessionStep.Plan(kind: "review", minutes: 10, title: "A song", item: item)],
+            for: person, song: songA,
+            steps: [SessionStep.Plan(step: .review, minutes: 10, item: item)],
             at: date)
         return try #require(session.orderedSteps.first)
     }
@@ -30,7 +42,7 @@ struct ReviewRunTests {
         clean: Bool, _ rating: ReviewRun.Rating, tempoBPM: Int = 92,
         guitar: GuitarPart = .heard, in step: SessionStep, of journal: Journal
     ) throws {
-        let start = try #require(step.session?.startedAt)
+        let start = step.session.startedAt
         try journal.recordRep(
             clean: clean, coldRun: false, tempoBPM: tempoBPM, guitar: guitar, in: step,
             at: start + 60)
@@ -39,9 +51,9 @@ struct ReviewRunTests {
 
     @Test func aMissIsKeptAsSoonAsItIsMarked() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", by: sam, in: journal)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
 
         // Act: nothing answered yet, as when the person moves on
         try Self.runThrough(
@@ -51,16 +63,16 @@ struct ReviewRunTests {
         #expect(
             try journal.reviewRuns(for: sam) == [
                 ReviewRun(
-                    item: "song:Song B", playedAt: Self.noon + 60,
+                    item: PracticeItem.song(songB).key, playedAt: Self.noon + 60,
                     rating: ReviewRun.Rating(kind: .review, ending: .missed))
             ])
     }
 
     @Test func answeringTheQuestionsKeepsThemWithTheSameRun() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", by: sam, in: journal)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
         var rating = ReviewRun.Rating(kind: .review, ending: .missed)
         try Self.runThrough(clean: false, rating, in: step, of: journal)
 
@@ -78,9 +90,9 @@ struct ReviewRunTests {
 
     @Test func aPlayThroughOfOnePartIsKeptAsPlayed() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", by: sam, in: journal)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
 
         // Act
         try Self.runThrough(
@@ -95,9 +107,9 @@ struct ReviewRunTests {
 
     @Test func aReviewFromBeforeRunThroughsWereKeptHasNone() throws {
         // Arrange: a review of the time counted clean reps in a row
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("scale:A-minorPentatonic-1", by: sam, in: journal)
+        let step = try Self.review(.scale(id: "A-minorPentatonic-1"), by: sam, in: journal)
         for offset in 1...3 {
             try journal.recordRep(
                 clean: offset > 1, coldRun: false, tempoBPM: 80, in: step,
@@ -117,9 +129,9 @@ struct ReviewRunTests {
         // Arrange: at full speed with the song's guitar off, a miss that
         // kept going, slipped in the bridge; then two clean reps of it,
         // slower
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", by: sam, in: journal)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
         try Self.runThrough(
             clean: false,
             ReviewRun.Rating(
@@ -144,9 +156,9 @@ struct ReviewRunTests {
     @Test func theRunOnceMoreAfterTheLoopIsSaidApart() throws {
         // Arrange: a miss, the bridge looped to 3 clean, then the song
         // once more
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", by: sam, in: journal)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
         try Self.runThrough(
             clean: false,
             ReviewRun.Rating(
@@ -174,67 +186,69 @@ struct ReviewRunTests {
 
     @Test func reviewsComeOldestFirstAndNotAnotherPersons() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let clean = ReviewRun.Rating(kind: .review, ending: .clean)
         try Self.runThrough(
             clean: true, clean,
-            in: try Self.review("song:Song C", by: sam, in: journal, at: Self.noon + 86_400),
+            in: try Self.review(
+                .song(songC), by: sam, in: journal, at: Self.noon + 86_400),
             of: journal)
         try Self.runThrough(
-            clean: true, clean, in: try Self.review("song:Song B", by: sam, in: journal),
+            clean: true, clean, in: try Self.review(.song(songB), by: sam, in: journal),
             of: journal)
         try Self.runThrough(
-            clean: true, clean, in: try Self.review("song:Song D", by: ana, in: journal),
+            clean: true, clean, in: try Self.review(.song(songD), by: ana, in: journal),
             of: journal)
-        _ = try Self.review("song:Song E", by: sam, in: journal)
+        _ = try Self.review(.song(songE), by: sam, in: journal)
 
         // Act
         let runs = try journal.reviewRuns(for: sam)
 
         // Assert: a review never played has no run
-        #expect(runs.map(\.item) == ["song:Song B", "song:Song C"])
+        #expect(runs.map(\.item) == [PracticeItem.song(songB).key, PracticeItem.song(songC).key])
     }
 
-    @Test func removingAPersonRemovesTheirRunThroughs() throws {
+    @Test func removingAPersonRemovesTheirRunThroughs() async throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let stopped = ReviewRun.Rating(kind: .review, ending: .stopped)
         try Self.runThrough(
-            clean: false, stopped, in: try Self.review("song:Song B", by: ana, in: journal),
+            clean: false, stopped, in: try Self.review(.song(songB), by: ana, in: journal),
             of: journal)
         try Self.runThrough(
-            clean: false, stopped, in: try Self.review("song:Song B", by: sam, in: journal),
+            clean: false, stopped, in: try Self.review(.song(songB), by: sam, in: journal),
             of: journal)
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert: Ana's alone is left
-        #expect(try journal.archive().runThroughs.count == 1)
+        #expect(
+            try journal.rowCounts()["RunThroughRecord"] == 1)
         #expect(try journal.reviewRuns(for: ana).map(\.ending) == [.stopped])
     }
 
     @Test func aRatingWaitsForItsRunToBeSaved() throws {
-        // Arrange: the run through's save failed, as on a full disk; the
-        // disk freed, a run after it was saved
-        let disk = Disk()
-        let journal = try Journal(url: nil) { context in
-            if disk.isFull { throw CocoaError(.fileWriteOutOfSpace) }
-            try context.save()
+        // Arrange: the run through's save was refused, then a run after
+        // it was saved
+        let store = Store()
+        let journal = try Journal(storage: .inMemory) {
+            if store.refuses { throw Store.invalid }
         }
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review("song:Song B", by: sam, in: journal)
-        disk.isFull = true
-        #expect(throws: CocoaError.self) {
+        let step = try Self.review(.song(songB), by: sam, in: journal)
+        store.refuses = true
+        #expect(throws: Journal.Failure.notSaved) {
             try journal.recordRep(
                 clean: false, coldRun: false, tempoBPM: 92, guitar: .heard, in: step,
                 at: Self.noon + 60)
         }
-        disk.isFull = false
+        store.refuses = false
         try journal.recordRep(
             clean: true, coldRun: false, tempoBPM: 84, guitar: .heard, in: step,
             at: Self.noon + 300)
@@ -249,8 +263,13 @@ struct ReviewRunTests {
     }
 }
 
-/// A disk that fills up and is freed.
+/// The journal's store, which can refuse its saves as invalid, the one
+/// failed save the journal carries on after.
 @MainActor
-private final class Disk {
-    var isFull = false
+private final class Store {
+    /// A required value missing (Core Data's
+    /// `NSValidationMissingMandatoryPropertyError`).
+    static let invalid = NSError(domain: NSCocoaErrorDomain, code: 1_570)
+
+    var refuses = false
 }

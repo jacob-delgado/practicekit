@@ -2,6 +2,7 @@ import Analysis
 import Audio
 import Library
 import Observation
+import PracticeVocabulary
 import SwiftUI
 
 /// A just-imported song's instruments: each one's waveform, and Listen to
@@ -22,7 +23,7 @@ final class StemPreviewModel {
 
     init(folder: URL) {
         self.folder = folder
-        files = StemFiles.find(in: folder.appending(path: "stems"))
+        files = StemFiles.newest(among: SongFolder.stemsFolders(in: folder))
     }
 
     /// Reads each stem's waveform, one stem at a time, away from the main

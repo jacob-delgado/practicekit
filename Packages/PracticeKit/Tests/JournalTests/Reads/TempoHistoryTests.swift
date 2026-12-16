@@ -1,0 +1,166 @@
+import Foundation
+@_spi(JournalInvariants) import Journal
+import PracticeVocabulary
+import Testing
+
+/// A person's tempo history read a few sessions at a time: what one read
+/// of it all says, read with the app free between slices, and given up
+/// for a newer read or a removal.
+@MainActor
+struct TempoHistoryTests {
+    private static let start = Date(timeIntervalSince1970: 1_796_040_000)
+    private static let day = 86_400.0
+    private static let song = SongID()
+    private static let end = start + 200 * day
+    private static let ever = DateInterval(start: .distantPast, end: end)
+
+    /// A session on the song at `date`: a cold run, then five clean reps
+    /// at `bpm`.
+    private static func practice(
+        _ person: Person, at date: Date, bpm: Int, in journal: Journal
+    ) throws {
+        let session = try journal.startSession(
+            for: person, song: song, steps: [(.song, 10)], at: date)
+        let step = try #require(session.orderedSteps.first)
+        try journal.recordRep(
+            clean: false, coldRun: true, tempoBPM: bpm - 10, in: step, at: date + 10)
+        for rep in 1...5 {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempoBPM: bpm, in: step, at: date + 10 + Double(rep))
+        }
+        try journal.finish(session, at: date + 600, pausedSeconds: 0)
+    }
+
+    /// A journal and the two people in it.
+    private struct Practiced {
+        let journal: Journal
+        let sam: Person
+        let alex: Person
+    }
+
+    /// A journal with Sam's practice on `days` days after the start, at a
+    /// tempo rising by one a day, and Alex's on the first three.
+    private static func journal(days: [Int] = [0, 35, 70]) throws -> Practiced {
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        for daysIn in days {
+            try practice(sam, at: start + Double(daysIn) * day, bpm: 80 + daysIn, in: journal)
+        }
+        for daysIn in [0, 35, 70] {
+            try practice(alex, at: start + Double(daysIn) * day, bpm: 100, in: journal)
+        }
+        return Practiced(journal: journal, sam: sam, alex: alex)
+    }
+
+    @Test func aSliceAtATimeReadsWhatOneReadDoes() async throws {
+        // Arrange: more of Sam's sessions than one slice reads
+        let practiced = try Self.journal(days: Array(0..<40))
+        let (journal, sam) = (practiced.journal, practiced.sam)
+        var read: [SessionsRead] = []
+        var sessions = 0
+
+        // Act
+        let history = try await journal.tempoHistory(
+            of: sam, before: Self.end, inARow: 5, each: { sessions += $0.count },
+            sessionsRead: { read.append($0) })
+
+        // Assert: Sam's forty sessions, in more than one slice, and the
+        // same lines as one read
+        #expect(history.held == (try journal.heldTempoLines(for: sam, in: Self.ever, inARow: 5)))
+        #expect(history.coldRuns == (try journal.coldRuns(for: sam, in: Self.ever)))
+        #expect(history.coldRuns[Self.song]?.count == 40)
+        #expect(sessions == 40)
+        #expect(read.count > 1)
+        #expect(read.map(\.done) == read.map(\.done).sorted() && read.last?.done == 40)
+        #expect(read.allSatisfy { $0.total == 40 })
+    }
+
+    // A cursor that loses its place reads the same sessions again forever.
+    @Test(.timeLimit(.minutes(1)))
+    func sessionsBegunAtOneMomentAreEachReadOnce() async throws {
+        // Arrange: more sessions begun together than one slice reads
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for _ in 0..<20 { try Self.practice(sam, at: Self.start, bpm: 80, in: journal) }
+        var ids: [UUID] = []
+
+        // Act
+        _ = try await journal.tempoHistory(
+            of: sam, before: Self.end, inARow: 5, each: { ids += $0.map(\.id) })
+
+        // Assert
+        #expect(ids.count == 20 && Set(ids).count == 20)
+    }
+
+    @Test func aSessionKeptBetweenSlicesIsReadWhenItsTurnComes() async throws {
+        // Arrange
+        let practiced = try Self.journal()
+        let (journal, sam) = (practiced.journal, practiced.sam)
+
+        // Act: a session kept later than those read, once the first slice
+        // is read
+        let history = try await journal.tempoHistory(
+            of: sam, before: Self.end, inARow: 5,
+            sessionsRead: { read in
+                guard read.done == 3 else { return }
+                #expect(throws: Never.self) {
+                    try Self.practice(sam, at: Self.start + 100 * Self.day, bpm: 95, in: journal)
+                }
+            })
+
+        // Assert
+        #expect(history.coldRuns[Self.song]?.map(\.bpm) == [70, 105, 140, 85])
+    }
+
+    @Test func aNewerReadEndsTheOneInFlight() async throws {
+        // Arrange
+        let practiced = try Self.journal(days: Array(0..<40))
+        let (journal, sam) = (practiced.journal, practiced.sam)
+        var newer: Task<TempoHistory, any Error>?
+
+        // Act: a second read begins once the first has read a slice
+        await #expect(throws: CancellationError.self) {
+            try await journal.tempoHistory(
+                of: sam, before: Self.end, inARow: 5,
+                sessionsRead: { _ in
+                    guard newer == nil else { return }
+                    newer = Task {
+                        try await journal.tempoHistory(of: sam, before: Self.end, inARow: 5)
+                    }
+                })
+        }
+        let history = try await newer?.value
+
+        // Assert: the newer read goes on, whole
+        #expect(history?.coldRuns[Self.song]?.count == 40)
+    }
+
+    @Test func aRemovalBegunDuringTheReadEndsItBeforeDeletingAnything() async throws {
+        // Arrange
+        let practiced = try Self.journal()
+        let (journal, sam, alex) = (practiced.journal, practiced.sam, practiced.alex)
+        var slices = 0
+        var removal: Task<Void, any Error>?
+
+        // Act: Alex's removal begins once a slice is read
+        await #expect(throws: CancellationError.self) {
+            try await journal.tempoHistory(
+                of: sam, before: Self.end, inARow: 5,
+                sessionsRead: { _ in
+                    slices += 1
+                    guard removal == nil else { return }
+                    #expect(throws: Never.self) { try journal.beginRemoving(alex) }
+                    removal = Task { try await journal.continueRemoval() }
+                })
+        }
+        try await removal?.value
+
+        // Assert: one slice read, then the removal, which went through
+        #expect(slices == 1)
+        #expect(try journal.people().map(\.name) == ["Sam"])
+        #expect(try journal.rowCounts()["PracticeSession"] == 3)
+        let violations = try journal.invariantViolations()
+        #expect(violations == [])
+    }
+}

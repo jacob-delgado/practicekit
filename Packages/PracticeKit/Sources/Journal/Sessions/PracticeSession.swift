@@ -1,10 +1,14 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
-/// One guided practice session: what was planned, when it ran, and how it
-/// felt. Totals (time, streaks) are computed from its steps and reps.
+/// One guided practice session: what was planned, when it ran, how it
+/// ended and how it felt. Totals (time, streaks) are computed from its
+/// steps and reps.
 @Model
 public final class PracticeSession {
+    #Index<PracticeSession>([\.person, \.startedAt])
+
     /// How hard a session, a song or a lesson felt: about right is hard
     /// but doable, some runs clean and some not, which is where practice
     /// works.
@@ -27,37 +31,60 @@ public final class PracticeSession {
 
     /// The identity, also sent in reports so a session imported twice is
     /// stored once.
-    public var id = UUID()
-    /// Who practiced.
-    public var person: Person?
-    /// The minutes the person said they would practice.
-    public var plannedMinutes = 0
-    /// The song worked on, by its folder relative to the library.
-    public var songPath: String?
+    public internal(set) var id = UUID()
+    /// Who practiced, one way.
+    public internal(set) var person: Person
+    /// The song worked on, one way.
+    var song: SongRecord?
     /// When the session started.
-    public var startedAt = Date.now
-    /// When it was finished or stopped; nil while it runs.
-    public var endedAt: Date?
+    public internal(set) var startedAt = Date.now
+    /// When it ended; nil while it runs.
+    public internal(set) var endedAt: Date?
+    /// How it ended, as an ``Ending`` raw value: set exactly when
+    /// ``endedAt`` is.
+    var endingValue: String?
     /// Seconds spent paused.
-    public var pausedSeconds = 0.0
+    public internal(set) var pausedSeconds = 0.0
     /// How it felt, as a ``Feeling`` raw value.
-    public var feelingValue: String?
+    var feelingValue: String?
     /// The person's note.
-    public var note = ""
+    public internal(set) var note = ""
     /// Its steps, in order.
     @Relationship(deleteRule: .cascade, inverse: \SessionStep.session)
-    public var steps: [SessionStep]? = []
+    var steps: [SessionStep]? = []
+    /// Each time the coach offered help in it.
+    @Relationship(deleteRule: .cascade, inverse: \HelpShown.session)
+    var helpShown: [HelpShown]? = []
+    /// Each suggestion taken in it.
+    @Relationship(deleteRule: .cascade, inverse: \HelpTaken.session)
+    var helpTaken: [HelpTaken]? = []
 
-    /// A session for `person` of `plannedMinutes` on `songPath`.
-    public init(person: Person, plannedMinutes: Int, songPath: String?, startedAt: Date) {
+    /// A session for `person` on `song`.
+    init(person: Person, song: SongRecord?, startedAt: Date) {
         self.person = person
-        self.plannedMinutes = plannedMinutes
-        self.songPath = songPath
+        self.song = song
         self.startedAt = startedAt
     }
 
+    /// The minutes the person said they would practice: their steps'.
+    public var plannedMinutes: Int { (steps ?? []).map(\.plannedMinutes).reduce(0, +) }
+
+    /// The song worked on.
+    public var songID: SongID? { song?.songID }
+
+    /// Whether it runs, or how and when it ended.
+    public var state: State {
+        guard let endedAt, let ending = endingValue.flatMap(Ending.init) else { return .running }
+        return .ended(ending, at: endedAt)
+    }
+
+    /// How it ended; nil while it runs.
+    public var ending: Ending? {
+        if case .ended(let ending, _) = state { ending } else { nil }
+    }
+
     /// How it felt.
-    public var feeling: Feeling? {
+    public internal(set) var feeling: Feeling? {
         get { feelingValue.flatMap(Feeling.init) }
         set { feelingValue = newValue?.rawValue }
     }
@@ -73,38 +100,64 @@ public final class PracticeSession {
     }
 }
 
-/// One step of a session and what happened in it.
+/// One step of a session and what happened in it: the step of the method
+/// it played, what it worked on, and its reps.
 @Model
 public final class SessionStep {
     /// The identity.
-    public var id = UUID()
+    public internal(set) var id = UUID()
     /// The session it belongs to.
-    public var session: PracticeSession?
+    public internal(set) var session: PracticeSession
     /// Its place in the session, from 0.
-    public var order = 0
-    /// What it is, as a `StepKind` raw value.
-    public var kind = ""
+    public internal(set) var order = 0
+    /// The step of the method it played, as a ``MethodStep`` raw value.
+    var stepValue = MethodStep.song.rawValue
     /// The minutes planned for it.
-    public var plannedMinutes = 0
+    public internal(set) var plannedMinutes = 0
     /// When it was first started, if it was.
-    public var startedAt: Date?
+    public internal(set) var startedAt: Date?
     /// When it was last left.
-    public var endedAt: Date?
+    public internal(set) var endedAt: Date?
+    /// The seconds it took with the pauses left out, kept as its session
+    /// ends: what Progress counts as early, on time or over. Nil while
+    /// the session runs, and for a step never entered or cut short,
+    /// which isn't paced.
+    public internal(set) var actualSeconds: Double?
+    /// The identity of the part of the song it worked on; nil for the
+    /// whole song, or a step on no song.
+    public internal(set) var itemSectionID: String?
+    /// That part's name as it was then: "Chorus".
+    public internal(set) var itemSectionName: String?
+    /// The scale, chord change or warm-up exercise it worked on, by its
+    /// id in Practice's catalogs.
+    public internal(set) var itemID: String?
+    /// The song a review step played, one way.
+    var reviewedSong: SongRecord?
     /// Every rep played in it.
     @Relationship(deleteRule: .cascade, inverse: \RepRecord.step)
-    public var reps: [RepRecord]? = []
+    var reps: [RepRecord]? = []
 
-    /// Step `order` of `kind` with `plannedMinutes`.
-    public init(order: Int, kind: String, plannedMinutes: Int) {
+    /// Step `order` of `session`, `step` for `plannedMinutes`.
+    init(session: PracticeSession, order: Int, step: MethodStep, plannedMinutes: Int) {
+        self.session = session
         self.order = order
-        self.kind = kind
+        stepValue = step.rawValue
         self.plannedMinutes = plannedMinutes
     }
+
+    /// The step of the method it played.
+    public var step: MethodStep { MethodStep(rawValue: stepValue) ?? .song }
+
+    /// The kind of step it is shown as.
+    public var kind: StepKind { step.kind }
 
     /// The reps in the order they were played.
     public var orderedReps: [RepRecord] {
         (reps ?? []).sorted { $0.playedAt < $1.playedAt }
     }
+
+    /// The seconds planned for it.
+    public var plannedSeconds: Double { Double(plannedMinutes * 60) }
 }
 
 extension SessionStep {
@@ -115,20 +168,40 @@ extension SessionStep {
     /// The seconds from its first start to when it was last left, or its
     /// session ended; none for a step never entered.
     var secondsSpent: TimeInterval {
-        guard let start = startedAt, let end = endedAt ?? session?.endedAt, end > start else {
+        guard let start = startedAt, let end = endedAt ?? session.endedAt, end > start else {
             return 0
         }
         return end.timeIntervalSince(start)
     }
 
     /// Whether the step plays the song its session works on: the song,
-    /// eyes closed, or a short session's one item when it has a song.
-    public var playsTheSessionsSong: Bool {
+    /// in any of its steps, or eyes closed.
+    public var playsTheSessionsSong: Bool { kind == .song || kind == .eyesClosed }
+
+    /// The song it played: a review's own, or its session's for a step
+    /// that plays that; nil for any other.
+    public var song: SongID? {
+        if step == .review { return reviewedSong?.songID }
+        return kind.playsTheSessionsSongWhenItHasOne ? session.songID : nil
+    }
+
+    /// What it worked on, as a goal names it: its part, or its song, a
+    /// scale or a chord change; nil for a step on no one item.
+    public var item: PracticeItem? {
+        if let id = itemSectionID { return .section(id: id) }
         switch kind {
-        case "song", "eyesClosed": true
-        case "oneItem": session?.songPath != nil
-        default: false
+        case .scale: return itemID.map { .scale(id: $0) }
+        case .chordChanges: return itemID.map { .change(id: $0) }
+        default: return song.map(PracticeItem.song)
         }
+    }
+}
+
+extension StepKind {
+    /// Whether a step of this kind plays its session's song, when the
+    /// session has one: hearing it, playing it, or eyes closed.
+    fileprivate var playsTheSessionsSongWhenItHasOne: Bool {
+        self == .hearIt || self == .song || self == .eyesClosed
     }
 }
 
@@ -139,9 +212,9 @@ extension PracticeSession {
     /// closed only when no other step has one. Nil without a song, or
     /// with no rep of it at a known tempo.
     public var songTempoBPM: Int? {
-        guard songPath != nil else { return nil }
+        guard song != nil else { return nil }
         let playing = orderedSteps.filter(\.playsTheSessionsSong)
-        return Self.lastTempo(in: playing.filter { $0.kind != "eyesClosed" })
+        return Self.lastTempo(in: playing.filter { $0.kind != .eyesClosed })
             ?? Self.lastTempo(in: playing)
     }
 
@@ -149,30 +222,5 @@ extension PracticeSession {
     private static func lastTempo(in steps: [SessionStep]) -> Int? {
         steps.flatMap(\.orderedReps).filter { $0.tempoBPM != nil }
             .max { $0.playedAt < $1.playedAt }?.tempoBPM
-    }
-}
-
-/// One try at an item: clean or not, and whether it was the cold run.
-@Model
-public final class RepRecord {
-    /// The identity.
-    public var id = UUID()
-    /// The step it was played in.
-    public var step: SessionStep?
-    /// Whether it was clean.
-    public var isClean = false
-    /// Whether it was the first, unwarmed try.
-    public var isColdRun = false
-    /// The tempo it was played at, if known.
-    public var tempoBPM: Int?
-    /// When it was played.
-    public var playedAt = Date.now
-
-    /// A rep played at `playedAt`.
-    public init(isClean: Bool, isColdRun: Bool, tempoBPM: Int?, playedAt: Date) {
-        self.isClean = isClean
-        self.isColdRun = isColdRun
-        self.tempoBPM = tempoBPM
-        self.playedAt = playedAt
     }
 }

@@ -1,6 +1,7 @@
 import AudioEngine
 import Library
 import Practice
+import PracticeVocabulary
 import SwiftUI
 import Theory
 
@@ -424,8 +425,8 @@ private func clicking(foundBPM: Double, savingIn name: String) -> PlayerModel {
 private func confirmingTempo(of model: PlayerModel) {
     let song = model.song
     model.song = Song(
-        name: song.name, relativePath: song.relativePath, folder: song.folder, stems: song.stems,
-        info: song.info.confirmingTempo(), coverArt: nil)
+        id: song.id, folder: song.folder, stems: song.stems, info: song.info.confirmingTempo(),
+        coverArt: nil)
 }
 
 #Preview("The click on, its accent moved") {

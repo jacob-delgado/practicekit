@@ -1,6 +1,6 @@
 import Foundation
-import Journal
-import SwiftData
+@_spi(JournalInvariants) import Journal
+import PracticeVocabulary
 import Testing
 
 @MainActor
@@ -9,21 +9,40 @@ struct SetlistTests {
 
     @Test func aSetlistKeepsItsSongsInOrderRepeatsIncluded() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
 
+        let songA = SongID()
+        let songB = SongID()
+
         // Act
-        try journal.setSongs(["B/Song B", "A/Song A", "B/Song B"], of: setlist)
+        try journal.setSongs([songB, songA, songB], of: setlist)
 
         // Assert
         let saved = try #require(try journal.setlists(for: sam).first)
-        #expect(saved.songPaths == ["B/Song B", "A/Song A", "B/Song B"])
+        #expect(saved.songIDs == [songB, songA, songB])
+    }
+
+    @Test func aSetlistsSongsSetAgainTakeThePlaceOfTheOldOnes() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
+        let songA = SongID()
+        let songB = SongID()
+        try journal.setSongs([songA, songB, songA], of: setlist)
+
+        // Act
+        try journal.setSongs([songB], of: setlist)
+
+        // Assert
+        #expect(try journal.setlists(for: sam).first?.songIDs == [songB])
     }
 
     @Test func eachPersonHasTheirOwnSetlists() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
 
@@ -37,7 +56,7 @@ struct SetlistTests {
 
     @Test func setlistsAreListedOldestFirstAndCanBeRenamedAndRemoved() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let second = try journal.addSetlist(named: "Second", for: sam, at: Self.noon + 60)
         let first = try journal.addSetlist(named: "First", for: sam, at: Self.noon)
@@ -50,44 +69,19 @@ struct SetlistTests {
         #expect(try journal.setlists(for: sam).map(\.name) == ["Warm-up"])
     }
 
-    @Test func setlistsGoWithThePerson() throws {
+    @Test func setlistsGoWithThePerson() async throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         _ = try journal.addPerson(named: "Alex", role: .student)
         try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert
-        #expect(try journal.container.mainContext.fetchCount(FetchDescriptor<Setlist>()) == 0)
+        #expect(try journal.rowCounts()["Setlist"] == 0)
     }
 
-    @Test func aVersionTenJournalOpensAndTakesASetlist() throws {
-        // Arrange: a store written by version 10
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "SetlistTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV10.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
-
-        // Assert
-        #expect(try journal.setlists(for: sam).count == 1)
-    }
 }

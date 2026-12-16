@@ -2,6 +2,7 @@ import AudioEngine
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 import SongTempo
 import SwiftUI
 import Theory
@@ -135,19 +136,19 @@ struct PlayerView: View {
             // past one made in another window.
             .onChange(of: corrector?.corrections.count) { heard, _ in
                 model.tempoEditor?.endUndo(
-                    ifChangedElsewhereAfter: heard ?? 0, ofSong: model.song.relativePath,
+                    ifChangedElsewhereAfter: heard ?? 0, ofSong: model.song.id,
                     on: undoManager)
             }
             .onChange(of: librarySong) { _, song in
                 if let song { model.song = song }
             }
             .sheet(item: $renaming) { section in
-                SectionNameSheet(title: "Rename Section", initial: section.name) {
+                NameSheet(title: "Rename Section", initial: section.name) {
                     model.rename(section, to: $0)
                 }
             }
             .sheet(isPresented: $model.isNamingLoop) {
-                SectionNameSheet(title: "Save Loop as Section", initial: "") {
+                NameSheet(title: "Save Loop as Section", initial: "") {
                     model.saveLoop(as: $0)
                 }
             }
@@ -214,7 +215,7 @@ struct PlayerView: View {
                     }
                     Label(recording.text, systemImage: recording.symbol)
                         .font(.callout)
-                    if let time = songStatus?.times[model.song.relativePath] {
+                    if let time = songStatus?.times[model.song.id] {
                         Text(Self.describe(time))
                             .font(.callout)
                             .lineLimit(2)
@@ -537,17 +538,9 @@ private struct FollowsPitchOfA: ViewModifier {
     .frame(width: 900, height: 640)
 }
 
-#Preview("Takes: nobody practicing, the journal not open, Record pressed") {
-    let model = PlayerModel.preview(practicing: nil)
-    model.takeProblem = PlayerModel.nobodyPracticing(journalOpened: false)
-    return TakesList(model: model)
-        .frame(width: 720)
-        .padding()
-}
-
 #Preview("Takes: nobody practicing, the people not read, Record pressed") {
     let model = PlayerModel.preview(practicing: nil)
-    model.takeProblem = PlayerModel.nobodyPracticing(journalOpened: true)
+    model.takeProblem = PlayerModel.nobodyPracticing
     return TakesList(model: model)
         .frame(width: 720)
         .padding()

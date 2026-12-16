@@ -166,6 +166,7 @@ struct ImportRunnerTests {
         let first = try await Self.runner(in: workspace)
         first.add([file])
         await first.start()?.value
+        let folder = try #require(try LibraryScanner.songs(in: workspace.library).first).folder
         let held = HeldSeparator()
         let runner = try await Self.runner(in: workspace, separator: held)
         let told = ToldItems(of: runner)
@@ -176,7 +177,7 @@ struct ImportRunnerTests {
         await held.untilStarted()
 
         // Act: the song leaves the library as its tracks are made
-        try leaving.move(workspace.library.folder.appending(path: "Song"), in: workspace)
+        try leaving.move(folder, in: workspace)
         held.letGo()
         await run?.value
 

@@ -6,7 +6,7 @@ import Testing
 struct JournalTests {
     @Test func theFirstLaunchAddsOnePerson() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
 
         // Act
         let people = try journal.peopleAddingFirst(named: "Jacob")
@@ -18,7 +18,7 @@ struct JournalTests {
 
     @Test func laterLaunchesKeepThePeopleThereAre() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -30,7 +30,7 @@ struct JournalTests {
 
     @Test func eachPersonGetsTheNextAvatarColor() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
 
         // Act
         let first = try journal.addPerson(named: "Sam", role: .student)
@@ -42,7 +42,7 @@ struct JournalTests {
 
     @Test func aTeacherReadsEveryStudentsJournalAndAStudentOnlyTheirOwn() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.addPerson(named: "Alex", role: .student)
         let teacher = try journal.addPerson(named: "Ms. Rivera", role: .teacher)
@@ -58,27 +58,11 @@ struct JournalTests {
 
     @Test func theLastPersonCannotBeRemoved() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let only = try journal.addPerson(named: "Sam", role: .student)
 
         // Act & Assert
-        #expect(throws: Journal.Failure.lastPerson) { try journal.remove(only) }
+        #expect(throws: Journal.Failure.lastPerson) { try journal.beginRemoving(only) }
     }
 
-    @Test func peopleSurviveReopeningTheJournal() throws {
-        // Arrange
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "JournalTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try Journal(url: url).addPerson(named: "Sam", role: .teacher)
-
-        // Act: people live only as long as the journal holding them
-        let journal = try Journal(url: url)
-        let reopened = try journal.people()
-
-        // Assert
-        #expect(reopened.map(\.name) == ["Sam"])
-        #expect(reopened.first?.role == .teacher)
-    }
 }

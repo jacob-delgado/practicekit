@@ -1,7 +1,10 @@
 import Foundation
-import Journal
-import SwiftData
+@_spi(JournalInvariants) import Journal
+import PracticeVocabulary
 import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 /// A rep played with the guitar turned off, so the person played its
 /// part: the last step before a song is ready is a clean cold run at full
@@ -16,14 +19,14 @@ struct GuitarOffTests {
     /// guitar `guitar`, then a warm clean rep at `warmBPM` with the guitar
     /// silent, if given.
     private static func play(
-        _ song: String, coldRunAt bpm: Int, missed: Bool = false,
+        _ song: SongID, coldRunAt bpm: Int, missed: Bool = false,
         guitar: GuitarPart = .silent, warmBPM: Int? = nil,
-        step plan: SessionStep.Plan = .init(kind: "song", minutes: 10),
+        step plan: SessionStep.Plan = .init(step: .song, minutes: 10),
         covering: RepCoverage = .wholeSong, day: Int, by person: Person, in journal: Journal
     ) throws {
         let date = noon + Double(day) * Self.day
         let session = try journal.startSession(
-            for: person, plannedMinutes: 10, songPath: song, steps: [plan], at: date)
+            for: person, song: song, steps: [plan], at: date)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
             clean: !missed, coldRun: true, tempoBPM: bpm, guitar: guitar, covering: covering,
@@ -38,7 +41,7 @@ struct GuitarOffTests {
 
     /// `person`'s cold runs of `song` over the days played.
     private static func coldRuns(
-        of song: String, for person: Person, in journal: Journal
+        of song: SongID, for person: Person, in journal: Journal
     ) throws -> [ColdRunPoint] {
         try journal.coldRuns(
             for: person, in: DateInterval(start: noon - Self.day, duration: 10 * Self.day)
@@ -48,16 +51,16 @@ struct GuitarOffTests {
     @Test func eachColdRunSaysWhetherTheGuitarWasOff() throws {
         // Arrange: clean with the guitar off; clean with it on; missed with
         // it off; and a warm rep with it off after a cold run with it on
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.play("Song A", coldRunAt: 100, day: 0, by: sam, in: journal)
-        try Self.play("Song A", coldRunAt: 110, guitar: .heard, day: 1, by: sam, in: journal)
-        try Self.play("Song A", coldRunAt: 120, missed: true, day: 2, by: sam, in: journal)
+        try Self.play(songA, coldRunAt: 100, day: 0, by: sam, in: journal)
+        try Self.play(songA, coldRunAt: 110, guitar: .heard, day: 1, by: sam, in: journal)
+        try Self.play(songA, coldRunAt: 120, missed: true, day: 2, by: sam, in: journal)
         try Self.play(
-            "Song A", coldRunAt: 90, guitar: .heard, warmBPM: 140, day: 3, by: sam, in: journal)
+            songA, coldRunAt: 90, guitar: .heard, warmBPM: 140, day: 3, by: sam, in: journal)
 
         // Act
-        let coldRuns = try Self.coldRuns(of: "Song A", for: sam, in: journal)
+        let coldRuns = try Self.coldRuns(of: songA, for: sam, in: journal)
 
         // Assert
         #expect(coldRuns.map(\.guitar) == [.silent, .heard, .silent, .heard])
@@ -67,19 +70,20 @@ struct GuitarOffTests {
     @Test func aPartsColdRunOrAnotherStepsIsNotTheSongs() throws {
         // Arrange: the whole song at 100; its chorus alone at 120; a scale
         // step in a session on it at 130
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.play("Song A", coldRunAt: 100, day: 0, by: sam, in: journal)
+        try Self.play(songA, coldRunAt: 100, day: 0, by: sam, in: journal)
         try Self.play(
-            "Song A", coldRunAt: 120,
-            step: .init(kind: "song", minutes: 10, title: "Song A, Chorus", item: "chorus"),
+            songA, coldRunAt: 120,
+            step: .init(
+                step: .song, minutes: 10, item: .section(id: "chorus"), sectionName: "Chorus"),
             covering: .section(id: "chorus", name: "Chorus"), day: 1, by: sam, in: journal)
         try Self.play(
-            "Song A", coldRunAt: 130, step: .init(kind: "scale", minutes: 10), day: 2, by: sam,
+            songA, coldRunAt: 130, step: .init(step: .scale, minutes: 10), day: 2, by: sam,
             in: journal)
 
         // Act
-        let coldRuns = try Self.coldRuns(of: "Song A", for: sam, in: journal)
+        let coldRuns = try Self.coldRuns(of: songA, for: sam, in: journal)
 
         // Assert: the whole song's alone
         #expect(coldRuns.map(\.bpm) == [100])
@@ -88,61 +92,35 @@ struct GuitarOffTests {
     @Test func eachPersonFindsTheirOwn() throws {
         // Arrange: Ana at 100 with the guitar off, Sam at 110 with it on,
         // on the same song
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.play("Song A", coldRunAt: 100, day: 0, by: ana, in: journal)
-        try Self.play("Song A", coldRunAt: 110, guitar: .heard, day: 0, by: sam, in: journal)
+        try Self.play(songA, coldRunAt: 100, day: 0, by: ana, in: journal)
+        try Self.play(songA, coldRunAt: 110, guitar: .heard, day: 0, by: sam, in: journal)
 
         // Act
-        let anas = try Self.coldRuns(of: "Song A", for: ana, in: journal)
-        let sams = try Self.coldRuns(of: "Song A", for: sam, in: journal)
+        let anas = try Self.coldRuns(of: songA, for: ana, in: journal)
+        let sams = try Self.coldRuns(of: songA, for: sam, in: journal)
 
         // Assert
         #expect(anas.map(\.bpm) == [100] && anas.map(\.guitar) == [.silent])
         #expect(sams.map(\.bpm) == [110] && sams.map(\.guitar) == [.heard])
     }
 
-    @Test func aVersionSeventeenJournalOpensAndKeepsTheGuitarOff() throws {
-        // Arrange: a store written by version 17
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "VersionSeventeen-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = Journal.url(inLibrary: folder)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do {
-            let schema = Schema(versionedSchema: JournalSchemaV17.self)
-            let container = try ModelContainer(
-                for: schema,
-                configurations: ModelConfiguration(
-                    schema: schema, url: url, cloudKitDatabase: .none))
-            container.mainContext.insert(Person(name: "Sam", role: .student, color: "blue"))
-            try container.mainContext.save()
-        }
-
-        // Act
-        let journal = try Journal(url: url)
-        let sam = try #require(try journal.people().first)
-        try Self.play("Song A", coldRunAt: 100, day: 0, by: sam, in: journal)
-
-        // Assert
-        #expect(try Self.coldRuns(of: "Song A", for: sam, in: journal).map(\.guitar) == [.silent])
-    }
-
-    @Test func removingAPersonRemovesTheirGuitarOffReps() throws {
+    @Test func removingAPersonRemovesTheirGuitarOffReps() async throws {
         // Arrange: Ana's and Sam's cold runs with the guitar off
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.play("Song A", coldRunAt: 100, day: 0, by: ana, in: journal)
-        try Self.play("Song A", coldRunAt: 110, day: 0, by: sam, in: journal)
+        try Self.play(songA, coldRunAt: 100, day: 0, by: ana, in: journal)
+        try Self.play(songA, coldRunAt: 110, day: 0, by: sam, in: journal)
 
         // Act
-        try journal.remove(sam)
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
 
         // Assert: Ana's alone are left
-        #expect(try journal.archive().guitarOffReps.count == 1)
-        #expect(try Self.coldRuns(of: "Song A", for: ana, in: journal).map(\.guitar) == [.silent])
+        #expect(try journal.rowCounts()["RepRecord"] == 1)
+        #expect(try Self.coldRuns(of: songA, for: ana, in: journal).map(\.guitar) == [.silent])
     }
 }

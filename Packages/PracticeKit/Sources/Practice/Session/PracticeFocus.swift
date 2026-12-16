@@ -1,3 +1,5 @@
+import PracticeVocabulary
+
 /// A song to work on: the whole of it, or one part.
 public enum SongFocus: Hashable, Sendable {
     /// A part of a song: its name and where it is.
@@ -101,15 +103,15 @@ public enum SongFocus: Hashable, Sendable {
         }
     }
 
-    /// The whole song at `path` in the library.
-    case whole(path: String)
-    /// One part of the song at `path`.
-    case part(path: String, Part)
+    /// The whole song.
+    case whole(SongID)
+    /// One part of the song.
+    case part(SongID, Part)
 
-    /// The song's path in the library.
-    public var path: String {
+    /// The song.
+    public var song: SongID {
         switch self {
-        case .whole(let path), .part(let path, _): path
+        case .whole(let song), .part(let song, _): song
         }
     }
 

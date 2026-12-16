@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// A question as it is put: three wrong choices drawn, all shuffled.
 public struct QuizItem: Hashable, Sendable {

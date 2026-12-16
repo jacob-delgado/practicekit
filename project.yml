@@ -81,6 +81,8 @@ targets:
       - package: PracticeKit
         product: Practice
       - package: PracticeKit
+        product: PracticeVocabulary
+      - package: PracticeKit
         product: Metronome
       - package: PracticeKit
         product: Theory
@@ -88,8 +90,6 @@ targets:
         product: Quiz
       - package: PracticeKit
         product: Tabs
-      - package: PracticeKit
-        product: Backup
       - package: PracticeKit
         product: Controllers
       - package: PracticeKit

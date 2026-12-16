@@ -1,21 +1,18 @@
 import Foundation
 import Journal
 import Practice
+import PracticeVocabulary
 
-/// What we noticed, from the sessions' reps, the lesson days and the
+/// What we noticed, from the reps, the lesson days and the
 /// slow-downs taken.
 extension ProgressModel {
-    /// Late nights, breaks, lessons and slowing down, when there is enough
-    /// to say.
+    /// Late nights, breaks, lessons and slowing down, from the `reps` in
+    /// `interval`, when there is enough to say.
     func noticed(
-        sessions: [PracticeSession], lessonDays: [Date], for person: Person,
-        in interval: DateInterval
+        reps: [Noticed.Rep], lessonDays: [Date], for person: Person, in interval: DateInterval
     ) throws -> [String] {
-        let slowDowns = (try journal?.helpTaken(for: person, in: interval) ?? [])
-            .filter { $0.suggestion.hasPrefix("Slow down") }.map(\.at)
-        let reps = sessions.flatMap(Self.reps).map {
-            Noticed.Rep(at: $0.playedAt, isClean: $0.isClean, isColdRun: $0.isColdRun)
-        }
+        let slowDowns = try journal.helpTaken(for: person, in: interval)
+            .filter(\.suggestion.isSlowingDown).map(\.at)
         return [
             Noticed.lateNights(reps, calendar: calendar),
             Noticed.breaks(reps, calendar: calendar),
@@ -24,21 +21,24 @@ extension ProgressModel {
         ].compactMap { $0 }
     }
 
-    /// Plain findings from `times`, their `paces` and the `bestTimes` of
-    /// the week, each with its evidence; none where the data is thin.
+    /// Plain findings from the `paced` steps, their `paces` and the
+    /// `bestTimes` of the week, each with its evidence; none where the
+    /// data is thin.
     static func noticed(
-        times: [StepTime], paces: [StepPace: Int], bestTimes: [BestSlot], calendar: Calendar
+        paced: [SessionStep], paces: [StepPace: Int], bestTimes: [BestSlot], calendar: Calendar
     ) -> [String] {
         var found: [String] = []
         let total = paces.values.reduce(0, +)
         if total >= 10, let over = paces[.over], over > 0 {
             let byKind = Dictionary(
-                grouping: times.filter {
-                    StepPace.of(planned: $0.plannedSeconds, actual: $0.actualSeconds) == .over
+                grouping: paced.filter { step in
+                    step.actualSeconds.map {
+                        StepPace.of(planned: step.plannedSeconds, actual: $0) == .over
+                    } ?? false
                 },
                 by: \.kind)
             let most = byKind.max { $0.value.count < $1.value.count }?.key
-            let name = most.flatMap(StepKind.init(rawValue:))?.title.lowercased()
+            let name = most?.title.lowercased()
             found.append(
                 "\(over) of \(total) steps ran over their time\(name.map { ", most often \($0)" } ?? "")."
             )

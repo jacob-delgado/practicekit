@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Quiz
 
 /// The journal's quiz answers as the quiz's records.
@@ -8,14 +9,16 @@ enum QuizRecords {
     @MainActor
     static func all(in journal: Journal, for person: Person) throws -> [QuizAnswerRecord] {
         let all = DateInterval(start: .distantPast, end: .distantFuture)
-        return try journal.quizAnswers(for: person, in: all).compactMap { answer in
+        let calendar = Calendar.current
+        let answers = try journal.quizAnswers(for: person, in: all, calendar: calendar)
+        return answers.compactMap { answer in
             guard let topic = QuizTopic(rawValue: answer.topic),
-                let rank = QuizRank(rawValue: answer.rank),
-                let outcome = QuizOutcome(rawValue: answer.outcome)
+                let rank = QuizRank(rawValue: answer.rank)
             else { return nil }
             return QuizAnswerRecord(
-                day: answer.day, order: answer.order, questionID: answer.questionID, topic: topic,
-                rank: rank, outcome: outcome, seconds: answer.seconds)
+                day: answer.quizDay.day.start(in: calendar), order: answer.order,
+                questionID: answer.questionID, topic: topic, rank: rank, outcome: answer.outcome,
+                seconds: answer.seconds)
         }
     }
 

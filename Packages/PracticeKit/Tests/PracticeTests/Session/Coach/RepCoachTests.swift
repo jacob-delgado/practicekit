@@ -1,5 +1,11 @@
 import Practice
+import PracticeVocabulary
 import Testing
+
+/// The song "Harbor Road" names in these tests.
+private let harborRoad = SongID()
+/// The song "Song A" names in these tests.
+private let songA = SongID()
 
 struct RepCoachTests {
     private static let chorus = PlayedStretch.section(id: "chorus-id", name: "Chorus", loop: 2...4)
@@ -269,7 +275,7 @@ struct RepCoachTests {
 
     @Test func aColdRunAloneTakesTheColdRunAndNoRunAfter() {
         // Arrange: a step for the song's cold run alone
-        var coach = RepCoach(for: .coldRun(.whole(path: "Song A")))
+        var coach = RepCoach(for: .coldRun(.whole(songA)))
         let awaitsIt = coach.awaitsColdRun
 
         // Act
@@ -286,7 +292,7 @@ struct RepCoachTests {
 
     @Test func aColdRunAloneAfterTheDaysColdRunTakesNothing() {
         // Arrange
-        var coach = RepCoach(for: .coldRun(.whole(path: "Song A")))
+        var coach = RepCoach(for: .coldRun(.whole(songA)))
 
         // Act: the day's cold run came earlier
         coach.coldRunPlayedEarlier()
@@ -300,7 +306,7 @@ struct RepCoachTests {
 
     @Test func aSongStepsCoachIsNeverDone() {
         // Arrange
-        var coach = RepCoach(for: .song(.whole(path: "Song A")))
+        var coach = RepCoach(for: .song(.whole(songA)))
 
         // Act
         coach.record(.clean)
@@ -311,13 +317,13 @@ struct RepCoachTests {
         #expect(coach.reps.count == 5)
     }
 
-    private static let harborRoad = SongFocus.whole(path: "Harbor Road")
+    private static let wholeHarborRoad = SongFocus.whole(harborRoad)
     private static let chorusPart = SongFocus.part(
-        path: "Harbor Road", .init(id: "chorus-id", name: "Chorus", seconds: 2...4))
+        harborRoad, .init(id: "chorus-id", name: "Chorus", seconds: 2...4))
 
     @Test func fiveCleanOnALoopDontPassASongStepButSayWhatComesNext() {
         // Arrange: a song step past its cold run
-        var coach = RepCoach(for: .song(Self.harborRoad))
+        var coach = RepCoach(for: .song(Self.wholeHarborRoad))
         coach.record(.miss)
 
         // Act
@@ -334,7 +340,7 @@ struct RepCoachTests {
 
     @Test func fiveCleanOnASectionDontPassASongStepButSayWhatComesNext() {
         // Arrange
-        var coach = RepCoach(for: .song(Self.harborRoad))
+        var coach = RepCoach(for: .song(Self.wholeHarborRoad))
         coach.record(.miss)
 
         // Act
@@ -380,7 +386,7 @@ struct RepCoachTests {
 
     @Test func aStepPassesOnItsOwnStretchAfterFiveOnALoop() {
         // Arrange: five clean on a loop, then the loop cleared
-        var coach = RepCoach(for: .song(Self.harborRoad))
+        var coach = RepCoach(for: .song(Self.wholeHarborRoad))
         coach.record(.miss)
         for _ in 1...5 { coach.record(.clean, over: PlayedStretchTests.loop(10...14)) }
 
@@ -413,7 +419,7 @@ struct PlayedStretchTests {
 }
 
 struct ChartedRunsTests {
-    @Test(arguments: [StepKind.song, .eyesClosed, .oneItem])
+    @Test(arguments: [StepKind.song, .eyesClosed])
     func aStepOnTheSessionsSongHasItsRunsCharted(kind: StepKind) {
         // Act & Assert
         #expect(kind.chartsRuns)
@@ -427,7 +433,7 @@ struct ChartedRunsTests {
 }
 
 struct RepTempoTests {
-    @Test(arguments: [StepKind.song, .hearIt, .eyesClosed, .review, .oneItem])
+    @Test(arguments: [StepKind.song, .hearIt, .eyesClosed, .review])
     func aStepThatPlaysTheSongTakesTheSongsTempo(kind: StepKind) {
         // Act & Assert
         #expect(kind.repTempo(songBPM: 120, clickBPM: 80) == 120)
