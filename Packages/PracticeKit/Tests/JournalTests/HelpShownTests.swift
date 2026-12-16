@@ -13,7 +13,7 @@ struct HelpShownTests {
 
     @Test func eachTimeHelpAppearsItsReasonIsKeptWithTheSuggestionsTaken() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(journal, sam)
 

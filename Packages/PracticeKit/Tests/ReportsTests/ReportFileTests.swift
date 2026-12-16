@@ -59,7 +59,7 @@ struct ReportFileTests {
     private static func report(
         carrying takes: [PracticeReport.Recording] = []
     ) throws -> PracticeReport {
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         var report = try PracticeReport.make(from: journal, for: sam, in: day)
         report.recordings = takes

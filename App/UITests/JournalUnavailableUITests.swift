@@ -1,11 +1,14 @@
 import XCTest
 
 /// The journal screen: what every window and Settings show while the
-/// journal isn't open, a sentence with Try Again, and nothing of a journal
-/// in the menu bar. The rule of when it shows is `JournalStateTests`'; this
-/// checks the app's glue into it: the host's state reaching each scene,
+/// journal isn't open, a sentence with Try Again and Show in Finder, and
+/// nothing of a journal in the menu bar. The rule of when it shows is
+/// `JournalStateTests`', and why the journal didn't open
+/// `JournalOpeningTests`'; this checks the app's glue into them: the
+/// host's state reaching each scene, the journal kept in the app's folder,
 /// Try Again, and a failed save closing the journal (`Journal.onClose`).
 final class JournalUnavailableUITests: UITestCase {
+    /// A file stands where the journal's folder goes, in the app's folder.
     /// Also checks that Settings shows the screen too, and that File has no
     /// Who's Practicing while the journal is shut.
     @MainActor
@@ -20,7 +23,14 @@ final class JournalUnavailableUITests: UITestCase {
         // Assert: the window
         let title = Self.text("Can't Open Your Practice History", in: app)
         XCTAssertTrue(title.appears(within: 10), "the window says the journal couldn't open")
+        XCTAssertTrue(
+            Self.text(
+                "Something named “Journal” is in the way of your practice history. Click Show "
+                    + "in Finder, drag it to your Desktop, then click Try Again.", in: app
+            )
+            .exists, "the window says what is in the way")
         XCTAssertTrue(app.buttons["Try Again"].exists, "the window offers Try Again")
+        XCTAssertTrue(app.buttons["Show in Finder"].exists, "the window offers Show in Finder")
         XCTAssertFalse(app.outlines["Songs"].exists, "the window shows nothing of the library")
         try app.auditAccessibility()
 

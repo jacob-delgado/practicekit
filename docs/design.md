@@ -65,19 +65,33 @@ disagree, fix one of them in the same change.
 **While the journal isn't open,** every window, Settings and a Review
 window show the journal screen instead, and the menu bar has nothing of
 it (no File › Who's Practicing): why, in a sentence, with *Try Again*
-(Return). It says "practice history", never "journal", the Journal
-page's word, and its symbol isn't the Journal page's. Its titles: "Can't
-Open Your Practice History"; "Your Last Change Wasn't Saved", once a save
-failed and closed the journal, undoing the change, so a disk that frees
-space can't bring it back: "Everything before it is safe. Check that
-your Mac has free space, then click Try Again to carry on."; and
-"PracticeKit Is Already Open", while another copy holds it. With nowhere
-on the Mac to keep a journal, which only a damaged copy of the app meets,
-it says so with no button: "This copy of PracticeKit is damaged, so it
-has nowhere to keep your practice history. Download PracticeKit again
-and replace this copy." VoiceOver says the title and the sentence as the
-screen shows, and again at each Try Again that fails, once for all the
-windows. Try Again that works opens every window afresh.
+(Return) and *Show in Finder*, which shows the journal's folder, what
+stands in the way of it, or, for a permission refused, the app's own
+folder that holds it. It says "practice history", never "journal", the
+Journal page's word, and its symbol isn't the Journal page's. Its titles:
+"Can't Open Your Practice History"; "Your Last Change Wasn't Saved", once
+a save failed and closed the journal, undoing the change, so a disk that
+frees space can't bring it back; and "PracticeKit Is Already Open", while
+another copy holds it, with Try Again alone. Why it couldn't open, or the
+change be saved, is one of; after a save, the sentence begins
+"Everything before it is safe.":
+
+| Why | It says |
+| --- | --- |
+| A newer PracticeKit used it | "Your practice history was last used by a newer version of PracticeKit, which this one can't read. Click Check for Updates to get it." *Check for Updates…* (Return) alone, as Try Again can't open it; in a build that can't update itself, "… Install the newest PracticeKit to open it." with no button |
+| Part of it is missing | "Part of your practice history is missing. If you moved or deleted any of its files, put them back (Show in Finder opens its folder), then click Try Again." |
+| The Mac is almost out of space (under 100 MB free) | "Your Mac is almost out of space. Free some space (System Settings › General › Storage shows what's using it), then click Try Again." Try Again alone: no Show in Finder, whose folder is the one not to empty |
+| No permission | "PracticeKit isn't allowed to change the folder your practice history is kept in. Click Show in Finder, choose File › Get Info, give yourself Read & Write under Sharing & Permissions, and choose Apply to enclosed items. Then click Try Again." (Finder's own words) |
+| Something in the way | "Something named “journal.store” is in the way of your practice history. Click Show in Finder, drag it to your Desktop, then click Try Again.", naming it |
+| Anything else | "PracticeKit couldn't open your practice history. Click Try Again.", or, after a save, "Everything before it is safe. Click Try Again to carry on." |
+
+With nowhere on the Mac to keep a journal, which only a damaged copy of
+the app meets, it says so with no button: "This copy of PracticeKit is
+damaged, so it has nowhere to keep your practice history. Download
+PracticeKit again and replace this copy." VoiceOver says the title and
+the sentence as the screen shows, and again at each Try Again that
+fails, once for all the windows. Try Again that works opens every window
+afresh.
 
 ### Sidebar
 

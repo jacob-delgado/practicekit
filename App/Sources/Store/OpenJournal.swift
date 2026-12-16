@@ -37,7 +37,7 @@ struct OpenJournal {
         ) -> OpenJournal? {
             var journal: Journal?
             library.problems.attempt(.notSaved("the preview's journal")) {
-                let made = try Journal(url: nil)
+                let made = try Journal(storage: .inMemory)
                 try setUp(made)
                 journal = made
             }

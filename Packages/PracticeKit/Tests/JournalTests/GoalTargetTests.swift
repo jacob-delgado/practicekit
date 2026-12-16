@@ -9,7 +9,7 @@ struct GoalTargetTests {
 
     @Test func aGoalKeepsItsTarget() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: clean at 90 BPM, and a free-text goal with no target
@@ -25,7 +25,7 @@ struct GoalTargetTests {
 
     @Test func aTargetGoesWithItsGoal() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let goal = try journal.addGoal(
             "20 minutes", kind: .time, target: 20, source: .person, for: sam, on: Self.noon)
@@ -39,7 +39,7 @@ struct GoalTargetTests {
 
     @Test func targetsGoWithThePerson() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         _ = try journal.addPerson(named: "Alex", role: .student)
         try journal.addGoal(
@@ -54,7 +54,7 @@ struct GoalTargetTests {
 
     @Test func aDueDayGoesWithItsGoal() throws {
         // Arrange: a teacher's goal from today until next week
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let goal = try journal.addGoal(
             "Verse by heart", kind: .text, source: .teacher, for: sam, on: Self.noon,

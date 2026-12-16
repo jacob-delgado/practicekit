@@ -14,7 +14,7 @@ struct ReplyGoalTests {
 
     /// A journal with Sam's session on Monday, on Basket Case.
     private static func journal() throws -> (Journal, Person) {
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, plannedMinutes: 10, songPath: song, steps: [(.song, 10)], at: monday)

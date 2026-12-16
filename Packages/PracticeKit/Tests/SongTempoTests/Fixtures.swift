@@ -72,7 +72,7 @@ struct PlayedSong {
             coverArt: nil)
         let disk = Disk()
         self.disk = disk
-        journal = try Journal(url: nil, beforeSaving: disk.beforeSaving)
+        journal = try Journal(storage: .inMemory, beforeSaving: disk.beforeSaving)
         sam = try journal.addPerson(named: "Sam", role: .student)
         session = try journal.startSession(
             for: sam, plannedMinutes: 20, songPath: name,

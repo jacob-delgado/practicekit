@@ -29,7 +29,7 @@ struct ReplyTakeBackTests {
 
         init() throws {
             let monday = ReplyTakeBackTests.monday
-            journal = try Journal(url: nil)
+            journal = try Journal(storage: .inMemory)
             sam = try journal.addPerson(named: "Sam", role: .student)
             let session = try journal.startSession(
                 for: sam, plannedMinutes: 10, songPath: ReplyTakeBackTests.basketCase,

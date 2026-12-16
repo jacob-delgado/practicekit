@@ -11,7 +11,7 @@ struct GatePartPassTests {
 
     @Test func eachPartKeepsWhenItWasFirstPassed() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: one, then two, then one again
@@ -29,7 +29,7 @@ struct GatePartPassTests {
 
     @Test func undoingKeepsOnlyTheKeptPartsPasses() throws {
         // Arrange: one passed, then the rest marked known
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.pass("one", of: "Am-1", allParts: Self.gate, for: sam, at: Self.monday)
         for part in ["two", "eyesClosed"] {
@@ -45,7 +45,7 @@ struct GatePartPassTests {
 
     @Test func undoingKnowingASlippedScaleKeepsWhenItsPartsFirstPassed() throws {
         // Arrange: passed, slipped weeks later, then marked known
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for part in ["one", "two", "eyesClosed"] {
             try journal.pass(part, of: "Am-1", allParts: Self.gate, for: sam, at: Self.monday)
@@ -67,7 +67,7 @@ struct GatePartPassTests {
 
     @Test func aScaleForgottenLeavesNoPasses() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.pass("one", of: "Am-1", allParts: Self.gate, for: sam, at: Self.monday)
 
@@ -80,7 +80,7 @@ struct GatePartPassTests {
 
     @Test func partsPassedBeforeDatesWereKeptCountFromWhenTheScalePassed() throws {
         // Arrange: progress kept without its parts' dates, one scale passed
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let passed = ScaleProgress(personID: sam.id, scaleID: "Am-1")
         passed.partsPassed = ["one", "two", "eyesClosed"]
@@ -106,7 +106,7 @@ struct GatePartPassTests {
 
     @Test func passesGoWithThePerson() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         _ = try journal.addPerson(named: "Alex", role: .student)
         try journal.pass("one", of: "Am-1", allParts: Self.gate, for: sam, at: Self.monday)

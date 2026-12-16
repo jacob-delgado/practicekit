@@ -60,7 +60,7 @@ struct ReportSummaryTests {
 
     @Test func theSummarySaysTheDaysColdRunsChangesAndFeelings() throws {
         // Arrange: two sittings on Monday, one each on Tuesday and Wednesday
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let sittings = [
             Sitting(
@@ -92,7 +92,7 @@ struct ReportSummaryTests {
 
     @Test func aChangeTimedOnceSaysItsOneMinute() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
             Sitting(start: Self.monday, planned: 10, practiced: 10, changes: 21), in: journal,
@@ -114,7 +114,7 @@ struct ReportSummaryTests {
 
     @Test func aChangeSaysItsBestMinuteAsWellAsItsFirstAndLast() throws {
         // Arrange: G→C timed at 18, then 22, then 19
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for (day, changes) in [18, 22, 19].enumerated() {
             try Self.practice(
@@ -135,7 +135,7 @@ struct ReportSummaryTests {
 
     @Test func theMinutesAreAddedBeforeTheyAreRounded() throws {
         // Arrange: four sittings of seven and a half minutes each
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for sitting in 0..<4 {
             let start = Self.monday + Double(sitting) * 3_600
@@ -158,7 +158,7 @@ struct ReportSummaryTests {
         let auckland = try #require(TimeZone(identifier: "Pacific/Auckland"))
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = auckland
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for start in [Self.monday - 3 * 3_600, Self.monday + 3_600] {
             try Self.practice(
@@ -177,7 +177,7 @@ struct ReportSummaryTests {
 
     @Test func daysWithNoSessionHaveNothingToSum() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
 

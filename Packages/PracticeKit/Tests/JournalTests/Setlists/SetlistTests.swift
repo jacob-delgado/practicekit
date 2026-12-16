@@ -9,7 +9,7 @@ struct SetlistTests {
 
     @Test func aSetlistKeepsItsSongsInOrderRepeatsIncluded() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
 
@@ -23,7 +23,7 @@ struct SetlistTests {
 
     @Test func eachPersonHasTheirOwnSetlists() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
 
@@ -37,7 +37,7 @@ struct SetlistTests {
 
     @Test func setlistsAreListedOldestFirstAndCanBeRenamedAndRemoved() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let second = try journal.addSetlist(named: "Second", for: sam, at: Self.noon + 60)
         let first = try journal.addSetlist(named: "First", for: sam, at: Self.noon)
@@ -52,7 +52,7 @@ struct SetlistTests {
 
     @Test func setlistsGoWithThePerson() throws {
         // Arrange
-        let journal = try Journal(url: nil)
+        let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         _ = try journal.addPerson(named: "Alex", role: .student)
         try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
