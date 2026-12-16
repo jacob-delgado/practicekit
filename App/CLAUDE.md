@@ -73,7 +73,8 @@ package's Journal module, where its transitions are tested).
   (`JournalHost.startNewJournal`), which the host refuses where this
   build doesn't offer it (`offersNewJournal`), whatever asks. The
   screen says "practice history", never "journal", the Journal page's
-  word.
+  word. A journal that started afresh is said once over the main window
+  (`StartedFreshAlert`, from the host's `notice`).
 - **A failed save closes the journal** (the Journal module's
   `CLAUDE.md`, *Writes and reads*); the host hears it (`onClose`),
   sorts it by what stands in the way of the journal's folder
@@ -86,8 +87,10 @@ package's Journal module, where its transitions are tested).
   open fails in the package (`JournalStateTests`, `JournalLockTests`,
   `JournalOpeningTests`, `SettingAsideTests`); the screen in every
   scene, Try Again, Start Over and a failed save in
-  `JournalUnavailableUITests`
-  (`PRACTICEKIT_UI_TEST_JOURNAL=save-fails`, `unopenable`).
+  `JournalUnavailableUITests`, and the started-fresh notices in
+  `JournalUITests`, each set up by `PRACTICEKIT_UI_TEST_JOURNAL`
+  (`FixtureLibrary.journal`: `unopenable`, `save-fails`,
+  `earlier-version`, `kept-in-library`).
 
 ## Who's practicing
 
