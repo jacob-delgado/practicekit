@@ -23,7 +23,9 @@ paths:
   6.4).
 - **`project.yml` is the Xcode project.** Never commit or hand-edit
   `PracticeKit.xcodeproj`; change `project.yml` and run `just gen`. Info.plist
-  keys are `INFOPLIST_KEY_*` build settings, not a plist file.
+  keys are `INFOPLIST_KEY_*` build settings; a key with no such setting
+  (Sparkle's) goes in `App/Resources/Info.plist`, which `project.yml`
+  merges in.
 - **`just` is the command runner.** Recipe names mirror the other repos'
   go-task names with `-` for `:` (`setup`, `test`, `test-cover`, `lint-*`,
   `fmt`, `check`), since `just` cannot use colons. A new gate becomes a
