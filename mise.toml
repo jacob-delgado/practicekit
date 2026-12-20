@@ -10,7 +10,7 @@ min_version = "2026.10.8"
 
 [settings]
 lockfile = true
-# CI runs on macos-latest (Apple silicon) and ubuntu-latest (x64) only.
+# CI runs on the xcode-27 runner (Apple silicon) and ubuntu-latest (x64) only.
 lockfile_platforms = ["macos-arm64", "linux-x64"]
 minimum_release_age = "7d"
 
