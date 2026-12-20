@@ -207,7 +207,7 @@ When Xcode's MCP server is connected (`xcrun mcpbridge`, or Apple's Claude
 Code plugin from `xcrun agent plugin path --plugin-format claude`), build, read diagnostics and
 render previews through it: it answers with structured errors and a picture
 of the view instead of a build log. `just` stays the gate. The tool names
-below are the ones Xcode 27.2's headless server lists; the window-based
+below are the ones Xcode 27.3's headless server lists; the window-based
 ones for attended mode come from Xcode's own files, unseen here. Check a
 name against the server's tool list before relying on it or writing it
 down.
@@ -222,16 +222,21 @@ down.
   lists it again) to each tool that takes one. Without the headless server
   the tools work on Xcode's windows instead (`XcodeListWindows`, a
   `tabIdentifier`). Keep only this project open.
-- **Create, move and delete files with ordinary edits, then `just gen`**;
-  Xcode reloads the regenerated project. Not Xcode's file-structure tools
-  (`XcodeMakeDir`, `XcodeMV`, `XcodeRM`, or `XcodeWrite` for a new file):
-  `project.yml` is the project, and `just gen` rebuilds it from that, so
-  the groups and target membership those tools set are lost. Reading and
-  editing existing files through Xcode is fine.
+- **Change the project in `project.yml`, then `just gen`**: create, move
+  and delete files with ordinary edits, and set targets, build settings
+  and Info.plist keys (`INFOPLIST_KEY_*`) there. A key with no such
+  setting, like Sparkle's, goes in `App/Resources/Info.plist`, which
+  `project.yml` merges in. Xcode reloads the regenerated project. Not
+  Xcode's project tools (`XcodeRM`, `XcodeNewTarget`,
+  `UpdateTargetBuildSetting`, `UpdateFileCompilerFlags`, `AddInfoPlist`,
+  `AddEntitlement`), even where a description says to always use it:
+  `project.yml` is the project, so `just gen` drops what they change in
+  it and leaves the rest half done, such as a file `XcodeRM` sent to the
+  Trash or an entitlements file nothing uses. The server has no tools to
+  read or edit a source file; use the ordinary file tools.
 - **After each change**: `BuildProject`, which lists the errors, then
-  `GetBuildLog` with `severity: warning` (or `XcodeListNavigatorIssues`,
-  where the tool list has it); fix every error and new warning before the
-  next change. `XcodeRefreshCodeIssuesInFile` reads one file's
+  `GetBuildLog` with `severity: warning`; fix every error and new warning
+  before the next change. `XcodeRefreshCodeIssuesInFile` reads one file's
   diagnostics without a build.
 - **A view change is looked at, not assumed**: `RenderPreview` the view's
   previews (`App/CLAUDE.md`, *Previews*), open the image, and check it
