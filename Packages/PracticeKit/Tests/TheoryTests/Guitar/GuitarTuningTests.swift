@@ -84,6 +84,30 @@ struct GuitarTuningTests {
         #expect(advice.shapes.value == shapes)
     }
 
+    /// The capo for a key as chosen or shown: a mode played as the major
+    /// or minor of its home, moved by Key, on a guitar whose shapes sound
+    /// lower when it is tuned down.
+    @Test(arguments: [
+        (ModalScale(home: PitchClass(10), mode: .ionian), KeyShift.none, 0, 3, "G"),
+        (ModalScale(home: PitchClass(9), mode: .aeolian), KeyShift.up(1), 0, 1, "Am"),
+        (ModalScale(home: PitchClass(7), mode: .mixolydian), KeyShift.none, 0, 0, "G"),
+        (ModalScale(home: PitchClass(2), mode: .dorian), KeyShift.none, 0, 0, "Dm"),
+        (ModalScale(home: PitchClass(3), mode: .ionian), KeyShift.none, -1, 0, "E"),
+    ])
+    func theEasiestCapoFollowsTheKey(
+        key: ModalScale, shift: KeyShift, shapesOffset: Int, fret: Int, shapes: String
+    ) throws {
+        // Act
+        let advice = try #require(
+            Capo.easiest(for: key, movedBy: shift, shapesOffset: shapesOffset))
+
+        // Assert: B♭ major is G shapes at capo 3; A minor up a fret, Am at
+        // 1; G Mixolydian and D Dorian need none; E♭ on a guitar a half
+        // step down plays E shapes
+        #expect(advice.fret == fret)
+        #expect(advice.shapes == shapes)
+    }
+
     /// Where to find a note heard in the song, lowest on the neck: a
     /// string a novice can name, and a fret.
     @Test(arguments: [

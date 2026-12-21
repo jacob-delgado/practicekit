@@ -50,9 +50,7 @@ extension PlayerModel {
         // Kept beside the song, so Theory and Cards can list songs by key.
         // A key the person chose stays: only what was heard is replaced.
         if let key {
-            keep(
-                heard: ModalScale(
-                    home: PitchClass(key.tonic), mode: key.isMinor ? .aeolian : .ionian))
+            keep(heard: key.scale)
         }
         readKey()
         guard let grid, grid.beats.count > 1 else {
@@ -162,5 +160,12 @@ extension PlayerModel {
     /// "Probably G Mixolydian", or "Key: G Mixolydian" once chosen.
     var keyLine: String? {
         likelyKey.map { isKeyChosen ? "Key: \($0.everydayName)" : "Probably \($0.everydayName)" }
+    }
+}
+
+extension KeyEstimate {
+    /// The key heard, as a major or natural minor scale on its tonic.
+    var scale: ModalScale {
+        ModalScale(home: PitchClass(tonic), mode: isMinor ? .aeolian : .ionian)
     }
 }
