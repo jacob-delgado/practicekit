@@ -30,6 +30,9 @@ final class ChordLane {
     private(set) var problem: String?
     /// The song's beats in seconds, once found, which a draft follows.
     @ObservationIgnored var beats: [Double] = []
+    /// Edit › Undo of finding and removing chords, offered while the
+    /// song's view shows (`PlayerView`).
+    @ObservationIgnored let undo = UndoOffers()
     private let journal: Journal
     private let problems: LibraryProblems
 
@@ -56,32 +59,30 @@ final class ChordLane {
     /// Finds a first draft from the guitar and bass, in place of chords
     /// found before: chords a person changed, found or added, in another
     /// window since this one read them, stay, and show here. Edit › Undo
-    /// Find Chords, on `undoManager`, puts back what it replaced; a
-    /// removal from those can't be undone into it.
-    func findDraft(
-        stems: StemFiles, key: KeyEstimate?, tuningOffset: Double, undoManager: UndoManager?
-    ) async {
+    /// Find Chords puts back what it replaced while the song shows; a
+    /// draft found once it has closed is kept with no Undo, as it
+    /// replaced no one's chords.
+    func findDraft(stems: StemFiles, key: KeyEstimate?, tuningOffset: Double) async {
         guard let found = await find(stems: stems, key: key, tuningOffset: tuningOffset) else {
             return
         }
         let (journal, song) = (journal, song)
-        keepFound(found, undoManager: undoManager) { try journal.keepFoundChords($0, of: song) }
+        keepFound(found) { try journal.keepFoundChords($0, of: song) }
     }
 
     /// Finds a first draft from the guitar and bass, in place of the
     /// chords here, a person's changes too, as they said it may. Edit ›
-    /// Undo Find Chords, on `undoManager`, puts them back; a removal from
-    /// them can't be undone into the draft.
+    /// Undo Find Chords puts them back. A draft found once the song has
+    /// closed is let go, and their chords stay: the question promised
+    /// that Undo, which went with the song.
     func findDraftReplacingChanges(
-        stems: StemFiles, key: KeyEstimate?, tuningOffset: Double, undoManager: UndoManager?
+        stems: StemFiles, key: KeyEstimate?, tuningOffset: Double
     ) async {
-        guard let found = await find(stems: stems, key: key, tuningOffset: tuningOffset) else {
-            return
-        }
+        guard let found = await find(stems: stems, key: key, tuningOffset: tuningOffset),
+            undo.isOpen
+        else { return }
         let (journal, song) = (journal, song)
-        keepFound(found, undoManager: undoManager) {
-            try journal.replaceChords(withFound: $0, of: song)
-        }
+        keepFound(found) { try journal.replaceChords(withFound: $0, of: song) }
     }
 
     /// The chords found in the guitar and bass; nil while a draft is
@@ -116,36 +117,28 @@ final class ChordLane {
         correct { $0.rename(index, to: chord) }
     }
 
-    /// Removes the change at `index`; Edit › Undo Remove Chord, on
-    /// `undoManager`, puts back what it took, keeping any change made
-    /// since, and Redo removes it again.
-    func remove(_ index: Int, undoingWith undoManager: UndoManager?) {
+    /// Removes the change at `index`; Edit › Undo Remove Chord puts back
+    /// what it took, keeping any change made since, and Redo removes it
+    /// again.
+    func remove(_ index: Int) {
         guard let changes = timeline?.changes, changes.indices.contains(index) else { return }
         let removed = changes[index]
         var gone: [ChordTimeline.Change] = []
         guard correct({ gone = $0.remove(index) }) else { return }
-        undoManager?.registerUndo(withTarget: self) { lane in
-            MainActor.assumeIsolated {
-                lane.putBack(gone, removing: removed, undoingWith: undoManager)
-            }
-        }
-        undoManager?.setActionName("Remove Chord")
+        undo.offer(Self.removingName) { [weak self] in self?.putBack(gone, removing: removed) }
     }
 
-    private func putBack(
-        _ gone: [ChordTimeline.Change], removing removed: ChordTimeline.Change,
-        undoingWith undoManager: UndoManager?
-    ) {
+    private func putBack(_ gone: [ChordTimeline.Change], removing removed: ChordTimeline.Change) {
         guard correct({ $0.putBack(gone) }) else { return }
-        // Registered while undoing, it is the redo.
-        undoManager?.registerUndo(withTarget: self) { lane in
-            MainActor.assumeIsolated {
-                guard let index = lane.timeline?.changes.firstIndex(of: removed) else { return }
-                lane.remove(index, undoingWith: undoManager)
-            }
+        // Offered while undoing, it is the redo.
+        undo.offer(Self.removingName) { [weak self] in
+            guard let self, let index = timeline?.changes.firstIndex(of: removed) else { return }
+            remove(index)
         }
-        undoManager?.setActionName("Remove Chord")
     }
+
+    /// What Edit › Undo and Redo name removing a chord.
+    private static let removingName = "Remove Chord"
 
     /// Starts `chord` at `time`.
     func add(_ chord: Chord, at time: Double) {
@@ -159,7 +152,7 @@ final class ChordLane {
     /// lane says so; one that couldn't be saved is said in the window's
     /// notice, with Try Again.
     private func keepFound(
-        _ found: [ChordTimeline.Change], undoManager: UndoManager?,
+        _ found: [ChordTimeline.Change],
         by keeping: @escaping @MainActor ([ChordTimeline.Change]) throws -> ChordsReplaced
     ) {
         problems.attempt(.notSaved("\(name)'s chords")) { [weak self] in
@@ -176,18 +169,15 @@ final class ChordLane {
             }
             chords = .read(ChordTimeline(changes: found))
             problem = nil
-            undoManager?.removeAllActions(withTarget: self)
-            offerUndo(of: replaced, on: undoManager)
+            undo.withdraw()
+            offerUndo(of: replaced)
         }
     }
 
-    /// Offers Edit › Undo Find Chords on `undoManager`, putting back what
-    /// `replaced` replaced; registered while undoing, it is the Redo.
-    private func offerUndo(of replaced: ChordsReplaced, on undoManager: UndoManager?) {
-        undoManager?.registerUndo(withTarget: self) { lane in
-            MainActor.assumeIsolated { lane.restore(before: replaced, undoingWith: undoManager) }
-        }
-        undoManager?.setActionName(Self.findingName)
+    /// Offers Edit › Undo Find Chords, putting back what `replaced`
+    /// replaced; offered while undoing, it is the Redo.
+    private func offerUndo(of replaced: ChordsReplaced) {
+        undo.offer(Self.findingName) { [weak self] in self?.restore(before: replaced) }
     }
 
     /// What Edit › Undo and Redo name finding the chords.
@@ -196,12 +186,12 @@ final class ChordLane {
     /// Puts back what `replaced` replaced, then offers the opposite.
     /// Chords changed in another window since stay, show here, and end
     /// Undo and Redo here.
-    private func restore(before replaced: ChordsReplaced, undoingWith undoManager: UndoManager?) {
+    private func restore(before replaced: ChordsReplaced) {
         let (journal, song) = (journal, song)
         problems.attempt(.notSaved("\(name)'s chords")) { [weak self] in
             // Finished by Try Again rather than by Edit › Undo or Redo, the
-            // opposite would be registered as an undo: Undo ends there.
-            let isStepping = undoManager.map { $0.isUndoing || $0.isRedoing } ?? false
+            // opposite would be offered as an undo: Undo ends there.
+            let isStepping = self?.undo.isStepping ?? false
             let restored: ChordsReplaced
             do {
                 restored = try journal.restoreChords(before: replaced, of: song)
@@ -209,28 +199,17 @@ final class ChordLane {
                 guard let self else { return }
                 read()
                 problem = "These chords were changed in another window, so they stay as they are."
-                endUndo(on: undoManager)
+                undo.end()
                 return
             }
             guard let self else { return }
             read()
             problem = nil
             if isStepping {
-                offerUndo(of: restored, on: undoManager)
+                offerUndo(of: restored)
             } else {
-                endUndo(on: undoManager)
+                undo.end()
             }
-        }
-    }
-
-    /// Ends Undo and Redo here once the event under way is done.
-    private func endUndo(on undoManager: UndoManager?) {
-        guard let undoManager else { return }
-        // Not at once: actions removed while undoing leave that group
-        // behind, empty, as an Undo that does nothing.
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            undoManager.removeAllActions(withTarget: self)
         }
     }
 
