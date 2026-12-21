@@ -147,18 +147,20 @@ extension Journal {
     }
 
     /// The suggestions `person` took in `interval`, oldest first, each with
-    /// when: for seeing what changed after one. Help is taken a few times
-    /// a week, so the interval's help of everyone is read and the person's
-    /// kept.
+    /// when: for seeing what changed after one.
     public func helpTaken(for person: Person, in interval: DateInterval) throws -> [TakenHelp] {
         let personID = person.persistentModelID
         let (start, end) = (interval.start, interval.end)
+        // The person in the fetch, not after it: a fault of each one's
+        // session took half a second on a decade's help.
         return try context.fetch(
             FetchDescriptor<HelpTaken>(
-                predicate: #Predicate { $0.at >= start && $0.at < end },
+                predicate: #Predicate {
+                    $0.session.person.persistentModelID == personID && $0.at >= start
+                        && $0.at < end
+                },
                 sortBy: [SortDescriptor(\.at)])
         )
-        .filter { $0.session.person.persistentModelID == personID }
         .compactMap { taken in taken.suggestion.map { TakenHelp(suggestion: $0, at: taken.at) } }
     }
 }
