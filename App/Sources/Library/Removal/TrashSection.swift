@@ -21,6 +21,9 @@ struct TrashSection: View {
                     HStack {
                         Label(song.title, systemImage: "trash")
                             .lineLimit(1)
+                            // What the glyph says, for VoiceOver, as a
+                            // song row says "Can't play".
+                            .accessibilityValue("In the Trash")
                             .help(
                                 "“\(song.title)” is in the Trash. Put it back to practice it "
                                     + "again.")
