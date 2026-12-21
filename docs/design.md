@@ -2095,7 +2095,8 @@ suggestion the user takes is recorded.
   names the capo without a second *Use Capo* button, and the chord lane
   leaves it to the Key row. *Tuning and Capo…* starts with the person's guitar
   (their capo), then the ways to play along, and hides how the song was
-  recorded behind *Change* ("How the song was recorded: Standard"), since
+  recorded behind *Change* ("How the song was recorded: Standard
+  tuning"), since
   a novice rarely knows, with "Not sure? Standard is right for most
   songs." under its choices: a button, not a disclosure triangle, whose
   action Apple's accessibility audit doesn't find in a grouped form.
