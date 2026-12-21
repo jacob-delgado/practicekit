@@ -127,6 +127,24 @@ extension Journal {
                 sortBy: [SortDescriptor(\.startedAt)]))
     }
 
+    /// `person`'s finished sessions on `song` begun before `date`, oldest
+    /// first: one song's history, read through its own sessions, never
+    /// the person's whole.
+    public func sessions(
+        for person: Person, onSong song: SongID, before date: Date
+    ) throws -> [PracticeSession] {
+        guard let recordID = try existingRecord(of: song)?.persistentModelID else { return [] }
+        let personID = person.persistentModelID
+        return try context.fetch(
+            FetchDescriptor<PracticeSession>(
+                predicate: #Predicate {
+                    $0.song?.persistentModelID == recordID
+                        && $0.person.persistentModelID == personID && $0.startedAt < date
+                        && $0.endedAt != nil
+                },
+                sortBy: [SortDescriptor(\.startedAt)]))
+    }
+
     /// Each song's tempo held for `inARow` clean runs in a row, each day
     /// in `interval`, oldest first: the method's measure, where one lucky
     /// run would overstate it. A run of five is held at its slowest rep's

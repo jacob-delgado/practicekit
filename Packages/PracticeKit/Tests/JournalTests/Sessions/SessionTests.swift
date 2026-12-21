@@ -5,6 +5,8 @@ import Testing
 
 /// The song "Song A" names in these tests.
 private let songA = SongID()
+/// Another song these tests name.
+private let songB = SongID()
 
 @MainActor
 struct SessionTests {
@@ -26,7 +28,7 @@ struct SessionTests {
 
     @Test func aSessionKeepsItsPlannedStepsInOrder() throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -39,7 +41,7 @@ struct SessionTests {
 
     @Test func practicedTimeLeavesOutPauses() throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.start(journal, sam, at: Self.monday)
 
@@ -52,7 +54,7 @@ struct SessionTests {
 
     @Test func everyRepIsKeptWithTheColdRunMarked() throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let step = try #require(try Self.start(journal, sam, at: Self.monday).orderedSteps.last)
 
@@ -69,7 +71,7 @@ struct SessionTests {
 
     @Test func practiceDaysCountFinishedSessionsOnlyAndOnlyTheirOwner() throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         let day = 86_400.0
@@ -105,7 +107,7 @@ struct SessionTests {
         // counted; Alex's session on day 0; and Sam's next week, after
         // the date asked
         let day: TimeInterval = 86_400
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         let at = { (days: Int) in Self.monday + Double(days) * day + 3_600 }
@@ -133,9 +135,42 @@ struct SessionTests {
                 calendar: Self.calendar) == nil)
     }
 
+    /// A session's start reads one song's history, never the person's
+    /// whole.
+    @Test func aSongsSessionsAreThePersonsFinishedOnesOnItBeforeTheDate() throws {
+        // Arrange: Sam's sessions on Song A on days 1 and 3, one on Song B
+        // and one never finished on day 2, Alex's on Song A, and Sam's on
+        // Song A on day 5, after the date asked
+        let day: TimeInterval = 86_400
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        func finished(_ person: Person, on song: SongID, day days: Int) throws -> PracticeSession {
+            let start = Self.monday + Double(days) * day
+            let session = try journal.startSession(
+                for: person, song: song, steps: [(.song, 10)], at: start)
+            try journal.finish(session, at: start + 600, pausedSeconds: 0)
+            return session
+        }
+        let first = try finished(sam, on: songA, day: 1)
+        let second = try finished(sam, on: songA, day: 3)
+        _ = try finished(sam, on: songB, day: 2)
+        _ = try journal.startSession(
+            for: sam, song: songA, steps: [(.song, 10)], at: Self.monday + 2 * day)
+        _ = try finished(alex, on: songA, day: 2)
+        _ = try finished(sam, on: songA, day: 5)
+
+        // Act
+        let sessions = try journal.sessions(
+            for: sam, onSong: songA, before: Self.monday + 4 * day)
+
+        // Assert
+        #expect(sessions.map(\.id) == [first.id, second.id])
+    }
+
     @Test func fiveMinutesMakeAShortPracticeDay() throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.finish(
             try Self.start(journal, sam, at: Self.monday + 3_600), at: Self.monday + 3_900,
@@ -153,7 +188,7 @@ struct SessionTests {
     @Test func aLessonDayIsAFullPracticeDay() throws {
         // Arrange: a lesson on Tuesday with no practice, and one on
         // Wednesday after five minutes of practice
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let day = 86_400.0
         try journal.setLessonDay(true, on: Self.monday + day, for: sam, calendar: Self.calendar)
@@ -174,7 +209,7 @@ struct SessionTests {
 
     @Test func removingAPersonRemovesTheirSessionsStepsAndRepsAlone() async throws {
         // Arrange: a session each, each with a rep
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         for person in [sam, alex] {
@@ -200,7 +235,7 @@ struct SessionTests {
 
     @Test func aStepKeepsItsFirstStartAndLastLeave() throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let step = try #require(try Self.start(journal, sam, at: Self.monday).orderedSteps.first)
 
@@ -217,7 +252,7 @@ struct SessionTests {
 
     @Test func aSessionIsRatedWithAFeelingAndANote() throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.start(journal, sam, at: Self.monday)
 

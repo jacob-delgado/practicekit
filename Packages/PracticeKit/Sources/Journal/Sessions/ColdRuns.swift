@@ -122,8 +122,16 @@ extension Journal {
     public func coldRuns(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> [SongID: [ColdRunPoint]] {
+        coldRuns(of: try sessions(for: person, in: interval), calendar: calendar)
+    }
+
+    /// `sessions`' cold runs, as ``coldRuns(for:in:calendar:)`` reads
+    /// them, by song.
+    public func coldRuns(
+        of sessions: [PracticeSession], calendar: Calendar = .current
+    ) -> [SongID: [ColdRunPoint]] {
         var cold = ColdRunsByDay()
-        for session in try sessions(for: person, in: interval) {
+        for session in sessions {
             cold.add(session, calendar: calendar)
         }
         return cold.points

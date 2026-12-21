@@ -286,14 +286,14 @@ extension SongPracticed {
     init(
         of song: SongID, for person: Person, in journal: Journal, before date: Date, inARow: Int
     ) throws {
-        let ever = DateInterval(start: .distantPast, end: date)
+        // The song's own sessions hold all its lines and cold runs: a
+        // session's are of its song alone.
+        let sessions = try journal.sessions(for: person, onSong: song, before: date)
         self.init(
-            held: try journal.heldTempoLines(for: person, in: ever, inARow: inARow).songs[song]
-                ?? [],
-            coldRuns: try journal.coldRuns(for: person, in: ever)[song] ?? [],
+            held: journal.heldTempoLines(of: sessions, inARow: inARow).songs[song] ?? [],
+            coldRuns: journal.coldRuns(of: sessions)[song] ?? [],
             // Oldest first, so the last with a tempo is the latest.
-            lastTempoBPM: try journal.sessions(for: person, in: ever)
-                .filter { $0.songID == song }.compactMap(\.songTempoBPM).last)
+            lastTempoBPM: sessions.compactMap(\.songTempoBPM).last)
     }
 
     /// This practice of `song`, with how `person`'s reviews of it before
