@@ -110,11 +110,11 @@ test-scripts:
 journal-shape:
     JOURNAL_SHAPE_WRITE=1 swift test --package-path {{ package }} --quiet --filter JournalShapeTests/theCommittedListingIsTheJournalsShape
 
-# Seeds a decade's journal once per journal version in tmp/journal-timings
-# (minutes), then times each screen's journal reads on a fresh copy of it,
-# cold and warm, with the write after them; the table is also kept there as
-# latest.md (Sources/Journal/CLAUDE.md, *Writes and reads*). Release, as
-# people run it. JOURNAL_TIMINGS_SCREENS=Today,Progress times only the
+# Seeds a decade's journal once per journal and seed version in
+# tmp/journal-timings (minutes), then times each screen's journal reads on a
+# fresh clone of it, cold and warm, with the write after them; the table is
+# also kept there as latest.md (Sources/Journal/CLAUDE.md, *Writes and
+# reads*). Release, as people run it. JOURNAL_TIMINGS_SCREENS=Today,Progress times only the
 # screens whose names hold one of those words.
 #
 # Time each screen's journal reads on a seeded decade

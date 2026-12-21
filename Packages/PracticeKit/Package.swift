@@ -109,7 +109,7 @@ let package = Package(
         // screen's journal reads timed on a seeded decade.
         .testTarget(
             name: "JournalTimingsTests",
-            dependencies: ["Journal", "PracticeVocabulary", "Reports"]),
+            dependencies: ["Journal", "Practice", "PracticeVocabulary", "Reports"]),
         .target(name: "Navigation"),
         .testTarget(name: "NavigationTests", dependencies: ["Navigation"]),
         .target(name: "Practice", dependencies: ["PracticeVocabulary", "Theory"]),

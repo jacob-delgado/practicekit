@@ -5,23 +5,27 @@ import Testing
 
 /// `just journal-timings` (the Journal guide, *Writes and reads*): each
 /// screen's journal reads, timed on the person who works one song for
-/// years, each run in a journal freshly opened on a copy of the seeded
-/// decade, cold and then warm, with the write that follows them. Runs only
-/// with `JOURNAL_TIMINGS` naming the folder to keep the seed in, in a
-/// release build.
+/// years, each run in a journal freshly opened on a fresh clone of the
+/// seeded decade, cold and then warm, with the write that follows them.
+/// Runs only with `JOURNAL_TIMINGS` naming the folder to keep the seed
+/// in, in a release build.
 @MainActor
 @Suite(.serialized, .enabled(if: timingsFolder != nil))
 struct JournalTimings {
     static let folder = timingsFolder
     /// The bar a screen's wait is held to, on the main actor.
     static let barMilliseconds = 50.0
-    /// Each figure is the least of this many runs.
+    /// How many runs each figure is the least, or the median, of.
     static let runs = 5
 
-    /// A screen's figures: each the least of its runs.
+    /// A screen's figures: cold, the least and the median, with the
+    /// longest turn of the least's run; warm and the write after, the
+    /// least.
     struct Row {
         let screen: String
+        let rowsRead: String?
         let cold: Double
+        let coldMedian: Double
         let longestTurn: Double
         let warm: Double
         let writeAfter: Double
@@ -29,20 +33,28 @@ struct JournalTimings {
 
     @Test func eachScreensReadsOnAPersonWhoWorksOneSongForYears() async throws {
         // Arrange
+        // The journal's own days, `Calendar.current`'s, then fall where the
+        // seed's did, whatever zone the Mac is in.
+        NSTimeZone.default = TimingSeed.timeZone
+        let loadBefore = LoadAverage()
         let seeded = try Self.seeded()
+        let shape = try Shape(of: try Self.clone(seeded))
 
         // Act
         var rows: [Row] = []
-        for screen in TimingScreens.all where Self.isTimed(screen) {
+        for screen in TimingScreens.all(shape) where Self.isTimed(screen) {
             rows.append(try await Self.time(screen, on: seeded))
         }
 
         // Assert: the decade is the shape the figures are quoted on
-        let shape = try Shape(of: seeded)
-        Self.report(rows, shape: shape)
+        Self.report(rows, shape: shape, load: (loadBefore, LoadAverage()))
         #expect(shape.concentratedSessions >= 900)
         #expect(shape.daysHeld >= 100)
+        #expect(shape.daysAtFullSpeed >= 50)
         #expect(shape.learnedSongs == TimingSeed.Place.learned.count)
+        #expect(shape.practicedToday >= 1)
+        #expect(shape.ana.reviewed != nil)
+        #expect(shape.sam.walked >= 3_000)
     }
 
     /// Whether `screen` is timed: every one, or with
@@ -55,11 +67,12 @@ struct JournalTimings {
         return wanted.split(separator: ",").contains { screen.name.contains($0) }
     }
 
-    /// The seeded decade for this journal version, seeded first if
-    /// there is none.
+    /// The seeded decade for this journal version and seed, seeded first
+    /// if there is none.
     private static func seeded() throws -> URL {
         let folder = try #require(Self.folder)
-        let seeded = folder.appending(path: "decade-v\(Journal.schemaVersion)")
+        let seeded = folder.appending(
+            path: "decade-v\(Journal.schemaVersion)-s\(TimingSeed.version)")
         guard !FileManager.default.fileExists(atPath: seeded.path(percentEncoded: false)) else {
             return seeded
         }
@@ -75,16 +88,41 @@ struct JournalTimings {
         return seeded
     }
 
-    /// `screen`'s least figures over ``runs`` runs, each on a fresh copy of
+    /// A fresh APFS clone of `seeded`, each file cloned (`clonefile`),
+    /// never copied: a file no read has touched since reads as cold as at
+    /// the day's first launch, and the seed itself is never opened, so
+    /// every run reads the same bytes. Each in a folder of its own, as
+    /// the last clone's journal may still be open; earlier ones go.
+    private static func clone(_ seeded: URL) throws -> URL {
+        let clones = seeded.deletingLastPathComponent().appending(path: "clones")
+        try removeIfThere(clones)
+        let work = clones.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        let names = try FileManager.default.contentsOfDirectory(
+            atPath: seeded.path(percentEncoded: false))
+        for name in names {
+            let source = seeded.appending(path: name).path(percentEncoded: false)
+            let target = work.appending(path: name).path(percentEncoded: false)
+            guard clonefile(source, target, 0) == 0 else {
+                throw CloneFailed(file: name, code: errno)
+            }
+        }
+        return work
+    }
+
+    /// A file of the seed that couldn't be cloned, with `errno`.
+    struct CloneFailed: Error {
+        let file: String
+        let code: Int32
+    }
+
+    /// `screen`'s figures over ``runs`` runs, each on a fresh clone of
     /// `seeded`.
     private static func time(_ screen: TimingScreens.Screen, on seeded: URL) async throws -> Row {
         var (cold, warm) = ([TimingScreens.Turns](), [TimingScreens.Turns]())
         var writes: [Double] = []
         for _ in 0..<runs {
-            let copy = seeded.deletingLastPathComponent().appending(path: "work")
-            try removeIfThere(copy)
-            try FileManager.default.copyItem(at: seeded, to: copy)
-            let screens = try TimingScreens(opening: copy)
+            let screens = try TimingScreens(opening: try clone(seeded), for: screen.scene)
             cold.append(try await screen.read(screens))
             warm.append(try await screen.read(screens))
             let clock = ContinuousClock()
@@ -96,29 +134,47 @@ struct JournalTimings {
                             on: screens.now)
                     }))
         }
+        let least = cold.min { $0.total < $1.total } ?? TimingScreens.Turns()
         return Row(
-            screen: screen.name, cold: cold.map(\.total).min() ?? 0,
-            longestTurn: cold.map(\.longest).min() ?? 0, warm: warm.map(\.total).min() ?? 0,
-            writeAfter: writes.min() ?? 0)
+            screen: screen.name, rowsRead: screen.rowsRead, cold: least.total,
+            coldMedian: median(cold.map(\.total)), longestTurn: least.longest,
+            warm: warm.map(\.total).min() ?? 0, writeAfter: writes.min() ?? 0)
+    }
+
+    private static func median(_ values: [Double]) -> Double {
+        let sorted = values.sorted()
+        guard !sorted.isEmpty else { return 0 }
+        let middle = sorted.count / 2
+        return sorted.count % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
     }
 
     /// Prints the table, and keeps it beside the seed as `latest.md`.
-    private static func report(_ rows: [Row], shape: Shape) {
-        var loads = [Double](repeating: 0, count: 3)
-        getloadavg(&loads, 3)
-        let load = loads.map { String(format: "%.2f", $0) }.joined(separator: " ")
+    private static func report(
+        _ rows: [Row], shape: Shape, load: (before: LoadAverage, after: LoadAverage)
+    ) {
         var lines = [
-            "Journal version \(Journal.schemaVersion); load \(load); least of \(runs) runs; ms.",
-            shape.said, "",
-            "| Screen | Cold | Longest turn | Warm | Write after | Over the bar |",
-            "|---|---|---|---|---|---|",
+            "Journal version \(Journal.schemaVersion), seed \(TimingSeed.version), in "
+                + "\(TimingSeed.timeZone.identifier); ms; least and median of \(runs) runs.",
+            "Load average (1, 5, 15 min): \(load.before.said) at the start, "
+                + "\(load.after.said) at the end.",
+            "Cold: a fresh context on a cold file, a fresh APFS clone of the seed, as at the "
+                + "day's first launch; its longest turn is the least run's. Warm: the same "
+                + "context, read again.",
         ]
+        lines +=
+            shape.said + [
+                "",
+                "| Screen | Rows read | Cold file and fresh context | Median | Longest turn | Warm "
+                    + "| Write after | Over the bar |",
+                "|---|---|---|---|---|---|---|---|",
+            ]
         for row in rows {
-            let figures = [row.cold, row.longestTurn, row.warm, row.writeAfter].map {
-                String(format: "%.1f", $0)
-            }
+            let figures = [row.cold, row.coldMedian, row.longestTurn, row.warm, row.writeAfter]
+                .map { String(format: "%.1f", $0) }
             let over = row.longestTurn > barMilliseconds ? "yes" : ""
-            lines.append("| \(row.screen) | \(figures.joined(separator: " | ")) | \(over) |")
+            lines.append(
+                "| \(row.screen) | \(row.rowsRead ?? "") | \(figures.joined(separator: " | ")) "
+                    + "| \(over) |")
         }
         let table = lines.joined(separator: "\n")
         print(table)
@@ -150,47 +206,28 @@ let timingsFolder = ProcessInfo.processInfo.environment["JOURNAL_TIMINGS"].map {
     URL(filePath: $0)
 }
 
-/// The concentrated person's history, as the decade seeded it.
-@MainActor
-struct Shape {
-    let concentratedSessions: Int
-    let daysHeld: Int
-    let noTempoSessions: Int
-    let learnedSongs: Int
+/// The Mac's load average over 1, 5 and 15 minutes, as read: what the
+/// figures were measured under.
+struct LoadAverage {
+    let minutes: [Double]
 
-    init(of seeded: URL) throws {
-        let screens = try TimingScreens(opening: seeded)
-        let (journal, person, now) = (screens.journal, screens.person, screens.now)
-        let ever = DateInterval(start: .distantPast, end: now)
-        let sessions = try journal.sessions(
-            for: person, onSong: screens.concentrated, in: ever)
-        concentratedSessions = sessions.count
-        daysHeld =
-            journal.heldTempoLines(of: sessions, inARow: TimingScreens.inARow)
-            .songs[screens.concentrated]?.count ?? 0
-        noTempoSessions = try journal.sessions(
-            for: person, onSong: screens.noTempo, in: ever
-        ).count
-        learnedSongs = try journal.statuses(for: person).values.count(where: \.canPlay)
+    init() {
+        var loads = [Double](repeating: 0, count: 3)
+        getloadavg(&loads, 3)
+        minutes = loads
     }
 
-    var said: String {
-        "Ana: \(concentratedSessions) sessions on one song, held on \(daysHeld) days; "
-            + "\(noTempoSessions) on a song of no tempo; \(learnedSongs) songs learned."
-    }
+    var said: String { minutes.map { String(format: "%.2f", $0) }.joined(separator: " ") }
 }
 
 extension TimingScreens {
-    /// The screens of the journal in `folder`, opened now, for the
-    /// decade's concentrated person.
-    init(opening folder: URL) throws {
+    /// The screens of the journal in `folder`, opened now, for `scene`:
+    /// nothing is read before the clock starts but who the person is.
+    init(opening folder: URL, for scene: Scene) throws {
         let journal = try Journal(storage: .folder(folder))
-        let titles = try journal.songTitles()
-        let song = { (place: Int) in titles.first { $0.value == "Song \(place)" }?.key }
         self.init(
             journal: journal,
-            person: try #require(try journal.people().first { $0.name == TimingSeed.names[0] }),
-            concentrated: try #require(song(TimingSeed.Place.concentrated)),
-            noTempo: try #require(song(TimingSeed.Place.noTempo)))
+            person: try #require(try journal.people().first { $0.name == scene.person }),
+            song: scene.song, reviewed: scene.reviewed, now: scene.now)
     }
 }
