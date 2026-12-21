@@ -258,9 +258,10 @@ extension Journal {
         kept.clearProposal()
         switch proposal {
         case .goal(let aim, let dueBy):
+            guard aim.tempoFitsItsItem else { throw Failure.wrongKindOfTempo }
             kept.words = aim.words
             kept.goalKindValue = aim.kind.rawValue
-            kept.target = aim.target
+            try kept.keep(aim.target)
             kept.dayValue = dueBy.rawValue
             if let item = aim.item { try keep(item, in: kept) }
         case .status(let status, let song):

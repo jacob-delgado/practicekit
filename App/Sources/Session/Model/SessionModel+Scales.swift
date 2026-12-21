@@ -30,7 +30,8 @@ extension SessionModel {
         let (date, tempo) = (Date.now, clickTempo)
         problems.attempt(.notSaved("your run from memory")) { [journal] in
             try journal.recordRep(
-                clean: rep == .clean, coldRun: false, tempoBPM: tempo, in: step, at: date)
+                clean: rep == .clean, coldRun: false,
+                tempo: tempo.map { .metronome(bpm: $0) } ?? .unmeasured, in: step, at: date)
         }
     }
 }

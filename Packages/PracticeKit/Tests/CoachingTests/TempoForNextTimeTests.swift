@@ -69,7 +69,9 @@ struct TempoForNextTimeTests {
     )
         -> PracticeProgress.Rep
     {
-        PracticeProgress.Rep(isClean: isClean, isColdRun: cold, tempoBPM: bpm)
+        PracticeProgress.Rep(
+            isClean: isClean, isColdRun: cold, tempo: .song(speed: Double(bpm) / 120),
+            songTempo: SongTempo(foundBPM: 120))
     }
 
     @Test func tooHardStartsATenthOfFullSpeedSlower() {

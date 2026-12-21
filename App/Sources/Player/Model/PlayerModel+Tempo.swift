@@ -2,6 +2,7 @@ import AudioEngine
 import Foundation
 import Library
 import Practice
+import PracticeVocabulary
 import SongTempo
 
 /// The song's tempo, its full speed: found on import, an estimate until
@@ -10,14 +11,14 @@ extension PlayerModel {
     /// "92 BPM, estimated" until confirmed, then "92 BPM"; nil when no
     /// tempo was found.
     var tempoLine: String? {
-        guard let bpm = song.info.fullSpeedBPM else { return nil }
+        guard let bpm = song.tempo.fullSpeedBPM else { return nil }
         let tempo = "\(bpm) BPM"
-        return song.info.isTempoConfirmed ? tempo : "\(tempo), estimated"
+        return song.tempo.isConfirmed ? tempo : "\(tempo), estimated"
     }
 
     /// Whether the tempo is as found, neither confirmed nor corrected.
     var isTempoEstimated: Bool {
-        song.info.tempoBPM != nil && !song.info.isTempoConfirmed
+        song.tempo.bpm != nil && !song.tempo.isConfirmed
     }
 
     /// How sure the app is of the tempo, which says a tempo of the song
@@ -50,9 +51,9 @@ extension PlayerModel {
         return editor
     }
 
-    /// Plays `song` with `info`, as saved.
-    private func show(_ info: SongInfo, of song: Song) {
-        self.song = song.with(info)
+    /// Plays `song` with `tempo`, as saved.
+    private func show(_ tempo: SongTempo, of song: Song) {
+        self.song = song.with(tempo)
     }
 }
 
@@ -71,7 +72,7 @@ extension PlayerModel {
     }
 
     private func nudgedSpeed(_ nudge: SpeedNudge) -> Double {
-        let fullSpeed = song.info.fullSpeedBPM
+        let fullSpeed = song.tempo.fullSpeedBPM
         return SongSettings.speed(
             speed, nudged: nudge, stepBPM: AppSettings.rules.tempoUp(forFullSpeed: fullSpeed),
             fullSpeedBPM: fullSpeed)

@@ -238,12 +238,12 @@ struct BestTempoChart: View {
     }
 
     /// The song's own tempo: the goal.
-    private var fullSpeed: Int? { chartedSong?.info.fullSpeedBPM }
+    private var fullSpeed: Int? { chartedSong?.tempo.fullSpeedBPM }
 
     /// Whether the song's own tempo is known, or only estimated, which the
     /// legend says "about", as the session does.
     private var fullSpeedCertainty: TempoCertainty {
-        chartedSong?.info.isTempoConfirmed == false ? .estimated : .known
+        chartedSong?.tempo.isConfirmed == false ? .estimated : .known
     }
 
     /// The song charted.
@@ -442,7 +442,7 @@ private func fullSpeedPreview(_ bpm: Double) -> some View {
     let reached = PreviewLibrary.songs.map { song in
         song.id != PreviewLibrary.lessFamiliarSong.id
             ? song
-            : song.with(SongInfo(tempoBPM: bpm))
+            : song.with(SongTempo(foundBPM: bpm))
     }
     return ProgressPreview(
         library,

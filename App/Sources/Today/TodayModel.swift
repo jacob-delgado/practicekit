@@ -110,7 +110,7 @@ final class TodayModel {
     private(set) var goals: [Goal] = []
     /// The parts of songs the goals and suggestions are on, and the song
     /// chosen's, as they read (``readGoalParts(in:)``).
-    var goalParts: [String: String] = [:]
+    var goalParts: [String: GoalPart] = [:]
     /// Today's practice, as the goals measure it.
     var todayTotals = PracticeProgress.DayTotals(steps: [], minutes: 0)
     /// The practice since each first day of a goal running longer than
@@ -346,7 +346,7 @@ extension TodayModel {
     /// hide.
     func sectionAhead(songs: [Song]) -> SectionAhead? {
         guard let songID else { return nil }
-        let fullSpeed = songs.first { $0.id == songID }?.info.fullSpeedBPM
+        let fullSpeed = songs.first { $0.id == songID }?.tempo.fullSpeedBPM
         return heldLines?.sectionAhead(ofSong: songID, by: rules.tempoUp, fullSpeedBPM: fullSpeed)
     }
 }

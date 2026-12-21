@@ -60,8 +60,13 @@ public final class ReportSuggestion: PracticeItemColumns {
     var words: String?
     /// A goal's kind, as a ``Goal/Kind`` raw value.
     var goalKindValue: String?
-    /// A goal's number to reach.
-    var target: Int?
+    /// A tempo goal's tempo, as a share of its song's full speed: a
+    /// reviewer suggests a tempo on a song or its part alone.
+    var goalTargetSpeed: Double?
+    /// A streak goal's clean runs in a row.
+    var goalTargetCount: Int?
+    /// A time goal's minutes of practice.
+    var goalTargetMinutes: Int?
     /// The day a goal is due by, as a ``DayNumber`` raw value.
     var dayValue: Int?
     /// The kind of a goal's item, or ``PracticeItemKind/song`` for a
@@ -111,7 +116,7 @@ public final class ReportSuggestion: PracticeItemColumns {
     func clearProposal() {
         words = nil
         goalKindValue = nil
-        target = nil
+        (goalTargetSpeed, goalTargetCount, goalTargetMinutes) = (nil, nil, nil)
         dayValue = nil
         itemKindValue = nil
         itemSong = nil
@@ -120,12 +125,36 @@ public final class ReportSuggestion: PracticeItemColumns {
         statusValue = nil
     }
 
+    /// A goal's one number, in the column named for what it counts; nil
+    /// with none, or more than one.
+    var keptTarget: Goal.KeptTarget? {
+        Goal.KeptTarget(
+            kept: [
+                goalTargetSpeed.map { .tempo(.speed($0)) },
+                goalTargetCount.map(Goal.KeptTarget.count),
+                goalTargetMinutes.map(Goal.KeptTarget.minutes),
+            ])
+    }
+
+    /// Keeps `target`, a suggested goal's number, in its column: a tempo
+    /// only as a speed (``Journal/Failure/wrongKindOfTempo``).
+    func keep(_ target: Goal.KeptTarget?) throws {
+        switch target {
+        case .tempo(.speed(let speed)): goalTargetSpeed = speed
+        case .tempo(.bpm): throw Journal.Failure.wrongKindOfTempo
+        case .count(let count): goalTargetCount = count
+        case .minutes(let minutes): goalTargetMinutes = minutes
+        case nil: break
+        }
+    }
+
     /// What it proposes; nil only for a row the journal didn't write.
     var proposal: Proposal? {
         switch kind {
         case .goal:
             guard let dueBy, let goalKind = goalKindValue.flatMap(Goal.Kind.init(rawValue:)),
-                let aim = Goal.Aim(kind: goalKind, words: words, target: target, item: keptItem)
+                let aim = Goal.Aim(
+                    kind: goalKind, words: words, target: keptTarget, item: keptItem)
             else { return nil }
             return .goal(aim, dueBy: dueBy)
         case .status:

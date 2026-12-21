@@ -153,7 +153,9 @@ import PracticeVocabulary
             guard let step = session.orderedSteps.first else { return }
             let runAt = session.startedAt.addingTimeInterval(60)
             try journal.recordRep(
-                clean: false, coldRun: false, tempoBPM: 120, guitar: .silent, in: step, at: runAt)
+                clean: false, coldRun: false,
+                tempo: .played(atBPM: 120, by: .review, on: try tempo(of: song, in: journal)),
+                guitar: .silent, in: step, at: runAt)
             try journal.keepRunThrough(
                 ReviewRun.Rating(kind: .review, ending: .stopped), ofRunAt: runAt, in: step)
             try journal.end(
@@ -213,6 +215,11 @@ import PracticeVocabulary
             return calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day
         }
 
+        /// `song`'s tempo, as the journal keeps it.
+        private static func tempo(of song: SongID, in journal: Journal) throws -> SongTempo? {
+            try journal.songs(withIDs: [song])[song]?.tempo
+        }
+
         /// Plays `reps` in `session`'s step at `bpm`, a minute apart, and
         /// ends it.
         private static func play(
@@ -220,9 +227,12 @@ import PracticeVocabulary
             guitar: GuitarPart = .heard, in journal: Journal
         ) throws {
             guard let step = session.orderedSteps.first else { return }
+            let tempo = RepTempo.played(
+                atBPM: bpm, by: step.kind,
+                on: try session.songID.flatMap { try tempo(of: $0, in: journal) })
             for (minute, rep) in reps.enumerated() {
                 try journal.recordRep(
-                    clean: rep.clean, coldRun: rep.coldRun, tempoBPM: bpm, guitar: guitar,
+                    clean: rep.clean, coldRun: rep.coldRun, tempo: tempo, guitar: guitar,
                     in: step, at: session.startedAt.addingTimeInterval(Double(minute + 1) * 60))
             }
             try journal.end(

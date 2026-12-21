@@ -79,7 +79,7 @@ extension PlayerModel {
     /// Moves the loop's start or end one step: a beat when the song's
     /// tempo is known, otherwise a quarter second.
     func nudgeLoop(_ edge: LoopMarker.Edge, later: Bool) {
-        let step = song.info.tempoBPM.map { 60 / $0 } ?? 0.25
+        let step = song.tempo.bpm.map { 60 / $0 } ?? 0.25
         loopEndRefusal = nil
         loopMarker.nudge(edge, by: later ? step : -step, songLength: durationSeconds)
         applyLoop()
@@ -131,7 +131,7 @@ extension PlayerModel {
     /// A bar of the song: from its tempo and time signature, or two seconds
     /// when the tempo isn't known.
     var barSeconds: Double {
-        song.info.tempoBPM.map { 60 / $0 * Double(beatsPerBar) } ?? 2
+        song.tempo.bpm.map { 60 / $0 * Double(beatsPerBar) } ?? 2
     }
 
     /// Where Play from `seconds` starts instead: with the lead-in on, from

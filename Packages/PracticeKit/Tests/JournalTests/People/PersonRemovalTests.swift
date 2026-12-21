@@ -52,13 +52,14 @@ struct PersonRemovalTests {
             ],
             at: date)
         let steps = session.orderedSteps
-        try journal.recordRep(clean: true, coldRun: false, tempoBPM: 90, in: steps[0], at: date)
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: 90, in: steps[1], at: date + 300)
+            clean: true, coldRun: false, tempo: .song(atBPM: 90), in: steps[0], at: date)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .song(atBPM: 90), in: steps[1], at: date + 300)
         try journal.keepRunThrough(
             ReviewRun.Rating(kind: .review, ending: .clean), ofRunAt: date + 300, in: steps[1])
         try journal.recordHelpShown(.stuck, in: session, at: date + 60)
-        try journal.recordHelpTaken(.slowDownBy, slowDownBPM: 5, in: session, at: date + 61)
+        try journal.recordHelpTaken(.slowDownBy, slowDownShare: 0.05, in: session, at: date + 61)
         try journal.finish(session, at: date + 600, pausedSeconds: 0)
     }
 

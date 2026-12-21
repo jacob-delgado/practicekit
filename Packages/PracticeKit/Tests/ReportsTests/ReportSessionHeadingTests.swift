@@ -33,10 +33,10 @@ struct ReportSessionHeadingTests {
             at: monday)
         try journal.end(session, as: ending, at: monday + 420, pausedSeconds: 0, stepSeconds: [])
         if let feeling { try journal.rate(session, feeling: feeling, note: "") }
+        try journal.keep(songA, titled: "Song A", atFullSpeed: fullSpeed)
         if let retitled { try journal.setTitle(retitled, ofSong: songA) }
         return try PracticeReport.make(
             from: journal, for: sam, in: DateInterval(start: monday, duration: 86_400),
-            fullSpeeds: fullSpeed.map { [songA: $0] } ?? [:],
             calendar: calendar)
     }
 

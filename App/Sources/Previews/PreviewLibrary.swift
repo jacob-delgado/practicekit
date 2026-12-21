@@ -63,6 +63,9 @@ struct PreviewLibrary {
         for song in songs where known[song.id] == nil {
             try journal.begin(FoundSong(id: song.id, facts: song.facts))
             try journal.finish(song.id)
+            if let confirmed = song.tempo.confirmedBPM {
+                try journal.confirmTempo(confirmed, ofSong: song.id)
+            }
         }
     }
 
@@ -85,12 +88,11 @@ struct PreviewLibrary {
     /// A song whose stems were deleted, so it can't be played.
     static let stemsDeletedSong = song("Old Demo", tempoBPM: nil, artist: nil, isPlayable: false)
     /// The typical song with its tempo confirmed.
-    static let confirmedTempoSong = typicalSong(with: typicalSong.info.confirmingTempo())
+    static let confirmedTempoSong = typicalSong.with(typicalSong.tempo.confirming())
     /// The typical song, found at 92 BPM and corrected to half.
-    static let halvedTempoSong = typicalSong(
-        with: SongInfo(tempoBPM: 46, isTempoConfirmed: true, foundTempoBPM: 92))
+    static let halvedTempoSong = typicalSong.with(SongTempo(foundBPM: 92, confirmedBPM: 46))
     /// The typical song with no tempo found.
-    static let noTempoSong = typicalSong(with: SongInfo())
+    static let noTempoSong = typicalSong.with(SongTempo())
 
     /// A typical library: playable songs, one with a long title, and one
     /// whose stems were deleted.
@@ -152,11 +154,6 @@ struct PreviewLibrary {
         }
     }
 
-    /// The typical song, knowing `info` about itself.
-    private static func typicalSong(with info: SongInfo) -> Song {
-        typicalSong.with(info)
-    }
-
     private static func song(
         _ name: String, tempoBPM: Double?, artist: String?, isPlayable: Bool = true
     ) -> Song {
@@ -165,8 +162,8 @@ struct PreviewLibrary {
         return Song(
             id: id, folder: folder, stems: isPlayable ? stems(in: folder) : nil,
             facts: SongFacts(
-                title: name, artist: artist, recordingSeconds: 214, stemsID: id.uuid),
-            info: SongInfo(tempoBPM: tempoBPM))
+                title: name, artist: artist, recordingSeconds: 214, stemsID: id.uuid,
+                tempo: SongTempo(foundBPM: tempoBPM)))
     }
 }
 
@@ -187,8 +184,9 @@ extension PreviewLibrary {
             for step in session.orderedSteps {
                 for _ in 0..<cleanReps {
                     try journal.recordRep(
-                        clean: true, coldRun: false, tempoBPM: tempoBPM, covering: covering,
-                        in: step, at: start)
+                        clean: true, coldRun: false,
+                        tempo: .played(atBPM: tempoBPM, by: step.kind, on: song?.tempo),
+                        covering: covering, in: step, at: start)
                 }
             }
             let end = start.addingTimeInterval(Double(minutes * 60))
@@ -229,7 +227,7 @@ private struct PreviewHistory {
     /// the three weeks go by, as a student's would. A session's reps go up
     /// to 5 faster still, so the tempo stays 5 below the song's own.
     private static func tempo(of song: Song, at progress: Double) -> Int {
-        let full = song.info.tempoBPM ?? 90
+        let full = song.tempo.bpm ?? 90
         return min(Int((full * (0.65 + 0.3 * progress)).rounded()), Int(full) - 5)
     }
 
@@ -263,7 +261,9 @@ private struct PreviewHistory {
                     let held = rep == 0 && coldRunIsClean && daysAgo < 8
                     try journal.recordRep(
                         clean: rep == 0 ? coldRunIsClean : rep != 3, coldRun: rep == 0,
-                        tempoBPM: tempoBPM + (held ? 4 : min(rep, 5)),
+                        tempo: .played(
+                            atBPM: tempoBPM + (held ? 4 : min(rep, 5)), by: step.kind,
+                            on: song.tempo),
                         guitar: held ? .silent : .heard, in: step,
                         at: clock.addingTimeInterval(Double(rep) * 60))
                 }
@@ -288,15 +288,14 @@ private struct PreviewHistory {
     /// A play-through of `song` in `step` at `date`: a miss that kept
     /// going, then a clean run.
     private func playThrough(_ song: Song, in step: SessionStep, at date: Date) throws {
-        let fullSpeed = Int(song.info.tempoBPM ?? 90)
+        let fullSpeed = song.tempo.fullSpeedBPM ?? 90
+        let slower = RepTempo.played(atBPM: fullSpeed - 10, by: step.kind, on: song.tempo)
         try journal.recordRep(
-            clean: false, coldRun: false, tempoBPM: fullSpeed - 10, guitar: .heard, in: step,
-            at: date)
+            clean: false, coldRun: false, tempo: slower, guitar: .heard, in: step, at: date)
         try journal.keepRunThrough(
-            ReviewRun.Rating(kind: .playThrough, fullSpeedBPM: fullSpeed, ending: .keptGoing),
-            ofRunAt: date, in: step)
+            ReviewRun.Rating(kind: .playThrough, ending: .keptGoing), ofRunAt: date, in: step)
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: fullSpeed - 10, guitar: .heard, in: step,
+            clean: true, coldRun: false, tempo: slower, guitar: .heard, in: step,
             at: date.addingTimeInterval(180))
     }
 

@@ -1,4 +1,4 @@
-schema version 16
+schema version 17
 
 model CardAnswer
   -- owner: person's own
@@ -58,7 +58,10 @@ model Goal
   kindValue: String
   lastDayValue: Int
   sourceValue: String
-  target: Int?
+  targetBPM: Int?
+  targetCount: Int?
+  targetMinutes: Int?
+  targetSpeed: Double?
   words: String?
 
 model HelpShown
@@ -75,7 +78,7 @@ model HelpTaken
   -- delete rule: nullify
   at: Date
   id: UUID
-  slowDownBPM: Int?
+  slowDownShare: Double?
   suggestionValue: String
 
 model LessonDay
@@ -185,8 +188,9 @@ model RepRecord
   loopEndSeconds: Double?
   loopLeewaySeconds: Double?
   loopStartSeconds: Double?
+  metronomeBPM: Int?
   playedAt: Date
-  tempoBPM: Int?
+  songSpeed: Double?
 
 model ReportComment
   -- owner: person's own
@@ -217,6 +221,9 @@ model ReportSuggestion
   author: String
   dayValue: Int?
   goalKindValue: String?
+  goalTargetCount: Int?
+  goalTargetMinutes: Int?
+  goalTargetSpeed: Double?
   id: UUID
   itemID: String?
   itemKindValue: String?
@@ -225,7 +232,6 @@ model ReportSuggestion
   replyItemID: UUID
   sentAt: Date
   statusValue: String?
-  target: Int?
   words: String?
 
 model RunThroughRecord
@@ -233,7 +239,6 @@ model RunThroughRecord
   -- natural key: (rep)
   rep -> RepRecord, to-one, inverse runThrough, required
   -- delete rule: nullify
-  fullSpeedBPM: Int?
   id: UUID
   kindValue: String
   missValue: String?
@@ -324,6 +329,8 @@ model SongRecord
   addedAt: Date
   album: String?
   artist: String?
+  confirmedTempoBPM: Double?
+  foundTempoBPM: Double?
   id: UUID
   recordingSeconds: Double
   recordingTuningSemitones: Double?

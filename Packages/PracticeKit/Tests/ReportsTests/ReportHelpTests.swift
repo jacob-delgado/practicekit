@@ -29,7 +29,7 @@ struct ReportHelpTests {
             at: Self.monday)
         try journal.recordHelpShown(.missesInARow, in: session, at: Self.monday + 60)
         try journal.recordHelpTaken(
-            .slowDownBy, slowDownBPM: 10, in: session, at: Self.monday + 70)
+            .slowDownBy, slowDownShare: 0.1, in: session, at: Self.monday + 70)
         try journal.recordHelpShown(.stuck, in: session, at: Self.monday + 300)
         try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
         let package = Self.package()

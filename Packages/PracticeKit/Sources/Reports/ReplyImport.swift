@@ -57,7 +57,8 @@ extension PracticeReport {
             practiced: try journal.sessions(
                 for: person, in: DateInterval(start: from, end: max(from, to))
             ).reversed().compactMap(\.songID),
-            inLibrary: library)
+            inLibrary: library,
+            tempos: try journal.songs(withIDs: Set(library.map(\.id))).mapValues(\.tempo))
         let brought =
             try takeInComments(to: journal, for: person, at: date)
             + takeInGoals(to: journal, for: person, songs: songs)
@@ -141,13 +142,18 @@ extension PracticeReport {
     }
 
     /// What `goal`'s number aims at, on its song as found in `songs` or
-    /// that song's part; nil for a goal in words or on a song not there.
+    /// that song's part, a tempo as a share of the song's full speed now;
+    /// nil for a goal in words, on a song not there, or a tempo on a song
+    /// with none.
     private func aim(of goal: SuggestedGoal, songs: SongsByName) -> Goal.Aim? {
         switch goal.target {
         case nil: return nil
         case .minutes(let minutes): return .minutes(minutes)
         case .tempo(let song, let bpm, let part):
-            return item(song: song, part: part, in: songs).map { .tempo(bpm: bpm, on: $0) }
+            guard let found = songs.song(titled: song),
+                let speed = songs.tempos[found]?.speed(ofBPM: Double(bpm))
+            else { return nil }
+            return item(song: song, part: part, in: songs).map { .tempo(.speed(speed), on: $0) }
         case .cleanStreak(let song, let count, let part):
             return item(song: song, part: part, in: songs).map { .streak(count: count, on: $0) }
         }
@@ -170,6 +176,8 @@ private struct SongsByName {
     let practiced: [SongID]
     /// The library's songs, each with its title, in the library's order.
     let inLibrary: [(id: SongID, title: String)]
+    /// Each of their tempos, as the journal keeps it.
+    let tempos: [SongID: SongTempo]
 
     /// The song titled `title`: the latest the report's sessions played,
     /// which the reviewer read, when the library has it still; else the

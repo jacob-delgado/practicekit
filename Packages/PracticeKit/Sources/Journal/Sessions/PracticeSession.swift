@@ -180,9 +180,12 @@ extension SessionStep {
 
     /// The song it played: a review's own, or its session's for a step
     /// that plays that; nil for any other.
-    public var song: SongID? {
-        if step == .review { return reviewedSong?.songID }
-        return kind.playsTheSessionsSongWhenItHasOne ? session.songID : nil
+    public var song: SongID? { playedSong?.songID }
+
+    /// The record of the song it played (``song``).
+    var playedSong: SongRecord? {
+        if step == .review { return reviewedSong }
+        return kind.playsTheSessionsSongWhenItHasOne ? session.song : nil
     }
 
     /// What it worked on, as a goal names it: its part, or its song, a

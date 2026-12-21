@@ -29,11 +29,13 @@ struct GuitarOffTests {
             for: person, song: song, steps: [plan], at: date)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
-            clean: !missed, coldRun: true, tempoBPM: bpm, guitar: guitar, covering: covering,
+            clean: !missed, coldRun: true, tempo: .played(atBPM: bpm, in: step), guitar: guitar,
+            covering: covering,
             in: step, at: date + 30)
         if let warmBPM {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: warmBPM, guitar: .silent, in: step,
+                clean: true, coldRun: false, tempo: .played(atBPM: warmBPM, in: step),
+                guitar: .silent, in: step,
                 at: date + 60)
         }
         try journal.finish(session, at: date + 600, pausedSeconds: 0)

@@ -124,90 +124,19 @@ extension Journal {
                 sortBy: [SortDescriptor(\.startedAt)]))
     }
 
-    /// Moves what is kept at the tempo of `song` by
-    /// `change`, its corrected full speed, for everyone, in one save: the
-    /// tempo of every run that played it, and the tempo goals on it or its
-    /// parts, so a run at half the old tempo is still half speed and one
-    /// below full speed stays below it. `items` are the keys goals and
-    /// reviews name the song and its parts by. A run to the click (a
-    /// scale, a warm-up) is left as it was played. Only runs played and
-    /// goals set before `date`, when the song's tempo changed, move; one
-    /// since was kept at the new tempo already (as when the new tempo was
-    /// saved but its runs could only move on a later try). Everything
-    /// is read before anything changes, so a read that fails changes
-    /// nothing. Returns what moved, as it was, for
-    /// ``restoreTempos(_:recordedBefore:)``.
-    @discardableResult
-    public func rescaleTempos(
-        ofSong song: SongID, items: Set<String>, by change: FullSpeedChange,
-        recordedBefore date: Date
-    ) throws -> MovedTempos {
-        return try write {
-            let reps = try steps(playing: song).flatMap { $0.reps ?? [] }
-                .filter { $0.playedAt < date }
-            let goals = try tempoGoals(on: items).filter { $0.createdAt < date }
-            let before = MovedTempos(
-                song: song, items: items, change: change, runs: reps, goals: goals)
-            for rep in reps {
-                rep.tempoBPM = rep.tempoBPM.map(change.moved)
-            }
-            for goal in goals {
-                Self.move(goal, by: change)
-            }
-            return before
-        }
+    /// The best clean run's share of full speed on `song`, of anyone's
+    /// runs of it; nil with none.
+    public func bestCleanSpeed(ofSong song: SongID) throws -> Double? {
+        try steps(playing: song).flatMap { $0.reps ?? [] }.filter(\.isClean).compactMap(\.songSpeed)
+            .max()
     }
 
-    /// Moves a tempo goal's target by `change`.
-    private static func move(_ goal: Goal, by change: FullSpeedChange) {
-        goal.target = goal.target.map(change.moved)
-    }
-
-    /// Puts back exactly what a correction moved (`moved`, from
-    /// ``rescaleTempos(ofSong:items:by:recordedBefore:)``), and moves what
-    /// was kept at the new tempo since (a run played, a goal set) back by
-    /// the change undone, in one save. A run or goal deleted since is
-    /// skipped, not an error. Only what was played or set before `date`,
-    /// when the song's tempo was put back, moves back; one since was kept
-    /// at the old tempo already (as when the tempo was put back but its
-    /// runs could only follow on a later try). Everything is read before
-    /// anything changes, so a read that fails changes nothing.
-    public func restoreTempos(_ moved: MovedTempos, recordedBefore date: Date) throws {
-        try write {
-            let reps = try steps(playing: moved.song).flatMap { $0.reps ?? [] }
-            let goals = try tempoGoals(on: moved.items)
-            let undone = FullSpeedChange(from: moved.change.new, to: moved.change.old)
-            for rep in reps {
-                if let was = moved.runTempos[rep.id] {
-                    rep.tempoBPM = was
-                } else if let undone, rep.playedAt < date {
-                    rep.tempoBPM = rep.tempoBPM.map(undone.moved)
-                }
-            }
-            for goal in goals {
-                if let was = moved.goalTempos[goal.id] {
-                    goal.target = was
-                } else if let undone, goal.createdAt < date {
-                    Self.move(goal, by: undone)
-                }
-            }
-        }
-    }
-
-    /// The best clean run's tempo on `song`, of anyone's
-    /// runs a correction of its tempo moves
-    /// (``rescaleTempos(ofSong:items:by:recordedBefore:)``); nil with
-    /// none. `items` are the keys reviews name the song and its parts by.
-    public func bestCleanTempo(ofSong song: SongID, items: Set<String>) throws -> Int? {
-        try steps(playing: song).flatMap { $0.reps ?? [] }
-            .filter(\.isClean).compactMap(\.tempoBPM).max()
-    }
-
-    /// How many tempos a correction of `song` moves: its runs with a tempo
-    /// and the tempo goals on it or its parts (`items`).
+    /// How many tempos a correction of `song` changes as they read: its
+    /// runs with a speed, and the tempo goals on it or its parts (`items`,
+    /// by their keys).
     public func tempoValuesMoved(bySong song: SongID, items: Set<String>) throws -> Int {
         let runs = try steps(playing: song).flatMap { $0.reps ?? [] }
-        return runs.count { $0.tempoBPM != nil } + (try tempoGoals(on: items).count)
+        return runs.count { $0.songSpeed != nil } + (try tempoGoals(on: items).count)
     }
 
     /// The steps of anyone's sessions that played `song`: those on the
@@ -221,13 +150,10 @@ extension Journal {
         return sessions.flatMap(\.orderedSteps).filter(\.playsTheSessionsSong) + reviews
     }
 
-    /// Anyone's tempo goals with a number on `items`, by their keys.
+    /// Anyone's tempo goals kept as a speed on `items`, by their keys.
     private func tempoGoals(on items: Set<String>) throws -> [Goal] {
-        let tempo = Goal.Kind.tempo.rawValue
-        return try context.fetch(
-            FetchDescriptor<Goal>(
-                predicate: #Predicate { $0.kindValue == tempo && $0.target != nil })
-        ).filter { goal in goal.aim.item.map { items.contains($0.key) } == true }
+        try context.fetch(FetchDescriptor<Goal>(predicate: #Predicate { $0.targetSpeed != nil }))
+            .filter { goal in goal.aim.item.map { items.contains($0.key) } == true }
     }
 
     /// The sessions of anyone on `song`.

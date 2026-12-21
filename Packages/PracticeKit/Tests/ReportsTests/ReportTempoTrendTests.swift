@@ -21,12 +21,14 @@ struct ReportTempoTrendTests {
 
     private static let monday = Date(timeIntervalSince1970: 1_796_032_800)
 
-    /// A report on three days of Song A, its full speed `fullSpeed`:
+    /// A report on three days of Song A, its full speed `fullSpeed`, or no
+    /// tempo (nil), each song rep at the share of 92 its BPM is:
     /// Monday a cold run at 70, then clean at 60, 62, 64, 66 and 68;
     /// Tuesday five clean at 66, a miss, then four clean at 70; Wednesday
     /// a scale five clean at 80 and the song three clean at 74.
     private static func report(fullSpeed: Int? = 92) throws -> PracticeReport {
         let journal = try Journal.inMemory(knowing: [songA: "Song A"])
+        try journal.keep(songA, titled: "Song A", atFullSpeed: fullSpeed)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let cold = { Rep(isClean: true, isColdRun: true, tempoBPM: $0) }
         let clean = { Rep(isClean: true, isColdRun: false, tempoBPM: $0) }
@@ -50,22 +52,23 @@ struct ReportTempoTrendTests {
             for (step, planned) in zip(session.orderedSteps, steps) {
                 for (offset, rep) in planned.reps.enumerated() {
                     try journal.recordRep(
-                        clean: rep.isClean, coldRun: rep.isColdRun, tempoBPM: rep.tempoBPM,
-                        in: step,
-                        at: start + Double(offset + 1) * 20)
+                        clean: rep.isClean, coldRun: rep.isColdRun,
+                        tempo: step.step == .scale
+                            ? rep.tempoBPM.map { .metronome(bpm: $0) } ?? .unmeasured
+                            : rep.tempoBPM.map { .song(speed: Double($0) / 92) } ?? .unmeasured,
+                        in: step, at: start + Double(offset + 1) * 20)
                 }
             }
             try journal.finish(session, at: start + 600, pausedSeconds: 0)
         }
         return try PracticeReport.make(
             from: journal, for: sam, in: DateInterval(start: monday, duration: 3 * 86_400),
-            fullSpeeds: fullSpeed.map { [songA: $0] } ?? [:],
             cleanInARow: 5,
             calendar: calendar)
     }
 
-    /// Two songs of one title, gone from the library, both played five
-    /// clean at 60 on Monday.
+    /// Two songs of one title, gone from the library, both found at 100
+    /// and played five clean at 60 on Monday.
     @Test func twoSongsOfOneTitleKeepATrendEach() throws {
         // Arrange
         let (first, second) = (SongID(), SongID())
@@ -80,7 +83,7 @@ struct ReportTempoTrendTests {
             let step = try #require(session.orderedSteps.first)
             for rep in 1...5 {
                 try journal.recordRep(
-                    clean: true, coldRun: false, tempoBPM: 60, in: step,
+                    clean: true, coldRun: false, tempo: .song(atBPM: 60), in: step,
                     at: start + Double(rep) * 20)
             }
             try journal.finish(session, at: start + 600, pausedSeconds: 0)
@@ -92,8 +95,8 @@ struct ReportTempoTrendTests {
         // Act
         let trends = report.tempoTrends()
 
-        // Assert
-        let line = "Intro: 60 BPM on \(Self.said(Self.monday))"
+        // Assert: each at its own full speed, which the journal keeps
+        let line = "Intro (full speed 100 BPM): 60 BPM on \(Self.said(Self.monday)) (60%)"
         #expect(trends.map(\.line) == [line, line])
     }
 
@@ -123,7 +126,9 @@ struct ReportTempoTrendTests {
             ])
     }
 
-    @Test func aSongWithoutAFullSpeedSaysItsTempoAlone() throws {
+    /// A run keeps its share of the song's full speed: on a song with no
+    /// tempo it has no BPM to trend until one is confirmed.
+    @Test func aSongWithNoTempoHasNoTrendYet() throws {
         // Arrange
         let report = try Self.report(fullSpeed: nil)
 
@@ -131,8 +136,7 @@ struct ReportTempoTrendTests {
         let trends = report.tempoTrends()
 
         // Assert
-        let (monday, tuesday) = (Self.said(Self.monday), Self.said(Self.monday + 86_400))
-        #expect(trends.map(\.line) == ["Song A: 60 BPM on \(monday), 66 BPM on \(tuesday)"])
+        #expect(trends.isEmpty)
     }
 
     @Test(arguments: [

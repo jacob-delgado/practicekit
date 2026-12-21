@@ -22,7 +22,8 @@ struct RepKeyShiftTests {
         let step = try #require(session.orderedSteps.first)
         for (offset, shift) in shifts.enumerated() {
             try journal.recordRep(
-                clean: true, coldRun: offset == 0, tempoBPM: 80, keyShiftSemitones: shift,
+                clean: true, coldRun: offset == 0, tempo: .song(atBPM: 80),
+                keyShiftSemitones: shift,
                 in: step, at: noon + Double(offset + 1) * 20)
         }
         return step

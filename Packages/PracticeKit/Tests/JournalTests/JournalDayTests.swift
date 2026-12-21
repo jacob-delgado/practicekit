@@ -22,7 +22,8 @@ struct JournalDayTests {
         let step = try #require(session.orderedSteps.first)
         for (index, rep) in reps.enumerated() {
             try journal.recordRep(
-                clean: rep.0, coldRun: rep.1, tempoBPM: nil, in: step, at: date + Double(index + 1))
+                clean: rep.0, coldRun: rep.1, tempo: .unmeasured, in: step,
+                at: date + Double(index + 1))
         }
         try journal.finish(session, at: date + seconds, pausedSeconds: 0)
     }

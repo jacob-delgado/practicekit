@@ -31,6 +31,11 @@ final class SongRecord {
     var stemsID = UUID()
     /// The gain those tracks were stored at, set with `stemsID`.
     var stemsGainDB = 0.0
+    /// The tempo found in the recording, by import; nil when none was.
+    var foundTempoBPM: Double?
+    /// The tempo a person confirmed, the song's full speed for everyone;
+    /// nil until one does.
+    var confirmedTempoBPM: Double?
 
     /// Where a song's import is: begun, its folder not yet in the library,
     /// or done. Only a ready song is listed, and only one is named by
@@ -59,6 +64,7 @@ final class SongRecord {
         recordingTuningSemitones = found.recordingTuningSemitones
         stemsID = found.stemsID
         stemsGainDB = found.stemsGainDB
+        foundTempoBPM = found.foundTempoBPM
     }
 
     /// The song's ID, as the library names its folder.
@@ -71,12 +77,16 @@ final class SongRecord {
         set { stateValue = newValue.rawValue }
     }
 
+    /// The song's tempo: found, and confirmed. Every run on the song keeps
+    /// a share of its full speed, read as BPM against it.
+    var tempo: SongTempo { SongTempo(foundBPM: foundTempoBPM, confirmedBPM: confirmedTempoBPM) }
+
     /// The song's facts, as a value.
     var facts: SongFacts {
         SongFacts(
             title: title, artist: artist, album: album, recordingSeconds: recordingSeconds,
             recordingTuningSemitones: recordingTuningSemitones, stemsID: stemsID,
-            stemsGainDB: stemsGainDB)
+            stemsGainDB: stemsGainDB, tempo: tempo)
     }
 
     /// Moves the record to `next` at `date`; a state left as it was

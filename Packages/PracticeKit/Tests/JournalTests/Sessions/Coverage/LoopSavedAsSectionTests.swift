@@ -38,7 +38,7 @@ struct LoopSavedAsSectionTests {
         let step = try #require(session.orderedSteps.first)
         for (offset, (bpm, loop)) in zip(bpms, loops).enumerated() {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: bpm,
+                clean: true, coldRun: false, tempo: .song(atBPM: bpm),
                 covering: loop == nil ? .wholeSong : .loop, over: loop, in: step,
                 at: start + Double(offset + 1))
         }

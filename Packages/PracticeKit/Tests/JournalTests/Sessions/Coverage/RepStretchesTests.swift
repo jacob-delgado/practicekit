@@ -29,7 +29,8 @@ struct RepStretchesTests {
             for rep in played.reps {
                 time += 1
                 try journal.recordRep(
-                    clean: true, coldRun: false, tempoBPM: rep.bpm, covering: rep.covering,
+                    clean: true, coldRun: false, tempo: .played(atBPM: rep.bpm, in: step),
+                    covering: rep.covering,
                     in: step, at: time)
             }
         }
@@ -80,7 +81,8 @@ struct RepStretchesTests {
         let nudged = RepLoop(seconds: 62.5...68.5, leeway: 2)
         for (offset, loop) in [Self.riff, Self.riff, nudged, Self.solo, Self.solo].enumerated() {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: 80, covering: .loop, over: loop, in: step,
+                clean: true, coldRun: false, tempo: .song(atBPM: 80), covering: .loop, over: loop,
+                in: step,
                 at: Self.noon + Double(offset + 1))
         }
         try journal.finish(session, at: Self.noon + 600, pausedSeconds: 0)

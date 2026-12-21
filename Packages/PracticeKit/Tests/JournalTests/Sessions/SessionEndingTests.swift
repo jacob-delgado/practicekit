@@ -76,7 +76,7 @@ struct SessionEndingTests {
         let session = try Self.session(journal, for: sam, steps: Self.fMajorStep)
         let step = try #require(session.orderedSteps.last)
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: 80, in: step, at: Self.noon + 120)
+            clean: true, coldRun: false, tempo: .metronome(bpm: 80), in: step, at: Self.noon + 120)
 
         // Act: changed in the step to D Dorian
         try journal.change(stepAt: 1, of: session, to: .scale(id: "2-dorian-1"))
@@ -108,7 +108,7 @@ struct SessionEndingTests {
         let step = try #require(left.orderedSteps.first)
         try journal.enter(step, at: Self.noon + 60)
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: nil, in: step, at: Self.noon + 420)
+            clean: true, coldRun: false, tempo: .unmeasured, in: step, at: Self.noon + 420)
         let live = try Self.session(journal, for: sam, at: Self.noon + 3_600)
 
         // Act
@@ -133,10 +133,10 @@ struct SessionEndingTests {
         let step = try #require(left.orderedSteps.first)
         try journal.enter(step, at: Self.noon)
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: nil, in: step, at: Self.noon + 300)
+            clean: true, coldRun: false, tempo: .unmeasured, in: step, at: Self.noon + 300)
         try journal.savePaused(left, seconds: 3_600)
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: nil, in: step, at: Self.noon + 3_960)
+            clean: true, coldRun: false, tempo: .unmeasured, in: step, at: Self.noon + 3_960)
 
         // Act
         try journal.endUnfinishedSessions(startedBefore: Self.noon + 7_200)

@@ -9,8 +9,7 @@ struct LibraryScannerTests {
         // Arrange
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        let warning = try folder.writeSong(title: "19 Warning")
-        try folder.write(#"{"bpm": 123.0}"#, at: "\(folder.songPath(warning))/info.json")
+        let warning = try folder.writeSong(title: "19 Warning", tempo: SongTempo(foundBPM: 123))
         let sweet = try folder.writeSong(title: "02 Sweet Disposition")
 
         // Act
@@ -19,7 +18,7 @@ struct LibraryScannerTests {
         // Assert
         #expect(songs.map(\.name) == ["02 Sweet Disposition", "19 Warning"])
         #expect(songs.map(\.id) == [sweet, warning])
-        #expect(songs[1].info.tempoBPM == 123.0)
+        #expect(songs[1].tempo.bpm == 123.0)
     }
 
     @Test func aSongWhoseStemsWereDeletedIsListedWithoutStems() throws {
@@ -163,11 +162,10 @@ struct LibraryScannerTests {
     }
 
     @Test func aScanInTheBackgroundFindsWhatAScanAtOnceDoes() async throws {
-        // Arrange: a song with its info, as a window lists it
+        // Arrange: a song, as a window lists it
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        let id = try folder.writeSong()
-        try folder.write(#"{"bpm": 123.0}"#, at: "\(folder.songPath(id))/info.json")
+        try folder.writeSong()
         let location = LibraryLocation(folder: folder.url)
 
         // Act
@@ -175,7 +173,7 @@ struct LibraryScannerTests {
 
         // Assert
         #expect(scan == (try LibraryScanner.scan(in: location)))
-        #expect(scan.folders.first?.info.tempoBPM == 123.0)
+        #expect(scan.folders.count == 1)
     }
 
     @Test func aLibraryThatDoesNotExistYetIsEmpty() throws {

@@ -32,7 +32,7 @@ are added as features land:
 | `Controllers` | MIDI pedals and controllers: presses, the actions they trigger, listening with CoreMIDI | started |
 | `Reports` | practice reports and replies as `.practicekit` packages, and taking a reply in | started |
 | `Coaching` | the coach's lines and verdicts that read the journal's record: how a run was played, as the journal keeps it and as the coach words it (`HowPlayed`); a song's practice before the session (`SongPracticed`) and the tempo its cold run asks for; how the first run is said (`FirstRunSaid`); which day a cold run can be, and why it counts (`ColdRunDay`); what a clean one did toward playing the song alone (`ColdRunMilestone`), and a missed one (`ColdRunMissed`); where a step's pass held (`StepPass`); and next time's tempo (`TempoForNextTime`). It exists because Practice doesn't import Journal (SwiftData): a coach rule that reads the journal's types goes here, one over Practice's own types (`ColdRunPrompt`, `RepCoach`) stays in Practice | started |
-| `SongTempo` | a song's tempo confirmed or corrected, with the runs and goals at the old tempo moved, and undone | started |
+| `SongTempo` | a song's tempo confirmed or corrected in one write, its runs and goals read anew as shares of full speed, and undone | started |
 | `Updates` | in-app updates with Sparkle, off in any build without the maintainer's EdDSA public key | started |
 
 ## The library on disk
@@ -51,7 +51,6 @@ Songs/<SongID>/
                      journal names (`stemsID`) plays
   mixes/             exported practice tracks, <title> - <label>[ - N BPM].<ext> (`MixFileName`)
   Earlier mixes[ N]/ mixes from tracks since made again, on a disk with no Trash
-  info.json          its tempo
   takes/<person>/    each person's takes, in a folder named for their ID: takes.json
                      listing them, and <take>.flac each (`TakeFiles`)
 .practicekit/

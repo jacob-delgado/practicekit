@@ -98,7 +98,7 @@ struct ColdRunSetUp: View {
     /// mix the run changes, for this run only.
     var setUpSaid: String {
         let tempo =
-            player.song.info.fullSpeedBPM.map { " (\(player.tempoCertainty.said($0)))" } ?? ""
+            player.song.tempo.fullSpeedBPM.map { " (\(player.tempoCertainty.said($0)))" } ?? ""
         var set =
             "Set for today's cold run: full speed\(tempo), in the band's key, with the song's "
             + "guitar off. Play the guitar part yourself."

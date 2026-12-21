@@ -1,6 +1,7 @@
 import Coaching
 import Journal
 import Practice
+import PracticeVocabulary
 import Testing
 import Theory
 
@@ -44,7 +45,7 @@ struct HowPlayedTests {
         // Arrange
         let played = HowPlayed(
             tempoBPM: tempoBPM, fullSpeedBPM: 92, tempoCertainty: .estimated, guitar: .silent)
-        let rating = ReviewRun.Rating(kind: .review, fullSpeedBPM: 92, ending: .keptGoing)
+        let rating = ReviewRun.Rating(kind: .review, ending: .keptGoing)
 
         // Act
         let said = played.said(rating)
@@ -56,13 +57,16 @@ struct HowPlayedTests {
     @Test func aRunThroughOfASongWhoseTempoIsKnownSaysItAsTheJournalDoes() {
         // Arrange
         let played = HowPlayed(tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent)
-        let rating = ReviewRun.Rating(kind: .review, fullSpeedBPM: 92, ending: .keptGoing)
+        let rating = ReviewRun.Rating(kind: .review, ending: .keptGoing)
 
         // Act
         let said = played.said(rating)
 
         // Assert
-        #expect(said == StepTally.RunThrough(rating, tempoBPM: 92, isGuitarOff: true).line)
+        #expect(
+            said
+                == StepTally.RunThrough(rating, tempoBPM: 92, fullSpeedBPM: 92, isGuitarOff: true)
+                .line)
         #expect(
             said == "once through at full speed (92 BPM), the song's guitar off: miss, kept going")
     }
@@ -166,5 +170,43 @@ struct HowPlayedTests {
         // Assert
         #expect(coverage == .clickAlone)
         #expect(Self.alone.coverage == .wholeSong)
+    }
+
+    /// A song's run keeps its share of full speed as shown, so it reads
+    /// back as it showed: 72 of 92 is 72/92, to the click alone too.
+    @Test(arguments: [HowPlayed.Backing.song, .clickAlone])
+    func aSongsRunKeepsItsShareOfFullSpeedAsShown(backing: HowPlayed.Backing) {
+        // Arrange
+        let played = HowPlayed(tempoBPM: 72, fullSpeedBPM: 92, backing: backing)
+
+        // Act
+        let tempo = played.repTempo(in: .song, clickBPM: 60)
+
+        // Assert
+        #expect(tempo == .song(speed: 72.0 / 92))
+    }
+
+    @Test(arguments: [(Int?.some(60), RepTempo.metronome(bpm: 60)), (nil, .unmeasured)])
+    func aStepOnNoSongKeepsTheMetronomesBPM(clickBPM: Int?, kept: RepTempo) {
+        // Arrange
+        let played = HowPlayed(tempoBPM: 72, fullSpeedBPM: 92)
+
+        // Act
+        let tempo = played.repTempo(in: .scale, clickBPM: clickBPM)
+
+        // Assert
+        #expect(tempo == kept)
+    }
+
+    @Test(arguments: [(Int?.none, Int?.some(92)), (72, nil), (72, 0)])
+    func aSongsRunWithoutItsTempoOrFullSpeedIsUnmeasured(tempoBPM: Int?, fullSpeedBPM: Int?) {
+        // Arrange
+        let played = HowPlayed(tempoBPM: tempoBPM, fullSpeedBPM: fullSpeedBPM)
+
+        // Act
+        let tempo = played.repTempo(in: .song, clickBPM: 60)
+
+        // Assert
+        #expect(tempo == .unmeasured)
     }
 }

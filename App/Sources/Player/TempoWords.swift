@@ -2,6 +2,7 @@ import AudioEngine
 import Foundation
 import Journal
 import Library
+import PracticeVocabulary
 import SongTempo
 
 /// What Song Tempo says, worked out from what the sheet holds: each tempo
@@ -324,18 +325,14 @@ struct TempoWords {
         }
         guard moves.moved > 0 else { return nil }
         let all = "All \(moves.moved) \(everything) change to match."
-        guard let best = moves.bestClean, let old = tempo.fullSpeed,
-            let new = tempo.tempo(of: choice), let change = FullSpeedChange(from: old, to: new)
+        guard let speed = moves.bestCleanSpeed, let old = tempo.fullSpeed,
+            let new = tempo.tempo(of: choice),
+            let before = SongTempo(confirmedBPM: Double(old)).bpm(atSpeed: speed),
+            let after = SongTempo(confirmedBPM: Double(new)).bpm(atSpeed: speed)
         else { return all }
-        let moved = change.moved(best)
-        let (before, after) = (Self.percent(best, of: old), Self.percent(moved, of: new))
-        let share = before == after ? "still \(after)%" : "\(after)%"
-        return "Nothing is lost: your best clean run, \(best) BPM, becomes \(moved) BPM, "
-            + "\(share) of full speed. " + all
-    }
-
-    private static func percent(_ bpm: Int, of fullSpeed: Int) -> Int {
-        Int((Double(bpm) / Double(fullSpeed) * 100).rounded())
+        let percent = Int((speed * 100).rounded())
+        return "Nothing is lost: your best clean run, \(before) BPM, becomes \(after) BPM, "
+            + "still \(percent)% of full speed. " + all
     }
 
     /// "92 BPM".

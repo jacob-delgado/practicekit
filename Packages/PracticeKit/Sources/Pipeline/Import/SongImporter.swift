@@ -65,8 +65,8 @@ public struct SavedSong: Equatable, Sendable {
 }
 
 /// Brings one song file into the library: separated stems in
-/// `Songs/<id>/stems-<uuid>/`, its tempo in `info.json`, and what else was
-/// found of it in the journal (``ImportedSongs``). A new song is assembled
+/// `Songs/<id>/stems-<uuid>/`, and what was found of it, its tempo
+/// included, in the journal (``ImportedSongs``). A new song is assembled
 /// in a hidden folder and moved into place last, begun in the journal
 /// before and finished after, so the library never shows a half-imported
 /// song; a song's tracks made again play only once they are whole, and
@@ -97,13 +97,11 @@ public struct SongImporter: Sendable {
 
     /// What couldn't be saved with a song's new tracks.
     public enum Unsaved: Equatable, Sendable {
-        /// What was found about it: its tempo, or, for a new song, all of
-        /// it, so it isn't listed until the library is looked at again.
+        /// What was found about it, all of it for a new song, so it isn't
+        /// listed until the library is looked at again.
         case details
         /// Its artwork.
         case artwork
-        /// Both.
-        case detailsAndArtwork
 
         /// The sentence the import screen shows: the new tracks are in,
         /// what wasn't saved, and the row's command (`again`) to try once
@@ -113,7 +111,6 @@ public struct SongImporter: Sendable {
                 switch self {
                 case .details: "its tempo and pitch weren't"
                 case .artwork: "its artwork wasn't"
-                case .detailsAndArtwork: "its tempo, pitch and artwork weren't"
                 }
             return
                 "The new tracks are in, but \(what) saved. Choose \(again.name) to try once more."
@@ -285,7 +282,6 @@ public struct SongImporter: Sendable {
                     SongFolder.stems(stemsID, in: staged), found: found, beside: recording,
                     held: held, staging: staging)
             }
-            try recording.tempo.save(to: SongInfo.url(in: staged))
             if let artwork = recording.artwork {
                 try artwork.write(
                     to: staged.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)
@@ -311,9 +307,9 @@ public struct SongImporter: Sendable {
     /// saves what goes `beside` them, unless the library, or
     /// the song (`held`), went as they were written. The old tracks are
     /// deleted once the journal names the new; should it not, the new go.
-    /// Once they are in, what goes with them is each tried, and what
-    /// couldn't be saved is said apart
-    /// (``Failure/tracksInWithout(_:song:)``), as the song has changed.
+    /// Once they are in, the artwork is tried, and said apart should it
+    /// not be saved (``Failure/tracksInWithout(_:song:)``), as the song
+    /// has changed.
     private func save(
         _ newStems: URL, found: FoundSong, beside recording: Recording, held: HeldPlaces,
         staging: ImportStaging
@@ -333,30 +329,14 @@ public struct SongImporter: Sendable {
             throw error
         }
         staging.keep(replacement, naming: held.title)
-        let tempoSaved = Self.saved { try recording.tempo.save(to: SongInfo.url(in: song)) }
-        let artworkSaved = Self.saved {
-            if let artwork = recording.artwork {
-                try artwork.write(
-                    to: song.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)
-            }
-        }
-        switch (tempoSaved, artworkSaved) {
-        case (true, true): return saved
-        case (false, true): throw Failure.tracksInWithout(.details, song: saved)
-        case (true, false): throw Failure.tracksInWithout(.artwork, song: saved)
-        case (false, false): throw Failure.tracksInWithout(.detailsAndArtwork, song: saved)
-        }
-    }
-
-    /// Whether `save` saved: its error is said as what wasn't saved.
-    private static func saved(_ save: () throws -> Void) -> Bool {
+        guard let artwork = recording.artwork else { return saved }
         do {
-            try save()
-            return true
+            try artwork.write(
+                to: song.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)
         } catch {
-            // Said as what the new tracks are in without.
-            return false
+            throw Failure.tracksInWithout(.artwork, song: saved)
         }
+        return saved
     }
 }
 
@@ -394,17 +374,13 @@ private struct Recording {
     let album: String?
     let artwork: Data?
 
-    /// The tempo found, as `info.json` keeps it: saved, it never replaces
-    /// one the person confirmed.
-    var tempo: SongInfo { SongInfo(tempoBPM: findings.tempoBPM) }
-
     /// What was found of the song `id`, titled `title`, its tracks in
     /// `stems-<stemsID>/`, stored at `gain`.
     func found(_ id: SongID, titled title: String, stemsID: UUID, gain: Decibels) -> FoundSong {
         FoundSong(
             id: id, title: title, artist: artist, album: album, recordingSeconds: seconds,
             recordingTuningSemitones: findings.tuningOffset?.value, stemsID: stemsID,
-            stemsGainDB: gain.value)
+            stemsGainDB: gain.value, foundTempoBPM: findings.tempoBPM)
     }
 }
 

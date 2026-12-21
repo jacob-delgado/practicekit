@@ -24,7 +24,7 @@ struct SongImporterTests {
         #expect(songs.first?.isPlayable == true)
         #expect(songs.first?.folder.standardizedFileURL == folder.standardizedFileURL)
         #expect(songs.first?.id.folderName == folder.lastPathComponent)
-        #expect(songs.first?.info.tempoBPM != nil)
+        #expect(songs.first?.tempo.foundBPM != nil)
     }
 
     @Test func aSongIsTitledByItsFilesTitleTag() async throws {
@@ -169,24 +169,22 @@ struct SongImporterTests {
         #expect(try workspace.listed().map(\.name) == ["Song"])
     }
 
-    @Test func importingASongAgainKeepsTheTempoThePersonCorrected() async throws {
+    /// The journal keeps a tempo the person confirmed apart from the one
+    /// found, so an import again hands it the tempo found anew.
+    @Test func importingASongAgainFindsItsTempoAnew() async throws {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
         let importer = SongImporter(
             library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
-        let folder = try await importer.importSong(from: source).folder
-        let corrected = SongInfo(tempoBPM: 77, isTempoConfirmed: true)
-        try corrected.save(to: SongInfo.url(in: folder))
-
-        // Act
         _ = try await importer.importSong(from: source)
 
+        // Act
+        let saved = try await importer.importSong(from: source)
+
         // Assert
-        let info = SongInfo.load(from: SongInfo.url(in: folder))
-        #expect(info.tempoBPM == 77)
-        #expect(info.isTempoConfirmed)
+        #expect(workspace.facts(of: saved)?.tempo.foundBPM != nil)
     }
 
     @Test func aFileThatIsNotAudioIsUnreadable() async throws {
@@ -578,11 +576,13 @@ struct SongImporterPlaceTests {
         #expect(!FileManager.default.fileExists(atPath: song.path(percentEncoded: false)))
     }
 
-    @Test func whatCantBeSavedOnceTheNewTracksAreInIsSaidApart() async throws {
-        // Arrange: a song separated again
+    @Test func artworkThatCantBeSavedOnceTheNewTracksAreInIsSaidApart() async throws {
+        // Arrange: a song with artwork, separated again
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let source = try workspace.writeSong(named: "Song.wav")
+        let png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+        let source = try await workspace.writeTaggedSong(
+            named: "Song.m4a", title: "Song", artist: "The Tide", artwork: png)
         let song = try await SongImporter(
             library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
         ).importSong(from: source).folder
@@ -595,15 +595,16 @@ struct SongImporterPlaceTests {
         }
         await separator.untilStarted()
 
-        // Act: its info made unwritable meanwhile
-        let info = SongInfo.url(in: song)
-        try FileManager.default.removeItem(at: info)
-        try FileManager.default.createDirectory(at: info, withIntermediateDirectories: true)
+        // Act: its artwork made unwritable meanwhile
+        let cover = song.appending(path: CoverArt.fileName(for: png))
+        try FileManager.default.removeItem(at: cover)
+        try FileManager.default.createDirectory(
+            at: cover.appending(path: "in the way"), withIntermediateDirectories: true)
         separator.letGo()
         let result = await again.result
 
         // Assert: the new tracks in, and what wasn't saved named
-        guard case .tracksInWithout(.details, let saved) = Self.failure(of: result) else {
+        guard case .tracksInWithout(.artwork, let saved) = Self.failure(of: result) else {
             Issue.record("said \(String(describing: Self.failure(of: result)))")
             return
         }

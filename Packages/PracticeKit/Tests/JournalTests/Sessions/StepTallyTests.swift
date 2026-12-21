@@ -79,14 +79,15 @@ struct StepTallyTests {
             at: Self.monday + 8 * 3_600)
         let morningSong = try #require(morning.orderedSteps.first)
         try journal.recordRep(
-            clean: true, coldRun: true, tempoBPM: 80, in: morningSong, at: Self.monday + 8 * 3_600)
+            clean: true, coldRun: true, tempo: .song(atBPM: 80), in: morningSong,
+            at: Self.monday + 8 * 3_600)
         let evening = try journal.startSession(
             for: sam, song: songA, steps: [(.warmUp, 5), (.song, 5)],
             at: Self.monday + 18 * 3_600)
         let eveningSong = try #require(evening.orderedSteps.last)
         for (offset, clean) in [false, true].enumerated() {
             try journal.recordRep(
-                clean: clean, coldRun: false, tempoBPM: 80, in: eveningSong,
+                clean: clean, coldRun: false, tempo: .song(atBPM: 80), in: eveningSong,
                 at: Self.monday + 18 * 3_600 + Double(offset + 1) * 30)
         }
 
@@ -123,7 +124,8 @@ struct StepTallyTests {
         ]
         for (offset, play) in plays.enumerated() {
             try journal.recordRep(
-                clean: play.isClean, coldRun: play.isColdRun, tempoBPM: 80, in: steps[play.step],
+                clean: play.isClean, coldRun: play.isColdRun, tempo: .song(atBPM: 80),
+                in: steps[play.step],
                 at: Self.monday + 9 * 3_600 + Double(offset + 1) * 60)
         }
 
@@ -180,7 +182,7 @@ struct StepTallyTests {
         ] {
             let over = overTheLoop.contains(offset) ? loop : nil
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: bpm,
+                clean: true, coldRun: false, tempo: .song(atBPM: bpm),
                 covering: over == nil ? .wholeSong : .loop, over: over, in: step,
                 at: Self.monday + offset)
         }
@@ -211,7 +213,8 @@ struct StepTallyTests {
         let loop = RepLoop(seconds: 62...68, leeway: 2)
         for offset in [60.0, 120, 1320] {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: 70, covering: .loop, over: loop, in: step,
+                clean: true, coldRun: false, tempo: .song(atBPM: 70), covering: .loop, over: loop,
+                in: step,
                 at: Self.monday + offset)
         }
         try journal.finish(session, at: Self.monday + 1400, pausedSeconds: 0)
@@ -249,7 +252,7 @@ struct StepTallyTests {
         ]
         .enumerated() {
             try journal.recordRep(
-                clean: rep.2, coldRun: rep.0, tempoBPM: rep.1, in: step,
+                clean: rep.2, coldRun: rep.0, tempo: .metronome(bpm: rep.1), in: step,
                 at: Self.monday + Double(offset + 1) * 30)
         }
         try journal.recordChanges(21, of: "G→C", in: songA, for: sam, at: Self.monday + 200)

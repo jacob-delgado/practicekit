@@ -68,11 +68,11 @@ the rules are about never leaving it half-written.
   `Task.checkCancellation()` between stages; a cancelled import leaves the
   library as it was.
 - **The app owns the library's layout.** `Songs/<SongID>/`, the
-  `uuidString` exactly, holds `stems-<uuid>/*.flac`, `info.json` (its
-  tempo, other keys preserved), its mixes and what is kept beside it;
-  anything else in the library is never listed. Its title, tags, length,
-  tuning and which `stems-*` folder plays, with that folder's gain, are
-  in the journal (`SongRecord`), which import reaches through
+  `uuidString` exactly, holds `stems-<uuid>/*.flac`, its mixes and what
+  is kept beside it; anything else in the library is never listed. Its
+  title, tags, length, tuning, tempo and which `stems-*` folder plays,
+  with that folder's gain, are in the journal (`SongRecord`), which
+  import reaches through
   `ImportedSongs`, as Pipeline doesn't depend on the journal.
   ARCHITECTURE.md has the map.
 - **A mix is named by `MixFileName`, and known by its variant.**

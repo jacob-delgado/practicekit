@@ -98,8 +98,8 @@ final class SetlistsModel {
         }
         // As the player says it: the whole tempo at the speed, "about"
         // while it's estimated.
-        if let bpm = song.info.fullSpeedBPM {
-            let about = song.info.isTempoConfirmed ? "" : "about "
+        if let bpm = song.tempo.fullSpeedBPM {
+            let about = song.tempo.isConfirmed ? "" : "about "
             let tempo = "\(about)\(Int((Double(bpm) * settings.speed).rounded())) BPM"
             parts.append(settings.speed == 1 ? tempo : "\(tempo) (\(percent)%)")
         } else if settings.speed != 1 {

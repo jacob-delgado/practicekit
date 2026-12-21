@@ -34,7 +34,7 @@ struct RepCoverageTests {
         let step = try #require(session.orderedSteps.first)
         for (offset, (bpm, coverage)) in zip(bpms, covering).enumerated() {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: bpm, covering: coverage, in: step,
+                clean: true, coldRun: false, tempo: .song(atBPM: bpm), covering: coverage, in: step,
                 at: date + Double(offset + 1))
         }
         try journal.finish(session, at: date + 600, pausedSeconds: 0)
@@ -62,10 +62,10 @@ struct RepCoverageTests {
 
         // Act: the chorus looped, then the whole song, the loop left on
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: 90, covering: Self.chorus, over: loop,
+            clean: true, coldRun: false, tempo: .song(atBPM: 90), covering: Self.chorus, over: loop,
             in: step, at: Self.noon + 1)
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: 90, covering: .wholeSong, over: loop,
+            clean: true, coldRun: false, tempo: .song(atBPM: 90), covering: .wholeSong, over: loop,
             in: step, at: Self.noon + 2)
 
         // Assert: the whole song is played over no loop
@@ -83,9 +83,9 @@ struct RepCoverageTests {
 
         // Act
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: 90, in: step, at: Self.noon + 1)
+            clean: true, coldRun: false, tempo: .song(atBPM: 90), in: step, at: Self.noon + 1)
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: 90, covering: .loop, in: step,
+            clean: true, coldRun: false, tempo: .song(atBPM: 90), covering: .loop, in: step,
             at: Self.noon + 2)
 
         // Assert
@@ -288,7 +288,7 @@ struct RepCoverageTests {
             steps: [.init(step: .song, minutes: 10)], at: Self.noon)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
-            clean: true, coldRun: true, tempoBPM: 100, covering: .loop, in: step,
+            clean: true, coldRun: true, tempo: .song(atBPM: 100), covering: .loop, in: step,
             at: Self.noon + 1)
         try journal.finish(session, at: Self.noon + 600, pausedSeconds: 0)
 
@@ -326,7 +326,8 @@ struct RepCoverageTests {
             steps: [.init(step: .song, minutes: 10)], at: Self.noon)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
-            clean: true, coldRun: true, tempoBPM: 100, guitar: .silent, covering: .clickAlone,
+            clean: true, coldRun: true, tempo: .song(atBPM: 100), guitar: .silent,
+            covering: .clickAlone,
             in: step, at: Self.noon + 1)
         try journal.finish(session, at: Self.noon + 600, pausedSeconds: 0)
         let days = DateInterval(start: Self.noon - Self.day, duration: 2 * Self.day)

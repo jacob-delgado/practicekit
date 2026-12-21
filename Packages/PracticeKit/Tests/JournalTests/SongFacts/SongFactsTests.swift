@@ -195,6 +195,42 @@ struct SongFactsTests {
         #expect(try journal.songs(withIDs: [ready]).keys.map(\.self) == [ready])
     }
 
+    /// A song keeps the tempo found and the one a person confirmed apart:
+    /// importing it again finds another, and the confirmed stays its full
+    /// speed; taking the confirmation back leaves the found.
+    @Test func aSongKeepsTheTempoFoundAndTheOneConfirmedApart() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let song = SongID()
+        var found = Self.harborRoad(song)
+        found.foundTempoBPM = 91.6
+        try journal.begin(found)
+        try journal.finish(song)
+
+        // Act: confirmed
+        try journal.confirmTempo(46, ofSong: song)
+
+        // Assert
+        #expect(
+            try journal.songs(withIDs: [song])[song]?.tempo
+                == SongTempo(foundBPM: 91.6, confirmedBPM: 46))
+
+        // Act: imported again
+        found.foundTempoBPM = 88
+        try journal.updateFound(found)
+
+        // Assert: the confirmed stays
+        #expect(
+            try journal.songs(withIDs: [song])[song]?.tempo
+                == SongTempo(foundBPM: 88, confirmedBPM: 46))
+
+        // Act: taken back, as Undo does
+        try journal.confirmTempo(nil, ofSong: song)
+
+        // Assert
+        #expect(try journal.songs(withIDs: [song])[song]?.tempo == SongTempo(foundBPM: 88))
+    }
+
     @Test func theSongsTitlesAreTheReadySongsAlone() throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)

@@ -23,10 +23,11 @@ struct GoalTests {
     /// count, and words only for a goal in words: a measured goal is said
     /// from its aim, so its words never disagree with its number.
     @Test(arguments: [
-        Goal.Aim.words("Relax the shoulders"), .tempo(bpm: 80, on: .song(songA)),
+        Goal.Aim.words("Relax the shoulders"), .tempo(.speed(0.8), on: .song(songA)),
+        .tempo(.speed(0.75), on: .section(id: "verse-id")),
         .streak(count: 5, on: .section(id: "verse-id")),
-        .streak(count: 5, on: .scale(id: "a-minor-1")), .tempo(bpm: 90, on: .change(id: "g-d")),
-        .minutes(20),
+        .streak(count: 5, on: .scale(id: "a-minor-1")), .tempo(.bpm(90), on: .change(id: "g-d")),
+        .tempo(.bpm(70), on: .scale(id: "a-minor-1")), .minutes(20),
     ])
     func aGoalKeepsItsAim(aim: Goal.Aim) throws {
         // Arrange
@@ -46,10 +47,12 @@ struct GoalTests {
     }
 
     /// Every measured goal reads one way, its item named as the caller
-    /// names it, and a goal in words as its words.
+    /// names it, a song's speed as a BPM at its tempo now, and a goal in
+    /// words as its words.
     @Test(arguments: [
         (Goal.Aim.words("Relax the shoulders"), "Relax the shoulders"),
-        (.tempo(bpm: 80, on: .song(songA)), "Song A: 5 clean in a row at 80 BPM"),
+        (.tempo(.speed(0.8), on: .song(songA)), "Song A: 5 clean in a row at 80 BPM"),
+        (.tempo(.bpm(90), on: .change(id: "g-d")), "G to D: 5 clean in a row at 90 BPM"),
         (.streak(count: 8, on: .section(id: "verse-id")), "Song A, Verse: 8 clean in a row"),
         (.minutes(20), "20 minutes of practice"),
     ])
@@ -57,13 +60,48 @@ struct GoalTests {
         // Arrange
         let names: [PracticeItem: String] = [
             .song(songA): "Song A", .section(id: "verse-id"): "Song A, Verse",
+            .change(id: "g-d"): "G to D",
         ]
 
         // Act
-        let words = aim.said(cleanInARow: 5) { names[$0] ?? "" }
+        let words = aim.said(
+            cleanInARow: 5, naming: { names[$0] ?? "" }, tempo: { _ in SongTempo(foundBPM: 100) })
 
         // Assert
         #expect(words == said)
+    }
+
+    /// A song's tempo goal reads as a BPM once the song has a tempo, and
+    /// as its share of full speed until then.
+    @Test(arguments: [(SongTempo(foundBPM: 120), "96 BPM"), (SongTempo(), "80% of full speed")])
+    func aSongsTempoGoalReadsAtTheSongsTempoNow(tempo: SongTempo, at: String) {
+        // Arrange
+        let aim = Goal.Aim.tempo(.speed(0.8), on: .song(songA))
+
+        // Act
+        let words = aim.said(cleanInARow: 5, naming: { _ in "Song A" }, tempo: { _ in tempo })
+
+        // Assert
+        #expect(words == "Song A: 5 clean in a row at " + at)
+    }
+
+    /// A song's or part's tempo goal is a share of full speed, and a
+    /// scale's or change's a metronome's BPM: the other kind is refused.
+    @Test(arguments: [
+        Goal.Aim.tempo(.bpm(80), on: .song(songA)), .tempo(.bpm(80), on: .section(id: "v")),
+        .tempo(.speed(0.8), on: .scale(id: "a-minor-1")),
+        .tempo(.speed(0.8), on: .change(id: "g-d")),
+    ])
+    func aTempoOfTheWrongKindForItsItemIsRefused(aim: Goal.Aim) throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.wrongKindOfTempo) {
+            try journal.addGoal(aim, source: .person, for: sam, on: Self.monday)
+        }
+        #expect(try journal.goals(for: sam, on: Self.monday).isEmpty)
     }
 
     @Test func aGoalIsOnTheDayItWasAddedOnAlone() throws {
@@ -130,7 +168,7 @@ struct GoalTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try journal.addGoal(
-            .tempo(bpm: 80, on: .song(songA)), source: .teacher, for: sam,
+            .tempo(.speed(0.8), on: .song(songA)), source: .teacher, for: sam,
             on: Self.monday + 100, calendar: Self.calendar)
         try journal.addGoal(
             .words("Chorus"), source: .person, for: sam, on: Self.monday + 90_000,
@@ -143,7 +181,7 @@ struct GoalTests {
         let today = try journal.goals(for: sam, on: Self.monday + 5_000, calendar: Self.calendar)
 
         // Assert
-        #expect(today.map(\.aim) == [.tempo(bpm: 80, on: .song(songA))])
+        #expect(today.map(\.aim) == [.tempo(.speed(0.8), on: .song(songA))])
         #expect(today.first?.source == .teacher)
     }
 

@@ -350,14 +350,14 @@ public struct PracticeReport: Codable, Equatable, Sendable {
 
     /// A report on `person` for `interval`, naming each song by the title
     /// the journal keeps, in the library or gone from it. Notes are left
-    /// out on the days in `privateDays` (start of day). `fullSpeeds` are
-    /// the library's songs' tempos at full speed, in BPM, and `sections`
-    /// their sections.
+    /// out on the days in `privateDays` (start of day), each song's full
+    /// speed the journal's, and `sections` the library's songs'
+    /// sections.
     @MainActor
     public static func make(
         from journal: Journal, for person: Person, in interval: DateInterval,
         privateDays: Set<Date> = [],
-        fullSpeeds: [SongID: Int] = [:], sections: [SongID: [Part]] = [:],
+        sections: [SongID: [Part]] = [:],
         cleanInARow: Int = PracticeRules().cleanToPass, calendar: Calendar = .current,
         at date: Date = .now
     ) throws -> PracticeReport {
@@ -369,6 +369,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         report.cleanInARow = cleanInARow
         let names = SongNames(try journal.songTitles())
         let sessions = try journal.sessions(for: person, in: interval)
+        let tempos = try journal.songs(withIDs: Set(sessions.compactMap(\.songID)))
+            .mapValues(\.tempo)
         let lastHeld = try journal.lastHeldTempos(
             for: person, in: interval, inARow: cleanInARow, calendar: calendar)
         report.sessions = try sessions.map { session in
@@ -388,7 +390,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                 note: privateDays.contains(calendar.startOfDay(for: session.startedAt))
                     ? "" : session.note,
                 savedEnding: session.ending?.rawValue,
-                fullSpeedBPM: session.songID.flatMap { fullSpeeds[$0] },
+                fullSpeedBPM: session.songID.flatMap { tempos[$0]?.fullSpeedBPM },
                 help: try journal.help(in: session),
                 heldBPM: session.songID.flatMap { song in
                     journal.heldTempoLines(of: [session], inARow: cleanInARow, calendar: calendar)

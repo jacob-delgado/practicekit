@@ -23,8 +23,6 @@ struct BlockView: View {
     let goalDays: Int
     /// The clean runs in a row a song's tempo is held for.
     let inARow: Int
-    /// The library's songs, for their full speeds.
-    let songs: [Song]
     /// What each song is called, listed or gone from the library.
     let names: SongNames
     /// Folded until opened, then kept open: read once, it's in the way.
@@ -76,8 +74,8 @@ struct BlockView: View {
 
     /// `week`'s cell, `songStart` the name of the song it began, if any.
     private func cell(_ week: BlockWeek, songStart: String?) -> some View {
-        let song = week.mostPracticedSong(fullSpeeds: fullSpeeds)
-        let section = week.sectionAlone(fullSpeeds: fullSpeeds)
+        let song = week.mostPracticedSong
+        let section = week.sectionAlone
         return WeekCell(
             week: week, daysToCome: daysToCome[week.number] ?? 0, scale: scales[week.number],
             song: song, section: section,
@@ -115,17 +113,9 @@ struct BlockView: View {
                 week.songWorkedOnLongest.map { song in
                     FigureRun.Week(
                         number: week.number, subject: song.folderName, name: name(of: song),
-                        reachedMark: week.mostPracticedSong(fullSpeeds: fullSpeeds)?
-                            .fullSpeedShare == .full)
+                        reachedMark: week.mostPracticedSong?.fullSpeedShare == .full)
                 }
             }, reached: "full speed")
-    }
-
-    /// Each song's tempo at full speed, in whole BPM.
-    private var fullSpeeds: [SongID: Int] {
-        songs.reduce(into: [:]) { speeds, song in
-            speeds[song.id] = song.info.fullSpeedBPM
-        }
     }
 
     private func name(of song: SongID) -> String {
@@ -439,7 +429,7 @@ private struct DaysBar: View {
         weeks: previewWeeks(practiced: 3), daysToCome: previewDaysToCome(current: 3),
         scales: previewScales(practiced: 3), current: 3,
         goalDays: previewGoalDays, inARow: 5,
-        songs: PreviewLibrary.songs, names: PreviewLibrary.names
+        names: PreviewLibrary.names
     )
     .frame(width: 632)
     .padding()
@@ -450,7 +440,7 @@ private struct DaysBar: View {
         weeks: previewWeeks(practiced: 12), daysToCome: previewDaysToCome(current: 12),
         scales: previewScales(practiced: 12), current: 12,
         goalDays: previewGoalDays, inARow: 5,
-        songs: PreviewLibrary.songs, names: PreviewLibrary.names
+        names: PreviewLibrary.names
     )
     .frame(width: 632)
     .padding()
@@ -461,7 +451,7 @@ private struct DaysBar: View {
         weeks: previewWeeks(practiced: 12), daysToCome: previewDaysToCome(current: 12),
         scales: previewScales(practiced: 12), current: 12,
         goalDays: previewGoalDays, inARow: 5,
-        songs: PreviewLibrary.songs, names: PreviewLibrary.names
+        names: PreviewLibrary.names
     )
     .frame(width: 512)
     .padding()
@@ -510,9 +500,11 @@ private func previewWeeks(practiced: Int) -> [BlockWeek] {
             songs: [
                 PreviewLibrary.typicalSong.id: SongWeek(
                     seconds: 3_600, heldBPM: number == 6 ? nil : 60 + number * 3,
-                    bestSection: HeldSection(name: "Chorus", bpm: 70 + number * 3)),
+                    bestSection: HeldSection(name: "Chorus", bpm: 70 + number * 3),
+                    fullSpeedBPM: PreviewLibrary.typicalSong.tempo.fullSpeedBPM),
                 PreviewLibrary.lessFamiliarSong.id: SongWeek(
-                    seconds: 900, heldBPM: 140),
+                    seconds: 900, heldBPM: 140,
+                    fullSpeedBPM: PreviewLibrary.lessFamiliarSong.tempo.fullSpeedBPM),
                 PreviewLibrary.stemsDeletedSong.id: SongWeek(
                     seconds: number == 4 ? 5_400 : 300, heldBPM: 200),
             ],

@@ -38,28 +38,35 @@ final class HelpTaken {
     var session: PracticeSession
     /// Which suggestion, as a ``CoachSuggestion`` raw value.
     var suggestionValue = CoachSuggestion.hearItFirst.rawValue
-    /// How far it slowed the song down, in BPM: set only for
-    /// ``CoachSuggestion/slowDownBy``.
-    var slowDownBPM: Int?
+    /// How far it slowed the song down, as a share of the song's full
+    /// speed: set only for ``CoachSuggestion/slowDownBy``, on a song with
+    /// a tempo; its BPM is read against the full speed now.
+    var slowDownShare: Double?
     /// When it was taken.
     var at = Date.now
 
     /// `suggestion` taken in `session` at `date`, slowing down by
-    /// `slowDownBPM` when it is ``CoachSuggestion/slowDownBy``.
+    /// `slowDownShare` of full speed when it is
+    /// ``CoachSuggestion/slowDownBy``.
     init(
-        session: PracticeSession, suggestion: CoachSuggestion, slowDownBPM: Int?, at date: Date
+        session: PracticeSession, suggestion: CoachSuggestion, slowDownShare: Double?,
+        at date: Date
     ) {
         self.session = session
         suggestionValue = suggestion.rawValue
-        self.slowDownBPM = suggestion == .slowDownBy ? slowDownBPM : nil
+        self.slowDownShare = suggestion == .slowDownBy ? slowDownShare : nil
         at = date
     }
 
     /// Which suggestion it was.
     var suggestion: CoachSuggestion? { CoachSuggestion(rawValue: suggestionValue) }
 
-    /// What it said.
-    var words: String { suggestion?.words(slowDownBPM: slowDownBPM) ?? "" }
+    /// What it said, its slow-down in BPM at the song's full speed now:
+    /// "Slow down." when the song has no tempo yet.
+    var words: String {
+        let slowDownBPM = slowDownShare.flatMap { session.song?.tempo.bpm(atSpeed: $0) }
+        return suggestion?.words(slowDownBPM: slowDownBPM) ?? ""
+    }
 }
 
 /// One time help appeared: why, and the suggestions taken from it, in
@@ -107,15 +114,17 @@ extension Journal {
     }
 
     /// Records that the person took `suggestion` in `session`, slowing
-    /// down by `slowDownBPM` when it is ``CoachSuggestion/slowDownBy``.
+    /// down by `slowDownShare` of the song's full speed when it is
+    /// ``CoachSuggestion/slowDownBy``.
     public func recordHelpTaken(
-        _ suggestion: CoachSuggestion, slowDownBPM: Int? = nil, in session: PracticeSession,
+        _ suggestion: CoachSuggestion, slowDownShare: Double? = nil, in session: PracticeSession,
         at date: Date
     ) throws {
         try write {
             context.insert(
                 HelpTaken(
-                    session: session, suggestion: suggestion, slowDownBPM: slowDownBPM, at: date))
+                    session: session, suggestion: suggestion, slowDownShare: slowDownShare,
+                    at: date))
         }
     }
 

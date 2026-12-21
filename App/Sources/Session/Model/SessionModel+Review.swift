@@ -164,8 +164,8 @@ extension SessionModel {
         }
         return ReviewRun.Rating(
             kind: review?.kind == .playThrough ? .playThrough : .review,
-            part: played.part.map(Self.kept), fullSpeedBPM: played.fullSpeedBPM,
-            ending: ending, slippedIn: slipped.map(Self.kept))
+            part: played.part.map(Self.kept), ending: ending,
+            slippedIn: slipped.map(Self.kept))
     }
 
     /// `ending` as the journal keeps it.

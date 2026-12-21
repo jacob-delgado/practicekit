@@ -16,75 +16,6 @@ public final class Goal: PracticeItemColumns {
         case tempo, streak, time, text
     }
 
-    /// What a goal aims at, and so what checks it off.
-    public enum Aim: Hashable, Sendable {
-        /// Words, ticked off by hand: the person's or a teacher's.
-        case words(String)
-        /// The method's clean runs in a row on `item`, at `bpm` or faster.
-        case tempo(bpm: Int, on: PracticeItem)
-        /// `count` clean runs in a row on `item`.
-        case streak(count: Int, on: PracticeItem)
-        /// `minutes` of practice.
-        case minutes(Int)
-
-        /// The kind of goal it is kept as.
-        public var kind: Kind {
-            switch self {
-            case .words: .text
-            case .tempo: .tempo
-            case .streak: .streak
-            case .minutes: .time
-            }
-        }
-
-        /// The item whose reps count toward it; nil for words or minutes.
-        public var item: PracticeItem? {
-            switch self {
-            case .tempo(_, let item), .streak(_, let item): item
-            case .words, .minutes: nil
-            }
-        }
-
-        /// Its number to reach: a tempo, clean runs in a row, or minutes;
-        /// nil for words.
-        public var target: Int? {
-            switch self {
-            case .words: nil
-            case .tempo(let number, _), .streak(let number, _), .minutes(let number): number
-            }
-        }
-
-        /// Its words; nil for a measured aim, which keeps none.
-        var words: String? {
-            if case .words(let words) = self { words } else { nil }
-        }
-
-        /// How it reads: its words, or what it measures with its item's
-        /// name, as `name` gives it, and the method's `cleanInARow` for a
-        /// tempo. Every measured aim reads one way, wherever it came from.
-        public func said(cleanInARow: Int, naming name: (PracticeItem) -> String) -> String {
-            switch self {
-            case .words(let words): words
-            case .tempo(let bpm, let item):
-                "\(name(item)): \(cleanInARow) clean in a row at \(bpm) BPM"
-            case .streak(let count, let item): "\(name(item)): \(count) clean in a row"
-            case .minutes(let minutes): "\(minutes) minutes of practice"
-            }
-        }
-
-        /// The aim of `kind` kept as `words`, `target` and `item`; nil when
-        /// they don't make one, as a row the journal didn't write.
-        init?(kind: Kind, words: String?, target: Int?, item: PracticeItem?) {
-            switch (kind, words, target, item) {
-            case (.text, let words?, nil, nil): self = .words(words)
-            case (.tempo, nil, let bpm?, let item?): self = .tempo(bpm: bpm, on: item)
-            case (.streak, nil, let count?, let item?): self = .streak(count: count, on: item)
-            case (.time, nil, let minutes?, nil): self = .minutes(minutes)
-            default: return nil
-            }
-        }
-    }
-
     /// Who set it.
     public enum Source: String, CaseIterable, Sendable {
         /// The person themself.
@@ -111,9 +42,16 @@ public final class Goal: PracticeItemColumns {
     var words: String?
     /// Who set it, as a ``Source`` raw value.
     var sourceValue = Source.person.rawValue
-    /// The number to reach: a tempo, clean runs in a row, or minutes; nil
-    /// for a goal in words.
-    var target: Int?
+    /// A tempo goal's tempo on a song or a section, as a share of the
+    /// song's full speed, read as a BPM as its runs are.
+    var targetSpeed: Double?
+    /// A tempo goal's tempo on a scale or a chord change: its metronome's
+    /// BPM.
+    var targetBPM: Int?
+    /// A streak goal's clean runs in a row.
+    var targetCount: Int?
+    /// A time goal's minutes of practice.
+    var targetMinutes: Int?
     /// What kind of item it is for, as a ``PracticeItemKind`` raw value;
     /// nil for a goal on none.
     var itemKindValue: String?
@@ -136,9 +74,9 @@ public final class Goal: PracticeItemColumns {
         dayValue = day.rawValue
         lastDayValue = day.rawValue
         kindValue = aim.kind.rawValue
-        words = aim.words
-        target = aim.target
         sourceValue = source.rawValue
+        words = aim.words
+        keptTarget = aim.target
     }
 
     /// The kind.
@@ -146,7 +84,28 @@ public final class Goal: PracticeItemColumns {
     /// What it aims at. A row the journal didn't write, which the
     /// invariant check counts, reads as its words.
     public var aim: Aim {
-        Aim(kind: kind, words: words, target: target, item: keptItem) ?? .words(words ?? "")
+        Aim(kind: kind, words: words, target: keptTarget, item: keptItem) ?? .words(words ?? "")
+    }
+    /// Its one number, in the column named for what it counts; nil with
+    /// none, or with more than one, which no aim is.
+    var keptTarget: KeptTarget? {
+        get {
+            KeptTarget(
+                kept: [
+                    targetSpeed.map { .tempo(.speed($0)) }, targetBPM.map { .tempo(.bpm($0)) },
+                    targetCount.map(KeptTarget.count), targetMinutes.map(KeptTarget.minutes),
+                ])
+        }
+        set {
+            (targetSpeed, targetBPM, targetCount, targetMinutes) = (nil, nil, nil, nil)
+            switch newValue {
+            case .tempo(.speed(let speed)): targetSpeed = speed
+            case .tempo(.bpm(let bpm)): targetBPM = bpm
+            case .count(let count): targetCount = count
+            case .minutes(let minutes): targetMinutes = minutes
+            case nil: break
+            }
+        }
     }
     /// Who set it.
     public var source: Source { Source(rawValue: sourceValue) ?? .person }

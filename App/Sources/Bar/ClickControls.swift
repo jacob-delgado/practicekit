@@ -328,7 +328,7 @@ private func clickingMetronome() -> MetronomeModel {
 private func songWithBeats(clicking on: Bool, for preview: String) -> PlayerModel {
     let player = PlayerModel.preview(withFilesIn: "Click Controls, \(preview)")
     player.beatSearch = .found
-    player.foundBeatsBPM = player.song.info.tempoBPM
+    player.foundBeatsBPM = player.song.tempo.bpm
     if on { Click.setSongsClick(on: true, of: player, beside: MetronomeModel(offline: true)) }
     return player
 }

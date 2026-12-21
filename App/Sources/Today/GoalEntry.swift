@@ -1,6 +1,7 @@
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 import SwiftUI
 
 /// Adding a goal: in words, or a number to reach today (a tempo to play
@@ -126,7 +127,9 @@ struct GoalEntry: View {
 }
 
 private let previewChoices = [
-    GoalChoice(item: .section(id: "verse"), name: "Harbor Road, Verse"),
+    GoalChoice(
+        item: .section(id: "verse"), name: "Harbor Road, Verse",
+        songTempo: SongTempo(foundBPM: 92)),
     GoalChoice(item: .scale(id: "A-minorPentatonic-1"), name: "A minor pentatonic, box 1"),
     GoalChoice(item: .change(id: "G→C"), name: "G to C"),
 ]

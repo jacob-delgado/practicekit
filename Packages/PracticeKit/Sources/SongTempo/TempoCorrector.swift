@@ -2,68 +2,40 @@ import Foundation
 import Journal
 import Library
 import Observation
-import Practice
 import PracticeVocabulary
 
-/// Saves a song's tempo, confirmed or corrected, everywhere it counts: in
-/// the song's info beside it and, for everyone, in the journal's runs and
-/// tempo goals at the old tempo, which move with it, so a run at half the
-/// old tempo is still half speed. The library is then read again, so
-/// every window's player, Progress, the Journal and reports measure
-/// against the new tempo. Shared with the player through the environment.
+/// Saves a song's tempo, confirmed or corrected, in the journal: one
+/// write of its confirmed tempo. Every run and tempo goal on the song
+/// keeps its share of full speed, so each reads its BPM anew, for
+/// everyone, and a run at half the old tempo is still half speed. The
+/// library is then read again, so every window's player, Progress, the
+/// Journal and reports measure against the new tempo. Shared with the
+/// player through the environment.
 @MainActor
 @Observable
 public final class TempoCorrector {
-    /// A change to a song's tempo, worked out from its files as saved and
-    /// kept as it is, so trying again after a failure saves the same
-    /// change rather than applying it twice.
+    /// A change to a song's tempo, worked out from its tempo as saved.
     public struct Saving {
         /// The song whose tempo changes.
         public let song: Song
-        /// The song's info as it was saved before.
-        public let previous: SongInfo
-        /// The info with its tempo changed.
-        public let info: SongInfo
-        /// The keys goals and reviews name the song and its parts by.
-        let items: Set<String>
-
-        /// How the full speed changes; nil when it stays (confirmed as
-        /// found), so no run moves.
-        public var change: FullSpeedChange? {
-            guard let old = previous.fullSpeedBPM, let new = info.fullSpeedBPM else { return nil }
-            return FullSpeedChange(from: old, to: new)
-        }
+        /// The song's tempo as it was saved before.
+        public let previous: SongTempo
+        /// The tempo saved.
+        public let tempo: SongTempo
     }
 
-    /// A change to a song's tempo saved, partly saved or undone: for what
-    /// keeps a run's tempo in memory (a session's first runs) to move it
-    /// too, and for an undo of an older change of the song to go, as what
-    /// it would put back is gone.
+    /// A change to a song's tempo saved or undone, for every window to
+    /// read the song again, and for an undo of an older change of the song
+    /// to go, as what it would put back is gone.
     public struct Correction: Equatable {
         /// Tells one change from the next, of the same song and tempos.
         public let id = UUID()
         /// The song changed.
         public let song: SongID
-        /// How this change moved the runs; nil when none moved (a tempo
-        /// confirmed, or saved without its runs, which move later as a
-        /// change of their own).
-        public let move: Move?
-        /// The change this one undoes, whose runs were put back exactly
-        /// as they were; nil for a change made.
-        public let undoing: UUID?
     }
 
-    /// Runs moved by a change of full speed: those played before a time.
-    public struct Move: Equatable {
-        /// How the full speed changed.
-        public let change: FullSpeedChange
-        /// Runs played since were at the new tempo already.
-        public let playedBefore: Date
-    }
-
-    /// Every change of a song's tempo published, oldest first: each saved,
-    /// partly saved or undone. Only ever added to, so what keeps a run's
-    /// tempo outside the journal reads every change, never only the last.
+    /// Every change of a song's tempo published, oldest first: each saved
+    /// or undone. Only ever added to.
     public private(set) var corrections: [Correction] = []
 
     /// Each song's changes that Undo can put back, oldest
@@ -75,65 +47,17 @@ public final class TempoCorrector {
 
     /// Why a tempo couldn't be saved.
     public enum Failure: Error {
-        /// The journal isn't open, so the runs at the old tempo can't move.
-        case journalNotOpened
         /// The correction needs a tempo the song, as saved, hasn't got.
         case noTempoToCorrect
         /// The song's tempo changed since, so an undo or redo of an older
-        /// change has nothing left to put back; or a change partly saved
-        /// waits to be finished.
+        /// change has nothing left to put back.
         case changedSince
     }
 
-    /// A song whose tempo is saved, changed or put back by an undo, but
-    /// whose runs couldn't follow nor its info be put back as it was. Try
-    /// Again makes the runs follow, and so does any other change of the
-    /// song first, so a change always moves them from the tempo saved.
-    private struct Disagreeing {
-        /// How the runs follow the tempo saved.
-        enum Following {
-            /// A change saved: its runs move with it.
-            case moving(Saving)
-            /// A change undone: the runs it moved are put back.
-            case puttingBack(Saved)
-        }
-
-        let following: Following
-        /// When the tempo was saved: runs played since are at it already,
-        /// so they don't move with it. The app quitting first leaves the
-        /// runs at the old tempo until it's changed again.
-        let since: Date
-
-        /// The song.
-        var song: SongID {
-            switch following {
-            case .moving(let saving): saving.song.id
-            case .puttingBack(let saved): saved.saving.song.id
-            }
-        }
-
-        /// Whether `other` is this change again (Try Again).
-        func isSaving(_ other: Saving) -> Bool {
-            guard case .moving(let saving) = following else { return false }
-            return saving.previous == other.previous && saving.info == other.info
-        }
-
-        /// Whether undoing `saved` is this undo again (Try Again).
-        func isUndoing(_ saved: Saved) -> Bool {
-            guard case .puttingBack(let undoing) = following else { return false }
-            return undoing.correction.id == saved.correction.id
-        }
-    }
-
-    /// The songs whose runs disagree with their tempo.
-    @ObservationIgnored private var disagreeing: [SongID: Disagreeing] = [:]
-
-    /// A tempo saved, and what it moved, for Undo to put back.
+    /// A tempo saved, for Undo to put back.
     public struct Saved {
         /// The change saved.
         public let saving: Saving
-        /// The runs and goals moved, as they were; nil when none moved.
-        let moved: MovedTempos?
         /// The change published for it.
         public let correction: Correction
     }
@@ -146,84 +70,64 @@ public final class TempoCorrector {
         public let correction: Correction
     }
 
-    @ObservationIgnored private let journal: Journal?
+    @ObservationIgnored private let journal: Journal
     /// Says a song's tempo changed, for every window to read the library
     /// again.
     @ObservationIgnored private let announce: @MainActor () -> Void
 
-    /// Corrects tempos in `journal`'s runs and goals; with none (it didn't
-    /// open), a tempo can only be confirmed as it is. `announce` is told
-    /// of each change, a partly saved or undone one too.
-    public init(journal: Journal?, announce: @escaping @MainActor () -> Void = {}) {
+    /// Corrects tempos in `journal`. `announce` is told of each change.
+    public init(journal: Journal, announce: @escaping @MainActor () -> Void = {}) {
         self.journal = journal
         self.announce = announce
     }
 
-    /// Whether a tempo can be corrected: only with the journal open, since
-    /// the runs at the old tempo must move with it. Confirming one as it is
-    /// moves none.
-    public var canCorrect: Bool { journal != nil }
-
     /// `song`'s tempo corrected by `correction`, or confirmed as it is when
-    /// nil, from its info and sections as saved now: another window may
-    /// have changed them since `song` was read. Info that can't be read
-    /// throws, so a save never writes over what's there with nothing.
+    /// nil, from its tempo as saved now: another window may have changed
+    /// it since `song` was read.
     public func saving(_ correction: TempoCorrection?, for song: Song) throws -> Saving {
-        let saved = try SongInfo.read(inSongFolder: song.folder)
-        let info: SongInfo
-        if let correction {
-            guard let corrected = saved.correctingTempo(correction) else {
-                throw Failure.noTempoToCorrect
-            }
-            info = corrected
-        } else {
-            info = saved.confirmingTempo()
+        guard let saved = try journal.songs(withIDs: [song.id])[song.id]?.tempo else {
+            throw Journal.Failure.songUnknown
         }
-        return Saving(song: song, previous: saved, info: info, items: try items(of: song))
+        guard let correction else {
+            return Saving(song: song, previous: saved, tempo: saved.confirming())
+        }
+        guard let corrected = saved.correcting(correction) else {
+            throw Failure.noTempoToCorrect
+        }
+        return Saving(song: song, previous: saved, tempo: corrected)
     }
 
-    /// What a correction of `song`'s tempo moves, said before one is
-    /// chosen: everyone's best clean run on it, and how many runs and
-    /// tempo goals move. Nil while the journal isn't open.
+    /// What a correction of `song`'s tempo changes as it reads, said
+    /// before one is chosen: everyone's best clean run on it, and how many
+    /// runs and tempo goals read anew.
     public struct Moves: Equatable {
-        /// The best clean run's tempo; nil with no clean run.
-        public let bestClean: Int?
-        /// The runs with a tempo, and the tempo goals.
+        /// The best clean run's share of full speed; nil with no clean
+        /// run.
+        public let bestCleanSpeed: Double?
+        /// The runs with a speed, and the tempo goals kept as one.
         public let moved: Int
 
-        /// `moved` runs and goals, the best clean one at `bestClean`.
-        public init(bestClean: Int?, moved: Int) {
-            self.bestClean = bestClean
+        /// `moved` runs and goals, the best clean one at `bestCleanSpeed`.
+        public init(bestCleanSpeed: Double?, moved: Int) {
+            self.bestCleanSpeed = bestCleanSpeed
             self.moved = moved
         }
     }
 
-    /// What a correction of `song`'s tempo would move; nil while the
-    /// journal isn't open.
-    public func moves(ofSong song: Song) throws -> Moves? {
-        guard let journal else { return nil }
-        let items = try items(of: song)
+    /// What a correction of `song`'s tempo changes.
+    public func moves(ofSong song: Song) throws -> Moves {
+        let sections = try SongSections.load(from: song.folder)
+        let items = Set(
+            [PracticeItem.song(song.id).key]
+                + sections.all.map { PracticeItem.section(id: $0.id.uuidString).key })
         return Moves(
-            bestClean: try journal.bestCleanTempo(ofSong: song.id, items: items),
+            bestCleanSpeed: try journal.bestCleanSpeed(ofSong: song.id),
             moved: try journal.tempoValuesMoved(bySong: song.id, items: items))
     }
 
-    /// The keys goals and reviews name the song and its parts by.
-    private func items(of song: Song) throws -> Set<String> {
-        let sections = try SongSections.load(from: song.folder)
-        return Set(
-            [PracticeItem.song(song.id).key]
-                + sections.all.map { PracticeItem.section(id: $0.id.uuidString).key })
-    }
-
-    /// Saves `saving`: the song's info, and the journal's runs and goals at
-    /// the old tempo moved with it. Both are saved or neither; when the
-    /// info can't be put back either, the failure says the song has its new
-    /// tempo and its runs the old, for Try Again to make them agree. A
-    /// change partly saved before is finished first, as a step of its own:
-    /// when it can't be, nothing of this one is saved. Undo can put the
-    /// change back (``undo(_:)``), and Redo of the song's changes undone
-    /// before ends.
+    /// Saves `saving`, the song's confirmed tempo. Undo can put the change
+    /// back (``undo(_:)``), and Redo of the song's changes undone before
+    /// ends.
     @discardableResult
     public func save(_ saving: Saving) throws -> Saved {
         let saved = try saveChange(saving)
@@ -233,182 +137,39 @@ public final class TempoCorrector {
 
     /// Saves `saving` as ``save(_:)`` says, but for Undo and Redo.
     private func saveChange(_ saving: Saving) throws -> Saved {
-        let song = saving.song.id
-        if let pending = disagreeing[song] {
-            guard !pending.isSaving(saving) else { return try saveAgain(pending, saving) }
-            try finish(pending)
-        }
-        let movesBefore = Date.now
-        var moved: MovedTempos?
-        do {
-            try saving.info.save(to: SongInfo.url(in: saving.song.folder), over: saving.previous) {
-                moved = try moveRuns(of: saving, playedBefore: movesBefore)
-            }
-        } catch is SongInfo.Disagreement {
-            disagreeing[song] = Disagreeing(following: .moving(saving), since: movesBefore)
-            forgetUndo(of: song)
-            publish(Correction(song: song, move: nil, undoing: nil))
-            throw Self.partlySaved(saving)
-        }
-        let move = saving.change.map { Move(change: $0, playedBefore: movesBefore) }
-        let correction = publish(Correction(song: song, move: move, undoing: nil))
-        return Saved(saving: saving, moved: moved, correction: correction)
+        try journal.confirmTempo(saving.tempo.confirmedBPM, ofSong: saving.song.id)
+        return Saved(saving: saving, correction: publish(Correction(song: saving.song.id)))
     }
-
-    /// Try Again of `saving`, partly saved (`pending`): its tempo is
-    /// saved already, so only its runs move. While they still can't, it is
-    /// still partly saved.
-    private func saveAgain(_ pending: Disagreeing, _ saving: Saving) throws -> Saved {
-        let finished: (moved: MovedTempos?, correction: Correction)
-        do {
-            finished = try finish(pending)
-        } catch {
-            throw Self.partlySaved(saving)
-        }
-        return Saved(saving: saving, moved: finished.moved, correction: finished.correction)
-    }
-
-    /// Makes the runs of `pending`, a change or an undo partly saved,
-    /// follow its tempo, those played before it was saved, and says so.
-    @discardableResult
-    private func finish(
-        _ pending: Disagreeing
-    ) throws -> (moved: MovedTempos?, correction: Correction) {
-        switch pending.following {
-        case .moving(let saving):
-            let moved = try moveRuns(of: saving, playedBefore: pending.since)
-            disagreeing[pending.song] = nil
-            let move = saving.change.map { Move(change: $0, playedBefore: pending.since) }
-            let correction = Correction(song: pending.song, move: move, undoing: nil)
-            return (moved, publish(correction))
-        case .puttingBack(let saved):
-            try putRunsBack(of: saved, playedBefore: pending.since)
-            disagreeing[pending.song] = nil
-            return (nil, publishUndo(of: saved, at: pending.since))
-        }
-    }
-
-    /// The song has `saving`'s tempo, but its runs couldn't be moved.
-    private static func partlySaved(_ saving: Saving) -> LibraryProblems.PartlySaved {
-        LibraryProblems.PartlySaved(
-            saved: "\(saving.song.name)'s new tempo",
-            notDone: "move the runs played at its old tempo to match")
-    }
-
-    /// Moves the journal's runs and goals by `saving`'s change, those
-    /// played or set before `date`; nil when it changes no full speed.
-    private func moveRuns(of saving: Saving, playedBefore date: Date) throws -> MovedTempos? {
-        guard let change = saving.change else { return nil }
-        guard let journal else { throw Failure.journalNotOpened }
-        return try journal.rescaleTempos(
-            ofSong: saving.song.id, items: saving.items, by: change,
-            recordedBefore: date)
-    }
-
 }
 
 /// Undo and Redo: each song's changes put back one at a time, and saved
 /// again.
 extension TempoCorrector {
     /// Puts `saved`'s song back at the tempo it had, estimated again if it
-    /// was, and its runs and goals as they were. Both are put back or
-    /// neither; when the info can't be put back as it was either, the
-    /// failure says the song has its old tempo and its runs the new, for
-    /// Try Again to make them agree. The song's last change standing can
-    /// be undone, and then the one before it: once the song changed
-    /// otherwise since, ``Failure/changedSince``. Redo saves the change
-    /// again (``redo(_:)``).
+    /// was. The song's last change standing can be undone, and then the
+    /// one before it: once the song changed otherwise since,
+    /// ``Failure/changedSince``. Redo saves the change again
+    /// (``redo(_:)``).
     public func undo(_ saved: Saved) throws -> Undone {
-        let saving = saved.saving
-        let song = saving.song.id
-        if let pending = disagreeing[song], pending.isUndoing(saved) {
-            return try undoAgain(pending, saved)
-        }
-        guard canUndo(saved) else { throw Failure.changedSince }
-        let putBackAt = Date.now
-        do {
-            try saving.previous.putBack(
-                to: SongInfo.url(in: saving.song.folder), over: saving.info
-            ) {
-                try putRunsBack(of: saved, playedBefore: putBackAt)
-            }
-        } catch is SongInfo.Disagreement {
-            disagreeing[song] = Disagreeing(following: .puttingBack(saved), since: putBackAt)
-            forgetUndo(of: song)
-            publish(Correction(song: song, move: nil, undoing: nil))
-            throw Self.partlyUndone(saving)
-        }
-        let correction = publishUndo(of: saved, at: putBackAt)
+        let song = saved.saving.song.id
+        guard undoable[song]?.last == saved.correction.id else { throw Failure.changedSince }
+        try journal.confirmTempo(saved.saving.previous.confirmedBPM, ofSong: song)
+        let correction = publish(Correction(song: song))
         undoable[song]?.removeLast()
         redoable[song, default: []].append(correction.id)
         return Undone(saved: saved, correction: correction)
     }
 
-    /// Try Again of undoing `saved`, partly done (`pending`): its tempo is
-    /// put back already, so only its runs follow. While they still can't,
-    /// it is still partly done.
-    private func undoAgain(_ pending: Disagreeing, _ saved: Saved) throws -> Undone {
-        let finished: (moved: MovedTempos?, correction: Correction)
-        do {
-            finished = try finish(pending)
-        } catch {
-            throw Self.partlyUndone(saved.saving)
-        }
-        return Undone(saved: saved, correction: finished.correction)
-    }
-
-    /// Puts back the runs and goals `saved` moved, and moves those played
-    /// or set since, before `date`, back by its change.
-    private func putRunsBack(of saved: Saved, playedBefore date: Date) throws {
-        guard let moved = saved.moved else { return }
-        guard let journal else { throw Failure.journalNotOpened }
-        try journal.restoreTempos(moved, recordedBefore: date)
-    }
-
-    /// Says `saved` was undone, its tempo put back at `date`.
-    private func publishUndo(of saved: Saved, at date: Date) -> Correction {
-        let back = saved.saving.change.flatMap { FullSpeedChange(from: $0.new, to: $0.old) }
-        return publish(
-            Correction(
-                song: saved.saving.song.id,
-                move: back.map { Move(change: $0, playedBefore: date) },
-                undoing: saved.correction.id))
-    }
-
-    /// The song has its tempo as it was before `saving`, but its runs
-    /// couldn't be moved back.
-    private static func partlyUndone(_ saving: Saving) -> LibraryProblems.PartlySaved {
-        LibraryProblems.PartlySaved(
-            saved: "\(saving.song.name)'s tempo as it was", notDone: "move its runs back to match")
-    }
-
     /// Saves the change `undone` put back again, as ``save(_:)`` does.
     /// The song's last undo can be redone, and then the one before it:
-    /// once the song changed otherwise since, ``Failure/changedSince``. A
-    /// redo partly saved is tried again here too.
+    /// once the song changed otherwise since, ``Failure/changedSince``.
     @discardableResult
     public func redo(_ undone: Undone) throws -> Saved {
-        let saving = undone.saved.saving
-        let isTryAgain = disagreeing[saving.song.id]?.isSaving(saving) == true
-        guard isTryAgain || canRedo(undone) else { throw Failure.changedSince }
-        let saved = try saveChange(saving)
-        noteSaved(saved, redoing: isTryAgain ? nil : undone)
-        return saved
-    }
-
-    /// Whether Undo can put `saved` back: it is the last of its song's
-    /// changes still standing, and none waits to be finished.
-    private func canUndo(_ saved: Saved) -> Bool {
-        let song = saved.saving.song.id
-        return disagreeing[song] == nil && undoable[song]?.last == saved.correction.id
-    }
-
-    /// Whether Redo can save again what `undone` put back: it is its
-    /// song's last undo, nothing changed it since, and no change waits to
-    /// be finished.
-    private func canRedo(_ undone: Undone) -> Bool {
         let song = undone.saved.saving.song.id
-        return disagreeing[song] == nil && redoable[song]?.last == undone.correction.id
+        guard redoable[song]?.last == undone.correction.id else { throw Failure.changedSince }
+        let saved = try saveChange(undone.saved.saving)
+        noteSaved(saved, redoing: undone)
+        return saved
     }
 
     /// Offers `saved` to Undo. Redoing `undone` takes it off Redo; any
@@ -423,15 +184,7 @@ extension TempoCorrector {
         undoable[song, default: []].append(saved.correction.id)
     }
 
-    /// Ends Undo and Redo of `song`: what they would put back
-    /// is gone.
-    private func forgetUndo(of song: SongID) {
-        undoable[song] = nil
-        redoable[song] = nil
-    }
-
-    /// Says a song's tempo changed: every window reads the library again,
-    /// and what keeps runs outside the journal moves them.
+    /// Says a song's tempo changed: every window reads the library again.
     @discardableResult
     private func publish(_ correction: Correction) -> Correction {
         announce()

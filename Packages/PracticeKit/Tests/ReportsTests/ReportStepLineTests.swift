@@ -18,7 +18,7 @@ struct ReportStepLineTests {
     private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
 
     /// A report on one session of Song A whose song step had `reps`, the
-    /// song's full speed 92 BPM.
+    /// song's full speed 100 BPM.
     private static func report(ofReps reps: [Rep]) throws -> PracticeReport {
         let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -28,13 +28,13 @@ struct ReportStepLineTests {
         let step = try #require(session.orderedSteps.first)
         for (offset, rep) in reps.enumerated() {
             try journal.recordRep(
-                clean: rep.isClean, coldRun: rep.isColdRun, tempoBPM: rep.tempoBPM, in: step,
+                clean: rep.isClean, coldRun: rep.isColdRun, tempo: .song(atBPM: rep.tempoBPM),
+                in: step,
                 at: monday + Double(offset + 1) * 20)
         }
         try journal.finish(session, at: monday + 600, pausedSeconds: 0)
         return try PracticeReport.make(
-            from: journal, for: sam, in: DateInterval(start: monday, duration: 86_400),
-            fullSpeeds: [songA: 92])
+            from: journal, for: sam, in: DateInterval(start: monday, duration: 86_400))
     }
 
     private static func clean(at tempo: Int?) -> Rep {
@@ -93,16 +93,16 @@ struct ReportStepLineTests {
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
-            clean: false, coldRun: false, tempoBPM: 92, guitar: .silent, in: step,
+            clean: false, coldRun: false, tempo: .song(atBPM: 100), guitar: .silent, in: step,
             at: Self.monday + 20)
         try journal.keepRunThrough(
             ReviewRun.Rating(
-                kind: .review, fullSpeedBPM: 92, ending: .keptGoing,
+                kind: .review, ending: .keptGoing,
                 slippedIn: ReviewRun.Part(id: "bridge", name: "Bridge")),
             ofRunAt: Self.monday + 20, in: step)
         for offset in 2...3 {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: 82, in: step,
+                clean: true, coldRun: false, tempo: .song(atBPM: 82), in: step,
                 at: Self.monday + Double(offset) * 20)
         }
         try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
@@ -115,7 +115,7 @@ struct ReportStepLineTests {
         // Assert
         #expect(
             line
-                == "Once through at full speed (92 BPM), the song's guitar off: miss, kept going,"
+                == "Once through at full speed (100 BPM), the song's guitar off: miss, kept going,"
                 + " slipped in the Bridge · clean at 82, 82 BPM · best 2 in a row at 82")
     }
 
@@ -133,18 +133,18 @@ struct ReportStepLineTests {
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
-            clean: false, coldRun: false, tempoBPM: 92, guitar: .silent, in: step,
+            clean: false, coldRun: false, tempo: .song(atBPM: 100), guitar: .silent, in: step,
             at: Self.monday + 20)
         try journal.keepRunThrough(
-            ReviewRun.Rating(kind: .review, fullSpeedBPM: 92, ending: .stopped),
+            ReviewRun.Rating(kind: .review, ending: .stopped),
             ofRunAt: Self.monday + 20, in: step)
         for offset in 2...4 {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: 83, in: step,
+                clean: true, coldRun: false, tempo: .song(atBPM: 83), in: step,
                 at: Self.monday + Double(offset) * 20)
         }
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: 92, guitar: .silent, in: step,
+            clean: true, coldRun: false, tempo: .song(atBPM: 100), guitar: .silent, in: step,
             at: Self.monday + 100)
         try journal.keepOnceMore(in: step)
         try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
@@ -157,8 +157,9 @@ struct ReportStepLineTests {
         // Assert
         #expect(
             line
-                == "Once through at full speed (92 BPM), the song's guitar off: miss, stopped"
-                + " · clean at 83 ×3 BPM · best 3 in a row at 83 · then once more: clean at 92 BPM")
+                == "Once through at full speed (100 BPM), the song's guitar off: miss, stopped"
+                + " · clean at 83 ×3 BPM · best 3 in a row at 83 · then once more: clean at 100 BPM"
+        )
     }
 
     @Test func aColdRunInAnotherKeySaysHowFar() throws {
@@ -171,7 +172,7 @@ struct ReportStepLineTests {
             at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
-            clean: true, coldRun: true, tempoBPM: 60, keyShiftSemitones: 1, in: step,
+            clean: true, coldRun: true, tempo: .song(atBPM: 60), keyShiftSemitones: 1, in: step,
             at: Self.monday + 20)
         try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
 
@@ -201,7 +202,7 @@ struct ReportStepLineTests {
             let step = try #require(session.orderedSteps.first)
             for (offset, bpm) in ([played.coldRun] + played.reps).enumerated() {
                 try journal.recordRep(
-                    clean: true, coldRun: offset == 0, tempoBPM: bpm, in: step,
+                    clean: true, coldRun: offset == 0, tempo: .song(atBPM: bpm), in: step,
                     at: start + Double(offset + 1) * 20)
             }
             try journal.finish(session, at: start + 600, pausedSeconds: 0)
@@ -237,7 +238,7 @@ struct ReportStepLineTests {
             let step = try #require(session.orderedSteps.first)
             for (offset, bpm) in played.coldRunThenReps.enumerated() {
                 try journal.recordRep(
-                    clean: true, coldRun: offset == 0, tempoBPM: bpm, in: step,
+                    clean: true, coldRun: offset == 0, tempo: .song(atBPM: bpm), in: step,
                     at: played.start + Double(offset + 1) * 20)
             }
             try journal.finish(session, at: played.start + 600, pausedSeconds: 0)
@@ -304,6 +305,6 @@ struct ReportStepLineTests {
         let report = try Self.report(ofReps: [Self.clean(at: 61)])
 
         // Assert
-        #expect(report.sessions.first?.fullSpeedBPM == 92)
+        #expect(report.sessions.first?.fullSpeedBPM == 100)
     }
 }

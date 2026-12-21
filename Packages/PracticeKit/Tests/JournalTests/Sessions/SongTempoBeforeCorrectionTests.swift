@@ -10,8 +10,8 @@ private let morningLight = SongID()
 /// The song "Paper Boats" names in these tests.
 private let paperBoats = SongID()
 
-/// What correcting a song's tempo reads before it moves anything: the
-/// best clean run on the song, and how many tempos the correction moves.
+/// What correcting a song's tempo reads before it is made: the best clean
+/// run on the song, and how many tempos read anew by it.
 @MainActor
 struct SongTempoBeforeCorrectionTests {
     private static let day = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
@@ -31,7 +31,7 @@ struct SongTempoBeforeCorrectionTests {
         for step in session.orderedSteps {
             for (index, tempo) in tempos.enumerated() {
                 try journal.recordRep(
-                    clean: true, coldRun: false, tempoBPM: tempo, in: step,
+                    clean: true, coldRun: false, tempo: .song(atBPM: tempo), in: step,
                     at: day + Double(index + 1))
             }
         }
@@ -40,7 +40,7 @@ struct SongTempoBeforeCorrectionTests {
 
     /// Sam's whole song clean at 70 and 84, Ana's eyes closed clean at 76
     /// and missed at 90, a review of the song in another song's session
-    /// clean at 88, and a scale to the click at 120 in a session on it.
+    /// clean at 88, and a scale to the metronome at 120 in a session on it.
     private static func harborRoadRuns(_ journal: Journal) throws {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let ana = try journal.addPerson(named: "Ana", role: .student)
@@ -52,12 +52,14 @@ struct SongTempoBeforeCorrectionTests {
             steps: [.init(step: .eyesClosed, minutes: 5), .init(step: .scale, minutes: 5)],
             at: day)
         let (eyesClosed, scale) = (anas.orderedSteps[0], anas.orderedSteps[1])
-        try journal.recordRep(clean: true, coldRun: false, tempoBPM: 76, in: eyesClosed, at: day)
         try journal.recordRep(
-            clean: false, coldRun: false, tempoBPM: 90, in: eyesClosed, at: day + 1)
+            clean: true, coldRun: false, tempo: .song(atBPM: 76), in: eyesClosed, at: day)
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: nil, in: eyesClosed, at: day + 2)
-        try journal.recordRep(clean: true, coldRun: false, tempoBPM: 120, in: scale, at: day + 3)
+            clean: false, coldRun: false, tempo: .song(atBPM: 90), in: eyesClosed, at: day + 1)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .unmeasured, in: eyesClosed, at: day + 2)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .metronome(bpm: 120), in: scale, at: day + 3)
         try practice(
             journal, sam, song: morningLight,
             steps: [
@@ -67,16 +69,16 @@ struct SongTempoBeforeCorrectionTests {
             tempos: [88])
     }
 
-    @Test func theBestCleanRunOnTheSongIsAnyonesFastestThatMoves() throws {
+    @Test func theBestCleanRunOnTheSongIsAnyonesFastest() throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: harborRoad, morningLight, paperBoats)
         try Self.harborRoadRuns(journal)
 
         // Act
-        let best = try journal.bestCleanTempo(ofSong: harborRoad, items: Self.harborRoadItems)
+        let best = try journal.bestCleanSpeed(ofSong: harborRoad)
 
-        // Assert: the review's 88; not the miss at 90 or the scale's 120
-        #expect(best == 88)
+        // Assert: the review's 88 of 100; not the miss at 90 or the scale's 120
+        #expect(best == 0.88)
     }
 
     @Test func aSongWithNoCleanRunsHasNoBestTempo() throws {
@@ -85,20 +87,19 @@ struct SongTempoBeforeCorrectionTests {
         try Self.harborRoadRuns(journal)
 
         // Act
-        let best = try journal.bestCleanTempo(
-            ofSong: paperBoats, items: [PracticeItem.song(paperBoats).key])
+        let best = try journal.bestCleanSpeed(ofSong: paperBoats)
 
         // Assert
         #expect(best == nil)
     }
 
-    @Test func aCorrectionMovesTheRunsWithATempoAndTheTempoGoals() throws {
+    @Test func aCorrectionChangesHowTheRunsWithASpeedAndTheTempoGoalsRead() throws {
         // Arrange: five runs with a tempo, a tempo goal, and a streak goal
         let journal = try Journal.inMemory(knowing: harborRoad, morningLight, paperBoats)
         try Self.harborRoadRuns(journal)
         let lee = try journal.addPerson(named: "Lee", role: .student)
         for aim in [
-            Goal.Aim.tempo(bpm: 92, on: .song(harborRoad)),
+            Goal.Aim.tempo(.speed(0.92), on: .song(harborRoad)),
             .streak(count: 8, on: .song(harborRoad)),
         ] {
             try journal.addGoal(aim, source: .person, for: lee, on: Self.day)

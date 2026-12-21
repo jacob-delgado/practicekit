@@ -44,19 +44,23 @@ public struct StepTally: Codable, Equatable, Sendable {
         public let rating: ReviewRun.Rating
         /// The tempo it was played at, if known.
         public let tempoBPM: Int?
+        /// The song's full speed, when known.
+        public let fullSpeedBPM: Int?
         /// Whether the song's guitar was off.
         public let isGuitarOff: Bool
         /// The runs once more after it, in order.
         public let onceMore: [OnceMore]
 
-        /// A run through as `rating` says, at `tempoBPM`, with the song's
-        /// guitar off or not, and played `onceMore` after.
+        /// A run through as `rating` says, at `tempoBPM` of the song's
+        /// `fullSpeedBPM`, with its guitar off or not, and played
+        /// `onceMore` after.
         public init(
-            _ rating: ReviewRun.Rating, tempoBPM: Int?, isGuitarOff: Bool,
+            _ rating: ReviewRun.Rating, tempoBPM: Int?, fullSpeedBPM: Int?, isGuitarOff: Bool,
             onceMore: [OnceMore] = []
         ) {
             self.rating = rating
             self.tempoBPM = tempoBPM
+            self.fullSpeedBPM = fullSpeedBPM
             self.isGuitarOff = isGuitarOff
             self.onceMore = onceMore
         }
@@ -85,7 +89,7 @@ public struct StepTally: Codable, Equatable, Sendable {
         public func line(
             sayingTempo saidTempo: (_ bpm: Int, _ fullSpeedBPM: Int?) -> String
         ) -> String {
-            let fullSpeed = rating.fullSpeedBPM.flatMap { $0 > 0 ? $0 : nil }
+            let fullSpeed = fullSpeedBPM.flatMap { $0 > 0 ? $0 : nil }
             var played =
                 (rating.part.map { "the \($0.name) " } ?? "") + "once through"
                 + (tempoBPM.map { " at " + saidTempo($0, fullSpeed) } ?? "")

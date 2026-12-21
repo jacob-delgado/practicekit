@@ -45,7 +45,8 @@ extension SessionModel {
             .sorted { $0.playedAt < $1.playedAt }
             .map {
                 PracticeProgress.Rep(
-                    isClean: $0.isClean, isColdRun: $0.isColdRun, tempoBPM: $0.tempoBPM)
+                    isClean: $0.isClean, isColdRun: $0.isColdRun, tempo: $0.tempo,
+                    songTempo: $0.songTempo)
             }
     }
 

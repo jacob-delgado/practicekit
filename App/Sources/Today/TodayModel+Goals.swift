@@ -9,6 +9,9 @@ struct GoalChoice: Hashable {
     let item: PracticeItem
     /// How it reads: "Harbor Road, Verse", "A minor pentatonic, box 1".
     let name: String
+    /// The tempo of its song, for a song or a part of one, which a tempo
+    /// goal on it is a share of; nil for a scale or a chord change.
+    var songTempo: SongTempo?
 
     /// Whether it is the song chosen for today, or its part.
     var isSong: Bool {
@@ -44,8 +47,16 @@ extension TodayModel {
                 let name = step.detail(
                     pathScale: targets.pathScale, review: review, on: today, songs: songs)
             else { return nil }
-            return GoalChoice(item: item, name: name)
+            let song = Self.song(of: step, review: review)
+            return GoalChoice(
+                item: item, name: name, songTempo: songs.first { $0.id == song }?.tempo)
         }
+    }
+
+    /// The song `step` plays: the review's, for a review; nil for a drill.
+    private static func song(of step: PracticeStep, review: ReviewTarget?) -> SongID? {
+        if case .review = step { return review?.song }
+        return step.song?.song
     }
 
     /// The suggestion shown when no goal is set: the method's own target,
@@ -68,13 +79,13 @@ extension TodayModel {
         if newGoalFor.map(choices.contains) != true { newGoalFor = choices.first }
     }
 
-    /// What a goal's kind measures; nil for a free-text goal.
-    static func measure(_ kind: Goal.Kind) -> PracticeProgress.Measure? {
-        switch kind {
-        case .tempo: .tempo
-        case .streak: .streak
-        case .time: .minutes
-        case .text: nil
+    /// What checks `aim` off; nil for words, ticked off by hand.
+    static func target(of aim: Goal.Aim) -> PracticeProgress.Target? {
+        switch aim {
+        case .words: nil
+        case .tempo(let tempo, let item): .tempo(tempo, on: item)
+        case .streak(let count, let item): .streak(count: count, on: item)
+        case .minutes(let minutes): .minutes(minutes)
         }
     }
 
@@ -88,14 +99,33 @@ extension TodayModel {
         return switch newGoalKind {
         case .text: nil
         case .time: .minutes(target)
-        case .tempo: newGoalFor.map { .tempo(bpm: target, on: $0.item) }
+        case .tempo:
+            newGoalFor.flatMap { choice in
+                TempoTarget.aimed(atBPM: target, on: choice.item, songTempo: choice.songTempo)
+                    .map { .tempo($0, on: choice.item) }
+            }
         case .streak: newGoalFor.map { .streak(count: target, on: $0.item) }
         }
     }
 
-    /// How `aim` reads, its item named as Today names it among `songs`.
+    /// How `aim` reads, its item named as Today names it among `songs`,
+    /// a song's tempo read at its song's tempo there.
     func said(_ aim: Goal.Aim, songs: [Song]) -> String {
-        aim.said(cleanInARow: rules.cleanToPass) { name(of: $0, songs: songs) }
+        aim.said(
+            cleanInARow: rules.cleanToPass, naming: { name(of: $0, songs: songs) },
+            tempo: { songTempo(of: $0, songs: songs) })
+    }
+
+    /// The tempo of `item`'s song among `songs`, for a song or a part of
+    /// one; nil for a scale or a chord change, or a song gone.
+    private func songTempo(of item: PracticeItem, songs: [Song]) -> SongTempo? {
+        let song: SongID? =
+            switch item {
+            case .song(let song): song
+            case .section(let id): goalParts[id]?.song
+            case .scale, .change: nil
+            }
+        return songs.first { $0.id == song }?.tempo
     }
 
     /// What `item` is called: its song's title among `songs`, its part's
@@ -103,7 +133,7 @@ extension TodayModel {
     private func name(of item: PracticeItem, songs: [Song]) -> String {
         switch item {
         case .song(let song): songs.first { $0.id == song }?.name ?? SongNames.noneKept
-        case .section(let id): goalParts[id] ?? Self.partGone
+        case .section(let id): goalParts[id]?.name ?? Self.partGone
         case .scale(let id): ScaleStep(id: id)?.title ?? "A scale"
         case .change(let id): ChordChange(id: id)?.name ?? "A chord change"
         }
@@ -118,7 +148,7 @@ extension TodayModel {
     /// sections are read only until every part wanted is found.
     func readGoalParts(in songs: [Song]) {
         var wanted = goalPartsSource.sections
-        var parts: [String: String] = [:]
+        var parts: [String: GoalPart] = [:]
         let chosen = songs.filter { $0.id == songID }
         for song in chosen + songs.filter({ $0.id != songID }) {
             let isChosen = song.id == songID
@@ -126,7 +156,7 @@ extension TodayModel {
             for section in SongSections.peek(from: song.folder).all {
                 let id = section.id.uuidString
                 guard isChosen || wanted.contains(id) else { continue }
-                parts[id] = "\(song.name), \(section.name)"
+                parts[id] = GoalPart(name: "\(song.name), \(section.name)", song: song.id)
                 wanted.remove(id)
             }
         }
@@ -150,19 +180,20 @@ extension TodayModel {
     /// tempo goal), or minutes practiced; for a teacher's goal running
     /// longer, since the day it was taken in: "best run so far: 3 of 5".
     func progress(of goal: Goal) -> String? {
-        let aim = goal.aim
-        guard let target = aim.target, let measure = Self.measure(aim.kind) else { return nil }
+        guard let target = Self.target(of: goal.aim) else { return nil }
         let totals = totals(for: goal)
         let since = totals.isToday ? "today" : "so far"
-        switch measure {
+        let (run, needed): (Int, Int)
+        switch target {
         case .minutes: return "\(totals.practice.minutes) min so far"
-        case .tempo, .streak:
-            guard let item = aim.item else { return nil }
-            let needed = measure == .tempo ? rules.cleanToPass : target
-            let run = totals.practice.longestCleanRun(
-                on: item, atLeast: measure == .tempo ? target : nil)
-            return "best run \(since): \(min(run, needed)) of \(needed)"
+        case .tempo(let tempo, let item):
+            (run, needed) = (
+                totals.practice.longestCleanRun(on: item, reaching: tempo), rules.cleanToPass
+            )
+        case .streak(let count, let item):
+            (run, needed) = (totals.practice.longestCleanRun(on: item), count)
         }
+        return "best run \(since): \(min(run, needed)) of \(needed)"
     }
 
     /// The day a teacher's `goal` is due by, when it runs longer than a
@@ -193,10 +224,8 @@ extension TodayModel {
                 of: person, in: journal, from: first.start(in: calendar), to: now)
         }
         for goal in goals where !goal.isDone {
-            let aim = goal.aim
-            guard let target = aim.target, let measure = Self.measure(aim.kind),
-                totals(for: goal).practice.isMet(
-                    measure, target: target, on: aim.item, cleanToPass: rules.cleanToPass)
+            guard let target = Self.target(of: goal.aim),
+                totals(for: goal).practice.isMet(target, cleanToPass: rules.cleanToPass)
             else { continue }
             problems.attempt(.notSaved("the change to your goal", of: goal.id)) { [journal] in
                 try journal.setDone(goal, true)
@@ -215,7 +244,8 @@ extension TodayModel {
                 item: item,
                 reps: reps.map {
                     PracticeProgress.Rep(
-                        isClean: $0.isClean, isColdRun: $0.isColdRun, tempoBPM: $0.tempoBPM)
+                        isClean: $0.isClean, isColdRun: $0.isColdRun, tempo: $0.tempo,
+                        songTempo: $0.songTempo)
                 })
         }
         let seconds = sessions.compactMap(\.practicedSeconds).reduce(0, +)
@@ -252,18 +282,22 @@ extension TodayModel {
         stuckTempo.map { max(1, $0.bpm - rules.tempoDown(forFullSpeed: fullSpeed)) }
     }
 
-    /// What "Not moving yet" suggests as today's goal, on the song of
-    /// `fullSpeed` BPM: clean runs of the part stuck at the tempo to
-    /// rebuild from, or with no tempo, slowing down by a share of it. The
-    /// runs are of the whole song or section, which its reps check off; a
-    /// loop's, the card's advice before them, don't count toward it.
-    func rebuildGoal(fullSpeed: Int?) -> Goal.Aim {
+    /// What "Not moving yet" suggests as today's goal, on the song at
+    /// `songTempo`: clean runs of the part stuck at the tempo to rebuild
+    /// from, or with no tempo, slowing down by a share of it. The runs are
+    /// of the whole song or section, which its reps check off; a loop's,
+    /// the card's advice before them, don't count toward it.
+    func rebuildGoal(songTempo: SongTempo?) -> Goal.Aim {
+        let fullSpeed = songTempo?.fullSpeedBPM
         guard let songID, let stuckTempo, let bpm = rebuildBPM(fullSpeed: fullSpeed) else {
             let down = rules.tempoDown(forFullSpeed: fullSpeed)
             return .words("Slow down \(down) BPM and loop the hardest bars")
         }
         let item = stuckTempo.section.map { PracticeItem.section(id: $0.id) } ?? .song(songID)
-        return .tempo(bpm: bpm, on: item)
+        guard let target = TempoTarget.aimed(atBPM: bpm, on: item, songTempo: songTempo) else {
+            return .words("Loop the hardest bars at \(bpm) BPM")
+        }
+        return .tempo(target, on: item)
     }
 
     /// Ticks `goal` off, or back on. The new state is fixed now, so trying
@@ -282,6 +316,13 @@ extension TodayModel {
             refresh()
         }
     }
+}
+
+/// A part of a song a goal is on, as Today reads it: "Harbor Road,
+/// Verse", and the song it is in.
+struct GoalPart: Equatable {
+    let name: String
+    let song: SongID
 }
 
 /// What Today's goal parts are read for (``TodayModel/readGoalParts(in:)``):

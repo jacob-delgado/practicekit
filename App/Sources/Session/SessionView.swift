@@ -169,7 +169,7 @@ struct SessionView: View {
             // Only a step that counts runs: Hear It is for listening.
             let clickAt =
                 model.step.countsReps
-                ? listed?.info.fullSpeedBPM.map {
+                ? listed?.tempo.fullSpeedBPM.map {
                     (bpm: model.clickInsteadTempo(fullSpeedBPM: $0), fullSpeed: $0)
                 } : nil
             unavailable(
@@ -559,7 +559,7 @@ private struct PausedBanner: View {
 @MainActor
 private func stemsDeletedSong(tempoBPM: Double) -> Song {
     let deleted = PreviewLibrary.stemsDeletedSong
-    return deleted.with(SongInfo(tempoBPM: tempoBPM))
+    return deleted.with(SongTempo(foundBPM: tempoBPM))
 }
 
 #Preview("A step over its time") {
