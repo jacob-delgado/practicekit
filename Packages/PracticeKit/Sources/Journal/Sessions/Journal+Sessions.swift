@@ -14,17 +14,6 @@ extension Journal {
             steps: steps.map { SessionStep.Plan(step: $0.step, minutes: $0.minutes) }, at: date)
     }
 
-    /// `person`'s steps paced as their sessions ended: each with the
-    /// seconds planned for it and the seconds it took.
-    public func pacedSteps(of person: Person) throws -> [SessionStep] {
-        let id = person.persistentModelID
-        return try context.fetch(
-            FetchDescriptor<SessionStep>(
-                predicate: #Predicate {
-                    $0.session.person.persistentModelID == id && $0.actualSeconds != nil
-                }))
-    }
-
     /// Records that `step` is being practiced from `date` (its first start is
     /// kept when the person comes back to it).
     public func enter(_ step: SessionStep, at date: Date) throws {
@@ -292,5 +281,35 @@ public struct DayTempo: Equatable, Sendable {
     public init(day: Date, bpm: Int) {
         self.day = day
         self.bpm = bpm
+    }
+}
+
+/// A step paced as its session ended: what it was, and the seconds
+/// planned for it and taken.
+public struct PacedStep: Equatable, Sendable {
+    /// What the step was.
+    public let kind: StepKind
+    /// The seconds planned for it.
+    public let plannedSeconds: Double
+    /// The seconds it took.
+    public let actualSeconds: Double
+
+    /// A `kind` step planned for `plannedSeconds` that took `actualSeconds`.
+    public init(kind: StepKind, plannedSeconds: Double, actualSeconds: Double) {
+        self.kind = kind
+        self.plannedSeconds = plannedSeconds
+        self.actualSeconds = actualSeconds
+    }
+}
+
+extension PracticeSession {
+    /// Its steps paced as it ended, in order: none while it runs, nor a
+    /// step never entered or cut short.
+    public var pacedSteps: [PacedStep] {
+        orderedSteps.compactMap { step in
+            step.actualSeconds.map {
+                PacedStep(kind: step.kind, plannedSeconds: step.plannedSeconds, actualSeconds: $0)
+            }
+        }
     }
 }

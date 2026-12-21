@@ -3,9 +3,10 @@ import Journal
 import Practice
 import PracticeVocabulary
 
-/// What Progress takes from each session begun in its range, copied as
-/// the journal's long read hands over each slice
-/// (`Journal.tempoHistory`), so no session is kept past its slice.
+/// What Progress takes from each session, copied as the journal's long
+/// read hands over each slice (`Journal.tempoHistory`), so no session is
+/// kept past its slice: from every one, its steps paced; from those begun
+/// in its range, the rest.
 @MainActor
 struct RangeSessions {
     /// The range's days, up to the moment read.
@@ -23,13 +24,18 @@ struct RangeSessions {
     private(set) var itemReps: [BestTimes.Rep] = []
     /// Every rep, for what we noticed.
     private(set) var reps: [Noticed.Rep] = []
+    /// Every step paced as its session ended, ever.
+    private(set) var paced: [PacedStep] = []
 
-    /// Copies what Progress shows of each of `sessions` begun in the
-    /// range, `journal` reading each one's reps against its items.
+    /// Copies what Progress shows of each of `sessions`: its steps paced,
+    /// and, begun in the range, the rest, `journal` reading its reps
+    /// against their items.
     mutating func add(_ sessions: [PracticeSession], from journal: Journal) {
-        for session in sessions
-        where session.startedAt >= span.start && session.startedAt < span.end {
-            add(session, from: journal)
+        for session in sessions {
+            paced += session.pacedSteps
+            if session.startedAt >= span.start && session.startedAt < span.end {
+                add(session, from: journal)
+            }
         }
     }
 

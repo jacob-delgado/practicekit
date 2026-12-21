@@ -3,7 +3,8 @@ import Journal
 import Testing
 
 /// The steps Progress counts as early, on time or over: those paced as
-/// their sessions ended.
+/// their sessions ended, copied from each session the long read hands
+/// over.
 @MainActor
 struct PacedStepsTests {
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
@@ -23,27 +24,28 @@ struct PacedStepsTests {
         }
 
         // Assert
-        let paced = try journal.pacedSteps(of: sam).sorted { $0.order < $1.order }
-        #expect(paced.map(\.kind) == [.tune, .song])
-        #expect(paced.map(\.plannedSeconds) == [120, 180])
-        #expect(paced.map(\.actualSeconds) == [125, 160])
+        #expect(
+            session.pacedSteps == [
+                PacedStep(kind: .tune, plannedSeconds: 120, actualSeconds: 125),
+                PacedStep(kind: .song, plannedSeconds: 180, actualSeconds: 160),
+            ])
     }
 
-    @Test func onlyThePersonsPacedStepsCount() throws {
-        // Arrange: Sam's session running, Alex's ended
+    @Test func aStepIsPacedOnceItsSessionEndsWithItsTime() throws {
+        // Arrange: tuning and a song; the song cut short
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let alex = try journal.addPerson(named: "Alex", role: .student)
-        _ = try journal.startSession(for: sam, song: nil, steps: [(.tune, 2)], at: Self.noon)
-        let alexs = try journal.startSession(
-            for: alex, song: nil, steps: [(.tune, 2)], at: Self.noon)
+        let session = try journal.startSession(
+            for: sam, song: nil, steps: [(.tune, 2), (.song, 3)], at: Self.noon)
+        let running = session.pacedSteps
 
         // Act
         try journal.end(
-            alexs, as: .finished, at: Self.noon + 100, pausedSeconds: 0, stepSeconds: [100])
+            session, as: .finished, at: Self.noon + 100, pausedSeconds: 0,
+            stepSeconds: [100, nil])
 
-        // Assert
-        #expect(try journal.pacedSteps(of: sam).isEmpty)
-        #expect(try journal.pacedSteps(of: alex).count == 1)
+        // Assert: none while it ran; then tuning alone
+        #expect(running.isEmpty)
+        #expect(session.pacedSteps.map(\.kind) == [.tune])
     }
 }
