@@ -369,7 +369,11 @@ struct ConfirmsSongRemoval: ViewModifier {
                 removal.problem?.title ?? "", isPresented: hasProblem, presenting: removal.problem
             ) { problem in
                 if let again = problem.tryAgain {
-                    Button("Try Again") { removal.tryAgain(again) }
+                    Button("Try Again") {
+                        // On the next turn, once the alert has let
+                        // `problem` go, so a second failure is said again.
+                        Task { removal.tryAgain(again) }
+                    }
                 }
                 if let folder = problem.folder {
                     Button("Show in Finder") {
