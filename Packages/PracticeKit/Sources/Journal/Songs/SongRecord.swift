@@ -210,6 +210,19 @@ final class SongRecord {
             stemsGainDB: stemsGainDB, tempo: tempo, key: key, tuning: tuning, tab: tab)
     }
 
+    /// Where its chords in time came from, as its two dates say: found,
+    /// found and then corrected, or added by a person and never found;
+    /// nil while neither date is set, as no chords were ever kept
+    /// (`face SongRecord.chords`).
+    var chordsSource: ChordTimeline.Source? {
+        switch (chordsFoundAt, chordsCorrectedAt) {
+        case (nil, nil): nil
+        case (_?, nil): .found
+        case (_?, _?): .corrected
+        case (nil, _?): .added
+        }
+    }
+
     /// Moves the record to `next` at `date`; a state left as it was
     /// keeps its date. Leaving the Trash forgets where its folder was
     /// there.

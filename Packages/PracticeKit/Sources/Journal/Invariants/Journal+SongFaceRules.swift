@@ -11,7 +11,20 @@ extension Journal {
             .face("tab", of: SongRecord.self, tabBroken),
             .face("state", of: SongRecord.self, stateBroken),
             lyricsRemovedRule,
+            chordsRule,
         ]
+    }
+
+    /// A song with chords in time says where they came from: found, or
+    /// a person's, by one of its two dates.
+    private static var chordsRule: InvariantRule {
+        InvariantRule(name: "face SongRecord.chords") { context in
+            try context.fetch(
+                FetchDescriptor<SongRecord>(
+                    predicate: #Predicate { $0.chordsFoundAt == nil && $0.chordsCorrectedAt == nil }
+                )
+            ).count { !($0.timeline ?? []).isEmpty }
+        }
     }
 
     /// Lyrics marked removed have no lines: keeping lines takes the mark

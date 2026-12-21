@@ -34,16 +34,14 @@ extension Journal {
         }
     }
 
-    /// `song`'s chords in time, as found and corrected, and whether a
-    /// person corrected them; nil while none were ever found or added, and
-    /// for a song the journal has no record of.
+    /// `song`'s chords in time, as found and corrected, and where they
+    /// came from; nil while none were ever found or added, and for a song
+    /// the journal has no record of.
     public func chordTimeline(of song: SongID) throws -> ChordTimeline? {
         guard let record = try existingRecord(of: song) else { return nil }
         let rows = record.timeline ?? []
-        guard record.chordsFoundAt != nil || record.chordsCorrectedAt != nil || !rows.isEmpty
-        else { return nil }
-        return ChordTimeline(
-            changes: rows.compactMap(\.change), isCorrected: record.chordsCorrectedAt != nil)
+        guard let source = record.chordsSource ?? (rows.isEmpty ? nil : .found) else { return nil }
+        return ChordTimeline(changes: rows.compactMap(\.change), source: source)
     }
 
     /// Keeps `found`, the chords Find Chords found in `song`'s sound at

@@ -96,20 +96,18 @@ extension PlayerModel {
         let changes = stride(from: 0, to: previewSeconds, by: bar).enumerated().map {
             ChordTimeline.Change(time: $1, chord: progression[$0 % progression.count])
         }
-        return ChordTimeline(changes: changes, isCorrected: true)
+        return ChordTimeline(changes: changes, source: .corrected)
     }
 
-    /// Keeps `chords` as the song's in its journal, found, or corrected by
-    /// ear as `chords` says, and reads them into the chord lane, as the
-    /// song opening does; returns the player, for a preview to show.
+    /// Keeps `chords` as the song's in its journal, from where `chords`
+    /// says they came: found, found and corrected by ear, or added by
+    /// hand; and reads them into the chord lane, as the song opening does;
+    /// returns the player, for a preview to show.
     func keepingChords(_ chords: ChordTimeline) -> PlayerModel {
         let (journal, id) = (journal, song.id)
         problems.attempt(.couldNot("keep the preview's chords")) {
-            if chords.isCorrected {
-                try journal.correctChords(chords, of: id)
-            } else {
-                try journal.keepFoundChords(chords.changes, of: id)
-            }
+            if chords.source != .added { try journal.keepFoundChords(chords.changes, of: id) }
+            if chords.isChangedByAPerson { try journal.correctChords(chords, of: id) }
         }
         chordLane.read()
         return self
