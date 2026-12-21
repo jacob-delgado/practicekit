@@ -53,31 +53,61 @@ final class ChordLane {
         }
     }
 
-    /// Finds a first draft from the guitar and bass, replacing what's here:
-    /// a removal from the chords it replaces can't be undone on
-    /// `undoManager` into it.
+    /// Finds a first draft from the guitar and bass, in place of chords
+    /// found before: chords a person changed, found or added, in another
+    /// window since this one read them, stay, and show here. A removal
+    /// from the chords it replaces can't be undone on `undoManager` into
+    /// it.
     func findDraft(
         stems: StemFiles, key: KeyEstimate?, tuningOffset: Double, undoManager: UndoManager?
     ) async {
-        guard !isFinding else { return }
+        guard let found = await find(stems: stems, key: key, tuningOffset: tuningOffset) else {
+            return
+        }
+        let (journal, song) = (journal, song)
+        keepFound(found, undoManager: undoManager) { try journal.keepFoundChords($0, of: song) }
+    }
+
+    /// Finds a first draft from the guitar and bass, in place of the
+    /// chords here, a person's changes too, as they said it may. A
+    /// removal from the chords it replaces can't be undone on
+    /// `undoManager` into it.
+    func findDraftReplacingChanges(
+        stems: StemFiles, key: KeyEstimate?, tuningOffset: Double, undoManager: UndoManager?
+    ) async {
+        guard let found = await find(stems: stems, key: key, tuningOffset: tuningOffset) else {
+            return
+        }
+        let (journal, song) = (journal, song)
+        keepFound(found, undoManager: undoManager) {
+            try journal.replaceChords(withFound: $0, of: song)
+        }
+    }
+
+    /// The chords found in the guitar and bass; nil while a draft is
+    /// being found already, while the chords here weren't read, as a draft
+    /// kept then would replace chords no one saw, or with stems that
+    /// couldn't be read, which `problem` says.
+    private func find(
+        stems: StemFiles, key: KeyEstimate?, tuningOffset: Double
+    ) async -> [ChordTimeline.Change]? {
+        guard !isFinding, chords.isRead else { return nil }
         isFinding = true
         defer { isFinding = false }
         let beats = beats
-        let guesses: [ChordGuess]
         do {
-            guesses = try await Task.detached(priority: .userInitiated) {
+            let guesses = try await Task.detached(priority: .userInitiated) {
                 let harmony = try AudioFile.load(stems.url(for: .other))
                 let bass = try AudioFile.load(stems.url(for: .bass))
                 return ChordFinder.find(
                     harmony: harmony, bass: bass, beats: beats, key: key, tuningOffset: tuningOffset
                 )
             }.value
+            return guesses.map(Self.change)
         } catch {
             problem = "The song's stems couldn't be read to find its chords."
-            return
+            return nil
         }
-        keepFound(guesses.map(Self.change))
-        undoManager?.removeAllActions(withTarget: self)
     }
 
     /// Names the chord at `index` again.
@@ -122,15 +152,30 @@ final class ChordLane {
         correct { $0.add(chord, at: time) }
     }
 
-    /// Keeps `found`, the chords found in the sound, in place of those
-    /// here: a draft, no longer corrected.
-    private func keepFound(_ found: [ChordTimeline.Change]) {
-        let (journal, song) = (journal, song)
-        let kept = problems.attempt(.notSaved("\(name)'s chords")) { [weak self] in
-            try journal.keepFoundChords(found, of: song)
-            self?.chords = .read(ChordTimeline(changes: found))
+    /// Keeps `found`, the chords found in the sound, by `keeping`: a
+    /// draft, in place of those here. Chords a person changed in another
+    /// window since, which the journal keeps over an unasked draft, are
+    /// read so they show, and the lane says so; one that couldn't be
+    /// saved is said in the window's notice, with Try Again.
+    private func keepFound(
+        _ found: [ChordTimeline.Change], undoManager: UndoManager?,
+        by keeping: @escaping @MainActor ([ChordTimeline.Change]) throws -> Void
+    ) {
+        problems.attempt(.notSaved("\(name)'s chords")) { [weak self] in
+            guard let self else { return }
+            do {
+                try keeping(found)
+            } catch Journal.Failure.chordsChanged {
+                read()
+                problem =
+                    "These chords were changed in another window, so the draft found didn't "
+                    + "replace them. Find the chords again to replace them."
+                return
+            }
+            chords = .read(ChordTimeline(changes: found))
+            problem = nil
+            undoManager?.removeAllActions(withTarget: self)
         }
-        if kept { problem = nil }
     }
 
     /// Corrects the chords with `edit`, none yet starting empty, and keeps

@@ -208,8 +208,12 @@ last kept the chords found in its sound, none found included
 *Find Chords Again*. `chordsCorrectedAt` says when a person last changed
 the chords in time, by adding, renaming or removing one
 (`correctChords(_:of:at:)`), and goes back to nil as chords found
-replace theirs: while it is set, finding the chords again asks first.
-Found alone, they are a draft as found; both, found and then corrected;
+replace theirs: while it is set, finding the chords again asks first,
+and the journal is the one that decides: it refuses a draft kept over
+them unasked (`Failure.chordsChanged`), as a window may have read them
+before another changed them, and keeps one only through
+`replaceChords(withFound:of:at:)`, once the person said it may. Found
+alone, they are a draft as found; both, found and then corrected;
 changed alone, added by a person and never found. A song with neither,
 and no chord in time, has no chords yet.
 

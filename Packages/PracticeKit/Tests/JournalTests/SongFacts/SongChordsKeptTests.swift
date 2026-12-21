@@ -141,7 +141,30 @@ struct SongChordsKeptTests {
         #expect(kept.source == .added)
     }
 
-    @Test func findingAgainReplacesCorrectionsAndIsNoLongerCorrected() throws {
+    /// A draft found replaces a person's chords only once they said it
+    /// may: a window that read the chords before another changed them,
+    /// or never read them, can't replace them unasked.
+    @Test(arguments: [ChordTimeline.Source.corrected, .added])
+    func aDraftFoundDoesntReplaceAPersonsChordsUnasked(source: ChordTimeline.Source) throws {
+        // Arrange: chords a person corrected, or added by hand
+        let journal = try Journal.inMemory(knowing: harborRoad)
+        if source == .corrected {
+            try journal.keepFoundChords(try Self.changes("G", "D"), of: harborRoad, at: Self.noon)
+        }
+        var theirs = try journal.chordTimeline(of: harborRoad) ?? ChordTimeline(source: .added)
+        theirs.add(try Self.chord("C"), at: 1)
+        try journal.correctChords(theirs, of: harborRoad, at: Self.noon + 60)
+        let kept = try journal.chordTimeline(of: harborRoad)
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.chordsChanged) {
+            try journal.keepFoundChords(
+                try Self.changes("A", "E", "D"), of: harborRoad, at: Self.noon + 120)
+        }
+        #expect(try journal.chordTimeline(of: harborRoad) == kept)
+    }
+
+    @Test func findingAgainAsAskedReplacesCorrectionsAndIsNoLongerCorrected() throws {
         // Arrange: found, then corrected
         let journal = try Journal.inMemory(knowing: harborRoad)
         try journal.keepFoundChords(try Self.changes("G", "D"), of: harborRoad, at: Self.noon)
@@ -149,9 +172,9 @@ struct SongChordsKeptTests {
         corrected.add(try Self.chord("C"), at: 1)
         try journal.correctChords(corrected, of: harborRoad, at: Self.noon + 60)
 
-        // Act
-        try journal.keepFoundChords(
-            try Self.changes("A", "E", "D"), of: harborRoad, at: Self.noon + 120)
+        // Act: the person said the draft may replace them
+        try journal.replaceChords(
+            withFound: try Self.changes("A", "E", "D"), of: harborRoad, at: Self.noon + 120)
 
         // Assert
         let kept = try #require(try journal.chordTimeline(of: harborRoad))

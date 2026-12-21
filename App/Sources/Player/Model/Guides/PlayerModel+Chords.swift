@@ -14,6 +14,15 @@ extension PlayerModel {
         readKey()
     }
 
+    /// Finds a first draft of the song's chords in place of those it
+    /// has, a person's changes too, as they said it may.
+    func findChordsReplacingChanges(undoManager: UndoManager?) async {
+        await chordLane.findDraftReplacingChanges(
+            stems: stems, key: keyGuess, tuningOffset: song.tuningOffset?.value ?? 0,
+            undoManager: undoManager)
+        readKey()
+    }
+
     /// The song's key as heard with the Key shift: names the recording's
     /// chords and notes as they sound, in the key the Key control shows.
     var heardKey: HeardKey { HeardKey(recorded: likelyKey, shift: keyShift) }

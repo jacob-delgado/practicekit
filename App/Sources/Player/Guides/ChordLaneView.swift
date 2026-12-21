@@ -39,7 +39,7 @@ struct ChordLaneView: View {
         }
         .confirmationDialog("Replace your corrected chords?", isPresented: $isConfirmingDraft) {
             Button("Find Chords Again", role: .destructive) {
-                Task { await model.findChords(undoManager: undoManager) }
+                Task { await model.findChordsReplacingChanges(undoManager: undoManager) }
             }
         } message: {
             Text("A new draft from the sound replaces the chords you've corrected.")
@@ -164,7 +164,10 @@ struct ChordLaneView: View {
         return "\(name) in \(beats) \(beats == 1 ? "beat" : "beats")"
     }
 
+    /// Finds a draft, reading the chords afresh first, as another window
+    /// may have changed them since: asks before replacing a person's.
     private func findDraft() {
+        guard lane.read() else { return }
         if lane.timeline?.isChangedByAPerson == true {
             isConfirmingDraft = true
         } else {
