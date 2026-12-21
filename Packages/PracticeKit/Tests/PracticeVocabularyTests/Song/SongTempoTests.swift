@@ -182,3 +182,67 @@ struct TempoTargetAimedTests {
         #expect(target == nil)
     }
 }
+
+/// What a tempo goal is typed in: BPM, or a percent of full speed on a
+/// song with no tempo yet, the share the journal keeps.
+struct TempoGoalUnitTests {
+    @Test(arguments: [SongTempo?.none, SongTempo()])
+    func aSongWithNoTempoTakesAPercentOfFullSpeed(tempo: SongTempo?) {
+        // Act
+        let unit = TempoGoalUnit(on: .section(id: SectionID()), songTempo: tempo)
+
+        // Assert
+        #expect(unit == .percentOfFullSpeed)
+    }
+
+    @Test func aSongWithATempoTakesBPM() {
+        // Act
+        let unit = TempoGoalUnit(on: .song(SongID(UUID())), songTempo: SongTempo(foundBPM: 92))
+
+        // Assert
+        #expect(unit == .bpm)
+    }
+
+    @Test(arguments: [PracticeItem.scale(id: "c-major"), .change(id: "g-c")])
+    func aDrillTakesItsMetronomesBPM(item: PracticeItem) {
+        // Act
+        let unit = TempoGoalUnit(on: item, songTempo: nil)
+
+        // Assert
+        #expect(unit == .bpm)
+    }
+
+    @Test func aPercentOnASongWithNoTempoIsKeptAsItsShare() {
+        // Arrange
+        let song = PracticeItem.song(SongID(UUID()))
+        let unit = TempoGoalUnit(on: song, songTempo: nil)
+
+        // Act
+        let target = unit.target(80, on: song, songTempo: nil)
+
+        // Assert
+        #expect(target == .speed(0.8))
+    }
+
+    @Test func bpmOnASongWithATempoIsKeptAsItsShare() {
+        // Arrange
+        let song = PracticeItem.song(SongID(UUID()))
+        let tempo = SongTempo(foundBPM: 92)
+        let unit = TempoGoalUnit(on: song, songTempo: tempo)
+
+        // Act
+        let target = unit.target(69, on: song, songTempo: tempo)
+
+        // Assert
+        #expect(target == .speed(0.75))
+    }
+
+    @Test(arguments: [PracticeItem.scale(id: "c-major"), .change(id: "g-c")])
+    func aPercentOnADrillIsNone(item: PracticeItem) {
+        // Act
+        let target = TempoGoalUnit.percentOfFullSpeed.target(80, on: item, songTempo: nil)
+
+        // Assert
+        #expect(target == nil)
+    }
+}

@@ -123,3 +123,37 @@ extension TempoTarget {
         }
     }
 }
+
+/// What a tempo goal is typed in: BPM, or a percent of full speed on a
+/// song or a part of one whose song has no tempo yet, which is the share
+/// the journal keeps and reads as a BPM once the song has a tempo.
+public enum TempoGoalUnit: Hashable, Sendable {
+    /// BPM: a song's, read at its tempo, or a drill's metronome's.
+    case bpm
+    /// A percent of the song's full speed.
+    case percentOfFullSpeed
+
+    /// The unit a goal on `item` is typed in, its song at `songTempo`.
+    public init(on item: PracticeItem, songTempo: SongTempo?) {
+        switch item {
+        case .song, .section: self = songTempo?.fullSpeedBPM == nil ? .percentOfFullSpeed : .bpm
+        case .scale, .change: self = .bpm
+        }
+    }
+
+    /// A goal of `number` in this unit on `item`, its song at
+    /// `songTempo`, as the journal keeps it; nil where the unit doesn't
+    /// fit, a percent on a drill or BPM on a song with no tempo.
+    public func target(
+        _ number: Int, on item: PracticeItem, songTempo: SongTempo?
+    )
+        -> TempoTarget?
+    {
+        switch (self, item) {
+        case (.bpm, _): TempoTarget.aimed(atBPM: number, on: item, songTempo: songTempo)
+        case (.percentOfFullSpeed, .song), (.percentOfFullSpeed, .section):
+            .speed(Double(number) / 100)
+        case (.percentOfFullSpeed, .scale), (.percentOfFullSpeed, .change): nil
+        }
+    }
+}

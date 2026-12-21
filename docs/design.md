@@ -771,7 +771,10 @@ shift every later layer; tempo and length lock once a loop exists.
   listed first, a scale, a chord change), and only its reps count: a tempo
   goal is met by 5 clean in a row at that tempo or faster ("Harbor Road,
   Verse: 5 clean in a row at 80 BPM"), a streak by that many clean in a
-  row; cold runs don't count toward either. A run in a row is back to
+  row; cold runs don't count toward either. A tempo goal on a song with
+  no tempo yet is typed as a percent of full speed, the share kept, with
+  a sentence under the field saying why and pointing to Set Tempo… for a
+  BPM; it reads as a BPM once the song has a tempo. A run in a row is back to
   back in one step over the same of the song, as the coach and Progress
   count it: a loop or another step between ends it. A section looped in
   a step on the whole song counts for that section, not the song, and a

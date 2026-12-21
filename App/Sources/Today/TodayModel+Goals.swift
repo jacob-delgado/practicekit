@@ -12,6 +12,11 @@ struct GoalChoice: Hashable {
     /// The tempo of its song, for a song or a part of one, which a tempo
     /// goal on it is a share of; nil for a scale or a chord change.
     var songTempo: SongTempo?
+    /// Its song's name, for a song or a part of one; nil for a drill.
+    var songName: String?
+
+    /// What a tempo goal on it is typed in.
+    var tempoUnit: TempoGoalUnit { TempoGoalUnit(on: item, songTempo: songTempo) }
 
     /// Whether it is the song chosen for today, or its part.
     var isSong: Bool {
@@ -47,9 +52,9 @@ extension TodayModel {
                 let name = step.detail(
                     pathScale: targets.pathScale, review: review, on: today, songs: songs)
             else { return nil }
-            let song = Self.song(of: step, review: review)
-            return GoalChoice(
-                item: item, name: name, songTempo: songs.first { $0.id == song }?.tempo)
+            let songID = Self.song(of: step, review: review)
+            let song = songs.first { $0.id == songID }
+            return GoalChoice(item: item, name: name, songTempo: song?.tempo, songName: song?.name)
         }
     }
 
@@ -101,7 +106,7 @@ extension TodayModel {
         case .time: .minutes(target)
         case .tempo:
             newGoalFor.flatMap { choice in
-                TempoTarget.aimed(atBPM: target, on: choice.item, songTempo: choice.songTempo)
+                choice.tempoUnit.target(target, on: choice.item, songTempo: choice.songTempo)
                     .map { .tempo($0, on: choice.item) }
             }
         case .streak: newGoalFor.map { .streak(count: target, on: $0.item) }
