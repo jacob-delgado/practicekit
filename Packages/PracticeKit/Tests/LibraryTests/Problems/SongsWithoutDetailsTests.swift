@@ -17,14 +17,14 @@ struct SongsWithoutDetailsTests {
         (
             1,
             "A song in your library isn't listed: PracticeKit no longer has its details. Add "
-                + "Again lists it with its tracks; its sections, chords and lyrics need marking "
-                + "again."
+                + "Again lists it with its tracks; its sections, chords and lyrics, and any key, "
+                + "tempo, tuning or capo you set, need setting up again."
         ),
         (
             3,
             "3 songs in your library aren't listed: PracticeKit no longer has their details. "
-                + "Add Again lists them with their tracks; their sections, chords and lyrics "
-                + "need marking again."
+                + "Add Again lists them with their tracks; their sections, chords and lyrics, "
+                + "and any key, tempo, tuning or capo you set, need setting up again."
         ),
     ])
     func songsFoundWithoutDetailsAreOfferedToAddAgain(count: Int, sentence: String) {
