@@ -33,10 +33,19 @@ public enum SongFoundAgain {
         let mix = try mixed(stems)
         try Task.checkCancellation()
         return FoundSong(
-            id: folder.id, title: named.title ?? Song.untitled, artist: named.artist,
+            id: folder.id, title: named.title ?? untitled(lasting: seconds), artist: named.artist,
             album: named.album, recordingSeconds: seconds,
             recordingTuningSemitones: Tuning.offset(of: mix)?.value, stemsID: stemsID,
             foundTempoBPM: Tempo.estimate(of: mix))
+    }
+
+    /// What a song no mix names is called: untitled, and its length,
+    /// "A song without a name (4:12)", so the songs Add Again finds with
+    /// no name can be told apart before they're renamed.
+    private static func untitled(lasting seconds: Double) -> String {
+        let length = Duration.seconds(Int(seconds.rounded(.down)))
+            .formatted(.time(pattern: .minuteSecond))
+        return "\(Song.untitled) (\(length))"
     }
 
     /// The newest of `stems`, folders of whole tracks by the ID each is

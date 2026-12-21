@@ -42,7 +42,8 @@ struct SongFoundAgainTests {
 
     /// A song is found again in its newest whole tracks, at their length
     /// and the tempo heard in them, at no gain, as theirs can't be known;
-    /// with no mixes to name it, it has no name.
+    /// with no mixes to name it, it has no name, and is told apart from
+    /// others with none by its length.
     @Test func aSongsFolderIsFoundAgainInItsNewestTracks() async throws {
         // Arrange
         let workspace = try Workspace()
@@ -62,7 +63,7 @@ struct SongFoundAgainTests {
 
         // Assert
         #expect(found.id == folder.id)
-        #expect(found.title == "A song without a name")
+        #expect(found.title == "A song without a name (0:04)")
         #expect(found.stemsID == newerID)
         #expect(found.stemsGainDB == 0)
         #expect(abs(found.recordingSeconds - 4) < 0.01)

@@ -69,8 +69,9 @@ struct SongsWithoutDetailsNotice: View {
     private static let addAgainHelp: String =
         "Lists each song again with its separated tracks, which may play a little quieter "
         + "than before. Its tempo, and how far the recording is from A = 440 Hz, are heard "
-        + "again; its name comes from the newest mix you exported, if there is one, otherwise "
-        + "rename it. A key, tempo, tuning or capo you set needs setting again."
+        + "again; its name comes from the newest mix you exported, if there is one; otherwise "
+        + "it's “A song without a name” and its length, for you to rename. A key, tempo, "
+        + "tuning or capo you set needs setting again."
 
     /// Add Again, Show in Finder where the sentence asks, and Dismiss, or
     /// how far Add Again has got
