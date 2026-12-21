@@ -294,43 +294,45 @@ final class SongRemoval {
         "Move “\(asked.song.name)” to the Trash?"
     }
 
-    /// What goes to the Trash, that it can be put back, what emptying the
-    /// Trash frees and that it removes the song for good, and that its
-    /// practice history stays either way.
+    /// What goes to the Trash; that it can be put back, from the sidebar
+    /// or by Edit › Undo; and what emptying the Trash frees, that it
+    /// removes the song for good, and that its practice history stays:
+    /// three sentences, as an alert's message is short.
     static func consequence(_ asked: Asked) -> String {
-        let takes = takesGoing(asked.takes)
+        let goes =
+            switch takesGoing(asked.takes) {
+            case nil: "Its tracks and mixes go to the Trash."
+            case let takes?: "Its tracks, mixes and \(takes) go to the Trash."
+            }
         let frees = asked.bytes.formatted(.fileSize)
-        let practice =
-            asked.isShared
-            ? "Everyone's practice history with it stays either way."
-            : "Your practice history with it stays either way."
-        return "Its audio goes to the Trash: its separated tracks and mixes\(takes). You can put "
-            + "it back from Trash in the sidebar. Emptying the Trash frees \(frees) and removes "
-            + "the song for good. \(practice)"
+        let whose = asked.isShared ? "everyone's" : "your"
+        // Edit › Undo kept on one line, as the menu names it.
+        return "\(goes) Put it back from the Trash at the end of the sidebar, or with "
+            + "Edit\u{00A0}›\u{00A0}Undo. Emptying the Trash frees \(frees) and removes it for "
+            + "good; \(whose) practice history stays."
     }
 
-    /// The takes that go with the song, at the end of the list of what
-    /// goes: the person's own, and those of the other people who practice
-    /// here, who may not know theirs go too, never named; with nobody
+    /// The takes that go with the song, last of what goes, nil for none:
+    /// the person's own, and those of the other people who practice here,
+    /// who may not know theirs go too, never named; with nobody
     /// practicing, nobody's in particular.
-    private static func takesGoing(_ takes: TakeFiles.Count) -> String {
+    private static func takesGoing(_ takes: TakeFiles.Count) -> String? {
         let all = takes.all
         let byOthers =
             takes.otherPeople == 1
             ? "someone else who practices here" : "other people who practice here"
         switch all {
-        case 0: return ""
+        case 0: return nil
         case takes.yours:
-            return all == 1 ? ", and your recorded take" : ", and your \(all) recorded takes"
+            return all == 1 ? "your recorded take" : "your \(all) recorded takes"
         case takes.others:
             return all == 1
-                ? ", and a take recorded by \(byOthers)"
-                : ", and \(all) takes recorded by \(byOthers)"
-        case 1: return ", and a recorded take"
+                ? "a take recorded by \(byOthers)" : "\(all) takes recorded by \(byOthers)"
+        case 1: return "a recorded take"
         default:
-            guard takes.others > 0 else { return ", and \(all) recorded takes" }
+            guard takes.others > 0 else { return "\(all) recorded takes" }
             let others = takes.others == 1 ? "one" : "\(takes.others)"
-            return ", and \(all) recorded takes, \(others) of them by \(byOthers)"
+            return "\(all) recorded takes, \(others) of them by \(byOthers),"
         }
     }
 }

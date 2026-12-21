@@ -3504,16 +3504,16 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   Trash…* (⌘⌫) for the song the window shows, dimmed with none or while
   a text field types, as ⌘⌫ there deletes to the start of the line. All
   three ask alike, titled for the button: "Move “Harbor Road” to the
-  Trash?", with *Move to Trash* and *Cancel*. It says its audio goes to
-  the Trash (its separated tracks and mixes, and "your 7 recorded
-  takes", or with others' "10 recorded takes, 3 of them by someone else
-  who practices here", "by other people" for two or more, never named;
-  with nobody practicing, "4 recorded takes", nobody's in particular),
-  that it can be put back from Trash in the sidebar, that emptying the
-  Trash frees what it takes, counting all of it, and removes the song
-  for good, and that the practice history with it stays either way
-  ("Everyone's practice history with it stays either way" where others
-  practice here too). Its sections, chords, lyrics and tab placement are
+  Trash?", with *Move to Trash* and *Cancel*. It says, in three
+  sentences, what goes to the Trash ("Its tracks, mixes and your 7
+  recorded takes go to the Trash.", or with others' "10 recorded takes,
+  3 of them by someone else who practices here,", "by other people" for
+  two or more, never named; with nobody practicing, "4 recorded takes",
+  nobody's in particular), that it can be put back from the Trash at the
+  end of the sidebar or with Edit › Undo, and that emptying the Trash
+  frees what it takes, counting all of it, and removes it for good,
+  while the practice history stays ("everyone's practice history" where
+  others practice here too). Its sections, chords, lyrics and tab placement are
   the history's, so they stay too. The folder goes to the Trash, then
   the history notes the song there, in one turn. A folder that can't be
   moved says to check that it opens in Finder, with *Try Again*, which
