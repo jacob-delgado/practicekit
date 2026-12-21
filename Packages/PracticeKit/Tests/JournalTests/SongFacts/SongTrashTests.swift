@@ -59,7 +59,7 @@ struct SongTrashTests {
         let trashed = TrashedSong(
             id: song, title: "Harbor Road", since: Self.noon + 60, folder: folder)
         #expect(try Self.inTrash(journal) == [trashed])
-        #expect(await TrashedSong.stillHeld(try Self.inTrash(journal)) == [trashed])
+        #expect(try await TrashedSong.stillHeld(try Self.inTrash(journal)) == [trashed])
         #expect(try journal.songs(withIDs: [song]).isEmpty)
         #expect(try journal.songTitles()[song] == "Harbor Road")
         #expect(try journal.invariantViolations().isEmpty)
@@ -69,9 +69,33 @@ struct SongTrashTests {
 
         // Assert: still in the Trash, as far as the journal knows
         #expect(try Self.inTrash(journal) == [trashed])
-        #expect(await TrashedSong.stillHeld(try Self.inTrash(journal)).isEmpty)
+        #expect(try await TrashedSong.stillHeld(try Self.inTrash(journal)).isEmpty)
         #expect(try journal.songs(withIDs: [song]).isEmpty)
         #expect(try journal.songTitles()[song] == "Harbor Road")
+    }
+
+    /// A check of the Trash given up, as a window's list read again gives
+    /// up the read before it, throws rather than say which folders are
+    /// there, with songs in the Trash or none, so the read given up shows
+    /// nothing it found.
+    @Test func aCheckOfTheTrashGivenUpThrows() async throws {
+        // Arrange
+        let folder = try Self.trashedFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (journal, _) = try Self.journal(with: .inTrash, trashedAt: folder)
+        let inTrash = try Self.inTrash(journal)
+        let checks = [
+            Task { try await TrashedSong.stillHeld(inTrash) },
+            Task { try await TrashedSong.stillHeld([]) },
+        ]
+
+        // Act
+        for check in checks { check.cancel() }
+
+        // Assert
+        for check in checks {
+            await #expect(throws: CancellationError.self) { try await check.value }
+        }
     }
 
     /// Put back, a song is listed in the library again and no more in
