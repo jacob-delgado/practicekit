@@ -18,4 +18,14 @@ public enum MixFileName {
         let title = ItemName.safe(title, maximumBytes: ItemName.maximumBytes - ending.utf8.count)
         return (title ?? "") + ending
     }
+
+    /// The title of the song a mix's file `name` was made for, as
+    /// ``name(title:label:bpm:fileExtension:)`` made it safe: what comes
+    /// before its label. Nil for a name no mix has.
+    public static func songTitle(ofFileName name: String) -> String? {
+        guard let dot = name.lastIndex(of: ".") else { return nil }
+        var named = name[..<dot]
+        if let tempo = named.wholeMatch(of: /(.*) - [0-9]+ BPM/) { named = tempo.1 }
+        return ExportVariant.title(in: named, beforeLabelOpenedBy: " - ", closedBy: "")
+    }
 }

@@ -26,7 +26,10 @@ maps the rest.
 - **A song is its `SongRecord`, named by `SongID`** (`Songs/SongRecord.swift`).
   Only an import inserts one (`begin(_:)`, `Songs/Journal+SongFacts.swift`),
   refusing a song it has, so there is one per song; it is `importing`
-  until its folder is in, then `ready`. A write that names a song finds
+  until its folder is in, then `ready`. Add Again inserts one too, for a
+  folder in the library it has no record of (`syncSongs` names them),
+  `ready` at once, as its folder is in already, and leaves a song it has
+  as it is (`addAgain(_:tab:at:)`). A write that names a song finds
   its record with `record(of:)`, which refuses one it doesn't know or
   that is still importing (`Failure.songUnknown`), so history names only
   songs listed; a read that only looks uses `existingRecord(of:)`. A

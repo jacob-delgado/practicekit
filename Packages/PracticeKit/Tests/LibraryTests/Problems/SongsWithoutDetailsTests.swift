@@ -1,0 +1,149 @@
+import Foundation
+import Library
+import PracticeVocabulary
+import Testing
+
+/// The notice of songs PracticeKit has no details for: what it says, and
+/// Add Again's way through them.
+struct SongsWithoutDetailsTests {
+    /// `count` song folders found with no details.
+    private static func folders(_ count: Int) -> [SongFolderFound] {
+        (0..<count).map { _ in
+            SongFolderFound(id: SongID(), folder: URL(filePath: "/Music/PracticeKit/Songs/x"))
+        }
+    }
+
+    @Test(arguments: [
+        (
+            1,
+            "PracticeKit has no details for a song in your library, so it isn't listed. Click "
+                + "Add Again to list it."
+        ),
+        (
+            3,
+            "PracticeKit has no details for 3 songs in your library, so they aren't listed. "
+                + "Click Add Again to list them."
+        ),
+    ])
+    func songsFoundWithoutDetailsAreOfferedToAddAgain(count: Int, sentence: String) {
+        // Arrange
+        var notice = SongsWithoutDetails()
+
+        // Act
+        notice.found(Self.folders(count))
+
+        // Assert
+        #expect(notice.isShown)
+        #expect(notice.sentence == sentence)
+        #expect(notice.canAddAgain)
+    }
+
+    @Test func noSongsFoundWithoutDetailsShowNothing() {
+        // Arrange
+        var notice = SongsWithoutDetails()
+
+        // Act
+        notice.found([])
+
+        // Assert
+        #expect(!notice.isShown)
+    }
+
+    /// Add Again says how far it got as each song is added, and goes once
+    /// each is.
+    @Test func addingAgainSaysHowFarItGot() throws {
+        // Arrange
+        var notice = SongsWithoutDetails()
+        let found = Self.folders(3)
+        notice.found(found)
+
+        // Act: begun
+        let adding = try notice.beginAdding()
+
+        // Assert
+        #expect(adding == found)
+        #expect(notice.sentence == "Adding 3 songs again…")
+        #expect(notice.progress == 0)
+        #expect(!notice.canAddAgain)
+
+        // Act: two added
+        try notice.added(found[0].id)
+        try notice.added(found[1].id)
+
+        // Assert
+        #expect(notice.progress == 2.0 / 3)
+
+        // Act: done
+        try notice.added(found[2].id)
+        try notice.finished()
+
+        // Assert
+        #expect(!notice.isShown)
+    }
+
+    /// Songs whose tracks couldn't be read stay, said so, to add again.
+    @Test func songsNotAddedAreSaidWithWhatToDo() throws {
+        // Arrange
+        var notice = SongsWithoutDetails()
+        let found = Self.folders(2)
+        notice.found(found)
+        _ = try notice.beginAdding()
+        try notice.added(found[0].id)
+
+        // Act
+        try notice.couldNotAdd()
+        try notice.finished()
+
+        // Assert
+        #expect(
+            notice.sentence
+                == "Couldn't add a song again, as its separated tracks couldn't be read. Check "
+                + "that you can open its folder in Finder, then click Add Again.")
+        #expect(notice.canAddAgain)
+        #expect(notice.toShowInFinder == found.suffix(1).map(\.folder))
+    }
+
+    /// Put away, the notice stays away while the same songs are found,
+    /// and comes back with another.
+    @Test func putAwayItStaysAwayUntilAnotherSongIsFound() throws {
+        // Arrange
+        var notice = SongsWithoutDetails()
+        let found = Self.folders(2)
+        notice.found(found)
+
+        // Act: put away, then the same found again
+        try notice.putAway()
+        notice.found(found)
+
+        // Assert
+        #expect(!notice.isShown)
+
+        // Act: another found
+        notice.found(found + Self.folders(1))
+
+        // Assert
+        #expect(notice.isShown)
+        #expect(notice.sentence.contains("3 songs"))
+    }
+
+    @Test func addAgainIsRefusedWithNoneFound() {
+        // Arrange
+        var notice = SongsWithoutDetails()
+
+        // Act & Assert
+        #expect(throws: SongsWithoutDetails.Refusal.noneToAdd) { try notice.beginAdding() }
+        #expect(throws: SongsWithoutDetails.Refusal.notAdding) { try notice.added(SongID()) }
+        #expect(throws: SongsWithoutDetails.Refusal.notAdding) { try notice.finished() }
+    }
+
+    @Test func addAgainAndDismissAreRefusedWhileItAdds() throws {
+        // Arrange
+        var notice = SongsWithoutDetails()
+        notice.found(Self.folders(1))
+        _ = try notice.beginAdding()
+
+        // Act & Assert
+        #expect(throws: SongsWithoutDetails.Refusal.adding) { try notice.beginAdding() }
+        #expect(throws: SongsWithoutDetails.Refusal.adding) { try notice.putAway() }
+    }
+}

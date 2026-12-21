@@ -181,7 +181,7 @@ public struct SongExporter: Sendable {
         MP3Encoder.Tags(
             title: variant.title(song: song.name, tempo: song.tempo.bpm),
             artist: song.facts.artist,
-            album: "\(song.facts.album ?? "Practice") (Practice Tracks)",
+            album: ExportVariant.albumTag(of: song.facts.album),
             artwork: Self.artwork(of: song))
     }
 
@@ -205,7 +205,7 @@ public struct SongExporter: Sendable {
                     as NSString),
             Self.item(
                 .commonIdentifierAlbumName,
-                "\(song.facts.album ?? "Practice") (Practice Tracks)" as NSString),
+                ExportVariant.albumTag(of: song.facts.album) as NSString),
         ]
         if let artist = song.facts.artist {
             items.append(Self.item(.commonIdentifierArtist, artist as NSString))

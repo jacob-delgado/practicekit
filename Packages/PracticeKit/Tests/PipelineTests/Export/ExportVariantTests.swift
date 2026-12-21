@@ -72,4 +72,37 @@ struct ExportVariantTests {
         // Assert
         #expect(recognized == matches)
     }
+
+    /// A mix's title tag gives back its song's title, less the label and
+    /// tempo export added, for Add Again to name a song whose journal
+    /// record is gone; a tag that isn't a mix's gives none.
+    @Test(arguments: [
+        ("Harbor Road [guitar only] (90 BPM)", "Harbor Road"),
+        ("Harbor Road [guitar only [+1 semitone] @75%] (68 BPM)", "Harbor Road"),
+        ("Low [Live] [drums+bass+vocals (no guitar)]", "Low [Live]"),
+        ("Harbor Road", nil), ("Harbor Road [acoustic]", nil), ("[guitar only]", nil),
+    ])
+    func aMixsTitleTagGivesBackItsSongsTitle(tag: String, title: String?) {
+        // Act
+        let found = ExportVariant.songTitle(ofTitleTag: tag)
+
+        // Assert
+        #expect(found == title)
+    }
+
+    /// A mix's album tag gives back its song's album, and no album for a
+    /// song that had none, as export tags that "Practice".
+    @Test(
+        arguments: [
+            (nil, "Practice (Practice Tracks)"), ("Low Water", "Low Water (Practice Tracks)"),
+        ] as [(String?, String)])
+    func aMixsAlbumTagGivesBackItsSongsAlbum(album: String?, tag: String) {
+        // Act
+        let made = ExportVariant.albumTag(of: album)
+        let found = ExportVariant.album(ofTag: made)
+
+        // Assert
+        #expect(made == tag)
+        #expect(found == album)
+    }
 }

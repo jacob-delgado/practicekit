@@ -16,8 +16,8 @@ extension FocusedValues {
     @Entry var setlists: SetlistsModel?
 }
 
-/// File → New Setlist…, Import Songs…, Export Practice Mixes… and Move to
-/// Trash…, beside New (HIG: "The menu bar").
+/// File → New Setlist…, Import Songs…, Add Songs Again, Export Practice
+/// Mixes… and Move to Trash…, beside New (HIG: "The menu bar").
 struct LibraryCommands: Commands {
     /// The open journal, which a reply is taken into; nil while it isn't
     /// open.
@@ -49,6 +49,13 @@ struct LibraryCommands: Commands {
             Button("Import Songs…") { SheetInFront.unlessShowing { importer?.chooseFiles() } }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
                 .disabled(importer == nil || windowShowsASheet)
+            // Only while the window's library has songs without details:
+            // after a fresh start, or a song from another Mac, as Finder
+            // shows Put Back only for what is in the Trash.
+            if let library, !library.withoutDetails.folders.isEmpty {
+                Button("Add Songs Again") { library.addAgain() }
+                    .disabled(!library.withoutDetails.canAddAgain || windowShowsASheet)
+            }
             Button("Export Practice Mixes…") {
                 // While an export runs, its sheet shows it already.
                 SheetInFront.unlessShowing { exporter?.present() }

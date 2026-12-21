@@ -1,0 +1,139 @@
+import Library
+import PracticeVocabulary
+import SwiftUI
+
+/// Says that PracticeKit has no details for songs in the library, so they
+/// aren't listed, and offers Add Again, which lists them all, and Show in
+/// Finder, where a folder that isn't this Mac's can be moved to the
+/// Trash. Shown above the window's player bar, beside the library's
+/// problems; nothing when there are none.
+struct SongsWithoutDetailsNotice: View {
+    /// The sentence last said aloud by any window's notice, as every open
+    /// window finds the same songs.
+    @MainActor private static var announced: String?
+
+    let notice: SongsWithoutDetails
+    let addAgain: () -> Void
+    let putAway: () -> Void
+
+    var body: some View {
+        if notice.isShown {
+            // Beside the sentence where there's room, under it where not.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    symbol
+                    sentence
+                        .frame(
+                            minWidth: 0, idealWidth: 420, maxWidth: .infinity, alignment: .leading)
+                    controls
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    symbol
+                    VStack(alignment: .leading, spacing: 8) {
+                        sentence
+                        HStack { controls }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.yellow.opacity(0.15))
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Songs without details")
+            // Said as it appears or changes: found by a read of the
+            // library, never by anything the person did there.
+            .onChange(of: notice.sentence, initial: true) { _, sentence in
+                guard sentence != Self.announced else { return }
+                Self.announced = sentence
+                AccessibilityNotification.Announcement(sentence).post()
+            }
+            .onDisappear { Self.announced = nil }
+        }
+    }
+
+    private var symbol: some View {
+        Image(systemName: "folder.badge.questionmark")
+            .foregroundStyle(.yellow)
+            .accessibilityHidden(true)
+    }
+
+    private var sentence: some View {
+        Text(notice.sentence).fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Add Again, Show in Finder and Dismiss, or how far Add Again has got
+    /// while it adds.
+    @ViewBuilder private var controls: some View {
+        if let progress = notice.progress {
+            ProgressView(value: progress)
+                .frame(width: 120)
+                .accessibilityLabel("Adding songs again")
+        } else {
+            Button("Add Again", action: addAgain)
+                .disabled(!notice.canAddAgain)
+                .help(
+                    "Lists each song with what its folder holds: its separated tracks, its "
+                        + "tempo and tuning heard again, and its name from a mix exported from "
+                        + "it, if it has one.")
+            Button("Show in Finder") {
+                NSWorkspace.shared.activateFileViewerSelecting(notice.toShowInFinder)
+            }
+            Button("Dismiss", systemImage: "xmark", action: putAway)
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .help("Dismiss")
+        }
+    }
+}
+
+/// The notice across a window `width` wide, `count` songs found without
+/// details, after `then` has had its way with it.
+@MainActor
+private func noticePreview(
+    _ count: Int, width: CGFloat = 760,
+    then: (inout SongsWithoutDetails) throws -> Void = { _ in }
+) -> some View {
+    var notice = SongsWithoutDetails()
+    notice.found(
+        (0..<count).map { _ in
+            SongFolderFound(id: SongID(), folder: URL(filePath: "/Music/PracticeKit/Songs/x"))
+        })
+    do {
+        try then(&notice)
+    } catch {
+        // A preview's own steps are refused only by a mistake in them,
+        // and the notice then shows where it got to.
+    }
+    return SongsWithoutDetailsNotice(notice: notice, addAgain: {}, putAway: {})
+        .frame(width: width)
+}
+
+#Preview("A song without details") {
+    noticePreview(1)
+}
+
+#Preview("Three songs without details, dark") {
+    noticePreview(3)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Three songs without details, in a narrow window") {
+    noticePreview(3, width: 480)
+}
+
+#Preview("Adding three songs again, one added") {
+    noticePreview(3) { notice in
+        let adding = try notice.beginAdding()
+        try notice.added(adding[0].id)
+    }
+}
+
+#Preview("Two songs not added, their tracks unreadable") {
+    noticePreview(2) { notice in
+        _ = try notice.beginAdding()
+        try notice.couldNotAdd()
+        try notice.couldNotAdd()
+        try notice.finished()
+    }
+}

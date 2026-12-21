@@ -55,6 +55,59 @@ public struct ExportVariant: Equatable, Sendable {
         return "\(title) [\(label)]\(bpm)"
     }
 
+    /// The title of the song a mix's title `tag` was made for, less what
+    /// ``title(song:tempo:)`` added; nil for a tag no mix has.
+    public static func songTitle(ofTitleTag tag: String) -> String? {
+        var tagged = tag[...]
+        if let tempo = tagged.wholeMatch(of: /(.*) \([0-9]+ BPM\)/) { tagged = tempo.1 }
+        return title(in: tagged, beforeLabelOpenedBy: " [", closedBy: "]")
+    }
+
+    /// A mix's album tag: its song's album, or "Practice" for a song with
+    /// none, marked as practice tracks.
+    public static func albumTag(of album: String?) -> String {
+        "\(album ?? noAlbum)\(practiceTracks)"
+    }
+
+    /// The album of the song a mix's album `tag` was made for: none for
+    /// one tagged as a song with none (``albumTag(of:)``), though a song
+    /// whose album was "Practice" can't be told from it.
+    public static func album(ofTag tag: String) -> String? {
+        guard tag.hasSuffix(practiceTracks) else { return tag }
+        let album = String(tag.dropLast(practiceTracks.count))
+        return album == noAlbum ? nil : album
+    }
+
+    /// What a mix's album tag names for a song with no album.
+    private static let noAlbum = "Practice"
+    /// What a mix's album tag ends with.
+    private static let practiceTracks = " (Practice Tracks)"
+
+    /// What comes before a mix's label at the end of `text`, opened by
+    /// `opening` and closed by `closing`, whichever variant, key and
+    /// speed it names: the song's title. The label nearest the end is
+    /// the mix's, so a title holding a label's words keeps them. Nil
+    /// when no label ends `text`, or nothing comes before it.
+    static func title(
+        in text: Substring, beforeLabelOpenedBy opening: String, closedBy closing: String
+    ) -> String? {
+        guard text.hasSuffix(closing) else { return nil }
+        let labeled = text.dropLast(closing.count)
+        let starts = MixRecipe.all.flatMap { recipe in
+            labeled.ranges(of: opening + recipe.name)
+                .filter { endsALabel(labeled[$0.upperBound...]) }
+                .map(\.lowerBound)
+        }
+        guard let start = starts.max(), start > labeled.startIndex else { return nil }
+        return String(labeled[..<start])
+    }
+
+    /// Whether `rest`, what follows a recipe's name in a label, ends it as
+    /// ``label`` does: a key in brackets, a speed, both or neither.
+    private static func endsALabel(_ rest: Substring) -> Bool {
+        rest.wholeMatch(of: /( \[[^\]]*\])?( @[0-9]+%)?/) != nil
+    }
+
     /// Whether `fileName` is this variant's file at any tempo or none,
     /// whatever the song's title: one renamed since keeps its mixes.
     public func names(_ fileName: String, fileExtension: String) -> Bool {
