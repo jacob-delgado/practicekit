@@ -538,7 +538,8 @@ extension MainWindow {
                 SessionView(
                     model: session, problems: problems, practicing: models.personal.practicing,
                     people: { [people] in people.everyone }, songs: library.songs,
-                    importAgain: imports.chooseFile(of:))
+                    trashed: library.trashed, importAgain: imports.chooseFile(of:),
+                    putBack: removal.putBack)
             } else {
                 TodayView(
                     model: today, songs: library.songs, start: startSession,
@@ -563,9 +564,7 @@ extension MainWindow {
                     library.selection = .today
                 })
         case .setlists:
-            SetlistsView(
-                model: setlists, songs: library.songs, names: library.names,
-                play: { playThrough($0, at: $1) }, importAgain: imports.chooseFile(of:))
+            setlistsScreen
         case .quiz:
             QuizView(model: quiz)
         case .progress:
@@ -581,6 +580,14 @@ extension MainWindow {
         case .song, .trashed, nil:
             songScreen
         }
+    }
+
+    /// Setlists, a song of one in the Trash put back from its row.
+    private var setlistsScreen: some View {
+        SetlistsView(
+            model: setlists, songs: library.songs, trashed: library.trashed,
+            names: library.names, play: { playThrough($0, at: $1) },
+            importAgain: imports.chooseFile(of:), putBack: removal.putBack)
     }
 
     /// What a song chosen in the Trash shows: Put Back.
