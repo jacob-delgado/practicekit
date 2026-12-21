@@ -196,12 +196,15 @@ extension Journal {
         let (first, end) = (days.lowerBound, days.upperBound)
         // One fetch of the answers, not each day's answers in turn: one
         // fault a day made ten years of quizzes take 1.7 s, against 0.9.
-        return try context.fetch(
-            FetchDescriptor<QuizAnswer>(
-                predicate: #Predicate {
-                    $0.quizDay.person.persistentModelID == id && $0.quizDay.dayValue >= first
-                        && $0.quizDay.dayValue < end
-                },
-                sortBy: [SortDescriptor(\.quizDay.dayValue), SortDescriptor(\.order)]))
+        var descriptor = FetchDescriptor<QuizAnswer>(
+            predicate: #Predicate {
+                $0.quizDay.person.persistentModelID == id && $0.quizDay.dayValue >= first
+                    && $0.quizDay.dayValue < end
+            },
+            sortBy: [SortDescriptor(\.quizDay.dayValue), SortDescriptor(\.order)])
+        // Each answer's day with it: faulted one by one, a decade's days
+        // took a third of the read.
+        descriptor.relationshipKeyPathsForPrefetching = [\.quizDay]
+        return try context.fetch(descriptor)
     }
 }
