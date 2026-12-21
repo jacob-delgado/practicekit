@@ -2216,7 +2216,11 @@ suggestion the user takes is recorded.
   slow-down the coach suggested each as a share of its full speed, so a
   correction is one write, of the tempo confirmed, and every run and
   goal reads anew at the new full speed, for everyone: a run below full
-  speed stays below, one at it stays at it. Every open player takes it,
+  speed stays below, one at it stays at it. The share is of full speed
+  in whole BPM, as shown (93 for a tempo found at 92.5), which the
+  player's stops, its BPM shown, the runs and goals kept and their reads
+  all count from, so a run read back, past full speed too, is the BPM it
+  showed. Every open player takes it,
   and a session under way in any window reads its runs anew.
   *Edit › Undo Change Song Tempo* puts the tempo confirmed before back,
   estimated again if it was (91 halved to 46 comes back as 91, not 92);

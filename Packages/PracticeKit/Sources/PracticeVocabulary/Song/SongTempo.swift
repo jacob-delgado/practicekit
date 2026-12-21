@@ -18,8 +18,16 @@ public struct SongTempo: Hashable, Sendable {
     /// confirmed, or else the one found.
     public var bpm: Double? { confirmedBPM ?? foundBPM }
 
-    /// The full speed in whole BPM, as a run at full speed reads.
-    public var fullSpeedBPM: Int? { bpm(atSpeed: 1) }
+    /// The full speed in whole BPM, as a run at full speed reads: the base
+    /// every speed reads against and every BPM is kept against, as the
+    /// player's stops are, so a BPM shown is the BPM kept and read back.
+    /// Nil with no tempo yet, or one that rounds to none.
+    public var fullSpeedBPM: Int? {
+        guard let bpm, bpm > 0, let full = Int(exactly: bpm.rounded()), full > 0 else {
+            return nil
+        }
+        return full
+    }
 
     /// Whether a person confirmed the tempo.
     public var isConfirmed: Bool { confirmedBPM != nil }
@@ -29,18 +37,18 @@ public struct SongTempo: Hashable, Sendable {
     /// shown as a clean run at full speed. Nil with no tempo yet, as the
     /// run keeps its speed until one is known.
     public func bpm(atSpeed speed: Double) -> Int? {
-        guard let full = bpm, full > 0, speed > 0,
-            let fullBPM = Int(exactly: full.rounded()),
-            let bpm = Int(exactly: (full * speed).rounded())
+        guard let fullSpeedBPM, speed > 0,
+            let bpm = Int(exactly: (Double(fullSpeedBPM) * speed).rounded())
         else { return nil }
-        return speed < 1 ? min(bpm, fullBPM - 1) : bpm
+        return speed < 1 ? min(bpm, fullSpeedBPM - 1) : bpm
     }
 
     /// The speed `bpm` is played at, as a share of full speed: what a run
-    /// or a goal read at `bpm` keeps. Nil with no tempo yet.
+    /// or a goal read at `bpm` keeps, and reads back as. Nil with no tempo
+    /// yet.
     public func speed(ofBPM bpm: Double) -> Double? {
-        guard let full = self.bpm, full > 0, bpm > 0 else { return nil }
-        return bpm / full
+        guard let fullSpeedBPM, bpm > 0 else { return nil }
+        return bpm / Double(fullSpeedBPM)
     }
 }
 

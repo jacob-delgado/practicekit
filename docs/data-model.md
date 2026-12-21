@@ -94,9 +94,9 @@ position 3") are composed from these as it is read, never stored.
 
 One try at an item: clean or not, at what tempo, whether it was the cold
 run, and how it was played. Its tempo is what was played: in a step that
-plays a song, its share of the song's full speed (`songSpeed`, 0.75 for
-three quarters), which reads as a BPM at the song's tempo now
-(`tempoBPM`), so correcting the song's tempo changes no rep and every
+plays a song, its share of the song's full speed in whole BPM, as
+shown (`songSpeed`, 0.75 for three quarters), which reads as a BPM at
+the song's tempo now (`tempoBPM`), so correcting the song's tempo changes no rep and every
 run on it reads anew; in any other step, the metronome's BPM
 (`metronomeBPM`). Its face `tempo` (`RepTempo`) is one or the other, or
 neither for a run with no tempo. It was played with the song's guitar part silent (the
