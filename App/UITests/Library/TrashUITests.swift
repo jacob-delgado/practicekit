@@ -9,8 +9,8 @@ import XCTest
 /// menu's items keep "Undo" as their accessibility title whatever they
 /// show (`TempoUITests`), so these read them by action. They check the
 /// app's glue: `SongRemoval.confirm` and `putBack`, the undo manager it
-/// offers them on, a note the journal refuses, and the menu's swap of
-/// Move to Trash… for Put Back.
+/// offers them on, a note the journal refuses, the menu's swap of
+/// Move to Trash… for Put Back, and the count a folded section shows.
 final class TrashUITests: UITestCase {
     /// Moved to the Trash, a song is listed in the Trash section, which
     /// passes the audit; Edit › Undo puts it back; moved again, its Trash
@@ -141,6 +141,36 @@ final class TrashUITests: UITestCase {
 
         // Assert: in the Trash
         XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "the Trash section lists it")
+    }
+
+    /// With the Trash section folded, as a person may have left it, a
+    /// song moved there leaves the library's rows and the header counts
+    /// it, as Mail's sidebar counts a folded mailbox, in words VoiceOver
+    /// reads ("1 song"); the sidebar passes the audit. The fold is the
+    /// section's own (`TrashSection`, `AppSettings.showsTrash`), given at
+    /// launch as the person's setting.
+    @MainActor
+    func testAFoldedTrashCountsTheSongMovedThere() throws {
+        // Arrange: folded
+        let app = XCUIApplication()
+        app.launchArguments += ["-showsTrash", "NO"]
+        _ = FixtureLibrary(songs: ["Song A", "Song B"]).launch(app)
+        let songs = app.outlines["Songs"]
+        XCTAssertTrue(songs.staticTexts["Song B"].appears(within: 10), "Song B is listed")
+
+        // Act
+        moveSongBToTheTrash(app)
+
+        // Assert: counted on the header, its row folded away
+        XCTAssertTrue(app.trashSection.appears(within: 10), "the Trash section shows")
+        let counted = songs.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", "1 song", "1 song"))
+        XCTAssertTrue(counted.element(boundBy: 0).appears(within: 5), "the header counts it")
+        XCTAssertTrue(
+            eventually(within: 5, for: "Song B to leave the sidebar's rows") {
+                !songs.staticTexts["Song B"].exists
+            }, "folded, its row isn't shown")
+        try app.auditAccessibility()
     }
 
     /// Clicks the Edit menu's item for `action`: "undo:" or "redo:", by

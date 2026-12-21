@@ -7,6 +7,7 @@ import SwiftUI
 /// by its whole title, with Put Back in its menu, on the screen it shows
 /// once chosen (``TrashedSongScreen``) and as File › Put Back (⌘⌫). A song
 /// emptied from the Trash is listed nowhere (`TrashedSong.stillHeld(_:)`).
+/// Folded, its header counts the songs in it (``TrashHeader``).
 struct TrashSection: View {
     let songs: [TrashedSong]
     let putBack: (TrashedSong) -> Void
@@ -14,7 +15,7 @@ struct TrashSection: View {
 
     var body: some View {
         if !songs.isEmpty {
-            Section("Trash", isExpanded: $isExpanded) {
+            Section(isExpanded: $isExpanded) {
                 ForEach(songs) { song in
                     // In a stack of its own, tagged there, as the songs'
                     // rows are (App/CLAUDE.md, *Previews*).
@@ -31,8 +32,35 @@ struct TrashSection: View {
                     .tag(SidebarItem.trashed(song.id))
                     .contextMenu { Button("Put Back") { putBack(song) } }
                 }
+            } header: {
+                TrashHeader(songs: songs.count, isFolded: !isExpanded)
             }
         }
+    }
+}
+
+/// The Trash section's header: its name, and while it is folded, how
+/// many songs are in it, as Mail's sidebar counts what a folded mailbox
+/// holds, so a song moved there is seen to have gone somewhere.
+struct TrashHeader: View {
+    let songs: Int
+    let isFolded: Bool
+    @State private var isPointedAt = false
+
+    var body: some View {
+        HStack {
+            Text("Trash")
+            Spacer()
+            if isFolded {
+                Text(songs, format: .number)
+                    .monospacedDigit()
+                    // The sidebar shows its fold control here while the
+                    // pointer is over the header; VoiceOver still reads it.
+                    .opacity(isPointedAt ? 0 : 1)
+                    .accessibilityLabel(songs == 1 ? "1 song" : "\(songs) songs")
+            }
+        }
+        .onHover { isPointedAt = $0 }
     }
 }
 
@@ -90,6 +118,19 @@ struct TrashedSongScreen: View {
             "Harbor Road", "Night Drive", "The Longest Song Title Anyone Ever Gave a Song",
         ])
         .preferredColorScheme(.dark)
+    }
+
+    #Preview("Three songs in the Trash, folded") {
+        List {
+            Section("Library") { Label("Import", systemImage: "square.and.arrow.down") }
+            Section(isExpanded: .constant(false)) {
+                Label("Harbor Road", systemImage: "trash")
+            } header: {
+                TrashHeader(songs: 3, isFolded: true)
+            }
+        }
+        .listStyle(.sidebar)
+        .frame(width: 240, height: 320)
     }
 
     #Preview("Nothing in the Trash") {
