@@ -275,14 +275,13 @@
         }
 
         /// Keeps the sections of `song` its name asks for: one with "Parts"
-        /// in it has a verse and a chorus marked.
+        /// in it has a verse and a chorus marked, after its sections were
+        /// found, as only a song opened before can have; opening it finds
+        /// none beside them.
         @MainActor
-        private static func keepSections(
-            of song: String, id: SongID, in journal: Journal
-        )
-            throws
-        {
+        private static func keepSections(of song: String, id: SongID, in journal: Journal) throws {
             guard song.contains("Parts") else { return }
+            try journal.keepFoundSections([], of: id, leeway: 0)
             try journal.setSections(
                 SongSections([
                     SongSection(name: "Verse", start: 0, end: 2),
