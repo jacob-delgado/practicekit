@@ -11,8 +11,9 @@ import Theory
 @MainActor
 @Observable
 final class SetlistsModel {
-    /// How a song was last set up in the player, its likely key, and how
-    /// it was recorded: its tuning and the band's capo.
+    /// How a song was last set up in the player, its likely key (nil for
+    /// the journal's), and how it was recorded: its tuning and the band's
+    /// capo.
     struct Setup: Sendable {
         var settings = SongSettings()
         var key: ModalScale?
@@ -60,12 +61,18 @@ final class SetlistsModel {
     }
 
     /// Reads how each of `songs` was last set up in the player, away from
-    /// the main actor: each song's setup is a few files beside it.
+    /// the main actor: each song's setup is a few files beside it. A song
+    /// whose setup says no key has its likely key from the journal.
     func readSetups(of songs: [Song]) async {
         let readSetup = readSetup
+        let keys = likelyKeys(of: songs)
         let read = await Task.detached(priority: .userInitiated) {
             songs.compactMap { song in
-                readSetup(song).map { (song.id, Self.row(of: song, setup: $0)) }
+                readSetup(song).map { setup in
+                    var setup = setup
+                    setup.key = setup.key ?? keys[song.id]
+                    return (song.id, Self.row(of: song, setup: setup))
+                }
             }
         }.value
         // A newer read, for other songs, has taken over.
@@ -75,15 +82,23 @@ final class SetlistsModel {
 
     /// The setup of `song`: its settings saved beside it, as recorded
     /// where none were or they can't be read, which is only shown, so a
-    /// damaged file is left for the player to set aside; its likely key;
-    /// and how it was recorded.
+    /// damaged file is left for the player to set aside; and how it was
+    /// recorded. Its likely key is the journal's (``readSetups(of:)``).
     nonisolated static func savedSetup(_ song: Song) -> Setup? {
         let folder = song.folder
         return Setup(
             settings: SongFile.peek(SongSettings.self, from: SongSettings.url(in: folder))
                 ?? SongSettings(),
-            key: SongKey.likely(of: song),
             tuning: song.facts.tuning)
+    }
+
+    /// Each of `songs`' likely key, from what the journal keeps of it.
+    private func likelyKeys(of songs: [Song]) -> [SongID: ModalScale] {
+        var keys: [SongID: ModalScale] = [:]
+        problems.attempt(.notRead("your songs' keys")) { [journal] in
+            keys = try journal.likelyKeys(of: Set(songs.map(\.id)))
+        }
+        return keys
     }
 
     /// "Key: A (up 2 frets) · about 78 BPM (85%)", in the words of the

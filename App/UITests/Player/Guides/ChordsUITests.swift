@@ -76,33 +76,6 @@ final class ChordsUITests: UITestCase {
         XCTAssertEqual(app.staticTexts["Chord now"].value as? String, "Am7")
     }
 
-    /// A chord that couldn't be saved is said in the window's notice, with
-    /// Try Again, as every save is, so Quit asks before it's lost.
-    @MainActor
-    func testAChordThatCouldntBeSavedIsSaidInTheNotice() throws {
-        // Arrange: a song whose folder can't be written to
-        let app = FixtureLibrary(songs: ["Song A"], readOnlySong: "Song A").launch()
-        app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
-        app.typeKey("c", modifierFlags: [.command, .control])
-        XCTAssertTrue(app.buttons["Find Chords"].appears(within: 5))
-
-        // Act
-        app.typeKey("k", modifierFlags: [.command, .control])
-        XCTAssertTrue(app.staticTexts["Add a Chord at 0:00"].appears(within: 5))
-        name("Am7", in: app)
-
-        // Assert: said, with Try Again
-        let notSaved = "Couldn't save Song A's chords."
-        let banner = app.descendants(matching: .any)["Library problem"]
-        XCTAssertTrue(
-            banner.staticTexts.matching(
-                NSPredicate(
-                    format: "label BEGINSWITH %@ OR value BEGINSWITH %@", notSaved, notSaved)
-            ).firstMatch.appears(within: 5))
-        XCTAssertTrue(banner.buttons["Try Again"].exists)
-    }
-
     @MainActor
     func testChordsAreNamedAsHeardWithTheKeyShifted() throws {
         // Arrange: the song up 2, and a chord named as it's heard there

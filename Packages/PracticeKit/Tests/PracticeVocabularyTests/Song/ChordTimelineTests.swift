@@ -1,5 +1,3 @@
-import Foundation
-import Library
 import PracticeVocabulary
 import Testing
 import Theory
@@ -131,20 +129,34 @@ struct ChordTimelineTests {
         #expect(timeline.changes.map(\.time) == [0, 4, 6, 8])
     }
 
-    @Test func aTimelineSurvivesBeingSavedAndRead() throws {
-        // Arrange
-        let song = try TemporaryFolder()
-        defer { song.remove() }
-        var timeline = Self.draft
-        timeline.rename(0, to: Self.chord("G7"))
+    /// The journal keeps one change at a time, so a removal put back at a
+    /// time a chord was added since leaves the one added since.
+    @Test func aRemovalPutBackWhereAChordWasAddedSinceKeepsTheOneAdded() {
+        // Arrange: G C D, the C removed, then E added where it was
+        var timeline = ChordTimeline(changes: [
+            .init(time: 0, chord: Self.chord("G")), .init(time: 4, chord: Self.chord("C")),
+            .init(time: 8, chord: Self.chord("D")),
+        ])
+        let gone = timeline.remove(1)
+        timeline.add(Self.chord("E"), at: 4)
 
         // Act
-        try timeline.save(to: song.url)
+        timeline.putBack(gone)
 
         // Assert
-        #expect(try ChordTimeline.load(from: song.url) == timeline)
-        try ChordTimeline.remove(from: song.url)
-        #expect(try ChordTimeline.load(from: song.url) == nil)
+        #expect(timeline.changes.map(\.chord.symbol) == ["G", "E", "D"])
+        #expect(timeline.changes.map(\.time) == [0, 4, 8])
+    }
+
+    @Test func changesGivenAtOneTimeKeepTheFirst() {
+        // Act
+        let timeline = ChordTimeline(changes: [
+            .init(time: 0, chord: Self.chord("G")), .init(time: 4, chord: Self.chord("C")),
+            .init(time: 4, chord: Self.chord("Am")),
+        ])
+
+        // Assert
+        #expect(timeline.changes.map(\.chord.symbol) == ["G", "C"])
     }
 
     /// Undoing a removal puts back what it took, the chord and a repeat of

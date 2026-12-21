@@ -1,10 +1,9 @@
-import Foundation
 import Theory
 
 /// A song's chords as the person entered them, in the order they come,
-/// and the way they chose to play each one. Kept in `chords.json` beside
-/// the song, so the choice is the song's, not one session's.
-public struct SongChords: Equatable, Sendable, Codable {
+/// and the way they chose to play each one: the song's, not one
+/// session's. The journal keeps the progression.
+public struct SongChords: Equatable, Sendable {
     /// The chords in the order they are played, repeats included: the
     /// changes between neighbors are what the drill practices.
     public private(set) var progression: [Chord] = []
@@ -13,6 +12,13 @@ public struct SongChords: Equatable, Sendable, Codable {
 
     /// No chords yet.
     public init() {}
+
+    /// `progression`, each chord played the way `chosen` names for its
+    /// symbol, or its easiest way.
+    public init(progression: [Chord], chosen: [String: String] = [:]) {
+        self.progression = progression
+        self.chosen = chosen
+    }
 
     /// Each chord once, in the order it first comes.
     public var chords: [Chord] {
@@ -168,31 +174,5 @@ public struct SongChords: Equatable, Sendable, Codable {
         /// The shapes chosen for the song are behind a capo at `capo`, or
         /// none for 0.
         case shapesChosen(capo: Int)
-    }
-
-    /// The file the song's chords are kept in, beside the song in
-    /// `songFolder`.
-    public static func url(in songFolder: URL) -> URL {
-        songFolder.appending(path: "chords.json")
-    }
-
-    /// The chords saved beside the song, or none.
-    public static func load(from songFolder: URL) throws(SongFile.Failure) -> SongChords {
-        guard var chords = try SongFile.read(SongChords.self, from: url(in: songFolder)) else {
-            return SongChords()
-        }
-        // Shapes chosen under an older spelling ("A♭m") belong to the chord
-        // as it is spelled now ("G♯m").
-        chords.chosen = Dictionary(
-            chords.chosen.map { (Chord(symbol: $0.key)?.symbol ?? $0.key, $0.value) },
-            uniquingKeysWith: { first, _ in first })
-        return chords
-    }
-
-    /// Saves the chords beside the song, replacing the file atomically.
-    public func save(to songFolder: URL) throws {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(self).write(to: Self.url(in: songFolder), options: .atomic)
     }
 }

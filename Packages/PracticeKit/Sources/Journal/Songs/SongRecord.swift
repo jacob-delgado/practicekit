@@ -53,9 +53,22 @@ final class SongRecord {
     /// nil until then. The song opening looks for them only while nil,
     /// so a person who removed every one keeps none.
     var sectionsFoundAt: Date?
+    /// When Find Chords last kept the chords found in its sound, none
+    /// found included; nil until it first did.
+    var chordsFoundAt: Date?
+    /// When a person last changed its chords in time; nil until one did,
+    /// and again once chords found replace theirs. While set, finding the
+    /// chords again asks first.
+    var chordsCorrectedAt: Date?
     /// Its sections, retired ones too.
     @Relationship(deleteRule: .cascade, inverse: \SectionRecord.song)
     var sections: [SectionRecord]? = []
+    /// Its progression, in no order: `position` orders it.
+    @Relationship(deleteRule: .cascade, inverse: \SongChord.song)
+    var chords: [SongChord]? = []
+    /// Its chords in time, in no order: `timeSeconds` orders them.
+    @Relationship(deleteRule: .cascade, inverse: \TimelineChord.song)
+    var timeline: [TimelineChord]? = []
 
     /// Where a song's import is: begun, its folder not yet in the library,
     /// or done. Only a ready song is listed, and only one is named by

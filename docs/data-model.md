@@ -181,6 +181,34 @@ says when sections were first found in its sound, none found included:
 the player looks for them as the song opens only while it is nil, so a
 person who removed every section keeps none.
 
+Its chords are `SongChord`s, the progression, and `TimelineChord`s, its
+chords in time, which go with it. `chordsFoundAt` says when Find Chords
+last kept the chords found in its sound, none found included
+(`keepFoundChords(_:of:at:)`): while it is set, the lane's button reads
+*Find Chords Again*. `chordsCorrectedAt` says when a person last changed
+the chords in time, by adding, renaming or removing one
+(`correctChords(_:of:at:)`), and goes back to nil as chords found
+replace theirs: while it is set, finding the chords again asks first. A
+song with neither, and no chord in time, has no chords yet.
+
+### `SongChord`
+
+One chord of a song's progression, the same for everyone: the chords a
+person typed in the chord changes step, in the order they come, repeats
+included, each at its `position` from 0, spelled as `Chord(symbol:)`
+spells it. The changes between neighbors are what the drill practices,
+and the progression weighs most in the song's likely key. Kept in place
+by position (`setProgression(_:of:)`). The shape chosen to play each
+chord is kept beside the song (*Files beside the store*).
+
+### `TimelineChord`
+
+One chord of a song in time, the same for everyone: found in its sound
+or added by a person, sounding from `timeSeconds` until the next. Time
+orders them, one at each time, so no position is kept. Kept in place by
+time: a chord renamed at a time keeps its row. With no progression
+typed, they weigh in the song's likely key.
+
 ### `SectionRecord`
 
 One section of a song (Verse, Chorus), the same for everyone: its
@@ -421,6 +449,8 @@ insert, and no model declares `#Unique`. The shape listing notes each.
 
 - `key Person (id)`, `key RemovedPerson (id)`, `key SongRecord (id)` and
   `key SectionRecord (id)`: one row for each identity.
+- `key TimelineChord (song, timeSeconds)`: one chord in time at each
+  time of a song.
 - `key SongProgress (person, song)`: one status for a person's song.
 - `key CardReview (person, cardID)`: one standing for a person's card.
 - `key ScaleProgress (person, scaleID)`: one progress for a person's
@@ -442,6 +472,7 @@ fewer than their count.
   the listing for it): one let go would group with the others under no
   setlist, where no rule finds it.
 - `order QuizAnswer.order`.
+- `order SongChord.position`, a chord's natural key with its song.
 
 **One-way links.** Each names a parent that is there: one rule for each
 entry of `Journal.oneWayLinks`, which `InvariantTests` checks against the
@@ -489,6 +520,8 @@ combinations their face reads.
   11 with a mode, or neither.
 - `face SongRecord.tuning`: a tuning this build names, and the band's
   capo none or a fret up to the 12th.
+- `face SongChord.chord` and `face TimelineChord.chord`: a chord spelled
+  as `Chord(symbol:)` spells it now, so one chord is one symbol.
 - `face Goal.aim`: a goal in words with its words, no target and no item;
   a tempo, streak or time goal with its one target and no words; a tempo
   a share of full speed on a song or part, and a metronome's BPM on a
@@ -579,9 +612,11 @@ plays.
   journal by their `SongRecord`, whose `id` is the folder's name: renaming
   a song changes neither. The folder holds the song's tracks and what is
   kept beside it; its title, tags, length, tuning, tempo and which
-  tracks play are in its record, and its sections are `SectionRecord`s.
-  Its `sections.json` keeps only which rig each section plays and how
-  the song switches rigs, by section identity.
+  tracks play are in its record, its sections are `SectionRecord`s, and
+  its chords `SongChord`s and `TimelineChord`s. Its `sections.json` keeps
+  only which rig each section plays and how the song switches rigs, by
+  section identity, and its `chords.json` only the shape chosen to play
+  each chord, by chord symbol.
 
 ## A second context
 

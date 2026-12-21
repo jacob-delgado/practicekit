@@ -1,4 +1,5 @@
 import Library
+import PracticeVocabulary
 import SwiftUI
 import Tabs
 import Theory
@@ -452,6 +453,17 @@ private struct LoopBarsSheet: View {
     }
 }
 
+/// A bar each of G, D, Em and C, as the preview's tab picks them out.
+@MainActor
+private var previewTabChords: ChordTimeline {
+    ChordTimeline(
+        changes: ["G", "D", "Em", "C"].enumerated().compactMap { bar, symbol in
+            Chord(symbol: symbol).map {
+                ChordTimeline.Change(time: PlayerModel.previewBeats[bar * 4], chord: $0)
+            }
+        })
+}
+
 #Preview("No tab yet") {
     TabPanel(model: .preview())
         .frame(width: 720)
@@ -463,14 +475,8 @@ private struct LoopBarsSheet: View {
         let (setting, _) = try SongTab.adopt(
             Data(PlayerModel.previewTab.utf8), named: "Harbor Road.musicxml", in: folder)
         try setting.save(to: folder)
-        // A bar each of G, D, Em and C, as the tab picks them out.
-        let changes = ["G", "D", "Em", "C"].enumerated().compactMap { bar, symbol in
-            Chord(symbol: symbol).map {
-                ChordTimeline.Change(time: PlayerModel.previewBeats[bar * 4], chord: $0)
-            }
-        }
-        try ChordTimeline(changes: changes).save(to: folder)
     }
+    .keepingChords(previewTabChords)
     model.tabLane.beats = PlayerModel.previewBeats
     return TabPanel(model: model)
         .frame(width: 720)
@@ -483,14 +489,8 @@ private struct LoopBarsSheet: View {
         let (setting, _) = try SongTab.adopt(
             Data(PlayerModel.previewTab.utf8), named: "Harbor Road.musicxml", in: folder)
         try setting.save(to: folder)
-        // A bar each of G, D, Em and C, as the tab picks them out.
-        let changes = ["G", "D", "Em", "C"].enumerated().compactMap { bar, symbol in
-            Chord(symbol: symbol).map {
-                ChordTimeline.Change(time: PlayerModel.previewBeats[bar * 4], chord: $0)
-            }
-        }
-        try ChordTimeline(changes: changes).save(to: folder)
     }
+    .keepingChords(previewTabChords)
     model.tabLane.beats = PlayerModel.previewBeats
     model.keyShift = .up(2)
     return TabPanel(model: model)
