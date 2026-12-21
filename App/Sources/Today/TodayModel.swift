@@ -70,13 +70,13 @@ final class TodayModel {
     private(set) var scalesPassed: Set<String> = []
     /// Whether that scale is a review.
     private(set) var isPathReview = false
-    /// The songs practiced, most recent first: what the review
-    /// can be of.
+    /// The songs of the person's latest sessions, most recent first:
+    /// what the review can play through.
     private(set) var recentSongs: [SongID] = []
     /// Each song's tempo held, whole and section by section, for a
     /// section that has risen while the song's line stays flat.
     private(set) var heldLines: HeldTempoLines?
-    /// Each song's tempo when last practiced in its own step.
+    /// Each of those songs' tempo when last practiced in its own step.
     private(set) var lastSongTempos: [SongID: Int] = [:]
     /// The songs the person can play: what a review is of first.
     private(set) var learnedSongs: [ReviewTarget.LearnedSong] = []
@@ -344,13 +344,11 @@ final class TodayModel {
         pathScale = day?.step
         if case .review = day { isPathReview = true } else { isPathReview = false }
         learnedSongs = try Self.learnedSongs(of: person, in: journal)
-        let sessions = try journal.sessions(
-            for: person, in: DateInterval(start: .distantPast, end: now))
-        var seen = Set<SongID>()
-        recentSongs = sessions.reversed().compactMap(\.songID).filter {
-            seen.insert($0).inserted
-        }
-        lastSongTempos = Self.lastTempos(in: sessions)
+        let recent = try journal.recentSongs(of: person, before: now)
+        recentSongs = recent.map(\.song)
+        lastSongTempos = Dictionary(
+            recent.compactMap { song in song.lastTempoBPM.map { (song.song, $0) } },
+            uniquingKeysWith: { latest, _ in latest })
         // Read by person, not over every rep of `sessions`: Today loads
         // often, and a person's marks are one fetch each.
         heldLines = try journal.heldTempoLines(

@@ -27,16 +27,6 @@ extension TodayModel {
         return PlanTargets(pathScale: pathScale, reviews: reviews)
     }
 
-    /// Each song's tempo when last practiced in its own step, among
-    /// `sessions`, oldest first.
-    static func lastTempos(in sessions: [PracticeSession]) -> [SongID: Int] {
-        var tempos: [SongID: Int] = [:]
-        for session in sessions {
-            if let song = session.songID, let bpm = session.songTempoBPM { tempos[song] = bpm }
-        }
-        return tempos
-    }
-
     /// What the plan's reviews are timed from, one for each target its
     /// review steps play, in turn (``PlanTargets/reviewTargets(of:)``):
     /// nil for one whose song in `songs` can't play.
