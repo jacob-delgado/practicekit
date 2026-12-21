@@ -33,12 +33,18 @@ public final class ScaleProgress {
     /// The parts of the gate passed, by name: each whose latest pass
     /// comes after the latest slip that put it back.
     public var partsPassed: Set<String> {
-        let slips = Dictionary(
-            (coldRuns ?? []).compactMap { run in run.relearnedPart.map { ($0, run.playedAt) } },
+        Self.partsPassed(passes: passes ?? [], slips: coldRuns ?? [])
+    }
+
+    /// The parts of `passes` passed, by name, against the runs among
+    /// `slips` that slipped: each whose latest pass comes after the latest
+    /// slip that put it back.
+    static func partsPassed(passes: [GatePartPass], slips: [ScaleColdRun]) -> Set<String> {
+        let slipped = Dictionary(
+            slips.compactMap { run in run.relearnedPart.map { ($0, run.playedAt) } },
             uniquingKeysWith: max)
-        let passed = Dictionary(
-            (passes ?? []).map { ($0.part, $0.passedAt) }, uniquingKeysWith: max)
-        return Set(passed.filter { part, at in slips[part].map { at > $0 } ?? true }.keys)
+        let passed = Dictionary(passes.map { ($0.part, $0.passedAt) }, uniquingKeysWith: max)
+        return Set(passed.filter { part, at in slipped[part].map { at > $0 } ?? true }.keys)
     }
 
     /// When it was last reviewed: its latest run from memory since it

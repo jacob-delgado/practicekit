@@ -234,8 +234,7 @@ final class ProgressModel {
         figures.songsByStatus = Self.byStatus(try journal.statuses(for: person))
         figures.tempo = try readTempo(history, for: person, in: span)
         figures.scaleStages = Self.scaleStages(
-            try journal.scaleProgress(for: person),
-            histories: try journal.scaleHistories(for: person))
+            try journal.scaleFacts(for: person, rules: AppSettings.rules))
         figures.cards = try Self.cardTally(of: person, in: journal)
         let firstTimes = try rightFirstTime(of: person, in: span)
         figures.cardsRightFirstTime =
