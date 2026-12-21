@@ -190,9 +190,25 @@ maps the rest.
 - **No predicate crosses an optional to-one partway along a key path.**
   `$0.step.session.song` makes Core Data join the whole path with
   `LEFT OUTER JOIN` and scan the base table, growing with the whole
-  household's history. An optional link on the fetched entity itself is
-  fine: fetch the entity that holds the link, or its ids first, then the
-  rows that point at them.
+  household's history.
+- **Comparing an optional link is never an index seek; it is a scan**,
+  on the fetched entity itself too (`$0.reviewedSong?.persistentModelID
+  == recordID`), in every form SwiftData takes (`?.`, `flatMap`,
+  `contains`, the linked row's own `id`): the store reads every row of
+  the table, the whole household's. On the timed decade it took 2.5 ms
+  warm where a required link's seek took 0.05, and about 57 ms on a cold
+  file. So an optional link filters and never finds: let a required
+  link's index (the person, the session) or an indexed attribute find
+  the rows, and test the optional link beside it, where it costs nothing
+  (`$0.reviewedSong != nil` after a seek on the session). Never loop a
+  fetch by an optional link over many rows. A nil test beside a joined
+  term can cost a scan as well (`$0.part == nil` beside
+  `steps.contains($0.rep.step…)` went from 0.15 to 6.9 ms): time it.
+- **A link is compared only with its own model's ids.** Every
+  `persistentModelID` is a `PersistentIdentifier`, so comparing a
+  `SectionRecord` link with a `SongRecord`'s id compiles, and matches
+  unrelated rows that share its row number. Take the id from a row of
+  the type the link points at.
 - **An optional link or column in a predicate is chained**
   (`$0.song?.persistentModelID == recordID`), never unwrapped with `!`,
   which swift-format refuses, and never `if let` or `??`, which SwiftData
