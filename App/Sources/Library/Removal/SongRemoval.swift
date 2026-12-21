@@ -41,7 +41,8 @@ struct SongTrash {
 /// Moving a song to the Trash, from Settings › Library, the song's row in
 /// the sidebar or File › Move to Trash, all asking alike: what goes with
 /// it, what emptying the Trash frees, and that it can be put back; and
-/// putting it back. Before its folder goes, every window showing the song
+/// putting it back. Each is offered to Edit › Undo and Redo in the window
+/// (``TrashUndo``). Before its folder goes, every window showing the song
 /// closes it, keeping a take being recorded, so nothing is written where
 /// it was. Each move and its note in the journal are one main-actor turn,
 /// so a scan begun before leaves the song as the note says.
@@ -96,8 +97,11 @@ final class SongRemoval {
     /// Who's practicing now, and everyone among the people: whose the
     /// takes are.
     @ObservationIgnored private let people: () -> People
-    @ObservationIgnored private let removed: (Song) -> Void
+    @ObservationIgnored private let removed: (SongID) -> Void
     @ObservationIgnored private var measuring: Task<Void, Never>?
+    /// Edit › Undo and Redo of the moves and puts back made here, on the
+    /// window's undo manager, which its view hands it.
+    @ObservationIgnored let undo = TrashUndo()
 
     /// Removal from the library at `location`, noted by `trash`, telling
     /// `removed` of each song moved to the Trash, and saying whose the
@@ -105,7 +109,7 @@ final class SongRemoval {
     /// else.
     init(
         location: LibraryLocation, trash: SongTrash, people: @escaping () -> People,
-        removed: @escaping (Song) -> Void = { _ in }
+        removed: @escaping (SongID) -> Void = { _ in }
     ) {
         self.location = location
         self.trash = trash
@@ -136,62 +140,65 @@ final class SongRemoval {
             isShared: people.everyone.count > 1)
     }
 
-    /// Moves `asked`'s song to the Trash, every window showing it closing
-    /// it first, notes it, then tells the windows the library changed;
-    /// Edit › Undo in `undoManager`'s window puts it back. A note that
-    /// fails moves the folder back where it was, and says so: here, or on
-    /// the journal screen when the failed save closed the journal and
-    /// this window with it.
-    func confirm(_ asked: Asked, undoManager: UndoManager?) {
-        let song = asked.song
+    /// Moves `asked`'s song to the Trash, as ``move(_:named:askingAgain:)``
+    /// does, Try Again asking again when the journal refused its note.
+    func confirm(_ asked: Asked) {
+        move(asked.song.id, named: asked.song.name, askingAgain: asked.song)
+    }
+
+    /// Moves song `id`, named `name`, to the Trash, every window showing it
+    /// closing it first, notes it, then tells the windows the library
+    /// changed; Edit › Undo puts it back. A note that fails moves the
+    /// folder back where it was, and says so: here, with Try Again asking
+    /// about `askingAgain` when there is one, or on the journal screen
+    /// when the failed save closed the journal and this window with it.
+    private func move(_ id: SongID, named name: String, askingAgain: Song?) {
         problem = nil
-        NotificationCenter.default.post(name: .songWillBeRemoved, object: song.id)
-        let folder = SongFolder.folder(of: song.id, in: location)
+        NotificationCenter.default.post(name: .songWillBeRemoved, object: id)
+        let folder = SongFolder.folder(of: id, in: location)
         let trashed: URL
         do {
-            trashed = try SongStorage.moveToTrash(song, in: location, trash: AppTrash.moveItem)
+            trashed = try SongStorage.moveToTrash(id, in: location, trash: AppTrash.moveItem)
         } catch {
             problem = Problem(
                 title: "Couldn't Move to the Trash",
-                sentence: "\(song.name) couldn't be moved to the Trash. Check that you can open "
+                sentence: "\(name) couldn't be moved to the Trash. Check that you can open "
                     + "its folder in Finder, then try again.")
             return
         }
         do {
-            try trash.noteTrashed(song.id, trashed)
+            try trash.noteTrashed(id, trashed)
         } catch Journal.Failure.closed {
-            trash.sayAfterClose(Self.moveBack(trashed, to: folder, of: song).sentence)
+            trash.sayAfterClose(Self.moveBack(trashed, to: folder, of: name).sentence)
             return
         } catch {
             // The journal carries on. The song may have changed since its
             // list was read, as when its folder was dragged back from the
             // Trash, so the windows read the library again.
-            problem = Self.moveBack(trashed, to: folder, of: song)
+            var refused = Self.moveBack(trashed, to: folder, of: name)
+            if refused.recovery == nil { refused.recovery = askingAgain.map(Recovery.askAgain) }
+            problem = refused
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
             return
         }
-        removed(song)
-        let inTrash = TrashedSong(id: song.id, title: song.name, since: .now, folder: trashed)
-        undoManager?.registerUndo(withTarget: self) { removal in
-            MainActor.assumeIsolated { removal.putBack(inTrash) }
-        }
-        undoManager?.setActionName("Move to Trash")
+        removed(id)
+        let inTrash = TrashedSong(id: id, title: name, since: .now, folder: trashed)
+        undo.moved(id) { [weak self] in self?.putBack(inTrash) }
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
     }
 
     /// Moves `trashed` back to `folder`, after the journal couldn't note
-    /// `song` in the Trash, saying what happened and what to do.
-    private static func moveBack(_ trashed: URL, to folder: URL, of song: Song) -> Problem {
+    /// the song `name` in the Trash, saying what happened and what to do.
+    private static func moveBack(_ trashed: URL, to folder: URL, of name: String) -> Problem {
         let title = "Couldn't Move to the Trash"
         do {
             try FileManager.default.moveItem(at: trashed, to: folder)
             return Problem(
-                title: title, sentence: "PracticeKit couldn't move \(song.name) to the Trash.",
-                recovery: .askAgain(song))
+                title: title, sentence: "PracticeKit couldn't move \(name) to the Trash.")
         } catch {
             return Problem(
                 title: title,
-                sentence: "PracticeKit couldn't move \(song.name) to the Trash, and couldn't bring "
+                sentence: "PracticeKit couldn't move \(name) to the Trash, and couldn't bring "
                     + "its folder back: it's in the Trash, named “\(trashed.lastPathComponent)”. "
                     + "Drag it into the Songs folder in your library to bring the song back.",
                 recovery: .showInFinder(trashed))
@@ -199,10 +206,10 @@ final class SongRemoval {
     }
 
     /// Puts `song` back from the Trash into the library, notes it, then
-    /// tells the windows the library changed; says why when it can't. A
-    /// note that fails leaves the folder back: the scan as the library is
-    /// read again finds the song ready, and says so if it can't note that
-    /// either.
+    /// tells the windows the library changed; Edit › Undo moves it to the
+    /// Trash again, unasked. Says why when it can't. A note that fails
+    /// leaves the folder back: the scan as the library is read again finds
+    /// the song ready, and says so if it can't note that either.
     func putBack(_ song: TrashedSong) {
         problem = nil
         do {
@@ -224,6 +231,9 @@ final class SongRemoval {
             // ready.
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
             return
+        }
+        undo.putBack(song.id) { [weak self] in
+            self?.move(song.id, named: song.title, askingAgain: nil)
         }
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
     }
@@ -307,7 +317,7 @@ struct ConfirmsSongRemoval: ViewModifier {
                 presenting: removal.asked
             ) { asked in
                 Button("Move to Trash", role: .destructive) {
-                    removal.confirm(asked, undoManager: undoManager)
+                    removal.confirm(asked)
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { asked in
@@ -331,6 +341,11 @@ struct ConfirmsSongRemoval: ViewModifier {
             } message: { problem in
                 Text(problem.sentence)
             }
+            .onChange(of: undoManager, initial: true) { _, undoManager in
+                removal.undo.undoManager = undoManager
+            }
+            // The commands Undo and Redo would call go with the view.
+            .onDisappear { removal.undo.endAll() }
     }
 
     private var isAsking: Binding<Bool> {

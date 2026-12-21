@@ -2,6 +2,7 @@ import Foundation
 import Journal
 import Library
 import Observation
+import PracticeVocabulary
 import Separation
 
 /// What the library takes on disk, song by song, and deleting a song's
@@ -179,9 +180,9 @@ final class StorageModel {
     }
 
     /// Takes `song`, moved to the Trash, off the list.
-    func forget(_ song: Song) {
+    func forget(_ song: SongID) {
         guard case .read(var rows) = reading else { return }
-        rows.removeAll { $0.id == song.id }
+        rows.removeAll { $0.id == song }
         reading = .read(rows)
     }
 }

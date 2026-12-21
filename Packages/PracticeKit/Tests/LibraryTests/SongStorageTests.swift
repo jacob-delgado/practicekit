@@ -153,7 +153,7 @@ struct SongStorageTests {
 
         // Act
         let inTrash = folder.url.appending(path: ".Trash")
-        let went = try SongStorage.moveToTrash(song, in: library) { url in
+        let went = try SongStorage.moveToTrash(song.id, in: library) { url in
             trashed.append(url)
             try FileManager.default.moveItem(at: url, to: inTrash)
             return inTrash
@@ -166,20 +166,15 @@ struct SongStorageTests {
     }
 
     @Test func aSongIsMovedToTheTrashByItsOwnFolderAlone() throws {
-        // Arrange: a song whose folder is said to be the library's
+        // Arrange
         let folder = try TemporaryFolder()
         defer { folder.remove() }
         let library = LibraryLocation(folder: folder.url)
         let id = SongID()
-        let song = Song(
-            id: id, folder: folder.url, stems: nil,
-            facts: SongFacts(
-                title: "Song", artist: nil, album: nil, recordingSeconds: 180,
-                recordingTuningSemitones: nil, stemsID: UUID()))
         var trashed: [URL] = []
 
         // Act
-        _ = try SongStorage.moveToTrash(song, in: library) { url in
+        _ = try SongStorage.moveToTrash(id, in: library) { url in
             trashed.append(url)
             return url
         }

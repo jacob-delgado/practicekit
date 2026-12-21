@@ -1,5 +1,6 @@
 import AppKit
 import Library
+import PracticeVocabulary
 import SwiftUI
 
 /// The library folder, keeping the Mac awake while importing, the space
@@ -18,7 +19,7 @@ struct StorageSettingsView: View {
     /// everyone else.
     init(model: StorageModel, trash: SongTrash, people: @escaping () -> SongRemoval.People) {
         _model = State(initialValue: model)
-        let forget: (Song) -> Void = { [weak model] in model?.forget($0) }
+        let forget: (SongID) -> Void = { [weak model] in model?.forget($0) }
         _removal = State(
             initialValue: SongRemoval(
                 location: model.location, trash: trash, people: people, removed: forget))
