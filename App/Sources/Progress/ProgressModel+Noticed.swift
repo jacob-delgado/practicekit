@@ -25,16 +25,14 @@ extension ProgressModel {
     /// `bestTimes` of the week, each with its evidence; none where the
     /// data is thin.
     static func noticed(
-        paced: [SessionStep], paces: [StepPace: Int], bestTimes: [BestSlot], calendar: Calendar
+        paced: [PacedStep], paces: [StepPace: Int], bestTimes: [BestSlot], calendar: Calendar
     ) -> [String] {
         var found: [String] = []
         let total = paces.values.reduce(0, +)
         if total >= 10, let over = paces[.over], over > 0 {
             let byKind = Dictionary(
-                grouping: paced.filter { step in
-                    step.actualSeconds.map {
-                        StepPace.of(planned: step.plannedSeconds, actual: $0) == .over
-                    } ?? false
+                grouping: paced.filter {
+                    StepPace.of(planned: $0.plannedSeconds, actual: $0.actualSeconds) == .over
                 },
                 by: \.kind)
             let most = byKind.max { $0.value.count < $1.value.count }?.key
