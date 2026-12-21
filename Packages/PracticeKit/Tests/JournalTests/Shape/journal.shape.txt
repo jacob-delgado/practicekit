@@ -1,4 +1,4 @@
-schema version 24
+schema version 25
 
 model CardAnswer
   -- owner: person's own
@@ -43,7 +43,7 @@ model GatePartPass
 
 model Goal
   -- owner: person's own
-  index: (binary, person, dayValue)
+  index: (binary, person, lastDayValue)
   itemSection -> SectionRecord, to-one, one way, optional
   -- delete rule: nullify
   itemSong -> SongRecord, to-one, one way, optional
