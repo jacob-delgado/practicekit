@@ -21,8 +21,9 @@ final class RemoveSongUITests: UITestCase {
     }
 
     /// Whether the dialog asking about Song B shows, saying its practice
-    /// history stays, that it can be put back, and that emptying the Trash
-    /// removes it for good.
+    /// history stays, that it can be put back, from the sidebar or with
+    /// Edit › Undo, kept on one line, and that emptying the Trash removes
+    /// it for good.
     @MainActor
     private func isAskingAboutSongB(_ app: XCUIApplication) -> Bool {
         let said = { (words: String) in
@@ -31,9 +32,10 @@ final class RemoveSongUITests: UITestCase {
             ).firstMatch
         }
         return app.staticTexts["Move “Song B” to the Trash?"].appears(within: 5)
-            && said("Your practice history with it stays either way").exists
-            && said("You can put it back from Trash in the sidebar").exists
-            && said("removes the song for good").exists
+            && said("your practice history stays").exists
+            && said("Put it back from the Trash at the end of the sidebar, or with Edit").exists
+            && said("Edit\u{00A0}›\u{00A0}Undo").exists
+            && said("removes it for good").exists
             && app.buttons["Move to Trash"].exists
     }
 
