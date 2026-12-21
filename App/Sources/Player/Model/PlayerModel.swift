@@ -54,11 +54,10 @@ final class PlayerModel {
     var zoom = 1.0
     /// Whether the waveform shows a lane for each stem.
     var showsStems = false
-    /// The song's lyrics, as the journal keeps them for everyone, if any.
-    var lyrics: SongLyrics?
-    /// Whether the song's lyrics were read: until they are, none are
-    /// looked up or changed, as keeping some would replace the song's.
-    @ObservationIgnored var lyricsAreRead = false
+    /// The song's lyrics, as the journal keeps them for everyone, once
+    /// read; read as none for a song without. Until read, none are looked
+    /// up or changed, as keeping some would replace the song's.
+    var keptLyrics = JournalRead<SongLyrics?>.unread
     /// Whether the lyrics show under the waveform (View › Show Lyrics).
     var showsLyrics = false
     /// Whether a lyrics file is being chosen to import (File › Import
@@ -313,12 +312,10 @@ final class PlayerModel {
     }
     /// Whether the Save Loop as Section sheet is open.
     var isNamingLoop = false
-    /// The song's named parts, as the journal keeps them for everyone:
-    /// read and changed only as `PlayerModel+Sections.swift` does.
-    var sections = SongSections()
-    /// Whether the song's sections were read: until they are, a change
-    /// would put the few shown in place of them all.
-    @ObservationIgnored var sectionsAreRead = false
+    /// The song's named parts, as the journal keeps them for everyone,
+    /// once read. Until read, a change would put the few shown in place
+    /// of them all.
+    var keptSections = JournalRead<SongSections>.unread
     /// Which rig each section plays, and how the song switches rigs, kept
     /// beside it: changed only through ``changeRigs(_:)``.
     var rigs = SectionRigs()
@@ -720,8 +717,7 @@ extension PlayerModel {
         model.peaks =
             WaveformPeaks(combining: Stem.allCases.compactMap { stemPeaks[$0] }, into: 800).values
         model.durationSeconds = durationSeconds
-        model.sections = SongSections(sections)
-        model.sectionsAreRead = true
+        model.keptSections = .read(SongSections(sections))
         model.rigs = rigs
         model.playback = playback
         do {

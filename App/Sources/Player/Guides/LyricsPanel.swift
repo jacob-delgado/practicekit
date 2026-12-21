@@ -185,10 +185,11 @@ private struct LyricsLines: View {
 
 #Preview("Timed lyrics under their chords") {
     let model = PlayerModel.preview().keepingChords(PlayerModel.previewChords)
-    model.lyrics = SongLyrics(
-        lines: ["Down along the harbor road", "The lanterns swing and the tide rolls in"]
-            .enumerated().map { SongLyrics.Line(time: Double($0.offset) * 6, text: $0.element) }
-    )
+    model.keptLyrics = .read(
+        SongLyrics(
+            lines: ["Down along the harbor road", "The lanterns swing and the tide rolls in"]
+                .enumerated().map { SongLyrics.Line(time: Double($0.offset) * 6, text: $0.element) }
+        ))
     return LyricsPanel(model: model)
         .frame(width: 720)
         .padding()
@@ -202,11 +203,12 @@ private struct LyricsLines: View {
         "So you could find your way back home", "And every night I hum the tune",
         "We used to sing beside the sea", "Down along the harbor road",
     ]
-    model.lyrics = SongLyrics(
-        lines: words.enumerated().map {
-            SongLyrics.Line(time: Double($0.offset) * 4, text: $0.element)
-        }
-    )
+    model.keptLyrics = .read(
+        SongLyrics(
+            lines: words.enumerated().map {
+                SongLyrics.Line(time: Double($0.offset) * 4, text: $0.element)
+            }
+        ))
     return LyricsPanel(model: model)
         .frame(width: 720)
         .padding()

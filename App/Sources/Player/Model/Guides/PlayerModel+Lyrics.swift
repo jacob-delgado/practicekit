@@ -7,6 +7,9 @@ import Synchronization
 /// when the person asks or allows it, and kept in the journal for
 /// everyone.
 extension PlayerModel {
+    /// The song's lyrics, if it has any and they were read.
+    var lyrics: SongLyrics? { keptLyrics.value.flatMap(\.self) }
+
     /// The line being sung now, when the lyrics are timed.
     var lyricsLine: Int? { lyrics?.lineIndex(at: positionSeconds) }
 
@@ -94,13 +97,13 @@ extension PlayerModel {
         let (journal, id) = (journal, song.id)
         problems.attempt(.notSaved("\(song.name)'s lyrics")) { [weak self] in
             try journal.removeLyrics(of: id)
-            self?.lyrics = nil
+            self?.keptLyrics = .read(nil)
         }
     }
 
     /// Whether the lyrics may be changed: once read, as a change made
     /// before would put the few shown in place of the song's.
-    private var mayChangeLyrics: Bool { lyricsAreRead || readLyrics() }
+    private var mayChangeLyrics: Bool { keptLyrics.isRead || readLyrics() }
 
     /// Whether the person removed the song's lyrics, as the journal keeps
     /// them; removed when that can't be read, which is said, so nothing is
@@ -127,8 +130,7 @@ extension PlayerModel {
     func readLyrics() -> Bool {
         let (journal, id) = (journal, song.id)
         return problems.attempt(.notRead("\(song.name)'s lyrics")) { [weak self] in
-            self?.lyrics = try journal.lyrics(of: id)
-            self?.lyricsAreRead = true
+            self?.keptLyrics = .read(try journal.lyrics(of: id))
         }
     }
 
@@ -139,7 +141,7 @@ extension PlayerModel {
         let (journal, id) = (journal, song.id)
         problems.attempt(.notSaved("\(song.name)'s lyrics")) { [weak self] in
             try journal.keepLyrics(found, of: id)
-            self?.lyrics = found
+            self?.keptLyrics = .read(found)
         }
     }
 }

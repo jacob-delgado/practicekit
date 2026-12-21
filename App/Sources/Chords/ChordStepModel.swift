@@ -25,8 +25,10 @@ final class ChordStepModel {
 
     let source: Source
     var tab = Tab.shapes
-    /// The chords as heard: the song's, moved by its Key shift.
-    private(set) var chords: SongChords
+    /// The chords as heard, once read: the song's, moved by its Key shift,
+    /// or the two chosen, read from the start. Until the song's are read,
+    /// none are changed, as keeping the rest would remove them.
+    private var heard: JournalRead<SongChords>
     /// How far the song is moved from the recording: its saved Key shift,
     /// which the chords and the key follow, as the song is heard.
     private(set) var keyShift = KeyShift.none
@@ -54,9 +56,6 @@ final class ChordStepModel {
     /// The song's files this step read, and those it couldn't, which it
     /// never saves over.
     private let reads: SongFileReads
-    /// Whether the song's progression was read: until then it isn't
-    /// changed, as keeping the rest would remove it.
-    private var progressionIsRead = false
     private let person: Person
     @ObservationIgnored private let tone: ReferenceTone
     /// A change heard, chord by chord: Hear pressed again starts it over.
@@ -86,7 +85,7 @@ final class ChordStepModel {
         self.person = person
         self.source = source
         tone = ReferenceTone(silent: silent)
-        chords = SongChords()
+        heard = .unread
         switch source {
         case .song(let song):
             readFiles(of: song)
@@ -94,7 +93,9 @@ final class ChordStepModel {
             readKey(of: song)
             readSections(of: song)
         case .pair(let change):
-            chords.setProgression([change.from, change.to])
+            var pair = SongChords()
+            pair.setProgression([change.from, change.to])
+            heard = .read(pair)
             drill.choose(change)
         }
         readScores()
@@ -139,10 +140,9 @@ final class ChordStepModel {
             let progression = try journal.progression(of: song.id)
             let found = try journal.chordTimeline(of: song.id) ?? ChordTimeline()
             guard let self else { return }
-            chords = SongChords(progression: progression, chosen: chosenShapes)
-                .transposed(by: keyShift)
+            heard = .read(
+                SongChords(progression: progression, chosen: chosenShapes).transposed(by: keyShift))
             foundTimeline = found
-            progressionIsRead = true
         }
     }
 
@@ -150,16 +150,26 @@ final class ChordStepModel {
     /// with it: chords read while the shift couldn't be were shown as the
     /// recording has them, and saving them unmoved would move every one.
     private func follow(_ shift: KeyShift) {
-        chords = chords.transposed(by: keyShift.reversed).transposed(by: shift)
+        heard = heard.map { $0.transposed(by: keyShift.reversed).transposed(by: shift) }
         keyShift = shift
     }
 
-    /// Whether the song's progression may be changed: once it was read,
-    /// as keeping it unread would erase it.
-    private var mayChangeProgression: Bool {
-        guard let song else { return true }
-        if !progressionIsRead { readChords(of: song) }
-        return progressionIsRead
+    /// The chords as heard; none while the song's weren't read.
+    var chords: SongChords { heard.value ?? SongChords() }
+
+    /// Changes the chords heard with `change`; not until the song's were
+    /// read, as keeping them unread would erase them. Whether it changed
+    /// them.
+    private func changeChords(_ change: (inout SongChords) -> Void) -> Bool {
+        if !heard.isRead, let song { readChords(of: song) }
+        do {
+            try heard.change(change)
+            return true
+        } catch {
+            // Unread: the read that failed is said in the window's notice,
+            // with Try Again, and nothing is kept over the journal's.
+            return false
+        }
     }
 
     /// Whether the shapes chosen for the song's chords may be changed: not
@@ -228,8 +238,9 @@ final class ChordStepModel {
                 }
             return false
         }
-        guard mayChangeProgression, mayChangeShapes else { return false }
-        chords.setProgression(parsed.compactMap { $0 })
+        guard mayChangeShapes, changeChords({ $0.setProgression(parsed.compactMap { $0 }) }) else {
+            return false
+        }
         chordsProblem = nil
         saveProgression()
         return true
@@ -243,8 +254,7 @@ final class ChordStepModel {
     /// Plays `chord` the way `voicing` does, and remembers it for the song.
     func choose(_ voicing: Voicing, for chord: Chord) {
         tone.strum(hertz: voicing.hertz)
-        guard mayChangeShapes else { return }
-        chords.choose(voicing.id, for: chord)
+        guard mayChangeShapes, changeChords({ $0.choose(voicing.id, for: chord) }) else { return }
         saveShapes()
     }
 
@@ -280,8 +290,7 @@ final class ChordStepModel {
 
     /// Plays every chord behind a capo on `fret`, or none for 0.
     func useCapo(_ fret: Int) {
-        guard mayChangeShapes else { return }
-        chords.useCapo(fret)
+        guard mayChangeShapes, changeChords({ $0.useCapo(fret) }) else { return }
         saveShapes()
     }
 
@@ -498,8 +507,8 @@ extension ChordStepModel {
 
     /// Takes the suggested chords as the song's progression.
     func useSuggestion() {
-        guard let suggestion, mayChangeProgression, mayChangeShapes else { return }
-        chords.setProgression(suggestion)
+        guard let suggestion, mayChangeShapes, changeChords({ $0.setProgression(suggestion) })
+        else { return }
         saveProgression()
     }
 

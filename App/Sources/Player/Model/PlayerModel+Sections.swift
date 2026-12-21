@@ -11,6 +11,9 @@ import PracticeVocabulary
 /// them: names, confirming suggestions, removing, and the rig each one
 /// plays with.
 extension PlayerModel {
+    /// The song's named parts; none while they weren't read.
+    var sections: SongSections { keptSections.value ?? SongSections() }
+
     /// Jumps to the next section after the play position, or the previous
     /// one (the start of the one playing when it has played a moment).
     func jumpToSection(forward: Bool) {
@@ -169,8 +172,7 @@ extension PlayerModel {
     func readSections() -> Bool {
         let (journal, id) = (journal, song.id)
         return problems.attempt(.notRead("\(song.name)'s sections")) { [weak self] in
-            self?.sections = try journal.sections(of: id)
-            self?.sectionsAreRead = true
+            self?.keptSections = .read(try journal.sections(of: id))
         }
     }
 
@@ -181,7 +183,7 @@ extension PlayerModel {
     /// keeps its identity and their name
     /// (``Journal/keepFoundSections(_:of:leeway:at:)``).
     func suggestSections(from stems: [Stem: AudioSamples]) async {
-        guard sectionsAreRead, !sectionsWereFound() else { return }
+        guard keptSections.isRead, !sectionsWereFound() else { return }
         let suggestions = await Task.detached(priority: .utility) {
             SectionFinder.suggest(
                 harmony: [stems[.bass], stems[.other]].compactMap { $0 },
@@ -210,9 +212,16 @@ extension PlayerModel {
     /// Changes the sections, and keeps them in the journal for everyone;
     /// not until they are read, as keeping the rest would remove them.
     func changeSections(_ change: (inout SongSections) -> Void) {
-        guard sectionsAreRead || readSections() else { return }
-        change(&sections)
-        let (journal, id, sections) = (journal, song.id, sections)
+        if !keptSections.isRead { readSections() }
+        let sections: SongSections
+        do {
+            sections = try keptSections.change(change)
+        } catch {
+            // Unread: the read that failed is said in the window's notice,
+            // with Try Again, and nothing is kept over the journal's.
+            return
+        }
+        let (journal, id) = (journal, song.id)
         problems.attempt(.notSaved("\(song.name)'s sections")) {
             try journal.setSections(sections, of: id)
         }
