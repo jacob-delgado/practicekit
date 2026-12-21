@@ -16,13 +16,15 @@ struct SongsWithoutDetailsTests {
     @Test(arguments: [
         (
             1,
-            "PracticeKit has no details for a song in your library, so it isn't listed. Click "
-                + "Add Again to list it."
+            "A song in your library isn't listed: PracticeKit no longer has its details. Add "
+                + "Again lists it with its tracks; its sections, chords and lyrics need marking "
+                + "again."
         ),
         (
             3,
-            "PracticeKit has no details for 3 songs in your library, so they aren't listed. "
-                + "Click Add Again to list them."
+            "3 songs in your library aren't listed: PracticeKit no longer has their details. "
+                + "Add Again lists them with their tracks; their sections, chords and lyrics "
+                + "need marking again."
         ),
     ])
     func songsFoundWithoutDetailsAreOfferedToAddAgain(count: Int, sentence: String) {
@@ -36,6 +38,7 @@ struct SongsWithoutDetailsTests {
         #expect(notice.isShown)
         #expect(notice.sentence == sentence)
         #expect(notice.canAddAgain)
+        #expect(!notice.offersShowInFinder)
     }
 
     @Test func noSongsFoundWithoutDetailsShowNothing() {
@@ -100,6 +103,7 @@ struct SongsWithoutDetailsTests {
                 == "Couldn't add a song again, as its separated tracks couldn't be read. Check "
                 + "that you can open its folder in Finder, then click Add Again.")
         #expect(notice.canAddAgain)
+        #expect(notice.offersShowInFinder)
         #expect(notice.toShowInFinder == found.suffix(1).map(\.folder))
     }
 
