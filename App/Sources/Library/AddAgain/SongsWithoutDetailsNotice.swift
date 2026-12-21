@@ -14,6 +14,7 @@ struct SongsWithoutDetailsNotice: View {
 
     let notice: SongsWithoutDetails
     let addAgain: () -> Void
+    let stop: () -> Void
     let putAway: () -> Void
 
     var body: some View {
@@ -63,12 +64,14 @@ struct SongsWithoutDetailsNotice: View {
     }
 
     /// Add Again, Show in Finder and Dismiss, or how far Add Again has got
-    /// while it adds.
+    /// while it adds, and Stop.
     @ViewBuilder private var controls: some View {
         if let progress = notice.progress {
             ProgressView(value: progress)
                 .frame(width: 120)
                 .accessibilityLabel("Adding songs again")
+            Button("Stop", action: stop)
+                .help("Stop adding songs. Add Again lists those left later.")
         } else {
             Button("Add Again", action: addAgain)
                 .disabled(!notice.canAddAgain)
@@ -82,7 +85,7 @@ struct SongsWithoutDetailsNotice: View {
             Button("Dismiss", systemImage: "xmark", action: putAway)
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
-                .help("Dismiss")
+                .help("Dismiss. File › Add Songs Again still lists them.")
         }
     }
 }
@@ -105,7 +108,7 @@ private func noticePreview(
         // A preview's own steps are refused only by a mistake in them,
         // and the notice then shows where it got to.
     }
-    return SongsWithoutDetailsNotice(notice: notice, addAgain: {}, putAway: {})
+    return SongsWithoutDetailsNotice(notice: notice, addAgain: {}, stop: {}, putAway: {})
         .frame(width: width)
 }
 

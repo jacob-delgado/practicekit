@@ -49,8 +49,7 @@ struct SongsWithoutDetailsTests {
         #expect(!notice.isShown)
     }
 
-    /// Add Again says how far it got as each song is added, and goes once
-    /// each is.
+    /// Add Again counts the songs as it adds each, and goes once each is.
     @Test func addingAgainSaysHowFarItGot() throws {
         // Arrange
         var notice = SongsWithoutDetails()
@@ -62,7 +61,7 @@ struct SongsWithoutDetailsTests {
 
         // Assert
         #expect(adding == found)
-        #expect(notice.sentence == "Adding 3 songs again…")
+        #expect(notice.sentence == "Adding 1 of 3 songs again…")
         #expect(notice.progress == 0)
         #expect(!notice.canAddAgain)
 
@@ -71,6 +70,7 @@ struct SongsWithoutDetailsTests {
         try notice.added(found[1].id)
 
         // Assert
+        #expect(notice.sentence == "Adding 3 of 3 songs again…")
         #expect(notice.progress == 2.0 / 3)
 
         // Act: done
@@ -101,6 +101,27 @@ struct SongsWithoutDetailsTests {
                 + "that you can open its folder in Finder, then click Add Again.")
         #expect(notice.canAddAgain)
         #expect(notice.toShowInFinder == found.suffix(1).map(\.folder))
+    }
+
+    /// Stopped, Add Again offers the songs it didn't get to again, the
+    /// one it couldn't add with them, as Add Again tries each again.
+    @Test func stoppedItOffersTheSongsLeftAgain() throws {
+        // Arrange
+        var notice = SongsWithoutDetails()
+        let found = Self.folders(4)
+        notice.found(found)
+        _ = try notice.beginAdding()
+        try notice.added(found[0].id)
+        try notice.couldNotAdd()
+
+        // Act
+        try notice.stopped()
+
+        // Assert
+        #expect(notice.isShown)
+        #expect(notice.progress == nil)
+        #expect(notice.canAddAgain)
+        #expect(notice.sentence.contains("3 songs"))
     }
 
     /// Put away, the notice stays away while the same songs are found,
@@ -134,6 +155,7 @@ struct SongsWithoutDetailsTests {
         #expect(throws: SongsWithoutDetails.Refusal.noneToAdd) { try notice.beginAdding() }
         #expect(throws: SongsWithoutDetails.Refusal.notAdding) { try notice.added(SongID()) }
         #expect(throws: SongsWithoutDetails.Refusal.notAdding) { try notice.finished() }
+        #expect(throws: SongsWithoutDetails.Refusal.notAdding) { try notice.stopped() }
     }
 
     @Test func addAgainAndDismissAreRefusedWhileItAdds() throws {

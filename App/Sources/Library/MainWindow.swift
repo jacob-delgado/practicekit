@@ -99,7 +99,10 @@ struct MainWindow: View {
                 people.join(models)
                 QuitSaves.shared.join(imports: imports, exports: exports)
             }
-            .onDisappear { people.leave(models) }
+            .onDisappear {
+                people.leave(models)
+                library.stopAddingAgain()
+            }
             .background(
                 WindowReader { [models, imports, sheetInWindow] window in
                     models.window = window
@@ -138,7 +141,7 @@ struct MainWindow: View {
             }
             SongsWithoutDetailsNotice(
                 notice: library.withoutDetails, addAgain: library.addAgain,
-                putAway: library.putAwayWithoutDetails)
+                stop: library.stopAddingAgain, putAway: library.putAwayWithoutDetails)
             LibraryProblemBanner(problems: problems)
             PlayerBar(
                 player: player, session: session, rig: play,

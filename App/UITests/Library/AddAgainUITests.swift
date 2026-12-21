@@ -6,11 +6,14 @@ import XCTest
 /// `AddAgainTests`), and the notice's words and steps
 /// (`SongsWithoutDetailsTests`); these check the app's glue: the scan
 /// handing the notice its songs, the button and File › Add Songs Again
-/// calling `LibraryModel.addAgain()`, and the songs listed after.
+/// calling `LibraryModel.addAgain()`, and the songs listed after, in
+/// every window, as each added tells them all (`.libraryChanged`). Stop
+/// is pinned in the package alone (`stoppedItOffersTheSongsLeftAgain`):
+/// a fixture's songs are added before a click could reach it.
 final class AddAgainUITests: UITestCase {
     /// The notice says how many songs aren't listed and passes the audit;
-    /// Add Again lists them by the name their mixes give, and the notice
-    /// goes.
+    /// Add Again, clicked in a second window, lists them in both by the
+    /// name their mixes give, and both notices go.
     @MainActor
     func testSongsWithoutDetailsAreAddedAgainAndListed() throws {
         // Arrange
@@ -32,13 +35,26 @@ final class AddAgainUITests: UITestCase {
         XCTAssertFalse(songs.staticTexts["Harbor Road"].exists, "a song without details isn't")
         try app.auditAccessibility()
 
-        // Act: Add Again
-        notice.buttons["Add Again"].click()
+        // Act: Add Again, in a second window
+        app.typeKey("n", modifierFlags: .command)
+        XCTAssertTrue(app.windows.element(boundBy: 1).appears(within: 10), "a second window")
+        let second = app.windows.element(boundBy: 0)
+        let secondNotice = second.descendants(matching: .any)["Songs without details"]
+        XCTAssertTrue(secondNotice.appears(within: 10), "its notice shows too")
+        secondNotice.buttons["Add Again"].click()
 
-        // Assert: listed, by their mixes' names, and the notice gone
-        XCTAssertTrue(songs.staticTexts["Harbor Road"].appears(within: 20), "one is listed")
-        XCTAssertTrue(songs.staticTexts["Night Drive"].appears(within: 10), "so is the other")
-        XCTAssertTrue(notice.disappears(within: 10), "the notice goes once both are listed")
+        // Assert: listed in the first window too, by their mixes' names,
+        // and both notices gone
+        let first = app.windows.element(boundBy: 1)
+        let firstSongs = first.outlines["Songs"]
+        XCTAssertTrue(firstSongs.staticTexts["Harbor Road"].appears(within: 20), "one is listed")
+        XCTAssertTrue(firstSongs.staticTexts["Night Drive"].appears(within: 10), "so is the other")
+        XCTAssertTrue(
+            first.descendants(matching: .any)["Songs without details"].disappears(within: 10),
+            "the first window's notice goes once both are listed")
+        XCTAssertTrue(
+            second.outlines["Songs"].staticTexts["Night Drive"].appears(within: 10), "and here")
+        XCTAssertTrue(secondNotice.disappears(within: 10), "so does this window's")
     }
 
     /// Dismissed, the notice goes, and File › Add Songs Again still lists
