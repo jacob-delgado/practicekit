@@ -78,14 +78,16 @@ final class LearnModel {
     }
 
     /// Each of `songs`' likely key, by its identity, from what the journal
-    /// keeps of it: its key heard or chosen, and its chords. A song with
-    /// nothing to go on has none.
-    func likelyKeys(of songs: [Song]) -> [Song.ID: ModalScale] {
-        var keys: [Song.ID: ModalScale] = [:]
+    /// keeps of it: its key heard or chosen, and its chords, worked out
+    /// away from the main actor. A song with nothing to go on has none.
+    /// Cancelled, as a newer read takes over, it stops with those worked
+    /// out so far.
+    func likelyKeys(of songs: [Song]) async -> [Song.ID: ModalScale] {
+        var evidence: [Song.ID: SongKeyEvidence] = [:]
         problems.attempt(.notRead("your songs' keys")) { [journal] in
-            keys = try journal.likelyKeys(of: Set(songs.map(\.id)))
+            evidence = try journal.keyEvidence(of: Set(songs.map(\.id)))
         }
-        return keys
+        return await SongKeyEvidence.likelyKeys(of: evidence)
     }
 
     /// A new home and sound for the next Which Mode card: never the home

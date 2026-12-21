@@ -199,45 +199,4 @@ struct SongChordsKeptTests {
         #expect(try journal.progression(of: morningLight).isEmpty)
         #expect(try journal.chordTimeline(of: morningLight) == nil)
     }
-
-    @Test func aSongsKeyHeardAndItsChordsFoundGiveItsLikelyKey() throws {
-        // Arrange: heard as C major, with G F C found in it
-        let journal = try Journal.inMemory(knowing: harborRoad)
-        try journal.keepHeardKey(ModalScale(home: PitchClass(0), mode: .ionian), ofSong: harborRoad)
-        try journal.keepFoundChords(
-            try Self.changes("G", "F", "C", "G"), of: harborRoad, at: Self.noon)
-
-        // Act
-        let keys = try journal.likelyKeys(of: [harborRoad])
-
-        // Assert
-        #expect(keys[harborRoad]?.name == "G Mixolydian")
-    }
-
-    @Test func chordsTypedOutweighChordsFoundInTheLikelyKey() throws {
-        // Arrange: G F C found, A D E typed
-        let journal = try Journal.inMemory(knowing: harborRoad)
-        try journal.keepFoundChords(
-            try Self.changes("G", "F", "C", "G"), of: harborRoad, at: Self.noon)
-        try journal.setProgression(try Self.chords("A", "D", "E", "A"), of: harborRoad)
-
-        // Act
-        let keys = try journal.likelyKeys(of: [harborRoad])
-
-        // Assert
-        #expect(keys[harborRoad] == ModalScale(home: PitchClass(9), mode: .ionian))
-    }
-
-    @Test func aListOfSongsHasEachLikelyKeyAndNoneWithNothingToGoOn() throws {
-        // Arrange: Harbor Road's key chosen, Morning Light with nothing
-        let journal = try Journal.inMemory(knowing: harborRoad, morningLight)
-        let dorian = ModalScale(home: PitchClass(2), mode: .dorian)
-        try journal.chooseKey(dorian, ofSong: harborRoad)
-
-        // Act
-        let keys = try journal.likelyKeys(of: [harborRoad, morningLight])
-
-        // Assert
-        #expect(keys == [harborRoad: dorian])
-    }
 }

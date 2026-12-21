@@ -65,7 +65,7 @@ final class SetlistsModel {
     /// whose setup says no key has its likely key from the journal.
     func readSetups(of songs: [Song]) async {
         let readSetup = readSetup
-        let keys = likelyKeys(of: songs)
+        let keys = await likelyKeys(of: songs)
         let read = await Task.detached(priority: .userInitiated) {
             songs.compactMap { song in
                 readSetup(song).map { setup in
@@ -92,13 +92,14 @@ final class SetlistsModel {
             tuning: song.facts.tuning)
     }
 
-    /// Each of `songs`' likely key, from what the journal keeps of it.
-    private func likelyKeys(of songs: [Song]) -> [SongID: ModalScale] {
-        var keys: [SongID: ModalScale] = [:]
+    /// Each of `songs`' likely key, from what the journal keeps of it,
+    /// worked out away from the main actor.
+    private func likelyKeys(of songs: [Song]) async -> [SongID: ModalScale] {
+        var evidence: [SongID: SongKeyEvidence] = [:]
         problems.attempt(.notRead("your songs' keys")) { [journal] in
-            keys = try journal.likelyKeys(of: Set(songs.map(\.id)))
+            evidence = try journal.keyEvidence(of: Set(songs.map(\.id)))
         }
-        return keys
+        return await SongKeyEvidence.likelyKeys(of: evidence)
     }
 
     /// "Key: A (up 2 frets) · about 78 BPM (85%)", in the words of the
