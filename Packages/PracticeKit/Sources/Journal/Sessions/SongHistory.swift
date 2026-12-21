@@ -1,5 +1,6 @@
 import Foundation
 import PracticeVocabulary
+import SwiftData
 
 /// What a person played of one song before a moment, from its own
 /// sessions: what a session on the song starts from, and what its steps'
@@ -25,12 +26,22 @@ public struct SongHistory: Equatable, Sendable {
 extension Journal {
     /// What `person` played of `song` before `date`, held for `inARow`
     /// clean runs: read from the song's own sessions, as a session's lines
-    /// and cold runs are its own song's alone.
+    /// and cold runs are its own song's alone. A song's whole history can
+    /// be most of a person's, so it is read in a context of its own that
+    /// never saves, and only its values are kept.
     public func songHistory(
         of song: SongID, for person: Person, before date: Date, inARow: Int,
         calendar: Calendar = .current
     ) throws -> SongHistory {
-        let sessions = try sessions(for: person, onSong: song, before: date)
+        guard let recordID = try existingRecord(of: song)?.persistentModelID else {
+            return SongHistory(
+                lines: HeldTempoLines(songs: [:], sections: [:]), coldRuns: [], lastTempoBPM: nil)
+        }
+        let reading = ModelContext(container)
+        reading.autosaveEnabled = false
+        let wanted = SessionsWanted(
+            of: person, onSong: recordID, in: DateInterval(start: .distantPast, end: date))
+        let sessions = try Self.withReps(wanted.oldestFirst(), in: reading)
         return SongHistory(
             lines: heldTempoLines(of: sessions, inARow: inARow, calendar: calendar),
             coldRuns: coldRuns(of: sessions, calendar: calendar)[song] ?? [],

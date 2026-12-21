@@ -161,14 +161,15 @@ struct Shape {
     init(of seeded: URL) throws {
         let screens = try TimingScreens(opening: seeded)
         let (journal, person, now) = (screens.journal, screens.person, screens.now)
+        let ever = DateInterval(start: .distantPast, end: now)
         let sessions = try journal.sessions(
-            for: person, onSong: screens.concentrated, before: now)
+            for: person, onSong: screens.concentrated, in: ever)
         concentratedSessions = sessions.count
         daysHeld =
             journal.heldTempoLines(of: sessions, inARow: TimingScreens.inARow)
             .songs[screens.concentrated]?.count ?? 0
         noTempoSessions = try journal.sessions(
-            for: person, onSong: screens.noTempo, before: now
+            for: person, onSong: screens.noTempo, in: ever
         ).count
         learnedSongs = try journal.statuses(for: person).values.count(where: \.canPlay)
     }

@@ -94,10 +94,10 @@ extension TimingScreens {
     private func checkProgress() throws {
         _ = try journal.hasPlayedColdRun(
             ofSong: concentrated, for: person, onDayOf: now, calendar: calendar)
-        let history = try journal.sessions(for: person, onSong: concentrated, before: now)
-        _ = journal.heldTempoLines(of: history, inARow: Self.inARow, calendar: calendar)
-        let start = calendar.date(byAdding: .day, value: -90, to: now) ?? now
-        let recent = history.filter { $0.startedAt >= start }
+        let start = calendar.date(byAdding: .day, value: -Journal.recentDays, to: now) ?? now
+        let recent = try journal.sessions(
+            for: person, onSong: concentrated, in: DateInterval(start: start, end: now))
+        _ = journal.heldTempoLines(of: recent, inARow: Self.inARow, calendar: calendar)
         _ = journal.stretches(in: recent)
         for session in recent {
             for step in session.orderedSteps { _ = step.orderedReps.map(\.isClean) }

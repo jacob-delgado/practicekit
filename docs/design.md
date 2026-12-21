@@ -667,10 +667,12 @@ shift every later layer; tempo and length lock once a loop exists.
     section was removed in another window doesn't start: "This plan
     changed: Chorus was removed. Today is up to date; press Start again."
     When one of the song's sections has held a tempo step or more above
-    the whole song on their latest days, a line under it says so and what
-    to try: "Chorus is up to 72 BPM; try the whole song at 68." Section
-    work lifts a section while the song's line stays flat, and the next
-    step is the whole song a step faster.
+    the whole song on their latest days in the last 90 days, a line under
+    it says so and what to try: "Chorus is up to 72 BPM; try the whole
+    song at 68." Section work lifts a section while the song's line stays
+    flat, and the next step is the whole song a step faster. A tempo held
+    longer ago than that isn't where the song is now, as it isn't where
+    it was left off.
   - Drills: *Warm-up* (today's exercise); *Scale*, the next on the path or
     one chosen (*Choose Scale…*, also in the Session menu with *Choose
     Changes…*, opens a sheet with both). The sheet fits the
@@ -1172,7 +1174,8 @@ Key's move said under it as the cold run's is, and given back as the
 run is marked, said under the run's line until the step ends, and to
 VoiceOver with what the mark brings, the question or a clean run's
 rating. A play-through of another song plays where that song
-was left off, the tempo it last held clean in a row, or else last
+was left off, the tempo it last held clean in a row in the last 90 days
+(one held longer ago isn't where it was left off), or else last
 played at ("Play Morning Light once, start to finish, at 80 BPM, where
 you left off. …"), the song set to it once as the step begins and
 **Set 80 BPM** while it plays at another; today's song plays as the session left

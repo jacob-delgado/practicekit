@@ -418,19 +418,20 @@ extension TodayModel {
 
     /// Works out whether `songID` is stuck: each recent practice day
     /// with it, oldest first, and whether a song step passed that day;
-    /// from its own sessions, which give its tempo lines too.
+    /// from its own sessions of the last ``Journal/recentDays``, which
+    /// give its tempo lines too.
     private func checkProgress(
         of songID: SongID, for person: Person, in journal: Journal, now: Date
     ) throws {
-        let history = try journal.sessions(for: person, onSong: songID, before: now)
-        readChosenSong(songID, from: history)
-        guard let start = calendar.date(byAdding: .day, value: -90, to: now) else {
+        guard let start = calendar.date(byAdding: .day, value: -Journal.recentDays, to: now)
+        else {
             momentum = .unread
             return
         }
-        let days = Dictionary(
-            grouping: history.filter { $0.startedAt >= start },
-            by: { calendar.startOfDay(for: $0.startedAt) })
+        let history = try journal.sessions(
+            for: person, onSong: songID, in: DateInterval(start: start, end: now))
+        readChosenSong(songID, from: history)
+        let days = Dictionary(grouping: history, by: { calendar.startOfDay(for: $0.startedAt) })
         let order = days.keys.sorted()
         // The design's rule is by tempo, the whole song's or a section's
         // played alone; with no tempo recorded, by passes.
@@ -467,8 +468,8 @@ extension TodayModel {
     }
 
     /// Keeps the tempo lines of `songID`, the chosen song, from
-    /// `history`, its own sessions, and where it was left off, for a
-    /// play-through of it.
+    /// `history`, its own recent sessions, and where it was left off, for
+    /// a play-through of it.
     private func readChosenSong(_ songID: SongID, from history: [PracticeSession]) {
         let lines = journal.heldTempoLines(
             of: history, inARow: rules.cleanToPass, calendar: calendar)
