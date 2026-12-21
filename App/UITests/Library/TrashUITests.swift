@@ -84,8 +84,12 @@ final class TrashUITests: UITestCase {
     private func moveSongBToTheTrash(
         _ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
-        app.outlines["Songs"].staticTexts["Song B"].rightClick()
-        app.menuItems["Move to Trash…"].click()
+        let songs = app.outlines["Songs"]
+        songs.staticTexts["Song B"].rightClick()
+        // The row's menu, not File's item of the same name.
+        let item = songs.menuItems["Move to Trash…"]
+        XCTAssertTrue(item.appears(within: 5), "the row's menu opens", file: file, line: line)
+        item.click()
         let confirm = app.buttons["Move to Trash"]
         XCTAssertTrue(confirm.appears(within: 5), "the move is asked", file: file, line: line)
         confirm.click()
