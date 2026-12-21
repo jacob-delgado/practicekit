@@ -270,7 +270,11 @@ Sections found in the song's sound (`keepFoundSections(_:of:leeway:at:)`)
 keep the identity of one the song has, or had retired, that a found one
 spans to within a bar past each edge (`SongSections.section(spanning:leeway:)`),
 with the person's name and edges; a retired one is the song's again, so
-history stays linked. The rest are added, unconfirmed.
+history stays linked. The rest are added, unconfirmed. New history names
+a section only of a song ready, as it names the song itself: a goal or a
+suggested goal on a part of a song in the Trash is refused
+(`Failure.songUnknown`), while history written before stays. It may
+name a retired section, which history goes on naming.
 
 ### `PlayTime`
 

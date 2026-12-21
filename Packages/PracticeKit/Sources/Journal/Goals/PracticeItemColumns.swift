@@ -36,7 +36,9 @@ extension PracticeItemColumns {
 extension Journal {
     /// Keeps `item` in `model`'s item columns, its song or section by its
     /// record: one the journal doesn't know is refused
-    /// (``Failure/songUnknown``, ``Failure/sectionUnknown``).
+    /// (``Failure/songUnknown``, ``Failure/sectionUnknown``), and so is a
+    /// section of a song not ready, as the song itself is. A retired
+    /// section is kept, as history goes on naming it.
     func keep(_ item: PracticeItem, in model: some PracticeItemColumns) throws {
         switch item {
         case .song(let song):
@@ -44,6 +46,7 @@ extension Journal {
             model.itemSong = try record(of: song)
         case .section(let id):
             guard let section = try sectionRecord(id) else { throw Failure.sectionUnknown }
+            guard section.song.state == .ready else { throw Failure.songUnknown }
             model.itemKindValue = PracticeItemKind.section.rawValue
             model.itemSection = section
         case .scale(let id):
