@@ -138,7 +138,14 @@ final class LibraryModel {
             }
             guard let self, !Task.isCancelled else { return }
             let songs = try journal.syncSongs(scan.ids, scanStartedAt: scanStartedAt)
-            let trashed = await TrashedSong.stillHeld(songs.inTrash)
+            let trashed: [TrashedSong]
+            do {
+                trashed = try await TrashedSong.stillHeld(songs.inTrash)
+            } catch is CancellationError {
+                // Given up for a later read while the Trash was looked
+                // at: that read shows what it finds, this one nothing.
+                return
+            }
             listing = .listed(scan.songs(knowing: songs.listed))
             names = songs.names
             self.trashed = trashed

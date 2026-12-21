@@ -25,12 +25,20 @@ public struct TrashedSong: Equatable, Identifiable, Sendable {
     /// Of `songs`, those whose folders the Trash still holds, in order:
     /// those Put Back can bring back. One whose folder it no longer holds
     /// is history only, listed nowhere. Looks at each folder off the main
-    /// actor.
+    /// actor. Throws `CancellationError` once its task is given up, as a
+    /// window's list read again gives up the read before it, so the read
+    /// given up shows nothing it found.
     @concurrent
-    public static func stillHeld(_ songs: [TrashedSong]) async -> [TrashedSong] {
-        songs.filter {
-            FileManager.default.fileExists(atPath: $0.folder.path(percentEncoded: false))
+    public static func stillHeld(_ songs: [TrashedSong]) async throws -> [TrashedSong] {
+        var held: [TrashedSong] = []
+        for song in songs {
+            try Task.checkCancellation()
+            if FileManager.default.fileExists(atPath: song.folder.path(percentEncoded: false)) {
+                held.append(song)
+            }
         }
+        try Task.checkCancellation()
+        return held
     }
 }
 
