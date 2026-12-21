@@ -85,9 +85,12 @@ extension PlayerModel {
     func apply(_ action: Suggestion.Action) {
         let tempo = song.tempo.bpm ?? 0
         switch action {
-        case .slowDown(let bpm):
-            // A BPM is a share of the song's tempo; without one, a tenth.
-            changeSpeed(by: -(song.tempo.speed(ofBPM: Double(bpm)) ?? 0.1))
+        case .slowDown(.bpm(let bpm)):
+            // Offered in BPM only where the song's tempo is known.
+            guard let share = song.tempo.speed(ofBPM: Double(bpm)) else { return }
+            changeSpeed(by: -share)
+        case .slowDown(.shareOfFullSpeed(let share)):
+            changeSpeed(by: -share)
         case .smallerLoop:
             setLoop(smallerLoop(barSeconds: tempo > 0 ? 60 / tempo * Double(beatsPerBar) : 2))
         }

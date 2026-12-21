@@ -3,9 +3,9 @@
 The words the journal stores and every module shares: the step of the
 method a session's step played (`MethodStep`) and the kind it is shown as
 (`StepKind`), what a step or a goal works on (`PracticeItem`),
-why the coach offered help and what it suggested (`HelpReason`,
-`CoachSuggestion`), how a quiz question went (`QuizOutcome`), the four
-stems (`Stem`), a stem's fader strip (`StemSettings`, `Placement`), a
+why the coach offered help, what it suggested and how far a slow-down
+slows (`HelpReason`, `CoachSuggestion`, `SlowDown`), how a quiz question
+went (`QuizOutcome`), the four stems (`Stem`), a stem's fader strip (`StemSettings`, `Placement`), a
 song's own click (`SongClickSetting`), and in `Song/` a song's facts as
 the journal keeps them (`SongFacts`, `FoundSong`, `SongTempo`, `SongKey`,
 `SongTuning`, its sections `SongSections`, each named by its

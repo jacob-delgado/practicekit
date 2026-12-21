@@ -5,8 +5,8 @@ import PracticeVocabulary
 public struct Suggestion: Hashable, Sendable {
     /// What the player does.
     public enum Action: Hashable, Sendable {
-        /// Slow the song down this many beats per minute.
-        case slowDown(bpm: Int)
+        /// Slow the song down this far.
+        case slowDown(SlowDown)
         /// Loop two bars around the trouble.
         case smallerLoop
     }
@@ -22,20 +22,26 @@ public struct Suggestion: Hashable, Sendable {
         self.action = action
     }
 
-    /// What it says: "Slow down 8 BPM."
-    public var text: String { kind.words(slowDownBPM: slowDownBPM) }
+    /// What it says: "Slow down 8 BPM.", or "Slow down 10%." on a song
+    /// whose tempo isn't known.
+    public var text: String { kind.words(slowingDownBy: slowDown) }
 
-    /// How far it slows the song down, in BPM, when that is what it does.
-    public var slowDownBPM: Int? {
-        if case .slowDown(let bpm) = action { bpm } else { nil }
+    /// How far it slows the song down, when that is what it does.
+    public var slowDown: SlowDown? {
+        if case .slowDown(let amount) = action { amount } else { nil }
     }
 
     /// How far it slows the song down as a share of its full speed,
     /// `fullSpeedBPM`, as the journal keeps it; nil when it doesn't slow
-    /// down, or the full speed isn't known.
+    /// down, or slows by BPM and the full speed isn't known.
     public func slowDownShare(ofFullSpeed fullSpeedBPM: Int?) -> Double? {
-        guard let slowDownBPM, let fullSpeedBPM, fullSpeedBPM > 0 else { return nil }
-        return Double(slowDownBPM) / Double(fullSpeedBPM)
+        switch slowDown {
+        case .bpm(let bpm):
+            guard let fullSpeedBPM, fullSpeedBPM > 0 else { return nil }
+            return Double(bpm) / Double(fullSpeedBPM)
+        case .shareOfFullSpeed(let share): return share
+        case nil: return nil
+        }
     }
 }
 
@@ -52,15 +58,17 @@ public enum CoachHelp: Equatable, Sendable {
 
     /// What to suggest for `reason`. The player's actions (slow down, a
     /// smaller loop) only where the step plays a song for them to act on;
-    /// slowing down by a share of its full speed, `fullSpeedBPM`, when it
-    /// is known.
+    /// slowing down by a share of its full speed, in BPM at `fullSpeedBPM`
+    /// when it is known, else as the share itself.
     public static func suggestions(
         for reason: HelpReason, playsSong: Bool, fullSpeedBPM: Int? = nil, rules: PracticeRules
     ) -> [Suggestion] {
-        let slowDown = rules.tempoDown(forFullSpeed: fullSpeedBPM)
+        let slowDown =
+            fullSpeedBPM.map { SlowDown.bpm(rules.tempoDown(forFullSpeed: $0)) }
+            ?? .shareOfFullSpeed(rules.tempoDownShare)
         let struggling = [
             playsSong
-                ? Suggestion(.slowDownBy, action: .slowDown(bpm: slowDown))
+                ? Suggestion(.slowDownBy, action: .slowDown(slowDown))
                 : Suggestion(.slowDownUntilClean),
             playsSong
                 ? Suggestion(.smallerLoop, action: .smallerLoop) : Suggestion(.justTheHardPart),

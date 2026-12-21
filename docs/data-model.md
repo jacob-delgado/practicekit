@@ -354,7 +354,8 @@ which troubles come up and what was tried for each.
 A suggestion from the coach the person took in a session, by its id in
 the coach's catalog, with the amount for "Slow down 10 BPM." as a share
 of the song's full speed (`slowDownShare`), read as a BPM at its tempo
-now: "Slow down." alone while the song has none. Its words are the
+now, and as the share while the song has none ("Slow down 10%."): one
+fact, the share, whatever the tempo. Its words are the
 catalog's as it is read, so rewording a suggestion never changes what
 was taken.
 

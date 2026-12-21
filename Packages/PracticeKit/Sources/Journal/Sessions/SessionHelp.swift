@@ -39,8 +39,9 @@ final class HelpTaken {
     /// Which suggestion, as a ``CoachSuggestion`` raw value.
     var suggestionValue = CoachSuggestion.hearItFirst.rawValue
     /// How far it slowed the song down, as a share of the song's full
-    /// speed: set only for ``CoachSuggestion/slowDownBy``, on a song with
-    /// a tempo; its BPM is read against the full speed now.
+    /// speed: set only for ``CoachSuggestion/slowDownBy``; its BPM is read
+    /// against the full speed now, and while the song has none it reads as
+    /// the share.
     var slowDownShare: Double?
     /// When it was taken.
     var at = Date.now
@@ -62,10 +63,12 @@ final class HelpTaken {
     var suggestion: CoachSuggestion? { CoachSuggestion(rawValue: suggestionValue) }
 
     /// What it said, its slow-down in BPM at the song's full speed now:
-    /// "Slow down." when the song has no tempo yet.
+    /// "Slow down 10%." while the song has no tempo.
     var words: String {
-        let slowDownBPM = slowDownShare.flatMap { session.song?.tempo.bpm(atSpeed: $0) }
-        return suggestion?.words(slowDownBPM: slowDownBPM) ?? ""
+        let slowDown = slowDownShare.map { share in
+            session.song?.tempo.bpm(atSpeed: share).map(SlowDown.bpm) ?? .shareOfFullSpeed(share)
+        }
+        return suggestion?.words(slowingDownBy: slowDown) ?? ""
     }
 }
 

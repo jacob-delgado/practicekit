@@ -20,16 +20,23 @@ struct CoachSuggestionTests {
     @Test(arguments: CoachSuggestion.allCases)
     func aSuggestionSlowsDownWhenItsWordsSaySo(_ suggestion: CoachSuggestion) {
         // Act
-        let words = suggestion.words(slowDownBPM: 8)
+        let words = suggestion.words(slowingDownBy: .bpm(8))
 
         // Assert
         #expect(suggestion.isSlowingDown == words.hasPrefix("Slow down"))
     }
 
-    @Test(arguments: [(8, "Slow down 8 BPM."), (nil, "Slow down.")] as [(Int?, String)])
-    func slowingDownSaysByHowMuchWhenItIsKnown(amount: Int?, words: String) {
+    /// In BPM where the song's tempo is known, else as a share of its
+    /// full speed, the app's own unit, never a BPM guessed from a typical
+    /// song.
+    @Test(
+        arguments: [
+            (SlowDown.bpm(8), "Slow down 8 BPM."), (.shareOfFullSpeed(0.1), "Slow down 10%."),
+            (nil, "Slow down."),
+        ] as [(SlowDown?, String)])
+    func slowingDownSaysByHowMuchWhenItIsKnown(amount: SlowDown?, words: String) {
         // Act
-        let said = CoachSuggestion.slowDownBy.words(slowDownBPM: amount)
+        let said = CoachSuggestion.slowDownBy.words(slowingDownBy: amount)
 
         // Assert
         #expect(said == words)
