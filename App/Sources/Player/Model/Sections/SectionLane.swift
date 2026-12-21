@@ -59,6 +59,7 @@ final class SectionLane {
 
     /// Changes the sections, and keeps them in the journal for everyone;
     /// not until they are read, as keeping the rest would remove them.
+    /// Every window's Today follows.
     func change(_ change: (inout SongSections) -> Void) {
         if !kept.isRead { read() }
         let sections: SongSections
@@ -69,9 +70,17 @@ final class SectionLane {
             // with Try Again, and nothing is kept over the journal's.
             return
         }
+        keep { journal, song in try journal.setSections(sections, of: song) }
+    }
+
+    /// Keeps a change of the sections with `write`, and has every window
+    /// read the library again: a Today planning a part removed or renamed
+    /// here plans what the song has now.
+    private func keep(_ write: @escaping @MainActor (Journal, SongID) throws -> Void) {
         let (journal, song) = (journal, song)
         problems.attempt(.notSaved("\(name)'s sections")) {
-            try journal.setSections(sections, of: song)
+            try write(journal, song)
+            NotificationCenter.default.post(name: .libraryChanged, object: nil)
         }
     }
 
@@ -101,10 +110,7 @@ final class SectionLane {
         let found = suggestions.map {
             SongSection(name: $0.name, start: $0.start, end: $0.end, isConfirmed: false)
         }
-        let (journal, song) = (journal, song)
-        problems.attempt(.notSaved("\(name)'s sections")) {
-            try journal.keepFoundSections(found, of: song, leeway: leeway)
-        }
+        keep { journal, song in try journal.keepFoundSections(found, of: song, leeway: leeway) }
         read()
     }
 

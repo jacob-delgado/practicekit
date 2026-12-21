@@ -54,6 +54,11 @@ struct TodayView: View {
         .onReceive(NotificationCenter.default.publisher(for: .replyTakenIn)) { note in
             if note.object as? UUID == model.person?.id { model.refresh() }
         }
+        // A part chosen may have been removed or renamed in a player, this
+        // window's or another's.
+        .onReceive(NotificationCenter.default.publisher(for: .libraryChanged)) { _ in
+            model.readChosenPart()
+        }
         .task(id: model.launchTunedAt) { await model.replanWhenTuningIsDue() }
         .onChange(of: plansBreaks) { model.replan() }
         .onChange(of: songs.map(\.id), initial: true) { model.check(songs) }

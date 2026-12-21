@@ -269,6 +269,23 @@ final class TodayModel {
         }
     }
 
+    /// Follows the part chosen to work on as the journal keeps it now:
+    /// renamed or moved, in this window or another, it is chosen as it
+    /// stands; removed, the whole song is worked on instead. The plan
+    /// follows.
+    func readChosenPart() {
+        guard case .part(let song, let part) = focus.song else { return }
+        problems.attempt(.notRead("the part of the song you chose")) { [self] in
+            chooseSong(song, part: try journal.sections(of: song).all.first { $0.id == part.id })
+        }
+    }
+
+    /// The part chosen to work on, if one is.
+    var chosenPart: SongFocus.Part? {
+        guard case .part(_, let part) = focus.song else { return nil }
+        return part
+    }
+
     /// Drops a song that can no longer play (deleted, or its stems gone).
     func check(_ songs: [Song]) {
         guard let songID = focus.song?.song,
@@ -289,6 +306,7 @@ final class TodayModel {
     /// Reloads the goals and week.
     func refresh() {
         guard let person else { return }
+        readChosenPart()
         problems.attempt(.notRead("today's goals and your week")) { [self] in
             defer { replan() }
             try load(for: person, from: journal, now: .now)
