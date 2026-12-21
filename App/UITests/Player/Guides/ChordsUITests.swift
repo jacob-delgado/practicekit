@@ -178,9 +178,11 @@ final class ChordsUITests: UITestCase {
     }
 
     /// A new draft replaces the chords added by hand, as the question
-    /// asked says Edit › Undo can take back; Undo Find Chords puts them
-    /// back, and Redo the draft. (The restore and its dates are pinned in
-    /// the package: `SongChordsKeptTests`.)
+    /// asked says Edit › Undo can take back. Undo steps back through a
+    /// chord added to the draft, then Undo Find Chords puts the chords
+    /// added by hand back, and Redo the draft. (The restore is pinned in
+    /// the package by `ChordsUndoTests`, an edit's undo by
+    /// `ChordTimelineTests`.)
     @MainActor
     func testUndoOfFindingChordsPutsTheChordsAddedBack() throws {
         // Arrange: a chord added by hand
@@ -201,8 +203,22 @@ final class ChordsUITests: UITestCase {
         app.buttons["Replace Chords"].firstMatch.click()
 
         // Assert: a new draft
-        let draft = app.buttons["Find Chords Again"]
-        XCTAssertTrue(draft.appears(within: 20), "a new draft, uncorrected")
+        XCTAssertTrue(
+            app.buttons["Find Chords Again"].appears(within: 20), "a new draft, uncorrected")
+
+        // Act: a chord added to the draft
+        app.typeKey("k", modifierFlags: [.command, .control])
+        name("Am7", in: app)
+
+        // Assert
+        let added = app.buttons["Remove Am7"]
+        XCTAssertTrue(added.appears(within: 5), "the chord added to the draft shows")
+
+        // Act: Edit › Undo Add Chord
+        app.typeKey("z", modifierFlags: .command)
+
+        // Assert
+        XCTAssertTrue(added.disappears(within: 5), "Undo takes the chord added out")
 
         // Act: Edit › Undo Find Chords
         app.typeKey("z", modifierFlags: .command)
@@ -214,8 +230,9 @@ final class ChordsUITests: UITestCase {
         // Act: Edit › Redo
         app.typeKey("z", modifierFlags: [.command, .shift])
 
-        // Assert: the draft is back
-        XCTAssertTrue(draft.appears(within: 5), "Redo puts the draft back")
+        // Assert: the draft is back, as it was when undone
+        XCTAssertTrue(
+            app.buttons["Find Chords Again…"].appears(within: 5), "Redo puts the draft back")
     }
 
     /// Chords typed in by hand, never found: Find Chords names them as

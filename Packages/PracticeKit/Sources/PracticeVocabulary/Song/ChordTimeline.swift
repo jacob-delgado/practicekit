@@ -104,23 +104,38 @@ public struct ChordTimeline: Equatable, Sendable {
         source = source.changed
     }
 
-    /// Removes the change at `index`: the chord before it lasts longer.
-    /// Returns what went, for `putBack(_:)`: the change, and the one after
-    /// it when that repeated the chord before and so merged away.
-    @discardableResult
-    public mutating func remove(_ index: Int) -> [Change] {
-        guard changes.indices.contains(index) else { return [] }
-        let before = changes
+    /// Removes the change at `index`: the chord before it lasts longer,
+    /// and the one after it goes too when it repeated the chord before.
+    public mutating func remove(_ index: Int) {
+        guard changes.indices.contains(index) else { return }
         changes.remove(at: index)
         changes = Self.tidy(changes)
         source = source.changed
-        return before.filter { !changes.contains($0) }
     }
 
-    /// Puts back changes `remove(_:)` took, among the changes made since:
-    /// undoing a removal without undoing what came after it.
-    public mutating func putBack(_ removed: [Change]) {
-        changes = Self.tidy(changes + removed)
+    /// What an edit changed: the changes it brought and those it took,
+    /// which ``undo(_:)`` takes out and puts back.
+    public struct Edit: Equatable, Sendable {
+        /// The changes the edit brought.
+        public let brought: [Change]
+        /// The changes the edit took, merged away included.
+        public let took: [Change]
+
+        /// What changed from `before` to `after`.
+        public init(from before: [Change], to after: [Change]) {
+            brought = after.filter { !before.contains($0) }
+            took = before.filter { !after.contains($0) }
+        }
+
+        /// Whether the edit changed nothing.
+        public var isEmpty: Bool { brought.isEmpty && took.isEmpty }
+    }
+
+    /// Undoes `edit` among the changes made since, without undoing them:
+    /// takes out what it brought, where still here, and puts back what it
+    /// took, a change made since at the same time staying.
+    public mutating func undo(_ edit: Edit) {
+        changes = Self.tidy(changes.filter { !edit.brought.contains($0) } + edit.took)
         source = source.changed
     }
 

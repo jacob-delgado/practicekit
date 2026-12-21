@@ -153,11 +153,13 @@ struct ChordTimelineTests {
             .init(time: 0, chord: Self.chord("G")), .init(time: 4, chord: Self.chord("C")),
             .init(time: 8, chord: Self.chord("D")),
         ])
-        let gone = timeline.remove(1)
+        let before = timeline.changes
+        timeline.remove(1)
+        let removal = ChordTimeline.Edit(from: before, to: timeline.changes)
         timeline.add(Self.chord("E"), at: 4)
 
         // Act
-        timeline.putBack(gone)
+        timeline.undo(removal)
 
         // Assert
         #expect(timeline.changes.map(\.chord.symbol) == ["G", "E", "D"])
@@ -183,15 +185,57 @@ struct ChordTimelineTests {
             .init(time: 0, chord: Self.chord("G")), .init(time: 4, chord: Self.chord("C")),
             .init(time: 8, chord: Self.chord("G")),
         ])
-        let gone = timeline.remove(1)
+        let before = timeline.changes
+        timeline.remove(1)
+        let removal = ChordTimeline.Edit(from: before, to: timeline.changes)
         timeline.add(Self.chord("D"), at: 12)
 
         // Act
-        timeline.putBack(gone)
+        timeline.undo(removal)
 
         // Assert
         #expect(timeline.changes.map(\.chord.symbol) == ["G", "C", "G", "D"])
         #expect(timeline.changes.map(\.time) == [0, 4, 8, 12])
+    }
+
+    /// Undoing a rename names the chord back; one that merged with the
+    /// chord before, the D named G after a G, puts the change back.
+    @Test(arguments: ["C", "G"])
+    func undoingARenamePutsTheChordBack(renamedTo symbol: String) {
+        // Arrange: G D Em, the D renamed
+        var timeline = ChordTimeline(changes: [
+            .init(time: 0, chord: Self.chord("G")), .init(time: 4, chord: Self.chord("D")),
+            .init(time: 8, chord: Self.chord("Em")),
+        ])
+        let before = timeline.changes
+        timeline.rename(1, to: Self.chord(symbol))
+        let rename = ChordTimeline.Edit(from: before, to: timeline.changes)
+
+        // Act
+        timeline.undo(rename)
+
+        // Assert
+        #expect(timeline.changes == before)
+    }
+
+    /// Undoing a chord added takes it out, and keeps a rename made since
+    /// of another.
+    @Test func undoingAnAddKeepsWhatChangedSince() {
+        // Arrange: G D, an Am added at 6, then the D named C
+        var timeline = ChordTimeline(changes: [
+            .init(time: 0, chord: Self.chord("G")), .init(time: 4, chord: Self.chord("D")),
+        ])
+        let before = timeline.changes
+        timeline.add(Self.chord("Am"), at: 6)
+        let adding = ChordTimeline.Edit(from: before, to: timeline.changes)
+        timeline.rename(1, to: Self.chord("C"))
+
+        // Act
+        timeline.undo(adding)
+
+        // Assert
+        #expect(timeline.changes.map(\.chord.symbol) == ["G", "C"])
+        #expect(!adding.isEmpty)
     }
 
     /// Intro 0–8, verse 8–24, chorus 24–40, verse 40–56.

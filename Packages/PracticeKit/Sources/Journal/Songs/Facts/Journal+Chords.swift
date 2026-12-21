@@ -78,14 +78,18 @@ extension Journal {
     /// were found and last corrected, as Edit › Undo of Find Chords does,
     /// returning what it replaced in turn, which Redo puts back. Throws
     /// ``Failure/chordsChanged`` unless the song still has the chords
-    /// that replaced them: a change made since, in another window, stays.
-    /// Throws ``Failure/songUnknown`` for a song not ready.
+    /// that replaced them, whenever they were last corrected: a change
+    /// made since, in another window, stays. Throws
+    /// ``Failure/songUnknown`` for a song not ready.
     @discardableResult
     public func restoreChords(
         before replaced: ChordsReplaced, of song: SongID
     ) throws -> ChordsReplaced {
         try replacing(song) { record in
-            guard ChordsReplaced.Kept(record) == replaced.after else {
+            // The chords Undo would overwrite, not their dates: a change
+            // stepped back by its own Undo leaves the same chords,
+            // corrected since.
+            guard ChordsReplaced.Kept(record).changes == replaced.after.changes else {
                 throw Failure.chordsChanged
             }
             keep(ChordTimeline(changes: replaced.before.changes), in: record)
