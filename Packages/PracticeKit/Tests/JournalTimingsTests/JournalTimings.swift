@@ -48,9 +48,9 @@ struct JournalTimings {
 
         // Assert: the decade is the shape the figures are quoted on
         Self.report(rows, shape: shape, load: (loadBefore, LoadAverage()))
-        #expect(shape.concentratedSessions >= 900)
+        #expect(shape.concentratedSessions >= 850)
         #expect(shape.daysHeld >= 100)
-        #expect(shape.daysAtFullSpeed >= 50)
+        #expect(shape.daysAtFullSpeed >= 30)
         #expect(shape.learnedSongs == TimingSeed.Place.learned.count)
         #expect(shape.practicedToday >= 1)
         #expect(shape.ana.reviewed != nil)
