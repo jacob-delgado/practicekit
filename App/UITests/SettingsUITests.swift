@@ -157,7 +157,7 @@ final class SettingsUITests: UITestCase {
         delete.click()
         let confirm = app.buttons["Delete Separated Tracks"]
         let asked = confirm.appears(within: 5)
-        let trash = "They go to the Trash"
+        let trash = "They go to the Trash in Finder"
         let saysTrash = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", trash, trash)
         ).firstMatch.exists
@@ -167,7 +167,7 @@ final class SettingsUITests: UITestCase {
 
         // Assert
         XCTAssertTrue(asked, "deleting stems asks first")
-        XCTAssertTrue(saysTrash, "and says the tracks go to the Trash")
+        XCTAssertTrue(saysTrash, "and says the tracks go to Finder's Trash")
         XCTAssertTrue(saysPutBack, "the footer says where a song put in the Trash comes back")
         XCTAssertTrue(app.staticTexts["Can't Play This Song"].appears(within: 10))
     }

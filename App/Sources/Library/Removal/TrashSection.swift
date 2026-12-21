@@ -22,7 +22,7 @@ struct TrashSection: View {
                         Label(song.title, systemImage: "trash")
                             .lineLimit(1)
                             .help(
-                                "“\(song.title)” is in the Trash. Put it back to practice with it "
+                                "“\(song.title)” is in the Trash. Put it back to practice it "
                                     + "again.")
                     }
                     .tag(SidebarItem.trashed(song.id))
@@ -56,7 +56,7 @@ struct TrashedSongScreen: View {
         let when =
             now.timeIntervalSince(moved) < 60
             ? "just now" : moved.formatted(.relative(presentation: .named))
-        return "Moved to the Trash \(when). Put it back to practice with it again. Emptying the "
+        return "Moved to the Trash \(when). Put it back to practice it again. Emptying the "
             + "Trash removes it for good; its practice history is kept."
     }
 }
