@@ -176,7 +176,7 @@ public struct KeyMove: Equatable, Sendable {
             return move
         }
         let fret = capo - move.frets
-        if (0...12).contains(fret), bands.isTheBandsKey(matching: bandsKey(fret)) {
+        if GuitarSetup.capoFrets.contains(fret), bands.isTheBandsKey(matching: bandsKey(fret)) {
             move.capo = .moved(from: capo, to: fret)
             return move
         }

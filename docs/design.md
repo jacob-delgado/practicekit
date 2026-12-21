@@ -2069,7 +2069,9 @@ suggestion the user takes is recorded.
   (standard, E♭/D/C♯/B standard, Drop D/C♯/C, Open G/D/E/A/C, DADGAD;
   Drop C♯ spelled in flats as E♭ standard is, "Drop C♯ (D♭)") and the
   band's capo, which the journal keeps for everyone; standard until a
-  person says otherwise. *Shift the Song Up 2 Frets* shifts the song so the band's
+  person says otherwise. Both capos, the band's and the person's, go on
+  frets 0 (none) to 12, one range shared with the journal's rule and
+  Key's capo moves (`GuitarSetup.capoFrets`). *Shift the Song Up 2 Frets* shifts the song so the band's
   shapes fit the person's guitar with no capo or the band's (by −offset −
   band's capo + your capo), and says what it makes up for (the song's
   tuning, the band's capo). A capo of the person's own, at another fret,

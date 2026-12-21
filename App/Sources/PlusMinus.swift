@@ -1,4 +1,5 @@
 import SwiftUI
+import Theory
 
 /// A number changed a step at a time: − and + buttons either side of what
 /// it is now, as Key and the capos are. Plainer for a beginner than a
@@ -85,7 +86,7 @@ struct SteppedValue: View {
         }
         LabeledContent("Capo") {
             PlusMinus(
-                "Capo", value: $capo, in: 0...7,
+                "Capo", value: $capo, in: GuitarSetup.capoFrets,
                 names: .init(fewer: "Lower Capo", more: "Raise Capo"),
                 text: capo == 0 ? "None" : "Fret \(capo)", minWidth: 56)
         }

@@ -145,7 +145,7 @@ struct TuningSheet: View {
     private func capoPicker(_ title: String, selection: Binding<Int>) -> some View {
         LabeledContent(title) {
             PlusMinus(
-                title, value: selection, in: 0...7,
+                title, value: selection, in: GuitarSetup.capoFrets,
                 names: .init(fewer: "Lower \(title)", more: "Raise \(title)"),
                 text: selection.wrappedValue == 0 ? "None" : "Fret \(selection.wrappedValue)",
                 minWidth: 56)
@@ -181,6 +181,13 @@ struct TuningSheetPresenter: ViewModifier {
     let model = PlayerModel.preview()
     model.likelyKey = ModalScale(home: PitchClass(9), mode: .ionian)
     model.yourCapo = 2
+    return TuningSheet(model: model) { _ in }
+        .frame(height: 708)
+}
+
+#Preview("Your capo on fret 12, as high as a capo goes") {
+    let model = PlayerModel.preview()
+    model.yourCapo = GuitarSetup.capoFrets.upperBound
     return TuningSheet(model: model) { _ in }
         .frame(height: 708)
 }

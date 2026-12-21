@@ -43,7 +43,7 @@ public enum TabFit: Equatable, Sendable {
         let capo = guitar.capo - nearest
         let key = KeyShift(semitones: shift.semitones + nearest)
         self = .off(
-            frets: nearest, capo: (0...12).contains(capo) ? capo : nil,
+            frets: nearest, capo: GuitarSetup.capoFrets.contains(capo) ? capo : nil,
             key: KeyShift.playable.contains(key) ? key : nil)
     }
 
