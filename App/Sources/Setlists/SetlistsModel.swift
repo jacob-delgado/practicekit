@@ -81,7 +81,7 @@ final class SetlistsModel {
         return Setup(
             settings: SongFile.peek(SongSettings.self, from: SongSettings.url(in: folder))
                 ?? SongSettings(),
-            key: SongKey.likely(forSongIn: folder),
+            key: SongKey.likely(of: song),
             tuning: SongTuning.peek(for: song))
     }
 

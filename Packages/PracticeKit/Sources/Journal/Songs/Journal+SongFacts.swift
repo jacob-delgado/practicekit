@@ -1,6 +1,7 @@
 import Foundation
 import PracticeVocabulary
 import SwiftData
+import Theory
 
 /// The songs' facts: what import found, joined by the library to the
 /// folders it finds, and the one write of each import's steps.
@@ -55,6 +56,19 @@ extension Journal {
     /// anew. Throws ``Failure/songUnknown`` for a song not ready.
     public func confirmTempo(_ bpm: Double?, ofSong song: SongID) throws {
         try write { try record(of: song).confirmedTempoBPM = bpm }
+    }
+
+    /// Keeps `heard` as the key heard in `song`'s sound, found as it
+    /// opens; a key a person chose stays. Throws ``Failure/songUnknown``
+    /// for a song not ready.
+    public func keepHeardKey(_ heard: ModalScale, ofSong song: SongID) throws {
+        try write { try record(of: song).key.heard = heard }
+    }
+
+    /// Keeps `chosen` as `song`'s key, as a person chose it, for everyone.
+    /// Throws ``Failure/songUnknown`` for a song not ready.
+    public func chooseKey(_ chosen: ModalScale, ofSong song: SongID) throws {
+        try write { try record(of: song).key.chosen = chosen }
     }
 
     /// Forgets `song` if its import never finished: one ended before its

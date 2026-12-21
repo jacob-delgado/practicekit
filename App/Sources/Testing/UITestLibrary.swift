@@ -154,12 +154,6 @@
             if song.hasSuffix("Chorded") {
                 Self.writeFoundChords(in: songFolder(song, in: folder))
             }
-            // A name with "Keyed" in it has its key confirmed as G
-            // Mixolydian.
-            if song.contains("Keyed") {
-                try? SongKey(heard: nil, chosen: ModalScale(home: PitchClass(7), mode: .mixolydian))
-                    .save(to: songFolder(song, in: folder))
-            }
             writeSetup(of: song, in: folder)
             writeDamage(to: song, in: folder)
         }
@@ -275,11 +269,12 @@
                         recordingTuningSemitones: detuning(of: song), stemsID: id.uuid,
                         foundTempoBPM: foundTempo(of: song)))
                 try journal.finish(id)
+                try keepKey(of: song, id: id, in: journal)
             }
         }
 
         /// Chords found in the song, G D C F three times and G, two
-        /// seconds each, and its key heard as G major.
+        /// seconds each (its key heard as G major: ``keepKey(of:id:in:)``).
         private static func writeFoundChords(in song: URL) {
             let symbols = Array(repeating: ["G", "D", "C", "F"], count: 3).joined() + ["G"]
             let changes = symbols.enumerated().compactMap { index, symbol in
@@ -288,7 +283,21 @@
                 }
             }
             try? ChordTimeline(changes: changes).save(to: song)
-            try? SongKey(heard: ModalScale(home: PitchClass(7), mode: .ionian)).save(to: song)
+        }
+
+        /// Keeps the key of `song` as its name asks, as the player and
+        /// the person would have: one ending in "Chorded" heard as G
+        /// major, with its chords found (``writeFoundChords(in:)``); one
+        /// with "Keyed" in it chosen as G Mixolydian.
+        @MainActor
+        private static func keepKey(of song: String, id: SongID, in journal: Journal) throws {
+            if song.hasSuffix("Chorded") {
+                try journal.keepHeardKey(ModalScale(home: PitchClass(7), mode: .ionian), ofSong: id)
+            }
+            if song.contains("Keyed") {
+                try journal.chooseKey(
+                    ModalScale(home: PitchClass(7), mode: .mixolydian), ofSong: id)
+            }
         }
 
         /// Gives each song whose name ends in "Unplayable" a take whose

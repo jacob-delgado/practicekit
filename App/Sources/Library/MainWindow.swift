@@ -625,7 +625,7 @@ extension MainWindow {
         } else if let song = library.selectedSong {
             if let stems = song.stems {
                 PlayerView(
-                    song: song, stems: stems, problems: problems,
+                    song: song, stems: stems, journal: journal, problems: problems,
                     practicing: models.personal.practicing,
                     people: { [people] in people.everyone },
                     guitarOff: models.personal.playingAlong == song.id,

@@ -30,9 +30,9 @@ final class ChordStepModel {
     /// How far the song is moved from the recording: its saved Key shift,
     /// which the chords and the key follow, as the song is heard.
     private(set) var keyShift = KeyShift.none
-    /// The song's key file, as the recording has it: the key heard in its
-    /// sound, and the one chosen.
-    private(set) var songKey = SongKey(heard: nil)
+    /// The song's key as the journal keeps it, as the recording has it:
+    /// the key heard in its sound, and the one chosen.
+    private(set) var songKey = SongKey()
     /// The chords Find Chords found through the song, with their times, as
     /// the recording has them.
     private(set) var foundTimeline = ChordTimeline()
@@ -82,7 +82,9 @@ final class ChordStepModel {
         tone = ReferenceTone(silent: silent)
         chords = SongChords()
         switch source {
-        case .song(let song): readFiles(of: song)
+        case .song(let song):
+            readFiles(of: song)
+            readKey(of: song)
         case .pair(let change):
             chords.setProgression([change.from, change.to])
             drill.choose(change)
@@ -90,9 +92,17 @@ final class ChordStepModel {
         readScores()
     }
 
-    /// Reads the song's Key shift, its chords, its key and the chords
-    /// found in it. Made once for the session's step, so it can say what
-    /// couldn't be read.
+    /// Reads the song's key as the journal keeps it now: the session's
+    /// song may have had its key heard since the library listed it.
+    private func readKey(of song: Song) {
+        problems.attempt(.notRead("\(song.name)'s key name")) { [self] in
+            songKey = try journal.songs(withIDs: [song.id])[song.id]?.key ?? song.facts.key
+        }
+    }
+
+    /// Reads the song's Key shift, its chords and the chords found in it.
+    /// Made once for the session's step, so it can say what couldn't be
+    /// read.
     private func readFiles(of song: Song) {
         let (folder, name) = (song.folder, song.name)
         reads.read("\(name)'s settings", file: SongSettings.url(in: folder)) { [weak self] in
@@ -102,10 +112,6 @@ final class ChordStepModel {
         reads.read("\(name)'s chords", file: SongChords.url(in: folder)) { [weak self] in
             guard let self else { return }
             chords = try SongChords.load(from: folder).transposed(by: keyShift)
-        }
-        reads.read("\(name)'s key name", file: SongKey.url(in: folder)) { [weak self] in
-            let songKey = try SongKey.load(from: folder) ?? SongKey(heard: nil)
-            self?.songKey = songKey
         }
         let foundFile = ChordTimeline.url(in: folder)
         reads.read("the chords found in \(name)", file: foundFile) { [weak self] in
@@ -458,11 +464,13 @@ extension ChordStepModel {
     /// it: saved as the recording has it.
     func chooseKey(_ scale: ModalScale) {
         guard let song else { return }
-        let file = SongKey.url(in: song.folder)
-        guard reads.allowsChange(to: file, .isNotMade) else { return }
-        songKey.chosen = scale.shifted(by: keyShift.reversed)
-        let (chosen, folder) = (songKey, song.folder)
-        reads.save("key name", ofSong: song.name, file: file) { try chosen.save(to: folder) }
+        let chosen = scale.shifted(by: keyShift.reversed)
+        songKey.chosen = chosen
+        problems.attempt(.notSaved("\(song.name)'s key name")) { [journal] in
+            try journal.chooseKey(chosen, ofSong: song.id)
+            // Theory, Cards, setlists and the player list the song by it.
+            NotificationCenter.default.post(name: .libraryChanged, object: nil)
+        }
     }
 }
 

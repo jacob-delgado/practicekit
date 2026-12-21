@@ -1,6 +1,8 @@
 import Analysis
 import Audio
 import AudioEngine
+import Foundation
+import Journal
 import Library
 import PracticeVocabulary
 import Theory
@@ -131,28 +133,26 @@ extension PlayerModel {
         foundBeatsBPM.map { Int((clickGrid.tempoBPM(ofFound: $0) * speed).rounded()) }
     }
 
-    /// Keeps the key heard in the song beside it, with any the person
-    /// chose. A key file that can't be read isn't saved over; a damaged one
-    /// is set aside, and the key heard is kept the next time the song opens.
-    /// A save tried again reads the file anew (``SongKey/keep(heard:inSongAt:)``),
-    /// so it keeps a key chosen meanwhile, its own save tried again first.
+    /// Keeps the key heard in the song for everyone, beside any a person
+    /// chose, which the journal keeps apart: Theory, Cards and setlists
+    /// list the song by it.
     private func keep(heard: ModalScale) {
-        let (folder, problems, name) = (song.folder, problems, song.name)
-        let file = SongKey.url(in: folder)
-        problems.readSongFile("\(name)'s key name", file: file) {
-            guard try SongKey.load(from: folder)?.heard != heard else { return }
-            problems.attempt(.notTidied("key name", ofSong: name, file: file)) {
-                try SongKey.keep(heard: heard, inSongAt: folder)
-            }
+        let key = song.facts.key
+        guard key.heard != heard else { return }
+        song = song.with(SongKey(heard: heard, chosen: key.chosen))
+        let (journal, id) = (journal, song.id)
+        problems.attempt(.notSaved("\(song.name)'s key name")) {
+            try journal.keepHeardKey(heard, ofSong: id)
+            NotificationCenter.default.post(name: .libraryChanged, object: nil)
         }
     }
 
-    /// Reads the song's likely key again: the one the person chose, or
-    /// else the one its chords and sound suggest. Only shown: a key file
+    /// Reads the song's likely key again: the one a person chose, or else
+    /// the one its chords and sound suggest. Only shown: a chords file
     /// that can't be read was said as it was read.
     func readKey() {
-        likelyKey = SongKey.likely(forSongIn: song.folder)
-        isKeyChosen = SongFile.peek(SongKey.self, from: SongKey.url(in: song.folder))?.chosen != nil
+        likelyKey = SongKey.likely(of: song)
+        isKeyChosen = song.facts.key.chosen != nil
     }
 
     /// "Probably G Mixolydian", or "Key: G Mixolydian" once chosen.

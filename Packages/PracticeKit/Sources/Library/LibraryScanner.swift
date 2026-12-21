@@ -68,6 +68,13 @@ public struct Song: Equatable, Sendable, Identifiable {
         facts.tempo = tempo
         return Song(id: id, folder: folder, stems: stems, facts: facts, coverArt: coverArt)
     }
+
+    /// The song with `key` in place of its own, as the key heard saves it.
+    public func with(_ key: SongKey) -> Song {
+        var facts = facts
+        facts.key = key
+        return Song(id: id, folder: folder, stems: stems, facts: facts, coverArt: coverArt)
+    }
 }
 
 /// A song's folder as a scan found it, before it is joined to what the

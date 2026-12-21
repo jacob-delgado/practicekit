@@ -5,10 +5,13 @@ method a session's step played (`MethodStep`) and the kind it is shown as
 (`StepKind`), what a step or a goal works on (`PracticeItem`),
 why the coach offered help and what it suggested (`HelpReason`,
 `CoachSuggestion`), how a quiz question went (`QuizOutcome`), the four
-stems (`Stem`), a stem's fader strip (`StemSettings`, `Placement`) and a
-song's own click (`SongClickSetting`). It depends on nothing, so the journal can name
-them without importing Practice, Quiz, Library or AudioEngine. The
-package's `CLAUDE.md` still applies; this adds what holds here.
+stems (`Stem`), a stem's fader strip (`StemSettings`, `Placement`), a
+song's own click (`SongClickSetting`), and in `Song/` a song's facts as
+the journal keeps them (`SongFacts`, `FoundSong`, `SongTempo`, `SongKey`)
+with a run's and a goal's tempo (`RepTempo`, `TempoTarget`). It depends
+only on Theory, the music's own values, so the journal can name them
+without importing Practice, Quiz, Library or AudioEngine. The package's
+`CLAUDE.md` still applies; this adds what holds here.
 
 - **A raw value is a stored format.** The journal keeps these values by
   their raw values, and reports carry some of them, so a case is never

@@ -37,7 +37,7 @@ struct PlayerView: View {
     /// the session, and a step on one part, `part`, loops it once the song
     /// is ready, as every part's loop is set (``PlayerModel/loop(_:)``).
     init(
-        song: Song, stems: StemFiles, problems: LibraryProblems,
+        song: Song, stems: StemFiles, journal: Journal, problems: LibraryProblems,
         practicing: LibraryProblems.Owner?, people: @escaping @MainActor () -> Set<UUID>,
         recordsPlaying: Bool = true,
         guitarOff: Bool = false, part: SongFocus.Part? = nil,
@@ -48,8 +48,8 @@ struct PlayerView: View {
     ) {
         self.init(
             model: PlayerModel(
-                song: song, stems: stems, problems: problems, practicing: practicing,
-                people: people),
+                song: song, stems: stems, journal: journal, problems: problems,
+                practicing: practicing, people: people),
             recordsPlaying: recordsPlaying,
             guitarOff: guitarOff, part: part, importAgain: importAgain, loaded: loaded,
             closing: closing, learn: learn, practice: practice)

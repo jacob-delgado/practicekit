@@ -162,6 +162,12 @@ no longer keeps:
   confirmed, and Undo takes it back; Import Again finds the tempo anew
   and leaves the confirmed. Every rep and goal on the song keeps a share
   of its full speed, so none changes.
+- `key` (`SongKey`): the key heard in the song's sound, found as the
+  player first opens it (`heardKeyHome`, `heardKeyModeValue`), and the
+  one a person chose (`chosenKeyHome`, `chosenKeyModeValue`), each a
+  home from 0 (C) to 11 (B) and a mode, kept apart. A key heard again
+  never replaces the one chosen, nor does Import Again, which finds no
+  key. Theory, Cards and setlists list the songs by it.
 
 ### `PlayTime`
 
@@ -448,6 +454,8 @@ combinations their face reads.
 - `face HelpTaken.slowDownShare`: set only when the suggestion was "slow
   down by".
 - `face QuizDay.ending`: ended early only once it ended.
+- `face SongRecord.key`: each key, heard or chosen, is a home from 0 to
+  11 with a mode, or neither.
 - `face Goal.aim`: a goal in words with its words, no target and no item;
   a tempo, streak or time goal with its one target and no words; a tempo
   a share of full speed on a song or part, and a metronome's BPM on a
