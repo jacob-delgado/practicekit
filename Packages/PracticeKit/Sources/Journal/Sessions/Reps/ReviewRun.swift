@@ -315,7 +315,10 @@ private struct ReviewTally {
         self.since = since
     }
 
-    /// Takes `run`, older than any taken.
+    /// Takes `run`, older than any taken: its runs come newest first.
+    /// ``Journal/wholeReviews(ofSongs:for:before:)`` keeps that page by
+    /// page, sorting a page's runs and walking sessions by their start,
+    /// which holds while one person's sessions don't overlap in time.
     mutating func take(_ run: ReviewRun) {
         guard !isSettled else { return }
         latest = latest ?? run
@@ -362,7 +365,7 @@ extension Journal {
             Self.reviewsPage, at: \.rep.playedAt, fetch: wanted.newestFirst
         ) { page in
             for run in page.map(\.run) { tally.take(run) }
-            return tally.isSettled ? .done : .readOn
+            return tally.isSettled ? .stop : .goOn
         }
         return tally.song
     }
@@ -382,22 +385,31 @@ extension Journal {
         ofSongs songs: [SongID: Date?], for person: Person, before date: Date
     ) throws -> [SongID: WholeReviews] {
         var tallies = songs.mapValues(ReviewTally.init(since:))
-        let personID = person.persistentModelID
-        try readNewestFirst(Self.learnedReviewsPage, at: \.startedAt) { cursor in
-            let (edge, readAtIt) = (cursor.edge, cursor.readAtIt)
-            // Begun, finished or not, as a single song's reviews are read.
-            return FetchDescriptor<PracticeSession>(
-                predicate: #Predicate {
-                    $0.person.persistentModelID == personID && $0.startedAt < date
-                        && $0.startedAt <= edge && !readAtIt.contains($0.persistentModelID)
-                },
-                sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
-        } _: { sessions in
-            for (song, run) in try runsThrough(in: sessions) { tallies[song]?.take(run) }
-            guard let oldest = sessions.last?.startedAt else { return .done }
-            return tallies.values.allSatisfy { $0.wholeIsSettled(past: oldest) } ? .done : .readOn
-        }
+        try readNewestFirst(
+            Self.learnedReviewsPage, at: \.startedAt,
+            fetch: { Self.sessions(of: person, before: date, past: $0) },
+            each: { sessions in
+                for (song, run) in try runsThrough(in: sessions) { tallies[song]?.take(run) }
+                guard let oldest = sessions.last?.startedAt else { return .stop }
+                return tallies.values.allSatisfy { $0.wholeIsSettled(past: oldest) } ? .stop : .goOn
+            })
         return tallies.mapValues(\.whole)
+    }
+
+    /// The fetch of `person`'s sessions begun before `date`, past
+    /// `cursor`, newest first: begun, finished or not, as a single song's
+    /// reviews are read.
+    private static func sessions(
+        of person: Person, before date: Date, past cursor: PageCursor<PersistentIdentifier>
+    ) -> FetchDescriptor<PracticeSession> {
+        let personID = person.persistentModelID
+        let (edge, readAtIt) = (cursor.edge, cursor.readAtIt)
+        return FetchDescriptor(
+            predicate: #Predicate {
+                $0.person.persistentModelID == personID && $0.startedAt < date
+                    && $0.startedAt <= edge && !readAtIt.contains($0.persistentModelID)
+            },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
     }
 
     /// The runs through kept in `sessions`, each with its song, newest
