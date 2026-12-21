@@ -2,10 +2,10 @@ import Library
 import PracticeVocabulary
 import SwiftUI
 
-/// Says that PracticeKit has no details for songs in the library, so they
-/// aren't listed, and offers Add Again, which lists them all, and Show in
-/// Finder, where a folder that isn't this Mac's can be moved to the
-/// Trash. Shown above the window's player bar, beside the library's
+/// Says that songs in the library aren't listed, as PracticeKit no longer
+/// has their details, and what Add Again brings back; offers Add Again,
+/// which lists them all, and, for those it couldn't add, Show in Finder.
+/// Shown above the window's player bar, beside the library's
 /// problems; nothing when there are none. Blue, as an offer: the
 /// problems' yellow says something failed.
 struct SongsWithoutDetailsNotice: View {
@@ -64,7 +64,8 @@ struct SongsWithoutDetailsNotice: View {
         Text(notice.sentence).fixedSize(horizontal: false, vertical: true)
     }
 
-    /// Add Again, Show in Finder and Dismiss, or how far Add Again has got
+    /// Add Again, Show in Finder where the sentence asks, and Dismiss, or
+    /// how far Add Again has got
     /// while it adds, and Stop.
     @ViewBuilder private var controls: some View {
         if let progress = notice.progress {
@@ -77,11 +78,14 @@ struct SongsWithoutDetailsNotice: View {
             Button("Add Again", action: addAgain)
                 .disabled(!notice.canAddAgain)
                 .help(
-                    "Lists each song with what its folder holds: its separated tracks, its "
-                        + "tempo and tuning heard again, and its name from a mix exported from "
-                        + "it, if it has one.")
-            Button("Show in Finder") {
-                NSWorkspace.shared.activateFileViewerSelecting(notice.toShowInFinder)
+                    "Lists each song again with its separated tracks, which may play a little "
+                        + "quieter than before. Its tempo and tuning are heard again, and its "
+                        + "name comes from a mix you exported, if there is one; otherwise rename "
+                        + "it.")
+            if notice.offersShowInFinder {
+                Button("Show in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting(notice.toShowInFinder)
+                }
             }
             Button("Dismiss", systemImage: "xmark", action: putAway)
                 .labelStyle(.iconOnly)

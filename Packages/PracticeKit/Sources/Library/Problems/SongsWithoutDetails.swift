@@ -75,10 +75,12 @@ public struct SongsWithoutDetails: Equatable, Sendable {
                     + "click Add Again."
         case .offered, .putAway:
             return one
-                ? "PracticeKit has no details for a song in your library, so it isn't listed. "
-                    + "Click Add Again to list it."
-                : "PracticeKit has no details for \(folders.count) songs in your library, so "
-                    + "they aren't listed. Click Add Again to list them."
+                ? "A song in your library isn't listed: PracticeKit no longer has its details. "
+                    + "Add Again lists it with its tracks; its sections, chords and lyrics need "
+                    + "marking again."
+                : "\(folders.count) songs in your library aren't listed: PracticeKit no longer "
+                    + "has their details. Add Again lists them with their tracks; their "
+                    + "sections, chords and lyrics need marking again."
         }
     }
 
@@ -88,8 +90,13 @@ public struct SongsWithoutDetails: Equatable, Sendable {
         return Double(done) / Double(total)
     }
 
-    /// The folders found, to show in Finder, where one can be moved to the
-    /// Trash.
+    /// Whether the notice offers Show in Finder: only once Add Again left
+    /// songs whose tracks couldn't be read, as its sentence asks the
+    /// person to check that their folders open. Elsewhere it would show
+    /// folders named by number, which mean nothing to them.
+    public var offersShowInFinder: Bool { phase == .someNotAdded }
+
+    /// The folders named, to show in Finder.
     public var toShowInFinder: [URL] { folders.map(\.folder) }
 
     /// A scan that opened every song folder found `folders` without

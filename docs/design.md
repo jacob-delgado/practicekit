@@ -1811,11 +1811,12 @@ suggestion the user takes is recorded.
 - **Songs PracticeKit has no details for**, folders in the library the
   practice history doesn't know (after it started afresh, or a song from
   another Mac or a Debug build), aren't listed: a notice above the
-  player bar says "PracticeKit has no details for 3 songs in your
-  library, so they aren't listed. Click Add Again to list them." once a
-  read opened every song folder, with *Add Again*, *Show in Finder*
-  (each folder, as one that isn't this Mac's can go to the Trash there)
-  and *Dismiss*, which puts it away until another such song is found
+  player bar says what comes back and what doesn't, "3 songs in your
+  library aren't listed: PracticeKit no longer has their details. Add
+  Again lists them with their tracks; their sections, chords and lyrics
+  need marking again.", once a read opened every song folder, with *Add
+  Again* and *Dismiss*, which puts it away until another such song is
+  found
   (its help: "Dismiss. File › Add Songs Again still lists them.").
   File › *Add Songs Again* does the same, shown only while there are
   such songs, as Finder shows *Put Back* only for what is in the Trash.
@@ -1826,14 +1827,19 @@ suggestion the user takes is recorded.
   added), else from its newest mix's file name, else "A song without a
   name"; and its tab, when exactly one is beside it. Its sections,
   chords, lyrics and practice were the history's, so it starts without
-  them. While it adds, the notice counts the songs, "Adding 2 of 3 songs
+  them; its help says so, and that the tracks may play a little quieter
+  than before: import kept them below full scale, and the gain that
+  undid it was the history's alone, which the tracks can't give back.
+  While it adds, the notice counts the songs, "Adding 2 of 3 songs
   again…", with a bar and *Stop*, which offers the songs left again, as
   each song's tracks are read whole and a large library takes minutes;
   each song is listed in every window as it's added, and closing the
   window gives the rest up. A song whose tracks can't be read
   stays, said with what to do ("Couldn't add a song again, as its
   separated tracks couldn't be read. Check that you can open its folder
-  in Finder, then click Add Again."). A folder with no whole tracks is
+  in Finder, then click Add Again."), with *Show in Finder*, which only
+  then shows, as their folders are named by number. A folder with no
+  whole tracks is
   never listed. VoiceOver says the notice as it appears and as it
   changes, once for all the windows. It is blue, with a list of notes,
   as an offer, never the problems' yellow, and a line parts it from the
