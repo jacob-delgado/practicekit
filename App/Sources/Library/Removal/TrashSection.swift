@@ -40,10 +40,14 @@ struct TrashedSongScreen: View {
     let putBack: () -> Void
 
     var body: some View {
-        EmptyStateView(
-            title: "“\(song.title)” Is in the Trash", symbol: "trash",
-            message: Self.message(movedAt: song.since, now: .now),
-            actions: [.init(title: "Put Back", perform: putBack)])
+        // Said again each minute from the move, as the words change
+        // then, so "just now" ages while the screen stays.
+        TimelineView(.periodic(from: song.since, by: 60)) { context in
+            EmptyStateView(
+                title: "“\(song.title)” Is in the Trash", symbol: "trash",
+                message: Self.message(movedAt: song.since, now: context.date),
+                actions: [.init(title: "Put Back", perform: putBack)])
+        }
     }
 
     /// "Moved to the Trash yesterday. Put it back…", the move said as
@@ -93,6 +97,16 @@ struct TrashedSongScreen: View {
         TrashedSongScreen(
             song: TrashedSong(
                 id: SongID(), title: "Harbor Road", since: .now - 86_400,
+                folder: URL(filePath: "/.Trash/x")),
+            putBack: {}
+        )
+        .frame(width: 640, height: 420)
+    }
+
+    #Preview("A song in the Trash, chosen, moved just now") {
+        TrashedSongScreen(
+            song: TrashedSong(
+                id: SongID(), title: "Harbor Road", since: .now,
                 folder: URL(filePath: "/.Trash/x")),
             putBack: {}
         )
