@@ -177,12 +177,16 @@ maps the rest.
   read context that never saves.
 - **Each screen's reads are timed, as a screen waits for them:** `just
   journal-timings` (`Tests/JournalTimingsTests`) seeds a decade once per
-  journal version, three people and 300 songs with one person on a
-  single song for her last 1,000 days, then times what each screen reads
-  in a release build, on a fresh copy each run, cold and warm, with the
-  write after it. A screen's main-actor wait aims at 50 ms or less for
-  that person. A screen whose reads change changes there too, so the
-  table stays the app's.
+  journal version and seed version (`TimingSeed.version`, raised with
+  any change to what it writes), in one time zone: four people and 300
+  songs, one person on a single song for her last 1,000 days, another
+  on short plans that review nothing. It then times what each screen
+  reads in a release build, each run on a fresh APFS clone of the seed:
+  cold (a fresh context on a cold file, as the day's first launch), then
+  warm (the same context), with the write after it; the least and the
+  median, and the load. A screen's main-actor wait aims at 50 ms or
+  less for that person. A screen whose reads change changes there too,
+  so the table stays the app's.
 - **No predicate crosses an optional to-one partway along a key path.**
   `$0.step.session.song` makes Core Data join the whole path with
   `LEFT OUTER JOIN` and scan the base table, growing with the whole

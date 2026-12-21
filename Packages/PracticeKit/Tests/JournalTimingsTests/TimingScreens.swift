@@ -8,9 +8,13 @@ import Reports
 /// what it read.
 @MainActor
 struct TimingScreens {
-    /// A screen's reads, timed as one wait.
+    /// A screen's reads, timed as one wait, for one person at one moment.
     struct Screen {
         let name: String
+        let scene: Scene
+        /// The rows a walk or a history read reads, where they decide
+        /// the cost; nil where they don't.
+        let rowsRead: String?
         let read: @MainActor (TimingScreens) async throws -> Turns
     }
 
@@ -28,24 +32,64 @@ struct TimingScreens {
 
     let journal: Journal
     let person: Person
-    let concentrated: SongID
-    let noTempo: SongID
-    let now = TimingSeed.now
+    /// The song chosen on Today, and the session's.
+    let song: SongID
+    /// The song Today reviews next; nil with none learned.
+    let reviewed: SongID?
+    let now: Date
     let calendar = TimingSeed.calendar
 
-    /// Every screen timed, in the table's order.
-    static let all: [Screen] = [
-        Screen(name: "Today's refresh") { try $0.one { try $0.todayRefresh() } },
-        Screen(name: "A session's start") { try $0.one { try $0.sessionStart() } },
-        Screen(name: "A step passing") { try $0.one { try $0.stepPassing() } },
-        Screen(name: "The tempo sheet") { try $0.one { try $0.tempoSheet() } },
-        Screen(name: "A Journal month") { try $0.one { try $0.journalMonth() } },
-        Screen(name: "Progress, 30 Days") { try await $0.progress(lastDays: 30) },
-        Screen(name: "Progress, All") { try await $0.progress(lastDays: nil) },
-        Screen(name: "A report's starting tempos") { try $0.one { try $0.report() } },
-        Screen(name: "A library reload") { try $0.one { try $0.libraryReload() } },
-        Screen(name: "Play and pause") { try $0.one { try $0.playAndPause() } },
-    ]
+    /// Every screen timed, in the table's order: Ana's at noon on the day
+    /// timed, her start again at fewer sessions on her song, and Sam's
+    /// Today.
+    static func all(_ shape: Shape) -> [Screen] {
+        let (ana, sam) = (shape.ana, shape.sam)
+        let today = { (scene: Scene) in
+            Screen(name: "Today's refresh", scene: scene, rowsRead: scene.walkSaid) {
+                try $0.one { try $0.todayRefresh() }
+            }
+        }
+        let start = { (name: String, scene: Scene) in
+            Screen(name: name, scene: scene, rowsRead: scene.history.said) {
+                try $0.one { try $0.sessionStart() }
+            }
+        }
+        let starts = shape.anaEarlier.map {
+            start("A session's start, \($0.history.sessions) sessions on its song", $0)
+        }
+        return [today(ana)]
+            + [
+                Screen(name: "Today's refresh, short plans", scene: sam, rowsRead: sam.walkSaid) {
+                    try $0.one { try $0.todayRefresh() }
+                },
+                start("A session's start", ana),
+            ] + starts + [
+                Screen(name: "A step passing", scene: ana, rowsRead: nil) {
+                    try $0.stepPassing()
+                },
+                Screen(name: "The tempo sheet", scene: ana, rowsRead: nil) {
+                    try $0.one { try $0.tempoSheet() }
+                },
+                Screen(name: "A Journal month", scene: ana, rowsRead: nil) {
+                    try $0.one { try $0.journalMonth() }
+                },
+                Screen(name: "Progress, 30 Days", scene: ana, rowsRead: nil) {
+                    try await $0.progress(lastDays: 30)
+                },
+                Screen(name: "Progress, All", scene: ana, rowsRead: nil) {
+                    try await $0.progress(lastDays: nil)
+                },
+                Screen(name: "A report's starting tempos", scene: ana, rowsRead: nil) {
+                    try $0.one { try $0.report() }
+                },
+                Screen(name: "A library reload", scene: ana, rowsRead: nil) {
+                    try $0.one { try $0.libraryReload() }
+                },
+                Screen(name: "Play and pause", scene: ana, rowsRead: nil) {
+                    try $0.one { try $0.playAndPause() }
+                },
+            ]
+    }
 
     /// The scale path's histories (App/Sources/Scales/Journal+ScaleHistories.swift).
     func scaleHistories() throws {
@@ -61,14 +105,11 @@ struct TimingScreens {
 }
 
 /// Today (App/Sources/Today/TodayModel.swift, `refresh()`), with the
-/// concentrated song chosen.
+/// scene's song chosen.
 extension TimingScreens {
     func todayRefresh() throws {
         _ = try journal.goals(for: person, on: now)
-        let today = calendar.startOfDay(for: now)
-        for session in try journal.sessions(for: person, in: DateInterval(start: today, end: now)) {
-            _ = journal.stretches(in: [session])
-        }
+        try todaysPractice()
         _ = try journal.pendingSuggestions(for: person)
         let week = calendar.dateInterval(of: .weekOfYear, for: now) ?? DateInterval()
         _ = try journal.practiceDays(for: person, in: week)
@@ -90,14 +131,25 @@ extension TimingScreens {
         try checkProgress()
     }
 
+    /// Today's practice so far, as goals measure it
+    /// (`TodayModel+Goals.swift`, `checkGoals`): each session's reps by
+    /// what they worked on, and its time.
+    private func todaysPractice() throws {
+        let today = calendar.startOfDay(for: now)
+        for session in try journal.sessions(for: person, in: DateInterval(start: today, end: now)) {
+            _ = journal.stretches(in: [session])
+            _ = session.practicedSeconds
+        }
+    }
+
     /// Today's chosen song: played earlier today, its lines, and whether
     /// it is stuck (`checkProgress(of:for:in:now:)`).
     private func checkProgress() throws {
         _ = try journal.hasPlayedColdRun(
-            ofSong: concentrated, for: person, onDayOf: now, calendar: calendar)
+            ofSong: song, for: person, onDayOf: now, calendar: calendar)
         let start = calendar.date(byAdding: .day, value: -Journal.recentDays, to: now) ?? now
         let recent = try journal.sessions(
-            for: person, onSong: concentrated, in: DateInterval(start: start, end: now))
+            for: person, onSong: song, in: DateInterval(start: start, end: now))
         _ = journal.heldTempoLines(of: recent, inARow: Self.inARow, calendar: calendar)
         _ = journal.stretches(in: recent)
         for session in recent {
@@ -107,49 +159,75 @@ extension TimingScreens {
 }
 
 /// A session's start (App/Sources/Session/Model/SessionModel.swift,
-/// `init` and `readSongBefore()`), on the concentrated song with today's
+/// `init` and `readSongBefore()`) on the scene's song with Today's next
 /// review, and a step on it passing (`SessionModel+Ladder.swift`).
 extension TimingScreens {
+    /// The start's writes and reads, in the app's order: the session
+    /// written, its scale step's model loaded, the first step entered,
+    /// then what was practiced before.
     func sessionStart() throws {
-        _ = try journal.hasPlayedColdRun(ofSong: concentrated, for: person, onDayOf: now)
-        try songBefore(concentrated)
-        let reviewed = try learnedSong()
-        try songBefore(reviewed)
+        let session = try journal.startSession(
+            for: person, song: song, steps: TimingSeed.sitting(reviewing: reviewed ?? song),
+            at: now)
+        try scaleModelLoad()
+        if let first = session.orderedSteps.first { try journal.enter(first, at: now) }
+        _ = try journal.hasPlayedColdRun(ofSong: song, for: person, onDayOf: now)
+        _ = try songHistory(of: song)
+        guard let reviewed else { return }
+        _ = try songHistory(of: reviewed)
         _ = try journal.reviews(
             ofSong: reviewed, for: person, since: try journal.canPlayDates(for: person)[reviewed],
             before: now)
     }
 
+    /// `ScaleModel.load` (App/Sources/Scales/ScaleModel.swift), for the
+    /// plan's scale step.
+    private func scaleModelLoad() throws {
+        _ = try journal.scaleProgress(for: person)
+        try scaleHistories()
+        _ = try journal.gatePartPasses(for: person)
+        _ = try journal.theoryLessonsDone(for: person)
+    }
+
     /// `readSongHistoryBefore(of:)`, and a review's song's history.
-    private func songBefore(_ song: SongID) throws {
-        _ = try journal.songHistory(of: song, for: person, before: now, inARow: Self.inARow)
+    private func songHistory(of song: SongID) throws -> SongHistory {
+        try journal.songHistory(of: song, for: person, before: now, inARow: Self.inARow)
     }
 
-    private func learnedSong() throws -> SongID {
-        try journal.statuses(for: person).filter(\.value.canPlay).keys
-            .min { $0.folderName < $1.folderName } ?? concentrated
-    }
-
-    /// `noteLadder()`'s `earlierBestDays(on:)`: the song's lines as the
-    /// session's start read them, kept, so it reads nothing.
-    func stepPassing() throws {
-        _ = SongHistory(
-            lines: HeldTempoLines(songs: [:], sections: [:]), coldRuns: [], lastTempoBPM: nil
-        ).lines.days(
-            of: TempoLine(song: concentrated, sectionID: nil),
-            before: calendar.startOfDay(for: now))
+    /// `noteLadder()` as a song step passes, after a start that read the
+    /// song's history and five clean runs at full speed: the step's lines
+    /// from the session, and the song's earlier days from that history.
+    /// Only the ladder's part is timed.
+    func stepPassing() throws -> Turns {
+        let session = try journal.startSession(
+            for: person, song: song, steps: TimingSeed.sitting(reviewing: reviewed ?? song),
+            at: now)
+        let history = try songHistory(of: song)
+        let songStep = session.orderedSteps[2]
+        for run in 1...Self.inARow {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempo: .song(speed: 1), in: songStep,
+                at: now.addingTimeInterval(Double(run) * 60))
+        }
+        return try one { screens in
+            _ = screens.journal.heldTempoLines(
+                of: [session], inARow: Self.inARow, calendar: screens.calendar)
+            _ = history.lines.days(
+                of: TempoLine(song: screens.song, sectionID: nil),
+                before: screens.calendar.startOfDay(for: screens.now))
+        }
     }
 
     /// The tempo sheet's open (`TempoCorrector.moves(ofSong:)`).
     func tempoSheet() throws {
-        _ = try journal.bestCleanSpeed(ofSong: concentrated)
-        _ = try journal.tempoValuesMoved(bySong: concentrated)
+        _ = try journal.bestCleanSpeed(ofSong: song)
+        _ = try journal.tempoValuesMoved(bySong: song)
     }
 
     /// The player's time on the song, at each play and pause
     /// (App/Sources/Player/PlayerView.swift).
     func playAndPause() throws {
-        _ = try journal.time(on: concentrated, for: person)
+        _ = try journal.time(on: song, for: person)
     }
 
     /// The Share Report sheet's report of the last week
