@@ -105,6 +105,11 @@ let package = Package(
             name: "JournalTests", dependencies: ["Journal", "PracticeVocabulary", "Theory"],
             // `just journal-shape` writes the listing the shape test reads.
             exclude: ["Shape/journal.shape.txt"]),
+        // `just journal-timings` alone runs it, in a release build: each
+        // screen's journal reads timed on a seeded decade.
+        .testTarget(
+            name: "JournalTimingsTests",
+            dependencies: ["Journal", "PracticeVocabulary", "Reports"]),
         .target(name: "Navigation"),
         .testTarget(name: "NavigationTests", dependencies: ["Navigation"]),
         .target(name: "Practice", dependencies: ["PracticeVocabulary", "Theory"]),
