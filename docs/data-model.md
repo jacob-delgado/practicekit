@@ -115,7 +115,10 @@ of the whole song or one part, and how a run
 that wasn't clean went (kept going or stopped, and the part it slipped
 in); each part one way, to its section. Kept as soon as the run is rated, and again as each question about a
 miss is answered. Its song is its step's, and when it was played its
-rep's.
+rep's. A part removed in another window while nothing named it never
+fails the save: a slip in it is kept without its part, and a run
+through it isn't kept, as no part reads as the whole song (its rep
+stays, over that passage).
 
 ### `SongRecord`
 

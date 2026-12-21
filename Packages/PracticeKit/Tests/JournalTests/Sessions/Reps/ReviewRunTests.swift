@@ -118,6 +118,63 @@ struct ReviewRunTests {
         #expect(runs.map(\.part) == [Self.verse])
     }
 
+    @Test func aSlipInAPartRemovedSinceIsKeptWithoutItsPart() throws {
+        // Arrange: a miss; then the bridge, which nothing names yet, is
+        // removed in another window
+        let journal = try Self.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
+        try Self.runThrough(
+            clean: false, ReviewRun.Rating(kind: .review, ending: .missed), in: step, of: journal)
+        try journal.setSections(SongSections([Self.sections[0]]), of: songB)
+
+        // Act
+        try journal.keepRunThrough(
+            ReviewRun.Rating(kind: .review, ending: .keptGoing, slippedIn: Self.bridge),
+            ofRunAt: Self.noon + 60, in: step)
+
+        // Assert: how it went is kept; where it slipped is gone with the
+        // part
+        let runs = try journal.reviewRuns(for: sam)
+        #expect(runs.map(\.ending) == [.keptGoing])
+        #expect(runs.map(\.slippedIn) == [nil])
+    }
+
+    @Test func aRunThroughOfAPartRemovedBeforeItWasKeptIsLeftOutItsRunKept() throws {
+        // Arrange: the verse is removed in another window as its run is
+        // played, so nothing named it
+        let journal = try Self.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
+        try journal.setSections(SongSections([Self.sections[1]]), of: songB)
+
+        // Act
+        try Self.runThrough(
+            clean: true, ReviewRun.Rating(kind: .review, part: Self.verse, ending: .clean),
+            in: step, of: journal)
+
+        // Assert: never kept as a run through the whole song; the run is
+        // still counted
+        #expect(try journal.reviewRuns(for: sam).isEmpty)
+        #expect(try journal.tally(of: step).line == "1 clean at 92 BPM, 0 misses")
+    }
+
+    @Test func aRunThroughsPartOfAnotherSongIsRefused() throws {
+        // Arrange
+        let journal = try Self.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let step = try Self.review(.song(songC), by: sam, in: journal)
+        try journal.recordRep(
+            clean: false, coldRun: false, tempo: .song(atBPM: 92), in: step, at: Self.noon + 60)
+
+        // Act & Assert: Song B's bridge is no part of Song C
+        #expect(throws: Journal.Failure.sectionUnknown) {
+            try journal.keepRunThrough(
+                ReviewRun.Rating(kind: .review, ending: .stopped, slippedIn: Self.bridge),
+                ofRunAt: Self.noon + 60, in: step)
+        }
+    }
+
     @Test func aReviewFromBeforeRunThroughsWereKeptHasNone() throws {
         // Arrange: a review of the time counted clean reps in a row
         let journal = try Self.journal()
