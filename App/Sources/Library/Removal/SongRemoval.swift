@@ -218,34 +218,37 @@ final class SongRemoval {
 
     /// Puts `song` back from the Trash into the library, notes it, then
     /// tells the windows the library changed; Edit › Undo moves it to the
-    /// Trash again, unasked. Says why when it can't. A note that fails
-    /// leaves the folder back: the scan as the library is read again finds
-    /// the song ready, and says so if it can't note that either.
-    func putBack(_ song: TrashedSong) {
+    /// Trash again, unasked. Returns whether its folder is back; says why
+    /// when it isn't. A note that fails leaves the folder back: the scan
+    /// as the library is read again finds the song ready, and says so if
+    /// it can't note that either.
+    @discardableResult
+    func putBack(_ song: TrashedSong) -> Bool {
         problem = nil
         do {
             try SongStorage.putBack(song.id, from: song.folder, in: location)
         } catch {
             problem = Self.problem(error, puttingBack: song)
-            return
+            return false
         }
         do {
             try trash.notePutBack(song.id)
         } catch Journal.Failure.closed {
             // This window closed with the journal; the scan as it opens
             // again finds the song ready.
-            return
+            return true
         } catch {
             // The journal carries on: the scan as the windows read the
             // library again finds the folder back, and notes the song
             // ready.
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
-            return
+            return true
         }
         undo.putBack(song.id) { [weak self] in
             self?.move(song.id, named: song.title, askingAgain: nil)
         }
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
+        return true
     }
 
     /// Does again what failed, as `attempt` says.

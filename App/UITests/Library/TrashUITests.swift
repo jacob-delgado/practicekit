@@ -18,30 +18,29 @@ final class TrashUITests: UITestCase {
         let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
         let songs = app.outlines["Songs"]
         XCTAssertTrue(songs.staticTexts["Song B"].appears(within: 10), "Song B is listed")
-        let putBack = songs.buttons["Put Back “Song B”"]
 
         // Act: Move to Trash…, from its row
         moveSongBToTheTrash(app)
 
         // Assert: in the Trash
-        XCTAssertTrue(putBack.appears(within: 10), "the Trash section lists it")
+        XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "the Trash section lists it")
         try app.auditAccessibility()
 
         // Act: Edit › Undo Move to Trash
         app.typeKey("z", modifierFlags: .command)
 
         // Assert: back in the library
-        XCTAssertTrue(putBack.disappears(within: 10), "the Trash section goes")
+        XCTAssertTrue(app.trashSection.disappears(within: 10), "the Trash section goes")
         XCTAssertTrue(songs.staticTexts["Song B"].appears(within: 10), "Song B is listed again")
 
         // Act: moved again, then ⌘⌫ on its Trash row
         moveSongBToTheTrash(app)
-        XCTAssertTrue(putBack.appears(within: 10), "the Trash section lists it again")
+        XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "the Trash section lists it again")
         songs.staticTexts["Song B"].click()
         app.typeKey(.delete, modifierFlags: .command)
 
         // Assert: put back, and open
-        XCTAssertTrue(putBack.disappears(within: 10), "File › Put Back puts it back")
+        XCTAssertTrue(app.trashSection.disappears(within: 10), "File › Put Back puts it back")
         XCTAssertTrue(app.buttons["Play"].appears(within: 10), "the song opens")
     }
 
@@ -76,8 +75,7 @@ final class TrashUITests: UITestCase {
         confirm.click()
 
         // Assert: in the Trash
-        XCTAssertTrue(
-            songs.buttons["Put Back “Song B”"].appears(within: 10), "the Trash section lists it")
+        XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "the Trash section lists it")
     }
 
     /// Moves Song B to the Trash from its row's menu, confirming.

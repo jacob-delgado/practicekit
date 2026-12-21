@@ -16,7 +16,7 @@ anything that can be tested without a window belongs in
   feature share beside them (`SessionSteps.swift`,
   `Session/ReviewSteps.swift`, `People/PeopleUITestSupport.swift`,
   `Learn/LearnSteps.swift`, `Player/Tempo/SongTempoSteps.swift`,
-  `Import/ImportSteps.swift`).
+  `Import/ImportSteps.swift`, `Library/TrashSteps.swift`).
 - The Xcode project is generated from `project.yml` (`just gen`). A new file
   needs a regenerate before Xcode or `xcodebuild` sees it.
 

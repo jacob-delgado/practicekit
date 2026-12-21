@@ -165,8 +165,9 @@ an alert, "PracticeKit couldn't save the new title for “Old Demo”. Click
 Try Again to save it once more.", with *Try Again* (Return) and
 *Cancel*. And *Move to Trash…* (*Moving a song to the Trash*, under
 Settings). After the songs, a *Trash* section lists the songs in the
-Trash, each with *Put Back* (*Putting a song back*, under Settings),
-only while there is one. Every
+Trash by title alone, only while there is one, and folds, as Finder's
+sections do, kept folded or not between launches; *Put Back* is in each
+row's menu (*Putting a song back*, under Settings). Every
 row's help gives the song's whole name, which a narrow sidebar cuts
 short.
 
@@ -3536,12 +3537,17 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   making the folder again. A library whose own folder holds tracks is
   never moved to the Trash.
 - **Putting a song back**: the sidebar ends with a *Trash* section while
-  the Trash holds a song moved there: each row its title and *Put Back*,
-  which its menu offers too, and *File › Put Back* (⌘⌫, in place of
-  *Move to Trash…*, as Finder's File menu swaps them) while the row is
-  chosen, which shows "“Harbor Road” Is in the Trash" with *Put Back*.
-  Put Back moves the folder back into the library's Songs folder, then
-  the history notes it, in one turn, and opens the song; a note the
+  the Trash holds a song moved there: each row its title, with no
+  button, as Mac sidebars put none in rows; *Put Back* in its menu, and
+  *File › Put Back* (⌘⌫, in place of *Move to Trash…*, as Finder's File
+  menu swaps them) while the row is chosen, which shows "“Harbor Road”
+  Is in the Trash", "Moved to the Trash yesterday. Put it back to
+  practice with it again. Emptying the Trash removes it for good; its
+  practice history is kept." ("just now" within the minute), with *Put
+  Back*. Put Back moves the folder back into the library's Songs folder,
+  then the history notes it, in one turn, and opens the song once the
+  library read again lists it, the Trash's screen showing till then; a
+  note the
   history refuses, carrying on, leaves the folder back, and the library
   read again finds the song ready. It moves
   nothing over a folder back already ("“Harbor Road” is in your library

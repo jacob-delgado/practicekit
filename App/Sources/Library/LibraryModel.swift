@@ -46,6 +46,8 @@ final class LibraryModel {
     /// The songs in the Trash that Put Back can bring back, read with the
     /// songs.
     private(set) var trashed: [TrashedSong] = []
+    /// The song put back, to open once a read lists it.
+    @ObservationIgnored private var opening: SongID?
 
     /// The screen showing; choosing one is a visit Back can return from.
     var selection: SidebarItem? {
@@ -149,12 +151,28 @@ final class LibraryModel {
             listing = .listed(scan.songs(knowing: songs.listed))
             names = songs.names
             self.trashed = trashed
+            openPutBack()
             guard scan.unopenedFolders.isEmpty else {
                 throw LibraryProblems.FoldersNotOpened(scan.unopenedFolders, in: location.folder)
             }
             withoutDetails.found(scan.folders.filter { songs.withoutDetails.contains($0.id) })
         }
         if !listed, !Task.isCancelled { listing = listing.afterFailedRead() }
+    }
+
+    /// Puts `song` back from the Trash by `removal`, then opens it once
+    /// the library, read again, lists it: till then it shows as in the
+    /// Trash, not as no song at all.
+    func putBack(_ song: TrashedSong, by removal: SongRemoval) {
+        guard removal.putBack(song) else { return }
+        opening = song.id
+    }
+
+    /// Opens the song put back, once listed.
+    private func openPutBack() {
+        guard let opening, songs.contains(where: { $0.id == opening }) else { return }
+        selection = .song(opening)
+        self.opening = nil
     }
 
     /// Adds every song found without details again, one at a time, each
