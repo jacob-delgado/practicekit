@@ -3515,7 +3515,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   ("Everyone's practice history with it stays either way" where others
   practice here too). Its sections, chords, lyrics and tab placement are
   the history's, so they stay too. The folder goes to the Trash, then
-  the history notes the song there, in one turn. A note that fails
+  the history notes the song there, in one turn. A folder that can't be
+  moved says to check that it opens in Finder, with *Try Again*, which
+  asks again, and *Show in Finder*. A note that fails
   moves the folder back, and the window says "PracticeKit couldn't move
   Harbor Road to the Trash." with *Try Again*, which asks again, and
   reads the library again, as the song may have changed since its list
@@ -3544,8 +3546,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   read again finds the song ready. It moves
   nothing over a folder back already ("“Harbor Road” is in your library
   already."), asks for a drive that isn't connected ("Connect the drive
-  “Gig Drive” to put “Harbor Road” back."), and says when the Trash no
-  longer holds it. A song emptied from the Trash is listed nowhere: its
+  “Gig Drive” to put “Harbor Road” back.", with *Try Again*), offers
+  *Try Again* and *Show in Finder* when the folder couldn't be moved,
+  and says when the Trash no longer holds it. A song emptied from the Trash is listed nowhere: its
   practice history stays, still under its title, and importing its file
   again starts a new song. A folder dragged back from the Trash into the
   Songs folder by hand is listed again at the next read.
