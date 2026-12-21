@@ -19,16 +19,34 @@ extension Journal {
     /// decade of practice, it reads every row of some kinds.
     @_spi(JournalInvariants)
     public func invariantViolations() throws -> [InvariantViolation] {
-        let context = ModelContext(container)
-        return try Self.invariantRules.compactMap { rule in
-            let rows = try rule.brokenRows(context)
-            return rows > 0 ? InvariantViolation(rule: rule.name, rows: rows) : nil
-        }
+        try violations(of: Self.invariantRules)
+    }
+
+    /// The rules the journal's rows break, of those a Debug launch checks
+    /// as the journal opens: all but the rules that walk a history row by
+    /// row, which tests check (``invariantViolations()``).
+    @_spi(JournalInvariants)
+    public func openingInvariantViolations() throws -> [InvariantViolation] {
+        try violations(of: Self.invariantRules.filter { !$0.walksRows })
     }
 
     /// The names of the rules ``invariantViolations()`` checks.
     @_spi(JournalInvariants)
     public static var invariantRuleNames: [String] { invariantRules.map(\.name) }
+
+    /// The names of the rules ``openingInvariantViolations()`` checks.
+    @_spi(JournalInvariants)
+    public static var openingInvariantRuleNames: [String] {
+        invariantRules.filter { !$0.walksRows }.map(\.name)
+    }
+
+    private func violations(of rules: [InvariantRule]) throws -> [InvariantViolation] {
+        let context = ModelContext(container)
+        return try rules.compactMap { rule in
+            let rows = try rule.brokenRows(context)
+            return rows > 0 ? InvariantViolation(rule: rule.name, rows: rows) : nil
+        }
+    }
 
     /// Every one-way link, as "PlayTime.person -> Person", as the shape
     /// listing lists it.

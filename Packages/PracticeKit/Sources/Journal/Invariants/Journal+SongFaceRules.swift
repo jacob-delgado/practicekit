@@ -48,7 +48,8 @@ extension Journal {
     private static func spelled<Model: PersistentModel>(
         _: Model.Type, _ symbol: @escaping @MainActor (Model) -> String
     ) -> InvariantRule {
-        InvariantRule(name: "face \(String(describing: Model.self)).chord") { context in
+        let name = "face \(String(describing: Model.self)).chord"
+        return InvariantRule(name: name, walksRows: true) { context in
             try context.fetch(FetchDescriptor<Model>()).count {
                 Chord(symbol: symbol($0))?.symbol != symbol($0)
             }

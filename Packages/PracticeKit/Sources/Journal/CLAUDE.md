@@ -98,7 +98,9 @@ maps the rest.
   rows breaking it, with a line in docs/data-model.md under its name (a
   test checks). `invariantViolations()` and the counts tests read are the
   `JournalInvariants` SPI: tests import it, and in the app only
-  `JournalRulesCheck`, the debug build's check at each open (SwiftLint
+  `JournalRulesCheck`, the debug build's check at each open, of the rules
+  that don't walk a history row by row (`openingInvariantViolations()`;
+  a rule that does says `walksRows`) (SwiftLint
   `journal_invariants_spi`).
 
 ## Opening
