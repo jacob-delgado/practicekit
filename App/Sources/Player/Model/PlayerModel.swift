@@ -25,6 +25,7 @@ final class PlayerModel {
         didSet {
             regrid(from: oldValue)
             if song.facts.key != oldValue.facts.key { readKey() }
+            tabLane.follow(song.facts.tab)
         }
     }
     /// Where the key heard in the song is kept, for everyone.
@@ -353,7 +354,7 @@ final class PlayerModel {
         self.reads = reads
         chordLane = ChordLane(
             song: song.id, name: song.name, journal: journal, problems: problems)
-        tabLane = TabLane(folder: song.folder, name: song.name, reads: reads)
+        tabLane = TabLane(song: song, journal: journal, problems: problems, reads: reads)
         readFiles()
     }
 
@@ -365,7 +366,7 @@ final class PlayerModel {
         reads.read("\(name)'s section rigs", file: SectionRigs.url(in: folder)) { [weak self] in
             self?.rigs = try SectionRigs.load(from: folder)
         }
-        reads.read("\(name)'s tab", file: SongTab.url(in: folder)) { [weak self] in
+        reads.read("\(name)'s tab part", file: ChosenTabPart.url(in: folder)) { [weak self] in
             try self?.tabLane.read()
         }
         let settings = SongSettings.url(in: folder)

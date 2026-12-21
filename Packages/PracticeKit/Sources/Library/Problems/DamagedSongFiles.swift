@@ -103,12 +103,12 @@ struct DamagedSongFiles {
     static let peopleRemoved = "the record of the people who were removed"
 
     /// The parts a song's file holds that are one thing, not many.
-    private static let singular: Set<String> = ["key name", "tab", "tuning"]
+    private static let singular: Set<String> = ["key name", "tab part", "tuning"]
 
     /// What the person does in the song to have each part back; none for
     /// parts they can't make again (takes) or the app finds itself.
     private static let remedy: [String: String] = [
-        "sections": "Mark", "chords": "Mark", "tab": "Add", "key name": "Set",
+        "sections": "Mark", "chords": "Mark", "tab part": "Choose", "key name": "Set",
         "tuning": "Set", "mix, speed and key setting": "Set", "settings": "Set",
     ]
 

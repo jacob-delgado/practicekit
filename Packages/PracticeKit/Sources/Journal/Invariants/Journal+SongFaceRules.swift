@@ -8,6 +8,7 @@ extension Journal {
         [
             .face("key", of: SongRecord.self, keyBroken),
             .face("tuning", of: SongRecord.self, tuningBroken),
+            .face("tab", of: SongRecord.self, tabBroken),
             lyricsRemovedRule,
         ]
     }
@@ -47,6 +48,18 @@ extension Journal {
         return [
             #Predicate { !tunings.contains($0.guitarTuningValue) },
             #Predicate { $0.recordedCapo < 0 || $0.recordedCapo > 12 },
+        ]
+    }
+
+    /// The tab is its identity, where bar 1 starts and the beats to each
+    /// quarter note, all three or none: bar 1 in the recording, and some
+    /// of its beats to a quarter.
+    private static var tabBroken: [Predicate<SongRecord>] {
+        [
+            #Predicate { ($0.tabID == nil) != ($0.tabStartSeconds == nil) },
+            #Predicate { ($0.tabID == nil) != ($0.tabBeatsPerQuarter == nil) },
+            #Predicate { ($0.tabStartSeconds ?? 0) < 0 },
+            #Predicate { ($0.tabBeatsPerQuarter ?? 1) <= 0 },
         ]
     }
 

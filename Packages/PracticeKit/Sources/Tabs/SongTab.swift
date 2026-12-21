@@ -1,93 +1,70 @@
 import Foundation
-import Library
+import PracticeVocabulary
 
-/// A song's tab: the file imported (kept beside the song, as it came), the
-/// part chosen from it, and where bar 1 starts in the recording. Kept in
-/// `tab.json` beside the song.
-public struct SongTab: Equatable, Sendable, Codable {
-    /// The tab file's name beside the song: "tab.gp", "tab.musicxml".
-    public var fileName: String
-    /// Which of its parts, by position.
-    public var part: Int
-    /// Where bar 1 starts in the recording, in seconds.
-    public var start: Double
-    /// The song's beats to each of the tab's quarter notes: 1, or 2 when
-    /// the beats found run twice as fast, 0.5 when half as fast.
-    public var beatsPerQuarter: Double
-
-    /// A tab from `fileName`, part `part`, bar 1 at `start`.
-    public init(fileName: String, part: Int = 0, start: Double = 0, beatsPerQuarter: Double = 1) {
-        self.fileName = fileName
-        self.part = part
-        self.start = start
-        self.beatsPerQuarter = beatsPerQuarter
-    }
-
-    private static let settingsName = "tab.json"
-
-    /// The file the tab's setting is kept in, beside the song in
-    /// `songFolder`.
-    public static func url(in songFolder: URL) -> URL {
-        songFolder.appending(path: settingsName)
-    }
-
-    /// Keeps the tab file `data`, named `original`, beside the song, and
-    /// returns its setting (not yet saved), reading it first so a file
-    /// that isn't a tab is never kept.
-    public static func adopt(
-        _ data: Data, named original: String, in songFolder: URL
-    ) throws
-        -> (SongTab, [Tab])
-    {
-        let tabs = try TabFile.tabs(in: data, named: original)
-        let kind = (original as NSString).pathExtension.lowercased()
-        let fileName = "tab." + kind
-        try removeFiles(in: songFolder)
-        try data.write(to: songFolder.appending(path: fileName), options: .atomic)
-        return (SongTab(fileName: fileName), tabs)
-    }
-
-    /// The song's tab setting, or nil when it has no tab. A damaged setting
-    /// is set aside (``SongFile/read(_:from:decoder:)``); one naming a file
-    /// that isn't the song's tab is none.
-    public static func load(from songFolder: URL) throws(SongFile.Failure) -> SongTab? {
-        guard
-            let setting = try SongFile.read(
-                SongTab.self, from: songFolder.appending(path: settingsName)),
-            setting.fileName.hasPrefix("tab."), !setting.fileName.contains("/")
-        else { return nil }
-        return setting
-    }
-
-    /// The tab file's parts.
-    public func tabs(in songFolder: URL) throws -> [Tab] {
-        let data = try Data(contentsOf: songFolder.appending(path: fileName))
-        return try TabFile.tabs(in: data, named: fileName)
-    }
-
-    /// Saves the setting beside the song.
-    public func save(to songFolder: URL) throws {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(self).write(
-            to: songFolder.appending(path: Self.settingsName), options: .atomic)
-    }
-
-    /// Removes the song's tab: its file and setting.
-    public static func remove(from songFolder: URL) throws {
-        try removeFiles(in: songFolder)
-        let settings = songFolder.appending(path: settingsName)
-        if FileManager.default.fileExists(atPath: settings.path) {
-            try FileManager.default.removeItem(at: settings)
+/// A song's tab file, kept beside the song as it came, named for the
+/// tab's identity, `tab-<id>.<ext>`, while the journal keeps which tab is
+/// the song's and how it lies over the recording (``AdoptedTab``). A new
+/// tab's file never shares the old one's name, so each write of the two
+/// can be undone.
+public enum SongTab {
+    /// The parts of `tab`'s file beside the song in `songFolder`. Throws
+    /// when the file is gone, or can't be read as a tab.
+    public static func parts(of tab: AdoptedTab, in songFolder: URL) throws -> [Tab] {
+        guard let file = file(of: tab, in: songFolder) else {
+            throw CocoaError(.fileReadNoSuchFile)
         }
+        return try TabFile.tabs(in: Data(contentsOf: file), named: file.lastPathComponent)
     }
 
-    private static func removeFiles(in songFolder: URL) throws {
-        for kind in TabFile.extensions {
-            let file = songFolder.appending(path: "tab." + kind)
-            if FileManager.default.fileExists(atPath: file.path) {
-                try FileManager.default.removeItem(at: file)
-            }
+    /// Adopts `opened` as the song's tab, `tab`, in place of `replaced`:
+    /// writes its file, has the journal name it with `keep`, and only then
+    /// deletes `replaced`'s file. Should `keep` throw, the new file is
+    /// deleted and the old tab stays as it was.
+    public static func adopt(
+        _ opened: OpenedTabFile, as tab: AdoptedTab, replacing replaced: AdoptedTab?,
+        in songFolder: URL, keep: () throws -> Void
+    ) throws {
+        let file = songFolder.appending(path: fileName(of: tab, kind: opened.kind))
+        try opened.data.write(to: file, options: .atomic)
+        do {
+            try keep()
+        } catch {
+            deleteUnnamed(file)
+            throw error
+        }
+        if let replaced, let old = Self.file(of: replaced, in: songFolder) { deleteUnnamed(old) }
+    }
+
+    /// Removes the song's tab, `tab`: has the journal forget it with
+    /// `forget`, and only then deletes its file, which stays should
+    /// `forget` throw.
+    public static func remove(
+        _ tab: AdoptedTab, from songFolder: URL, forget: () throws -> Void
+    ) throws {
+        try forget()
+        if let file = file(of: tab, in: songFolder) { deleteUnnamed(file) }
+    }
+
+    /// The name of `tab`'s file of the kind `kind`: "tab-<id>.gp".
+    private static func fileName(of tab: AdoptedTab, kind: String) -> String {
+        "tab-\(tab.id.uuidString).\(kind)"
+    }
+
+    /// `tab`'s file beside the song, of whichever kind it is; nil when
+    /// none is there.
+    private static func file(of tab: AdoptedTab, in songFolder: URL) -> URL? {
+        TabFile.extensions.lazy.map { songFolder.appending(path: fileName(of: tab, kind: $0)) }
+            .first { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
+    }
+
+    /// Deletes `file`, which the journal no longer names.
+    private static func deleteUnnamed(_ file: URL) {
+        do {
+            try FileManager.default.removeItem(at: file)
+        } catch {
+            // One left is a stray: no tab names it, so nothing reads it,
+            // and stray tab files are never swept, as a journal set aside
+            // may name one. It costs its bytes, and nothing breaks.
         }
     }
 }

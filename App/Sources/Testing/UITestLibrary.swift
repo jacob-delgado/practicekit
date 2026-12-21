@@ -5,7 +5,6 @@
     import Journal
     import Library
     import PracticeVocabulary
-    import Tabs
     import Theory
     import Foundation
 
@@ -123,9 +122,10 @@
             // are quiet, then loud, every 16 seconds: parts to suggest.
             try? writeStems(in: stemsFolder(song, in: folder), long: song.contains("Long"))
             // A name with "Tabbed" in it has a tab beside it: two parts,
-            // four bars of quarter notes at 120.
+            // four bars of quarter notes at 120, which the journal names
+            // (``keepTab(of:id:in:)``).
             if song.contains("Tabbed") {
-                Self.writeTab(in: songFolder(song, in: folder))
+                Self.writeTab(of: song, in: songFolder(song, in: folder))
             }
             writeSetup(of: song, in: folder)
             writeDamage(to: song, in: folder)
@@ -238,6 +238,7 @@
                 try keepTuning(of: song, id: id, in: journal)
                 try keepSections(of: song, id: id, in: journal)
                 try keepFoundChords(of: song, id: id, in: journal)
+                try keepTab(of: song, id: id, in: journal)
             }
         }
 
@@ -331,9 +332,10 @@
             }
         }
 
-        /// A two-part, four-bar MusicXML tab beside the song, bar 1 at the
-        /// start.
-        private static func writeTab(in song: URL) {
+        /// A two-part, four-bar MusicXML tab beside the song `song`, in its
+        /// folder `folder`, named for the tab the journal keeps
+        /// (``sampleTab(of:)``).
+        private static func writeTab(of song: String, in folder: URL) {
             func part(_ id: String, frets: [Int]) -> String {
                 let bars = (1...4).map { number in
                     let notes = frets.map { fret in
@@ -351,8 +353,23 @@
                 + "</score-part><score-part id=\"P2\"><part-name>Lead</part-name></score-part>"
                 + "</part-list>" + part("P1", frets: [0, 0, 0, 0])
                 + part("P2", frets: [5, 7, 5, 7]) + "</score-partwise>"
-            try? Data(score.utf8).write(to: song.appending(path: "tab.musicxml"))
-            try? SongTab(fileName: "tab.musicxml").save(to: song)
+            let tab = sampleTab(of: song)
+            try? Data(score.utf8).write(
+                to: folder.appending(path: "tab-\(tab.id.uuidString).musicxml"))
+        }
+
+        /// The tab of the sample song `song`, bar 1 at the start: named for
+        /// the song's ID, the same at every launch.
+        private static func sampleTab(of song: String) -> AdoptedTab {
+            AdoptedTab(id: SongID(sampleNamed: song).uuid)
+        }
+
+        /// Keeps the tab of `song` its name asks for: one with "Tabbed" in
+        /// it has the tab written beside it (``writeTab(of:in:)``).
+        @MainActor
+        private static func keepTab(of song: String, id: SongID, in journal: Journal) throws {
+            guard song.contains("Tabbed") else { return }
+            try journal.setTab(sampleTab(of: song), ofSong: id)
         }
     }
 

@@ -28,7 +28,7 @@ struct TabPanel: View {
                     }
                 timing
                 TabFitNote(model: model, tab: tab)
-            } else if lane.setting == nil {
+            } else if lane.adopted == nil {
                 Text(
                     "No tab yet. Import a Guitar Pro 7 or 8 (.gp) or MusicXML (.musicxml, .mxl) file: tab websites offer them to download, and Guitar Pro and MuseScore save them. Have an older .gp5 or .gpx? Open it in MuseScore (free) and export it as MusicXML. Tabs found online are often wrong in places: check them by ear."
                 )
@@ -57,7 +57,7 @@ struct TabPanel: View {
         HStack {
             Text("Tab").font(.headline)
                 .accessibilityActions {
-                    if lane.setting != nil {
+                    if lane.adopted != nil {
                         Button("Remove Tab") { lane.remove() }
                     }
                 }
@@ -68,8 +68,8 @@ struct TabPanel: View {
                     .accessibilityLabel("Bar now")
                     .accessibilityValue("\(bar)")
             }
-            if lane.parts.count > 1, let setting = lane.setting {
-                Picker("Part", selection: Binding(get: { setting.part }, set: lane.choosePart)) {
+            if lane.parts.count > 1 {
+                Picker("Part", selection: Binding(get: { lane.part }, set: lane.choosePart)) {
                     ForEach(Array(lane.parts.prefix(6).enumerated()), id: \.offset) { index, tab in
                         Text(tab.part.isEmpty ? "Part \(index + 1)" : tab.part).tag(index)
                     }
@@ -79,7 +79,7 @@ struct TabPanel: View {
                 .fixedSize()
             }
             Spacer()
-            if lane.setting == nil {
+            if lane.adopted == nil {
                 Button("Import Tab…") { lane.isChoosingFile = true }
             } else if lane.tab == nil {
                 // Its file couldn't be read: bring it in again.
@@ -91,12 +91,12 @@ struct TabPanel: View {
     /// Lining the tab up with the song, and looping by bar.
     @ViewBuilder
     private var timing: some View {
-        if let setting = lane.setting {
+        if let adopted = lane.adopted {
             HStack {
                 Picker(
                     "Bar length",
                     selection: Binding(
-                        get: { setting.beatsPerQuarter }, set: lane.setBeatsPerQuarter)
+                        get: { adopted.beatsPerQuarter }, set: lane.setBeatsPerQuarter)
                 ) {
                     Text("Half").tag(0.5)
                     Text("Matches Song").tag(1.0)
@@ -471,12 +471,8 @@ private var previewTabChords: ChordTimeline {
 }
 
 #Preview("A tab and its chords, the play position in its first bar") {
-    let model = PlayerModel.preview(withFilesIn: "Tab") { folder in
-        let (setting, _) = try SongTab.adopt(
-            Data(PlayerModel.previewTab.utf8), named: "Harbor Road.musicxml", in: folder)
-        try setting.save(to: folder)
-    }
-    .keepingChords(previewTabChords)
+    let model = PlayerModel.preview(withTabIn: "Tab")
+        .keepingChords(previewTabChords)
     model.tabLane.beats = PlayerModel.previewBeats
     return TabPanel(model: model)
         .frame(width: 720)
@@ -485,12 +481,8 @@ private var previewTabChords: ChordTimeline {
 }
 
 #Preview("A tab, Key moved up 2 frets") {
-    let model = PlayerModel.preview(withFilesIn: "Tab") { folder in
-        let (setting, _) = try SongTab.adopt(
-            Data(PlayerModel.previewTab.utf8), named: "Harbor Road.musicxml", in: folder)
-        try setting.save(to: folder)
-    }
-    .keepingChords(previewTabChords)
+    let model = PlayerModel.preview(withTabIn: "Tab")
+        .keepingChords(previewTabChords)
     model.tabLane.beats = PlayerModel.previewBeats
     model.keyShift = .up(2)
     return TabPanel(model: model)
@@ -500,12 +492,7 @@ private var previewTabChords: ChordTimeline {
 }
 
 #Preview("A tab whose file can't be read") {
-    let model = PlayerModel.preview(withFilesIn: "Tab") { folder in
-        let (setting, _) = try SongTab.adopt(
-            Data(PlayerModel.previewTab.utf8), named: "Harbor Road.musicxml", in: folder)
-        try setting.save(to: folder)
-        try FileManager.default.removeItem(at: folder.appending(path: setting.fileName))
-    }
+    let model = PlayerModel.preview(withTabIn: "Tab, its file gone", keepingItsFile: false)
     return TabPanel(model: model)
         .frame(width: 720)
         .padding()

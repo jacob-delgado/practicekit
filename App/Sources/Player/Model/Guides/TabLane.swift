@@ -1,20 +1,29 @@
 import Foundation
+import Journal
 import Library
 import Observation
+import PracticeVocabulary
 import Tabs
 
 /// The song's tab, as the player shows it: imported from a Guitar Pro 7/8
-/// or MusicXML file, one part of it, laid over the song from where bar 1
-/// starts, kept beside the song.
+/// or MusicXML file kept beside the song, one part of it, laid over the
+/// song from where bar 1 starts. The journal keeps which tab is the
+/// song's and where it lies, for everyone; the part chosen is kept beside
+/// the song.
 @MainActor
 @Observable
 final class TabLane {
-    /// The song's folder, where the tab is kept.
+    /// The song's folder, where the tab's file is kept.
     let folder: URL
+    /// The song's identity, which the journal keeps its tab by.
+    private let song: SongID
     /// The song's name, as a save that failed is said.
     private let name: String
-    /// The setting: the file, the part and where bar 1 starts.
-    private(set) var setting: SongTab?
+    /// The song's tab, as the journal keeps it; nil with none.
+    private(set) var adopted: AdoptedTab?
+    /// The part chosen, kept beside the song, for the tab it was chosen
+    /// from.
+    private var chosen: ChosenTabPart?
     /// The file's parts.
     private(set) var parts: [Tab] = []
     /// The part chosen, laid over the song.
@@ -25,111 +34,161 @@ final class TabLane {
     var isChoosingFile = false
     /// What went wrong, while it says something.
     private(set) var problem: String?
-    /// The player's reads of the song's files: a tab it couldn't read is
-    /// never imported over.
+    @ObservationIgnored private let journal: Journal
+    @ObservationIgnored private let problems: LibraryProblems
+    /// The player's reads of the song's files: a part chosen in a file it
+    /// couldn't read is never saved over it.
     @ObservationIgnored private let reads: SongFileReads
     /// The song's beats in seconds, which the tab follows.
     var beats: [Double] = [] {
         didSet { place() }
     }
 
-    init(folder: URL, name: String, reads: SongFileReads) {
-        self.folder = folder
-        self.name = name
+    init(song: Song, journal: Journal, problems: LibraryProblems, reads: SongFileReads) {
+        folder = song.folder
+        self.song = song.id
+        name = song.name
+        adopted = song.facts.tab
+        self.journal = journal
+        self.problems = problems
         self.reads = reads
     }
 
-    /// Reads the tab kept beside the song.
+    /// Reads the tab's file and the part chosen of it, kept beside the
+    /// song.
     func read() throws(SongFile.Failure) {
-        setting = try SongTab.load(from: folder)
-        if let setting {
-            do {
-                parts = try setting.tabs(in: folder)
-            } catch {
-                problem =
-                    "The tab beside the song couldn't be read. Choose Import Tab Again… to bring it in again."
-            }
-        }
-        place()
+        readParts()
+        defer { place() }
+        chosen = try ChosenTabPart.load(from: folder)
+    }
+
+    /// The part shown, by its position: the one chosen of this tab, else
+    /// the first.
+    var part: Int {
+        guard let adopted, let chosen else { return 0 }
+        return chosen.part(of: adopted.id)
     }
 
     /// The part shown.
     var tab: Tab? {
-        guard let setting, parts.indices.contains(setting.part) else { return nil }
-        return parts[setting.part]
+        parts.indices.contains(part) ? parts[part] : nil
     }
 
-    /// Imports the tab file at `url`, bar 1 on the song's first beat; not
-    /// over a tab that couldn't be read, which is said, as importing would
-    /// erase where its bar 1 starts and which part was chosen.
+    /// Follows `tab`, the song's as the journal now keeps it, changed in
+    /// another window: another tab's file is read.
+    func follow(_ tab: AdoptedTab?) {
+        guard tab != adopted else { return }
+        let isAnother = tab?.id != adopted?.id
+        adopted = tab
+        if isAnother { readParts() }
+        place()
+    }
+
+    /// Imports the tab file at `url`, bar 1 on the song's first beat, its
+    /// first part shown: the song's tab from now on, for everyone.
     func importTab(from url: URL) {
-        guard reads.allowsChange(to: SongTab.url(in: folder), .isNotMade) else { return }
-        let opened = url.startAccessingSecurityScopedResource()
-        defer { if opened { url.stopAccessingSecurityScopedResource() } }
+        let opened: OpenedTabFile
+        let isAccessing = url.startAccessingSecurityScopedResource()
+        defer { if isAccessing { url.stopAccessingSecurityScopedResource() } }
         do {
-            let data = try Data(contentsOf: url, options: .mappedIfSafe)
-            var (adopted, parts) = try SongTab.adopt(
-                data, named: url.lastPathComponent, in: folder)
-            adopted.start = beats.first ?? 0
-            self.parts = parts
-            change { $0 = adopted }
+            opened = try OpenedTabFile(Data(contentsOf: url), named: url.lastPathComponent)
         } catch let failure as TabFile.Failure {
             problem = Self.describe(failure)
+            return
         } catch {
             problem = "That file couldn't be read."
+            return
+        }
+        let tab = AdoptedTab(startSeconds: beats.first ?? 0)
+        let (journal, song, folder, replaced) = (journal, song, folder, adopted)
+        problems.attempt(.notSaved("\(name)'s tab")) { [weak self] in
+            try SongTab.adopt(opened, as: tab, replacing: replaced, in: folder) {
+                try journal.setTab(tab, ofSong: song)
+            }
+            self?.show(tab, parts: opened.parts)
         }
     }
 
-    /// Shows part `index` of the file.
+    /// Shows part `index` of the file, and keeps the choice beside the
+    /// song; not over a choice that couldn't be read, which is said.
     func choosePart(_ index: Int) {
-        guard parts.indices.contains(index) else { return }
-        change { $0?.part = index }
+        let file = ChosenTabPart.url(in: folder)
+        guard let adopted, parts.indices.contains(index), reads.allowsChange(to: file, .isNotMade)
+        else { return }
+        let choice = ChosenTabPart(index, of: adopted.id)
+        chosen = choice
+        place()
+        reads.save("tab part", ofSong: name, file: file) { [folder] in
+            try choice.save(to: folder)
+        }
     }
 
     /// Bar 1 starts at `time` in the song.
     func startBar1(at time: Double) {
-        change { $0?.start = max(time, 0) }
+        move { $0.startSeconds = max(time, 0) }
     }
 
     /// The song's beats to each of the tab's quarter notes.
     func setBeatsPerQuarter(_ beats: Double) {
-        change { $0?.beatsPerQuarter = beats }
+        move { $0.beatsPerQuarter = beats }
     }
 
-    /// Removes the song's tab.
+    /// Removes the song's tab, for everyone.
     func remove() {
-        do {
-            try SongTab.remove(from: folder)
-        } catch {
-            problem = "The tab couldn't be removed from beside the song."
+        guard let tab = adopted else { return }
+        let (journal, song, folder) = (journal, song, folder)
+        problems.attempt(.notSaved("\(name)'s tab")) { [weak self] in
+            try SongTab.remove(tab, from: folder) { try journal.setTab(nil, ofSong: song) }
+            self?.show(nil, parts: [])
+        }
+    }
+
+    /// Lays the tab over the song again as `edit` changes it, kept in the
+    /// journal for everyone.
+    private func move(_ edit: (inout AdoptedTab) -> Void) {
+        guard var tab = adopted else { return }
+        edit(&tab)
+        let (journal, song) = (journal, song)
+        problems.attempt(.notSaved("\(name)'s tab")) { [weak self] in
+            try journal.setTab(tab, ofSong: song)
+            self?.show(tab, parts: self?.parts ?? [])
+        }
+    }
+
+    /// Shows `tab`, kept, with its `parts`, and has the library read the
+    /// song again, so every window's player follows.
+    private func show(_ tab: AdoptedTab?, parts: [Tab]) {
+        adopted = tab
+        self.parts = parts
+        problem = nil
+        place()
+        NotificationCenter.default.post(name: .libraryChanged, object: nil)
+    }
+
+    /// Reads the parts of the tab's file, saying a file that couldn't be.
+    private func readParts() {
+        problem = nil
+        guard let adopted else {
+            parts = []
             return
         }
-        setting = nil
-        parts = []
-        place()
-    }
-
-    /// Changes the setting with `edit` and saves it through the window's
-    /// notice, which says a save that failed, with Try Again, so Quit
-    /// asks before it is lost.
-    private func change(_ edit: (inout SongTab?) -> Void) {
-        edit(&setting)
-        if let setting {
-            let saved = reads.save("tab", ofSong: name, file: SongTab.url(in: folder)) { [folder] in
-                try setting.save(to: folder)
-            }
-            if saved { problem = nil }
+        do {
+            parts = try SongTab.parts(of: adopted, in: folder)
+        } catch {
+            parts = []
+            problem =
+                "The tab beside the song couldn't be read. Choose Import Tab Again… to bring it in again."
         }
-        place()
     }
 
     private func place() {
-        guard let tab, let setting else {
+        guard let tab, let adopted else {
             sync = nil
             return
         }
         sync = TabSync(
-            tab: tab, start: setting.start, beats: beats, beatsPerQuarter: setting.beatsPerQuarter)
+            tab: tab, start: adopted.startSeconds, beats: beats,
+            beatsPerQuarter: adopted.beatsPerQuarter)
     }
 
     private static func describe(_ failure: TabFile.Failure) -> String {

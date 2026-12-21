@@ -1,4 +1,4 @@
-schema version 22
+schema version 23
 
 model CardAnswer
   -- owner: person's own
@@ -391,6 +391,9 @@ model SongRecord
   stateValue: String
   stemsGainDB: Double
   stemsID: UUID
+  tabBeatsPerQuarter: Double?
+  tabID: UUID?
+  tabStartSeconds: Double?
   title: String
 
 model TakenBackReplyItem

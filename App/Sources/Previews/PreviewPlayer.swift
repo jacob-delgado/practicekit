@@ -5,6 +5,7 @@ import Journal
 import Library
 import PracticeVocabulary
 import SwiftUI
+import Tabs
 import Theory
 
 /// Sample data for the player's previews: a song of 3:24 with a made-up
@@ -36,13 +37,14 @@ extension PlayerModel {
 
     /// The sample song loaded, as ``preview(_:sections:problems:)``, from a
     /// folder of its own named `name` in the temporary folder, emptied
-    /// first so each render starts the same. `write` puts files beside the
-    /// song (its chords, its tab), which the player reads as it reads a
-    /// real song's, and the song's own saves land there too. A file that
+    /// first so each render starts the same, `tab` its tab. `write` puts
+    /// files beside the song (its tab's), which the player reads as it
+    /// reads a real song's, and the song's own saves land there too. A file that
     /// can't be written is kept in the model's problems, which a preview
     /// shows with ``showingProblems(of:)``.
     static func preview(
-        withFilesIn name: String, write: @escaping @MainActor (URL) throws -> Void = { _ in }
+        withFilesIn name: String, tab: AdoptedTab? = nil,
+        write: @escaping @MainActor (URL) throws -> Void = { _ in }
     ) -> PlayerModel {
         let files = FileManager.default
         let typical = PreviewLibrary.typicalSong
@@ -57,9 +59,23 @@ extension PlayerModel {
             try files.createDirectory(at: folder, withIntermediateDirectories: true)
             try write(folder)
         }
+        var facts = typical.facts
+        facts.tab = tab
         return preview(
-            Song(id: typical.id, folder: folder, stems: typical.stems, facts: typical.facts),
+            Song(id: typical.id, folder: folder, stems: typical.stems, facts: facts),
             problems: problems)
+    }
+
+    /// The sample song with ``previewTab`` as its tab, bar 1 at the start,
+    /// as ``preview(withFilesIn:tab:write:)`` makes it: its file beside the
+    /// song, or, unless `keepingItsFile`, gone since it was adopted.
+    static func preview(withTabIn name: String, keepingItsFile: Bool = true) -> PlayerModel {
+        let tab = AdoptedTab()
+        return preview(withFilesIn: name, tab: tab) { folder in
+            guard keepingItsFile else { return }
+            let opened = try OpenedTabFile(Data(previewTab.utf8), named: "Harbor Road.musicxml")
+            try SongTab.adopt(opened, as: tab, replacing: nil, in: folder) {}
+        }
     }
 
     /// The sample song's beats: 92 a minute, from the start.
