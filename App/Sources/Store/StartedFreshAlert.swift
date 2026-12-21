@@ -39,13 +39,15 @@ extension StartedFreshNotices.Notice {
     fileprivate var sentence: String {
         switch self {
         case .newShape:
-            "This version can't read your earlier practice history, so everyone starts again. "
-                + "Your earlier history is kept on this Mac, not deleted. Your songs are still "
-                + "in your library: click Add Again in the window to list them."
+            "This version can't read your earlier practice history, so everyone's practice "
+                + "days, streaks, goals and progress start again from today. Your earlier "
+                + "history is kept on this Mac, not deleted. Your songs are still in your "
+                + "library: click Add Again at the bottom of the window to list them."
         case .keptInLibrary:
-            "This version keeps practice history and songs in a new way, so everyone starts "
-                + "again. Your earlier history and songs are kept on this Mac, not deleted. "
-                + "Click Import Songs to add them again."
+            "This version keeps practice history and songs in a new way, so everyone's "
+                + "practice days, streaks, goals and progress start again from today. Your "
+                + "earlier history and songs are kept on this Mac, not deleted. Click Import "
+                + "Songs to add them again."
         }
     }
 }
