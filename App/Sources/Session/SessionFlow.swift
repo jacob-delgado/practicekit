@@ -43,7 +43,10 @@ final class SessionFlow {
     /// Starts a session for `person` with the plan Today shows, of
     /// `songs`, its steps telling `stepClick`: starting is approving it. A
     /// plan left showing past the hour after tuning, as suggested, is
-    /// suggested again first, so it opens by tuning.
+    /// suggested again first, so it opens by tuning. A plan on a part
+    /// removed in another window as it started doesn't start: Today reads
+    /// the song again, and says so, for the person to see the plan and
+    /// start again.
     func start(person: Person?, today: TodayModel, songs: [Song], stepClick: any StepClick) {
         today.replan()
         guard let person, let draft = today.draft else {
@@ -67,6 +70,12 @@ final class SessionFlow {
             problem = nil
         } catch SessionPlan.Failure.tooShort(let minimum) {
             problem = "A session is at least \(minimum) minutes."
+        } catch Journal.Failure.sectionUnknown {
+            // The plan's one part, removed in another window as it started.
+            let removed = today.chosenPart?.name ?? "The part"
+            today.readChosenPart()
+            problem =
+                "This plan changed: \(removed) was removed. Today is up to date; press Start again."
         } catch {
             problem = "The session couldn't be saved to the journal, so it didn't start. Try again."
         }

@@ -655,6 +655,11 @@ shift every later layer; tempo and length lock once a loop exists.
     chooser. With none that can play, the widget
     says why and offers *Import Songs…*, and that drills need no song. Time
     counts toward that song only. *Remove Song* goes back to drills only.
+    A section chosen follows the player, this window's or another's:
+    renamed or moved, it is chosen as it stands; removed, the whole song
+    is chosen instead, and the plan follows. A plan that started as its
+    section was removed in another window doesn't start: "This plan
+    changed: Chorus was removed. Today is up to date; press Start again."
     When one of the song's sections has held a tempo step or more above
     the whole song on their latest days, a line under it says so and what
     to try: "Chorus is up to 72 BPM; try the whole song at 68." Section
