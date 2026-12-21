@@ -89,7 +89,8 @@ struct TodayView: View {
             SongPickerSheet(
                 songs: songs.filter(\.isPlayable),
                 choose: { song, part in model.chooseSong(song, part: part) },
-                parts: model.parts(of:))
+                parts: model.partsToChoose,
+                readParts: { model.readPartsToChoose(of: songs.filter(\.isPlayable)) })
         }
     }
 

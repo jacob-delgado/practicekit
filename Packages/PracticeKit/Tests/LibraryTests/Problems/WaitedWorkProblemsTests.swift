@@ -122,4 +122,70 @@ struct WaitedWorkProblemsTests {
         // Assert
         #expect(reader.problems.message?.hasPrefix("Couldn't list your songs.") == true)
     }
+
+    /// A screen's sections, read through `problems` into what it shows:
+    /// each read fails while `fails` says so, and Try Again reads them
+    /// again into the screen, as it read them.
+    @MainActor
+    private final class Screen {
+        let problems: LibraryProblems
+        var fails = true
+        private(set) var shown: [String] = []
+
+        init(problems: LibraryProblems) {
+            self.problems = problems
+        }
+
+        func read() {
+            let readAgain: @MainActor () -> Void = { [weak self] in self?.read() }
+            let read = problems.read(.notRead("your songs' sections"), readAgain: readAgain) {
+                if fails { throw DriveGone() }
+                return ["Verse", "Chorus"]
+            }
+            shown = read ?? []
+        }
+    }
+
+    @Test func aReadThatFailsIsSaidAndReadsNothing() {
+        // Arrange
+        let screen = Screen(problems: LibraryProblems())
+
+        // Act
+        screen.read()
+
+        // Assert
+        #expect(screen.shown.isEmpty)
+        #expect(
+            screen.problems.message?.hasPrefix(
+                "Couldn't read your songs' sections from your journal.") == true)
+        #expect(screen.problems.canTryAgain)
+    }
+
+    @Test func tryingAReadAgainFillsTheScreen() {
+        // Arrange: read once the drive is back
+        let screen = Screen(problems: LibraryProblems())
+        screen.read()
+        screen.fails = false
+
+        // Act
+        screen.problems.tryAgain()
+
+        // Assert
+        #expect(screen.shown == ["Verse", "Chorus"])
+        #expect(screen.problems.message == nil)
+    }
+
+    @Test func aReadTriedAgainThatStillFailsSaysSo() {
+        // Arrange
+        let screen = Screen(problems: LibraryProblems())
+        screen.read()
+
+        // Act
+        screen.problems.tryAgain()
+
+        // Assert
+        #expect(
+            screen.problems.message?.hasPrefix(
+                "Still couldn't read your songs' sections from your journal.") == true)
+    }
 }

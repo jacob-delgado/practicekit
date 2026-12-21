@@ -36,6 +36,9 @@ final class SetlistsModel {
     var isAskingForNewSetlist = false
     /// Each song's row.
     private(set) var rows: [SongID: Row] = [:]
+    /// How many times the setups were asked for again, by Try Again after
+    /// the songs' keys couldn't be read: the page reads them on each.
+    private(set) var setupsAskedFor = 0
     @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: PersonProblems
     @ObservationIgnored private let readSetup: @Sendable (Song) -> Setup?
@@ -92,14 +95,13 @@ final class SetlistsModel {
             tuning: song.facts.tuning)
     }
 
-    /// Each of `songs`' likely key, from what the journal keeps of it,
-    /// worked out away from the main actor.
+    /// Each of `songs`' likely key
+    /// (``Journal/likelyKeys(of:problems:readAgain:)``). Try Again after a
+    /// read that failed asks for the setups again (``setupsAskedFor``).
     private func likelyKeys(of songs: [Song]) async -> [SongID: ModalScale] {
-        var evidence: [SongID: SongKeyEvidence] = [:]
-        problems.attempt(.notRead("your songs' keys")) { [journal] in
-            evidence = try journal.keyEvidence(of: Set(songs.map(\.id)))
+        await journal.likelyKeys(of: songs, problems: problems) { [weak self] in
+            self?.setupsAskedFor += 1
         }
-        return await SongKeyEvidence.likelyKeys(of: evidence)
     }
 
     /// "Key: A (up 2 frets) · about 78 BPM (85%)", in the words of the

@@ -44,6 +44,9 @@ final class LearnModel {
     private var cardStandings = Leitner.Standings.read([:])
     /// The lesson chosen, on the one path of Keys then Modes.
     private(set) var lessonIndex = 0
+    /// How many times the songs' likely keys were asked for again, by Try
+    /// Again after a read that failed: the page reads them on each.
+    private(set) var keysAskedFor = 0
     /// The lessons the person marked done, by ID.
     private(set) var lessonsDone: Set<String> = []
     /// The scale path's steps the person passed, by ID.
@@ -77,17 +80,13 @@ final class LearnModel {
             hearing: ModeHearing.draw(after: PitchClass(9), using: &generator))
     }
 
-    /// Each of `songs`' likely key, by its identity, from what the journal
-    /// keeps of it: its key heard or chosen, and its chords, worked out
-    /// away from the main actor. A song with nothing to go on has none.
-    /// Cancelled, as a newer read takes over, it stops with those worked
-    /// out so far.
+    /// Each of `songs`' likely key, by its identity
+    /// (``Journal/likelyKeys(of:problems:readAgain:)``). Try Again after a
+    /// read that failed asks for them again (``keysAskedFor``).
     func likelyKeys(of songs: [Song]) async -> [Song.ID: ModalScale] {
-        var evidence: [Song.ID: SongKeyEvidence] = [:]
-        problems.attempt(.notRead("your songs' keys")) { [journal] in
-            evidence = try journal.keyEvidence(of: Set(songs.map(\.id)))
+        await journal.likelyKeys(of: songs, problems: problems) { [weak self] in
+            self?.keysAskedFor += 1
         }
-        return await SongKeyEvidence.likelyKeys(of: evidence)
     }
 
     /// A new home and sound for the next Which Mode card: never the home

@@ -56,6 +56,15 @@ public struct PersonProblems {
         library.attempt(problem.owned(by: owner), work)
     }
 
+    /// Reads with `read`, as ``LibraryProblems/read(_:readAgain:_:)``
+    /// does, for them: Try Again calls `readAgain`, the screen's own read.
+    public func read<Value>(
+        _ problem: LibraryProblems.Problem, readAgain: @escaping @MainActor () -> Void,
+        _ read: @MainActor () throws -> Value
+    ) -> Value? {
+        library.read(problem.owned(by: owner), readAgain: readAgain, read)
+    }
+
     /// Runs `work`, which waits between its parts, as
     /// ``LibraryProblems/attempt(_:beginAgain:_:)`` does, for them.
     @discardableResult

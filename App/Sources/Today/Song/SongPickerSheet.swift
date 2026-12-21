@@ -9,10 +9,11 @@ struct SongPickerSheet: View {
     let songs: [Song]
     let choose: (SongID, SongSection?) -> Void
     /// The parts of songs that can be chosen, by song: their confirmed
-    /// sections, read as the sheet opens.
-    let parts: ([Song]) -> [SongID: [SongSection]]
+    /// sections, as read.
+    let parts: [SongID: [SongSection]]
+    /// Reads the parts again, as the sheet opens.
+    let readParts: () -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var sections: [Song.ID: [SongSection]] = [:]
     @State private var selection: Choice?
 
     /// A row: a song, or one of its sections.
@@ -38,7 +39,7 @@ struct SongPickerSheet: View {
                             CoverArtView(url: song.coverArt, fallbackSymbol: "music.note", size: 18)
                         }
                         .tag(Choice(song: song.id, sectionID: nil))
-                        ForEach(sections[song.id] ?? []) { part in
+                        ForEach(parts[song.id] ?? []) { part in
                             Text(part.name)
                                 .padding(.leading, 26)
                                 .accessibilityLabel("\(song.name), \(part.name)")
@@ -67,13 +68,13 @@ struct SongPickerSheet: View {
         }
         .padding(20)
         .frame(width: 420)
-        .task { sections = parts(songs) }
+        .task { readParts() }
     }
 
     /// Works on `choice`, the song or its section, and closes.
     private func finish(choosing choice: Choice) {
         let part = songs.first { $0.id == choice.song }
-            .flatMap { sections[$0.id] }?
+            .flatMap { parts[$0.id] }?
             .first { $0.id == choice.sectionID }
         choose(choice.song, part)
         dismiss()
@@ -83,16 +84,14 @@ struct SongPickerSheet: View {
 #Preview("Songs and their sections") {
     SongPickerSheet(
         songs: PreviewLibrary.playableSongs, choose: { _, _ in },
-        parts: { _ in
-            [
-                PreviewLibrary.typicalSong.id: [
-                    SongSection(name: "Verse", start: 12, end: 41),
-                    SongSection(name: "Chorus", start: 41, end: 63),
-                ]
+        parts: [
+            PreviewLibrary.typicalSong.id: [
+                SongSection(name: "Verse", start: 12, end: 41),
+                SongSection(name: "Chorus", start: 41, end: 63),
             ]
-        })
+        ], readParts: {})
 }
 
 #Preview("No song can play yet") {
-    SongPickerSheet(songs: [], choose: { _, _ in }, parts: { _ in [:] })
+    SongPickerSheet(songs: [], choose: { _, _ in }, parts: [:], readParts: {})
 }

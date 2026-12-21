@@ -22,6 +22,10 @@ final class LyricsLane {
     var problem: String?
     /// Whether lyrics are being looked up now.
     var isLookingUp = false
+    /// How many times a lookup was asked for again, by Try Again after
+    /// whether the lyrics were removed couldn't be read: the panel looks
+    /// them up again on each.
+    private(set) var lookupsAskedFor = 0
     @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: LibraryProblems
 
@@ -130,12 +134,12 @@ final class LyricsLane {
     /// them; removed when that can't be read, which is said, so nothing is
     /// looked up over them.
     private func wereRemoved() -> Bool {
-        var removed = true
         let (journal, song) = (journal, song)
-        problems.attempt(.notRead("\(name)'s lyrics")) {
-            removed = try journal.lyricsWereRemoved(of: song)
+        let lookUpAgain: @MainActor () -> Void = { [weak self] in self?.lookupsAskedFor += 1 }
+        let removed = problems.read(.notRead("\(name)'s lyrics"), readAgain: lookUpAgain) {
+            try journal.lyricsWereRemoved(of: song)
         }
-        return removed
+        return removed ?? true
     }
 
     /// Keeps `found`, looked up while the song showed no lyrics, unless

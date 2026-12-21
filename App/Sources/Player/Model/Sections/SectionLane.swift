@@ -120,13 +120,15 @@ final class SectionLane {
     }
 
     /// Whether the song's sections were ever found, or that couldn't be
-    /// read: then none are found over them.
+    /// read: then none are found over them this visit, and Try Again
+    /// reads the sections shown again; the song's next opening finds them.
     private func wereFound() -> Bool {
-        var found = true
-        problems.attempt(.notRead("\(name)'s sections")) { [journal, song] in
-            found = try journal.sectionsWereFound(of: song)
+        let (journal, song) = (journal, song)
+        let readAgain: @MainActor () -> Void = { [weak self] in self?.read() }
+        let found = problems.read(.notRead("\(name)'s sections"), readAgain: readAgain) {
+            try journal.sectionsWereFound(of: song)
         }
-        return found
+        return found ?? true
     }
 }
 

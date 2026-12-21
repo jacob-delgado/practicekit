@@ -45,7 +45,7 @@ struct SetlistsView: View {
         }
         // Only songs that play: a run passes over the rest, so a retune
         // is said from the song before that plays.
-        .task(id: listedSongs.map(\.id)) {
+        .task(id: SongKeysAsked(songs: listedSongs.map(\.id), times: model.setupsAskedFor)) {
             await model.readSetups(of: listedSongs.filter(\.isPlayable))
         }
         .sheet(item: $naming) { sheet in
