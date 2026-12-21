@@ -77,17 +77,22 @@ final class SongRemoval {
     struct Problem: Equatable {
         let title: String
         let sentence: String
-        var recovery: Recovery?
+        /// What Try Again does; nil where trying again can't help.
+        var tryAgain: Attempt?
+        /// The folder Show in Finder shows, as the sentence says to look
+        /// at it; nil where it says nothing of one.
+        var folder: URL?
     }
 
-    /// What the person can do about a song that wasn't moved.
-    enum Recovery: Equatable {
-        /// Ask about moving the song to the Trash again: its folder is back
-        /// in the library.
-        case askAgain(Song)
-        /// Show the song's folder, left in the Trash, in Finder, to drag it
-        /// back into the library.
-        case showInFinder(URL)
+    /// What Try Again does about a song that wasn't moved.
+    enum Attempt: Equatable {
+        /// Asks about moving the song to the Trash again.
+        case ask(Song)
+        /// Moves the song, by its name, to the Trash again, unasked, as
+        /// Edit › Undo Put Back did.
+        case move(SongID, named: String)
+        /// Puts the song back from the Trash again.
+        case putBack(TrashedSong)
     }
 
     /// Why the last song confirmed, or put back, wasn't moved.
@@ -141,21 +146,24 @@ final class SongRemoval {
     }
 
     /// Moves `asked`'s song to the Trash, as ``move(_:named:askingAgain:)``
-    /// does, Try Again asking again when the journal refused its note.
+    /// does, Try Again asking again when it fails.
     func confirm(_ asked: Asked) {
         move(asked.song.id, named: asked.song.name, askingAgain: asked.song)
     }
 
     /// Moves song `id`, named `name`, to the Trash, every window showing it
     /// closing it first, notes it, then tells the windows the library
-    /// changed; Edit › Undo puts it back. A note that fails moves the
-    /// folder back where it was, and says so: here, with Try Again asking
-    /// about `askingAgain` when there is one, or on the journal screen
-    /// when the failed save closed the journal and this window with it.
+    /// changed; Edit › Undo puts it back. A folder that can't be moved is
+    /// said with Try Again, asking about `askingAgain` when there is one
+    /// and moving it unasked when not, and Show in Finder. A note that
+    /// fails moves the folder back where it was, and says so: here, with
+    /// Try Again, or on the journal screen when the failed save closed the
+    /// journal and this window with it.
     private func move(_ id: SongID, named name: String, askingAgain: Song?) {
         problem = nil
         NotificationCenter.default.post(name: .songWillBeRemoved, object: id)
         let folder = SongFolder.folder(of: id, in: location)
+        let again = askingAgain.map(Attempt.ask) ?? .move(id, named: name)
         let trashed: URL
         do {
             trashed = try SongStorage.moveToTrash(id, in: location, trash: AppTrash.moveItem)
@@ -163,21 +171,20 @@ final class SongRemoval {
             problem = Problem(
                 title: "Couldn't Move to the Trash",
                 sentence: "\(name) couldn't be moved to the Trash. Check that you can open "
-                    + "its folder in Finder, then try again.")
+                    + "its folder in Finder, then try again.", tryAgain: again, folder: folder)
             return
         }
         do {
             try trash.noteTrashed(id, trashed)
         } catch Journal.Failure.closed {
-            trash.sayAfterClose(Self.moveBack(trashed, to: folder, of: name).sentence)
+            let refused = Self.moveBack(trashed, to: folder, of: name, tryAgain: again)
+            trash.sayAfterClose(refused.sentence)
             return
         } catch {
             // The journal carries on. The song may have changed since its
             // list was read, as when its folder was dragged back from the
             // Trash, so the windows read the library again.
-            var refused = Self.moveBack(trashed, to: folder, of: name)
-            if refused.recovery == nil { refused.recovery = askingAgain.map(Recovery.askAgain) }
-            problem = refused
+            problem = Self.moveBack(trashed, to: folder, of: name, tryAgain: again)
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
             return
         }
@@ -188,20 +195,24 @@ final class SongRemoval {
     }
 
     /// Moves `trashed` back to `folder`, after the journal couldn't note
-    /// the song `name` in the Trash, saying what happened and what to do.
-    private static func moveBack(_ trashed: URL, to folder: URL, of name: String) -> Problem {
+    /// the song `name` in the Trash, saying what happened and what to do:
+    /// `tryAgain`, once the folder is back.
+    private static func moveBack(
+        _ trashed: URL, to folder: URL, of name: String, tryAgain: Attempt
+    ) -> Problem {
         let title = "Couldn't Move to the Trash"
         do {
             try FileManager.default.moveItem(at: trashed, to: folder)
             return Problem(
-                title: title, sentence: "PracticeKit couldn't move \(name) to the Trash.")
+                title: title, sentence: "PracticeKit couldn't move \(name) to the Trash.",
+                tryAgain: tryAgain)
         } catch {
             return Problem(
                 title: title,
                 sentence: "PracticeKit couldn't move \(name) to the Trash, and couldn't bring "
                     + "its folder back: it's in the Trash, named “\(trashed.lastPathComponent)”. "
                     + "Drag it into the Songs folder in your library to bring the song back.",
-                recovery: .showInFinder(trashed))
+                folder: trashed)
         }
     }
 
@@ -215,8 +226,7 @@ final class SongRemoval {
         do {
             try SongStorage.putBack(song.id, from: song.folder, in: location)
         } catch {
-            problem = Problem(
-                title: "Couldn't Put Back", sentence: Self.sentence(error, song.title))
+            problem = Self.problem(error, puttingBack: song)
             return
         }
         do {
@@ -236,6 +246,33 @@ final class SongRemoval {
             self?.move(song.id, named: song.title, askingAgain: nil)
         }
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
+    }
+
+    /// Does again what failed, as `attempt` says.
+    func tryAgain(_ attempt: Attempt) {
+        switch attempt {
+        case .ask(let song): ask(about: song)
+        case .move(let id, let name): move(id, named: name, askingAgain: nil)
+        case .putBack(let song): putBack(song)
+        }
+    }
+
+    /// Why `song` couldn't be put back, with Try Again where trying again
+    /// can help, and Show in Finder where the sentence says to look at
+    /// its folder in the Trash.
+    private static func problem(
+        _ failure: PutBackFailure, puttingBack song: TrashedSong
+    ) -> Problem {
+        var problem = Problem(
+            title: "Couldn't Put Back", sentence: sentence(failure, song.title))
+        switch failure {
+        case .inLibraryAlready, .goneFromTrash: break
+        case .driveNotConnected: problem.tryAgain = .putBack(song)
+        case .couldNotMove:
+            problem.tryAgain = .putBack(song)
+            problem.folder = song.folder
+        }
+        return problem
     }
 
     /// Why `title` couldn't be put back, and what to do.
@@ -326,18 +363,15 @@ struct ConfirmsSongRemoval: ViewModifier {
             .alert(
                 removal.problem?.title ?? "", isPresented: hasProblem, presenting: removal.problem
             ) { problem in
-                switch problem.recovery {
-                case .askAgain(let song):
-                    Button("Try Again") { removal.ask(about: song) }
-                    Button("Cancel", role: .cancel) {}
-                case .showInFinder(let folder):
+                if let again = problem.tryAgain {
+                    Button("Try Again") { removal.tryAgain(again) }
+                }
+                if let folder = problem.folder {
                     Button("Show in Finder") {
                         NSWorkspace.shared.activateFileViewerSelecting([folder])
                     }
-                    Button("OK", role: .cancel) {}
-                case nil:
-                    Button("OK") {}
                 }
+                Button("OK", role: .cancel) {}
             } message: { problem in
                 Text(problem.sentence)
             }

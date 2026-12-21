@@ -65,6 +65,7 @@ final class TrashUITests: UITestCase {
         XCTAssertTrue(tryAgain.appears(within: 10), "the window says the move failed")
         XCTAssertTrue(
             app.staticTexts["Couldn't Move to the Trash"].exists, "the alert names what failed")
+        XCTAssertTrue(app.buttons["OK"].exists, "OK puts it aside")
         try app.auditAccessibility()
         XCTAssertTrue(songs.staticTexts["Song B"].exists, "Song B is still in the library")
 
