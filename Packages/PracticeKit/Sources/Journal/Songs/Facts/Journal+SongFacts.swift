@@ -18,7 +18,11 @@ extension Journal {
         let records = try context.fetch(
             FetchDescriptor<SongRecord>(
                 predicate: #Predicate { uuids.contains($0.id) && $0.stateValue == ready }))
-        return Dictionary(uniqueKeysWithValues: records.map { ($0.songID, $0.facts) })
+        // The store keeps no unique key: a second record of one ID, which
+        // only a bug makes and the Debug check names, is read past, not
+        // trapped on as each window reads the library.
+        return Dictionary(
+            records.map { ($0.songID, $0.facts) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// Confirms `song`'s tempo as `bpm`, its full speed from now on, or
@@ -64,9 +68,8 @@ extension Journal {
             FetchDescriptor<SongRecord>(
                 predicate: #Predicate { uuids.contains($0.id) && $0.coverArtNotFoundAt != nil }))
         return Dictionary(
-            uniqueKeysWithValues: records.compactMap { record in
-                record.coverArtNotFoundAt.map { (record.songID, $0) }
-            })
+            records.compactMap { record in record.coverArtNotFoundAt.map { (record.songID, $0) } },
+            uniquingKeysWith: { first, _ in first })
     }
 
     /// Notes that a lookup at `date` found no cover art for `song`, so it
