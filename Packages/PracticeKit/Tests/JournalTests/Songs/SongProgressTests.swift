@@ -46,7 +46,7 @@ struct SongProgressTests {
         #expect(try journal.rowCounts()["SongProgress"] == 1)
         #expect(try journal.rowCounts()["PlayTime"] == 1)
         #expect(try journal.statuses(for: alex) == [songA: .ableToPlay])
-        #expect(try journal.songsByLastTime(for: alex) == [songA])
+        #expect(try journal.songPracticedLast(for: alex, among: [songA, songB]) == songA)
     }
 
     @Test func timeOnASongSplitsPracticeFromJustPlaying() throws {
