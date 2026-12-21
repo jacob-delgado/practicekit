@@ -135,19 +135,19 @@ struct ChordLaneView: View {
     }
 
     /// What Find Chords asks before a draft replaces a person's chords,
-    /// naming them as they came: added by hand, or found and corrected.
-    /// Finding them can't be undone, so it says so.
+    /// naming them as they came: added by hand, or found and corrected,
+    /// and that Edit › Undo brings them back.
     private var replacing: ReplaceQuestion {
         if lane.timeline?.source == .added {
             ReplaceQuestion(
                 question: "Replace the chords you added?", answer: "Replace Chords",
                 message: "A first draft from the sound replaces the chords you added by hand. "
-                    + "You can't undo this.")
+                    + "Edit › Undo brings them back.")
         } else {
             ReplaceQuestion(
                 question: "Replace your corrected chords?", answer: "Find Chords Again",
-                message: "A new draft from the sound replaces the chords you've corrected. You "
-                    + "can't undo this.")
+                message: "A new draft from the sound replaces the chords you've corrected. "
+                    + "Edit › Undo brings them back.")
         }
     }
 

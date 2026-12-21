@@ -223,7 +223,12 @@ before another changed them, and keeps one only through
 `replaceChords(withFound:of:at:)`, once the person said it may. Found
 alone, they are a draft as found; both, found and then corrected;
 changed alone, added by a person and never found. A song with neither,
-and no chord in time, has no chords yet.
+and no chord in time, has no chords yet. Each find returns what it
+replaced, both dates with the chords (`ChordsReplaced`), which
+`restoreChords(before:of:)` puts back for Edit › Undo, and its own
+return for Redo, only while the song still has the chords that replaced
+them (`Failure.chordsChanged` otherwise). It reads them back once saved:
+chords removed leave the record's timeline only then.
 
 Its lyrics are `LyricLine`s, which go with it. `lyricsRemovedAt` says
 when a person last removed them (`removeLyrics(of:at:)`): while it is
