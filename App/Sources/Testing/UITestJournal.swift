@@ -6,7 +6,8 @@
     /// The journal under UI test: where it is kept, what a test asks for
     /// as it opens, and how it starts when a test asks
     /// (`PRACTICEKIT_UI_TEST_JOURNAL`): one that can't open (`unopenable`),
-    /// a save that fails (`save-fails`), one of an earlier version
+    /// a save that fails (`save-fails`), a Trash note refused
+    /// (`trash-note-refused`), one of an earlier version
     /// (`earlier-version`), or one the library keeps (`kept-in-library`).
     @MainActor
     enum UITestJournal {
@@ -58,6 +59,22 @@
             guard saveFails, !hasFailed else { return }
             hasFailed = true
             throw CocoaError(.fileWriteOutOfSpace)
+        }
+
+        /// Whether the test asks for the first note of a song moved to the
+        /// Trash to be refused.
+        private static let trashNoteRefused =
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_JOURNAL"]
+            == "trash-note-refused"
+        private static var hasRefusedTrashNote = false
+
+        /// Throws before the first note of a song moved to the Trash, when
+        /// the test asks, as the store refuses a save as invalid: the
+        /// journal carries on, and the next note goes through.
+        static func refuseTrashNoteIfAsked() throws {
+            guard trashNoteRefused, !hasRefusedTrashNote else { return }
+            hasRefusedTrashNote = true
+            throw Journal.Failure.notSaved
         }
 
         /// Writes what the test asks for into `opened`'s journal, on

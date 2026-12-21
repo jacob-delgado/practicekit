@@ -3501,11 +3501,15 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   ("Everyone's practice history with it stays either way" where others
   practice here too). Its sections, chords, lyrics and tab placement are
   the history's, so they stay too. The folder goes to the Trash, then
-  the history notes the song there, in one turn; a note that fails
-  closes the history, moves the folder back, and the history's screen
-  says "PracticeKit couldn't move Harbor Road to the Trash.", or, when
-  the folder couldn't come back either, names it in the Trash and says
-  to drag it into the Songs folder. *Edit › Undo Move to Trash* (⌘Z) in
+  the history notes the song there, in one turn. A note that fails
+  moves the folder back, and the window says "PracticeKit couldn't move
+  Harbor Road to the Trash." with *Try Again*, which asks again, and
+  reads the library again, as the song may have changed since its list
+  was read; or, when the folder couldn't come back either, names it in
+  the Trash, says to drag it into the Songs folder, and offers *Show in
+  Finder*. A note whose failed save closed the history says the same on
+  the history's screen, as the window closed with it; the next opening
+  forgets it. *Edit › Undo Move to Trash* (⌘Z) in
   the window that moved it puts it back. Before the folder goes, each
   window showing the song stops it, saves a take being recorded, and
   shows *Choose a Song*; a take saved later fails, said, rather than
@@ -3517,7 +3521,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   *Move to Trash…*, as Finder's File menu swaps them) while the row is
   chosen, which shows "“Harbor Road” Is in the Trash" with *Put Back*.
   Put Back moves the folder back into the library's Songs folder, then
-  the history notes it, in one turn, and opens the song. It moves
+  the history notes it, in one turn, and opens the song; a note the
+  history refuses, carrying on, leaves the folder back, and the library
+  read again finds the song ready. It moves
   nothing over a folder back already ("“Harbor Road” is in your library
   already."), asks for a drive that isn't connected ("Connect the drive
   “Gig Drive” to put “Harbor Road” back."), and says when the Trash no

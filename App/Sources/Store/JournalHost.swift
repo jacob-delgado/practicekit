@@ -148,14 +148,16 @@ final class JournalHost {
         state = state.reopened { open(lockingIn: folder) }
     }
 
-    /// The journal of `opening` closed after a failed save; one closed
-    /// since another opened changes nothing.
     /// Keeps `sentence` for the journal screen to say once the journal,
-    /// closed by the write that failed, shows it.
+    /// closed by the write that failed, shows it. Only a write that closed
+    /// the journal leaves one, so the screen of that close says it, and
+    /// the next open forgets it.
     func sayAfterClose(_ sentence: String) {
         afterClose = sentence
     }
 
+    /// The journal of `opening` closed after a failed save; one closed
+    /// since another opened changes nothing.
     private func journalClosed(_ opening: Int) {
         guard opening == generation, let folder else { return }
         state = state.journalClosed(
