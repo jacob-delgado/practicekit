@@ -65,18 +65,26 @@ extension Journal {
     /// its day. The day's first play of a song is its cold
     /// run; a later sitting that day plays it warm from the earlier one, so
     /// its first run is an ordinary rep.
+    ///
+    /// Bounded by the person's sessions begun since the day before (a
+    /// sitting may run past midnight), through their (person, startedAt)
+    /// index; the song is checked on the day's few cold runs.
     public func hasPlayedColdRun(
         ofSong song: SongID, for person: Person, onDayOf date: Date,
         calendar: Calendar = .current
     ) throws -> Bool {
-        guard let day = calendar.dateInterval(of: .day, for: date) else { return false }
+        guard let day = calendar.dateInterval(of: .day, for: date),
+            let dayBefore = calendar.date(byAdding: .day, value: -1, to: day.start)
+        else { return false }
         let start = day.start
+        let personID = person.persistentModelID
         let descriptor = FetchDescriptor<RepRecord>(
-            predicate: #Predicate { $0.isColdRun && $0.playedAt >= start && $0.playedAt < date })
-        let personID = person.id
-        return try context.fetch(descriptor).contains {
-            $0.step.session.person.id == personID && $0.step.session.songID == song
-        }
+            predicate: #Predicate {
+                $0.isColdRun && $0.playedAt >= start && $0.playedAt < date
+                    && $0.step.session.person.persistentModelID == personID
+                    && $0.step.session.startedAt >= dayBefore
+            })
+        return try context.fetch(descriptor).contains { $0.step.session.songID == song }
     }
 
     /// Saves the seconds `session` has spent paused so far, after each

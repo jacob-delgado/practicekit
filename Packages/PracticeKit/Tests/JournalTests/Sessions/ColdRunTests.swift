@@ -104,4 +104,25 @@ struct ColdRunTests {
         // Assert
         #expect(!played)
     }
+
+    @Test func aColdRunPlayedPastMidnightInASessionBegunTheEveningBeforeCounts() throws {
+        // Arrange: a session begun Sunday at 23:30 whose cold run is played
+        // Monday at 00:10
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: songA, steps: [(.song, 30)], at: Self.monday - Self.hour / 2)
+        let step = try #require(session.orderedSteps.first)
+        try journal.recordRep(
+            clean: true, coldRun: true, tempo: .song(atBPM: 80), in: step,
+            at: Self.monday + Self.hour / 6)
+
+        // Act
+        let played = try journal.hasPlayedColdRun(
+            ofSong: songA, for: sam, onDayOf: Self.monday + 9 * Self.hour,
+            calendar: Self.calendar)
+
+        // Assert
+        #expect(played)
+    }
 }
