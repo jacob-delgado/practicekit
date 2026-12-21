@@ -12,3 +12,7 @@ DerivedData/
 # Claude Code: local settings and memory stay local; path-scoped rules are shared.
 .claude/*
 !.claude/rules/
+
+# xcode-build-server: a local editor setup (holds this Mac's paths)
+buildServer.json
+.compile
