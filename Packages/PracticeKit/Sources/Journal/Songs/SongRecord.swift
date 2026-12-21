@@ -287,4 +287,11 @@ extension Journal {
         descriptor.fetchLimit = 1
         return try context.fetch(descriptor).first
     }
+
+    /// The records of those of `songs` the journal has, in any state.
+    func records(of songs: Set<SongID>) throws -> [PersistentIdentifier] {
+        let ids = songs.map(\.uuid)
+        return try context.fetchIdentifiers(
+            FetchDescriptor<SongRecord>(predicate: #Predicate { ids.contains($0.id) }))
+    }
 }
