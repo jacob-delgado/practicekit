@@ -21,7 +21,8 @@ struct WhileJournalOpen<Content: View>: View {
                 .task(id: host.generation) { opened.people.continueRemovals() }
         case .unavailable(let problem, let triedAgain):
             JournalScreen(
-                problem: problem, triedAgain: triedAgain, tries: host.tries, actions: actions)
+                problem: problem, triedAgain: triedAgain, tries: host.tries,
+                afterClose: host.afterClose, actions: actions)
         case .noLocation:
             JournalScreen(problem: nil, tries: host.tries, actions: actions)
         }

@@ -260,7 +260,7 @@ final class PeopleUITests: UITestCase {
         let move = app.buttons["Move Song A to the Trash"]
         XCTAssertTrue(move.appears(within: 10), "Song A is listed", file: file, line: line)
         move.click()
-        let goes = "Everything in its folder goes with it"
+        let goes = "Its audio goes to the Trash"
         let consequence = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", goes, goes)
         ).firstMatch

@@ -9,6 +9,8 @@ struct SettingsView: View {
     let storage: StorageModel
     /// Who's practicing: the library's, shared with every window.
     let people: PeopleModel
+    /// Where a song moved to the Trash from the Library pane is noted.
+    let trash: SongTrash
     let problems: LibraryProblems
     let pedals: PedalsModel
     let updates: AppUpdates
@@ -24,8 +26,10 @@ struct SettingsView: View {
                 GeneralSettingsView(updates: updates, people: people).settingsPane()
             }
             Tab("Library", systemImage: "externaldrive", value: .library) {
-                StorageSettingsView(model: storage, people: { [people] in people.takeOwners })
-                    .settingsPane()
+                StorageSettingsView(
+                    model: storage, trash: trash, people: { [people] in people.takeOwners }
+                )
+                .settingsPane()
             }
             Tab("People", systemImage: "person.2", value: .people) {
                 PeopleSettingsView(model: people, problems: problems).settingsPane()
@@ -147,7 +151,7 @@ private func settingsPreview() -> some View {
         people: PeopleModel(
             journal: library.journal, removedTakes: PreviewLibrary.removedTakes,
             problems: library.problems, defaults: .previews),
-        problems: library.problems, pedals: PedalsModel.preview(ControllerMap()),
+        trash: .preview, problems: library.problems, pedals: PedalsModel.preview(ControllerMap()),
         updates: AppUpdates(enabled: false)
     )
 }

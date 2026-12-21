@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// The disk space a song's stems and practice mixes take, and deleting
 /// either. Stems go to the Trash, leaving the song in the library (its
@@ -72,15 +73,64 @@ public struct SongStorage: Equatable, Sendable {
     }
 
     /// Moves `song`'s folder in `library`, everything kept beside it, to
-    /// the Trash with `trash`, where Finder can put it back. Its practice
-    /// is in the journal, which stays, and is its again once the folder
-    /// is back. Only ever a song's own folder in `Songs/`, never the
+    /// the Trash with `trash`, returning where it went there, for Put Back
+    /// (``putBack(_:from:in:)``). Its practice is in the journal, which
+    /// stays. Only ever a song's own folder in `Songs/`, never the
     /// library's. The Trash is asked for, as for
     /// ``trashStems(of:ifStill:trash:)``.
     public static func moveToTrash(
-        _ song: Song, in library: LibraryLocation, trash: (URL) throws -> Void
-    ) throws {
+        _ song: Song, in library: LibraryLocation, trash: (URL) throws -> URL
+    ) throws -> URL {
         try trash(SongFolder.folder(of: song.id, in: library))
+    }
+}
+
+/// Why a song's folder couldn't be put back from the Trash.
+public enum PutBackFailure: Error, Equatable, Sendable {
+    /// The song's folder is back in the library already.
+    case inLibraryAlready
+    /// The Trash no longer holds the folder: it was emptied.
+    case goneFromTrash
+    /// The drive whose Trash holds it, named, isn't connected.
+    case driveNotConnected(String)
+    /// The folder couldn't be moved, as the file system refused.
+    case couldNotMove
+}
+
+extension SongStorage {
+    /// Moves song `id`'s folder from `trashed`, where it went in the
+    /// Trash, back to its place in `library`'s Songs folder. Moves
+    /// nothing over a folder back already, and says why a folder can't be
+    /// reached: its drive gone, or the Trash emptied.
+    public static func putBack(
+        _ id: SongID, from trashed: URL, in library: LibraryLocation
+    ) throws(PutBackFailure) {
+        let files = FileManager.default
+        let folder = SongFolder.folder(of: id, in: library)
+        guard !files.fileExists(atPath: folder.path(percentEncoded: false)) else {
+            throw .inLibraryAlready
+        }
+        guard files.fileExists(atPath: trashed.path(percentEncoded: false)) else {
+            if let drive = disconnectedDrive(of: trashed) { throw .driveNotConnected(drive) }
+            throw .goneFromTrash
+        }
+        do {
+            try files.createDirectory(
+                at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try files.moveItem(at: trashed, to: folder)
+        } catch {
+            throw .couldNotMove
+        }
+    }
+
+    /// The name of the drive under `/Volumes` that `item` is on, when it
+    /// isn't connected; nil for the startup disk's, or one connected.
+    private static func disconnectedDrive(of item: URL) -> String? {
+        let parts = item.pathComponents
+        guard parts.count > 2, parts[1] == "Volumes" else { return nil }
+        let drive = URL(filePath: "/Volumes/\(parts[2])", directoryHint: .isDirectory)
+        return FileManager.default.fileExists(atPath: drive.path(percentEncoded: false))
+            ? nil : parts[2]
     }
 }
 

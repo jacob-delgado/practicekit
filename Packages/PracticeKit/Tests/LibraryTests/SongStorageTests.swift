@@ -152,13 +152,16 @@ struct SongStorageTests {
         var trashed: [URL] = []
 
         // Act
-        try SongStorage.moveToTrash(song, in: library) { url in
+        let inTrash = folder.url.appending(path: ".Trash")
+        let went = try SongStorage.moveToTrash(song, in: library) { url in
             trashed.append(url)
-            try FileManager.default.moveItem(at: url, to: folder.url.appending(path: ".Trash"))
+            try FileManager.default.moveItem(at: url, to: inTrash)
+            return inTrash
         }
 
         // Assert: the song's folder, all of it, and nothing else
         #expect(trashed.map(\.lastPathComponent) == [song.folder.lastPathComponent])
+        #expect(went == inTrash)
         #expect(try folder.songs().map(\.name) == ["Other"])
     }
 
@@ -176,7 +179,10 @@ struct SongStorageTests {
         var trashed: [URL] = []
 
         // Act
-        try SongStorage.moveToTrash(song, in: library) { trashed.append($0) }
+        _ = try SongStorage.moveToTrash(song, in: library) { url in
+            trashed.append(url)
+            return url
+        }
 
         // Assert: its own folder in Songs, never the library
         #expect(trashed == [SongFolder.folder(of: id, in: library)])
@@ -188,5 +194,56 @@ struct SongStorageTests {
 
         // Assert
         #expect(bytes == 0)
+    }
+
+    /// Put Back moves a song's folder from where it went in the Trash
+    /// into the library's Songs folder, as its ID names it.
+    @Test func aSongIsPutBackFromTheTrash() throws {
+        // Arrange
+        let library = try TemporaryFolder()
+        defer { library.remove() }
+        let trash = try TemporaryFolder()
+        defer { trash.remove() }
+        let id = SongID()
+        try trash.write("tracks", at: "Harbor Road/stems-1/drums.flac")
+        let trashed = trash.url.appending(path: "Harbor Road", directoryHint: .isDirectory)
+
+        // Act
+        try SongStorage.putBack(id, from: trashed, in: library.library)
+
+        // Assert
+        let back = SongFolder.folder(of: id, in: library.library)
+        #expect(
+            FileManager.default.fileExists(atPath: back.appending(path: "stems-1/drums.flac").path))
+        #expect(!FileManager.default.fileExists(atPath: trashed.path))
+    }
+
+    /// Put Back moves nothing over a song's folder back in the library
+    /// already, from a Trash that no longer holds it, or from a drive
+    /// that isn't connected, saying which.
+    @Test(arguments: [
+        PutBackFailure.inLibraryAlready, .goneFromTrash, .driveNotConnected("Gig Drive"),
+    ])
+    func putBackIsRefusedWhereItCantMove(_ failure: PutBackFailure) throws {
+        // Arrange
+        let library = try TemporaryFolder()
+        defer { library.remove() }
+        let trash = try TemporaryFolder()
+        defer { trash.remove() }
+        let id = SongID()
+        try trash.write("tracks", at: "Harbor Road/stems-1/drums.flac")
+        var trashed = trash.url.appending(path: "Harbor Road", directoryHint: .isDirectory)
+        switch failure {
+        case .inLibraryAlready: try library.write("tracks", at: "\(library.songPath(id))/x.flac")
+        case .goneFromTrash: try FileManager.default.removeItem(at: trashed)
+        case .driveNotConnected:
+            trashed = URL(filePath: "/Volumes/Gig Drive/.Trashes/501/Harbor Road")
+        case .couldNotMove: break
+        }
+
+        // Act & Assert
+        #expect(throws: failure) {
+            try SongStorage.putBack(id, from: trashed, in: library.library)
+        }
     }
 }

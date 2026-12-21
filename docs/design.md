@@ -164,7 +164,9 @@ Song", its title filled in; a title the journal couldn't save is said in
 an alert, "PracticeKit couldn't save the new title for “Old Demo”. Click
 Try Again to save it once more.", with *Try Again* (Return) and
 *Cancel*. And *Move to Trash…* (*Moving a song to the Trash*, under
-Settings). Every
+Settings). After the songs, a *Trash* section lists the songs in the
+Trash, each with *Put Back* (*Putting a song back*, under Settings),
+only while there is one. Every
 row's help gives the song's whole name, which a narrow sidebar cuts
 short.
 
@@ -3474,29 +3476,41 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   Trash…* (⌘⌫) for the song the window shows, dimmed with none or while
   a text field types, as ⌘⌫ there deletes to the start of the line. All
   three ask alike, titled for the button: "Move “Harbor Road” to the
-  Trash?", with *Move to Trash* and *Cancel*. It says everything in the
-  folder goes (its separated tracks, mixes, sections, chords, lyrics and
-  tab, and "your 7 recorded takes", or with others' "10 recorded takes,
-  3 of them by someone else who practices here", "by other people" for
-  two or more, never named; with nobody practicing, "4 recorded takes",
-  nobody's in particular, and a removed person's left, if any, nobody's
-  either), what emptying the Trash frees, counting all of it, that the
-  practice stays in the journal ("Everyone's practice with it stays in
-  their journal" where others practice here too), still under its title,
-  and that
-  dragging its folder from the Trash back into the Songs folder in the
-  library ("its name starts with “0B4C21F9”", its ID's first eight
-  characters, as a whole ID can't be read or remembered and breaks
-  across lines) brings the song back, its practice
-  with it, as the song's folder is what the journal knows it by. It doesn't promise Finder's *Put Back*, which
-  Finder doesn't reliably offer for an item an app moved to the Trash
-  (`FileManager.trashItem`), and never promises that importing again
-  does: an import from another place lists a new song, and sections and
-  takes don't come back that way. Before the folder goes, each window showing the song
-  stops it, saves a take being recorded and a change to its setup into
-  the folder, to go with it, and shows *Choose a Song*; a take saved
-  later fails, said, rather than making the folder again. A library
-  whose own folder holds tracks is never moved to the Trash.
+  Trash?", with *Move to Trash* and *Cancel*. It says its audio goes to
+  the Trash (its separated tracks and mixes, and "your 7 recorded
+  takes", or with others' "10 recorded takes, 3 of them by someone else
+  who practices here", "by other people" for two or more, never named;
+  with nobody practicing, "4 recorded takes", nobody's in particular),
+  that it can be put back from Trash in the sidebar, that emptying the
+  Trash frees what it takes, counting all of it, and removes the song
+  for good, and that the practice history with it stays either way
+  ("Everyone's practice history with it stays either way" where others
+  practice here too). Its sections, chords, lyrics and tab placement are
+  the history's, so they stay too. The folder goes to the Trash, then
+  the history notes the song there, in one turn; a note that fails
+  closes the history, moves the folder back, and the history's screen
+  says "PracticeKit couldn't move Harbor Road to the Trash.", or, when
+  the folder couldn't come back either, names it in the Trash and says
+  to drag it into the Songs folder. *Edit › Undo Move to Trash* (⌘Z) in
+  the window that moved it puts it back. Before the folder goes, each
+  window showing the song stops it, saves a take being recorded, and
+  shows *Choose a Song*; a take saved later fails, said, rather than
+  making the folder again. A library whose own folder holds tracks is
+  never moved to the Trash.
+- **Putting a song back**: the sidebar ends with a *Trash* section while
+  the Trash holds a song moved there: each row its title and *Put Back*,
+  which its menu offers too, and *File › Put Back* (⌘⌫, in place of
+  *Move to Trash…*, as Finder's File menu swaps them) while the row is
+  chosen, which shows "“Harbor Road” Is in the Trash" with *Put Back*.
+  Put Back moves the folder back into the library's Songs folder, then
+  the history notes it, in one turn, and opens the song. It moves
+  nothing over a folder back already ("“Harbor Road” is in your library
+  already."), asks for a drive that isn't connected ("Connect the drive
+  “Gig Drive” to put “Harbor Road” back."), and says when the Trash no
+  longer holds it. A song emptied from the Trash is listed nowhere: its
+  practice history stays, still under its title, and importing its file
+  again starts a new song. A folder dragged back from the Trash into the
+  Songs folder by hand is listed again at the next read.
 - **People:** profiles and roles.
 - **Advanced:** the pitch the tuner gives A above middle C, A4 (440 Hz
   unless changed), which sets every string it tunes and every note it

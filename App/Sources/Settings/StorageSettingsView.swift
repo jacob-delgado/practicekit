@@ -12,15 +12,16 @@ struct StorageSettingsView: View {
         true
     @State private var isChoosingFolder = false
 
-    /// The library `model` reads, moving a song to the Trash saying whose
+    /// The library `model` reads, moving a song to the Trash, noted by
+    /// `trash`, saying whose
     /// the takes that go are, as `people` names who's practicing and
     /// everyone else.
-    init(model: StorageModel, people: @escaping () -> SongRemoval.People) {
+    init(model: StorageModel, trash: SongTrash, people: @escaping () -> SongRemoval.People) {
         _model = State(initialValue: model)
         let forget: (Song) -> Void = { [weak model] in model?.forget($0) }
         _removal = State(
             initialValue: SongRemoval(
-                location: model.location, people: people, removed: forget))
+                location: model.location, trash: trash, people: people, removed: forget))
     }
 
     var body: some View {
@@ -226,7 +227,7 @@ private func storagePreview(_ model: StorageModel) -> some View {
     [AppSettings.libraryFolder, ImportModel.Setting.keepAwake].forEach(
         UserDefaults.previews.removeObject(forKey:))
     return StorageSettingsView(
-        model: model,
+        model: model, trash: .preview,
         people: {
             SongRemoval.People(
                 practicing: PreviewLibrary.practicing.id, everyone: [PreviewLibrary.practicing.id])

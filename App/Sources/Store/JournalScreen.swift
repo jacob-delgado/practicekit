@@ -13,6 +13,8 @@ struct JournalScreen: View {
     /// How many times Try Again or Start Over was clicked: each that
     /// fails is said.
     var tries = 0
+    /// What the write that closed the journal left to say, if anything.
+    var afterClose: String?
     let actions: Actions
     /// Whether Start Over is asking first.
     @State private var asksToStartOver = false
@@ -49,7 +51,9 @@ struct JournalScreen: View {
         Group {
             if let problem {
                 EmptyStateView(
-                    title: problem.title, symbol: Self.symbol, message: sentence(for: problem),
+                    title: problem.title, symbol: Self.symbol,
+                    message: [afterClose, sentence(for: problem)].compactMap(\.self)
+                        .joined(separator: " "),
                     actions: buttons(for: problem)
                 )
                 .alert("Start over with a new practice history?", isPresented: $asksToStartOver) {
@@ -221,6 +225,14 @@ extension Journal.Unavailability {
 #Preview("Out of space") {
     JournalScreen(problem: .saveFailed(.full), actions: .preview)
         .frame(width: 760, height: 560)
+}
+
+#Preview("A save that failed as a song moved to the Trash") {
+    JournalScreen(
+        problem: .saveFailed(nil),
+        afterClose: "PracticeKit couldn't move Harbor Road to the Trash.", actions: .preview
+    )
+    .frame(width: 760, height: 560)
 }
 
 #Preview("Couldn't open") {

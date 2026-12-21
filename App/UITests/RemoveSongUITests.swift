@@ -21,7 +21,8 @@ final class RemoveSongUITests: UITestCase {
     }
 
     /// Whether the dialog asking about Song B shows, saying its practice
-    /// stays and how to bring it back.
+    /// history stays, that it can be put back, and that emptying the Trash
+    /// removes it for good.
     @MainActor
     private func isAskingAboutSongB(_ app: XCUIApplication) -> Bool {
         let said = { (words: String) in
@@ -30,8 +31,9 @@ final class RemoveSongUITests: UITestCase {
             ).firstMatch
         }
         return app.staticTexts["Move “Song B” to the Trash?"].appears(within: 5)
-            && said("Your practice with it stays in your journal").exists
-            && said("from the Trash back into the Songs folder in your library").exists
+            && said("Your practice history with it stays either way").exists
+            && said("You can put it back from Trash in the sidebar").exists
+            && said("removes the song for good").exists
             && app.buttons["Move to Trash"].exists
     }
 
@@ -62,10 +64,11 @@ final class RemoveSongUITests: UITestCase {
         // Act
         confirm.click()
 
-        // Assert: gone from Settings and the sidebar, the other song kept
+        // Assert: gone from Settings, and from the sidebar's songs into
+        // its Trash, the other song kept
         XCTAssertTrue(remove.disappears(within: 10))
         let songs = app.outlines["Songs"]
-        XCTAssertTrue(songs.staticTexts["Song B"].disappears(within: 10))
+        XCTAssertTrue(songs.buttons["Put Back “Song B”"].appears(within: 10), "it's in the Trash")
         XCTAssertTrue(songs.staticTexts["Song A"].exists)
     }
 
@@ -103,7 +106,7 @@ final class RemoveSongUITests: UITestCase {
 
         // Assert: closed, and gone from the list
         XCTAssertTrue(app.staticTexts["Choose a Song"].appears(within: 10))
-        XCTAssertTrue(songs.staticTexts["Song B"].disappears(within: 10))
+        XCTAssertTrue(songs.buttons["Put Back “Song B”"].appears(within: 10), "it's in the Trash")
         XCTAssertTrue(songs.staticTexts["Song A"].exists)
     }
 
