@@ -70,8 +70,7 @@ struct LibraryCommands: Commands {
             if let trashed = library?.selectedTrashed {
                 Button("Put Back") {
                     SheetInFront.unlessShowing {
-                        songRemoval?.putBack(trashed)
-                        if songRemoval?.problem == nil { library?.selection = .song(trashed.id) }
+                        if let songRemoval { library?.putBack(trashed, by: songRemoval) }
                     }
                 }
                 .keyboardShortcut(.delete, modifiers: .command)

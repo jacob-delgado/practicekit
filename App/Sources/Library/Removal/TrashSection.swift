@@ -3,43 +3,57 @@ import PracticeVocabulary
 import SwiftUI
 
 /// The songs in the Trash, after the library's songs in the sidebar, only
-/// while the Trash holds one: each with Put Back, as a button, in its menu,
-/// and as File › Put Back (⌘⌫) while it is chosen. A song emptied from the
-/// Trash is listed nowhere (`TrashedSong.stillHeld(_:)`).
+/// while the Trash holds one, in a section that folds as Finder's do: each
+/// by its whole title, with Put Back in its menu, on the screen it shows
+/// once chosen (``TrashedSongScreen``) and as File › Put Back (⌘⌫). A song
+/// emptied from the Trash is listed nowhere (`TrashedSong.stillHeld(_:)`).
 struct TrashSection: View {
     let songs: [TrashedSong]
     let putBack: (TrashedSong) -> Void
+    @AppStorage(AppSettings.showsTrash, store: AppSettings.store) private var isExpanded = true
 
     var body: some View {
         if !songs.isEmpty {
-            Section("Trash") {
+            Section("Trash", isExpanded: $isExpanded) {
                 ForEach(songs) { song in
                     // In a stack of its own, tagged there, as the songs'
                     // rows are (App/CLAUDE.md, *Previews*).
-                    HStack { TrashedSongRow(song: song) { putBack(song) } }
-                        .tag(SidebarItem.trashed(song.id))
-                        .contextMenu { Button("Put Back") { putBack(song) } }
+                    HStack {
+                        Label(song.title, systemImage: "trash")
+                            .lineLimit(1)
+                            .help(
+                                "“\(song.title)” is in the Trash. Put it back to practice with it "
+                                    + "again.")
+                    }
+                    .tag(SidebarItem.trashed(song.id))
+                    .contextMenu { Button("Put Back") { putBack(song) } }
                 }
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Trash")
         }
     }
 }
 
-/// A song in the Trash: its title, and Put Back.
-private struct TrashedSongRow: View {
+/// What a song chosen in the Trash shows: when it went, Put Back, and
+/// what emptying the Trash does.
+struct TrashedSongScreen: View {
     let song: TrashedSong
     let putBack: () -> Void
 
     var body: some View {
-        Label(song.title, systemImage: "trash")
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .help("“\(song.title)” is in the Trash. Put it back to practice with it again.")
-        Button("Put Back", action: putBack)
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Put Back “\(song.title)”")
+        EmptyStateView(
+            title: "“\(song.title)” Is in the Trash", symbol: "trash",
+            message: Self.message(movedAt: song.since, now: .now),
+            actions: [.init(title: "Put Back", perform: putBack)])
+    }
+
+    /// "Moved to the Trash yesterday. Put it back…", the move said as
+    /// long ago as it was, just now within the minute.
+    static func message(movedAt moved: Date, now: Date) -> String {
+        let when =
+            now.timeIntervalSince(moved) < 60
+            ? "just now" : moved.formatted(.relative(presentation: .named))
+        return "Moved to the Trash \(when). Put it back to practice with it again. Emptying the "
+            + "Trash removes it for good; its practice history is kept."
     }
 }
 
@@ -73,5 +87,15 @@ private struct TrashedSongRow: View {
 
     #Preview("Nothing in the Trash") {
         trashPreview([])
+    }
+
+    #Preview("A song in the Trash, chosen, moved yesterday") {
+        TrashedSongScreen(
+            song: TrashedSong(
+                id: SongID(), title: "Harbor Road", since: .now - 86_400,
+                folder: URL(filePath: "/.Trash/x")),
+            putBack: {}
+        )
+        .frame(width: 640, height: 420)
     }
 #endif

@@ -70,7 +70,7 @@ final class RemoveSongUITests: UITestCase {
         // its Trash, the other song kept
         XCTAssertTrue(remove.disappears(within: 10))
         let songs = app.outlines["Songs"]
-        XCTAssertTrue(songs.buttons["Put Back “Song B”"].appears(within: 10), "it's in the Trash")
+        XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "it's in the Trash, and only there")
         XCTAssertTrue(songs.staticTexts["Song A"].exists)
     }
 
@@ -108,7 +108,7 @@ final class RemoveSongUITests: UITestCase {
 
         // Assert: closed, and gone from the list
         XCTAssertTrue(app.staticTexts["Choose a Song"].appears(within: 10))
-        XCTAssertTrue(songs.buttons["Put Back “Song B”"].appears(within: 10), "it's in the Trash")
+        XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "it's in the Trash, and only there")
         XCTAssertTrue(songs.staticTexts["Song A"].exists)
     }
 

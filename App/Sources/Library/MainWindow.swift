@@ -333,7 +333,7 @@ extension MainWindow {
                     }
                 }
             }
-            TrashSection(songs: library.trashed, putBack: putBack)
+            TrashSection(songs: library.trashed) { library.putBack($0, by: removal) }
         }
         .accessibilityIdentifier("Songs")
         .accessibilityLabel("Songs")
@@ -401,12 +401,6 @@ extension MainWindow {
                 : "\(song.name) can't play: its separated tracks are missing. Choose Import Again… in its menu to play it."
         )
         .accessibilityValue(song.isPlayable ? "" : "Can't play")
-    }
-
-    /// Puts `song` back from the Trash and shows it, once it's back.
-    private func putBack(_ song: TrashedSong) {
-        removal.putBack(song)
-        if removal.problem == nil { library.selection = .song(song.id) }
     }
 
     /// A song row's menu: import it again if it can't play, add it to a
@@ -522,7 +516,7 @@ extension MainWindow {
                     moveLaunchTuner(to: $0)
                 })
         } else if case .listed = library.listing, let trashed = library.selectedTrashed {
-            trashedScreen(trashed)
+            TrashedSongScreen(song: trashed) { library.putBack(trashed, by: removal) }
         } else if case .listed = library.listing {
             screen(for: library.selection)
         } else {
@@ -539,7 +533,7 @@ extension MainWindow {
                     model: session, problems: problems, practicing: models.personal.practicing,
                     people: { [people] in people.everyone }, songs: library.songs,
                     trashed: library.trashed, importAgain: imports.chooseFile(of:),
-                    putBack: removal.putBack)
+                    putBack: { removal.putBack($0) })
             } else {
                 TodayView(
                     model: today, songs: library.songs, start: startSession,
@@ -587,15 +581,7 @@ extension MainWindow {
         SetlistsView(
             model: setlists, songs: library.songs, trashed: library.trashed,
             names: library.names, play: { playThrough($0, at: $1) },
-            importAgain: imports.chooseFile(of:), putBack: removal.putBack)
-    }
-
-    /// What a song chosen in the Trash shows: Put Back.
-    private func trashedScreen(_ song: TrashedSong) -> some View {
-        EmptyStateView(
-            title: "“\(song.title)” Is in the Trash", symbol: "trash",
-            message: "Put it back to practice with it again. Its practice history is kept.",
-            actions: [.init(title: "Put Back") { putBack(song) }])
+            importAgain: imports.chooseFile(of:), putBack: { removal.putBack($0) })
     }
 
     /// What a song whose tracks are missing says. An import of the file it
