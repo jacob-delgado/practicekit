@@ -41,7 +41,7 @@ struct SongTrashTests {
     /// Moved to the Trash, a song leaves the library's list for the
     /// Trash's while its folder is there, and leaves both once the Trash
     /// is emptied; its history keeps its title throughout.
-    @Test func aSongInTheTrashIsListedThereWhileItsFolderIs() throws {
+    @Test func aSongInTheTrashIsListedThereWhileItsFolderIs() async throws {
         // Arrange
         let folder = try Self.trashedFolder()
         let (journal, song) = try Self.journal(with: .ready, trashedAt: folder)
@@ -53,6 +53,7 @@ struct SongTrashTests {
         let trashed = TrashedSong(
             id: song, title: "Harbor Road", since: Self.noon + 60, folder: folder)
         #expect(try journal.songsInTrash() == [trashed])
+        #expect(await TrashedSong.stillHeld(try journal.songsInTrash()) == [trashed])
         #expect(try journal.songs(withIDs: [song]).isEmpty)
         #expect(try journal.songTitles()[song] == "Harbor Road")
         #expect(try journal.invariantViolations().isEmpty)
@@ -60,8 +61,9 @@ struct SongTrashTests {
         // Act: the Trash emptied
         try FileManager.default.removeItem(at: folder)
 
-        // Assert
-        #expect(try journal.songsInTrash().isEmpty)
+        // Assert: still in the Trash, as far as the journal knows
+        #expect(try journal.songsInTrash() == [trashed])
+        #expect(await TrashedSong.stillHeld(try journal.songsInTrash()).isEmpty)
         #expect(try journal.songs(withIDs: [song]).isEmpty)
         #expect(try journal.songTitles()[song] == "Harbor Road")
     }

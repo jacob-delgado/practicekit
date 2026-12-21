@@ -5,7 +5,7 @@ import SwiftUI
 /// The songs in the Trash, after the library's songs in the sidebar, only
 /// while the Trash holds one: each with Put Back, as a button, in its menu,
 /// and as File › Put Back (⌘⌫) while it is chosen. A song emptied from the
-/// Trash is listed nowhere (`Journal.songsInTrash()`).
+/// Trash is listed nowhere (`TrashedSong.stillHeld(_:)`).
 struct TrashSection: View {
     let songs: [TrashedSong]
     let putBack: (TrashedSong) -> Void

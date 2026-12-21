@@ -140,7 +140,7 @@ final class LibraryModel {
             let unknown = try journal.syncSongs(scan.ids, scanStartedAt: scanStartedAt)
             let known = try journal.songs(withIDs: scan.ids)
             let names = SongNames(try journal.songTitles())
-            let trashed = try journal.songsInTrash()
+            let trashed = await TrashedSong.stillHeld(try journal.songsInTrash())
             listing = .listed(scan.songs(knowing: known))
             self.names = names
             self.trashed = trashed

@@ -22,6 +22,17 @@ public struct TrashedSong: Equatable, Identifiable, Sendable {
         self.since = since
         self.folder = folder
     }
+
+    /// Of `songs`, those whose folders the Trash still holds, in order:
+    /// those Put Back can bring back. One whose folder it no longer holds
+    /// is history only, listed nowhere. Looks at each folder off the main
+    /// actor.
+    @concurrent
+    public static func stillHeld(_ songs: [TrashedSong]) async -> [TrashedSong] {
+        songs.filter {
+            FileManager.default.fileExists(atPath: $0.folder.path(percentEncoded: false))
+        }
+    }
 }
 
 /// A song's folder moved to the Trash and put back: each noted after the
@@ -48,9 +59,10 @@ extension Journal {
         }
     }
 
-    /// The songs in the Trash whose folders it still holds, the newest
-    /// first: those Put Back can bring back. One whose folder the Trash
-    /// no longer holds is history only, listed nowhere.
+    /// The songs moved to the Trash and not put back, the newest first,
+    /// whether or not the Trash still holds their folders: which it does
+    /// is ``TrashedSong/stillHeld(_:)``'s to say, away from the journal's
+    /// actor.
     public func songsInTrash() throws -> [TrashedSong] {
         let inTrash = SongRecord.State.Kind.inTrash.rawValue
         let records = try context.fetch(
@@ -58,9 +70,7 @@ extension Journal {
                 predicate: #Predicate { $0.stateValue == inTrash },
                 sortBy: [SortDescriptor(\.stateChangedAt, order: .reverse)]))
         return records.compactMap { record in
-            guard case .inTrash(let folder) = record.state,
-                FileManager.default.fileExists(atPath: folder.path(percentEncoded: false))
-            else { return nil }
+            guard case .inTrash(let folder) = record.state else { return nil }
             return TrashedSong(
                 id: record.songID, title: record.title, since: record.stateChangedAt,
                 folder: folder)
