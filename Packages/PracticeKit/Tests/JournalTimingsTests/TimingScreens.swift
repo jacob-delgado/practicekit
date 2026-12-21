@@ -119,12 +119,9 @@ extension TimingScreens {
             before: now)
     }
 
-    /// `SongPracticed(of:for:in:before:inARow:)`.
+    /// `readSongHistoryBefore(of:)`, and a review's song's history.
     private func songBefore(_ song: SongID) throws {
-        let sessions = try journal.sessions(for: person, onSong: song, before: now)
-        _ = journal.heldTempoLines(of: sessions, inARow: Self.inARow).songs[song]
-        _ = journal.coldRuns(of: sessions)[song]
-        _ = sessions.compactMap(\.songTempoBPM).last
+        _ = try journal.songHistory(of: song, for: person, before: now, inARow: Self.inARow)
     }
 
     private func learnedSong() throws -> SongID {
@@ -132,12 +129,14 @@ extension TimingScreens {
             .min { $0.folderName < $1.folderName } ?? concentrated
     }
 
-    /// `noteLadder()`'s `earlierBestDays(on:for:)`, for the whole song.
+    /// `noteLadder()`'s `earlierBestDays(on:)`: the song's lines as the
+    /// session's start read them, kept, so it reads nothing.
     func stepPassing() throws {
-        let before = DateInterval(start: .distantPast, end: calendar.startOfDay(for: now))
-        _ = try journal.heldTempoLines(
-            for: person, in: before, inARow: Self.inARow, calendar: calendar
-        ).days(of: TempoLine(song: concentrated, sectionID: nil))
+        _ = SongHistory(
+            lines: HeldTempoLines(songs: [:], sections: [:]), coldRuns: [], lastTempoBPM: nil
+        ).lines.days(
+            of: TempoLine(song: concentrated, sectionID: nil),
+            before: calendar.startOfDay(for: now))
     }
 
     /// The tempo sheet's open (`TempoCorrector.moves(ofSong:)`).

@@ -299,9 +299,11 @@ final class SessionModel {
     /// passed over its own stretch at a known tempo
     /// (SessionModel+Ladder.swift).
     var ladders: [Int: PracticeProgress.TempoLadder] = [:]
-    /// Each line's best tempo held on each day before the session's, read
-    /// once, until a correction of the song's tempo moves them.
-    @ObservationIgnored var earlierBestDays: [TempoLine: [PracticeProgress.TempoLadder.Day]] = [:]
+    /// The session's song as played before it, read as it starts, and
+    /// again once a correction of the song's tempo moves its tempos: what
+    /// a passing step's ladder steps from (SessionModel+Ladder.swift). Nil
+    /// until read.
+    @ObservationIgnored var songHistoryBefore: SongHistory?
     /// The player showing the step's song, which says what a run played
     /// on it covered; nil while it shows another song or none. Set with
     /// ``stepPlaying`` as a player shows the song (``playerShows(_:)``).
@@ -716,9 +718,7 @@ extension SessionModel {
         let person = record.person
         if let songID {
             problems.attempt(.notRead("how far this song is past full speed")) { [self] in
-                songBefore = try SongPracticed(
-                    of: songID, for: person, in: journal, before: record.startedAt,
-                    inARow: rules.cleanToPass)
+                try readSongHistoryBefore(of: songID)
             }
         }
         // A review's song with how its reviews went, which `songBefore`
@@ -728,13 +728,28 @@ extension SessionModel {
                 let practiced =
                     reviewed == songID
                     ? songBefore
-                    : try SongPracticed(
-                        of: reviewed, for: person, in: journal, before: record.startedAt,
-                        inARow: rules.cleanToPass)
+                    : SongPracticed(
+                        of: reviewed,
+                        try journal.songHistory(
+                            of: reviewed, for: person, before: record.startedAt,
+                            inARow: rules.cleanToPass))
                 reviewSongsBefore[reviewed] = try practiced.withReviews(
                     of: reviewed, for: person, in: journal, before: record.startedAt)
             }
         }
+    }
+}
+
+extension SessionModel {
+    /// Reads `songID`'s history before the session, and keeps it, with
+    /// what it says of the song.
+    @discardableResult
+    func readSongHistoryBefore(of songID: SongID) throws -> SongHistory {
+        let history = try journal.songHistory(
+            of: songID, for: record.person, before: record.startedAt, inARow: rules.cleanToPass)
+        songHistoryBefore = history
+        songBefore = SongPracticed(of: songID, history)
+        return history
     }
 }
 
