@@ -650,7 +650,9 @@ extension MainWindow {
                     "Pick a song from the sidebar to practice with it, or plan a session in Today.",
                 actions: noSongChosenActions
             )
-            .task { songStatus.readLastTimes() }
+            .task(id: Set(library.songs.filter(\.isPlayable).map(\.id))) {
+                songStatus.readPracticedLast(among: library.songs)
+            }
         }
     }
 

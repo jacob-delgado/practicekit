@@ -14,9 +14,9 @@ final class SongStatusModel {
     private(set) var since: [SongID: Date] = [:]
     /// The person's time with each song read so far.
     private(set) var times: [SongID: SongTime] = [:]
-    /// The songs the person spent time with, the latest first, as
-    /// last read (``readLastTimes()``).
-    private(set) var byLastTime: [SongID] = []
+    /// The song that can play the person spent time with last, as last
+    /// read (``readPracticedLast(among:)``).
+    private(set) var practicedLastID: SongID?
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
     private let journal: Journal
@@ -75,21 +75,20 @@ final class SongStatusModel {
         }
     }
 
-    /// Reads which songs the person spent time with last into
-    /// ``byLastTime``.
-    func readLastTimes() {
+    /// Reads which of `songs` that can play the person spent time with
+    /// last into ``practicedLastID``.
+    func readPracticedLast(among songs: [Song]) {
         guard let person else { return }
+        let playable = Set(songs.filter(\.isPlayable).map(\.id))
         problems.attempt(.notRead("the songs you practiced last")) { [self] in
-            byLastTime = try journal.songsByLastTime(for: person)
+            practicedLastID = try journal.songPracticedLast(for: person, among: playable)
         }
     }
 
-    /// Of `songs`, the one the person spent time with last that can play.
+    /// Of `songs`, the one the person spent time with last that can play,
+    /// as last read.
     func practicedLast(among songs: [Song]) -> Song? {
-        let playable = Dictionary(
-            songs.filter(\.isPlayable).map { ($0.id, $0) },
-            uniquingKeysWith: { first, _ in first })
-        return byLastTime.lazy.compactMap { playable[$0] }.first
+        songs.first { $0.id == practicedLastID && $0.isPlayable }
     }
 
     /// What records time just playing `song` outside a session, once it
