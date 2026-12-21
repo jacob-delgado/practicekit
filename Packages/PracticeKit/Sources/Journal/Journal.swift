@@ -28,6 +28,10 @@ public final class Journal {
         case songKnown
         /// A song put back from the Trash that isn't in it.
         case songNotInTrash
+        /// Chords found to keep over a song's chords a person changed,
+        /// found or added: kept only once they say the draft may replace
+        /// theirs.
+        case chordsChanged
         /// A section the journal has no record of, or one of another song
         /// than the one it is named on: nothing is kept of a part it
         /// can't name.

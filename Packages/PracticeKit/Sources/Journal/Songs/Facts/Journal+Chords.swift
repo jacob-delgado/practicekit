@@ -45,17 +45,31 @@ extension Journal {
     }
 
     /// Keeps `found`, the chords Find Chords found in `song`'s sound at
-    /// `date`, none included, in place of the chords it has: found, and
-    /// no one's corrections. Throws ``Failure/songUnknown`` for a song not
-    /// ready.
+    /// `date`, none included, in place of the chords found before. Throws
+    /// ``Failure/chordsChanged`` while it has chords a person changed,
+    /// found or added, which only ``replaceChords(withFound:of:at:)``
+    /// replaces, and ``Failure/songUnknown`` for a song not ready.
     public func keepFoundChords(
         _ found: [ChordTimeline.Change], of song: SongID, at date: Date = .now
     ) throws {
         try write {
             let record = try record(of: song)
-            keep(ChordTimeline(changes: found), in: record)
-            record.chordsFoundAt = date
-            record.chordsCorrectedAt = nil
+            guard record.chordsCorrectedAt == nil else { throw Failure.chordsChanged }
+            keepFound(found, in: record, at: date)
+        }
+    }
+
+    /// Keeps `found`, the chords Find Chords found in `song`'s sound at
+    /// `date`, none included, in place of the chords it has, a person's
+    /// changes too, as they said the draft may replace them: found, and no
+    /// one's corrections. Throws ``Failure/songUnknown`` for a song not
+    /// ready.
+    public func replaceChords(
+        withFound found: [ChordTimeline.Change], of song: SongID, at date: Date = .now
+    ) throws {
+        try write {
+            let record = try record(of: song)
+            keepFound(found, in: record, at: date)
         }
     }
 
@@ -93,6 +107,14 @@ extension Journal {
             keys[record.songID] = record.key.likely(typed: typed, found: found)
         }
         return keys
+    }
+
+    /// Keeps `found` as `record`'s chords in time, found at `date`, with
+    /// no one's corrections.
+    private func keepFound(_ found: [ChordTimeline.Change], in record: SongRecord, at date: Date) {
+        keep(ChordTimeline(changes: found), in: record)
+        record.chordsFoundAt = date
+        record.chordsCorrectedAt = nil
     }
 
     /// `record`'s progression, in order.
