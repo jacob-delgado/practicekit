@@ -115,16 +115,21 @@ alert titled "PracticeKit started a new practice history." whatever the
 cause, with *OK* (Return) and *Show in Finder*, by a flag in
 the app's settings. After a change of shape set the earlier journal
 aside, once per journal version: "This version can't read your earlier
-practice history, so everyone starts again. Your earlier history is kept
-on this Mac, not deleted. Your songs are still in your library: click Add
-Again in the window to list them." (*Songs*, *Songs PracticeKit has no
-details for*). Show in Finder shows the journal set aside last. For a library that keeps a
+practice history, so everyone's practice days, streaks, goals and
+progress start again from today. Your earlier history is kept on this
+Mac, not deleted. Your songs are still in your library: click Add Again
+at the bottom of the window to list them." (*Songs*, *Songs PracticeKit
+has no details for*), saying what starts again, as an empty Journal and
+a streak of none would otherwise read as a fault. Show in Finder shows the journal set aside last. For a library that keeps a
 journal of its own, as builds before this one kept it
 (`.practicekit/journal.store`), checked at launch and at each library
 opened, once ever, as the library keeps it until the person removes it:
-"This version keeps practice history and songs in a new way, so everyone
-starts again. Your earlier history and songs are kept on this Mac, not
-deleted. Click Import Songs to add them again." Show in Finder shows
+"This version keeps practice history and songs in a new way, so
+everyone's practice days, streaks, goals and progress start again from
+today. Your earlier history and songs are kept on this Mac, not deleted.
+Click Import Songs to add them again." That library's songs sit in
+folders named as songs were then, which the scan for songs without
+details doesn't read, so this never shows beside Add Again's notice. Show in Finder shows
 the library. With both
 due, the change of shape is said first, and the other at the next
 launch.
