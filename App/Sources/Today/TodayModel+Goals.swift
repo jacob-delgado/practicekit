@@ -151,7 +151,8 @@ extension TodayModel {
         let source = goalPartsSource
         let titles = Dictionary(
             songs.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        problems.attempt(.notRead("your goals' parts")) { [self] in
+        let readAgain: @MainActor () -> Void = { [weak self] in self?.readGoalParts(in: songs) }
+        let read = problems.read(.notRead("your goals' parts"), readAgain: readAgain) {
             var parts: [SectionID: GoalPart] = [:]
             let kept = try journal.sections(withIDs: source.sections).values.map {
                 ($0.song, $0.section)
@@ -164,8 +165,9 @@ extension TodayModel {
                 parts[section.id] = GoalPart(
                     name: "\(title), \(section.name)", song: song)
             }
-            goalParts = parts
+            return parts
         }
+        if let read { goalParts = read }
     }
 
     /// What ``readGoalParts(in:)`` reads for: the song chosen, and the

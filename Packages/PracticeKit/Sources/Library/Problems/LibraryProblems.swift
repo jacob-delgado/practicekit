@@ -419,6 +419,29 @@ extension LibraryProblems {
     }
 }
 
+/// Reads whose value a screen shows.
+extension LibraryProblems {
+    /// Reads with `read` and returns what it read; nil when it threw,
+    /// which says `problem`. Try Again calls `readAgain`, the screen's own
+    /// read, which puts what it reads where the screen shows it; never
+    /// `read` itself, whose value nothing would take.
+    public func read<Value>(
+        _ problem: Problem, readAgain: @escaping @MainActor () -> Void,
+        _ read: @MainActor () throws -> Value
+    ) -> Value? {
+        let earlier = begunAgain.removeValue(forKey: problem)
+        clear(problem)
+        do {
+            return try read()
+        } catch {
+            say(
+                problem, failedWith: error, work: .begunAgain(readAgain),
+                as: earlier?.id ?? UUID(), retrying: earlier)
+            return nil
+        }
+    }
+}
+
 /// A song's own files.
 extension LibraryProblems {
     /// Says that reading `what`, one of a song's files, `file`, failed with

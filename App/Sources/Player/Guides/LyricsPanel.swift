@@ -43,8 +43,11 @@ struct LyricsPanel: View {
             if case .success(let url) = $0 { model.lyricsLane.importLyrics(from: url) }
         }
         // Allowed, the lyrics come on their own, as cover art does: once
-        // a visit, and again if lookups are turned on while it shows.
-        .task(id: "\(model.song.folder.path)|\(lookups.lyrics)") {
+        // a visit, and again if lookups are turned on while it shows, or
+        // Try Again asks after a read that failed.
+        .task(
+            id: "\(model.song.folder.path)|\(lookups.lyrics)|\(model.lyricsLane.lookupsAskedFor)"
+        ) {
             await model.lookUpMissingLyrics(allowed: lookups.lyrics)
         }
     }

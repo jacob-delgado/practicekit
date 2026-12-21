@@ -80,6 +80,9 @@ final class TodayModel {
     private(set) var lastSongTempos: [SongID: Int] = [:]
     /// The songs the person can play: what a review is of first.
     private(set) var learnedSongs: [ReviewTarget.LearnedSong] = []
+    /// The parts of songs a person can choose to work on, by song, as
+    /// last read (``readPartsToChoose(of:)``).
+    private(set) var partsToChoose: [SongID: [SongSection]] = [:]
     /// The song to work on.
     var songID: SongID? { focus.song?.song }
     /// The song's own scale, offered beside the path when its key is
@@ -224,16 +227,18 @@ final class TodayModel {
             } ?? .whole(song))
     }
 
-    /// The parts of `songs` a person can choose to work on, by song:
-    /// their confirmed sections.
-    func parts(of songs: [Song]) -> [SongID: [SongSection]] {
-        var parts: [SongID: [SongSection]] = [:]
-        problems.attempt(.notRead("your songs' sections")) { [self] in
-            parts = try journal.sections(ofSongs: Set(songs.map(\.id))).mapValues {
+    /// Reads the parts of `songs` a person can choose to work on, by
+    /// song: their confirmed sections. Try Again reads them again.
+    func readPartsToChoose(of songs: [Song]) {
+        let readAgain: @MainActor () -> Void = { [weak self] in
+            self?.readPartsToChoose(of: songs)
+        }
+        let read = problems.read(.notRead("your songs' sections"), readAgain: readAgain) {
+            try journal.sections(ofSongs: Set(songs.map(\.id))).mapValues {
                 $0.all.filter(\.isConfirmed)
             }
         }
-        return parts
+        partsToChoose = read ?? [:]
     }
 
     /// Works on no song.
