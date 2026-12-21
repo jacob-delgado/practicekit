@@ -204,7 +204,9 @@ final class LibraryModel {
     /// changed, so each lists it; or leaves it named, said, unless Add
     /// Again was given up as its tracks were read.
     private func add(_ folder: SongFolderFound) async {
-        let added = await addOne(folder)
+        // Listed since Add Again began, by another window's: its tracks
+        // aren't read again, and it counts as added, as it is.
+        let added = withoutDetails.names(folder.id) ? await addOne(folder) : true
         do {
             if added {
                 try withoutDetails.added(folder.id)

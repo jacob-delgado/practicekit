@@ -97,6 +97,12 @@ public struct SongsWithoutDetails: Equatable, Sendable {
     /// folders named by number, which mean nothing to them.
     public var offersShowInFinder: Bool { phase == .someNotAdded }
 
+    /// Whether the notice names song `id`: found without details by the
+    /// latest read, and not added since.
+    public func names(_ id: SongID) -> Bool {
+        folders.contains { $0.id == id }
+    }
+
     /// The folders named, to show in Finder.
     public var toShowInFinder: [URL] { folders.map(\.folder) }
 

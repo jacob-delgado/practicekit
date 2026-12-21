@@ -172,4 +172,22 @@ struct SongsWithoutDetailsTests {
         #expect(throws: SongsWithoutDetails.Refusal.adding) { try notice.beginAdding() }
         #expect(throws: SongsWithoutDetails.Refusal.adding) { try notice.putAway() }
     }
+
+    /// A song another window's Add Again listed meanwhile is no longer
+    /// named, as the read that lists it finds it, so this one's Add Again
+    /// leaves its tracks unread; one still without details stays named.
+    @Test func aSongListedMeanwhileIsNoLongerNamed() throws {
+        // Arrange
+        var notice = SongsWithoutDetails()
+        let folders = Self.folders(2)
+        notice.found(folders)
+        _ = try notice.beginAdding()
+
+        // Act
+        notice.found([folders[1]])
+
+        // Assert
+        #expect(!notice.names(folders[0].id))
+        #expect(notice.names(folders[1].id))
+    }
 }
