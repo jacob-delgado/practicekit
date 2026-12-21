@@ -64,6 +64,42 @@ struct JournalShapeTests {
         #expect(lines.contains("enum Person.roleValue: student, teacher"))
     }
 
+    /// A column that keeps an enum's raw value is named for it, `…Value`,
+    /// a string, and every such column lists its enum's values, so one
+    /// left out of `storedEnums`, whose raw value renamed would then go
+    /// unseen by the version rule, is found.
+    @Test func everyColumnOfAnEnumsRawValueListsItsValues() {
+        // Arrange
+        let listed = Set(
+            Journal.shape.lines.filter { $0.hasPrefix("enum ") }
+                .compactMap {
+                    $0.dropFirst("enum ".count).split(separator: ":").first.map(String.init)
+                })
+
+        // Act
+        let left = Self.columnsOfRawValues(in: Journal.shape).filter { !listed.contains($0) }
+
+        // Assert
+        #expect(left == [])
+    }
+
+    /// The columns of `shape`, as "Model.column", named `…Value` and
+    /// keeping a string: an enum's raw value.
+    private static func columnsOfRawValues(in shape: JournalShape) -> [String] {
+        var model = ""
+        var found: [String] = []
+        for line in shape.lines {
+            if line.hasPrefix("model ") { model = String(line.dropFirst("model ".count)) }
+            guard line.hasPrefix("  "), !line.hasPrefix("  --") else { continue }
+            let parts = line.dropFirst(2).split(separator: ": ", maxSplits: 1).map(String.init)
+            guard parts.count == 2, parts[0].hasSuffix("Value"),
+                parts[1].trimmingCharacters(in: CharacterSet(charactersIn: "?")) == "String"
+            else { continue }
+            found.append("\(model).\(parts[0])")
+        }
+        return found
+    }
+
     /// A column of a struct SwiftData encodes is listed by the struct's
     /// name alone, so a change inside it would leave the fingerprint, and
     /// the journal would meet a store it can't read rather than start

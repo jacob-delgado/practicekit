@@ -446,4 +446,7 @@ enum RunThroughRecord.kindValue: review, playThrough
 enum RunThroughRecord.missValue: clean, missed, keptGoing, stopped
 enum SessionStep.stepValue: tune, hearIt, coldRun, song, putBackTogether, partMissedMost, review, eyesClosed, warmUp, scale, scaleFromMemory, chordChanges, rest
 enum SongProgress.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
+enum SongRecord.chosenKeyModeValue: lydian, ionian, mixolydian, dorian, aeolian, phrygian, locrian
+enum SongRecord.guitarTuningValue: standard, halfStepDown, wholeStepDown, cSharpStandard, bStandard, dropD, dropCSharp, dropC, openG, openD, openE, openA, openC, dadgad
+enum SongRecord.heardKeyModeValue: lydian, ionian, mixolydian, dorian, aeolian, phrygian, locrian
 enum SongRecord.stateValue: importing, ready, inTrash

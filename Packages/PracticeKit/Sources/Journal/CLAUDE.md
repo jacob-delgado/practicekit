@@ -16,7 +16,8 @@ maps the rest.
   `JournalShapeTests` fails until they match. Raise
   `Journal.schemaVersion` when the listing's fingerprint changes, or a
   stored enum loses or renames a raw value; a column that stores an enum's
-  raw value goes in `storedEnums`, so the listing shows its values.
+  raw value is a string named `…Value` and goes in `storedEnums`, so the
+  listing shows its values (`JournalShapeTests` finds one left out).
 - **A column is a plain value**: `Bool`, `Int`, `Double`, `String`,
   `Date`, `UUID`, `Data` and the like, optional or in an array, never a
   struct SwiftData encodes. The listing names such a struct alone, so a

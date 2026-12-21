@@ -1,6 +1,7 @@
 import Foundation
 import PracticeVocabulary
 import SwiftData
+import Theory
 
 extension Journal {
     /// Every model the journal stores, in one store: no versions and no
@@ -71,6 +72,9 @@ extension Journal {
         .init("RunThroughRecord.missValue", ReviewRun.Ending.self),
         .init("SessionStep.stepValue", MethodStep.self),
         .init("SongProgress.statusValue", SongProgress.Status.self),
+        .init("SongRecord.chosenKeyModeValue", Mode.self),
+        .init("SongRecord.guitarTuningValue", GuitarTuning.self),
+        .init("SongRecord.heardKeyModeValue", Mode.self),
         .init("SongRecord.stateValue", SongRecord.State.self),
     ]
 }
