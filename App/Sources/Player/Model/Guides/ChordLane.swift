@@ -130,19 +130,16 @@ final class ChordLane {
         correct(undoneAs: "Add Chord") { $0.add(chord, at: time) }
     }
 
-    /// Corrects the chords with `edit`, as ``correct(_:)`` does, and
+    /// Corrects the chords with `change`, as ``correct(_:)`` does, and
     /// offers Edit › Undo `name`, which takes out what it brought and puts
     /// back what it took, keeping any change made since; offered while
     /// undoing, it is the Redo. So Undo steps back through every
     /// correction here to the draft Find Chords put there, which Undo
     /// Find Chords then replaces.
-    private func correct(undoneAs name: String, _ edit: (inout ChordTimeline) -> Void) {
-        let before = timeline?.changes ?? []
-        guard correct(edit) else { return }
-        let change = ChordTimeline.Edit(from: before, to: timeline?.changes ?? [])
-        guard !change.isEmpty else { return }
+    private func correct(undoneAs name: String, _ change: (inout ChordTimeline) -> Void) {
+        guard let edit = correct(change), !edit.isEmpty else { return }
         undo.offer(name) { [weak self] in
-            self?.correct(undoneAs: name) { $0.undo(change) }
+            self?.correct(undoneAs: name) { $0.undo(edit) }
         }
     }
 
@@ -214,25 +211,27 @@ final class ChordLane {
         }
     }
 
-    /// Corrects the chords with `edit`, none yet starting empty, and keeps
-    /// them in the journal for everyone; not until they are read, as
-    /// keeping the few shown would remove the rest. Whether it changed
-    /// them.
-    @discardableResult
-    private func correct(_ edit: (inout ChordTimeline) -> Void) -> Bool {
+    /// Corrects the chords with `change`, none yet starting empty, and
+    /// keeps them in the journal for everyone; not until they are read, as
+    /// keeping the few shown would remove the rest. What it changed, as
+    /// read: an Edit measured before a read here would bring every chord
+    /// the read found, and its Undo would take them all out. Nil while
+    /// unread.
+    private func correct(_ change: (inout ChordTimeline) -> Void) -> ChordTimeline.Edit? {
         if !chords.isRead { read() }
+        var edit: ChordTimeline.Edit?
         do {
             let corrected = try chords.change { timeline in
                 var corrected = timeline ?? ChordTimeline(source: .added)
-                edit(&corrected)
+                edit = corrected.edit(change)
                 timeline = corrected
             }
             keep(corrected ?? ChordTimeline())
-            return true
+            return edit
         } catch {
             // Unread: the read that failed is said in the window's notice,
             // with Try Again, and nothing is kept over the journal's.
-            return false
+            return nil
         }
     }
 

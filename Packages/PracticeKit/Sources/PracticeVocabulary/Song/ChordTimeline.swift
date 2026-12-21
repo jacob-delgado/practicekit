@@ -131,6 +131,16 @@ public struct ChordTimeline: Equatable, Sendable {
         public var isEmpty: Bool { brought.isEmpty && took.isEmpty }
     }
 
+    /// Makes `change` and returns what it changed, measured before and
+    /// after it here, so ``undo(_:)`` takes out only that: an Edit
+    /// measured from other changes, as from chords not yet read, would
+    /// take out more.
+    public mutating func edit(_ change: (inout Self) -> Void) -> Edit {
+        let before = changes
+        change(&self)
+        return Edit(from: before, to: changes)
+    }
+
     /// Undoes `edit` among the changes made since, without undoing them:
     /// takes out what it brought, where still here, and puts back what it
     /// took, a change made since at the same time staying.
