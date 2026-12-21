@@ -212,7 +212,7 @@ private struct BlockLegend: View {
             )
             Text("Scale: how many parts of its test were passed by the week's end")
             Text(
-                "Song: the one practiced longest, its best tempo for \(inARow) clean in a row of the whole song, as a percent of its full speed, never 100% below it; Full at full speed or past it. Its name is under the week it began."
+                "Song: the one practiced longest, and its best tempo for \(inARow) clean in a row of the whole song, as a share of its full speed. It shows 99% at most until it reaches full speed, then Full. Its name is under the week it began."
             )
             Text(
                 "In parentheses, as (78%): the whole song never played \(inARow) clean in a row that week, so its best section played on its own."
