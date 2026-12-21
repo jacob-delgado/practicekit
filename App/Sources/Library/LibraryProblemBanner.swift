@@ -235,7 +235,7 @@ private func unread(_ what: String, file: String) -> (LibraryProblems, SongFileR
     problems.noteDamaged(
         "Harbor Road's sections", keptAs: "sections.damaged.json", in: harborRoadFolder)
     problems.noteDamaged(
-        "Morning Light's tab", keptAs: "tab.damaged.json",
+        "Morning Light's tab part", keptAs: "tab.damaged.json",
         in: URL(filePath: "/Music/PracticeKit/Morning Light", directoryHint: .isDirectory))
     return bannerPreview(problems)
 }

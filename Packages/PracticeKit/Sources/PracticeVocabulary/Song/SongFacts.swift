@@ -32,13 +32,15 @@ public struct SongFacts: Equatable, Sendable {
     /// How the song was recorded: the band's guitar tuning and capo, as a
     /// person said.
     public var tuning: SongTuning
+    /// The song's tab, and how it lies over the recording; nil with none.
+    public var tab: AdoptedTab?
 
     /// A song's facts, as given.
     public init(
         title: String, artist: String? = nil, album: String? = nil, recordingSeconds: Double,
         recordingTuningSemitones: Double? = nil, stemsID: UUID, stemsGainDB: Double = 0,
         tempo: SongTempo = SongTempo(), key: SongKey = SongKey(),
-        tuning: SongTuning = SongTuning()
+        tuning: SongTuning = SongTuning(), tab: AdoptedTab? = nil
     ) {
         self.title = title
         self.artist = artist
@@ -50,6 +52,7 @@ public struct SongFacts: Equatable, Sendable {
         self.tempo = tempo
         self.key = key
         self.tuning = tuning
+        self.tab = tab
     }
 }
 

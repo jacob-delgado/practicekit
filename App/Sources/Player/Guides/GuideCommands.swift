@@ -30,7 +30,7 @@ struct GuideCommands: Commands {
             }
             .disabled(readyPlayer == nil)
             Button("Remove Tab") { player?.tabLane.remove() }
-                .disabled(playerWithoutASheet?.tabLane.setting == nil)
+                .disabled(playerWithoutASheet?.tabLane.adopted == nil)
             Button("Remove Lyrics") { player?.removeLyrics() }
                 .disabled(playerWithoutASheet?.lyrics == nil)
         }

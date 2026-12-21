@@ -1964,7 +1964,9 @@ suggestion the user takes is recorded.
   (*Find Chords Again…*, the ellipsis only then).
 - **Tab** (#36): *Show Tab* (⌃⌘T) shows a tab imported from Guitar Pro 7/8
   (`.gp`) or MusicXML (`.musicxml`, `.mxl`), kept beside the song as it came
-  with its setting in `tab.json`. With none, it says where one comes from:
+  under a name of its own, `tab-<its ID>.<ext>`; the journal keeps which
+  tab is the song's and where it lies over it for everyone, and
+  `tab.json` the part chosen, for that tab. With none, it says where one comes from:
   tab websites offer them to download, and Guitar Pro and MuseScore save
   them; an older .gp5 or .gpx opens in MuseScore (free) to export as
   MusicXML, which choosing one says too; and tabs found online are often

@@ -77,6 +77,14 @@ extension Journal {
         try write { try record(of: song).tuning = tuning }
     }
 
+    /// Keeps `tab` as `song`'s tab, for everyone: adopted, placed again,
+    /// or none, removed. Its file, named for its identity, is written
+    /// before and deleted after (`SongTab` in Tabs). Throws
+    /// ``Failure/songUnknown`` for a song not ready.
+    public func setTab(_ tab: AdoptedTab?, ofSong song: SongID) throws {
+        try write { try record(of: song).tab = tab }
+    }
+
     /// When a lookup last found no cover art for each of `songs`, by song;
     /// a song never looked up, or whose lookups found some, isn't there.
     public func coverArtNotFoundAt(of songs: Set<SongID>) throws -> [SongID: Date] {

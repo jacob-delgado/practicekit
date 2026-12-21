@@ -176,6 +176,15 @@ no longer keeps:
   player shifts the song by it, export makes copies in standard tuning,
   and a setlist says what to change between songs.
 
+Its tab is `tabID`, `tabStartSeconds` and `tabBeatsPerQuarter`
+(`AdoptedTab`), all three or none (`setTab(_:ofSong:)`): which tab file
+beside the song is its tab, named for the tab's ID, `tab-<tabID>.<ext>`,
+where bar 1 starts in the recording, and the song's beats to each of the
+tab's quarter notes. A tab imported in place of another is written under
+its own name first, then named here in one write, and only then is the
+old file deleted, so a write that fails leaves the old tab as it was;
+Import Again, which finds no tab, leaves it.
+
 Its sections are `SectionRecord`s, which go with it. `sectionsFoundAt`
 says when sections were first found in its sound, none found included:
 the player looks for them as the song opens only while it is nil, so a
@@ -542,6 +551,9 @@ combinations their face reads.
 - `face SongChord.chord` and `face TimelineChord.chord`: a chord spelled
   as `Chord(symbol:)` spells it now, so one chord is one symbol.
 - `face SongRecord.lyrics`: lyrics marked removed have no lines.
+- `face SongRecord.tab`: the tab's ID, where bar 1 starts and the beats to
+  each quarter note, all three or none; bar 1 at or after the
+  recording's start, and some beats to a quarter.
 - `face Goal.aim`: a goal in words with its words, no target and no item;
   a tempo, streak or time goal with its one target and no words; a tempo
   a share of full speed on a song or part, and a metronome's BPM on a
@@ -634,10 +646,14 @@ plays.
   kept beside it; its title, tags, length, tuning, tempo and which
   tracks play are in its record, its sections are `SectionRecord`s, its
   chords `SongChord`s and `TimelineChord`s, and its lyrics `LyricLine`s.
-  Its `sections.json` keeps
+  Its tab file, `tab-<tabID>.<ext>`, is named by the record's `tabID`, so
+  no column names the file; its format is the file's extension. Its
+  `sections.json` keeps
   only which rig each section plays and how the song switches rigs, by
-  section identity, and its `chords.json` only the shape chosen to play
-  each chord, by chord symbol.
+  section identity, its `chords.json` only the shape chosen to play
+  each chord, by chord symbol, and its `tab.json` only the part of the
+  tab chosen, with the `tabID` it was chosen from, so a tab adopted since
+  shows its first part.
 
 ## A second context
 

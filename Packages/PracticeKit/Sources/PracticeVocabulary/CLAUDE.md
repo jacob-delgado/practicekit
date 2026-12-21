@@ -9,8 +9,8 @@ stems (`Stem`), a stem's fader strip (`StemSettings`, `Placement`), a
 song's own click (`SongClickSetting`), and in `Song/` a song's facts as
 the journal keeps them (`SongFacts`, `FoundSong`, `SongTempo`, `SongKey`,
 `SongTuning`, its sections `SongSections`, its chords `SongChords` and
-`ChordTimeline`, its lyrics `SongLyrics`) with a run's and a goal's
-tempo (`RepTempo`, `TempoTarget`). It depends
+`ChordTimeline`, its lyrics `SongLyrics`, its tab `AdoptedTab`) with a
+run's and a goal's tempo (`RepTempo`, `TempoTarget`). It depends
 only on Theory, the music's own values, so the journal can name them
 without importing Practice, Quiz, Library or AudioEngine. The package's
 `CLAUDE.md` still applies; this adds what holds here.

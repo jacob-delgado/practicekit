@@ -65,6 +65,12 @@ final class SongRecord {
     var lyricsRemovedAt: Date?
     /// When a lookup last found no cover art for it; nil until one did.
     var coverArtNotFoundAt: Date?
+    /// The song's tab, by the identity that names its file,
+    /// `tab-<tabID>.<ext>`, with where its bar 1 starts and the song's
+    /// beats to each of its quarter notes: all three, or none with no tab.
+    var tabID: UUID?
+    var tabStartSeconds: Double?
+    var tabBeatsPerQuarter: Double?
     /// Its sections, retired ones too.
     @Relationship(deleteRule: .cascade, inverse: \SectionRecord.song)
     var sections: [SectionRecord]? = []
@@ -150,6 +156,21 @@ final class SongRecord {
         }
     }
 
+    /// The song's tab: nil unless all three of its columns are kept, as
+    /// the journal writes them.
+    var tab: AdoptedTab? {
+        get {
+            guard let tabID, let tabStartSeconds, let tabBeatsPerQuarter else { return nil }
+            return AdoptedTab(
+                id: tabID, startSeconds: tabStartSeconds, beatsPerQuarter: tabBeatsPerQuarter)
+        }
+        set {
+            tabID = newValue?.id
+            tabStartSeconds = newValue?.startSeconds
+            tabBeatsPerQuarter = newValue?.beatsPerQuarter
+        }
+    }
+
     /// The scale kept as `home` and `mode`; nil unless both are, as the
     /// journal writes them.
     private static func scale(home: Int?, mode: String?) -> ModalScale? {
@@ -167,7 +188,7 @@ final class SongRecord {
         SongFacts(
             title: title, artist: artist, album: album, recordingSeconds: recordingSeconds,
             recordingTuningSemitones: recordingTuningSemitones, stemsID: stemsID,
-            stemsGainDB: stemsGainDB, tempo: tempo, key: key, tuning: tuning)
+            stemsGainDB: stemsGainDB, tempo: tempo, key: key, tuning: tuning, tab: tab)
     }
 
     /// Moves the record to `next` at `date`; a state left as it was

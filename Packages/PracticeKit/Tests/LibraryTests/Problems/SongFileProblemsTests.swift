@@ -120,7 +120,7 @@ struct SongFileProblemsTests {
 
     @Test(arguments: [
         ("mix, speed and key setting", "so they start empty. Set them again in the song."),
-        ("tab", "so it starts empty. Add it again in the song."),
+        ("tab part", "so it starts empty. Choose it again in the song."),
         ("takes", "so they start empty."),
     ])
     func aDamagedFileSaysWhatToDoForWhatItHeld(part: String, said: String) {

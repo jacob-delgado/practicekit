@@ -75,3 +75,23 @@ public enum TabFile {
         return try name.flatMap { try archive.file($0) }.flatMap(TabXML.parse)
     }
 }
+
+/// A tab file opened, its parts read, before it is kept beside a song
+/// (``SongTab/adopt(_:as:replacing:in:keep:)``): only a file read as a
+/// tab is ever kept.
+public struct OpenedTabFile: Sendable {
+    /// The file's tab parts, fretted parts first as they come in the score.
+    public let parts: [Tab]
+    /// The file as it came.
+    let data: Data
+    /// Its kind, by its extension in lowercase: "gp", "musicxml".
+    let kind: String
+
+    /// The file named `name` holding `data`, opened. Throws
+    /// ``TabFile/Failure`` when it isn't a tab this reads.
+    public init(_ data: Data, named name: String) throws {
+        parts = try TabFile.tabs(in: data, named: name)
+        self.data = data
+        kind = (name as NSString).pathExtension.lowercased()
+    }
+}
