@@ -20,19 +20,19 @@ struct LyricsPanel: View {
             // empties.
             Text("Lyrics").font(.headline)
                 .accessibilityActions {
-                    if model.lyrics != nil {
-                        Button("Remove Lyrics") { model.removeLyrics() }
+                    if model.lyricsLane.lyrics != nil {
+                        Button("Remove Lyrics") { model.lyricsLane.remove() }
                     }
                 }
-            if let lyrics = model.lyrics {
+            if let lyrics = model.lyricsLane.lyrics {
                 LyricsLines(lyrics: lyrics, current: model.lyricsLine, chords: chords(over: lyrics))
                     .contextMenu {
-                        Button("Remove Lyrics", role: .destructive) { model.removeLyrics() }
+                        Button("Remove Lyrics", role: .destructive) { model.lyricsLane.remove() }
                     }
             } else {
                 missing
             }
-            if let problem = model.lyricsProblem {
+            if let problem = model.lyricsLane.problem {
                 TintedIconLabel.problem(problem)
                     .font(.callout)
             }
@@ -40,7 +40,7 @@ struct LyricsPanel: View {
         .fileImporter(
             isPresented: $model.isChoosingLyricsFile, allowedContentTypes: Self.lyricsTypes
         ) {
-            if case .success(let url) = $0 { model.importLyrics(from: url) }
+            if case .success(let url) = $0 { model.lyricsLane.importLyrics(from: url) }
         }
         // Allowed, the lyrics come on their own, as cover art does: once
         // a visit, and again if lookups are turned on while it shows.
@@ -59,8 +59,8 @@ struct LyricsPanel: View {
                     Task { await model.lookUpLyrics(using: .practiceKit) }
                 }
                 .help("Sends the song's title, artist, album and length to lrclib.net")
-                .disabled(model.isLookingUpLyrics)
-                if model.isLookingUpLyrics {
+                .disabled(model.lyricsLane.isLookingUp)
+                if model.lyricsLane.isLookingUp {
                     ProgressView().controlSize(.small)
                 }
             }
@@ -167,7 +167,7 @@ private struct LyricsLines: View {
 
 #Preview("Looking lyrics up") {
     let model = PlayerModel.preview()
-    model.isLookingUpLyrics = true
+    model.lyricsLane.isLookingUp = true
     return LyricsPanel(model: model)
         .environment(\.onlineLookups, OnlineLookups(coverArt: false, lyrics: true))
         .frame(width: 720)
@@ -176,7 +176,7 @@ private struct LyricsLines: View {
 
 #Preview("Looking up failed") {
     let model = PlayerModel.preview()
-    model.lyricsProblem = "LRCLIB couldn't be reached. Check the internet connection."
+    model.lyricsLane.problem = "LRCLIB couldn't be reached. Check the internet connection."
     return LyricsPanel(model: model)
         .environment(\.onlineLookups, OnlineLookups(coverArt: false, lyrics: true))
         .frame(width: 720)
@@ -184,31 +184,30 @@ private struct LyricsLines: View {
 }
 
 #Preview("Timed lyrics under their chords") {
+    let lines = ["Down along the harbor road", "The lanterns swing and the tide rolls in"]
     let model = PlayerModel.preview().keepingChords(PlayerModel.previewChords)
-    model.keptLyrics = .read(
-        SongLyrics(
-            lines: ["Down along the harbor road", "The lanterns swing and the tide rolls in"]
-                .enumerated().map { SongLyrics.Line(time: Double($0.offset) * 6, text: $0.element) }
-        ))
+        .keepingLyrics(
+            SongLyrics(
+                lines: lines.enumerated().map {
+                    SongLyrics.Line(time: Double($0.offset) * 6, text: $0.element)
+                }))
     return LyricsPanel(model: model)
         .frame(width: 720)
         .padding()
 }
 
 #Preview("Timed lyrics, the first line sung") {
-    let model = PlayerModel.preview()
     let words = [
         "Down along the harbor road", "The lanterns swing and the tide rolls in", "",
         "I left a light on in the window, every night since the autumn you sailed away",
         "So you could find your way back home", "And every night I hum the tune",
         "We used to sing beside the sea", "Down along the harbor road",
     ]
-    model.keptLyrics = .read(
+    let model = PlayerModel.preview().keepingLyrics(
         SongLyrics(
             lines: words.enumerated().map {
                 SongLyrics.Line(time: Double($0.offset) * 4, text: $0.element)
-            }
-        ))
+            }))
     return LyricsPanel(model: model)
         .frame(width: 720)
         .padding()

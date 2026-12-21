@@ -115,6 +115,18 @@ extension PlayerModel {
         return self
     }
 
+    /// Keeps `lyrics` as the song's in its journal, and reads them into the
+    /// lyrics lane, as the song opening does; returns the player, for a
+    /// preview to show.
+    func keepingLyrics(_ lyrics: SongLyrics) -> PlayerModel {
+        let (journal, id) = (journal, song.id)
+        problems.attempt(.couldNot("keep the preview's lyrics")) {
+            try journal.keepLyrics(lyrics, of: id)
+        }
+        lyricsLane.read()
+        return self
+    }
+
     /// The guitar part's first two bars, as the notes found in it: the
     /// G and D bars of ``previewTab``, a downbeat louder than the rest.
     static var previewNoteRoll: NoteRoll {

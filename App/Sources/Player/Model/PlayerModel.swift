@@ -54,19 +54,11 @@ final class PlayerModel {
     var zoom = 1.0
     /// Whether the waveform shows a lane for each stem.
     var showsStems = false
-    /// The song's lyrics, as the journal keeps them for everyone, once
-    /// read; read as none for a song without. Until read, none are looked
-    /// up or changed, as keeping some would replace the song's.
-    var keptLyrics = JournalRead<SongLyrics?>.unread
     /// Whether the lyrics show under the waveform (View › Show Lyrics).
     var showsLyrics = false
     /// Whether a lyrics file is being chosen to import (File › Import
     /// Lyrics File…).
     var isChoosingLyricsFile = false
-    /// What looking lyrics up online said, while it says something.
-    var lyricsProblem: String?
-    /// Whether lyrics are being looked up now.
-    var isLookingUpLyrics = false
     /// Whether the notes heard show under the waveform (View › Show Notes).
     var showsNotes = false {
         didSet { if showsNotes { findNotes() } }
@@ -85,6 +77,10 @@ final class PlayerModel {
     let chordLane: ChordLane
     /// The song's tab.
     let tabLane: TabLane
+    /// The song's named parts, and the rig each one plays.
+    let sectionLane: SectionLane
+    /// The song's lyrics.
+    let lyricsLane: LyricsLane
     private(set) var durationSeconds = 0.0
     private(set) var positionSeconds = 0.0 {
         // A jump while paused starts the click played on again there.
@@ -195,7 +191,8 @@ final class PlayerModel {
     /// are (``regrid(from:)``); nil otherwise.
     @ObservationIgnored var songAwaitingBeats: Song?
     /// What has played since a session last marked a run, for what the
-    /// next run covered (PlayerModel+Sections.swift); nil until played.
+    /// next run covered (`Sections/PlayerModel+Sections.swift`); nil until
+    /// played.
     @ObservationIgnored var playedSinceRun: PlayedSinceLastRun?
     /// How hard each beat found is struck, for which of them a thinned
     /// click starts from; set before ``foundBeatsBPM``.
@@ -312,13 +309,6 @@ final class PlayerModel {
     }
     /// Whether the Save Loop as Section sheet is open.
     var isNamingLoop = false
-    /// The song's named parts, as the journal keeps them for everyone,
-    /// once read. Until read, a change would put the few shown in place
-    /// of them all.
-    var keptSections = JournalRead<SongSections>.unread
-    /// Which rig each section plays, and how the song switches rigs, kept
-    /// beside it: changed only through ``changeRigs(_:)``.
-    var rigs = SectionRigs()
     @ObservationIgnored var pendingSave: Task<Void, Never>?
     /// Whether the setup saved beside the song is being applied: not a
     /// change to save back, least of all by a model SwiftUI makes and drops.
@@ -352,6 +342,9 @@ final class PlayerModel {
         chordLane = ChordLane(
             song: song.id, name: song.name, journal: journal, problems: problems)
         tabLane = TabLane(song: song, journal: journal, problems: problems, reads: reads)
+        sectionLane = SectionLane(song: song, journal: journal, problems: problems, reads: reads)
+        lyricsLane = LyricsLane(
+            song: song.id, name: song.name, journal: journal, problems: problems)
         readFiles()
     }
 
@@ -361,7 +354,7 @@ final class PlayerModel {
     private func readFiles() {
         let (name, folder) = (song.name, song.folder)
         reads.read("\(name)'s section rigs", file: SectionRigs.url(in: folder)) { [weak self] in
-            self?.rigs = try SectionRigs.load(from: folder)
+            try self?.sectionLane.readRigs()
         }
         reads.read("\(name)'s tab part", file: ChosenTabPart.url(in: folder)) { [weak self] in
             try self?.tabLane.read()
@@ -398,9 +391,9 @@ extension PlayerModel {
     func load() async {
         guard phase == .loading else { return }
         reads.sayUnread()
-        readSections()
+        sectionLane.read()
         chordLane.read()
-        readLyrics()
+        lyricsLane.read()
         playSettingsWaiting()
         let stems = stems
         let decoded: Decoded
@@ -425,7 +418,7 @@ extension PlayerModel {
             durationSeconds = decoded.durationSeconds
             phase = .ready(player)
             applyPitch()
-            await suggestSections(from: decoded.stems)
+            await sectionLane.suggest(from: decoded.stems, leeway: barSeconds)
             loadTakes()
             await analyze(decoded.stems, into: player)
         } catch PracticeRenderer.Failure.stemsDoNotMatch {
@@ -709,16 +702,20 @@ extension PlayerModel {
         playback: SongPlayback = .paused(.off),
         practicing: LibraryProblems.Owner? = PreviewLibrary.practicing
     ) -> PlayerModel {
+        let journal = PreviewLibrary.inMemoryJournal()
         let model = PlayerModel(
-            song: song, stems: PreviewLibrary.stems(in: song.folder),
-            journal: PreviewLibrary.inMemoryJournal(), problems: problems,
-            practicing: practicing, people: { Set(practicing.map { [$0.id] } ?? []) })
+            song: song, stems: PreviewLibrary.stems(in: song.folder), journal: journal,
+            problems: problems, practicing: practicing,
+            people: { Set(practicing.map { [$0.id] } ?? []) })
         model.stemPeaks = stemPeaks
         model.peaks =
             WaveformPeaks(combining: Stem.allCases.compactMap { stemPeaks[$0] }, into: 800).values
         model.durationSeconds = durationSeconds
-        model.keptSections = .read(SongSections(sections))
-        model.rigs = rigs
+        problems.attempt(.couldNot("keep the preview's sections")) {
+            try journal.setSections(SongSections(sections), of: song.id)
+        }
+        model.sectionLane.read()
+        model.sectionLane.previewing(rigs)
         model.playback = playback
         do {
             model.phase = .ready(try silentPlayer(lasting: durationSeconds))
