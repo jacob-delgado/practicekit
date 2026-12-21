@@ -28,16 +28,14 @@ struct SongTrash {
         sayAfterClose = { host.sayAfterClose($0) }
     }
 
-    #if DEBUG
-        private init() {
-            noteTrashed = { _, _ in }
-            notePutBack = { _ in }
-            sayAfterClose = { _ in }
-        }
+    private init() {
+        noteTrashed = { _, _ in }
+        notePutBack = { _ in }
+        sayAfterClose = { _ in }
+    }
 
-        /// Notes nothing, for a preview.
-        static let preview = SongTrash()
-    #endif
+    /// Notes nothing, for a preview.
+    static let preview = SongTrash()
 }
 
 /// Moving a song to the Trash, from Settings › Library, the song's row in
