@@ -19,6 +19,9 @@ final class SongRecord {
     var stateValue = State.importing.rawValue
     /// When the state last changed: a scan begun before it leaves it be.
     var stateChangedAt = Date.distantPast
+    /// Where the song's folder went in the Trash, while it is there; nil
+    /// in every other state.
+    var trashedPath: String?
     /// When the song was first imported.
     var addedAt = Date.distantPast
     var title = ""
@@ -84,20 +87,36 @@ final class SongRecord {
     @Relationship(deleteRule: .cascade, inverse: \LyricLine.song)
     var lyricLines: [LyricLine]? = []
 
-    /// Where a song's import is: begun, its folder not yet in the library,
-    /// or done. Only a ready song is listed, and only one is named by
-    /// history.
+    /// Where a song is: its import begun, its folder not yet in the
+    /// library; ready; or in the Trash, its folder moved there. Only a
+    /// ready song is listed, and only one is named by new history.
     enum State: String, CaseIterable {
         case importing
         case ready
+        case inTrash
 
         /// The state as the import that began it ends: ready, as it is
-        /// once it is.
-        func finished() -> State { .ready }
+        /// once it is; a song in the Trash is left there, for a scan that
+        /// finds its folder to find it ready.
+        func finished() -> State { self == .inTrash ? .inTrash : .ready }
 
         /// The state as a scan finds the song's folder in the library: an
-        /// import cut short after its folder moved in is ready.
+        /// import cut short after its folder moved in is ready, and so is
+        /// a song whose folder was dragged back from the Trash.
         func found() -> State { .ready }
+
+        /// The state once the song's folder goes to the Trash: only a
+        /// ready song's does, as only one is listed.
+        func trashed() throws(Journal.Failure) -> State {
+            guard self == .ready else { throw .songUnknown }
+            return .inTrash
+        }
+
+        /// The state once the song's folder is put back from the Trash.
+        func putBack() throws(Journal.Failure) -> State {
+            guard self == .inTrash else { throw .songNotInTrash }
+            return .ready
+        }
     }
 
     init(_ found: FoundSong, at date: Date) {
@@ -192,11 +211,13 @@ final class SongRecord {
     }
 
     /// Moves the record to `next` at `date`; a state left as it was
-    /// keeps its date.
+    /// keeps its date. Leaving the Trash forgets where its folder was
+    /// there.
     func change(to next: State, at date: Date) {
         guard next != state else { return }
         state = next
         stateChangedAt = date
+        if next != .inTrash { trashedPath = nil }
     }
 }
 

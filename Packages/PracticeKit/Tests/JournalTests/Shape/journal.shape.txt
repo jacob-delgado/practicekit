@@ -1,4 +1,4 @@
-schema version 23
+schema version 24
 
 model CardAnswer
   -- owner: person's own
@@ -395,6 +395,7 @@ model SongRecord
   tabID: UUID?
   tabStartSeconds: Double?
   title: String
+  trashedPath: String?
 
 model TakenBackReplyItem
   -- owner: person's own
@@ -445,4 +446,4 @@ enum RunThroughRecord.kindValue: review, playThrough
 enum RunThroughRecord.missValue: clean, missed, keptGoing, stopped
 enum SessionStep.stepValue: tune, hearIt, coldRun, song, putBackTogether, partMissedMost, review, eyesClosed, warmUp, scale, scaleFromMemory, chordChanges, rest
 enum SongProgress.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
-enum SongRecord.stateValue: importing, ready
+enum SongRecord.stateValue: importing, ready, inTrash
