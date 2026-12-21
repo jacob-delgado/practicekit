@@ -13,10 +13,7 @@ struct FindsCoverArt: ViewModifier {
             // Never online under UI test.
             guard allowed, ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_LIBRARY"] == nil
             else { return }
-            let finder = CoverArtFinder(lookup: .practiceKit)
-            await finder.findMissing(in: library.songs, at: .now) { _ in
-                await MainActor.run { library.reload() }
-            }
+            await library.findMissingCoverArt(using: CoverArtFinder(lookup: .practiceKit))
         }
     }
 

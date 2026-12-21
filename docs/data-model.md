@@ -191,6 +191,15 @@ the chords in time, by adding, renaming or removing one
 replace theirs: while it is set, finding the chords again asks first. A
 song with neither, and no chord in time, has no chords yet.
 
+Its lyrics are `LyricLine`s, which go with it. `lyricsRemovedAt` says
+when a person last removed them (`removeLyrics(of:at:)`): while it is
+set, the song has no lines, and the player doesn't look its lyrics up on
+its own, though the person may; lyrics kept again clear it
+(`keepLyrics(_:of:)`). `coverArtNotFoundAt` says when a lookup last found
+no cover art for it (`noteCoverArtNotFound(of:at:)`), so it isn't asked
+again for a month (`CoverArt.retryAfter`). It isn't a copy of the cover
+file: one says a lookup found nothing, and a cover beside the song wins.
+
 ### `SongChord`
 
 One chord of a song's progression, the same for everyone: the chords a
@@ -208,6 +217,15 @@ or added by a person, sounding from `timeSeconds` until the next. Time
 orders them, one at each time, so no position is kept. Kept in place by
 time: a chord renamed at a time keeps its row. With no progression
 typed, they weigh in the song's likely key.
+
+### `LyricLine`
+
+One line of a song's lyrics, the same for everyone: imported from an
+`.lrc` or text file, or looked up in LRCLIB, its words (empty for a gap
+between verses) and when it is sung (`timeSeconds`, nil for plain
+lyrics), at its `position` from 0 in the order sung. Kept in place by
+position (`keepLyrics(_:of:)`), and removed all at once, which marks the
+song's lyrics removed.
 
 ### `SectionRecord`
 
@@ -473,6 +491,7 @@ fewer than their count.
   setlist, where no rule finds it.
 - `order QuizAnswer.order`.
 - `order SongChord.position`, a chord's natural key with its song.
+- `order LyricLine.position`, a line's natural key with its song.
 
 **One-way links.** Each names a parent that is there: one rule for each
 entry of `Journal.oneWayLinks`, which `InvariantTests` checks against the
@@ -522,6 +541,7 @@ combinations their face reads.
   capo none or a fret up to the 12th.
 - `face SongChord.chord` and `face TimelineChord.chord`: a chord spelled
   as `Chord(symbol:)` spells it now, so one chord is one symbol.
+- `face SongRecord.lyrics`: lyrics marked removed have no lines.
 - `face Goal.aim`: a goal in words with its words, no target and no item;
   a tempo, streak or time goal with its one target and no words; a tempo
   a share of full speed on a song or part, and a metronome's BPM on a
@@ -612,8 +632,9 @@ plays.
   journal by their `SongRecord`, whose `id` is the folder's name: renaming
   a song changes neither. The folder holds the song's tracks and what is
   kept beside it; its title, tags, length, tuning, tempo and which
-  tracks play are in its record, its sections are `SectionRecord`s, and
-  its chords `SongChord`s and `TimelineChord`s. Its `sections.json` keeps
+  tracks play are in its record, its sections are `SectionRecord`s, its
+  chords `SongChord`s and `TimelineChord`s, and its lyrics `LyricLine`s.
+  Its `sections.json` keeps
   only which rig each section plays and how the song switches rigs, by
   section identity, and its `chords.json` only the shape chosen to play
   each chord, by chord symbol.

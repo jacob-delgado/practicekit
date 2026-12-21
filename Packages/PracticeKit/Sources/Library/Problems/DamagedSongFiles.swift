@@ -108,7 +108,7 @@ struct DamagedSongFiles {
     /// What the person does in the song to have each part back; none for
     /// parts they can't make again (takes) or the app finds itself.
     private static let remedy: [String: String] = [
-        "sections": "Mark", "chords": "Mark", "lyrics": "Add", "tab": "Add", "key name": "Set",
+        "sections": "Mark", "chords": "Mark", "tab": "Add", "key name": "Set",
         "tuning": "Set", "mix, speed and key setting": "Set", "settings": "Set",
     ]
 

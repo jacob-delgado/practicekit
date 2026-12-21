@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import PracticeVocabulary
 import Testing
 
 struct CoverArtFinderTests {
@@ -46,33 +47,37 @@ struct CoverArtFinderTests {
         // Arrange
         let library = try Self.library()
         defer { library.remove() }
-        let asked = Asked()
+        let (asked, noted) = (Asked(), Noted())
         let songs = try library.songs()
 
         // Act
-        let given = await Self.finder(asked: asked).findMissing(in: songs, at: Self.noon)
+        let given = await Self.finder(asked: asked).findMissing(
+            in: songs, notFoundAt: [:], at: Self.noon, notFound: { noted.songs.append($0.id) })
 
-        // Assert
+        // Assert: the one Apple lacks is said to be not found
         #expect(asked.terms.sorted() == ["The Band Found", "The Band Missing"])
         #expect(given == 1)
         let again = try library.songs()
         #expect(again.first { $0.name == "Found" }?.coverArt?.lastPathComponent == "cover.jpg")
         #expect(again.first { $0.name == "Missing" }?.coverArt == nil)
+        #expect(noted.songs == songs.filter { $0.name == "Missing" }.map(\.id))
     }
 
     @Test func aSongWithNothingFoundIsntAskedAgainSoon() async throws {
         // Arrange
         let library = try Self.library()
         defer { library.remove() }
-        let first = Asked()
+        let (first, noted) = (Asked(), Noted())
         let songs = try library.songs()
-        await Self.finder(asked: first).findMissing(in: songs, at: Self.noon)
+        await Self.finder(asked: first).findMissing(
+            in: songs, notFoundAt: [:], at: Self.noon, notFound: { noted.songs.append($0.id) })
+        let notFoundAt = Dictionary(uniqueKeysWithValues: noted.songs.map { ($0, Self.noon) })
         let second = Asked()
 
         // Act: the next day, with the library read again
         let now = try library.songs()
         await Self.finder(asked: second).findMissing(
-            in: now, at: Self.noon.addingTimeInterval(86_400))
+            in: now, notFoundAt: notFoundAt, at: Self.noon.addingTimeInterval(86_400))
 
         // Assert
         #expect(second.terms.isEmpty)
@@ -82,23 +87,26 @@ struct CoverArtFinderTests {
         // Arrange
         let library = try Self.library()
         defer { library.remove() }
-        let asked = Asked()
+        let (asked, noted) = (Asked(), Noted())
         let songs = try library.songs()
 
         // Act
         let given = await Self.finder(asked: asked, status: 429).findMissing(
-            in: songs, at: Self.noon)
+            in: songs, notFoundAt: [:], at: Self.noon, notFound: { noted.songs.append($0.id) })
 
         // Assert: asked once, then stopped, and nothing noted as missing
         #expect(asked.terms.count == 1)
         #expect(given == 0)
-        let again = Asked()
-        await Self.finder(asked: again).findMissing(in: songs, at: Self.noon)
-        #expect(again.terms.count == 2)
+        #expect(noted.songs.isEmpty)
     }
 }
 
 /// The search terms a stand-in Apple was sent.
 private final class Asked: @unchecked Sendable {
     var terms: [String] = []
+}
+
+/// The songs a stand-in finder said it found no artwork for.
+private final class Noted: @unchecked Sendable {
+    var songs: [SongID] = []
 }

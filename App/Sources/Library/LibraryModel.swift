@@ -131,6 +131,37 @@ final class LibraryModel {
         }
         if !listed, !Task.isCancelled { listing = listing.afterFailedRead() }
     }
+
+    /// Fills in the songs' missing cover art as `finder` finds it, the
+    /// songs listed again as art arrives: a song a lookup found none for
+    /// waits a month, as the journal notes for everyone.
+    func findMissingCoverArt(using finder: CoverArtFinder, at date: Date = .now) async {
+        let songs = songs
+        let notFoundAt: [Song.ID: Date]
+        do {
+            notFoundAt = try journal.coverArtNotFoundAt(of: Set(songs.map(\.id)))
+        } catch {
+            // Nothing is asked of Apple blind; the journal's own screen says
+            // why it can't be read, and the next round asks.
+            return
+        }
+        await finder.findMissing(in: songs, notFoundAt: notFoundAt, at: date) { [weak self] _ in
+            await self?.reload()
+        } notFound: { [weak self] song in
+            await self?.noteCoverArtNotFound(of: song.id, at: date)
+        }
+    }
+
+    /// Notes that a lookup at `date` found no cover art for `song`. A note
+    /// that can't be kept means the song is looked up again next time,
+    /// which is all the note saves.
+    private func noteCoverArtNotFound(of song: Song.ID, at date: Date) {
+        do {
+            try journal.noteCoverArtNotFound(of: song, at: date)
+        } catch {
+            // Looked up again next time: see above.
+        }
+    }
 }
 
 extension Notification.Name {

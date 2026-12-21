@@ -468,11 +468,11 @@ Two strips stay visible on every screen, and the bar holds the click:
   Allowed, cover art is filled in for songs with none in the background, one
   ask every few seconds; a song Apple has nothing for waits a month, and art
   comes only from Apple's image servers. Allowed, lyrics are looked up on
-  their own when a song's lyrics show none: once a visit, never over lyrics
-  that couldn't be read or whose save waits for *Try Again*, and not for a
+  their own when a song's lyrics show none: once a visit, never before its
+  lyrics were read, nor once a person removed them, and not for a
   song whose file names no artist, which only *Look Up Lyrics* says. Lyrics
-  saved beside the song since it opened without them (by *Try Again*, or
-  in another window) show in place of any looked up.
+  kept since the song opened without them (in another window) show in
+  place of any looked up.
 
 ## Screens
 
@@ -2018,12 +2018,12 @@ suggestion the user takes is recorded.
   them and named by the shape the person plays: the one sounding as the
   line starts and each change before the next ("G C").
   They come from an imported `.lrc` (or text) file, or from LRCLIB when the
-  person allows it, and are kept beside the song as `lyrics.lrc`. Allowed,
+  person allows it, and are kept in the journal for everyone. Allowed,
   a song's lyrics are looked up on their own when it opens, quietly: a
   song LRCLIB lacks, or a lookup that fails, says nothing until the person
   asks with *Look Up Lyrics*. *Remove Lyrics* is in the lines' menu (and a
   VoiceOver action on the heading), never a trash can beside them, and
-  leaves a mark (`.lyrics-removed`) so they aren't looked up again unasked.
+  leaves a mark (`lyricsRemovedAt`) so they aren't looked up again unasked.
 - **Tuning and capo** (#35): a song carries the tuning it was recorded in
   (standard, E♭/D/C♯/B standard, Drop D/C♯/C, Open G/D/E/A/C, DADGAD;
   Drop C♯ spelled in flats as E♭ standard is, "Drop C♯ (D♭)") and the

@@ -60,6 +60,11 @@ final class SongRecord {
     /// and again once chords found replace theirs. While set, finding the
     /// chords again asks first.
     var chordsCorrectedAt: Date?
+    /// When a person last removed its lyrics, which no lookup brings back
+    /// unasked; nil while it has lyrics, or none were ever removed.
+    var lyricsRemovedAt: Date?
+    /// When a lookup last found no cover art for it; nil until one did.
+    var coverArtNotFoundAt: Date?
     /// Its sections, retired ones too.
     @Relationship(deleteRule: .cascade, inverse: \SectionRecord.song)
     var sections: [SectionRecord]? = []
@@ -69,6 +74,9 @@ final class SongRecord {
     /// Its chords in time, in no order: `timeSeconds` orders them.
     @Relationship(deleteRule: .cascade, inverse: \TimelineChord.song)
     var timeline: [TimelineChord]? = []
+    /// Its lyrics, in no order: `position` orders them.
+    @Relationship(deleteRule: .cascade, inverse: \LyricLine.song)
+    var lyricLines: [LyricLine]? = []
 
     /// Where a song's import is: begun, its folder not yet in the library,
     /// or done. Only a ready song is listed, and only one is named by

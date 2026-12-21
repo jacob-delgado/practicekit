@@ -11,7 +11,7 @@ extension Journal {
     /// The models, by type.
     static let models: [any PersistentModel.Type] = [
         CardAnswer.self, CardReview.self, ChangeDrill.self, GatePartPass.self, Goal.self,
-        HelpShown.self, HelpTaken.self, LessonDay.self, Person.self, PlayTime.self,
+        HelpShown.self, HelpTaken.self, LessonDay.self, LyricLine.self, Person.self, PlayTime.self,
         PracticeSession.self, QuizAnswer.self, QuizDay.self, RemovedPerson.self,
         ReportComment.self, ReportSuggestion.self, RepRecord.self, RunThroughRecord.self,
         ScaleColdRun.self, ScaleProgress.self, SectionRecord.self, SessionStep.self,
@@ -22,7 +22,7 @@ extension Journal {
     /// The journal's version, which goes up by one exactly when a build
     /// must not read the journals before it: its layout's fingerprint
     /// changed, or a stored enum lost a raw value.
-    public static let schemaVersion = 21
+    public static let schemaVersion = 22
 
     /// The journal's shape, as `just journal-shape` lists it.
     public static var shape: JournalShape {
@@ -44,7 +44,7 @@ extension Journal {
     private static func owner(of name: String) -> JournalShape.Owner {
         switch name {
         case "Person", "RemovedPerson": .macsRecord
-        case "SongRecord", "SectionRecord", "SongChord", "TimelineChord": .songsFact
+        case "SongRecord", "SectionRecord", "SongChord", "TimelineChord", "LyricLine": .songsFact
         default: .personsOwn
         }
     }

@@ -9,13 +9,11 @@ struct DamagedSongFileTests {
     enum Kept: String, CaseIterable, Sendable {
         case sections = "sections.json"
         case chords = "chords.json"
-        case lyrics = "lyrics.lrc"
 
         func load(from song: URL) throws {
             switch self {
             case .sections: _ = try SectionRigs.load(from: song)
             case .chords: _ = try ChosenChordShapes.load(from: song)
-            case .lyrics: _ = try SongLyrics.load(from: song)
             }
         }
 

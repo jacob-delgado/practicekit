@@ -84,13 +84,6 @@
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             UITestJournal.prepareIfAsked(inLibrary: folder, environment: environment)
             for song in names(parts.first) { write(song, in: folder) }
-            // One of a song's files that can't be read, "<song>/<file>":
-            // no one may read it.
-            if let locked = environment["PRACTICEKIT_UI_TEST_LOCKED_FILE"] {
-                try? FileManager.default.setAttributes(
-                    [.posixPermissions: 0],
-                    ofItemAtPath: songPath(locked, in: folder).path(percentEncoded: false))
-            }
             // Replies kept to go on from that can't be read: no one may
             // open their folder.
             if environment["PRACTICEKIT_UI_TEST_REPLIES"] == "unreadable" {
@@ -129,11 +122,6 @@
             // A name with "Long" in it gets a 64-second song whose drums
             // are quiet, then loud, every 16 seconds: parts to suggest.
             try? writeStems(in: stemsFolder(song, in: folder), long: song.contains("Long"))
-            // A name with "Sung" in it has its lyrics kept beside it.
-            if song.contains("Sung") {
-                try? SongLyrics(lrc: "[00:00.00]Kept line\n").save(
-                    to: songFolder(song, in: folder))
-            }
             // A name with "Tabbed" in it has a tab beside it: two parts,
             // four bars of quarter notes at 120.
             if song.contains("Tabbed") {
@@ -379,14 +367,6 @@
         /// The sample song `song`'s tracks in the library `folder`.
         private static func stemsFolder(_ song: String, in folder: URL) -> URL {
             SongFolder.stems(SongID(sampleNamed: song).uuid, in: songFolder(song, in: folder))
-        }
-
-        /// What `path`, "<song>/<file>" as a test names it, is in the
-        /// library `folder`.
-        private static func songPath(_ path: String, in folder: URL) -> URL {
-            let parts = path.split(separator: "/", maxSplits: 1).map(String.init)
-            let song = songFolder(parts.first ?? path, in: folder)
-            return parts.count > 1 ? song.appending(path: parts[1]) : song
         }
     }
 

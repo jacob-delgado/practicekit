@@ -77,6 +77,26 @@ extension Journal {
         try write { try record(of: song).tuning = tuning }
     }
 
+    /// When a lookup last found no cover art for each of `songs`, by song;
+    /// a song never looked up, or whose lookups found some, isn't there.
+    public func coverArtNotFoundAt(of songs: Set<SongID>) throws -> [SongID: Date] {
+        let uuids = songs.map(\.uuid)
+        let records = try context.fetch(
+            FetchDescriptor<SongRecord>(
+                predicate: #Predicate { uuids.contains($0.id) && $0.coverArtNotFoundAt != nil }))
+        return Dictionary(
+            uniqueKeysWithValues: records.compactMap { record in
+                record.coverArtNotFoundAt.map { (record.songID, $0) }
+            })
+    }
+
+    /// Notes that a lookup at `date` found no cover art for `song`, so it
+    /// isn't asked again for a while. Throws ``Failure/songUnknown`` for a
+    /// song not ready.
+    public func noteCoverArtNotFound(of song: SongID, at date: Date) throws {
+        try write { try record(of: song).coverArtNotFoundAt = date }
+    }
+
     /// Forgets `song` if its import never finished: one ended before its
     /// folder moved into the library, which no scan will ever find. A
     /// song ready, or one the journal has no record of, is left as it

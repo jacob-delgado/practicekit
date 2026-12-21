@@ -6,11 +6,8 @@ final class LyricsUITests: UITestCase {
     /// has (or hasn't) allowed looking lyrics up: allowed, they're looked
     /// up on their own.
     @MainActor
-    private func openLyrics(
-        allowingLookup: Bool, readOnly: Bool = false
-    ) -> XCUIApplication {
-        var library = FixtureLibrary(
-            songs: ["Song Tagged"], readOnlySong: readOnly ? "Song Tagged" : nil)
+    private func openLyrics(allowingLookup: Bool) -> XCUIApplication {
+        var library = FixtureLibrary(songs: ["Song Tagged"])
         library.asksAboutOnlineLookups = true
         library.lookedUpLyrics = "[00:00.00]First line\n[00:30.00]Second line\n"
         let app = library.launch()
@@ -25,31 +22,6 @@ final class LyricsUITests: UITestCase {
             allowingLookup ? app.staticTexts["First line"] : app.buttons["Import Lyrics File…"]
         XCTAssertTrue(shown.appears(within: 5))
         return app
-    }
-
-    @MainActor
-    func testLyricsThatCouldntBeReadArentLookedUpOver() throws {
-        // Arrange: a song whose lyrics couldn't be read, its panel open
-        var library = FixtureLibrary(
-            songs: ["Song Sung Tagged"], lockedFile: "Song Sung Tagged/lyrics.lrc")
-        library.lookedUpLyrics = "[00:00.00]First line\n"
-        let app = library.launch()
-        app.outlines["Songs"].staticTexts["Song Sung Tagged"].click()
-        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
-        app.typeKey("l", modifierFlags: [.command, .option])
-        XCTAssertTrue(app.buttons["Look Up Lyrics"].appears(within: 5))
-
-        // Act
-        app.buttons["Look Up Lyrics"].click()
-
-        // Assert: refused, as it would erase them, said, and not shown
-        let refused = "Your change to Song Sung Tagged's lyrics wasn't saved"
-        let banner = app.descendants(matching: .any)["Library problem"]
-        XCTAssertTrue(
-            banner.staticTexts.matching(
-                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", refused, refused)
-            ).firstMatch.appears(within: 5))
-        XCTAssertFalse(app.staticTexts["First line"].exists)
     }
 
     /// The sentence saying what Look Up Lyrics sends, shown while looking
@@ -159,39 +131,8 @@ final class LyricsUITests: UITestCase {
         XCTAssertFalse(app.staticTexts["First line"].exists)
     }
 
-    /// Lyrics whose save failed wait for Try Again, which writes them:
-    /// the song opened again doesn't look lyrics up on its own, whose
-    /// save would stand in for the person's.
-    @MainActor
-    func testLyricsWaitingToBeSavedArentLookedUpOverOnTheirOwn() throws {
-        // Arrange: looked up on their own where the song's folder can't
-        // be written to, so their save failed
-        let app = openLyrics(allowingLookup: true, readOnly: true)
-        let notSaved = "Couldn't save Song Tagged's "
-        let banner = app.descendants(matching: .any)["Library problem"]
-        XCTAssertTrue(
-            banner.staticTexts.matching(
-                NSPredicate(
-                    format: "label BEGINSWITH %@ OR value BEGINSWITH %@", notSaved, notSaved)
-            ).firstMatch.appears(within: 10), "not saved")
-
-        // Act: leave the song for Today, near the sidebar's top, as the
-        // notice leaves a later row under Settings…, then come back and
-        // show its lyrics
-        app.outlines["Songs"].staticTexts["Today"].click()
-        XCTAssertTrue(app.staticTexts["First line"].disappears(within: 10), "the song closes")
-        app.outlines["Songs"].staticTexts["Song Tagged"].click()
-        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
-        app.typeKey("l", modifierFlags: [.command, .option])
-
-        // Assert: not looked up, which stays the person's to choose
-        XCTAssertTrue(app.staticTexts["First line"].staysAway(for: 3))
-        XCTAssertTrue(app.buttons["Look Up Lyrics"].appears(within: 5))
-    }
-
-    /// Lyrics saved beside the song since it opened without them, by
-    /// another window or by Try Again, aren't looked up over as its
-    /// lyrics show: those saved show.
+    /// Lyrics kept since the song opened without them, by another window,
+    /// aren't looked up over as its lyrics show: those kept show.
     @MainActor
     func testLyricsSavedSinceTheSongOpenedArentLookedUpOver() throws {
         // Arrange: the song open, its lyrics hidden, then open in a second
