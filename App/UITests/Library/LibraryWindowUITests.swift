@@ -64,8 +64,7 @@ final class LibraryWindowUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.typeKey("-", modifierFlags: [])
-        // Its speed, or its key name as heard, whichever failed
-        // last
+        // Its speed, or its key as heard, whichever failed last
         let notSaved = "Couldn't save Song A's "
         let banner = app.descendants(matching: .any)["Library problem"]
         XCTAssertTrue(
@@ -108,7 +107,7 @@ final class LibraryWindowUITests: UITestCase {
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.typeKey("-", modifierFlags: [])
         XCTAssertTrue(app.staticTexts["95%"].appears(within: 5), "the key slows it")
-        // Its speed, or its key name as heard, whichever failed last
+        // Its speed, or its key as heard, whichever failed last
         let notSaved = "Couldn't save Song A's "
         let banner = app.descendants(matching: .any)["Library problem"]
         XCTAssertTrue(

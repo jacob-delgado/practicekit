@@ -140,7 +140,7 @@ extension PlayerModel {
         guard song.facts.key.heard != heard else { return }
         song = song.setting(\.key.heard, to: heard)
         let (journal, id) = (journal, song.id)
-        problems.attempt(.notSaved("\(song.name)'s key name")) {
+        problems.attempt(.notSaved("\(song.name)'s key")) {
             try journal.keepHeardKey(heard, ofSong: id)
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
         }

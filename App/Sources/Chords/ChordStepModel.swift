@@ -104,7 +104,7 @@ final class ChordStepModel {
     /// Reads the song's key as the journal keeps it now: the session's
     /// song may have had its key heard since the library listed it.
     private func readKey(of song: Song) {
-        problems.attempt(.notRead("\(song.name)'s key name")) { [self] in
+        problems.attempt(.notRead("\(song.name)'s key")) { [self] in
             songKey = try journal.songs(withIDs: [song.id])[song.id]?.key ?? song.facts.key
         }
     }
@@ -518,7 +518,7 @@ extension ChordStepModel {
         guard let song else { return }
         let chosen = scale.shifted(by: keyShift.reversed)
         songKey.chosen = chosen
-        problems.attempt(.notSaved("\(song.name)'s key name")) { [journal] in
+        problems.attempt(.notSaved("\(song.name)'s key")) { [journal] in
             try journal.chooseKey(chosen, ofSong: song.id)
             // Theory, Cards, setlists and the player list the song by it.
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
