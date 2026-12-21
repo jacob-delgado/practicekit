@@ -30,7 +30,8 @@ extension Journal {
         let importing = SongRecord.State.importing.rawValue
         let records = try context.fetch(
             FetchDescriptor<SongRecord>(predicate: #Predicate { $0.stateValue != importing }))
-        return Dictionary(uniqueKeysWithValues: records.map { ($0.songID, $0.title) })
+        return Dictionary(
+            records.map { ($0.songID, $0.title) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// Gives `song` the title `title`: a rename, which leaves its folder,
