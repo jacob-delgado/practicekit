@@ -302,18 +302,13 @@ extension SongPracticed {
     func withReviews(
         of song: SongID, for person: Person, in journal: Journal, before date: Date
     ) throws -> SongPracticed {
-        let item = PracticeItem.song(song).key
-        let runs = try journal.reviewRuns(for: person).filter {
-            $0.item == item && $0.playedAt < date
-        }
+        let reviews = try journal.reviews(
+            ofSong: song, for: person, since: try journal.canPlayDates(for: person)[song],
+            before: date)
         var practiced = self
-        practiced.reviewsStoppedInARow =
-            ReviewTarget.LearnedSong(
-                song: song, runs: Journal.songReviews(among: runs),
-                learnedAt: try journal.canPlayDates(for: person)[song]
-            ).stoppedInARow
-        practiced.lastSlippedPartID = runs.last?.slippedIn?.id
-        practiced.lastReviewedPartID = runs.last?.part?.id
+        practiced.reviewsStoppedInARow = reviews.stoppedInARow
+        practiced.lastSlippedPartID = reviews.latest?.slippedIn?.id
+        practiced.lastReviewedPartID = reviews.latest?.part?.id
         return practiced
     }
 }
