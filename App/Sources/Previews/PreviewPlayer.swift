@@ -31,7 +31,7 @@ extension PlayerModel {
     /// Each solo of `sections` on rig B, as the sample song plays it.
     private static func previewRigs(for sections: [SongSection]) -> SectionRigs {
         var rigs = SectionRigs()
-        for solo in sections where solo.name == "Solo" { rigs.setSlot(1, of: solo.id) }
+        for solo in sections where solo.name == "Solo" { rigs.setSlot(.rigB, of: solo.id) }
         return rigs
     }
 

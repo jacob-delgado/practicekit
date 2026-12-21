@@ -62,14 +62,14 @@ extension PlayerModel {
         sectionLane.change { $0.remove(section.id) }
     }
 
-    /// Plays `section` with the rig in `slot` (0 for A to 3 for D), or with
-    /// whatever rig is on when nil.
-    func setRig(_ slot: Int?, for section: SongSection) {
+    /// Plays `section` with the rig in `slot`, or with whatever rig is on
+    /// when nil.
+    func setRig(_ slot: RigSlot?, for section: SongSection) {
         sectionLane.changeRigs { $0.setSlot(slot, of: section.id) }
     }
 
     /// The rig `section` plays with, nil for whatever rig is on.
-    func rigSlot(of section: SongSection) -> Int? {
+    func rigSlot(of section: SongSection) -> RigSlot? {
         sectionLane.rigs.slot(of: section.id)
     }
 
@@ -109,14 +109,16 @@ extension PlayerModel {
     }
 
     /// The rig the section playing calls for, when rigs follow sections.
-    var sectionRigSlot: Int? { sectionLane.rigs.slot(at: positionSeconds, in: sections) }
+    var sectionRigSlot: RigSlot? { sectionLane.rigs.slot(at: positionSeconds, in: sections) }
 
     /// The next section, starting within ten seconds of playing (at this
-    /// speed), that switches the rig away from `current`.
-    func upcomingRig(current: Int) -> (section: String, slot: Int)? {
+    /// speed), that switches the rig away from `current`, the Play
+    /// window's slot.
+    func upcomingRig(current: Int) -> (section: String, slot: RigSlot)? {
         guard isPlaying,
             let next = sectionLane.rigs.nextRigChange(
-                in: sections, after: positionSeconds, within: 10 * max(speed, 0.1), from: current)
+                in: sections, after: positionSeconds, within: 10 * max(speed, 0.1),
+                from: RigSlot(rawValue: current))
         else { return nil }
         return (next.section.name, next.slot)
     }

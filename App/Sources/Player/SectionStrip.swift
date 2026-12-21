@@ -55,7 +55,7 @@ struct SectionStrip: View {
         .accessibilityLabel(
             "\(section.name)\(section.isConfirmed ? "" : ", suggested"), "
                 + "\(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end))"
-                + (model.rigSlot(of: section).map { ", rig \(PlayModel.slotNames[$0])" } ?? "")
+                + (model.rigSlot(of: section).map { ", rig \($0.name)" } ?? "")
         )
         .contextMenu {
             Button("Loop \(section.name)") { model.loop(section) }
@@ -64,9 +64,9 @@ struct SectionStrip: View {
             }
             Button("Rename…") { renaming = section }
             Picker("Rig", selection: rigBinding(section)) {
-                Text("Keep the Rig That's On").tag(Int?.none)
-                ForEach(0..<4, id: \.self) { slot in
-                    Text("Rig \(PlayModel.slotNames[slot])").tag(Int?.some(slot))
+                Text("Keep the Rig That's On").tag(RigSlot?.none)
+                ForEach(RigSlot.allCases, id: \.self) { slot in
+                    Text("Rig \(slot.name)").tag(RigSlot?.some(slot))
                 }
             }
             Divider()
@@ -78,12 +78,12 @@ struct SectionStrip: View {
 extension SectionStrip {
     /// "Verse", "Chorus?" while suggested, and the rig in `rigSlot` when
     /// it plays one: "Solo · Rig B".
-    static func title(of section: SongSection, rigSlot: Int?) -> String {
+    static func title(of section: SongSection, rigSlot: RigSlot?) -> String {
         (section.isConfirmed ? section.name : section.name + "?")
-            + (rigSlot.map { " · Rig \(PlayModel.slotNames[$0])" } ?? "")
+            + (rigSlot.map { " · Rig \($0.name)" } ?? "")
     }
 
-    private func rigBinding(_ section: SongSection) -> Binding<Int?> {
+    private func rigBinding(_ section: SongSection) -> Binding<RigSlot?> {
         Binding(get: { model.rigSlot(of: section) }, set: { model.setRig($0, for: section) })
     }
 }
@@ -126,9 +126,9 @@ struct SectionActions: View {
             selection: Binding(
                 get: { model.rigSlot(of: section) }, set: { model.setRig($0, for: section) })
         ) {
-            Text("Keep").tag(Int?.none)
-            ForEach(0..<4, id: \.self) { slot in
-                Text(PlayModel.slotNames[slot]).tag(Int?.some(slot))
+            Text("Keep").tag(RigSlot?.none)
+            ForEach(RigSlot.allCases, id: \.self) { slot in
+                Text(slot.name).tag(RigSlot?.some(slot))
             }
         }
         .pickerStyle(.segmented)
