@@ -132,11 +132,11 @@ extension Journal {
     }
 
     /// How many tempos a correction of `song` changes as they read: its
-    /// runs with a speed, and the tempo goals on it or its parts (`items`,
-    /// by their keys).
-    public func tempoValuesMoved(bySong song: SongID, items: Set<String>) throws -> Int {
+    /// runs with a speed, and the tempo goals on it or one of its parts,
+    /// retired ones too.
+    public func tempoValuesMoved(bySong song: SongID) throws -> Int {
         let runs = try steps(playing: song).flatMap { $0.reps ?? [] }
-        return runs.count { $0.songSpeed != nil } + (try tempoGoals(on: items).count)
+        return runs.count { $0.songSpeed != nil } + (try tempoGoals(on: song).count)
     }
 
     /// The steps of anyone's sessions that played `song`: those on the
@@ -150,10 +150,15 @@ extension Journal {
         return sessions.flatMap(\.orderedSteps).filter(\.playsTheSessionsSong) + reviews
     }
 
-    /// Anyone's tempo goals kept as a speed on `items`, by their keys.
-    private func tempoGoals(on items: Set<String>) throws -> [Goal] {
-        try context.fetch(FetchDescriptor<Goal>(predicate: #Predicate { $0.targetSpeed != nil }))
-            .filter { goal in goal.aim.item.map { items.contains($0.key) } == true }
+    /// Anyone's tempo goals kept as a speed on `song` or one of its parts.
+    private func tempoGoals(on song: SongID) throws -> [Goal] {
+        guard let recordID = try existingRecord(of: song)?.persistentModelID else { return [] }
+        return try context.fetch(
+            FetchDescriptor<Goal>(predicate: #Predicate { $0.targetSpeed != nil })
+        )
+        .filter {
+            ($0.itemSong ?? $0.itemSection?.song)?.persistentModelID == recordID
+        }
     }
 
     /// The sessions of anyone on `song`.

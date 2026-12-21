@@ -129,13 +129,6 @@
             // A name with "Long" in it gets a 64-second song whose drums
             // are quiet, then loud, every 16 seconds: parts to suggest.
             try? writeStems(in: stemsFolder(song, in: folder), long: song.contains("Long"))
-            // A name with "Parts" in it has a verse and a chorus marked
-            if song.contains("Parts") {
-                try? SongSections([
-                    SongSection(name: "Verse", start: 0, end: 2),
-                    SongSection(name: "Chorus", start: 2, end: 4),
-                ]).save(to: songFolder(song, in: folder))
-            }
             // A name with "Sung" in it has its lyrics kept beside it.
             if song.contains("Sung") {
                 try? SongLyrics(lrc: "[00:00.00]Kept line\n").save(
@@ -188,8 +181,8 @@
         /// What is wrong with `song`, as its name asks: a file damaged,
         /// unplayable, unreadable, out of line or unsavable.
         private static func writeDamage(to song: String, in folder: URL) {
-            // A name ending in "Damaged" has a sections file that isn't
-            // what PracticeKit saves.
+            // A name ending in "Damaged" has a section rigs file that
+            // isn't what PracticeKit saves.
             if song.hasSuffix("Damaged") {
                 try? Data("{".utf8).write(
                     to: songFolder(song, in: folder).appending(path: "sections.json"))
@@ -263,6 +256,7 @@
                 try journal.finish(id)
                 try keepKey(of: song, id: id, in: journal)
                 try keepTuning(of: song, id: id, in: journal)
+                try keepSections(of: song, id: id, in: journal)
             }
         }
 
@@ -276,6 +270,22 @@
                 }
             }
             try? ChordTimeline(changes: changes).save(to: song)
+        }
+
+        /// Keeps the sections of `song` its name asks for: one with "Parts"
+        /// in it has a verse and a chorus marked.
+        @MainActor
+        private static func keepSections(
+            of song: String, id: SongID, in journal: Journal
+        )
+            throws
+        {
+            guard song.contains("Parts") else { return }
+            try journal.setSections(
+                SongSections([
+                    SongSection(name: "Verse", start: 0, end: 2),
+                    SongSection(name: "Chorus", start: 2, end: 4),
+                ]), of: id)
         }
 
         /// Keeps how `song` was recorded as its name asks, as a person

@@ -224,6 +224,18 @@ final class TodayModel {
             } ?? .whole(song))
     }
 
+    /// The parts of `songs` a person can choose to work on, by song:
+    /// their confirmed sections.
+    func parts(of songs: [Song]) -> [SongID: [SongSection]] {
+        var parts: [SongID: [SongSection]] = [:]
+        problems.attempt(.notRead("your songs' sections")) { [self] in
+            parts = try journal.sections(ofSongs: Set(songs.map(\.id))).mapValues {
+                $0.all.filter(\.isConfirmed)
+            }
+        }
+        return parts
+    }
+
     /// Works on no song.
     func clearSong() {
         focus.clearSong()

@@ -42,7 +42,7 @@ final class LibraryWindowUITests: UITestCase {
 
     @MainActor
     func testADamagedFileSetAsideCanBeShownInFinder() throws {
-        // Arrange: a song whose sections file is damaged
+        // Arrange: a song whose section rigs file is damaged
         let app = FixtureLibrary(songs: ["Song Damaged"]).launch()
 
         // Act

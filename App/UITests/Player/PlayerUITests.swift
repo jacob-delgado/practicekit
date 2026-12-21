@@ -337,7 +337,7 @@ final class PlayerUITests: UITestCase {
 
     @MainActor
     func testADamagedFileBesideTheSongIsSetAsideAndSaid() throws {
-        // Arrange: a song whose sections file is damaged
+        // Arrange: a song whose section rigs file is damaged
         let app = FixtureLibrary(songs: ["Song Damaged"]).launch()
 
         // Act
@@ -347,7 +347,7 @@ final class PlayerUITests: UITestCase {
         // nothing to try again
         let problem = app.groups["Library problem"]
         XCTAssertTrue(problem.appears(within: 10))
-        let said = "Couldn't read Song Damaged's sections, so they start empty."
+        let said = "Couldn't read Song Damaged's section rigs, so they start empty."
         let sentence = problem.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said)
         ).firstMatch

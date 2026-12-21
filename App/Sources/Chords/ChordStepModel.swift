@@ -85,6 +85,7 @@ final class ChordStepModel {
         case .song(let song):
             readFiles(of: song)
             readKey(of: song)
+            readSections(of: song)
         case .pair(let change):
             chords.setProgression([change.from, change.to])
             drill.choose(change)
@@ -97,6 +98,13 @@ final class ChordStepModel {
     private func readKey(of song: Song) {
         problems.attempt(.notRead("\(song.name)'s key name")) { [self] in
             songKey = try journal.songs(withIDs: [song.id])[song.id]?.key ?? song.facts.key
+        }
+    }
+
+    /// Reads the song's sections, as the journal keeps them.
+    private func readSections(of song: Song) {
+        problems.attempt(.notRead("\(song.name)'s sections")) { [self] in
+            sections = try journal.sections(of: song.id)
         }
     }
 
@@ -117,10 +125,6 @@ final class ChordStepModel {
         reads.read("the chords found in \(name)", file: foundFile) { [weak self] in
             let found = try ChordTimeline.load(from: folder) ?? ChordTimeline()
             self?.foundTimeline = found
-        }
-        reads.read("\(name)'s sections", file: SongSections.url(in: folder)) { [weak self] in
-            let sections = try SongSections.load(from: folder)
-            self?.sections = sections
         }
         reads.sayUnread()
     }

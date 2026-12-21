@@ -45,12 +45,17 @@ struct LoopSavedAsSectionTests {
         try journal.finish(session, at: start + 600, pausedSeconds: 0)
     }
 
-    /// The loop over `seconds` saved as the section Riff of Song A.
+    /// The loop over `seconds` saved as the section Riff of Song A; its
+    /// identity.
+    @discardableResult
     private static func saveAsRiff(
         _ seconds: ClosedRange<Double>, for person: Person, in journal: Journal
-    ) throws {
-        try journal.markLoopRuns(
-            over: seconds, ofSong: songA, for: person, asSection: "riff-id", named: "Riff")
+    ) throws -> String {
+        let riff = try journal.section(
+            SongSection(name: "Riff", start: seconds.lowerBound, end: seconds.upperBound),
+            of: songA)
+        try journal.markLoopRuns(over: seconds, ofSong: songA, for: person, asSection: riff)
+        return riff
     }
 
     /// `person`'s held tempo lines around the day played.
@@ -69,13 +74,13 @@ struct LoopSavedAsSectionTests {
             in: journal)
 
         // Act: the loop saved as Riff
-        try Self.saveAsRiff(62...68, for: sam, in: journal)
+        let riff = try Self.saveAsRiff(62...68, for: sam, in: journal)
 
         // Assert
         #expect(
             try Self.lines(for: sam, in: journal).sections[songA] == [
                 SectionTempos(
-                    id: "riff-id", name: "Riff",
+                    id: riff, name: "Riff",
                     days: [DayTempo(day: Self.calendar.startOfDay(for: Self.noon), bpm: 90)])
             ])
     }
@@ -139,5 +144,17 @@ struct LoopSavedAsSectionTests {
         // Assert: both days on Riff's line
         let riff = try Self.lines(for: sam, in: journal).sections[songA]?.first
         #expect(riff?.days.map(\.bpm) == [70, 80])
+    }
+
+    @Test func aSectionOfAnotherSongIsRefused() throws {
+        // Arrange: Song B's riff
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let riff = try journal.section("Riff", of: songB)
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.sectionUnknown) {
+            try journal.markLoopRuns(over: 62...68, ofSong: songA, for: sam, asSection: riff)
+        }
     }
 }

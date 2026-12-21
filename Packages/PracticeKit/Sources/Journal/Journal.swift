@@ -26,6 +26,10 @@ public final class Journal {
         case songUnknown
         /// An import begun of a song the journal has a record of.
         case songKnown
+        /// A section the journal has no record of, or one of another song
+        /// than the one it is named on: nothing is kept of a part it
+        /// can't name.
+        case sectionUnknown
         /// A tempo of another kind than what it is on plays: a song's share
         /// of full speed on a step or goal that plays no song, a
         /// metronome's tempo on one that plays a song, or a metronome's in

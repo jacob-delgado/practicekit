@@ -44,6 +44,24 @@ extension Journal {
         try confirmTempo(Double(fullSpeedBPM), ofSong: song)
     }
 
+    /// Adds a section called `name` to `song`, ten seconds from the end of
+    /// its last, and returns its identity, as history names it.
+    @discardableResult
+    func section(_ name: String, of song: SongID) throws -> String {
+        let start = try sections(of: song).all.last?.end ?? 0
+        return try section(SongSection(name: name, start: start, end: start + 10), of: song)
+    }
+
+    /// Adds `section` to `song`, and returns its identity, as history
+    /// names it.
+    @discardableResult
+    func section(_ section: SongSection, of song: SongID) throws -> String {
+        var sections = try sections(of: song)
+        sections.add(section)
+        try setSections(sections, of: song)
+        return section.id.uuidString
+    }
+
     private func know(_ songs: [SongID]) throws {
         for song in songs { try know(song, titled: "A song") }
     }

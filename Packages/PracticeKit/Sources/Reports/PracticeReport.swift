@@ -350,14 +350,12 @@ public struct PracticeReport: Codable, Equatable, Sendable {
 
     /// A report on `person` for `interval`, naming each song by the title
     /// the journal keeps, in the library or gone from it. Notes are left
-    /// out on the days in `privateDays` (start of day), each song's full
-    /// speed the journal's, and `sections` the library's songs'
-    /// sections.
+    /// out on the days in `privateDays` (start of day), and each song's
+    /// full speed and confirmed sections are the journal's.
     @MainActor
     public static func make(
         from journal: Journal, for person: Person, in interval: DateInterval,
         privateDays: Set<Date> = [],
-        sections: [SongID: [Part]] = [:],
         cleanInARow: Int = PracticeRules().cleanToPass, calendar: Calendar = .current,
         at date: Date = .now
     ) throws -> PracticeReport {
@@ -369,8 +367,11 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         report.cleanInARow = cleanInARow
         let names = SongNames(try journal.songTitles())
         let sessions = try journal.sessions(for: person, in: interval)
-        let tempos = try journal.songs(withIDs: Set(sessions.compactMap(\.songID)))
-            .mapValues(\.tempo)
+        let songs = Set(sessions.compactMap(\.songID))
+        let tempos = try journal.songs(withIDs: songs).mapValues(\.tempo)
+        let sections = try journal.sections(ofSongs: songs).mapValues {
+            $0.all.filter(\.isConfirmed).map { Part(id: $0.id.uuidString, name: $0.name) }
+        }
         let lastHeld = try journal.lastHeldTempos(
             for: person, in: interval, inARow: cleanInARow, calendar: calendar)
         report.sessions = try sessions.map { session in
@@ -396,9 +397,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                     journal.heldTempoLines(of: [session], inARow: cleanInARow, calendar: calendar)
                         .songs[song]?.map(\.bpm).max()
                 },
-                sections: session.songID.flatMap { sections[$0] }.flatMap {
-                    $0.isEmpty ? nil : $0
-                })
+                sections: session.songID.flatMap { sections[$0] })
         }
         report.lessons = try lessons(of: person, in: interval, from: journal, calendar: calendar)
         report.songs = try journal.statuses(for: person).map { song, status in
@@ -451,7 +450,7 @@ extension PracticeReport.Step {
     @MainActor
     init(_ step: SessionStep, names: SongNames, in journal: Journal) throws {
         let song = step.song.map { names[$0] }
-        let title = step.step.detail(song: song, section: step.itemSectionName, itemID: step.itemID)
+        let title = step.step.detail(song: song, section: step.part?.name, itemID: step.itemID)
         let tally = try journal.tally(of: step)
         let passageOf = journal.passageOfEachRep(in: step)
         self.init(

@@ -53,7 +53,8 @@ struct OneWayLink {
     /// How many rows link to one of the parents given, read in the
     /// context given: those naming a song still importing.
     let rowsNaming: @MainActor (ModelContext, [PersistentIdentifier]) throws -> Int
-    /// How the rows go with a person removed: nil for a link to a song.
+    /// How the rows go with a person removed: nil for a link to a song or
+    /// a section.
     let removal: Removal?
 
     /// The link `link` from a row to the person whose it is.
@@ -96,6 +97,22 @@ struct OneWayLink {
         OneWayLink(
             model: String(describing: Row.self), link: name, parent: "SongRecord",
             role: .history, danglingRows: { try dangling(link, among: SongRecord.self, in: $0) },
+            rowsNaming: {
+                try $0.fetchCount(
+                    FetchDescriptor(predicate: LinkPredicate.rows(whose: link, isAmong: $1)))
+            },
+            removal: nil)
+    }
+
+    /// The link `link`, called `name`, from a row of history to the
+    /// section it names, if any.
+    static func section<Row: PersistentModel>(
+        _ link: KeyPath<Row, SectionRecord?> & Sendable, named name: String
+    ) -> OneWayLink {
+        OneWayLink(
+            model: String(describing: Row.self), link: name, parent: "SectionRecord",
+            role: .history,
+            danglingRows: { try dangling(link, among: SectionRecord.self, in: $0) },
             rowsNaming: {
                 try $0.fetchCount(
                     FetchDescriptor(predicate: LinkPredicate.rows(whose: link, isAmong: $1)))
@@ -149,6 +166,12 @@ extension Journal {
         .song(\SessionStep.reviewedSong, named: "reviewedSong"),
         .song(\SetlistEntry.song, named: "song"),
         .song(\SongProgress.song, named: "song"),
+        .section(\Goal.itemSection, named: "itemSection"),
+        .section(\RepRecord.coveredSection, named: "coveredSection"),
+        .section(\ReportSuggestion.itemSection, named: "itemSection"),
+        .section(\RunThroughRecord.part, named: "part"),
+        .section(\RunThroughRecord.slippedPart, named: "slippedPart"),
+        .section(\SessionStep.itemSection, named: "itemSection"),
     ]
 }
 

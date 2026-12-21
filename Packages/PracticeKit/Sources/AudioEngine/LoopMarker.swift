@@ -1,4 +1,4 @@
-import Library
+import PracticeVocabulary
 
 /// Setting a loop with Set Loop Start ([) and Set Loop End (]): nothing,
 /// a start waiting for its end, a loop, or a part's loop. One value, so a

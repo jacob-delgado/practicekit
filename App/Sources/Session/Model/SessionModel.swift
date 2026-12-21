@@ -121,7 +121,6 @@ final class SessionModel {
         let planned = zip(plan.steps, items).map { planned, item in
             SessionStep.Plan(
                 step: planned.step.methodStep, minutes: planned.minutes, item: item,
-                sectionName: planned.step.song?.part?.name,
                 exerciseID: planned.step == .drill(.warmUp) ? WarmUp.exercise(on: date).id : nil)
         }
         record = try journal.startSession(for: person, song: songID, steps: planned, at: date)
@@ -475,8 +474,7 @@ extension SessionModel {
         let person = record.person
         run.carryRuns(from: earlier, to: now)
         problems.attempt(.notSaved("your runs as \(name)'s")) { [journal] in
-            try journal.markLoopRuns(
-                over: loop, ofSong: song, for: person, asSection: id, named: name)
+            try journal.markLoopRuns(over: loop, ofSong: song, for: person, asSection: id)
         }
     }
 }
@@ -589,7 +587,7 @@ extension SessionModel {
         if case .failed = scales.mode { return }
         keep(
             scales.step?.title ?? ScalePath.title, item: scales.step.map { .scale(id: $0.id) },
-            sectionName: nil, as: "the scale chosen")
+            as: "the scale chosen")
     }
 
     /// Works on `focus` in a long day's step on the part missed most, and
@@ -604,19 +602,17 @@ extension SessionModel {
         let song = songName ?? Song.untitled
         keep(
             focus.part.map { "\(song), \($0.name)" } ?? song, item: focus.item,
-            sectionName: focus.part?.name, as: "the part")
+            as: "the part")
         return true
     }
 
-    /// Keeps `item` (the part called `sectionName`), `title` in words,
-    /// as what the step on now works on, in its list and for the report,
-    /// saying `what` wasn't saved should it not be.
-    private func keep(
-        _ title: String, item: PracticeItem?, sectionName: String?, as what: String
-    ) {
+    /// Keeps `item`, `title` in words, as what the step on now works on,
+    /// in its list and for the report, saying `what` wasn't saved should
+    /// it not be.
+    private func keep(_ title: String, item: PracticeItem?, as what: String) {
         details[run.index] = title
         problems.attempt(.notSaved(what)) { [journal, record, index = run.index] in
-            try journal.change(stepAt: index, of: record, to: item, sectionName: sectionName)
+            try journal.change(stepAt: index, of: record, to: item)
         }
     }
 }
@@ -642,8 +638,7 @@ extension SessionModel {
             return
         }
         keep(
-            title, item: step.item(pathScale: nil, review: nil), sectionName: nil,
-            as: "the changes chosen")
+            title, item: step.item(pathScale: nil, review: nil), as: "the changes chosen")
     }
 }
 

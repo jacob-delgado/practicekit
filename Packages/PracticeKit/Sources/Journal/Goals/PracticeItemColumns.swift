@@ -14,8 +14,8 @@ protocol PracticeItemColumns: AnyObject {
     var itemKindValue: String? { get set }
     /// The song, for a song item.
     var itemSong: SongRecord? { get set }
-    /// The section's identity, for a section item.
-    var itemSectionID: String? { get set }
+    /// The section, for a section item.
+    var itemSection: SectionRecord? { get set }
     /// The scale's or chord change's id, for a scale or change item.
     var itemID: String? { get set }
 }
@@ -25,7 +25,7 @@ extension PracticeItemColumns {
     var keptItem: PracticeItem? {
         switch itemKindValue.flatMap(PracticeItemKind.init(rawValue:)) {
         case .song: itemSong.map { .song($0.songID) }
-        case .section: itemSectionID.map { .section(id: $0) }
+        case .section: itemSection.map { .section(id: $0.id.uuidString) }
         case .scale: itemID.map { .scale(id: $0) }
         case .change: itemID.map { .change(id: $0) }
         case nil: nil
@@ -34,15 +34,18 @@ extension PracticeItemColumns {
 }
 
 extension Journal {
-    /// Keeps `item` in `model`'s item columns, its song by its record.
+    /// Keeps `item` in `model`'s item columns, its song or section by its
+    /// record: one the journal doesn't know is refused
+    /// (``Failure/songUnknown``, ``Failure/sectionUnknown``).
     func keep(_ item: PracticeItem, in model: some PracticeItemColumns) throws {
         switch item {
         case .song(let song):
             model.itemKindValue = PracticeItemKind.song.rawValue
             model.itemSong = try record(of: song)
         case .section(let id):
+            guard let section = try sectionRecord(id) else { throw Failure.sectionUnknown }
             model.itemKindValue = PracticeItemKind.section.rawValue
-            model.itemSectionID = id
+            model.itemSection = section
         case .scale(let id):
             model.itemKindValue = PracticeItemKind.scale.rawValue
             model.itemID = id

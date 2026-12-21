@@ -73,13 +73,13 @@ struct GuitarOffTests {
         // Arrange: the whole song at 100; its chorus alone at 120; a scale
         // step in a session on it at 130
         let journal = try Journal.inMemory(knowing: songA)
+        let chorus = try journal.section("Chorus", of: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.play(songA, coldRunAt: 100, day: 0, by: sam, in: journal)
         try Self.play(
             songA, coldRunAt: 120,
-            step: .init(
-                step: .song, minutes: 10, item: .section(id: "chorus"), sectionName: "Chorus"),
-            covering: .section(id: "chorus", name: "Chorus"), day: 1, by: sam, in: journal)
+            step: .init(step: .song, minutes: 10, item: .section(id: chorus)),
+            covering: .section(id: chorus, name: "Chorus"), day: 1, by: sam, in: journal)
         try Self.play(
             songA, coldRunAt: 130, step: .init(step: .scale, minutes: 10), day: 2, by: sam,
             in: journal)

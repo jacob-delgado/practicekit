@@ -57,7 +57,7 @@ extension Journal {
             context.insert(rep)
             rep.isGuitarOff = guitar == .silent
             rep.keyShiftSemitones = keyShiftSemitones
-            mark(rep, covering: covering, over: loop)
+            try mark(rep, covering: covering, over: loop)
         }
     }
 

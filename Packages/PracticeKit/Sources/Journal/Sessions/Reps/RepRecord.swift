@@ -38,10 +38,9 @@ public final class RepRecord {
     /// nil for a rep that didn't say, in a step that plays no song or
     /// another than its session's, which covered no loop.
     var coverageValue: String?
-    /// The section it covered, by identity.
-    public internal(set) var coveredSectionID: String?
-    /// That section's name when the rep was played: "Bridge".
-    public internal(set) var coveredSectionName: String?
+    /// The section it covered, one way: named by its name now, and still
+    /// once retired.
+    var coveredSection: SectionRecord?
     /// Where the loop it was played over started, in seconds of the song:
     /// set for a rep over a section or a plain loop, with its end and
     /// leeway.
@@ -94,23 +93,18 @@ public final class RepRecord {
         }
     }
 
-    /// What it covered of its song, when it said.
-    public internal(set) var coverage: RepCoverage? {
-        get {
-            coverageValue.flatMap(RepCoverage.Kind.init(rawValue:)).map {
-                RepCoverage(kind: $0, sectionID: coveredSectionID, sectionName: coveredSectionName)
-            }
+    /// What it covered of its song, when it said: a section by its name
+    /// now.
+    public var coverage: RepCoverage? {
+        coverageValue.flatMap(RepCoverage.Kind.init(rawValue:)).map {
+            RepCoverage(kind: $0, section: coveredSection)
         }
-        set {
-            coverageValue = newValue?.kind.rawValue
-            if case .section(let id, let name) = newValue {
-                coveredSectionID = id
-                coveredSectionName = name
-            } else {
-                coveredSectionID = nil
-                coveredSectionName = nil
-            }
-        }
+    }
+
+    /// Keeps that it covered `kind`, over `section` for a section.
+    func cover(_ kind: RepCoverage.Kind, section: SectionRecord?) {
+        coverageValue = kind.rawValue
+        coveredSection = kind == .section ? section : nil
     }
 
     /// The loop it was played over, when kept.

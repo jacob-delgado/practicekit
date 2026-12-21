@@ -13,12 +13,6 @@ extension Journal {
                     #Predicate { $0.endedAt == nil && $0.endingValue != nil },
                     #Predicate { $0.endedAt != nil && $0.endingValue == nil },
                 ]),
-            .face(
-                "section", of: SessionStep.self,
-                [
-                    #Predicate { $0.itemSectionID == nil && $0.itemSectionName != nil },
-                    #Predicate { $0.itemSectionID != nil && $0.itemSectionName == nil },
-                ]),
             .face("item", of: SessionStep.self, stepItemBroken),
             .face(
                 "actualSeconds", of: SessionStep.self,
@@ -36,14 +30,6 @@ extension Journal {
                         $0.loopStartSeconds != nil
                             && ($0.loopEndSeconds == nil || $0.loopLeewaySeconds == nil)
                     },
-                ]),
-            .face(
-                "part", of: RunThroughRecord.self,
-                [
-                    #Predicate { $0.partID == nil && $0.partName != nil },
-                    #Predicate { $0.partID != nil && $0.partName == nil },
-                    #Predicate { $0.slippedPartID == nil && $0.slippedPartName != nil },
-                    #Predicate { $0.slippedPartID != nil && $0.slippedPartName == nil },
                 ]),
             .face("rep", of: RunThroughRecord.self, runThroughStepBroken),
             .face("slowDownShare", of: HelpTaken.self, slowDownBroken),
@@ -69,7 +55,7 @@ extension Journal {
             $0.reviewedSong != nil && $0.stepValue != review
         }
         let part = #Predicate<SessionStep> {
-            $0.itemSectionID != nil && !onAPart.contains($0.stepValue)
+            $0.itemSection != nil && !onAPart.contains($0.stepValue)
         }
         let catalogItem = #Predicate<SessionStep> {
             $0.itemID != nil && !onACatalogItem.contains($0.stepValue)
@@ -80,13 +66,10 @@ extension Journal {
     private static var repCoverageBroken: [Predicate<RepRecord>] {
         let section = RepCoverage.Kind.section.rawValue
         return [
-            #Predicate {
-                $0.coverageValue == section
-                    && ($0.coveredSectionID == nil || $0.coveredSectionName == nil)
-            },
+            #Predicate { $0.coverageValue == section && $0.coveredSection == nil },
             #Predicate {
                 ($0.coverageValue == nil || $0.coverageValue != section)
-                    && ($0.coveredSectionID != nil || $0.coveredSectionName != nil)
+                    && $0.coveredSection != nil
             },
         ]
     }
@@ -137,7 +120,7 @@ extension Journal {
             $0.itemSong != nil && ($0.itemKindValue == nil || $0.itemKindValue != song)
         }
         let sectionOfAnother = #Predicate<Goal> {
-            $0.itemSectionID != nil && ($0.itemKindValue == nil || $0.itemKindValue != section)
+            $0.itemSection != nil && ($0.itemKindValue == nil || $0.itemKindValue != section)
         }
         let idOfAnother = #Predicate<Goal> {
             $0.itemID != nil
@@ -146,7 +129,7 @@ extension Journal {
         }
         let songMissing = #Predicate<Goal> { $0.itemKindValue == song && $0.itemSong == nil }
         let sectionMissing = #Predicate<Goal> {
-            $0.itemKindValue == section && $0.itemSectionID == nil
+            $0.itemKindValue == section && $0.itemSection == nil
         }
         let idMissing = #Predicate<Goal> {
             ($0.itemKindValue == scale || $0.itemKindValue == change) && $0.itemID == nil
@@ -172,7 +155,7 @@ extension Journal {
             $0.itemSong != nil && ($0.itemKindValue == nil || $0.itemKindValue != song)
         }
         let sectionOfAnother = #Predicate<ReportSuggestion> {
-            $0.itemSectionID != nil && ($0.itemKindValue == nil || $0.itemKindValue != section)
+            $0.itemSection != nil && ($0.itemKindValue == nil || $0.itemKindValue != section)
         }
         let idOfAnother = #Predicate<ReportSuggestion> {
             $0.itemID != nil
@@ -183,7 +166,7 @@ extension Journal {
             $0.itemKindValue == song && $0.itemSong == nil
         }
         let sectionMissing = #Predicate<ReportSuggestion> {
-            $0.itemKindValue == section && $0.itemSectionID == nil
+            $0.itemKindValue == section && $0.itemSection == nil
         }
         let idMissing = #Predicate<ReportSuggestion> {
             ($0.itemKindValue == scale || $0.itemKindValue == change) && $0.itemID == nil

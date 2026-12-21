@@ -6,6 +6,8 @@ import Testing
 /// The song a session in these tests is on, and the one it reviews.
 private let songA = SongID()
 private let songB = SongID()
+/// Song A's verse.
+private let verse = SongSection(name: "Verse", start: 0, end: 10)
 
 /// What a session's step keeps: the step of the method it played and
 /// what it worked on.
@@ -16,6 +18,7 @@ struct SessionStepTests {
     /// A session on Song A of the steps `plans`.
     private static func session(_ plans: [SessionStep.Plan]) throws -> PracticeSession {
         let journal = try Journal.inMemory(knowing: songA, songB)
+        try journal.section(verse, of: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         return try journal.startSession(for: sam, song: songA, steps: plans, at: noon)
     }
@@ -36,7 +39,7 @@ struct SessionStepTests {
         // Arrange
         let plans: [SessionStep.Plan] = [
             .init(step: .warmUp, minutes: 3, exerciseID: "fingerOrder-2-1-3-4"),
-            .init(step: .coldRun, minutes: 2, item: .section(id: "verse-id"), sectionName: "Verse"),
+            .init(step: .coldRun, minutes: 2, item: .section(id: verse.id.uuidString)),
             .init(step: .scaleFromMemory, minutes: 4, item: .scale(id: "5-major-3")),
             .init(step: .chordChanges, minutes: 3, item: .change(id: "G→C")),
             .init(step: .review, minutes: 5, item: .song(songB)),
@@ -48,10 +51,10 @@ struct SessionStepTests {
 
         // Assert
         #expect(steps.map(\.itemID) == ["fingerOrder-2-1-3-4", nil, "5-major-3", "G→C", nil, nil])
-        #expect(steps[1].itemSectionName == "Verse")
+        #expect(steps[1].part == verse)
         #expect(
             steps.map(\.item) == [
-                nil, .section(id: "verse-id"), .scale(id: "5-major-3"), .change(id: "G→C"),
+                nil, .section(id: verse.id.uuidString), .scale(id: "5-major-3"), .change(id: "G→C"),
                 .song(songB), .song(songA),
             ])
         #expect(steps.map(\.song) == [nil, songA, nil, nil, songB, songA])
@@ -81,5 +84,37 @@ struct SessionStepTests {
 
         // Assert
         #expect(session.plannedMinutes == 15)
+    }
+
+    @Test func aStepNamesItsPartAsThePartIsNamedNow() throws {
+        // Arrange: a step on the verse, then the verse renamed
+        let journal = try Journal.inMemory(knowing: songA)
+        let id = try journal.section("Verse", of: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: songA,
+            steps: [.init(step: .song, minutes: 5, item: .section(id: id))], at: Self.noon)
+        var renamed = try #require(try journal.sections(of: songA).all.first)
+        renamed.name = "Verse 1"
+
+        // Act
+        try journal.setSections(SongSections([renamed]), of: songA)
+
+        // Assert
+        #expect(session.orderedSteps.first?.part?.name == "Verse 1")
+    }
+
+    @Test func aPartOfAnotherSongIsRefused() throws {
+        // Arrange: Song B's chorus
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let chorus = try journal.section("Chorus", of: songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.sectionUnknown) {
+            try journal.startSession(
+                for: sam, song: songA,
+                steps: [.init(step: .song, minutes: 5, item: .section(id: chorus))], at: Self.noon)
+        }
     }
 }
