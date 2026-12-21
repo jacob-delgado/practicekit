@@ -111,38 +111,39 @@ final class ChordLane {
         }
     }
 
-    /// Names the chord at `index` again.
+    /// Names the chord at `index` again; Edit › Undo Rename Chord names
+    /// it back.
     func rename(_ index: Int, to chord: Chord) {
         guard timeline != nil else { return }
-        correct { $0.rename(index, to: chord) }
+        correct(undoneAs: "Rename Chord") { $0.rename(index, to: chord) }
     }
 
     /// Removes the change at `index`; Edit › Undo Remove Chord puts back
-    /// what it took, keeping any change made since, and Redo removes it
-    /// again.
+    /// what it took.
     func remove(_ index: Int) {
         guard let changes = timeline?.changes, changes.indices.contains(index) else { return }
-        let removed = changes[index]
-        var gone: [ChordTimeline.Change] = []
-        guard correct({ gone = $0.remove(index) }) else { return }
-        undo.offer(Self.removingName) { [weak self] in self?.putBack(gone, removing: removed) }
+        correct(undoneAs: "Remove Chord") { $0.remove(index) }
     }
 
-    private func putBack(_ gone: [ChordTimeline.Change], removing removed: ChordTimeline.Change) {
-        guard correct({ $0.putBack(gone) }) else { return }
-        // Offered while undoing, it is the redo.
-        undo.offer(Self.removingName) { [weak self] in
-            guard let self, let index = timeline?.changes.firstIndex(of: removed) else { return }
-            remove(index)
-        }
-    }
-
-    /// What Edit › Undo and Redo name removing a chord.
-    private static let removingName = "Remove Chord"
-
-    /// Starts `chord` at `time`.
+    /// Starts `chord` at `time`; Edit › Undo Add Chord takes it out.
     func add(_ chord: Chord, at time: Double) {
-        correct { $0.add(chord, at: time) }
+        correct(undoneAs: "Add Chord") { $0.add(chord, at: time) }
+    }
+
+    /// Corrects the chords with `edit`, as ``correct(_:)`` does, and
+    /// offers Edit › Undo `name`, which takes out what it brought and puts
+    /// back what it took, keeping any change made since; offered while
+    /// undoing, it is the Redo. So Undo steps back through every
+    /// correction here to the draft Find Chords put there, which Undo
+    /// Find Chords then replaces.
+    private func correct(undoneAs name: String, _ edit: (inout ChordTimeline) -> Void) {
+        let before = timeline?.changes ?? []
+        guard correct(edit) else { return }
+        let change = ChordTimeline.Edit(from: before, to: timeline?.changes ?? [])
+        guard !change.isEmpty else { return }
+        undo.offer(name) { [weak self] in
+            self?.correct(undoneAs: name) { $0.undo(change) }
+        }
     }
 
     /// Keeps `found`, the chords found in the sound, by `keeping`: a

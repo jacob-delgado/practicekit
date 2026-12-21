@@ -92,6 +92,26 @@ struct ChordsUndoTests {
         #expect(try journal.chordTimeline(of: harborRoad) == first)
     }
 
+    /// The draft corrected and stepped back to as it was, as Remove Chord
+    /// and its Undo leave it, holds the chords the find put there: Undo
+    /// Find Chords puts back what it replaced, whenever the draft was
+    /// last corrected.
+    @Test func undoOfAFindPutsBackOverTheDraftCorrectedBackAsItWas() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: harborRoad)
+        let theirs = try Self.keptByAPerson(.added, in: journal)
+        let replaced = try journal.replaceChords(
+            withFound: try Self.changes("C", "D"), of: harborRoad, at: Self.noon + 120)
+        let draft = try #require(try journal.chordTimeline(of: harborRoad))
+        try journal.correctChords(draft, of: harborRoad, at: Self.noon + 180)
+
+        // Act
+        try journal.restoreChords(before: replaced, of: harborRoad)
+
+        // Assert
+        #expect(try journal.chordTimeline(of: harborRoad) == theirs)
+    }
+
     /// Chords changed in another window since the find stay: its Undo is
     /// refused, and changes nothing.
     @Test func undoOfAFindRefusesChordsChangedSince() throws {
