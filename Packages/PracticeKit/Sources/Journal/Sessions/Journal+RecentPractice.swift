@@ -87,8 +87,8 @@ extension Journal {
             guard let oldest = page.last?.startedAt,
                 let held = lines.latestDayHeld(ofSong: song),
                 let dayBefore = calendar.date(byAdding: .day, value: -1, to: held)
-            else { return .readOn }
-            return oldest < dayBefore ? .done : .readOn
+            else { return .goOn }
+            return oldest < dayBefore ? .stop : .goOn
         }
         return lines.latestHeld(ofSong: song)
     }

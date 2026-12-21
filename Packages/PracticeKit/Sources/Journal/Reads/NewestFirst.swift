@@ -1,30 +1,30 @@
 import Foundation
 import SwiftData
 
-/// Whether a read newest first has its answer yet.
-enum Reading {
-    case readOn
-    case done
+/// What a page of a read newest first says of the next: go on to it,
+/// or stop, the answer had.
+enum Walk {
+    case goOn
+    case stop
 }
 
 extension Journal {
     /// Hands `page` the rows `fetch` describes, newest first, `size` at a
-    /// time, until it says it is done or they run out: a read that needs
-    /// only the latest of a history stops there. `fetch` makes the fetch
-    /// of the rows past a cursor, sorted newest first by the moment `at`
-    /// gives; each page is fetched by where the last ended
-    /// (``PageCursor``).
+    /// time, until it says stop or they run out: a read that needs only
+    /// the latest of a history stops there. `fetch` makes the fetch of the
+    /// rows past a cursor, sorted newest first by the moment `at` gives;
+    /// each page is fetched by where the last ended (``PageCursor``).
     func readNewestFirst<Row: PersistentModel>(
         _ size: Int, at moment: (Row) -> Date,
         fetch: (PageCursor<PersistentIdentifier>) -> FetchDescriptor<Row>,
-        _ page: ([Row]) throws -> Reading
+        each page: ([Row]) throws -> Walk
     ) throws {
         var cursor = PageCursor<PersistentIdentifier>(from: .distantFuture)
         while true {
             var descriptor = fetch(cursor)
             descriptor.fetchLimit = size
             let rows = try context.fetch(descriptor)
-            guard !rows.isEmpty, try page(rows) == .readOn, rows.count == size else { return }
+            guard !rows.isEmpty, try page(rows) == .goOn, rows.count == size else { return }
             cursor.move(past: rows.map { ($0.persistentModelID, moment($0)) })
         }
     }
