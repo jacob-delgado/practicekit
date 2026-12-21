@@ -19,6 +19,12 @@ public struct RecentSong: Equatable, Sendable {
 }
 
 extension Journal {
+    /// How many days back a song's practice says where the person is with
+    /// it: whether it is moving, the tempo it was left off at and a
+    /// section ahead of it. A tempo held longer ago than that isn't where
+    /// they left off.
+    public static let recentDays = 90
+
     /// How many of a person's latest sessions say what they practiced
     /// lately: about two months of daily practice.
     public static let recentSessionCount = 50
@@ -57,18 +63,20 @@ extension Journal {
     private static let heldTempoPage = 5
 
     /// The tempo `person` last held `song` at for `inARow` clean runs in a
-    /// row of the whole song, before `date`: its latest day held, as
-    /// ``heldTempoLines(for:in:inARow:calendar:)`` reads it; nil if it
-    /// never was. Reads the song's sessions newest first,
+    /// row of the whole song, in the ``recentDays`` before `date`: its
+    /// latest day held, as ``heldTempoLines(for:in:inARow:calendar:)``
+    /// reads it; nil if it wasn't. Reads the song's sessions newest first,
     /// a few at a time, and stops once that day is whole: a session begun
     /// before the day before it can't add to it.
     public func heldTempo(
         ofSong song: SongID, for person: Person, before date: Date, inARow: Int,
         calendar: Calendar = .current
     ) throws -> Int? {
-        guard let recordID = try existingRecord(of: song)?.persistentModelID else { return nil }
+        guard let recordID = try existingRecord(of: song)?.persistentModelID,
+            let start = calendar.date(byAdding: .day, value: -Self.recentDays, to: date)
+        else { return nil }
         let wanted = SessionsWanted(
-            of: person, onSong: recordID, in: DateInterval(start: .distantPast, end: date))
+            of: person, onSong: recordID, in: DateInterval(start: start, end: date))
         var lines = HeldTempoLines.Builder()
         try readNewestFirst(
             Self.heldTempoPage, at: \.startedAt, fetch: wanted.newestFirst

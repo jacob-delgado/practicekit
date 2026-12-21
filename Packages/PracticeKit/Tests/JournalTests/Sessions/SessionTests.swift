@@ -162,7 +162,8 @@ struct SessionTests {
 
         // Act
         let sessions = try journal.sessions(
-            for: sam, onSong: songA, before: Self.monday + 4 * day)
+            for: sam, onSong: songA,
+            in: DateInterval(start: .distantPast, end: Self.monday + 4 * day))
 
         // Assert
         #expect(sessions.map(\.id) == [first.id, second.id])

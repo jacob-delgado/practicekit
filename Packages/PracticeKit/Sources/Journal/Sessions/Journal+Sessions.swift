@@ -108,17 +108,15 @@ extension Journal {
         try context.fetch(SessionsWanted(of: person, in: interval).oldestFirst())
     }
 
-    /// `person`'s finished sessions on `song` begun before `date`, oldest
+    /// `person`'s finished sessions on `song` begun in `interval`, oldest
     /// first: one song's history, read through its own sessions, never
     /// the person's whole.
     public func sessions(
-        for person: Person, onSong song: SongID, before date: Date
+        for person: Person, onSong song: SongID, in interval: DateInterval
     ) throws -> [PracticeSession] {
         guard let recordID = try existingRecord(of: song)?.persistentModelID else { return [] }
         return try context.fetch(
-            SessionsWanted(
-                of: person, onSong: recordID, in: DateInterval(start: .distantPast, end: date)
-            ).oldestFirst())
+            SessionsWanted(of: person, onSong: recordID, in: interval).oldestFirst())
     }
 
     /// Each song's tempo held for `inARow` clean runs in a row, each day
