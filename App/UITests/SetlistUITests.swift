@@ -277,8 +277,11 @@ final class SetlistUITests: UITestCase {
         makeSetlist(app, "Friday", songs: ["Song A", "Song B"])
         XCTAssertTrue(text(app, containing: "2, Song B").appears(within: 5))
         app.outlines["Songs"].staticTexts["Song B"].rightClick()
-        app.menuItems["Move to Trash…"].click()
-        XCTAssertTrue(app.buttons["Move to Trash"].appears(within: 5))
+        // The row's menu, not File's item of the same name.
+        let item = app.outlines["Songs"].menuItems["Move to Trash…"]
+        XCTAssertTrue(item.appears(within: 5), "Song B's menu opens")
+        item.click()
+        XCTAssertTrue(app.buttons["Move to Trash"].appears(within: 5), "the move is asked")
         app.buttons["Move to Trash"].click()
         let inTrash = text(app, containing: "2, Song B, In the Trash")
 
