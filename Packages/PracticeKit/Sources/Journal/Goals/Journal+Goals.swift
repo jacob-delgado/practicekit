@@ -22,7 +22,8 @@ extension Journal {
 
     /// Adds a goal for `person` on the day containing `date`, aiming at
     /// `aim`: a tempo on a song or section as a speed, on a scale or chord
-    /// change as a metronome's BPM (``Failure/wrongKindOfTempo``). A goal
+    /// change as a metronome's BPM (``Failure/wrongKindOfTempo``), on a
+    /// song or a section of one ready (``Failure/songUnknown``). A goal
     /// `due` on a later day runs every day until that one, as a teacher's
     /// does.
     @discardableResult

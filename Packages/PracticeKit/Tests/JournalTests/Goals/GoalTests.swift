@@ -117,6 +117,24 @@ struct GoalTests {
         #expect(try journal.goals(for: sam, on: Self.monday).isEmpty)
     }
 
+    /// New history names only a song listed, ready: a goal on a song in
+    /// the Trash, or on a part of it, is refused alike.
+    @Test(arguments: [
+        Goal.Aim.streak(count: 5, on: .song(songA)), .streak(count: 5, on: .section(id: verse.id)),
+    ])
+    func aGoalOnASongInTheTrashOrItsPartIsRefused(aim: Goal.Aim) throws {
+        // Arrange
+        let journal = try Self.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.moveToTrash(songA, to: URL(filePath: "/Trash/Song A"))
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.songUnknown) {
+            try journal.addGoal(aim, source: .person, for: sam, on: Self.monday)
+        }
+        #expect(try journal.goals(for: sam, on: Self.monday).isEmpty)
+    }
+
     @Test func aGoalIsOnTheDayItWasAddedOnAlone() throws {
         // Arrange
         let journal = try Self.journal()
