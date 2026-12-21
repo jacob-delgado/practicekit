@@ -137,31 +137,36 @@ extension Journal {
         return cold.points
     }
 
-    /// Each song's days in `interval` whose cold run was played over a
-    /// section or a loop and none over the whole song, by song, in
-    /// order: no point on the song's line, but a day to say so for,
-    /// rather than say nothing. One to the click alone is neither.
-    public func coldRunsOverALoop(
-        for person: Person, in interval: DateInterval, calendar: Calendar = .current
-    ) throws -> [SongID: [Date]] {
-        var looped: [SongID: Set<Date>] = [:]
-        var whole: [SongID: Set<Date>] = [:]
-        for session in try sessions(for: person, in: interval) {
-            guard let song = session.songID else { continue }
-            for step in session.orderedSteps where step.playsTheSessionsSong {
-                for rep in step.orderedReps where rep.isColdRun {
-                    let day = calendar.startOfDay(for: rep.playedAt)
-                    switch rep.covered {
-                    case .wholeSong: whole[song, default: []].insert(day)
-                    case .section, .loop: looped[song, default: []].insert(day)
-                    case .clickAlone: continue
-                    }
-                }
-            }
-        }
-        return looped.reduce(into: [:]) { days, entry in
+}
+
+/// Each song's days whose cold run was played over a section or a loop
+/// and none over the whole song, gathered a session at a time: no point
+/// on the song's line, but a day to say so for, rather than say nothing.
+/// One to the click alone is neither.
+struct ColdRunsOverALoop {
+    private var looped: [SongID: Set<Date>] = [:]
+    private var whole: [SongID: Set<Date>] = [:]
+
+    /// Each song's such days, in order.
+    var days: [SongID: [Date]] {
+        looped.reduce(into: [:]) { days, entry in
             let apart = entry.value.subtracting(whole[entry.key] ?? []).sorted()
             if !apart.isEmpty { days[entry.key] = apart }
+        }
+    }
+
+    /// Adds the days of `session`'s cold runs.
+    mutating func add(_ session: PracticeSession, calendar: Calendar) {
+        guard let song = session.songID else { return }
+        for step in session.orderedSteps where step.playsTheSessionsSong {
+            for rep in step.orderedReps where rep.isColdRun {
+                let day = calendar.startOfDay(for: rep.playedAt)
+                switch rep.covered {
+                case .wholeSong: whole[song, default: []].insert(day)
+                case .section, .loop: looped[song, default: []].insert(day)
+                case .clickAlone: continue
+                }
+            }
         }
     }
 }

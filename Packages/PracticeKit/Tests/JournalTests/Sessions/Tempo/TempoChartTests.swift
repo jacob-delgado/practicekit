@@ -47,7 +47,7 @@ struct TempoChartTests {
             ColdRunPoint(day: day(5), bpm: 85, isClean: true, guitar: .heard),
         ]
         return TempoChart.Read(
-            held: held, coldRuns: [songA: coldRuns], coldRunsOverALoop: [songA: [day(6)]],
+            held: held, coldRuns: [songA: coldRuns], coldRunsOverALoop: [songA: [day(1), day(6)]],
             canPlay: [songA: day(ableToPlay)], firstDay: day(firstDay))
     }
 

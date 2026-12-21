@@ -10,6 +10,9 @@ public struct TempoHistory: Equatable, Sendable {
     /// Each song's first cold run of the whole song each day, as
     /// ``Journal/coldRuns(for:in:calendar:)`` reads them.
     public let coldRuns: [SongID: [ColdRunPoint]]
+    /// Each song's days whose cold run was over a section or a loop and
+    /// none over the whole song, in order, by song.
+    public let coldRunsOverALoop: [SongID: [Date]]
 }
 
 extension Journal {
@@ -28,16 +31,19 @@ extension Journal {
     ) async throws -> TempoHistory {
         var held = HeldTempoLines.Builder()
         var coldRuns = ColdRunsByDay()
+        var overALoop = ColdRunsOverALoop()
         try await readSliceBySlice(
             of: person, before: end, calendar: calendar,
             each: { sessions in
                 for session in sessions {
                     Self.hold(session, in: &held, inARow: inARow, calendar: calendar)
                     coldRuns.add(session, calendar: calendar)
+                    overALoop.add(session, calendar: calendar)
                 }
                 try each(sessions)
             },
             sessionsRead: sessionsRead)
-        return TempoHistory(held: held.lines, coldRuns: coldRuns.points)
+        return TempoHistory(
+            held: held.lines, coldRuns: coldRuns.points, coldRunsOverALoop: overALoop.days)
     }
 }
