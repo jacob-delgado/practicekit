@@ -75,6 +75,6 @@ extension Journal {
         .init("SongRecord.chosenKeyModeValue", Mode.self),
         .init("SongRecord.guitarTuningValue", GuitarTuning.self),
         .init("SongRecord.heardKeyModeValue", Mode.self),
-        .init("SongRecord.stateValue", SongRecord.State.self),
+        .init("SongRecord.stateValue", SongRecord.State.Kind.self),
     ]
 }

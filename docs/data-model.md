@@ -132,9 +132,10 @@ folder in (`begin(_:)`), and makes it `ready` once the folder is in
 (`finish(_:)`); a scan that finds the folder of a record still importing,
 begun before the scan, finishes it, as a crash between the two leaves it
 (`syncSongs(_:scanStartedAt:)`). Move to Trash makes a ready record
-`inTrash`, keeping where its folder went in the Trash (`trashedPath`),
-and Put Back, or a scan that finds the folder dragged back into
-`Songs/`, makes it `ready` again, forgetting that path; the Trash's
+`inTrash(at:)`, the state carrying where its folder went in the Trash
+(kept as `trashedPath`, set and cleared only with the state), and Put
+Back, or a scan that finds the folder dragged back into `Songs/`, makes
+it `ready` again, forgetting that path; the Trash's
 section of the library lists only the songs whose folders the Trash
 still holds (`songsInTrash()`), so one emptied from the Trash is history
 only, listed nowhere, and its history keeps its title (`songTitles()`).

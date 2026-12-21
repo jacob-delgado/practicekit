@@ -31,7 +31,8 @@ maps the rest.
   folder in the library it has no record of (`syncSongs` names them),
   `ready` at once, as its folder is in already, and leaves a song it has
   as it is (`addAgain(_:tab:at:)`). Move to Trash makes a ready record
-  `inTrash`, with where its folder went (`trashedPath`), and Put Back
+  `inTrash(at:)`, the state carrying where its folder went (kept as
+  `trashedPath`, which only the state sets), and Put Back
   `ready` again (`moveToTrash(_:to:at:)`, `putBack(_:at:)`); each is
   written after its folder moved, in the same main-actor turn. A write that names a song finds
   its record with `record(of:)`, which refuses one it doesn't know or

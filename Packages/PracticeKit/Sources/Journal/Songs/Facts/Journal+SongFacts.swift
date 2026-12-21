@@ -14,7 +14,7 @@ extension Journal {
     /// still importing, or one the journal has no record of, isn't there.
     public func songs(withIDs ids: Set<SongID>) throws -> [SongID: SongFacts] {
         let uuids = ids.map(\.uuid)
-        let ready = SongRecord.State.ready.rawValue
+        let ready = SongRecord.State.Kind.ready.rawValue
         let records = try context.fetch(
             FetchDescriptor<SongRecord>(
                 predicate: #Predicate { uuids.contains($0.id) && $0.stateValue == ready }))

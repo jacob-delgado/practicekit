@@ -16,12 +16,12 @@ final class SongRecord {
     /// The song's ID: the name of its folder, `Songs/<id>/`.
     var id = UUID()
     /// Where the song's import is (``State``).
-    var stateValue = State.importing.rawValue
+    private(set) var stateValue = State.Kind.importing.rawValue
     /// When the state last changed: a scan begun before it leaves it be.
     var stateChangedAt = Date.distantPast
     /// Where the song's folder went in the Trash, while it is there; nil
-    /// in every other state.
-    var trashedPath: String?
+    /// in every other state. Only ``state`` sets it, with the state.
+    private(set) var trashedPath: String?
     /// When the song was first imported.
     var addedAt = Date.distantPast
     var title = ""
@@ -88,33 +88,53 @@ final class SongRecord {
     var lyricLines: [LyricLine]? = []
 
     /// Where a song is: its import begun, its folder not yet in the
-    /// library; ready; or in the Trash, its folder moved there. Only a
-    /// ready song is listed, and only one is named by new history.
-    enum State: String, CaseIterable {
+    /// library; ready; or in the Trash, its folder moved there, to the
+    /// folder it carries. Only a ready song is listed, and only one is
+    /// named by new history.
+    enum State: Equatable {
         case importing
         case ready
-        case inTrash
+        case inTrash(at: URL)
+
+        /// A state as the journal keeps it, without its data: the raw
+        /// value of `stateValue`.
+        enum Kind: String, CaseIterable {
+            case importing
+            case ready
+            case inTrash
+        }
+
+        /// The state as the journal keeps it.
+        var kind: Kind {
+            switch self {
+            case .importing: .importing
+            case .ready: .ready
+            case .inTrash: .inTrash
+            }
+        }
 
         /// The state as the import that began it ends: ready, as it is
         /// once it is; a song in the Trash is left there, for a scan that
         /// finds its folder to find it ready.
-        func finished() -> State { self == .inTrash ? .inTrash : .ready }
+        func finished() -> State {
+            if case .inTrash = self { self } else { .ready }
+        }
 
         /// The state as a scan finds the song's folder in the library: an
         /// import cut short after its folder moved in is ready, and so is
         /// a song whose folder was dragged back from the Trash.
         func found() -> State { .ready }
 
-        /// The state once the song's folder goes to the Trash: only a
-        /// ready song's does, as only one is listed.
-        func trashed() throws(Journal.Failure) -> State {
+        /// The state once the song's folder goes to the Trash, to
+        /// `folder`: only a ready song's does, as only one is listed.
+        func trashed(to folder: URL) throws(Journal.Failure) -> State {
             guard self == .ready else { throw .songUnknown }
-            return .inTrash
+            return .inTrash(at: folder)
         }
 
         /// The state once the song's folder is put back from the Trash.
         func putBack() throws(Journal.Failure) -> State {
-            guard self == .inTrash else { throw .songNotInTrash }
+            guard case .inTrash = self else { throw .songNotInTrash }
             return .ready
         }
     }
@@ -136,11 +156,27 @@ final class SongRecord {
     /// The song's ID, as the library names its folder.
     var songID: SongID { SongID(id) }
 
-    /// The record's state; an unknown value is still importing, never
-    /// listed.
+    /// The record's state, kept as its kind and, in the Trash, where its
+    /// folder went; an unknown value, or the Trash without a folder, is
+    /// still importing, never listed.
     var state: State {
-        get { State(rawValue: stateValue) ?? .importing }
-        set { stateValue = newValue.rawValue }
+        get {
+            switch State.Kind(rawValue: stateValue) {
+            case .ready: .ready
+            case .inTrash:
+                trashedPath.map { .inTrash(at: URL(filePath: $0, directoryHint: .isDirectory)) }
+                    ?? .importing
+            case .importing, nil: .importing
+            }
+        }
+        set {
+            stateValue = newValue.kind.rawValue
+            if case .inTrash(let folder) = newValue {
+                trashedPath = folder.path(percentEncoded: false)
+            } else {
+                trashedPath = nil
+            }
+        }
     }
 
     /// The song's tempo: found, and confirmed. Every run on the song keeps
@@ -225,12 +261,11 @@ final class SongRecord {
 
     /// Moves the record to `next` at `date`; a state left as it was
     /// keeps its date. Leaving the Trash forgets where its folder was
-    /// there.
+    /// there, as the state carries it.
     func change(to next: State, at date: Date) {
         guard next != state else { return }
         state = next
         stateChangedAt = date
-        if next != .inTrash { trashedPath = nil }
     }
 }
 

@@ -33,8 +33,7 @@ extension Journal {
     public func moveToTrash(_ song: SongID, to folder: URL, at date: Date = .now) throws {
         try write {
             guard let record = try existingRecord(of: song) else { throw Failure.songUnknown }
-            record.change(to: try record.state.trashed(), at: date)
-            record.trashedPath = folder.path(percentEncoded: false)
+            record.change(to: try record.state.trashed(to: folder), at: date)
         }
     }
 
@@ -53,17 +52,18 @@ extension Journal {
     /// first: those Put Back can bring back. One whose folder the Trash
     /// no longer holds is history only, listed nowhere.
     public func songsInTrash() throws -> [TrashedSong] {
-        let inTrash = SongRecord.State.inTrash.rawValue
+        let inTrash = SongRecord.State.Kind.inTrash.rawValue
         let records = try context.fetch(
             FetchDescriptor<SongRecord>(
                 predicate: #Predicate { $0.stateValue == inTrash },
                 sortBy: [SortDescriptor(\.stateChangedAt, order: .reverse)]))
         return records.compactMap { record in
-            guard let path = record.trashedPath, FileManager.default.fileExists(atPath: path)
+            guard case .inTrash(let folder) = record.state,
+                FileManager.default.fileExists(atPath: folder.path(percentEncoded: false))
             else { return nil }
             return TrashedSong(
                 id: record.songID, title: record.title, since: record.stateChangedAt,
-                folder: URL(filePath: path, directoryHint: .isDirectory))
+                folder: folder)
         }
     }
 }
