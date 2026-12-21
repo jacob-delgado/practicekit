@@ -24,7 +24,7 @@ maps the rest.
   meet a store it can't read instead of starting fresh
   (`JournalShapeTests.everyColumnIsAPlainValue`).
 - **A song is its `SongRecord`, named by `SongID`** (`Songs/SongRecord.swift`).
-  Only an import inserts one (`begin(_:)`, `Songs/Journal+SongFacts.swift`),
+  Only an import inserts one (`begin(_:)`, `Songs/Journal+SongLifecycle.swift`),
   refusing a song it has, so there is one per song; it is `importing`
   until its folder is in, then `ready`. Add Again inserts one too, for a
   folder in the library it has no record of (`syncSongs` names them),
@@ -41,6 +41,11 @@ maps the rest.
   whatever asks and whenever, so it has no time to guard. A model links to its song one way, with
   no relationship back. The song's facts (title, tags, length, tuning,
   which tracks play) are its record's columns, read as `SongFacts`.
+  `Songs/` holds the record, its way into the library and the Trash
+  (`Journal+SongLifecycle.swift`, `Journal+Trash.swift`), its names and
+  each person's progress; `Songs/Facts/` holds its facts, the columns'
+  writes and the facts with rows of their own (sections, chords,
+  lyrics), so a new song fact goes there.
 - **Everything a person owns links to them one way** (songs' progress,
   play time, change drills, setlists, sessions, goals, card reviews, quiz
   days, scale progress, lesson days, Theory lessons done and reviewers'
