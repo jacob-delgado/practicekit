@@ -178,6 +178,38 @@ final class GoalsUITests: UITestCase {
     }
 
     @MainActor
+    func testATempoGoalOnASongWithNoTempoIsAShareOfFullSpeed() throws {
+        // Arrange: Song Parts, whose tempo wasn't found, chosen
+        let app = FixtureLibrary(songs: ["Song Parts"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
+        app.chooseSong("Song Parts")
+        app.buttons["Add a Goal…"].click()
+        XCTAssertTrue(app.popovers.radioButtons["Tempo"].appears(within: 5))
+
+        // Act: a tempo goal
+        app.popovers.radioButtons["Tempo"].click()
+
+        // Assert: asked as a share of full speed, saying why
+        let target = app.popovers.textFields["5 clean in a row at … % of full speed"]
+        XCTAssertTrue(target.appears(within: 5))
+        let why =
+            "Song Parts has no tempo yet, so this goal is a share of full speed. "
+            + "Set its tempo in the player (Set Tempo…) to aim at a BPM."
+        XCTAssertTrue(app.popovers.staticTexts[why].exists)
+
+        // Act: 80 of it
+        target.doubleClick()
+        app.typeText("80")
+        app.popovers.buttons["Add"].click()
+
+        // Assert: kept, and read as the share
+        let goal = app.checkBoxes["Song Parts: 5 clean in a row at 80% of full speed"]
+        XCTAssertTrue(goal.appears(within: 5))
+        try app.auditAccessibility()
+    }
+
+    @MainActor
     func testAScaleGoalCountsRunsAtTheClicksTempo() throws {
         // Arrange: the scale alone, and a goal on it of 5 clean in a row at
         // 80 BPM, the tempo its step clicks at
