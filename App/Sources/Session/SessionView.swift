@@ -560,7 +560,7 @@ private struct PausedBanner: View {
 @MainActor
 private func stemsDeletedSong(tempoBPM: Double) -> Song {
     let deleted = PreviewLibrary.stemsDeletedSong
-    return deleted.with(SongTempo(foundBPM: tempoBPM))
+    return deleted.setting(\.tempo, to: SongTempo(foundBPM: tempoBPM))
 }
 
 #Preview("A step over its time") {

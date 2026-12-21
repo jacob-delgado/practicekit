@@ -277,6 +277,44 @@ struct SongFactsTests {
         #expect(throws: Journal.Failure.songUnknown) { try journal.chooseKey(key, ofSong: song) }
     }
 
+    /// A song is in standard tuning with no capo until a person says how
+    /// it was recorded, and keeps what they said through Import Again,
+    /// which finds no tuning.
+    @Test func aSongKeepsHowItWasRecordedThroughImportAgain() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let song = SongID()
+        try journal.begin(Self.harborRoad(song))
+        try journal.finish(song)
+
+        // Act: as imported
+        let imported = try journal.songs(withIDs: [song])[song]?.tuning
+
+        // Assert
+        #expect(imported == SongTuning())
+
+        // Act: told, then imported again
+        try journal.setTuning(SongTuning(tuning: .dropD, recordedCapo: 2), ofSong: song)
+        try journal.updateFound(Self.harborRoad(song))
+
+        // Assert: what was told stays
+        #expect(
+            try journal.songs(withIDs: [song])[song]?.tuning
+                == SongTuning(tuning: .dropD, recordedCapo: 2))
+    }
+
+    @Test func aSongTheJournalDoesntHaveReadyTakesNoTuning() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let song = SongID()
+        try journal.begin(Self.harborRoad(song))
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.songUnknown) {
+            try journal.setTuning(SongTuning(tuning: .dropD), ofSong: song)
+        }
+    }
+
     @Test func theSongsTitlesAreTheReadySongsAlone() throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)

@@ -137,9 +137,8 @@ extension PlayerModel {
     /// chose, which the journal keeps apart: Theory, Cards and setlists
     /// list the song by it.
     private func keep(heard: ModalScale) {
-        let key = song.facts.key
-        guard key.heard != heard else { return }
-        song = song.with(SongKey(heard: heard, chosen: key.chosen))
+        guard song.facts.key.heard != heard else { return }
+        song = song.setting(\.key.heard, to: heard)
         let (journal, id) = (journal, song.id)
         problems.attempt(.notSaved("\(song.name)'s key name")) {
             try journal.keepHeardKey(heard, ofSong: id)

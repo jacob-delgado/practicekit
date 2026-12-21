@@ -285,13 +285,14 @@ extension Song {
     /// recording `tuningOffset` semitones off A440 when known: what a test
     /// of exporting's plan needs.
     static func untracked(
-        _ id: SongID, in folder: URL, titled title: String, tuningOffset: Double? = nil
+        _ id: SongID, in folder: URL, titled title: String, tuningOffset: Double? = nil,
+        tuning: SongTuning = SongTuning()
     ) -> Song {
         Song(
             id: id, folder: folder, stems: nil,
             facts: SongFacts(
                 title: title, recordingSeconds: 2, recordingTuningSemitones: tuningOffset,
-                stemsID: UUID()))
+                stemsID: UUID(), tuning: tuning))
     }
 }
 

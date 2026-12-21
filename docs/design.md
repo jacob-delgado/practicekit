@@ -1809,8 +1809,8 @@ suggestion the user takes is recorded.
   Yet*: "Drag songs into this window, or click Import Songs.", with
   *Import Songs…*.
 - **A song's own file that can't be read** (its sections, mix, speed and
-  Key, tuning, chords, lyrics or tab; not one damaged, which is set
-  aside; the key the song is in is the journal's)
+  Key, chords, lyrics or tab; not one damaged, which is set aside; the
+  key the song is in and its tuning are the journal's)
   is said with *Show in Finder* and *Try Again*, and the song opens
   without it. Nothing saves over it until the screen that couldn't read
   it reads it: another screen's read never vouches for it, though it
@@ -1925,8 +1925,7 @@ suggestion the user takes is recorded.
   Finder*, which selects it. The banner says each song's in a sentence of
   its own, without file names: "Couldn't read Harbor Road's sections and
   chords, so they start empty. Mark them again in the song." (lyrics and
-  tab are added again; the tuning and mix, speed and key setting set
-  again; takes
+  tab are added again; the mix, speed and key setting set again; takes
   have nothing to say). The names the files were kept under are in its
   help ("Harbor Road's damaged files are kept as sections.damaged.json and
   chords.damaged.json."), and *Show in Finder* selects them all, a
@@ -2028,8 +2027,8 @@ suggestion the user takes is recorded.
 - **Tuning and capo** (#35): a song carries the tuning it was recorded in
   (standard, E♭/D/C♯/B standard, Drop D/C♯/C, Open G/D/E/A/C, DADGAD;
   Drop C♯ spelled in flats as E♭ standard is, "Drop C♯ (D♭)") and the
-  band's capo, in `tuning.json` beside it; standard until the person
-  says otherwise. *Shift the Song Up 2 Frets* shifts the song so the band's
+  band's capo, which the journal keeps for everyone; standard until a
+  person says otherwise. *Shift the Song Up 2 Frets* shifts the song so the band's
   shapes fit the person's guitar with no capo or the band's (by −offset −
   band's capo + your capo), and says what it makes up for (the song's
   tuning, the band's capo). A capo of the person's own, at another fret,
@@ -2533,7 +2532,7 @@ suggestion the user takes is recorded.
   disk, a folder that can't be written in, a song moved to the Trash
   meanwhile, a song separated again meanwhile, whose mixes made from
   its earlier tracks go to the Trash too, or aside as "Earlier mixes"
-  on a disk without one, never kept as its own, a tuning that can't be read; neither a song gone nor one separated
+  on a disk without one, never kept as its own; neither a song gone nor one separated
   again is told to import it, only to export it again), and, when it
   failed partway, how far it got ("3 of its 8 mixes were made, and are kept."), those
   mixes counted in the bar, which never goes back, and in "Made 12

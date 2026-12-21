@@ -1,10 +1,9 @@
-import Audio
-import Foundation
 import Theory
 
-/// How a song was recorded: its guitar tuning, and the capo the band used.
-/// Kept in `tuning.json` beside the song.
-public struct SongTuning: Equatable, Sendable, Codable {
+/// How a song was recorded: its guitar tuning, and the capo the band used,
+/// as a person said, the same for everyone. Standard with no capo until
+/// someone says otherwise.
+public struct SongTuning: Hashable, Sendable {
     /// The tuning.
     public var tuning: GuitarTuning
     /// The capo fret the song was played with; 0 for none.
@@ -109,30 +108,5 @@ public struct SongTuning: Equatable, Sendable, Codable {
             does.append("play without a capo")
         }
         return "The band \(why.joined(separator: " and ")): \(does.joined(separator: " and "))."
-    }
-
-    /// The file the song's tuning is kept in, beside the song in
-    /// `songFolder`.
-    public static func url(in songFolder: URL) -> URL {
-        songFolder.appending(path: "tuning.json")
-    }
-
-    /// The tuning saved beside the song, or nil when none was.
-    public static func load(from songFolder: URL) throws(SongFile.Failure) -> SongTuning? {
-        try SongFile.read(SongTuning.self, from: url(in: songFolder))
-    }
-
-    /// Saves the tuning beside the song, replacing the file atomically.
-    public func save(to songFolder: URL) throws {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(self).write(to: Self.url(in: songFolder), options: .atomic)
-    }
-
-    /// The song's tuning as a list of songs shows it: as saved, or
-    /// standard when none is or it can't be read, which the song's own
-    /// screen says.
-    public static func peek(for song: Song) -> SongTuning {
-        SongFile.peek(SongTuning.self, from: url(in: song.folder)) ?? SongTuning()
     }
 }

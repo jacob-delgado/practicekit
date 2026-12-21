@@ -27,30 +27,8 @@ final class TuningUITests: UITestCase {
         tuning.click()
     }
 
-    /// Opening a song reads its tuning and writes nothing back: where its
-    /// folder can't be written to, no save fails, so Quit has nothing of
-    /// the person's to ask about.
-    @MainActor
-    func testOpeningASongDoesntSaveItsTuningBack() throws {
-        // Arrange: Flat Song, recorded in E♭ standard, in a folder that
-        // can't be written to
-        let app = FixtureLibrary(songs: ["Flat Song"], readOnlySong: "Flat Song").launch()
-        app.outlines["Songs"].staticTexts["Flat Song"].click()
-        let tuning = app.buttons["Tuning and capo: E♭ standard (half step down)"]
-        XCTAssertTrue(tuning.appears(within: 10))
-        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
-
-        // Act
-        app.typeKey("q", modifierFlags: .command)
-
-        // Assert: quit, unasked
-        let quit = app.wait(for: .notRunning, timeout: 10)
-        XCTAssertFalse(!quit && app.dialogs.firstMatch.exists, "asked about the song's tuning")
-        XCTAssertTrue(quit, "quit")
-    }
-
-    /// A tuning chosen once the song has opened is saved, and the song
-    /// opens with it again.
+    /// A tuning chosen once the song has opened is kept in the journal,
+    /// and the song opens with it again.
     @MainActor
     func testATuningChosenIsKept() throws {
         // Arrange

@@ -147,20 +147,12 @@ final class PlayerModel {
     var likelyKey: ModalScale?
     /// Whether the person chose ``likelyKey``.
     var isKeyChosen = false
-    /// How the song was recorded: its tuning and the band's capo. A
-    /// change while the song's tuning couldn't be read holds until the
-    /// person leaves the song; the tuning read isn't saved back.
-    var songTuning = SongTuning() {
-        didSet {
-            guard !isApplyingSavedSettings else { return }
-            let (tuning, folder) = (songTuning, song.folder)
-            reads.save(
-                "tuning", ofSong: song.name, file: SongTuning.url(in: folder),
-                ifUnread: .lastsUntilLeft
-            ) {
-                try tuning.save(to: folder)
-            }
-        }
+    /// How the song was recorded: its tuning and the band's capo, as a
+    /// person said, for everyone. A change is kept in the journal at
+    /// once (``keep(_:)``).
+    var songTuning: SongTuning {
+        get { song.facts.tuning }
+        set { keep(newValue) }
     }
     /// The capo on the person's guitar; for this visit. While a session's
     /// step holds it with Key for a run that tests the song (``keptCapo``),
@@ -400,7 +392,6 @@ extension PlayerModel {
     /// it is.
     func load() async {
         guard phase == .loading else { return }
-        loadTuning()
         reads.sayUnread()
         playSettingsWaiting()
         let stems = stems

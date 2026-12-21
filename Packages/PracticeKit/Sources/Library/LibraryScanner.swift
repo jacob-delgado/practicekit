@@ -62,17 +62,11 @@ public struct Song: Equatable, Sendable, Identifiable {
             facts: facts, coverArt: found.coverArt)
     }
 
-    /// The song with `tempo` in place of its own, as a correction saves it.
-    public func with(_ tempo: SongTempo) -> Song {
+    /// The song with its `fact` as `value`, as a write to the journal
+    /// keeps it: `song.setting(\.tempo, to: corrected)`.
+    public func setting<Value>(_ fact: WritableKeyPath<SongFacts, Value>, to value: Value) -> Song {
         var facts = facts
-        facts.tempo = tempo
-        return Song(id: id, folder: folder, stems: stems, facts: facts, coverArt: coverArt)
-    }
-
-    /// The song with `key` in place of its own, as the key heard saves it.
-    public func with(_ key: SongKey) -> Song {
-        var facts = facts
-        facts.key = key
+        facts[keyPath: fact] = value
         return Song(id: id, folder: folder, stems: stems, facts: facts, coverArt: coverArt)
     }
 }

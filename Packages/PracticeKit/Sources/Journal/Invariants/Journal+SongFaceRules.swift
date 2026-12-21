@@ -5,7 +5,20 @@ import Theory
 /// The rules of a song's columns that mean one thing together.
 extension Journal {
     static var songFaceRules: [InvariantRule] {
-        [.face("key", of: SongRecord.self, keyBroken)]
+        [
+            .face("key", of: SongRecord.self, keyBroken),
+            .face("tuning", of: SongRecord.self, tuningBroken),
+        ]
+    }
+
+    /// The tuning is one this build names, and the band's capo is on the
+    /// neck: none, or a fret up to the 12th.
+    private static var tuningBroken: [Predicate<SongRecord>] {
+        let tunings = GuitarTuning.allCases.map(\.rawValue)
+        return [
+            #Predicate { !tunings.contains($0.guitarTuningValue) },
+            #Predicate { $0.recordedCapo < 0 || $0.recordedCapo > 12 },
+        ]
     }
 
     /// Each key, heard or chosen, is a home from 0 to 11 with a mode's
