@@ -13,7 +13,7 @@ are added as features land:
 
 | Module | Responsibility | Status |
 | --- | --- | --- |
-| `PracticeVocabulary` | the words the journal stores and every module shares: a step's kind, what a step or goal works on, a quiz question's outcome, the stems and their fader strips, and a song's own click; it depends on nothing | started |
+| `PracticeVocabulary` | the words the journal stores and every module shares: a step's kind, what a step or goal works on, a quiz question's outcome, the stems and their fader strips, a song's own click, and a song's facts with its tempo and key; it depends only on Theory | started |
 | `Audio` | shared audio values (`AudioSamples`, `Semitones`, `Decibels`), a sound file playing, and sounds played in turn | started |
 | `Library` | where the song library lives and what is in it, and what failed in it and whose it is (`Problems/`: `LibraryProblems`, `PersonProblems`) | started |
 | `Analysis` | tempo, tuning, loudness, waveform peaks (Accelerate) | started |

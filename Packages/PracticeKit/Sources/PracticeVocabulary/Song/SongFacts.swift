@@ -27,12 +27,14 @@ public struct SongFacts: Equatable, Sendable {
     /// The song's tempo: found in the recording, and confirmed by a
     /// person.
     public var tempo: SongTempo
+    /// The song's key: heard in its sound, and chosen by a person.
+    public var key: SongKey
 
     /// A song's facts, as given.
     public init(
         title: String, artist: String? = nil, album: String? = nil, recordingSeconds: Double,
         recordingTuningSemitones: Double? = nil, stemsID: UUID, stemsGainDB: Double = 0,
-        tempo: SongTempo = SongTempo()
+        tempo: SongTempo = SongTempo(), key: SongKey = SongKey()
     ) {
         self.title = title
         self.artist = artist
@@ -42,6 +44,7 @@ public struct SongFacts: Equatable, Sendable {
         self.stemsID = stemsID
         self.stemsGainDB = stemsGainDB
         self.tempo = tempo
+        self.key = key
     }
 }
 

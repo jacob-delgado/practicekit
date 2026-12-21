@@ -2,6 +2,7 @@ import Analysis
 import Audio
 import AudioEngine
 import Foundation
+import Journal
 import Library
 import Metronome
 import Observation
@@ -20,7 +21,14 @@ final class PlayerModel {
     /// replaces it (PlayerModel+Tempo.swift), and the library read again
     /// after a correction in any window does too (PlayerView). The click
     /// follows its tempo straight away.
-    var song: Song { didSet { regrid(from: oldValue) } }
+    var song: Song {
+        didSet {
+            regrid(from: oldValue)
+            if song.facts.key != oldValue.facts.key { readKey() }
+        }
+    }
+    /// Where the key heard in the song is kept, for everyone.
+    @ObservationIgnored let journal: Journal
     /// The song's separated tracks: a song without them has no player.
     let stems: StemFiles
     /// Where a save beside the song that fails is said, with Try Again.
@@ -330,11 +338,12 @@ final class PlayerModel {
     /// recording and listing the takes of `practicing`, the person
     /// practicing, among `people`, the people now.
     init(
-        song: Song, stems: StemFiles, problems: LibraryProblems,
+        song: Song, stems: StemFiles, journal: Journal, problems: LibraryProblems,
         practicing: LibraryProblems.Owner?, people: @escaping @MainActor () -> Set<UUID>
     ) {
         self.song = song
         self.stems = stems
+        self.journal = journal
         self.problems = problems
         self.practicing = practicing
         self.people = people
@@ -749,7 +758,8 @@ extension PlayerModel {
         practicing: LibraryProblems.Owner? = PreviewLibrary.practicing
     ) -> PlayerModel {
         let model = PlayerModel(
-            song: song, stems: PreviewLibrary.stems(in: song.folder), problems: problems,
+            song: song, stems: PreviewLibrary.stems(in: song.folder),
+            journal: PreviewLibrary.inMemoryJournal(), problems: problems,
             practicing: practicing, people: { Set(practicing.map { [$0.id] } ?? []) })
         model.stemPeaks = stemPeaks
         model.peaks =
@@ -783,7 +793,8 @@ extension PlayerModel {
     /// A player for `song` that couldn't load, for `failure`. For previews.
     static func failed(_ song: Song, _ failure: LoadFailure) -> PlayerModel {
         let model = PlayerModel(
-            song: song, stems: PreviewLibrary.stems(in: song.folder), problems: LibraryProblems(),
+            song: song, stems: PreviewLibrary.stems(in: song.folder),
+            journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(),
             practicing: PreviewLibrary.practicing, people: { [] })
         model.phase = .failed(failure)
         return model

@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import PracticeVocabulary
 import Testing
 
 /// A file kept beside a song that was damaged, or saved by a newer
@@ -11,7 +12,6 @@ struct DamagedSongFileTests {
         case sections = "sections.json"
         case chords = "chords.json"
         case foundChords = "chord-timeline.json"
-        case key = "key.json"
         case tuning = "tuning.json"
         case lyrics = "lyrics.lrc"
 
@@ -20,7 +20,6 @@ struct DamagedSongFileTests {
             case .sections: _ = try SongSections.load(from: song)
             case .chords: _ = try SongChords.load(from: song)
             case .foundChords: _ = try ChordTimeline.load(from: song)
-            case .key: _ = try SongKey.load(from: song)
             case .tuning: _ = try SongTuning.load(from: song)
             case .lyrics: _ = try SongLyrics.load(from: song)
             }
@@ -75,14 +74,17 @@ struct DamagedSongFileTests {
     }
 
     @Test func aSongsLikelyKeyLeavesADamagedFileForTheSong() throws {
-        // Arrange: Learn's circle reads every song's key
-        let song = try TemporaryFolder()
-        defer { song.remove() }
-        let file = song.url.appending(path: Kept.key.rawValue)
+        // Arrange: Learn's circle reads every song's chords for its key
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let file = folder.url.appending(path: Kept.foundChords.rawValue)
         try Self.damage.write(to: file)
+        let song = Song(
+            id: SongID(), folder: folder.url, stems: nil,
+            facts: SongFacts(title: "Song", recordingSeconds: 180, stemsID: UUID()))
 
         // Act
-        let likely = SongKey.likely(forSongIn: song.url)
+        let likely = SongKey.likely(of: song)
 
         // Assert
         #expect(likely == nil)

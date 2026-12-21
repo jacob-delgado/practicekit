@@ -1,6 +1,7 @@
 import Foundation
 import PracticeVocabulary
 import SwiftData
+import Theory
 
 /// A song of the library, by its ID: what import found of it and the
 /// title a person gave it, the same for everyone, which everything a
@@ -36,6 +37,13 @@ final class SongRecord {
     /// The tempo a person confirmed, the song's full speed for everyone;
     /// nil until one does.
     var confirmedTempoBPM: Double?
+    /// The home of the key heard in the song's sound, 0 for C to 11 for
+    /// B, kept with its mode's raw value; nil until it was heard.
+    var heardKeyHome: Int?
+    var heardKeyModeValue: String?
+    /// The home and mode of the key a person chose; nil until one did.
+    var chosenKeyHome: Int?
+    var chosenKeyModeValue: String?
 
     /// Where a song's import is: begun, its folder not yet in the library,
     /// or done. Only a ready song is listed, and only one is named by
@@ -81,12 +89,37 @@ final class SongRecord {
     /// a share of its full speed, read as BPM against it.
     var tempo: SongTempo { SongTempo(foundBPM: foundTempoBPM, confirmedBPM: confirmedTempoBPM) }
 
+    /// The song's key: heard in its sound, and chosen by a person.
+    var key: SongKey {
+        get {
+            SongKey(
+                heard: Self.scale(home: heardKeyHome, mode: heardKeyModeValue),
+                chosen: Self.scale(home: chosenKeyHome, mode: chosenKeyModeValue))
+        }
+        set {
+            (heardKeyHome, heardKeyModeValue) = Self.kept(newValue.heard)
+            (chosenKeyHome, chosenKeyModeValue) = Self.kept(newValue.chosen)
+        }
+    }
+
+    /// The scale kept as `home` and `mode`; nil unless both are, as the
+    /// journal writes them.
+    private static func scale(home: Int?, mode: String?) -> ModalScale? {
+        guard let home, let mode = mode.flatMap(Mode.init(rawValue:)) else { return nil }
+        return ModalScale(home: PitchClass(home), mode: mode)
+    }
+
+    /// `scale` as its columns keep it.
+    private static func kept(_ scale: ModalScale?) -> (home: Int?, mode: String?) {
+        (scale?.home.value, scale?.mode.rawValue)
+    }
+
     /// The song's facts, as a value.
     var facts: SongFacts {
         SongFacts(
             title: title, artist: artist, album: album, recordingSeconds: recordingSeconds,
             recordingTuningSemitones: recordingTuningSemitones, stemsID: stemsID,
-            stemsGainDB: stemsGainDB, tempo: tempo)
+            stemsGainDB: stemsGainDB, tempo: tempo, key: key)
     }
 
     /// Moves the record to `next` at `date`; a state left as it was

@@ -2,6 +2,7 @@ import Foundation
 @_spi(JournalInvariants) import Journal
 import PracticeVocabulary
 import Testing
+import Theory
 
 /// A song's facts, as import keeps them: begun, finished, found again,
 /// renamed, and brought in line with the library's folders.
@@ -229,6 +230,51 @@ struct SongFactsTests {
 
         // Assert
         #expect(try journal.songs(withIDs: [song])[song]?.tempo == SongTempo(foundBPM: 88))
+    }
+
+    /// A song keeps the key heard in its sound and the one a person chose
+    /// apart: a key heard again, as the song opens once more, or an import
+    /// of it again, leaves the choice as it is.
+    @Test func aSongKeepsTheKeyHeardAndTheOneChosenApart() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let song = SongID()
+        try journal.begin(Self.harborRoad(song))
+        try journal.finish(song)
+        let (major, mixolydian) = (
+            ModalScale(home: PitchClass(7), mode: .ionian),
+            ModalScale(home: PitchClass(7), mode: .mixolydian)
+        )
+
+        // Act: heard
+        try journal.keepHeardKey(major, ofSong: song)
+
+        // Assert
+        #expect(try journal.songs(withIDs: [song])[song]?.key == SongKey(heard: major))
+
+        // Act: chosen, then heard again and imported again
+        try journal.chooseKey(mixolydian, ofSong: song)
+        try journal.keepHeardKey(major, ofSong: song)
+        try journal.updateFound(Self.harborRoad(song))
+
+        // Assert: the choice stays
+        #expect(
+            try journal.songs(withIDs: [song])[song]?.key
+                == SongKey(heard: major, chosen: mixolydian))
+    }
+
+    @Test func aSongTheJournalDoesntHaveReadyTakesNoKey() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let song = SongID()
+        try journal.begin(Self.harborRoad(song))
+        let key = ModalScale(home: PitchClass(0), mode: .ionian)
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.songUnknown) {
+            try journal.keepHeardKey(key, ofSong: song)
+        }
+        #expect(throws: Journal.Failure.songUnknown) { try journal.chooseKey(key, ofSong: song) }
     }
 
     @Test func theSongsTitlesAreTheReadySongsAlone() throws {

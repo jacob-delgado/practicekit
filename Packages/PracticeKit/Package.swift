@@ -41,10 +41,12 @@ let package = Package(
     targets: [
         .target(name: "Audio"),
         .testTarget(name: "AudioTests", dependencies: ["Audio"]),
-        // What the journal stores, in words every module shares: no
-        // dependency, so the journal can name it without Practice or Library.
-        .target(name: "PracticeVocabulary"),
-        .testTarget(name: "PracticeVocabularyTests", dependencies: ["PracticeVocabulary"]),
+        // What the journal stores, in words every module shares: only the
+        // music's own values, so the journal can name it without Practice
+        // or Library.
+        .target(name: "PracticeVocabulary", dependencies: ["Theory"]),
+        .testTarget(
+            name: "PracticeVocabularyTests", dependencies: ["PracticeVocabulary", "Theory"]),
         .target(name: "Library", dependencies: ["Audio", "PracticeVocabulary", "Theory"]),
         .testTarget(
             name: "LibraryTests",
@@ -98,9 +100,9 @@ let package = Package(
             dependencies: [
                 "Pipeline", "Audio", "Library", "PracticeVocabulary", "Separation", "CLAME",
             ]),
-        .target(name: "Journal", dependencies: ["PracticeVocabulary"]),
+        .target(name: "Journal", dependencies: ["PracticeVocabulary", "Theory"]),
         .testTarget(
-            name: "JournalTests", dependencies: ["Journal", "PracticeVocabulary"],
+            name: "JournalTests", dependencies: ["Journal", "PracticeVocabulary", "Theory"],
             // `just journal-shape` writes the listing the shape test reads.
             exclude: ["Shape/journal.shape.txt"]),
         .target(name: "Navigation"),

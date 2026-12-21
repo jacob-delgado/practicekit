@@ -1809,18 +1809,15 @@ suggestion the user takes is recorded.
   Yet*: "Drag songs into this window, or click Import Songs.", with
   *Import Songs…*.
 - **A song's own file that can't be read** (its sections, mix, speed and
-  Key, key name, tuning, chords, lyrics or tab; not one damaged, which is
-  set aside)
+  Key, tuning, chords, lyrics or tab; not one damaged, which is set
+  aside; the key the song is in is the journal's)
   is said with *Show in Finder* and *Try Again*, and the song opens
   without it. Nothing saves over it until the screen that couldn't read
   it reads it: another screen's read never vouches for it, though it
-  takes the sentence that the file couldn't be read away. Work that reads
-  the file to change it (the key heard in a song) says it couldn't read
-  it to save a change, and keeps saying so until its *Try Again* makes the
-  change, whatever another screen reads. A change that
+  takes the sentence that the file couldn't be read away. A change that
   would is refused and said, its *Try Again* reading the file, even after
   the first notice was dismissed. A change made at a stroke (a section, a
-  chord, the key, lyrics imported or looked up, a tab imported) isn't
+  chord, lyrics imported or looked up, a tab imported) isn't
   made ("Your change to Song A's sections wasn't saved: what was saved
   before couldn't be read, and saving would have erased it."); one made
   as it plays (a fader, the speed, the tuning) lasts until the person
@@ -1928,8 +1925,8 @@ suggestion the user takes is recorded.
   Finder*, which selects it. The banner says each song's in a sentence of
   its own, without file names: "Couldn't read Harbor Road's sections and
   chords, so they start empty. Mark them again in the song." (lyrics and
-  tab are added again; the key name, tuning and mix, speed and key
-  setting set again; takes
+  tab are added again; the tuning and mix, speed and key setting set
+  again; takes
   have nothing to say). The names the files were kept under are in its
   help ("Harbor Road's damaged files are kept as sections.damaged.json and
   chords.damaged.json."), and *Show in Finder* selects them all, a

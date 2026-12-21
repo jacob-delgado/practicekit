@@ -154,7 +154,8 @@ struct SessionView: View {
     private func songStep(_ focus: SongFocus) -> some View {
         if let song = song(focus), let stems = song.stems {
             PlayerView(
-                song: song, stems: stems, problems: problems, practicing: practicing,
+                song: song, stems: stems, journal: model.journal, problems: problems,
+                practicing: practicing,
                 people: people, recordsPlaying: false, part: focus.part, importAgain: importAgain,
                 loaded: { model.playerLoaded(focus.song, phase: $0) },
                 closing: { model.sessionScreenPlayerClosing($0) }
