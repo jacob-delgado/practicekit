@@ -161,7 +161,13 @@ struct PlayerView: View {
                 await model.load()
             }
             .task(id: model.isPlaying) { songStatus?.readTime(on: model.song) }
-            .onAppear { windowModels?.songOpened(model) }
+            .onAppear {
+                windowModels?.songOpened(model)
+                model.chordLane.undo.open(on: undoManager)
+            }
+            .onChange(of: undoManager) { _, undoManager in
+                model.chordLane.undo.open(on: undoManager)
+            }
             .onDisappear {
                 windowModels?.songClosed(model)
                 metronome?.close(model)
@@ -171,7 +177,7 @@ struct PlayerView: View {
                 model.saveNow()
                 // Undo can't show what it changed once the song is closed.
                 undoManager?.removeAllActions(withTarget: model)
-                undoManager?.removeAllActions(withTarget: model.chordLane)
+                model.chordLane.undo.close()
                 if let editor = model.tempoEditor {
                     undoManager?.removeAllActions(withTarget: editor)
                 }

@@ -5,21 +5,18 @@ import Theory
 extension PlayerModel {
     /// Finds a first draft of the chords from the song's stems, read from
     /// disk for it: the player holds its own copy, which it never shares.
-    /// Edits to the chords it replaces leave `undoManager`.
-    func findChords(undoManager: UndoManager?) async {
+    func findChords() async {
         await chordLane.findDraft(
-            stems: stems, key: keyGuess, tuningOffset: song.tuningOffset?.value ?? 0,
-            undoManager: undoManager)
+            stems: stems, key: keyGuess, tuningOffset: song.tuningOffset?.value ?? 0)
         // The chords found weigh in the song's likely key.
         readKey()
     }
 
     /// Finds a first draft of the song's chords in place of those it
     /// has, a person's changes too, as they said it may.
-    func findChordsReplacingChanges(undoManager: UndoManager?) async {
+    func findChordsReplacingChanges() async {
         await chordLane.findDraftReplacingChanges(
-            stems: stems, key: keyGuess, tuningOffset: song.tuningOffset?.value ?? 0,
-            undoManager: undoManager)
+            stems: stems, key: keyGuess, tuningOffset: song.tuningOffset?.value ?? 0)
         readKey()
     }
 

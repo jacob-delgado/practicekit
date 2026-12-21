@@ -9,7 +9,6 @@ import Theory
 /// one at the play position as the change happens (⌃⌘K).
 struct ChordLaneView: View {
     let model: PlayerModel
-    @Environment(\.undoManager) private var undoManager
     @State private var naming: ChordNaming?
     @State private var isConfirmingDraft = false
 
@@ -39,7 +38,7 @@ struct ChordLaneView: View {
         }
         .confirmationDialog(replacing.question, isPresented: $isConfirmingDraft) {
             Button(replacing.answer, role: .destructive) {
-                Task { await model.findChordsReplacingChanges(undoManager: undoManager) }
+                Task { await model.findChordsReplacingChanges() }
             }
         } message: {
             Text(replacing.message)
@@ -108,7 +107,7 @@ struct ChordLaneView: View {
                 Button("Rename \(shapeName(at: index))…") { naming = .rename(index) }
                     .help("Rename the chord at the play position")
                 Button("Remove \(shapeName(at: index))") {
-                    lane.remove(index, undoingWith: undoManager)
+                    lane.remove(index)
                 }
                 .help("Remove the chord at the play position (Edit › Undo puts it back)")
             }
@@ -194,7 +193,7 @@ struct ChordLaneView: View {
         if lane.timeline?.isChangedByAPerson == true {
             isConfirmingDraft = true
         } else {
-            Task { await model.findChords(undoManager: undoManager) }
+            Task { await model.findChords() }
         }
     }
 
@@ -228,7 +227,6 @@ private struct ChordBlocks: View {
     let model: PlayerModel
     let timeline: ChordTimeline
     @Binding var naming: ChordNaming?
-    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
         let window = model.notesWindow
@@ -280,12 +278,12 @@ private struct ChordBlocks: View {
         .contextMenu {
             Button("Rename \(name)…") { naming = .rename(index) }
             Button("Remove \(name)", role: .destructive) {
-                model.chordLane.remove(index, undoingWith: undoManager)
+                model.chordLane.remove(index)
             }
         }
         .accessibilityAction(named: "Rename") { naming = .rename(index) }
         .accessibilityAction(named: "Remove") {
-            model.chordLane.remove(index, undoingWith: undoManager)
+            model.chordLane.remove(index)
         }
     }
 }
