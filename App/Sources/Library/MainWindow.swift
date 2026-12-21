@@ -342,7 +342,7 @@ extension MainWindow {
                     }
                 }
             }
-            TrashSection(songs: library.trashed) { library.putBack($0, by: removal) }
+            TrashSection(songs: library.trashed) { removal.putBack($0) }
         }
         .accessibilityIdentifier("Songs")
         .accessibilityLabel("Songs")
@@ -530,7 +530,7 @@ extension MainWindow {
                     moveLaunchTuner(to: $0)
                 })
         } else if case .listed = library.listing, let trashed = library.selectedTrashed {
-            TrashedSongScreen(song: trashed) { library.putBack(trashed, by: removal) }
+            TrashedSongScreen(song: trashed) { removal.putBack(trashed) }
         } else if case .listed = library.listing {
             screen(for: library.selection)
         } else {
