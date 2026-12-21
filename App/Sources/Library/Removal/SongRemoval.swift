@@ -241,12 +241,15 @@ final class SongRemoval {
             try trash.notePutBack(song.id)
         } catch Journal.Failure.closed {
             // This window closed with the journal; the scan as it opens
-            // again finds the song ready.
+            // again finds the song ready. What any window offered of the
+            // song would look for its folder in the Trash.
+            undo.ended(song.id)
             return true
         } catch {
             // The journal carries on: the scan as the windows read the
             // library again finds the folder back, and notes the song
-            // ready.
+            // ready. No Undo is offered of a put back not noted.
+            undo.ended(song.id)
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
             return true
         }
