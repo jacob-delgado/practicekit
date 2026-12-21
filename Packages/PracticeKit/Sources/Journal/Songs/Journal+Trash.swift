@@ -1,6 +1,5 @@
 import Foundation
 import PracticeVocabulary
-import SwiftData
 
 /// A song in the Trash, as its section of the library lists it: one Put
 /// Back can bring back, its folder still where the Trash put it.
@@ -56,24 +55,6 @@ extension Journal {
         try write {
             guard let record = try existingRecord(of: song) else { throw Failure.songUnknown }
             record.change(to: try record.state.putBack(), at: date)
-        }
-    }
-
-    /// The songs moved to the Trash and not put back, the newest first,
-    /// whether or not the Trash still holds their folders: which it does
-    /// is ``TrashedSong/stillHeld(_:)``'s to say, away from the journal's
-    /// actor.
-    public func songsInTrash() throws -> [TrashedSong] {
-        let inTrash = SongRecord.State.Kind.inTrash.rawValue
-        let records = try context.fetch(
-            FetchDescriptor<SongRecord>(
-                predicate: #Predicate { $0.stateValue == inTrash },
-                sortBy: [SortDescriptor(\.stateChangedAt, order: .reverse)]))
-        return records.compactMap { record in
-            guard case .inTrash(let folder) = record.state else { return nil }
-            return TrashedSong(
-                id: record.songID, title: record.title, since: record.stateChangedAt,
-                folder: folder)
         }
     }
 }

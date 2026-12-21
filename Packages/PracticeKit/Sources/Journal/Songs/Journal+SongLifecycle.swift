@@ -63,22 +63,22 @@ extension Journal {
     /// after its folder moved in leaves it. A record whose state changed
     /// since the scan began is left as it is: the scan may have missed
     /// what changed it. Writes nothing when nothing changes. Returns the
-    /// folders it has no record of: songs PracticeKit has no details
-    /// for, which Add Again lists (``addAgain(_:tab:at:)``).
+    /// library's songs as they then are, read with the same fetch, so a
+    /// reload reads the records once: each fetch of them loads their
+    /// sections', chords' and lyrics' keys too.
     @discardableResult
-    public func syncSongs(_ folders: Set<SongID>, scanStartedAt: Date) throws -> Set<SongID> {
-        let uuids = folders.map(\.uuid)
-        let records = try context.fetch(
-            FetchDescriptor<SongRecord>(predicate: #Predicate { uuids.contains($0.id) }))
+    public func syncSongs(_ folders: Set<SongID>, scanStartedAt: Date) throws -> LibrarySongs {
+        let records = try context.fetch(FetchDescriptor<SongRecord>())
         let found = records.filter {
-            $0.state.found() != $0.state && $0.stateChangedAt < scanStartedAt
+            folders.contains($0.songID) && $0.state.found() != $0.state
+                && $0.stateChangedAt < scanStartedAt
         }
         if !found.isEmpty {
             try write {
                 for record in found { record.change(to: record.state.found(), at: .now) }
             }
         }
-        return folders.subtracting(records.map(\.songID))
+        return LibrarySongs(records, folders: folders)
     }
 
     /// Adds the song `found` again: a folder in the library the journal

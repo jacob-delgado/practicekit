@@ -29,7 +29,8 @@ struct AddAgainTests {
 
         // Act
         let withoutDetails = try journal.syncSongs(
-            [ready, importing, unknown], scanStartedAt: Self.noon - 5)
+            [ready, importing, unknown], scanStartedAt: Self.noon - 5
+        ).withoutDetails
 
         // Assert
         #expect(withoutDetails == [unknown])
@@ -54,7 +55,7 @@ struct AddAgainTests {
                     recordingTuningSemitones: -0.18, stemsID: stemsID,
                     tempo: SongTempo(foundBPM: 92), tab: tab)
             ])
-        #expect(try journal.syncSongs([song], scanStartedAt: Self.noon + 5) == [])
+        #expect(try journal.syncSongs([song], scanStartedAt: Self.noon + 5).withoutDetails == [])
         #expect(try journal.songTitles() == [song: "Harbor Road"])
     }
 

@@ -137,8 +137,12 @@ begun before the scan, finishes it, as a crash between the two leaves it
 Back, or a scan that finds the folder dragged back into `Songs/`, makes
 it `ready` again, forgetting that path; the Trash's
 section of the library lists only the songs whose folders the Trash
-still holds (`songsInTrash()`), so one emptied from the Trash is history
-only, listed nowhere, and its history keeps its title (`songTitles()`).
+still holds (`LibrarySongs.inTrash`, through `TrashedSong.stillHeld`), so
+one emptied from the Trash is history only, listed nowhere, and its
+history keeps its title (`songTitles()`). A library's reload reads the
+records once: the scan's `syncSongs` returns what it lists, names, offers
+to add again and shows in the Trash, as each fetch of the records loads
+their sections', chords' and lyrics' keys too.
 A folder the scan finds with no record,
 as after the journal started afresh, is named back, and Add Again makes
 its record `ready` at once from what the folder holds
