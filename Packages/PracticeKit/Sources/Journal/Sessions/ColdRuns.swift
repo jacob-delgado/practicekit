@@ -158,8 +158,10 @@ struct ColdRunsOverALoop {
     /// Adds the days of `session`'s cold runs.
     mutating func add(_ session: PracticeSession, calendar: Calendar) {
         guard let song = session.songID else { return }
-        for step in session.orderedSteps where step.playsTheSessionsSong {
-            for rep in step.orderedReps where rep.isColdRun {
+        // Unsorted: a set of days needs no order, and sorting every
+        // session's steps and reps again cost the long read half a second.
+        for step in session.steps ?? [] where step.playsTheSessionsSong {
+            for rep in step.reps ?? [] where rep.isColdRun {
                 let day = calendar.startOfDay(for: rep.playedAt)
                 switch rep.covered {
                 case .wholeSong: whole[song, default: []].insert(day)
