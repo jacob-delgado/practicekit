@@ -148,6 +148,12 @@ final class SettingsUITests: UITestCase {
         XCTAssertTrue(delete.appears(within: 10))
 
         // Act
+        let putBack =
+            "To bring it back, choose it under Trash at the end of the main window's sidebar "
+            + "and click Put Back."
+        let saysPutBack = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", putBack, putBack)
+        ).firstMatch.exists
         delete.click()
         let confirm = app.buttons["Delete Separated Tracks"]
         let asked = confirm.appears(within: 5)
@@ -162,6 +168,7 @@ final class SettingsUITests: UITestCase {
         // Assert
         XCTAssertTrue(asked, "deleting stems asks first")
         XCTAssertTrue(saysTrash, "and says the tracks go to the Trash")
+        XCTAssertTrue(saysPutBack, "the footer says where a song put in the Trash comes back")
         XCTAssertTrue(app.staticTexts["Can't Play This Song"].appears(within: 10))
     }
 
