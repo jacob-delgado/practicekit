@@ -14,8 +14,8 @@ public struct TempoChart: Equatable, Sendable {
         public let held: HeldTempoLines
         /// Each song's cold runs ever, by song.
         public let coldRuns: [SongID: [ColdRunPoint]]
-        /// Each song's days in the range whose cold run was over a section
-        /// or a loop, by song.
+        /// Each song's days whose cold run was over a section or a loop
+        /// and none over the whole song, ever, by song.
         public let coldRunsOverALoop: [SongID: [Date]]
         /// The day each song came into Can play, by song.
         public let canPlay: [SongID: Date]
@@ -107,7 +107,8 @@ public struct TempoChart: Equatable, Sendable {
         heldEver = song.flatMap { held.songs[$0] } ?? []
         self.coldRunsEver = coldRunsEver
         coldRuns = coldRunsEver.filter { $0.day >= read.firstDay }
-        coldRunsOverALoop = song.flatMap { read.coldRunsOverALoop[$0] } ?? []
+        coldRunsOverALoop =
+            song.flatMap { read.coldRunsOverALoop[$0] }?.filter { $0 >= read.firstDay } ?? []
         fastestRuns = line.flatMap { held.fastest[$0] }?.filter { $0.day >= read.firstDay } ?? []
         ableToPlayDay = song.flatMap { read.canPlay[$0] }.map(calendar.startOfDay)
             .flatMap { $0 >= read.firstDay ? $0 : nil }

@@ -337,9 +337,7 @@ final class ProgressModel {
         let firstDay = calendar.startOfDay(for: interval.start)
         let read = TempoChart.Read(
             held: history.held, coldRuns: history.coldRuns,
-            coldRunsOverALoop: try journal.coldRunsOverALoop(
-                for: person, in: DateInterval(start: firstDay, end: interval.end),
-                calendar: calendar),
+            coldRunsOverALoop: history.coldRunsOverALoop,
             canPlay: try journal.canPlayDates(for: person), firstDay: firstDay)
         return TempoChart(read, charting: figures.tempo.line, calendar: calendar)
     }

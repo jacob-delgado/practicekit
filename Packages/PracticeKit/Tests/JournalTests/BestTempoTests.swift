@@ -306,7 +306,7 @@ struct BestTempoTests {
             ])
     }
 
-    @Test func aDayWhoseColdRunWasOverALoopIsKeptApart() throws {
+    @Test func aDayWhoseColdRunWasOverALoopIsKeptApart() async throws {
         // Arrange: Monday, the whole song's cold run; Tuesday, the chorus's
         // alone; Wednesday, a plain loop's
         let journal = try songsJournal()
@@ -326,10 +326,11 @@ struct BestTempoTests {
         }
 
         // Act
-        let looped = try journal.coldRunsOverALoop(for: sam, in: Self.week, calendar: Self.calendar)
+        let read = try await journal.tempoHistory(
+            of: sam, before: Self.week.end, inARow: 5, calendar: Self.calendar)
 
         // Assert
-        #expect(looped == [songA: [Self.monday + 86_400, Self.monday + 2 * 86_400]])
+        #expect(read.coldRunsOverALoop[songA] == [Self.monday + 86_400, Self.monday + 2 * 86_400])
     }
 
     @Test func aSessionStillUnderWayHoldsItsTempoOnItsLine() throws {

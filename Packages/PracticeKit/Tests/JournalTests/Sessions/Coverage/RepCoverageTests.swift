@@ -331,7 +331,7 @@ struct RepCoverageTests {
         #expect(lines.sections[songA] == nil)
     }
 
-    @Test func aColdRunToTheClickAloneIsntTheSongsNorOverALoop() throws {
+    @Test func aColdRunToTheClickAloneIsntTheSongsNorOverALoop() async throws {
         // Arrange: the day's first run, clean at full speed to the click
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -348,7 +348,8 @@ struct RepCoverageTests {
 
         // Act
         let coldRuns = try journal.coldRuns(for: sam, in: days)
-        let overALoop = try journal.coldRunsOverALoop(for: sam, in: days)
+        let overALoop = try await journal.tempoHistory(of: sam, before: days.end, inARow: 5)
+            .coldRunsOverALoop
 
         // Assert
         #expect(coldRuns[songA] == nil)
