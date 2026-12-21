@@ -1,0 +1,51 @@
+import Foundation
+import PracticeVocabulary
+
+/// The library's songs as one read of their records gives them, after a
+/// scan of its folders (``Journal/syncSongs(_:scanStartedAt:)``): what a
+/// reload lists, names, offers to add again and shows in the Trash.
+public struct LibrarySongs: Equatable, Sendable {
+    /// The facts of the songs ready among the folders found, by ID: the
+    /// songs the library lists, as ``Journal/songs(withIDs:)`` reads them.
+    public let listed: [SongID: SongFacts]
+    /// The folders found that the journal has no record of: songs
+    /// PracticeKit has no details for, which Add Again lists
+    /// (``Journal/addAgain(_:tab:at:)``).
+    public let withoutDetails: Set<SongID>
+    /// What each song ready or in the Trash is called, as
+    /// ``Journal/songTitles()`` reads it.
+    public let names: SongNames
+    /// The songs moved to the Trash and not put back, the newest first,
+    /// whether or not the Trash still holds their folders: which it does
+    /// is ``TrashedSong/stillHeld(_:)``'s to say, away from the journal's
+    /// actor.
+    public let inTrash: [TrashedSong]
+
+    /// The songs `records` hold, with `folders` those a scan found.
+    init(_ records: [SongRecord], folders: Set<SongID>) {
+        var listed: [SongID: SongFacts] = [:]
+        var titles: [SongID: String] = [:]
+        var inTrash: [TrashedSong] = []
+        for record in records {
+            let song = record.songID
+            let kind = SongRecord.State.Kind(rawValue: record.stateValue)
+            if kind == .ready, folders.contains(song), listed[song] == nil {
+                listed[song] = record.facts
+            }
+            if case .inTrash(let folder) = record.state {
+                inTrash.append(
+                    TrashedSong(
+                        id: song, title: record.title, since: record.stateChangedAt,
+                        folder: folder))
+            }
+            // Named as songTitles() names: every record not importing.
+            if kind != .importing, titles[song] == nil {
+                titles[song] = record.title
+            }
+        }
+        self.listed = listed
+        withoutDetails = folders.subtracting(records.map(\.songID))
+        names = SongNames(titles)
+        self.inTrash = inTrash.sorted { $0.since > $1.since }
+    }
+}

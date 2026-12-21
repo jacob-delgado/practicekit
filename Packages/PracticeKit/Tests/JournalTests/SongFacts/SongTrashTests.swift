@@ -30,6 +30,12 @@ struct SongTrashTests {
         return (journal, song)
     }
 
+    /// The songs `journal` has in the Trash, as a scan of a library
+    /// without their folders reads them.
+    private static func inTrash(_ journal: Journal) throws -> [TrashedSong] {
+        try journal.syncSongs([], scanStartedAt: noon).inTrash
+    }
+
     /// A folder standing in for the song's in the Trash.
     private static func trashedFolder() throws -> URL {
         let folder = FileManager.default.temporaryDirectory
@@ -52,8 +58,8 @@ struct SongTrashTests {
         // Assert
         let trashed = TrashedSong(
             id: song, title: "Harbor Road", since: Self.noon + 60, folder: folder)
-        #expect(try journal.songsInTrash() == [trashed])
-        #expect(await TrashedSong.stillHeld(try journal.songsInTrash()) == [trashed])
+        #expect(try Self.inTrash(journal) == [trashed])
+        #expect(await TrashedSong.stillHeld(try Self.inTrash(journal)) == [trashed])
         #expect(try journal.songs(withIDs: [song]).isEmpty)
         #expect(try journal.songTitles()[song] == "Harbor Road")
         #expect(try journal.invariantViolations().isEmpty)
@@ -62,8 +68,8 @@ struct SongTrashTests {
         try FileManager.default.removeItem(at: folder)
 
         // Assert: still in the Trash, as far as the journal knows
-        #expect(try journal.songsInTrash() == [trashed])
-        #expect(await TrashedSong.stillHeld(try journal.songsInTrash()).isEmpty)
+        #expect(try Self.inTrash(journal) == [trashed])
+        #expect(await TrashedSong.stillHeld(try Self.inTrash(journal)).isEmpty)
         #expect(try journal.songs(withIDs: [song]).isEmpty)
         #expect(try journal.songTitles()[song] == "Harbor Road")
     }
@@ -81,7 +87,7 @@ struct SongTrashTests {
 
         // Assert
         #expect(try journal.songs(withIDs: [song]).keys.contains(song))
-        #expect(try journal.songsInTrash().isEmpty)
+        #expect(try Self.inTrash(journal).isEmpty)
         #expect(try journal.invariantViolations().isEmpty)
     }
 
@@ -101,12 +107,14 @@ struct SongTrashTests {
         #expect(try journal.songs(withIDs: [song]).isEmpty)
 
         // Act: one begun after it
-        let withoutDetails = try journal.syncSongs([song], scanStartedAt: Self.noon + 5)
+        let withoutDetails = try journal.syncSongs(
+            [song], scanStartedAt: Self.noon + 5
+        ).withoutDetails
 
         // Assert
         #expect(withoutDetails.isEmpty)
         #expect(try journal.songs(withIDs: [song]).keys.contains(song))
-        #expect(try journal.songsInTrash().isEmpty)
+        #expect(try Self.inTrash(journal).isEmpty)
     }
 
     /// A start, with what Move to Trash and Put Back refuse there, nil
@@ -133,16 +141,16 @@ struct SongTrashTests {
         let folder = try Self.trashedFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let (journal, song) = try Self.journal(with: commands.start, trashedAt: folder)
-        let trashedBefore = try journal.songsInTrash()
+        let trashedBefore = try Self.inTrash(journal)
 
         // Act & Assert
         if let trashRefusal = commands.trashRefusal {
             #expect(throws: trashRefusal) { try journal.moveToTrash(song, to: folder) }
-            #expect(try journal.songsInTrash() == trashedBefore)
+            #expect(try Self.inTrash(journal) == trashedBefore)
         }
         if let putBackRefusal = commands.putBackRefusal {
             #expect(throws: putBackRefusal) { try journal.putBack(song) }
-            #expect(try journal.songsInTrash() == trashedBefore)
+            #expect(try Self.inTrash(journal) == trashedBefore)
         }
         #expect(try journal.invariantViolations().isEmpty)
     }

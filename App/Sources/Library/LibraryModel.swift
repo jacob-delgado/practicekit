@@ -137,17 +137,15 @@ final class LibraryModel {
                 return
             }
             guard let self, !Task.isCancelled else { return }
-            let unknown = try journal.syncSongs(scan.ids, scanStartedAt: scanStartedAt)
-            let known = try journal.songs(withIDs: scan.ids)
-            let names = SongNames(try journal.songTitles())
-            let trashed = await TrashedSong.stillHeld(try journal.songsInTrash())
-            listing = .listed(scan.songs(knowing: known))
-            self.names = names
+            let songs = try journal.syncSongs(scan.ids, scanStartedAt: scanStartedAt)
+            let trashed = await TrashedSong.stillHeld(songs.inTrash)
+            listing = .listed(scan.songs(knowing: songs.listed))
+            names = songs.names
             self.trashed = trashed
             guard scan.unopenedFolders.isEmpty else {
                 throw LibraryProblems.FoldersNotOpened(scan.unopenedFolders, in: location.folder)
             }
-            withoutDetails.found(scan.folders.filter { unknown.contains($0.id) })
+            withoutDetails.found(scan.folders.filter { songs.withoutDetails.contains($0.id) })
         }
         if !listed, !Task.isCancelled { listing = listing.afterFailedRead() }
     }
