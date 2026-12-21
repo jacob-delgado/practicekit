@@ -17,8 +17,10 @@ final class ChordLane {
     let song: SongID
     /// The song's name, as a read or save that failed is said.
     private let name: String
-    /// The chords, once found or added: nil while there are none yet.
-    private(set) var timeline: ChordTimeline?
+    /// The chords as the journal keeps them, once read: none until
+    /// found or added. Until read, none are changed, as keeping the rest
+    /// would remove them.
+    private(set) var chords = JournalRead<ChordTimeline?>.unread
     /// Whether the lane shows above the waveform (View › Show Chords).
     var isShown = false
     /// Whether a draft is being found now.
@@ -28,9 +30,6 @@ final class ChordLane {
     private(set) var problem: String?
     /// The song's beats in seconds, once found, which a draft follows.
     @ObservationIgnored var beats: [Double] = []
-    /// Whether the chords were read: until then none are changed, as
-    /// keeping the rest would remove them.
-    @ObservationIgnored private var isRead = false
     private let journal: Journal
     private let problems: LibraryProblems
 
@@ -41,18 +40,18 @@ final class ChordLane {
         self.problems = problems
     }
 
+    /// The chords, once found or added: nil while there are none yet, or
+    /// they weren't read.
+    var timeline: ChordTimeline? { chords.value.flatMap(\.self) }
+
     /// Reads the chords the journal keeps; whether it could.
     @discardableResult
     func read() -> Bool {
         let (journal, song) = (journal, song)
         return problems.attempt(.notRead("\(name)'s chords")) { [weak self] in
-            self?.timeline = try journal.chordTimeline(of: song)
-            self?.isRead = true
+            self?.chords = .read(try journal.chordTimeline(of: song))
         }
     }
-
-    /// Whether the chords may be changed: once read.
-    private var mayChange: Bool { isRead || read() }
 
     /// Finds a first draft from the guitar and bass, replacing what's here:
     /// a removal from the chords it replaces can't be undone on
@@ -83,19 +82,18 @@ final class ChordLane {
 
     /// Names the chord at `index` again.
     func rename(_ index: Int, to chord: Chord) {
-        guard mayChange, var timeline else { return }
-        timeline.rename(index, to: chord)
-        keep(timeline)
+        guard timeline != nil else { return }
+        correct { $0.rename(index, to: chord) }
     }
 
     /// Removes the change at `index`; Edit › Undo Remove Chord, on
     /// `undoManager`, puts back what it took, keeping any change made
     /// since, and Redo removes it again.
     func remove(_ index: Int, undoingWith undoManager: UndoManager?) {
-        guard mayChange, var timeline, timeline.changes.indices.contains(index) else { return }
-        let removed = timeline.changes[index]
-        let gone = timeline.remove(index)
-        keep(timeline)
+        guard let changes = timeline?.changes, changes.indices.contains(index) else { return }
+        let removed = changes[index]
+        var gone: [ChordTimeline.Change] = []
+        guard correct({ gone = $0.remove(index) }) else { return }
         undoManager?.registerUndo(withTarget: self) { lane in
             MainActor.assumeIsolated {
                 lane.putBack(gone, removing: removed, undoingWith: undoManager)
@@ -108,10 +106,7 @@ final class ChordLane {
         _ gone: [ChordTimeline.Change], removing removed: ChordTimeline.Change,
         undoingWith undoManager: UndoManager?
     ) {
-        guard mayChange else { return }
-        var timeline = timeline ?? ChordTimeline()
-        timeline.putBack(gone)
-        keep(timeline)
+        guard correct({ $0.putBack(gone) }) else { return }
         // Registered while undoing, it is the redo.
         undoManager?.registerUndo(withTarget: self) { lane in
             MainActor.assumeIsolated {
@@ -124,10 +119,7 @@ final class ChordLane {
 
     /// Starts `chord` at `time`.
     func add(_ chord: Chord, at time: Double) {
-        guard mayChange else { return }
-        var timeline = timeline ?? ChordTimeline()
-        timeline.add(chord, at: time)
-        keep(timeline)
+        correct { $0.add(chord, at: time) }
     }
 
     /// Keeps `found`, the chords found in the sound, in place of those
@@ -136,17 +128,37 @@ final class ChordLane {
         let (journal, song) = (journal, song)
         let kept = problems.attempt(.notSaved("\(name)'s chords")) { [weak self] in
             try journal.keepFoundChords(found, of: song)
-            self?.timeline = ChordTimeline(changes: found)
-            self?.isRead = true
+            self?.chords = .read(ChordTimeline(changes: found))
         }
         if kept { problem = nil }
+    }
+
+    /// Corrects the chords with `edit`, none yet starting empty, and keeps
+    /// them in the journal for everyone; not until they are read, as
+    /// keeping the few shown would remove the rest. Whether it changed
+    /// them.
+    @discardableResult
+    private func correct(_ edit: (inout ChordTimeline) -> Void) -> Bool {
+        if !chords.isRead { read() }
+        do {
+            let corrected = try chords.change { timeline in
+                var corrected = timeline ?? ChordTimeline()
+                edit(&corrected)
+                timeline = corrected
+            }
+            keep(corrected ?? ChordTimeline())
+            return true
+        } catch {
+            // Unread: the read that failed is said in the window's notice,
+            // with Try Again, and nothing is kept over the journal's.
+            return false
+        }
     }
 
     /// Keeps `timeline`, as the person corrected it, in the journal for
     /// everyone; one that couldn't be saved is said in the window's
     /// notice, with Try Again.
     private func keep(_ timeline: ChordTimeline) {
-        self.timeline = timeline
         let (journal, song) = (journal, song)
         let kept = problems.attempt(.notSaved("\(name)'s chords")) {
             try journal.correctChords(timeline, of: song)
