@@ -170,7 +170,7 @@ struct MainWindow: View {
         .onChange(of: tempoCorrector.corrections.count) { session?.tempoMoved() }
         // A song whose sections have rigs switches the live rig as it plays.
         .onChange(of: player?.sectionRigSlot) { _, slot in
-            if let slot, play.isPlaying { play.slot = slot }
+            if let slot, play.isPlaying { play.slot = slot.rawValue }
         }
         // Tuned at launch in any window, this window's plan replans.
         .onChange(of: tuner?.launchTunedAt, initial: true) { models.launchTunedAt = $1 }

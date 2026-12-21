@@ -378,7 +378,7 @@ private struct RigOn: View {
         .overlay(alignment: .top) {
             if let next = player?.upcomingRig(current: rig.slot) {
                 Text(
-                    "\(next.section) coming: \(PlayModel.slotNames[next.slot]), \(rig.rigs[next.slot].name)"
+                    "\(next.section) coming: \(next.slot.name), \(rig.rigs[next.slot.rawValue].name)"
                 )
                 .font(.caption2)
                 .offset(y: -14)
