@@ -9,6 +9,7 @@ extension Journal {
             .face("key", of: SongRecord.self, keyBroken),
             .face("tuning", of: SongRecord.self, tuningBroken),
             .face("tab", of: SongRecord.self, tabBroken),
+            .face("state", of: SongRecord.self, stateBroken),
             lyricsRemovedRule,
         ]
     }
@@ -39,6 +40,13 @@ extension Journal {
                 Chord(symbol: symbol($0))?.symbol != symbol($0)
             }
         }
+    }
+
+    /// A song in the Trash says where its folder went there, and no other
+    /// does.
+    private static var stateBroken: [Predicate<SongRecord>] {
+        let inTrash = SongRecord.State.inTrash.rawValue
+        return [#Predicate { ($0.trashedPath == nil) == ($0.stateValue == inTrash) }]
     }
 
     /// The tuning is one this build names, and the band's capo is on the

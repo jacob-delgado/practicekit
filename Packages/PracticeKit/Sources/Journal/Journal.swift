@@ -26,6 +26,8 @@ public final class Journal {
         case songUnknown
         /// An import begun of a song the journal has a record of.
         case songKnown
+        /// A song put back from the Trash that isn't in it.
+        case songNotInTrash
         /// A section the journal has no record of, or one of another song
         /// than the one it is named on: nothing is kept of a part it
         /// can't name.

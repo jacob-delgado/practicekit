@@ -128,7 +128,14 @@ An import makes the record, `importing`, as it begins to move the song's
 folder in (`begin(_:)`), and makes it `ready` once the folder is in
 (`finish(_:)`); a scan that finds the folder of a record still importing,
 begun before the scan, finishes it, as a crash between the two leaves it
-(`syncSongs(_:scanStartedAt:)`). A folder the scan finds with no record,
+(`syncSongs(_:scanStartedAt:)`). Move to Trash makes a ready record
+`inTrash`, keeping where its folder went in the Trash (`trashedPath`),
+and Put Back, or a scan that finds the folder dragged back into
+`Songs/`, makes it `ready` again, forgetting that path; the Trash's
+section of the library lists only the songs whose folders the Trash
+still holds (`songsInTrash()`), so one emptied from the Trash is history
+only, listed nowhere, and its history keeps its title (`songTitles()`).
+A folder the scan finds with no record,
 as after the journal started afresh, is named back, and Add Again makes
 its record `ready` at once from what the folder holds
 (`addAgain(_:tab:at:)`). Only a `ready` song is listed, named in
@@ -557,6 +564,8 @@ combinations their face reads.
 - `face SongRecord.tab`: the tab's ID, where bar 1 starts and the beats to
   each quarter note, all three or none; bar 1 at or after the
   recording's start, and some beats to a quarter.
+- `face SongRecord.state`: a song in the Trash says where its folder went
+  there (`trashedPath`), and a song importing or ready doesn't.
 - `face Goal.aim`: a goal in words with its words, no target and no item;
   a tempo, streak or time goal with its one target and no words; a tempo
   a share of full speed on a song or part, and a metronome's BPM on a
