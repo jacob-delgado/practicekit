@@ -269,6 +269,10 @@ struct MainWindow: View {
         mainWindowPreview(songs: PreviewLibrary.songs)
     }
 
+    #Preview("A library of songs, the smallest window") {
+        mainWindowPreview(songs: PreviewLibrary.songs, width: 760, height: 560)
+    }
+
     #Preview("A song that can't play") {
         mainWindowPreview(
             songs: PreviewLibrary.songs, showing: .song(PreviewLibrary.stemsDeletedSong.id))
@@ -341,13 +345,15 @@ extension MainWindow {
         // hide the Playback menu's shortcut right after choosing a song or
         // a page.
         .onKeyPress(.space) { spaceInSidebar() }
-        .safeAreaInset(edge: .top) {
+        // Bars, not insets: the rows scroll under them behind the scroll
+        // edge effect, never text over text.
+        .safeAreaBar(edge: .top) {
             PersonMenu(model: people) { isAddingPerson = true }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaBar(edge: .bottom) {
             // At the foot of the sidebar, as in the approved design; also
             // in the app menu with ⌘,.
             SettingsLink {
@@ -358,6 +364,9 @@ extension MainWindow {
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        // Nearly opaque, as the top's is: a soft edge leaves a row's words
+        // showing faintly behind the link's.
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
         .navigationTitle("Library")
         .navigationSplitViewColumnWidth(min: 200, ideal: 240)
     }
