@@ -210,13 +210,16 @@ final class ColdRunSetUpUITests: UITestCase {
         // Act: its cold run, as the step begins
         app.startSession(song: "Flat Song 120")
 
-        // Assert: set up with Key as it was, and why it sits there
+        // Assert: set up with Key as it was, and why it sits there, the
+        // song's key named once the step's player has read it
         let set = ColdRunUITests.text(ColdRunUITests.setUpLine, in: app)
         XCTAssertTrue(set.appears(within: 10), "set up in the band's key")
         let why =
-            "Key is up 1 fret, the band's key on your guitar. The band tuned to E♭ standard (half "
-            + "step down): keep your guitar in standard tuning."
-        XCTAssertTrue(ColdRunUITests.text(why, in: app).exists, "why Key sits there")
+            "Key is up 1 fret (B♭ minor), the band's key on your guitar. The band tuned to E♭ "
+            + "standard (half step down): keep your guitar in standard tuning."
+        XCTAssertTrue(
+            ColdRunUITests.text(why, in: app).appears(within: 10),
+            "why Key sits there, its key named")
         XCTAssertTrue(ColdRunUITests.keyUpOneFret(in: app).exists, "Key left where it was")
 
         // Act: the cold run, clean
