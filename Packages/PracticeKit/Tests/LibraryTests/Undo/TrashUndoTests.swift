@@ -181,4 +181,74 @@ struct TrashUndoTests {
         #expect(window.menu.undoName == nil)
         #expect(window.menu.redoName == nil)
     }
+
+    /// What was offered under the window's earlier undo manager ends
+    /// there, not in the one the window has now: its target would be
+    /// gone, and Undo would reach for it.
+    @Test func whatWasOfferedEndsInTheUndoManagerItWasOfferedIn() async {
+        // Arrange
+        let window = Window(trash: Trash())
+        window.menu.event { window.moveToTrash(SongID()) }
+        window.undo.undoManager = UndoManager()
+
+        // Act
+        window.undo.endAll()
+        await window.menu.settle()
+
+        // Assert
+        #expect(window.menu.undoName == nil)
+    }
+
+    /// A window's offers go with it: the undo manager doesn't keep their
+    /// target, so Undo would reach for one that's gone.
+    @Test func whatWasOfferedGoesWithTheWindow() {
+        // Arrange
+        let menu = EditMenu()
+        var undo: TrashUndo? = TrashUndo()
+        undo?.undoManager = menu.undoManager
+        // In a pool of its own, as an event's is: listing the windows
+        // holds each until the pool drains.
+        autoreleasepool { menu.event { undo?.moved(SongID()) {} } }
+
+        // Act
+        undo = nil
+
+        // Assert
+        #expect(menu.undoName == nil)
+    }
+
+    /// A command in a window that has no undo manager yet still ends
+    /// what other windows offered of its song.
+    @Test func aCommandWithNoUndoManagerStillEndsTheOthersOffers() async {
+        // Arrange
+        let trash = Trash()
+        let (here, there) = (Window(trash: trash), Window(trash: trash))
+        let song = SongID()
+        here.menu.event { here.moveToTrash(song) }
+        there.undo.undoManager = nil
+
+        // Act
+        there.putBack(song)
+        await here.menu.settle()
+
+        // Assert
+        #expect(here.menu.undoName == nil)
+    }
+
+    /// A song moved by a command that offers no Undo, as when the journal
+    /// couldn't note it, ends what every window offered of it.
+    @Test func aSongMovedWithNoUndoOfItsOwnEndsEveryOffer() async {
+        // Arrange
+        let trash = Trash()
+        let (here, there) = (Window(trash: trash), Window(trash: trash))
+        let song = SongID()
+        here.menu.event { here.moveToTrash(song) }
+
+        // Act
+        there.undo.ended(song)
+        await here.menu.settle()
+
+        // Assert
+        #expect(here.menu.undoName == nil)
+    }
 }
