@@ -72,16 +72,16 @@ public struct SongStorage: Equatable, Sendable {
         guard now == folder else { throw DeletionFailure.songChanged }
     }
 
-    /// Moves `song`'s folder in `library`, everything kept beside it, to
-    /// the Trash with `trash`, returning where it went there, for Put Back
-    /// (``putBack(_:from:in:)``). Its practice is in the journal, which
-    /// stays. Only ever a song's own folder in `Songs/`, never the
-    /// library's. The Trash is asked for, as for
+    /// Moves song `id`'s folder in `library`, everything kept beside it,
+    /// to the Trash with `trash`, returning where it went there, for Put
+    /// Back (``putBack(_:from:in:)``). Its practice is in the journal,
+    /// which stays. Only ever a song's own folder in `Songs/`, named by its
+    /// ID, never the library's. The Trash is asked for, as for
     /// ``trashStems(of:ifStill:trash:)``.
     public static func moveToTrash(
-        _ song: Song, in library: LibraryLocation, trash: (URL) throws -> URL
+        _ id: SongID, in library: LibraryLocation, trash: (URL) throws -> URL
     ) throws -> URL {
-        try trash(SongFolder.folder(of: song.id, in: library))
+        try trash(SongFolder.folder(of: id, in: library))
     }
 }
 

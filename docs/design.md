@@ -3521,7 +3521,11 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   Finder*. A note whose failed save closed the history says the same on
   the history's screen, as the window closed with it; the next opening
   forgets it. *Edit › Undo Move to Trash* (⌘Z) in
-  the window that moved it puts it back. Before the folder goes, each
+  the window that moved it puts it back, and *Redo* moves it again; a
+  Put Back offers *Undo Put Back*, which moves it to the Trash again,
+  unasked, as Finder's does. A song moved or put back by any other
+  command, here or in another window, ends what Undo and Redo offered
+  of it, so neither is refused later. Before the folder goes, each
   window showing the song stops it, saves a take being recorded, and
   shows *Choose a Song*; a take saved later fails, said, rather than
   making the folder again. A library whose own folder holds tracks is
