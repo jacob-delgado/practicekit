@@ -20,4 +20,15 @@ public enum StepKind: String, CaseIterable, Sendable, Codable {
     case eyesClosed
     /// Off the guitar.
     case rest
+
+    /// Whether the step plays a song: hearing it, playing it, reviewing
+    /// it, or eyes closed. Its reps keep their tempo as a share of the
+    /// song's full speed (``RepTempo/song(speed:)``); any other step's
+    /// play to the metronome (``RepTempo/metronome(bpm:)``).
+    public var playsSong: Bool {
+        switch self {
+        case .hearIt, .song, .review, .eyesClosed: true
+        case .tune, .warmUp, .scale, .chordChanges, .rest: false
+        }
+    }
 }
