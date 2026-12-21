@@ -285,7 +285,9 @@ A person's ordered list of songs to play through, one after another.
 ### `SetlistEntry`
 
 One song at one place in a setlist; a song may come more than once.
-Removing the setlist removes its entries.
+Removing the setlist removes its entries. A song added must be in the
+library; one the setlist holds stays through the Trash, as Put Back may
+bring it back, so the setlist can still be changed around it.
 
 ### `Goal`
 
