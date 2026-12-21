@@ -1,5 +1,6 @@
 import Journal
 import Practice
+import PracticeVocabulary
 import Theory
 
 /// How a run was played, or the step's song plays: its tempo at the
@@ -89,9 +90,9 @@ public struct HowPlayed: Equatable, Sendable {
     /// song's is estimated, as its prompt says it: "once through at full
     /// speed (about 92 BPM), the song's guitar off: miss, kept going".
     public func said(_ rating: ReviewRun.Rating) -> String {
-        StepTally.RunThrough(rating, tempoBPM: tempoBPM, isGuitarOff: guitar == .silent).line {
-            Rep.tempo($0, fullSpeedBPM: $1, certainty: tempoCertainty)
-        }
+        StepTally.RunThrough(
+            rating, tempoBPM: tempoBPM, fullSpeedBPM: fullSpeedBPM, isGuitarOff: guitar == .silent
+        ).line { Rep.tempo($0, fullSpeedBPM: $1, certainty: tempoCertainty) }
     }
 
     /// Whether Key played the band's key on the person's guitar.
@@ -144,5 +145,18 @@ extension PlayedStretch {
         case .section(_, _, let loop): RepLoop(seconds: loop, leeway: 0)
         case .loop(let passage): RepLoop(seconds: passage.seconds, leeway: passage.leeway)
         }
+    }
+}
+
+extension HowPlayed {
+    /// What a run played so keeps in a step of `kind`: in a step that
+    /// plays a song, its share of the song's full speed as shown (its BPM
+    /// over the full speed's), to the click alone too, so it reads back
+    /// as it showed and anew once the tempo is corrected; in any other,
+    /// the metronome's `clickBPM`. Unmeasured with neither known.
+    public func repTempo(in kind: StepKind, clickBPM: Int?) -> RepTempo {
+        guard kind.playsSong else { return clickBPM.map { .metronome(bpm: $0) } ?? .unmeasured }
+        guard let tempoBPM, let fullSpeedBPM, fullSpeedBPM > 0 else { return .unmeasured }
+        return .song(speed: Double(tempoBPM) / Double(fullSpeedBPM))
     }
 }

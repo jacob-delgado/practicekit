@@ -149,7 +149,7 @@ public struct SongExporter: Sendable {
             loudness: options.loudness)
         let format = options.format
         let name = variant.fileName(
-            title: song.name, tempo: song.info.tempoBPM, fileExtension: format.fileExtension)
+            title: song.name, tempo: song.tempo.bpm, fileExtension: format.fileExtension)
         let final = mixes.appending(path: name)
         let part = mixes.appending(path: ".\(UUID().uuidString).\(format.fileExtension)")
         defer { FileManager.default.removeWorkingItem(at: part) }
@@ -179,7 +179,7 @@ public struct SongExporter: Sendable {
     /// The same tags as an M4A's, for an MP3's ID3v2 tag.
     private func mp3Tags(for variant: ExportVariant, of song: Song) -> MP3Encoder.Tags {
         MP3Encoder.Tags(
-            title: variant.title(song: song.name, tempo: song.info.tempoBPM),
+            title: variant.title(song: song.name, tempo: song.tempo.bpm),
             artist: song.facts.artist,
             album: "\(song.facts.album ?? "Practice") (Practice Tracks)",
             artwork: Self.artwork(of: song))
@@ -201,7 +201,7 @@ public struct SongExporter: Sendable {
         var items = [
             Self.item(
                 .commonIdentifierTitle,
-                variant.title(song: song.name, tempo: song.info.tempoBPM)
+                variant.title(song: song.name, tempo: song.tempo.bpm)
                     as NSString),
             Self.item(
                 .commonIdentifierAlbumName,

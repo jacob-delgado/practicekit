@@ -7,7 +7,7 @@ import Theory
 extension PlayerModel {
     /// The song's tempo at the current speed, when its tempo is known.
     var playingTempoBPM: Int? {
-        song.info.tempoBPM.map { Int(($0 * speed).rounded()) }
+        song.tempo.bpm.map { Int(($0 * speed).rounded()) }
     }
 
     /// Whether the guitar part alone is left out as the song plays: off for
@@ -64,7 +64,7 @@ extension PlayerModel {
         var off: [OffForTheTest.Setting] = []
         if !isInTheBandsKey { off.append(.key(keyShift, recorded: likelyKey)) }
         if speed != 1 {
-            off.append(.speed(bpm: playingTempoBPM, fullSpeedBPM: song.info.fullSpeedBPM))
+            off.append(.speed(bpm: playingTempoBPM, fullSpeedBPM: song.tempo.fullSpeedBPM))
         }
         if let focus { off.append(.focus(band: focus.title)) }
         if guitarIsHeard {
@@ -78,13 +78,13 @@ extension PlayerModel {
     /// Plays the song at `bpm`, within the speeds the player offers;
     /// nothing while its tempo isn't known.
     func play(atBPM bpm: Int) {
-        guard let tempo = song.info.tempoBPM, tempo > 0 else { return }
+        guard let tempo = song.tempo.bpm, tempo > 0 else { return }
         let range = SongSettings.speedRange
         speed = min(max(Double(bpm) / tempo, range.lowerBound), range.upperBound)
     }
 
     func apply(_ action: Suggestion.Action) {
-        let tempo = song.info.tempoBPM ?? 0
+        let tempo = song.tempo.bpm ?? 0
         switch action {
         case .slowDown(let bpm):
             // A BPM is a share of the song's tempo; without one, a tenth.

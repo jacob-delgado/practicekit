@@ -74,7 +74,7 @@ extension PlayerModel {
     /// the click keeps to the beats found. The chord lane and tab keep to
     /// the beats found.
     var clickGrid: ClickGrid {
-        let fullSpeed = tempoTried ?? (song.info.isTempoConfirmed ? song.info.fullSpeedBPM : nil)
+        let fullSpeed = tempoTried ?? (song.tempo.isConfirmed ? song.tempo.fullSpeedBPM : nil)
         return ClickGrid(fullSpeedBPM: fullSpeed, foundBPM: foundBeatsBPM)
             .startingOnStrongest(of: beatStrengths)
     }
@@ -107,7 +107,7 @@ extension PlayerModel {
     /// Song Tempo, which may yet be cancelled.
     private func savedGrid(of song: Song) -> ClickGrid {
         ClickGrid(
-            fullSpeedBPM: song.info.isTempoConfirmed ? song.info.fullSpeedBPM : nil,
+            fullSpeedBPM: song.tempo.isConfirmed ? song.tempo.fullSpeedBPM : nil,
             foundBPM: foundBeatsBPM)
     }
 
@@ -116,7 +116,7 @@ extension PlayerModel {
     /// off at full speed. Nil when it plays it, or the tempo isn't
     /// confirmed. Of the tempo saved, not one tried in Song Tempo.
     var tempoTheClickMisses: Int? {
-        guard song.info.isTempoConfirmed, let fullSpeed = song.info.fullSpeedBPM,
+        guard song.tempo.isConfirmed, let fullSpeed = song.tempo.fullSpeedBPM,
             let foundBeatsBPM
         else { return nil }
         guard !ClickGrid.canPlay(fullSpeed, onBeatsAt: foundBeatsBPM) else {

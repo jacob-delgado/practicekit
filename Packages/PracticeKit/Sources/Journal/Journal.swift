@@ -26,6 +26,11 @@ public final class Journal {
         case songUnknown
         /// An import begun of a song the journal has a record of.
         case songKnown
+        /// A tempo of another kind than what it is on plays: a song's share
+        /// of full speed on a step or goal that plays no song, a
+        /// metronome's tempo on one that plays a song, or a metronome's in
+        /// a reviewer's suggestion, which proposes a tempo on a song alone.
+        case wrongKindOfTempo
     }
 
     /// The container, which a read of its own opens a context on.

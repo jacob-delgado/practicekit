@@ -23,10 +23,11 @@ struct TempoHistoryTests {
             for: person, song: song, steps: [(.song, 10)], at: date)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
-            clean: false, coldRun: true, tempoBPM: bpm - 10, in: step, at: date + 10)
+            clean: false, coldRun: true, tempo: .song(atBPM: bpm - 10), in: step, at: date + 10)
         for rep in 1...5 {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: bpm, in: step, at: date + 10 + Double(rep))
+                clean: true, coldRun: false, tempo: .song(atBPM: bpm), in: step,
+                at: date + 10 + Double(rep))
         }
         try journal.finish(session, at: date + 600, pausedSeconds: 0)
     }

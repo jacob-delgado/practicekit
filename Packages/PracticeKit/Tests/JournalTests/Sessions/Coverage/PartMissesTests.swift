@@ -40,7 +40,7 @@ struct PartMissesTests {
         let step = try #require(session.orderedSteps.first)
         for (offset, rep) in reps.enumerated() {
             try journal.recordRep(
-                clean: rep.clean, coldRun: false, tempoBPM: 80, covering: rep.covering,
+                clean: rep.clean, coldRun: false, tempo: .song(atBPM: 80), covering: rep.covering,
                 over: loop, in: step, at: date + Double(offset + 1))
         }
         if finished { try journal.finish(session, at: date + 600, pausedSeconds: 0) }
@@ -225,7 +225,7 @@ struct PartMissesTests {
             at: Self.noon)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
-            clean: false, coldRun: false, tempoBPM: 80, in: step, at: Self.noon + 60)
+            clean: false, coldRun: false, tempo: .song(atBPM: 80), in: step, at: Self.noon + 60)
         try journal.keepRunThrough(
             ReviewRun.Rating(
                 kind: .review, ending: .stopped,

@@ -21,8 +21,10 @@ extension Journal {
     }
 
     /// Adds a goal for `person` on the day containing `date`, aiming at
-    /// `aim`. A goal `due` on a later day runs every day until that one,
-    /// as a teacher's does.
+    /// `aim`: a tempo on a song or section as a speed, on a scale or chord
+    /// change as a metronome's BPM (``Failure/wrongKindOfTempo``). A goal
+    /// `due` on a later day runs every day until that one, as a teacher's
+    /// does.
     @discardableResult
     public func addGoal(
         _ aim: Goal.Aim, source: Goal.Source, for person: Person, on date: Date,
@@ -41,6 +43,7 @@ extension Journal {
         _ aim: Goal.Aim, source: Goal.Source, for person: Person, on date: Date,
         by due: DayNumber? = nil, calendar: Calendar = .current
     ) throws -> Goal {
+        guard aim.tempoFitsItsItem else { throw Failure.wrongKindOfTempo }
         let day = DayNumber(date, in: calendar)
         let goal = Goal(person: person, day: day, aim: aim, source: source)
         context.insert(goal)

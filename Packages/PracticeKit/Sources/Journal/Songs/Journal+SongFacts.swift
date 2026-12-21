@@ -49,6 +49,14 @@ extension Journal {
         }
     }
 
+    /// Confirms `song`'s tempo as `bpm`, its full speed from now on, or
+    /// takes a confirmation back (nil), as Undo does: one column of the
+    /// song, and no run changes, as each keeps its speed and reads its BPM
+    /// anew. Throws ``Failure/songUnknown`` for a song not ready.
+    public func confirmTempo(_ bpm: Double?, ofSong song: SongID) throws {
+        try write { try record(of: song).confirmedTempoBPM = bpm }
+    }
+
     /// Forgets `song` if its import never finished: one ended before its
     /// folder moved into the library, which no scan will ever find. A
     /// song ready, or one the journal has no record of, is left as it
@@ -60,8 +68,9 @@ extension Journal {
 
     /// Keeps what an import of a song the library has found: its new
     /// tracks, at their gain, which play from now on, and the recording's
-    /// length and tuning. Its title stays the person's; a tag the file
-    /// lacked keeps the one the song has. Throws ``Failure/songUnknown``
+    /// length, tuning and tempo found. Its title, and a tempo a person
+    /// confirmed, stay the person's; a tag the file lacked keeps the one
+    /// the song has. Throws ``Failure/songUnknown``
     /// for a song the journal has no record of.
     public func updateFound(_ found: FoundSong) throws {
         try write {
@@ -70,6 +79,7 @@ extension Journal {
             record.stemsGainDB = found.stemsGainDB
             record.recordingSeconds = found.recordingSeconds
             record.recordingTuningSemitones = found.recordingTuningSemitones
+            record.foundTempoBPM = found.foundTempoBPM
             record.artist = found.artist ?? record.artist
             record.album = found.album ?? record.album
         }

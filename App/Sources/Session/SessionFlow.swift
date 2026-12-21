@@ -3,7 +3,6 @@ import Journal
 import Library
 import Observation
 import Practice
-import SongTempo
 
 /// The window's guided session, from Start to the summary's close: one per
 /// window, so the session's clock, chime, menu and summary work on every
@@ -15,8 +14,6 @@ final class SessionFlow {
     /// The window's journal, which a session is kept in; nil when the
     /// library's couldn't open.
     private let journal: Journal
-    /// What corrects a song's tempo, as a session's runs find it.
-    private let corrector: TempoCorrector
     /// The session, from Start until its summary closes.
     private(set) var session: SessionModel?
     /// Why the last Start failed, as a sentence; nil once it's seen.
@@ -26,11 +23,9 @@ final class SessionFlow {
     /// came from there.
     private(set) var origin = SidebarItem.today
 
-    /// No session yet, in the window whose library keeps `journal`, its
-    /// songs' tempos corrected by `corrector`.
-    init(journal: Journal, corrector: TempoCorrector) {
+    /// No session yet, in the window whose library keeps `journal`.
+    init(journal: Journal) {
         self.journal = journal
-        self.corrector = corrector
     }
 
     /// The person is going to plan a session, from `row`.
@@ -58,7 +53,7 @@ final class SessionFlow {
         do {
             let plan = try draft.approve()
             session = try SessionModel(
-                journal: journal, problems: today.problems, corrector: corrector,
+                journal: journal, problems: today.problems,
                 person: person,
                 plan: plan,
                 songID: today.songID,
@@ -129,8 +124,7 @@ extension SessionFlow {
     ) -> SessionFlow {
         let today = TodayModel.preview(
             library, length: .preset(minutes), song: song, drills: drills)
-        let flow = SessionFlow(
-            journal: library.journal, corrector: TempoCorrector(journal: library.journal))
+        let flow = SessionFlow(journal: library.journal)
         flow.start(
             person: library.person, today: today, songs: PreviewLibrary.songs,
             stepClick: MetronomeModel(offline: true))

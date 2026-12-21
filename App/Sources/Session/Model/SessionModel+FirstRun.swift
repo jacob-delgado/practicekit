@@ -3,7 +3,6 @@ import Foundation
 import Journal
 import Practice
 import PracticeVocabulary
-import SongTempo
 import Theory
 
 /// How the first run went: the day's cold run, or a later sitting's, at
@@ -71,19 +70,23 @@ extension SessionModel {
             first, played: played, as: .coldRun, slower: songBefore.slowerThanLeftOff(played))
     }
 
-    /// How the first run of step `step` was played, at the tempo the
-    /// journal keeps its rep at now: moved with its song's tempo since, as
-    /// the journal moved the rep, so the coach and Session Saved say the
-    /// tempo that is kept; and to the session's song, "about" it only
-    /// while its tempo is still estimated, not confirmed since.
+    /// How the first run of step `step` was played, at the tempo its rep
+    /// reads as now: its share of its song's full speed, corrected since
+    /// or not, so the coach and Session Saved say the tempo the journal
+    /// shows; and to the session's song, "about" it only while its tempo
+    /// is still estimated, not confirmed since.
     private func howFirstRunPlayed(inStep step: Int) -> HowPlayed {
         guard let first = firstRuns[step] else { return HowPlayed() }
-        let stepSongID = song(ofStep: step)?.song
         var played = first.played
-        played.tempoBPM = corrector.tempo(played.tempoBPM, ofSong: stepSongID, playedAt: first.at)
-        played.fullSpeedBPM = corrector.tempo(
-            played.fullSpeedBPM, ofSong: stepSongID, playedAt: first.at)
-        if stepSongID == songID, played.backing == .song {
+        // A rep not saved yet says the tempo as it was played.
+        if let rep = record.orderedSteps[step].orderedReps.first(where: { $0.playedAt == first.at }
+        ),
+            let fullSpeed = rep.songTempo?.fullSpeedBPM
+        {
+            played.tempoBPM = rep.tempoBPM
+            played.fullSpeedBPM = fullSpeed
+        }
+        if song(ofStep: step)?.song == songID, played.backing == .song {
             played.tempoCertainty = sessionSongTempoCertainty
         }
         return played

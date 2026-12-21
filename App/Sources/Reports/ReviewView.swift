@@ -435,7 +435,7 @@ private func previewReport(
             let helped = last.startedAt.addingTimeInterval(600)
             try journal.recordHelpShown(.missesInARow, in: last, at: helped)
             try journal.recordHelpTaken(
-                .slowDownBy, slowDownBPM: 10, in: last, at: helped.addingTimeInterval(10))
+                .slowDownBy, slowDownShare: 0.1, in: last, at: helped.addingTimeInterval(10))
         }
         var report = try PracticeReport.make(
             from: journal, for: person, in: DateInterval(start: start, end: end))

@@ -47,10 +47,11 @@ struct ReportSummaryTests {
         let song = session.orderedSteps[0]
         if sitting.coldRun != .none {
             try journal.recordRep(
-                clean: sitting.coldRun == .clean, coldRun: true, tempoBPM: 70, in: song,
+                clean: sitting.coldRun == .clean, coldRun: true, tempo: .song(atBPM: 70), in: song,
                 at: start + 30)
         }
-        try journal.recordRep(clean: true, coldRun: false, tempoBPM: 72, in: song, at: start + 60)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .song(atBPM: 72), in: song, at: start + 60)
         let drill = session.orderedSteps[1]
         try journal.enter(drill, at: start + 120)
         if let changes = sitting.changes {

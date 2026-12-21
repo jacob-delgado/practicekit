@@ -36,7 +36,8 @@ struct CleanRunTests {
             for rep in played {
                 time += 60
                 try journal.recordRep(
-                    clean: rep.isClean, coldRun: rep.isColdRun, tempoBPM: rep.bpm,
+                    clean: rep.isClean, coldRun: rep.isColdRun,
+                    tempo: .played(atBPM: rep.bpm, in: step),
                     covering: rep.covering, in: step, at: time)
             }
         }

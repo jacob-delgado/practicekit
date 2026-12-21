@@ -256,7 +256,8 @@ struct RunThroughOutcome: View {
                 at: lastWeek)
             guard let step = session.orderedSteps.first else { return }
             try journal.recordRep(
-                clean: false, coldRun: false, tempoBPM: 92, in: step, at: lastWeek + 60)
+                clean: false, coldRun: false, tempo: .song(speed: 1), in: step,
+                at: lastWeek + 60)
             try journal.keepRunThrough(
                 ReviewRun.Rating(kind: .review, ending: .stopped), ofRunAt: lastWeek + 60,
                 in: step)

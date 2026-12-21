@@ -1,30 +1,32 @@
 import Foundation
 import Journal
 import Library
+import PracticeVocabulary
 import SongTempo
 import Testing
 
-/// A song's tempo corrected: saved beside the song, with the runs at the
-/// old tempo moved to match, or neither; and when only the tempo could be
-/// saved, Try Again moves the runs.
+/// A song's tempo corrected: one write of its confirmed tempo, which every
+/// run on it reads its BPM from, kept as a share of full speed.
 @MainActor
 struct TempoCorrectorTests {
-    @Test func halvingTheTempoSavesItAndHalvesTheRuns() throws {
+    @Test func halvingTheTempoSavesItAndTheRunsReadHalved() throws {
         // Arrange
         let song = try PlayedSong()
         defer { song.remove() }
         let corrector = TempoCorrector(journal: song.journal)
         let halving = try corrector.saving(.halve, for: song.song)
+        let kept = song.keptTempos
 
         // Act
         try corrector.save(halving)
 
-        // Assert
-        #expect(song.savedTempo == 92)
+        // Assert: the song changed, and no run: each reads anew
+        #expect(song.saved == SongTempo(foundBPM: 184, confirmedBPM: 92))
+        #expect(song.keptTempos == kept)
         #expect(song.tempos == [35, 42])
     }
 
-    @Test func aTempoConfirmedAsFoundMovesNoRun() throws {
+    @Test func aTempoConfirmedAsFoundChangesNoRun() throws {
         // Arrange
         let song = try PlayedSong()
         defer { song.remove() }
@@ -35,12 +37,12 @@ struct TempoCorrectorTests {
         try corrector.save(confirming)
 
         // Assert
-        #expect(song.info.isTempoConfirmed)
+        #expect(song.saved?.isConfirmed == true)
         #expect(song.savedTempo == 184)
         #expect(song.tempos == [70, 84])
     }
 
-    @Test func aTempoWhoseRunsCantMoveIsPutBack() throws {
+    @Test func aCorrectionTheJournalCantSaveLeavesTheTempoAsItWas() throws {
         // Arrange
         let song = try PlayedSong()
         defer { song.remove() }
@@ -52,51 +54,27 @@ struct TempoCorrectorTests {
         #expect(throws: Journal.Failure.notSaved) { try corrector.save(halving) }
 
         // Assert
-        #expect(song.savedTempo == 184)
+        song.disk.free()
+        #expect(song.saved == SongTempo(foundBPM: 184))
         #expect(song.tempos == [70, 84])
     }
 
-    @Test func aTempoThatCantBePutBackIsSaidToBePartlySaved() throws {
-        // Arrange: the runs can't move, and by then the song's folder
-        // can't be written either
-        let song = try PlayedSong()
-        defer { song.remove() }
-        var announced = 0
-        let corrector = TempoCorrector(journal: song.journal) { announced += 1 }
-        let halving = try corrector.saving(.halve, for: song.song)
-        song.fillDisk(lockingTheSong: true)
-
-        // Act
-        #expect(throws: LibraryProblems.PartlySaved.self) { try corrector.save(halving) }
-
-        // Assert: every window reads the tempo saved, which the runs don't
-        // match yet
-        #expect(song.savedTempo == 92)
-        #expect(song.tempos == [70, 84])
-        #expect(announced == 1)
-    }
-
-    @Test func tryingAPartlySavedTempoAgainMovesTheRunsPlayedBeforeIt() throws {
-        // Arrange: halved, but only the tempo saved; then a run played at
-        // the new tempo
+    @Test func aCorrectionIsWorkedOutFromTheTempoSavedNow() throws {
+        // Arrange: halved in another window since the song was read
         let song = try PlayedSong()
         defer { song.remove() }
         let corrector = TempoCorrector(journal: song.journal)
-        let halving = try corrector.saving(.halve, for: song.song)
-        song.fillDisk(lockingTheSong: true)
-        #expect(throws: LibraryProblems.PartlySaved.self) { try corrector.save(halving) }
-        try song.disk.free()
-        try song.play([46], at: .now + 60)
+        try corrector.save(try corrector.saving(.halve, for: song.song))
 
         // Act
-        try corrector.save(halving)
+        let confirming = try corrector.saving(nil, for: song.song)
 
         // Assert
-        #expect(song.savedTempo == 92)
-        #expect(song.tempos == [35, 42, 46])
+        #expect(confirming.previous == SongTempo(foundBPM: 184, confirmedBPM: 92))
+        #expect(confirming.tempo == SongTempo(foundBPM: 184, confirmedBPM: 92))
     }
 
-    @Test func undoPutsTheTempoAndTheRunsBack() throws {
+    @Test func undoPutsTheTempoBack() throws {
         // Arrange
         let song = try PlayedSong()
         defer { song.remove() }
@@ -107,26 +85,11 @@ struct TempoCorrectorTests {
         try corrector.undo(saved)
 
         // Assert: estimated again, as found
-        #expect(song.info == SongInfo(tempoBPM: 184))
+        #expect(song.saved == SongTempo(foundBPM: 184))
         #expect(song.tempos == [70, 84])
     }
 
-    @Test func aTempoCanOnlyBeCorrectedWithTheJournalOpen() throws {
-        // Arrange
-        let song = try PlayedSong()
-        defer { song.remove() }
-        let corrector = TempoCorrector(journal: nil)
-        let halving = try corrector.saving(.halve, for: song.song)
-
-        // Act
-        #expect(throws: TempoCorrector.Failure.journalNotOpened) { try corrector.save(halving) }
-
-        // Assert
-        #expect(!corrector.canCorrect)
-        #expect(song.savedTempo == 184)
-    }
-
-    @Test func whatACorrectionMovesIsSaidBeforeItIsChosen() throws {
+    @Test func whatACorrectionChangesIsSaidBeforeItIsChosen() throws {
         // Arrange
         let song = try PlayedSong()
         defer { song.remove() }
@@ -136,6 +99,6 @@ struct TempoCorrectorTests {
         let moves = try corrector.moves(ofSong: song.song)
 
         // Assert
-        #expect(moves == TempoCorrector.Moves(bestClean: 84, moved: 2))
+        #expect(moves == TempoCorrector.Moves(bestCleanSpeed: 84.0 / 184, moved: 2))
     }
 }

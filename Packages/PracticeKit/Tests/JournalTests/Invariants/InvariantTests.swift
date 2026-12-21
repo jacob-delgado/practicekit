@@ -107,7 +107,8 @@ struct InvariantTests {
             for: sam, song: song, steps: [(.song, 10)], at: .now)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: 90, in: step, at: session.startedAt + 60)
+            clean: true, coldRun: false, tempo: .song(atBPM: 90), in: step,
+            at: session.startedAt + 60)
 
         // Act
         try journal.keepRunThrough(
@@ -169,7 +170,7 @@ struct InvariantTests {
     /// Each aim a reviewer can suggest is kept as the suggestion's face
     /// allows, and so is the goal accepting it makes.
     @Test(arguments: [
-        Goal.Aim.words("Verse by heart"), .tempo(bpm: 90, on: .section(id: "chorus-id")),
+        Goal.Aim.words("Verse by heart"), .tempo(.speed(0.9), on: .section(id: "chorus-id")),
         .streak(count: 5, on: .scale(id: "a-minor-1")), .minutes(20),
     ])
     func everyAimSuggestedKeepsItsFaces(aim: Goal.Aim) throws {

@@ -46,7 +46,7 @@ final class TemporaryFolder: Sendable {
     @discardableResult
     func writeSong(
         _ id: SongID = SongID(), title: String = "Song", artist: String? = nil,
-        stems: Bool = true, gainDB: Double = 0
+        stems: Bool = true, gainDB: Double = 0, tempo: SongTempo = SongTempo()
     ) throws -> SongID {
         try FileManager.default.createDirectory(
             at: url.appending(path: songPath(id)), withIntermediateDirectories: true)
@@ -57,7 +57,7 @@ final class TemporaryFolder: Sendable {
         known.withLock {
             $0[id] = SongFacts(
                 title: title, artist: artist, album: nil, recordingSeconds: 180,
-                recordingTuningSemitones: nil, stemsID: stemsID, stemsGainDB: gainDB)
+                recordingTuningSemitones: nil, stemsID: stemsID, stemsGainDB: gainDB, tempo: tempo)
         }
         return id
     }

@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import PracticeVocabulary
 import SongTempo
 
 /// A window's Edit menu: an undo manager whose groups close when each event
@@ -40,14 +41,14 @@ final class EditMenu {
     }
 }
 
-/// A player's tempo changes, as a window holds them: the editor, the info it
+/// A player's tempo changes, as a window holds them: the editor, the tempo it
 /// last showed, and the problems it said.
 @MainActor
 final class Player {
     /// What the player shows of its song.
     @MainActor
     final class Screen {
-        var info: SongInfo?
+        var tempo: SongTempo?
     }
 
     let editor: TempoEditor
@@ -58,9 +59,9 @@ final class Player {
     init(of song: PlayedSong, corrector: TempoCorrector? = nil) {
         editor = TempoEditor(
             corrector: corrector ?? TempoCorrector(journal: song.journal), problems: problems
-        ) { [screen] in screen.info = $1 }
+        ) { [screen] in screen.tempo = $1 }
     }
 
     /// The tempo the player shows.
-    var shownTempo: Int? { screen.info?.fullSpeedBPM }
+    var shownTempo: Int? { screen.tempo?.fullSpeedBPM }
 }

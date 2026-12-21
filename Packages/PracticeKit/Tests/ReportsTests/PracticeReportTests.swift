@@ -33,9 +33,9 @@ struct PracticeReportTests {
                 steps: [(.song, 10)], at: start)
             let step = try #require(session.orderedSteps.first)
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: nil, in: step, at: start + 60)
+                clean: true, coldRun: false, tempo: .unmeasured, in: step, at: start + 60)
             try journal.recordRep(
-                clean: false, coldRun: false, tempoBPM: nil, in: step, at: start + 90)
+                clean: false, coldRun: false, tempo: .unmeasured, in: step, at: start + 90)
             try journal.finish(session, at: start + 600, pausedSeconds: 0)
             try journal.rate(
                 session, feeling: .tooEasy, note: day == 0 ? "Chorus is clean" : "Rough day")
@@ -155,7 +155,7 @@ struct PracticeReportTests {
             at: Self.monday)
         let song = session.orderedSteps[2]
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: nil, in: song, at: Self.monday + 700)
+            clean: true, coldRun: false, tempo: .unmeasured, in: song, at: Self.monday + 700)
         try journal.finish(session, at: Self.monday + 900, pausedSeconds: 0)
 
         // Act
@@ -177,7 +177,7 @@ struct PracticeReportTests {
         try journal.enter(step, at: Self.monday)
         for (offset, tempo) in [80, 88].enumerated() {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: tempo, in: step,
+                clean: true, coldRun: false, tempo: .metronome(bpm: tempo), in: step,
                 at: Self.monday + Double(offset + 1) * 30)
         }
         try journal.recordChanges(21, of: "G→C", in: songA, for: sam, at: Self.monday + 200)
@@ -204,7 +204,7 @@ struct PracticeReportTests {
         let loop = RepLoop(seconds: 62...68, leeway: 2)
         for (offset, over) in [nil, loop, loop].enumerated() {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: over == nil ? 70 : 76,
+                clean: true, coldRun: false, tempo: .song(atBPM: over == nil ? 70 : 76),
                 covering: over == nil ? .wholeSong : .loop, over: over, in: step,
                 at: Self.monday + Double(offset + 1) * 60)
         }

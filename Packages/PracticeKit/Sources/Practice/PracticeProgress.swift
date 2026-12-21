@@ -84,25 +84,42 @@ public enum PracticeProgress {
         public let isClean: Bool
         /// Whether it was the step's first try, before warming up.
         public let isColdRun: Bool
-        /// The tempo it was played at, if known.
-        public let tempoBPM: Int?
+        /// The tempo it was played at: a share of its song's full speed,
+        /// or the metronome's.
+        public let tempo: RepTempo
+        /// The tempo of the song it played, as it stands now, which its
+        /// speed reads against; nil for a rep on no song.
+        public let songTempo: SongTempo?
 
-        /// A rep, clean or not, cold or not, at `tempoBPM`.
-        public init(isClean: Bool, isColdRun: Bool, tempoBPM: Int?) {
+        /// A rep, clean or not, cold or not, at `tempo`, on a song at
+        /// `songTempo` when it played one.
+        public init(isClean: Bool, isColdRun: Bool, tempo: RepTempo, songTempo: SongTempo?) {
             self.isClean = isClean
             self.isColdRun = isColdRun
-            self.tempoBPM = tempoBPM
+            self.tempo = tempo
+            self.songTempo = songTempo
+        }
+
+        /// The tempo it reads as, in BPM (``SongTempo/bpm(atSpeed:)``);
+        /// nil when not measured, or on a song with no tempo yet.
+        public var tempoBPM: Int? {
+            switch tempo {
+            case .song(let speed): songTempo?.bpm(atSpeed: speed)
+            case .metronome(let bpm): bpm
+            case .unmeasured: nil
+            }
         }
     }
 
-    /// What a goal with a number measures.
-    public enum Measure: Sendable {
-        /// The fastest clean rep, in BPM.
-        case tempo
-        /// The most clean reps in a row, after the cold run.
-        case streak
-        /// Minutes practiced.
-        case minutes
+    /// What a goal with a number aims at, on the item it measures.
+    public enum Target: Sendable {
+        /// The method's clean runs in a row on `item`, at `tempo` or
+        /// faster as the person reads both.
+        case tempo(TempoTarget, on: PracticeItem)
+        /// `count` clean reps in a row on `item`, after the cold run.
+        case streak(count: Int, on: PracticeItem)
+        /// `minutes` practiced.
+        case minutes(Int)
     }
 
     /// Reps played back to back in one step on the item it worked on, in
@@ -136,15 +153,20 @@ public enum PracticeProgress {
             self.minutes = minutes
         }
 
-        /// The most clean reps in a row on `item` at `tempo` or faster, or
-        /// at any tempo when nil, in any one stretch; cold runs are left
-        /// out.
-        public func longestCleanRun(on item: PracticeItem, atLeast tempo: Int? = nil) -> Int {
+        /// The most clean reps in a row on `item` reaching `tempo`
+        /// (``TempoTarget/isReached(by:on:)``), or at any tempo when nil,
+        /// in any one stretch; cold runs are left out.
+        public func longestCleanRun(
+            on item: PracticeItem, reaching tempo: TempoTarget? = nil
+        )
+            -> Int
+        {
             stretchesByItem[item, default: []].map { reps in
                 var run = 0
                 var longest = 0
                 for rep in reps where !rep.isColdRun {
-                    let fastEnough = tempo.map { (rep.tempoBPM ?? 0) >= $0 } ?? true
+                    let fastEnough =
+                        tempo.map { $0.isReached(by: rep.tempo, on: rep.songTempo) } ?? true
                     run = rep.isClean && fastEnough ? run + 1 : 0
                     longest = max(longest, run)
                 }
@@ -152,18 +174,15 @@ public enum PracticeProgress {
             }.max() ?? 0
         }
 
-        /// Whether the day reached `target` by `measure`: minutes of any
-        /// practice; or, on `item`, `cleanToPass` clean in a row at the
-        /// target tempo or faster, or the target's clean in a row. A tempo
-        /// or a streak without an item can't be reached.
-        public func isMet(
-            _ measure: Measure, target: Int, on item: PracticeItem?, cleanToPass: Int
-        ) -> Bool {
-            switch (measure, item) {
-            case (.minutes, _): minutes >= target
-            case (.tempo, let item?): longestCleanRun(on: item, atLeast: target) >= cleanToPass
-            case (.streak, let item?): longestCleanRun(on: item) >= target
-            case (.tempo, nil), (.streak, nil): false
+        /// Whether the day reached `target`: minutes of any practice; or,
+        /// on its item, `cleanToPass` clean in a row at its tempo or
+        /// faster, or its count of clean in a row.
+        public func isMet(_ target: Target, cleanToPass: Int) -> Bool {
+            switch target {
+            case .minutes(let target): minutes >= target
+            case .tempo(let tempo, let item):
+                longestCleanRun(on: item, reaching: tempo) >= cleanToPass
+            case .streak(let count, let item): longestCleanRun(on: item) >= count
             }
         }
     }

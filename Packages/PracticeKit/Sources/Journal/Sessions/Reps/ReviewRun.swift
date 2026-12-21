@@ -3,7 +3,7 @@ import SwiftData
 
 /// A review's run through its song, its first rep, as rated: what it
 /// played (a review or a play-through, of the song or one part of it),
-/// at what full speed, and how it went. Kept as soon as it is rated, and
+/// and how it went; at what share of full speed is its rep's. Kept as soon as it is rated, and
 /// again as a miss says whether it kept going and where it slipped. The
 /// song is its step's, and when it was played its rep's.
 @Model
@@ -18,8 +18,6 @@ final class RunThroughRecord {
     var partID: String?
     /// That part's name as it was then: "Verse".
     var partName: String?
-    /// The song's full speed then, when known.
-    var fullSpeedBPM: Int?
     /// How a run that wasn't clean went, as a ``ReviewRun/Ending`` raw
     /// value, once the person said: kept going or stopped. Nil for a clean
     /// run, and for a miss not yet said further.
@@ -40,7 +38,6 @@ final class RunThroughRecord {
         kindValue = rating.kind.rawValue
         partID = rating.part?.id
         partName = rating.part?.name
-        fullSpeedBPM = rating.fullSpeedBPM
         missValue =
             rating.ending == .keptGoing || rating.ending == .stopped
             ? rating.ending.rawValue : nil
@@ -57,8 +54,8 @@ final class RunThroughRecord {
     var rating: ReviewRun.Rating {
         ReviewRun.Rating(
             kind: ReviewRun.Kind(rawValue: kindValue) ?? .review,
-            part: ReviewRun.Part(id: partID, name: partName), fullSpeedBPM: fullSpeedBPM,
-            ending: ending, slippedIn: ReviewRun.Part(id: slippedPartID, name: slippedPartName))
+            part: ReviewRun.Part(id: partID, name: partName), ending: ending,
+            slippedIn: ReviewRun.Part(id: slippedPartID, name: slippedPartName))
     }
 
     /// The run through as the journal reads it back: what its step
@@ -119,22 +116,15 @@ public struct ReviewRun: Equatable, Sendable {
         public var kind: Kind
         /// The one part it played; nil for the whole song.
         public var part: Part?
-        /// The song's full speed, when known.
-        public var fullSpeedBPM: Int?
         /// How it went, so far.
         public var ending: Ending
         /// The part where it slipped, once the person says.
         public var slippedIn: Part?
 
-        /// A `kind` over `part` at `fullSpeedBPM`, ending `ending`,
-        /// slipped in `slippedIn`.
-        public init(
-            kind: Kind, part: Part? = nil, fullSpeedBPM: Int? = nil, ending: Ending,
-            slippedIn: Part? = nil
-        ) {
+        /// A `kind` over `part`, ending `ending`, slipped in `slippedIn`.
+        public init(kind: Kind, part: Part? = nil, ending: Ending, slippedIn: Part? = nil) {
             self.kind = kind
             self.part = part
-            self.fullSpeedBPM = fullSpeedBPM
             self.ending = ending
             self.slippedIn = slippedIn
         }
@@ -218,7 +208,8 @@ extension Journal {
             StepTally.RunThrough.OnceMore(isClean: $0.isClean, tempoBPM: $0.tempoBPM)
         }
         return StepTally.RunThrough(
-            kept.rating, tempoBPM: kept.rep.tempoBPM, isGuitarOff: kept.rep.isGuitarOff,
+            kept.rating, tempoBPM: kept.rep.tempoBPM,
+            fullSpeedBPM: step.playedSong?.tempo.fullSpeedBPM, isGuitarOff: kept.rep.isGuitarOff,
             onceMore: onceMore)
     }
 

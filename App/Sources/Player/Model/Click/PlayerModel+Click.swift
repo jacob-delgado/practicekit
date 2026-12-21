@@ -16,7 +16,7 @@ extension PlayerModel {
     /// the Tempo row's word, until it is confirmed (Song Tempo); nil
     /// otherwise.
     var clickTempoCaveat: String? {
-        guard song.info.isTempoConfirmed else { return "Tempo estimated" }
+        guard song.tempo.isConfirmed else { return "Tempo estimated" }
         // At a slower speed the two can round to one number: then it says
         // nothing more.
         guard let missed = tempoTheClickMisses, missed != clickTempoBPM else { return nil }

@@ -58,9 +58,9 @@ struct SessionTests {
 
         // Act
         try journal.recordRep(
-            clean: false, coldRun: true, tempoBPM: 80, in: step, at: Self.monday + 10)
+            clean: false, coldRun: true, tempo: .song(atBPM: 80), in: step, at: Self.monday + 10)
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: 80, in: step, at: Self.monday + 20)
+            clean: true, coldRun: false, tempo: .song(atBPM: 80), in: step, at: Self.monday + 20)
 
         // Assert
         #expect(step.orderedReps.map(\.isColdRun) == [true, false])
@@ -141,7 +141,8 @@ struct SessionTests {
             let session = try Self.start(journal, person, at: Self.monday)
             let step = try #require(session.orderedSteps.first)
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: 80, in: step, at: Self.monday + 30)
+                clean: true, coldRun: false, tempo: .played(atBPM: 80, in: step), in: step,
+                at: Self.monday + 30)
             try journal.finish(session, at: Self.monday + 60, pausedSeconds: 0)
         }
         let stepsEach = try #require(try journal.rowCounts()["SessionStep"]) / 2

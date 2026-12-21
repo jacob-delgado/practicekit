@@ -28,7 +28,8 @@ struct ColdRunTests {
         let session = try journal.startSession(
             for: person, song: song, steps: [(.song, 30)], at: date)
         let step = try #require(session.orderedSteps.first)
-        try journal.recordRep(clean: true, coldRun: true, tempoBPM: 80, in: step, at: date + 60)
+        try journal.recordRep(
+            clean: true, coldRun: true, tempo: .song(atBPM: 80), in: step, at: date + 60)
     }
 
     @Test func aLaterSittingTheSameDayFindsTheColdRunPlayed() throws {
@@ -92,7 +93,8 @@ struct ColdRunTests {
             at: Self.monday + 9 * Self.hour)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: 80, in: step, at: Self.monday + 9 * Self.hour)
+            clean: true, coldRun: false, tempo: .song(atBPM: 80), in: step,
+            at: Self.monday + 9 * Self.hour)
 
         // Act
         let played = try journal.hasPlayedColdRun(

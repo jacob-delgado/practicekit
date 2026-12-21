@@ -33,7 +33,7 @@ struct BlockWeeksTests {
         if let bpm {
             for rep in 0..<reps {
                 try journal.recordRep(
-                    clean: true, coldRun: coldRun, tempoBPM: bpm, in: step,
+                    clean: true, coldRun: coldRun, tempo: .played(atBPM: bpm, in: step), in: step,
                     at: date + Double(rep + 1))
             }
         }
@@ -66,13 +66,14 @@ struct BlockWeeksTests {
                 == BlockWeek(
                     number: 1, start: Self.monday, fullDays: 1, shortDays: 1,
                     practicedScales: false,
-                    songs: [songA: SongWeek(seconds: 25 * 60, heldBPM: 90)], metGoal: false))
+                    songs: [songA: SongWeek(seconds: 25 * 60, heldBPM: 90, fullSpeedBPM: 100)],
+                    metGoal: false))
         #expect(
             weeks[1]
                 == BlockWeek(
                     number: 2, start: Self.monday + 7 * Self.day, fullDays: 5, shortDays: 0,
                     practicedScales: false,
-                    songs: [songA: SongWeek(seconds: 75 * 60, heldBPM: nil)],
+                    songs: [songA: SongWeek(seconds: 75 * 60, heldBPM: nil, fullSpeedBPM: 100)],
                     metGoal: true))
         #expect(weeks[2].fullDays == 0 && weeks[2].songs.isEmpty && !weeks[2].metGoal)
     }
@@ -102,7 +103,7 @@ struct BlockWeeksTests {
         // Assert: the scale practiced; the song's own steps only, not the
         // warm-up's, the scale's or the review's
         #expect(week.practicedScales)
-        #expect(week.songs == [songA: SongWeek(seconds: 20 * 60, heldBPM: 94)])
+        #expect(week.songs == [songA: SongWeek(seconds: 20 * 60, heldBPM: 94, fullSpeedBPM: 100)])
     }
 
     @Test func aScaleStepNeverReachedIsntAScaleWorkedOn() throws {
@@ -152,8 +153,8 @@ struct BlockWeeksTests {
         // hold no tempo
         #expect(
             week.songs == [
-                songA: SongWeek(seconds: 20 * 60, heldBPM: 80),
-                songB: SongWeek(seconds: 20 * 60, heldBPM: 70),
+                songA: SongWeek(seconds: 20 * 60, heldBPM: 80, fullSpeedBPM: 100),
+                songB: SongWeek(seconds: 20 * 60, heldBPM: 70, fullSpeedBPM: 100),
             ])
     }
 
@@ -167,7 +168,7 @@ struct BlockWeeksTests {
         let step = try #require(session.orderedSteps.first)
         for (offset, bpm) in [100, 80, 80, 80, 80].enumerated() {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: bpm, in: step,
+                clean: true, coldRun: false, tempo: .song(atBPM: bpm), in: step,
                 at: Self.monday + Double(offset + 1) * 60)
         }
         try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
@@ -181,6 +182,26 @@ struct BlockWeeksTests {
 
         // Assert: held at the slowest of the five
         #expect(week.songs[songA]?.heldBPM == 80)
+    }
+
+    /// A week's song reads against the song's full speed in the journal
+    /// now, a gone song's too: a correction reads the week anew.
+    @Test func theWeeksSongReadsAgainstItsFullSpeedNow() throws {
+        // Arrange: held at 80 of 100, then the tempo confirmed at half
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.practice(journal, sam, at: Self.monday, minutes: 10, bpm: 80)
+        try journal.confirmTempo(50, ofSong: songA)
+
+        // Act
+        let week = try #require(
+            try journal.blockWeeks(
+                for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, inARow: 5,
+                calendar: Self.calendar
+            ).first)
+
+        // Assert: still 80% of full speed
+        #expect(week.mostPracticedSong == HeldTempo(song: songA, bpm: 40, fullSpeedBPM: 50))
     }
 
     @Test func aPartsCleanRunsArentTheWeeksTempo() throws {
@@ -199,7 +220,7 @@ struct BlockWeeksTests {
         try journal.enter(step, at: Self.monday + 3_600)
         for rep in 0..<5 {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: 95,
+                clean: true, coldRun: false, tempo: .song(atBPM: 95),
                 covering: .section(id: "chorus", name: "Chorus"), in: step,
                 at: Self.monday + 3_601 + Double(rep))
         }
@@ -235,7 +256,7 @@ struct BlockWeeksTests {
             try journal.enter(step, at: Self.monday + offset)
             for rep in 0..<5 {
                 try journal.recordRep(
-                    clean: true, coldRun: false, tempoBPM: bpm,
+                    clean: true, coldRun: false, tempo: .song(atBPM: bpm),
                     covering: .section(id: part.lowercased(), name: part), in: step,
                     at: Self.monday + offset + 1 + Double(rep))
             }
@@ -328,12 +349,12 @@ struct BlockWeekFigureTests {
         // Arrange: A half an hour, held at 60 of 92; B ten minutes, at 100
         // of 100
         let week = Self.blockWeek(songs: [
-            songA: SongWeek(seconds: 1_800, heldBPM: 60),
-            songB: SongWeek(seconds: 600, heldBPM: 100),
+            songA: SongWeek(seconds: 1_800, heldBPM: 60, fullSpeedBPM: 92),
+            songB: SongWeek(seconds: 600, heldBPM: 100, fullSpeedBPM: 100),
         ])
 
         // Act
-        let song = week.mostPracticedSong(fullSpeeds: [songA: 92, songB: 100])
+        let song = week.mostPracticedSong
 
         // Assert: the song worked on, though another was played faster
         #expect(song == HeldTempo(song: songA, bpm: 60, fullSpeedBPM: 92))
@@ -351,12 +372,12 @@ struct BlockWeekFigureTests {
     @Test func theWeeksSongWithoutFiveCleanInARowHasNoFigure() {
         // Arrange: A worked on longest, never five clean in a row
         let week = Self.blockWeek(songs: [
-            songA: SongWeek(seconds: 1_800, heldBPM: nil),
-            songB: SongWeek(seconds: 600, heldBPM: 100),
+            songA: SongWeek(seconds: 1_800, heldBPM: nil, fullSpeedBPM: 92),
+            songB: SongWeek(seconds: 600, heldBPM: 100, fullSpeedBPM: 100),
         ])
 
         // Act
-        let song = week.mostPracticedSong(fullSpeeds: [songA: 92, songB: 100])
+        let song = week.mostPracticedSong
 
         // Assert: not another song's figure in its place
         #expect(song == nil)
@@ -366,12 +387,13 @@ struct BlockWeekFigureTests {
         // row, at 72 of 92
         let week = Self.blockWeek(songs: [
             songA: SongWeek(
-                seconds: 1_800, heldBPM: nil, bestSection: HeldSection(name: "Chorus", bpm: 72)),
-            songB: SongWeek(seconds: 600, heldBPM: 100),
+                seconds: 1_800, heldBPM: nil, bestSection: HeldSection(name: "Chorus", bpm: 72),
+                fullSpeedBPM: 92),
+            songB: SongWeek(seconds: 600, heldBPM: 100, fullSpeedBPM: 100),
         ])
 
         // Act
-        let section = week.sectionAlone(fullSpeeds: [songA: 92, songB: 100])
+        let section = week.sectionAlone
 
         // Assert
         #expect(
@@ -383,11 +405,12 @@ struct BlockWeekFigureTests {
         // Arrange: A held whole at 60, its chorus alone at 72
         let week = Self.blockWeek(songs: [
             songA: SongWeek(
-                seconds: 1_800, heldBPM: 60, bestSection: HeldSection(name: "Chorus", bpm: 72))
+                seconds: 1_800, heldBPM: 60, bestSection: HeldSection(name: "Chorus", bpm: 72),
+                fullSpeedBPM: 92)
         ])
 
         // Act
-        let section = week.sectionAlone(fullSpeeds: [songA: 92])
+        let section = week.sectionAlone
 
         // Assert: the whole song's figure stands for the week
         #expect(section == nil)
@@ -396,14 +419,12 @@ struct BlockWeekFigureTests {
     func aMostPracticedSongWithoutAFullSpeedHasNoFigure(fullSpeed: Int?) {
         // Arrange: A the most practiced, its full speed unknown
         let week = Self.blockWeek(songs: [
-            songA: SongWeek(seconds: 1_800, heldBPM: 60),
-            songB: SongWeek(seconds: 600, heldBPM: 100),
+            songA: SongWeek(seconds: 1_800, heldBPM: 60, fullSpeedBPM: fullSpeed),
+            songB: SongWeek(seconds: 600, heldBPM: 100, fullSpeedBPM: 100),
         ])
 
         // Act
-        let song = week.mostPracticedSong(
-            fullSpeeds: [songB: 100].merging(
-                fullSpeed.map { [songA: $0] } ?? [:], uniquingKeysWith: { first, _ in first }))
+        let song = week.mostPracticedSong
 
         // Assert: not another song's figure in its place
         #expect(song == nil)

@@ -13,8 +13,8 @@ public final class TempoEditor {
     /// What saves the changes, shared by every window.
     public let corrector: TempoCorrector
     private let problems: LibraryProblems
-    /// Plays the song with the info saved.
-    private let show: @MainActor (Song, SongInfo) -> Void
+    /// Plays the song with the tempo saved.
+    private let show: @MainActor (Song, SongTempo) -> Void
     /// The corrections published by the changes, undos and redos made
     /// here, so Undo and Redo here end only when the song changes
     /// elsewhere.
@@ -24,10 +24,10 @@ public final class TempoEditor {
     public static let undoName = "Change Song Tempo"
 
     /// Changes tempos with `corrector`, saying what fails through
-    /// `problems`, and plays each song with its info as saved by `show`.
+    /// `problems`, and plays each song with its tempo as saved by `show`.
     public init(
         corrector: TempoCorrector, problems: LibraryProblems,
-        show: @escaping @MainActor (Song, SongInfo) -> Void
+        show: @escaping @MainActor (Song, SongTempo) -> Void
     ) {
         self.corrector = corrector
         self.problems = problems
@@ -35,8 +35,7 @@ public final class TempoEditor {
     }
 
     /// Changes `song`'s tempo by `correction`, or confirms it as found
-    /// when nil, moving the runs and goals at the old tempo with it, for
-    /// `undoManager` to put back.
+    /// when nil, for `undoManager` to put back.
     public func change(
         _ correction: TempoCorrection?, of song: Song, undoingWith undoManager: UndoManager?
     ) {
@@ -76,29 +75,21 @@ public final class TempoEditor {
         }
     }
 
-    /// Saves `saving`, then plays the song with its new info, and offers
+    /// Saves `saving`, then plays the song with its new tempo, and offers
     /// to undo it. One that can't be saved is said, and the song stays as
-    /// it was, unless its new tempo was saved without its runs: then it
-    /// shows the tempo saved, which the next change starts from, and Undo
-    /// of the changes before ends, since it couldn't step back past it.
+    /// it was.
     private func save(_ saving: TempoCorrector.Saving, undoingWith undoManager: UndoManager?) {
         problems.attempt(Self.problem(of: saving.song)) { [weak self, corrector] in
             guard let self else {
                 try corrector.save(saving)
                 return
             }
-            let saved: TempoCorrector.Saved
-            do {
-                saved = try noting(saving.info, of: saving.song) { try corrector.save(saving) }
-            } catch let partly as LibraryProblems.PartlySaved {
-                endUndo(on: undoManager)
-                throw partly
-            }
+            let saved = try noting(saving.tempo, of: saving.song) { try corrector.save(saving) }
             offerUndo(of: saved, on: undoManager)
         }
     }
 
-    /// Edit › Undo Change Song Tempo puts the tempo and the runs back.
+    /// Edit › Undo Change Song Tempo puts the tempo back.
     private func offerUndo(of saved: TempoCorrector.Saved, on undoManager: UndoManager?) {
         undoManager?.registerUndo(withTarget: self) { editor in
             editor.undo(saved, on: undoManager)
@@ -106,7 +97,7 @@ public final class TempoEditor {
         undoManager?.setActionName(Self.undoName)
     }
 
-    /// Puts the tempo and runs back as they were before `saved`, then
+    /// Puts the tempo back as it was before `saved`, then
     /// offers Redo to save it again. One that fails ends Undo and Redo
     /// here: they couldn't step past it.
     private func undo(_ saved: TempoCorrector.Saved, on undoManager: UndoManager?) {
@@ -148,7 +139,7 @@ public final class TempoEditor {
             let saved: TempoCorrector.Saved?
             do {
                 saved = try Self.unlessChangedSince {
-                    try noting(saving.info, of: saving.song) { try corrector.redo(undone) }
+                    try noting(saving.tempo, of: saving.song) { try corrector.redo(undone) }
                 }
             } catch {
                 endUndo(on: undoManager)
@@ -159,22 +150,16 @@ public final class TempoEditor {
         }
     }
 
-    /// Does `work`, which saves `info` for `song`, notes what it published
-    /// as made here, then plays the song with `info`. Saved without its
-    /// runs, `info` is shown too, since the next change starts from it.
+    /// Does `work`, which saves `tempo` for `song`, notes what it
+    /// published as made here, then plays the song with `tempo`.
     private func noting<Result>(
-        _ info: SongInfo, of song: Song, _ work: () throws -> Result
+        _ tempo: SongTempo, of song: Song, _ work: () throws -> Result
     ) throws -> Result {
         let published = corrector.corrections.count
         defer { made.formUnion(corrector.corrections.dropFirst(published).map(\.id)) }
-        do {
-            let result = try work()
-            show(song, info)
-            return result
-        } catch let partly as LibraryProblems.PartlySaved {
-            show(song, info)
-            throw partly
-        }
+        let result = try work()
+        show(song, tempo)
+        return result
     }
 
     /// Does `work`, an undo or a redo, unless the song changed elsewhere a

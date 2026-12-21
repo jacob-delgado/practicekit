@@ -14,8 +14,6 @@ public struct Song: Equatable, Sendable, Identifiable {
     /// What the journal knows of the song: its title, its tags, its
     /// recording.
     public let facts: SongFacts
-    /// The song's tempo, kept beside it.
-    public let info: SongInfo
     /// The album or song artwork saved beside the song, if it had any.
     public let coverArt: URL?
 
@@ -24,6 +22,9 @@ public struct Song: Equatable, Sendable, Identifiable {
 
     /// The song's title, as the library lists it.
     public var name: String { facts.title }
+
+    /// The song's tempo: found, and confirmed.
+    public var tempo: SongTempo { facts.tempo }
 
     /// How far the recording sits from A440; positive is sharp. Nil when
     /// it wasn't measured.
@@ -41,14 +42,12 @@ public struct Song: Equatable, Sendable, Identifiable {
     /// checked. The scanner's songs keep their stems in `folder`; these
     /// `stems` may be anywhere, or files that don't exist.
     public init(
-        id: SongID, folder: URL, stems: StemFiles?, facts: SongFacts, info: SongInfo = SongInfo(),
-        coverArt: URL? = nil
+        id: SongID, folder: URL, stems: StemFiles?, facts: SongFacts, coverArt: URL? = nil
     ) {
         self.id = id
         self.folder = folder
         self.stems = stems
         self.facts = facts
-        self.info = info
         self.coverArt = coverArt
     }
 
@@ -60,12 +59,14 @@ public struct Song: Equatable, Sendable, Identifiable {
             stems: found.completeStems[facts.stemsID].flatMap {
                 StemFiles.find(in: $0, storedGain: Decibels(facts.stemsGainDB))
             },
-            facts: facts, info: found.info, coverArt: found.coverArt)
+            facts: facts, coverArt: found.coverArt)
     }
 
-    /// The song with `info` in place of its own, as a save changes it.
-    public func with(_ info: SongInfo) -> Song {
-        Song(id: id, folder: folder, stems: stems, facts: facts, info: info, coverArt: coverArt)
+    /// The song with `tempo` in place of its own, as a correction saves it.
+    public func with(_ tempo: SongTempo) -> Song {
+        var facts = facts
+        facts.tempo = tempo
+        return Song(id: id, folder: folder, stems: stems, facts: facts, coverArt: coverArt)
     }
 }
 
@@ -81,19 +82,13 @@ public struct SongFolderFound: Equatable, Sendable {
     public let completeStems: [UUID: URL]
     /// The song's artwork, if it has any.
     public let coverArt: URL?
-    /// The song's tempo, kept beside it.
-    public let info: SongInfo
 
     /// A folder as given: nothing is read or checked.
-    public init(
-        id: SongID, folder: URL, completeStems: [UUID: URL] = [:], coverArt: URL? = nil,
-        info: SongInfo = SongInfo()
-    ) {
+    public init(id: SongID, folder: URL, completeStems: [UUID: URL] = [:], coverArt: URL? = nil) {
         self.id = id
         self.folder = folder
         self.completeStems = completeStems
         self.coverArt = coverArt
-        self.info = info
     }
 }
 
@@ -175,8 +170,7 @@ public enum LibraryScanner {
             completeStems: Dictionary(stems, uniquingKeysWith: { first, _ in first }),
             coverArt: CoverArt.names.first(where: names.contains).map {
                 folder.appending(path: $0)
-            },
-            info: SongInfo.load(from: SongInfo.url(in: folder)))
+            })
     }
 }
 

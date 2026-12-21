@@ -202,7 +202,7 @@ private struct Display: View {
     }
 
     private var tempo: String {
-        guard let bpm = player?.song.info.tempoBPM else { return "–" }
+        guard let bpm = player?.song.tempo.bpm else { return "–" }
         return "\(Int((bpm * (player?.speed ?? 1)).rounded()))"
     }
 

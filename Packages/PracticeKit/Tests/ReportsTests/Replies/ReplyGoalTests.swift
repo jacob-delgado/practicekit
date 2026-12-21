@@ -49,7 +49,7 @@ struct ReplyGoalTests {
     @Test(arguments: [
         (
             PracticeReport.SuggestedGoal.Target.tempo(song: "Basket Case", bpm: 90),
-            Goal.Aim.tempo(bpm: 90, on: .song(basketCase))
+            Goal.Aim.tempo(.speed(0.9), on: .song(basketCase))
         ),
         (.cleanStreak(song: "Basket Case", count: 10), .streak(count: 10, on: .song(basketCase))),
         (.minutes(20), .minutes(20)),
@@ -82,6 +82,29 @@ struct ReplyGoalTests {
         // Assert: its words, checked off by hand
         let accepted = try #require(goals.first)
         #expect(accepted.aim == .words("Basket Case: 5 clean in a row at 90 BPM"))
+    }
+
+    /// A tempo goal keeps a share of the song's full speed: on a song
+    /// with no tempo the reviewer's BPM has none, so it comes in words.
+    @Test func aTempoGoalOnASongWithNoTempoComesInWords() throws {
+        // Arrange: Basket Case with its tempo taken back
+        let goal = PracticeReport.SuggestedGoal(
+            day: Self.nextMonday, target: .tempo(song: "Basket Case", bpm: 90), cleanInARow: 5)
+        let (journal, sam) = try Self.journal()
+        try journal.updateFound(
+            FoundSong(id: basketCase, title: "Basket Case", recordingSeconds: 180, stemsID: UUID()))
+        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
+            by: "Ms. Lee")
+        reply.suggestedGoals = [goal]
+
+        // Act
+        try reply.takeIn(to: journal, songs: library)
+
+        // Assert
+        #expect(
+            try journal.pendingSuggestions(for: sam).map(\.aim) == [
+                .words("Basket Case: 5 clean in a row at 90 BPM")
+            ])
     }
 
     /// `goal`, suggested in a reply to Sam's week, taken in and accepted
@@ -190,7 +213,7 @@ struct ReplyGoalTests {
         (
             PracticeReport.SuggestedGoal.Target.tempo(
                 song: "Basket Case", bpm: 90, part: .init(id: "chorus-id", name: "Chorus")),
-            Goal.Aim.tempo(bpm: 90, on: .section(id: "chorus-id"))
+            Goal.Aim.tempo(.speed(0.9), on: .section(id: "chorus-id"))
         ),
         (
             .cleanStreak(

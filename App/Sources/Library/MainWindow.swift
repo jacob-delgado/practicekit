@@ -599,7 +599,7 @@ extension MainWindow {
                 startSession: planSession)
         case .journal:
             JournalView(
-                model: journalScreen, songs: library.songs, names: library.names,
+                model: journalScreen, names: library.names,
                 startSession: planSession)
         case .importSongs:
             ImportView(model: imports)

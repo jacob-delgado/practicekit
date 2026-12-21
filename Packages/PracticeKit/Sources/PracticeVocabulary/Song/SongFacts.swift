@@ -24,11 +24,15 @@ public struct SongFacts: Equatable, Sendable {
     /// 24-bit FLAC can't hold a separated stem's peaks above full scale,
     /// so the four were scaled down together, and playback undoes it.
     public var stemsGainDB: Double
+    /// The song's tempo: found in the recording, and confirmed by a
+    /// person.
+    public var tempo: SongTempo
 
     /// A song's facts, as given.
     public init(
         title: String, artist: String? = nil, album: String? = nil, recordingSeconds: Double,
-        recordingTuningSemitones: Double? = nil, stemsID: UUID, stemsGainDB: Double = 0
+        recordingTuningSemitones: Double? = nil, stemsID: UUID, stemsGainDB: Double = 0,
+        tempo: SongTempo = SongTempo()
     ) {
         self.title = title
         self.artist = artist
@@ -37,6 +41,7 @@ public struct SongFacts: Equatable, Sendable {
         self.recordingTuningSemitones = recordingTuningSemitones
         self.stemsID = stemsID
         self.stemsGainDB = stemsGainDB
+        self.tempo = tempo
     }
 }
 
@@ -61,12 +66,14 @@ public struct FoundSong: Equatable, Sendable {
     public var stemsID: UUID
     /// The gain, in decibels, those tracks were stored at.
     public var stemsGainDB: Double
+    /// The tempo found in the recording, in BPM; nil when none was.
+    public var foundTempoBPM: Double?
 
     /// What an import found, as given.
     public init(
         id: SongID, title: String, artist: String? = nil, album: String? = nil,
         recordingSeconds: Double, recordingTuningSemitones: Double? = nil, stemsID: UUID,
-        stemsGainDB: Double = 0
+        stemsGainDB: Double = 0, foundTempoBPM: Double? = nil
     ) {
         self.id = id
         self.title = title
@@ -76,6 +83,7 @@ public struct FoundSong: Equatable, Sendable {
         self.recordingTuningSemitones = recordingTuningSemitones
         self.stemsID = stemsID
         self.stemsGainDB = stemsGainDB
+        self.foundTempoBPM = foundTempoBPM
     }
 
     /// The song `id` found as `facts` say: an import of it again, or a
@@ -85,6 +93,6 @@ public struct FoundSong: Equatable, Sendable {
             id: id, title: facts.title, artist: facts.artist, album: facts.album,
             recordingSeconds: facts.recordingSeconds,
             recordingTuningSemitones: facts.recordingTuningSemitones, stemsID: facts.stemsID,
-            stemsGainDB: facts.stemsGainDB)
+            stemsGainDB: facts.stemsGainDB, foundTempoBPM: facts.tempo.foundBPM)
     }
 }

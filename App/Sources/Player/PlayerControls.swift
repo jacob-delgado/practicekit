@@ -127,7 +127,7 @@ struct PlayerControls: View {
         GridRow(alignment: .firstTextBaseline) {
             Text("Click").fontWeight(.medium)
             Text(
-                model.song.info.fullSpeedBPM == nil
+                model.song.tempo.fullSpeedBPM == nil
                     ? "The drums have no steady beat to click on. ⌘K starts the metronome."
                     : "The drums have no steady beat to click on. ⌘K starts the metronome at the song's tempo."
             )
@@ -205,7 +205,7 @@ extension PlayerControls {
     /// a tick mark for each of ninety tempos. 5% a stop when it isn't.
     @ViewBuilder fileprivate var speedSlider: some View {
         Group {
-            if let fullSpeed = model.song.info.fullSpeedBPM, fullSpeed > 0 {
+            if let fullSpeed = model.song.tempo.fullSpeedBPM, fullSpeed > 0 {
                 let tempos = SongSettings.tempoRange(fullSpeedBPM: fullSpeed)
                 Slider(
                     value: Binding(
@@ -241,7 +241,7 @@ extension PlayerControls {
     /// "92 BPM", the tempo the speed plays the song at, "about" while the
     /// tempo is estimated; nil with no tempo.
     fileprivate var tempoAtSpeed: String? {
-        guard let fullSpeed = model.song.info.fullSpeedBPM else { return nil }
+        guard let fullSpeed = model.song.tempo.fullSpeedBPM else { return nil }
         let playing = Int((Double(fullSpeed) * model.speed).rounded())
         return model.tempoCertainty.said(playing)
     }
@@ -301,7 +301,7 @@ extension PlayerControls {
     }
 
     private var tempoAction: (title: String, help: String) {
-        guard model.song.info.tempoBPM != nil else {
+        guard model.song.tempo.bpm != nil else {
             return ("Set Tempo…", "Tap along or type the song's tempo")
         }
         guard model.isTempoEstimated else {
@@ -424,7 +424,7 @@ private func clicking(foundBPM: Double, savingIn name: String) -> PlayerModel {
 @MainActor
 private func confirmingTempo(of model: PlayerModel) {
     let song = model.song
-    model.song = song.with(song.info.confirmingTempo())
+    model.song = song.with(song.tempo.confirming())
 }
 
 #Preview("The click on, its accent moved") {

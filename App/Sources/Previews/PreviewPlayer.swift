@@ -50,9 +50,7 @@ extension PlayerModel {
             try write(folder)
         }
         return preview(
-            Song(
-                id: typical.id, folder: folder, stems: typical.stems, facts: typical.facts,
-                info: typical.info),
+            Song(id: typical.id, folder: folder, stems: typical.stems, facts: typical.facts),
             problems: problems)
     }
 

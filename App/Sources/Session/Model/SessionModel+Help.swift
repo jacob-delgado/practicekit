@@ -34,9 +34,10 @@ extension SessionModel {
             return
         }
         let date = Date.now
+        let share = suggestion.slowDownShare(ofFullSpeed: songPlaying.fullSpeedBPM)
         problems.attempt(.notSaved("the help you tried")) { [journal, record] in
             try journal.recordHelpTaken(
-                suggestion.kind, slowDownBPM: suggestion.slowDownBPM, in: record, at: date)
+                suggestion.kind, slowDownShare: share, in: record, at: date)
         }
     }
 

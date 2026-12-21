@@ -93,7 +93,13 @@ position 3") are composed from these as it is read, never stored.
 ### `RepRecord`
 
 One try at an item: clean or not, at what tempo, whether it was the cold
-run, and how it was played: with the song's guitar part silent (the
+run, and how it was played. Its tempo is what was played: in a step that
+plays a song, its share of the song's full speed (`songSpeed`, 0.75 for
+three quarters), which reads as a BPM at the song's tempo now
+(`tempoBPM`), so correcting the song's tempo changes no rep and every
+run on it reads anew; in any other step, the metronome's BPM
+(`metronomeBPM`). Its face `tempo` (`RepTempo`) is one or the other, or
+neither for a run with no tempo. It was played with the song's guitar part silent (the
 person played it themselves) or heard, how far Key moved the song from
 its recorded key (a run a half step up isn't the song in the band's key),
 what it covered of the song (the whole song, a section, a plain loop, or
@@ -105,7 +111,7 @@ through slipped in held, say so.
 ### `RunThroughRecord`
 
 A review step's first rep, its run through: a review or a play-through,
-of the whole song or one part, the song's full speed then, and how a run
+of the whole song or one part, and how a run
 that wasn't clean went (kept going or stopped, and the part it slipped
 in). Kept as soon as the run is rated, and again as each question about a
 miss is answered. Its song is its step's, and when it was played its
@@ -149,6 +155,13 @@ no longer keeps:
   song's plays, and how far its four tracks were scaled down together as
   they were written, which playback undoes. Both change in one write, as
   tracks made again replace the old.
+- `tempo` (`SongTempo`): the tempo found in the recording as it was
+  imported (`foundTempoBPM`), and the one a person confirmed in Song
+  Tempo (`confirmedTempoBPM`), kept apart: the confirmed is the song's
+  full speed, else the found. A correction is one write of the
+  confirmed, and Undo takes it back; Import Again finds the tempo anew
+  and leaves the confirmed. Every rep and goal on the song keeps a share
+  of its full speed, so none changes.
 
 ### `PlayTime`
 
@@ -184,8 +197,12 @@ every day from it to the day it is due by, both included: "by Dec 18"
 means every day until then.
 
 - **Faces:** `aim` (`Goal.Aim`): words, a tempo or a clean streak on its
-  item, or minutes; `said(cleanInARow:naming:)` reads it, every measured
-  aim one way.
+  item, or minutes. A tempo (`TempoTarget`) on a song or a part is a
+  share of the song's full speed (`targetSpeed`), read as a BPM at its
+  tempo now, and met by a run shown at that BPM or faster; on a scale or
+  a chord change it is the metronome's BPM (`targetBPM`).
+  `said(cleanInARow:naming:tempo:)` reads it, every measured aim one
+  way.
 - **Kept facts:** only a goal in words keeps words. The app says a
   measured goal from its aim, with its item's name, so what it says never
   disagrees with the number that checks it off, and a song renamed or a
@@ -200,8 +217,10 @@ which troubles come up and what was tried for each.
 ### `HelpTaken`
 
 A suggestion from the coach the person took in a session, by its id in
-the coach's catalog, with the amount for "Slow down 10 BPM." Its words are
-the catalog's as it is read, so rewording a suggestion never changes what
+the coach's catalog, with the amount for "Slow down 10 BPM." as a share
+of the song's full speed (`slowDownShare`), read as a BPM at its tempo
+now: "Slow down." alone while the song has none. Its words are the
+catalog's as it is read, so rewording a suggestion never changes what
 was taken.
 
 ### `LessonDay`
@@ -295,7 +314,9 @@ are allowed only in the combinations listed.
 - **A goal** (`Goal`): a `text` goal has words, and neither a target nor
   an item; a `tempo`, `streak` or `time` goal has a target (the tempo, the
   clean reps in a row, the minutes) and no words, a `tempo` or `streak`
-  goal the item whose reps count, and a `time` goal none. Its last day is
+  goal the item whose reps count, and a `time` goal none. A tempo on a
+  song or a part is a share of full speed, and on a scale or a chord
+  change a metronome's BPM, never both. Its last day is
   its own day, or for a teacher's goal a later one it is due by.
 - **A goal's item** (`Goal`): its kind and exactly the column that kind
   names: a song's record, a section's identity (no song: the section's is
@@ -304,6 +325,9 @@ are allowed only in the combinations listed.
   step that plays the song (hearing it, playing it, eyes closed); a
   catalog id only on a scale, chord changes or warm-up step; a song only
   on a review.
+- **A rep's tempo** (`RepRecord`): a song's speed in a step that plays a
+  song (hearing it, playing it, reviewing it, eyes closed), a
+  metronome's BPM in any other, or neither; never both.
 - **What a rep covered** (`RepRecord`): the whole song, with no section
   and no loop; a section, with its identity and its name then; a plain
   loop, with no section; or the click alone, with no section. Any but the
@@ -342,7 +366,6 @@ changes.
 | --- | --- |
 | `RepRecord.coveredSectionName`, `RunThroughRecord.partName`, `RunThroughRecord.slippedPartName`, `SessionStep.itemSectionName` | the section's name when the rep was played; a section renamed later keeps its reps under the name they were played as |
 | `RepRecord.loopStartSeconds`, `loopEndSeconds` | where the loop was then; a section's edges can move later |
-| `RunThroughRecord.fullSpeedBPM` | the song's full speed when it was played; its tempo can be corrected later |
 | `ReportComment.author`, `ReportSuggestion.author` | the reviewer as their reply named them |
 | `CardReview.box` | the schedule's decision at the last answer, by its rule then |
 | `ScaleProgress.passedAt` | the gate's decision when it passed; which parts a gate asks for is code |
@@ -419,18 +442,24 @@ combinations their face reads.
   together.
 - `face RunThroughRecord.part`: each part's ID and name are set together.
 - `face RunThroughRecord.rep`: a run through is a review step's rep's.
-- `face HelpTaken.slowDownBPM`: set only when the suggestion was "slow
+- `face RepRecord.tempo`: a song's speed and a metronome's BPM never
+  both; the speed only in a step that plays a song, the BPM only in one
+  that plays none.
+- `face HelpTaken.slowDownShare`: set only when the suggestion was "slow
   down by".
 - `face QuizDay.ending`: ended early only once it ended.
 - `face Goal.aim`: a goal in words with its words, no target and no item;
-  a tempo, streak or time goal with its target and no words; a tempo or
-  streak on an item, and minutes on none.
+  a tempo, streak or time goal with its one target and no words; a tempo
+  a share of full speed on a song or part, and a metronome's BPM on a
+  scale or chord change; a tempo or streak on an item, and minutes on
+  none.
 - `face Goal.days`: its last day not before its day.
 - `face Goal.item`: one item or none: each item column set only for its
   kind, and each kind with its column set.
 - `face ReportSuggestion.proposal`: its item as a goal's; a suggested goal
   with its kind and due day and no status, and its words, target and item
-  as `face Goal.aim` keeps a goal's; a suggested status with its status
+  as `face Goal.aim` keeps a goal's, a tempo as a share of full speed
+  alone; a suggested status with its status
   and song, and nothing of a goal's.
 - `face ReportComment.subject`: about one session, one day or one period
   (both its ends), or none of them, which is the report's days.
@@ -498,9 +527,9 @@ combinations their face reads.
   (ARCHITECTURE.md, *The library on disk*); they go with their person.
 - **Songs** are folders of the library, `Songs/<SongID>/`, named in the
   journal by their `SongRecord`, whose `id` is the folder's name: renaming
-  a song changes neither. The folder holds the song's tracks, its tempo
-  (`info.json`) and what is kept beside it; its title, tags, length,
-  tuning and which tracks play are in its record.
+  a song changes neither. The folder holds the song's tracks and what is
+  kept beside it; its title, tags, length, tuning, tempo and which
+  tracks play are in its record.
 
 ## A second context
 

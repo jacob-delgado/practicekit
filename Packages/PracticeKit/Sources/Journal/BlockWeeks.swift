@@ -13,13 +13,21 @@ public struct SongWeek: Equatable, Sendable {
     /// The section played alone that held the fastest tempo for that many
     /// clean warm runs in a row; nil when none did.
     public let bestSection: HeldSection?
+    /// The song's full speed now, in BPM, which its held tempos read
+    /// against; nil while it has no tempo.
+    public let fullSpeedBPM: Int?
 
-    /// `seconds` spent on the song, the whole of it held at `heldBPM`, and
-    /// `bestSection` the fastest of its sections played alone.
-    public init(seconds: TimeInterval, heldBPM: Int?, bestSection: HeldSection? = nil) {
+    /// `seconds` spent on the song, the whole of it held at `heldBPM`,
+    /// `bestSection` the fastest of its sections played alone, its full
+    /// speed `fullSpeedBPM`.
+    public init(
+        seconds: TimeInterval, heldBPM: Int?, bestSection: HeldSection? = nil,
+        fullSpeedBPM: Int? = nil
+    ) {
         self.seconds = seconds
         self.heldBPM = heldBPM
         self.bestSection = bestSection
+        self.fullSpeedBPM = fullSpeedBPM
     }
 }
 
@@ -53,7 +61,7 @@ public struct BlockWeek: Equatable, Sendable {
     /// Each song learned that week: the time on its step, eyes
     /// closed, or a short session's one item on it, and its tempo held for
     /// clean runs in a row there, cold runs aside. A review plays older
-    /// work, so it isn't counted. See ``mostPracticedSong(fullSpeeds:)``.
+    /// work, so it isn't counted. See ``mostPracticedSong``.
     public let songs: [SongID: SongWeek]
     /// Whether the week's practice days reached the weekly goal.
     public let metGoal: Bool
@@ -154,7 +162,8 @@ extension Journal {
                 seconds: (before?.seconds ?? 0) + seconds,
                 heldBPM: ([before?.heldBPM].compactMap { $0 } + held).max(),
                 bestSection: ([before?.bestSection].compactMap { $0 } + sections)
-                    .max { $0.bpm < $1.bpm })
+                    .max { $0.bpm < $1.bpm },
+                fullSpeedBPM: step.session.song?.tempo.fullSpeedBPM)
         }
         return weeks
     }
@@ -171,14 +180,13 @@ extension BlockWeek {
     }
 
     /// The song worked on longest that week, with its held tempo against
-    /// its full speed, given each song's full speed in BPM: what
-    /// the week did for the song being learned. By time, since clean runs
-    /// favor a song already known and reps favor a short loop. Nil when
-    /// its full speed or held tempo isn't known, rather than another
-    /// song's figure.
-    public func mostPracticedSong(fullSpeeds: [SongID: Int]) -> HeldTempo? {
+    /// its full speed: what the week did for the song being learned. By
+    /// time, since clean runs favor a song already known and reps favor a
+    /// short loop. Nil when its full speed or held tempo isn't known,
+    /// rather than another song's figure.
+    public var mostPracticedSong: HeldTempo? {
         guard let song = songWorkedOnLongest, let bpm = songs[song]?.heldBPM,
-            let fullSpeed = fullSpeeds[song], fullSpeed > 0
+            let fullSpeed = songs[song]?.fullSpeedBPM, fullSpeed > 0
         else { return nil }
         return HeldTempo(song: song, bpm: bpm, fullSpeedBPM: fullSpeed)
     }
@@ -189,10 +197,10 @@ extension BlockWeek {
     /// against the song's full speed, when the whole song has no figure
     /// that week: a week of section work isn't a lost week, nor a clean
     /// song. Nil when the whole song has a figure, or no section held.
-    public func sectionAlone(fullSpeeds: [SongID: Int]) -> SectionTempo? {
-        guard mostPracticedSong(fullSpeeds: fullSpeeds) == nil,
+    public var sectionAlone: SectionTempo? {
+        guard mostPracticedSong == nil,
             let song = songWorkedOnLongest, let section = songs[song]?.bestSection,
-            let fullSpeed = fullSpeeds[song], fullSpeed > 0
+            let fullSpeed = songs[song]?.fullSpeedBPM, fullSpeed > 0
         else { return nil }
         return SectionTempo(
             name: section.name,

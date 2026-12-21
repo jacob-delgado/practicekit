@@ -258,9 +258,7 @@ struct ReportDraft {
     func write(to url: URL) throws {
         var report = try PracticeReport.make(
             from: journal, for: person, in: interval, privateDays: privateDays,
-            fullSpeeds: songs.reduce(into: [:]) { speeds, song in
-                speeds[song.id] = song.info.fullSpeedBPM
-            }, sections: Self.sections(of: songs), cleanInARow: AppSettings.rules.cleanToPass)
+            sections: Self.sections(of: songs), cleanInARow: AppSettings.rules.cleanToPass)
         report.recordings = takes.map(\.recording)
         try report.write(
             to: url,

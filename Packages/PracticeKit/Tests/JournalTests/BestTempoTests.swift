@@ -32,11 +32,12 @@ struct BestTempoTests {
         let step = try #require(session.orderedSteps.first)
         if let coldRun {
             try journal.recordRep(
-                clean: !coldRunMissed, coldRun: true, tempoBPM: coldRun, in: step, at: date)
+                clean: !coldRunMissed, coldRun: true, tempo: .played(atBPM: coldRun, in: step),
+                in: step, at: date)
         }
         for (index, rep) in reps.enumerated() {
             try journal.recordRep(
-                clean: rep.0, coldRun: false, tempoBPM: rep.1, in: step,
+                clean: rep.0, coldRun: false, tempo: .played(atBPM: rep.1, in: step), in: step,
                 at: date + Double(index + 1))
         }
         try journal.finish(session, at: date + 600, pausedSeconds: 0)
@@ -192,7 +193,7 @@ struct BestTempoTests {
         let step = try #require(chorus.orderedSteps.first)
         for index in 0..<5 {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: 95,
+                clean: true, coldRun: false, tempo: .song(atBPM: 95),
                 covering: .section(id: "chorus", name: "Chorus"), in: step,
                 at: Self.monday + 3_601 + Double(index))
         }
@@ -253,7 +254,7 @@ struct BestTempoTests {
             at: Self.monday + 86_400)
         let step = try #require(chorus.orderedSteps.first)
         try journal.recordRep(
-            clean: true, coldRun: true, tempoBPM: 95,
+            clean: true, coldRun: true, tempo: .song(atBPM: 95),
             covering: .section(id: "chorus", name: "Chorus"), in: step, at: Self.monday + 86_400)
         try journal.finish(chorus, at: Self.monday + 87_000, pausedSeconds: 0)
 
@@ -276,7 +277,7 @@ struct BestTempoTests {
             steps: [.init(step: .song, minutes: 10)], at: Self.monday)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
-            clean: true, coldRun: true, tempoBPM: 92, keyShiftSemitones: 2, in: step,
+            clean: true, coldRun: true, tempo: .song(atBPM: 92), keyShiftSemitones: 2, in: step,
             at: Self.monday)
         try journal.finish(session, at: Self.monday + 600, pausedSeconds: 0)
 
@@ -305,7 +306,7 @@ struct BestTempoTests {
                 at: Self.monday + day * 86_400)
             let step = try #require(session.orderedSteps.first)
             try journal.recordRep(
-                clean: true, coldRun: true, tempoBPM: 80, covering: covering, in: step,
+                clean: true, coldRun: true, tempo: .song(atBPM: 80), covering: covering, in: step,
                 at: Self.monday + day * 86_400)
             try journal.finish(session, at: Self.monday + day * 86_400 + 600, pausedSeconds: 0)
         }
@@ -332,7 +333,7 @@ struct BestTempoTests {
             + Array(repeating: chorus, count: 5)
         for (index, covering) in coverings.enumerated() {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: covering == .wholeSong ? 80 : 84,
+                clean: true, coldRun: false, tempo: .song(atBPM: covering == .wholeSong ? 80 : 84),
                 covering: covering, in: step, at: Self.monday + Double(index))
         }
 

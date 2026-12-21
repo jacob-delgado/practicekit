@@ -140,7 +140,7 @@ extension HowPlayed {
     @MainActor init(showing player: PlayerModel) {
         self.init(
             tempoBPM: player.playingTempoBPM,
-            fullSpeedBPM: player.song.info.fullSpeedBPM,
+            fullSpeedBPM: player.song.tempo.fullSpeedBPM,
             tempoCertainty: player.tempoCertainty,
             guitar: player.guitarIsLeftOutAlone ? .silent : .heard, keyShift: player.keyShift,
             bandsKey: player.bandsKey,

@@ -1,6 +1,10 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Testing
+
+/// The song these tests' reps play.
+private let song = SongID()
 
 /// What a stretch of reps held each day, as getting better compares it:
 /// the method's five clean in a row, never one lucky run.
@@ -22,15 +26,16 @@ struct HeldTempoEachDayTests {
         let bpm: Int
     }
 
-    /// `played`, one a second from `start`, as reps of one step.
+    /// `played`, one a second from `start`, as reps of one song step.
     private static func reps(_ played: [Played], from start: Date) throws -> [RepRecord] {
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory(knowing: song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let session = try journal.startSession(for: sam, song: nil, steps: [(.song, 10)], at: start)
+        let session = try journal.startSession(
+            for: sam, song: song, steps: [(.song, 10)], at: start)
         let step = try #require(session.orderedSteps.first)
         for (index, rep) in played.enumerated() {
             try journal.recordRep(
-                clean: rep.isClean, coldRun: rep.isColdRun, tempoBPM: rep.bpm, in: step,
+                clean: rep.isClean, coldRun: rep.isColdRun, tempo: .song(atBPM: rep.bpm), in: step,
                 at: start + Double(index))
         }
         return step.orderedReps

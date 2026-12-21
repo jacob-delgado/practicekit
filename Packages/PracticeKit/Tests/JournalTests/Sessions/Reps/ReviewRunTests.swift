@@ -44,7 +44,7 @@ struct ReviewRunTests {
     ) throws {
         let start = step.session.startedAt
         try journal.recordRep(
-            clean: clean, coldRun: false, tempoBPM: tempoBPM, guitar: guitar, in: step,
+            clean: clean, coldRun: false, tempo: .song(atBPM: tempoBPM), guitar: guitar, in: step,
             at: start + 60)
         try journal.keepRunThrough(rating, ofRunAt: start + 60, in: step)
     }
@@ -109,10 +109,10 @@ struct ReviewRunTests {
         // Arrange: a review of the time counted clean reps in a row
         let journal = try Journal.inMemory(knowing: songA, songB, songC, songD, songE)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let step = try Self.review(.scale(id: "A-minorPentatonic-1"), by: sam, in: journal)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
         for offset in 1...3 {
             try journal.recordRep(
-                clean: offset > 1, coldRun: false, tempoBPM: 80, in: step,
+                clean: offset > 1, coldRun: false, tempo: .song(atBPM: 80), in: step,
                 at: Self.noon + Double(offset) * 60)
         }
 
@@ -134,12 +134,11 @@ struct ReviewRunTests {
         let step = try Self.review(.song(songB), by: sam, in: journal)
         try Self.runThrough(
             clean: false,
-            ReviewRun.Rating(
-                kind: .review, fullSpeedBPM: 92, ending: .keptGoing, slippedIn: Self.bridge),
-            guitar: .silent, in: step, of: journal)
+            ReviewRun.Rating(kind: .review, ending: .keptGoing, slippedIn: Self.bridge),
+            tempoBPM: 100, guitar: .silent, in: step, of: journal)
         for offset in 2...3 {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: 82, in: step,
+                clean: true, coldRun: false, tempo: .song(atBPM: 82), in: step,
                 at: Self.noon + Double(offset) * 60)
         }
 
@@ -149,7 +148,7 @@ struct ReviewRunTests {
         // Assert
         #expect(
             tally.line
-                == "once through at full speed (92 BPM), the song's guitar off: miss, kept going, "
+                == "once through at full speed (100 BPM), the song's guitar off: miss, kept going, "
                 + "slipped in the Bridge; 2 clean at 82 BPM, 0 misses")
     }
 
@@ -161,16 +160,15 @@ struct ReviewRunTests {
         let step = try Self.review(.song(songB), by: sam, in: journal)
         try Self.runThrough(
             clean: false,
-            ReviewRun.Rating(
-                kind: .review, fullSpeedBPM: 92, ending: .keptGoing, slippedIn: Self.bridge),
-            guitar: .silent, in: step, of: journal)
+            ReviewRun.Rating(kind: .review, ending: .keptGoing, slippedIn: Self.bridge),
+            tempoBPM: 100, guitar: .silent, in: step, of: journal)
         for offset in 2...4 {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: 83, in: step,
+                clean: true, coldRun: false, tempo: .song(atBPM: 83), in: step,
                 at: Self.noon + Double(offset) * 60)
         }
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: 92, guitar: .silent, in: step,
+            clean: true, coldRun: false, tempo: .song(atBPM: 100), guitar: .silent, in: step,
             at: Self.noon + 300)
 
         // Act
@@ -179,9 +177,9 @@ struct ReviewRunTests {
         // Assert
         #expect(
             try journal.tally(of: step).line
-                == "once through at full speed (92 BPM), the song's guitar off: miss, kept going, "
+                == "once through at full speed (100 BPM), the song's guitar off: miss, kept going, "
                 + "slipped in the Bridge; 3 clean at 83 BPM, 0 misses; then once more: clean at "
-                + "92 BPM")
+                + "100 BPM")
     }
 
     @Test func reviewsComeOldestFirstAndNotAnotherPersons() throws {
@@ -246,12 +244,12 @@ struct ReviewRunTests {
         store.refuses = true
         #expect(throws: Journal.Failure.notSaved) {
             try journal.recordRep(
-                clean: false, coldRun: false, tempoBPM: 92, guitar: .heard, in: step,
+                clean: false, coldRun: false, tempo: .song(atBPM: 92), guitar: .heard, in: step,
                 at: Self.noon + 60)
         }
         store.refuses = false
         try journal.recordRep(
-            clean: true, coldRun: false, tempoBPM: 84, guitar: .heard, in: step,
+            clean: true, coldRun: false, tempo: .song(atBPM: 84), guitar: .heard, in: step,
             at: Self.noon + 300)
 
         // Act & Assert: said, to be tried again once the run through is

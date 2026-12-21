@@ -1,10 +1,13 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 /// One try at an item: clean or not, whether it was the cold run, and how
 /// it was played: at what tempo, with the song's guitar part heard or
 /// not, in which key, over what of the song, and whether it was a run
-/// once more after a review's run through.
+/// once more after a review's run through. A rep of a song keeps the
+/// share of its full speed it was played at, so a correction of the
+/// song's tempo changes no rep, and each reads its BPM anew.
 @Model
 public final class RepRecord {
     /// The identity.
@@ -15,8 +18,13 @@ public final class RepRecord {
     public internal(set) var isClean = false
     /// Whether it was the first, unwarmed try.
     public internal(set) var isColdRun = false
-    /// The tempo it was played at, if known.
-    public internal(set) var tempoBPM: Int?
+    /// The share of its song's full speed it was played at, in a step
+    /// that plays a song, a run to the click alone on it included; nil
+    /// in any other step, or when not measured.
+    var songSpeed: Double?
+    /// The metronome's tempo it was played to, in a step that plays no
+    /// song: a scale, a chord change, the warm-up; nil when not measured.
+    var metronomeBPM: Int?
     /// When it was played.
     public internal(set) var playedAt = Date.now
     /// Whether it was played with the song's guitar part left out and the
@@ -50,13 +58,40 @@ public final class RepRecord {
     var runThrough: RunThroughRecord?
 
     /// A rep in `step` at `playedAt`, clean or not, the cold run or not,
-    /// at `tempoBPM`.
-    init(step: SessionStep, isClean: Bool, isColdRun: Bool, tempoBPM: Int?, playedAt: Date) {
+    /// at `tempo`.
+    init(step: SessionStep, isClean: Bool, isColdRun: Bool, tempo: RepTempo, playedAt: Date) {
         self.step = step
         self.isClean = isClean
         self.isColdRun = isColdRun
-        self.tempoBPM = tempoBPM
         self.playedAt = playedAt
+        switch tempo {
+        case .song(let speed): songSpeed = speed
+        case .metronome(let bpm): metronomeBPM = bpm
+        case .unmeasured: break
+        }
+    }
+
+    /// The tempo it was played at.
+    public var tempo: RepTempo {
+        if let songSpeed { return .song(speed: songSpeed) }
+        if let metronomeBPM { return .metronome(bpm: metronomeBPM) }
+        return .unmeasured
+    }
+
+    /// The tempo of the song it played, as it stands now, which its speed
+    /// reads against; nil for a rep that played no song.
+    public var songTempo: SongTempo? { step.playedSong?.tempo }
+
+    /// The tempo it reads as, in BPM: its song's speed against the song's
+    /// full speed now (``SongTempo/bpm(atSpeed:)``), or the metronome's.
+    /// Nil when not measured, or on a song with no tempo yet, which it
+    /// reads as once the song has one.
+    public var tempoBPM: Int? {
+        switch tempo {
+        case .song(let speed): songTempo?.bpm(atSpeed: speed)
+        case .metronome(let bpm): bpm
+        case .unmeasured: nil
+        }
     }
 
     /// What it covered of its song, when it said.
@@ -93,4 +128,15 @@ public final class RepRecord {
 
     /// The song's guitar part as it was heard.
     public var guitar: GuitarPart { isGuitarOff ? .silent : .heard }
+}
+
+extension MethodStep {
+    /// Whether a rep of a step of it can be kept at `tempo`.
+    func keeps(_ tempo: RepTempo) -> Bool {
+        switch tempo {
+        case .song: kind.playsSong
+        case .metronome: !kind.playsSong
+        case .unmeasured: true
+        }
+    }
 }

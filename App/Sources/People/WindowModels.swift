@@ -38,7 +38,7 @@ final class WindowModels: PersonSwitchParticipant {
         self.offline = offline
         personal = PersonModels(
             for: journal.people.current, on: library, journal: journal.journal, offline: offline)
-        sessions = SessionFlow(journal: journal.journal, corrector: journal.tempoCorrector)
+        sessions = SessionFlow(journal: journal.journal)
         let play = PlayModel(journal: journal.journal, problems: library.problems, offline: offline)
         self.play = play
         looper = LooperModel(play: play, offline: offline)

@@ -23,7 +23,7 @@ struct SessionHelpTests {
 
         // Act: three misses, one suggestion taken; then tense, nothing taken
         try journal.recordHelpShown(.missesInARow, in: session, at: Self.noon)
-        try journal.recordHelpTaken(.slowDownBy, slowDownBPM: 10, in: session, at: Self.noon + 5)
+        try journal.recordHelpTaken(.slowDownBy, slowDownShare: 0.1, in: session, at: Self.noon + 5)
         try journal.recordHelpShown(.tense, in: session, at: Self.noon + 60)
 
         // Assert
@@ -61,8 +61,10 @@ struct SessionHelpTests {
         try journal.recordHelpShown(.missesInARow, in: session, at: Self.noon)
 
         // Act
-        try journal.recordHelpTaken(.slowDownBy, slowDownBPM: 8, in: session, at: Self.noon + 1)
-        try journal.recordHelpTaken(.hearItFirst, slowDownBPM: 8, in: session, at: Self.noon + 2)
+        try journal.recordHelpTaken(
+            .slowDownBy, slowDownShare: 0.08, in: session, at: Self.noon + 1)
+        try journal.recordHelpTaken(
+            .hearItFirst, slowDownShare: 0.08, in: session, at: Self.noon + 2)
 
         // Assert: the amount read with slowing down, and kept with it alone
         #expect(
@@ -72,13 +74,48 @@ struct SessionHelpTests {
         #expect(try journal.invariantViolations() == [])
     }
 
+    /// A slow-down keeps its share of full speed, so its BPM reads anew
+    /// once the song's tempo is corrected, and reads none while the song
+    /// has no tempo.
+    @Test func aSlowDownsBPMReadsAgainstTheSongsFullSpeedNow() throws {
+        // Arrange: slowing down by a tenth of a song at 100 BPM
+        let journal = try Journal.inMemory(knowing: theSong)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try Self.session(journal, sam)
+        try journal.recordHelpShown(.missesInARow, in: session, at: Self.noon)
+        try journal.recordHelpTaken(.slowDownBy, slowDownShare: 0.1, in: session, at: Self.noon)
+        let before = try journal.help(in: session).flatMap(\.taken)
+
+        // Act
+        try journal.confirmTempo(50, ofSong: theSong)
+
+        // Assert
+        #expect(before == ["Slow down 10 BPM."])
+        #expect(try journal.help(in: session).flatMap(\.taken) == ["Slow down 5 BPM."])
+    }
+
+    @Test func aSlowDownWithNoShareKeptSaysSlowDownAlone() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: theSong)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try Self.session(journal, sam)
+
+        try journal.recordHelpShown(.missesInARow, in: session, at: Self.noon)
+
+        // Act: taken while the song's full speed wasn't known
+        try journal.recordHelpTaken(.slowDownBy, in: session, at: Self.noon + 1)
+
+        // Assert
+        #expect(try journal.help(in: session).flatMap(\.taken) == ["Slow down."])
+    }
+
     @Test func helpTakenIsListedWithWhenForAPersonsDays() throws {
         // Arrange: Sam takes two suggestions; Alex one
         let journal = try Journal.inMemory(knowing: theSong)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         let session = try Self.session(journal, sam)
-        try journal.recordHelpTaken(.slowDownBy, slowDownBPM: 10, in: session, at: Self.noon)
+        try journal.recordHelpTaken(.slowDownBy, slowDownShare: 0.1, in: session, at: Self.noon)
         try journal.recordHelpTaken(.dropYourShoulders, in: session, at: Self.noon + 60)
         try journal.recordHelpTaken(.slowDown, in: try Self.session(journal, alex), at: Self.noon)
 

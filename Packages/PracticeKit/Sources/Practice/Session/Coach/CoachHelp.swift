@@ -29,6 +29,14 @@ public struct Suggestion: Hashable, Sendable {
     public var slowDownBPM: Int? {
         if case .slowDown(let bpm) = action { bpm } else { nil }
     }
+
+    /// How far it slows the song down as a share of its full speed,
+    /// `fullSpeedBPM`, as the journal keeps it; nil when it doesn't slow
+    /// down, or the full speed isn't known.
+    public func slowDownShare(ofFullSpeed fullSpeedBPM: Int?) -> Double? {
+        guard let slowDownBPM, let fullSpeedBPM, fullSpeedBPM > 0 else { return nil }
+        return Double(slowDownBPM) / Double(fullSpeedBPM)
+    }
 }
 
 /// The coach's help for the step: hidden, or offered for a reason with the

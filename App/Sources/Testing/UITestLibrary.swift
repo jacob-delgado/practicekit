@@ -162,14 +162,14 @@
             }
             writeSetup(of: song, in: folder)
             writeDamage(to: song, in: folder)
-            // A name ending in a tempo ("Song 120") has it found
-            // already, as an import would have saved it. The drums
-            // pulse at 120 BPM, so 120 is theirs and 40 every third
-            // pulse: a slower tempo makes a longer bar.
-            if let tempo = song.split(separator: " ").last.flatMap({ Double($0) }) {
-                try? SongInfo(tempoBPM: tempo).save(
-                    to: songFolder(song, in: folder).appending(path: "info.json"))
-            }
+        }
+
+        /// The tempo found in `song`, as its name asks: a name ending in a
+        /// tempo ("Song 120") has it found already, as an import would
+        /// have kept it. The drums pulse at 120 BPM, so 120 is theirs and
+        /// 40 every third pulse: a slower tempo makes a longer bar.
+        private static func foundTempo(of song: String) -> Double? {
+            song.split(separator: " ").last.flatMap { Double($0) }
         }
 
         /// How far from A = 440 Hz `song` was recorded, as its name asks:
@@ -272,7 +272,8 @@
                         id: id, title: song,
                         artist: song.hasSuffix("Tagged") ? "The Fixtures" : nil,
                         recordingSeconds: song.contains("Long") ? 64 : 4,
-                        recordingTuningSemitones: detuning(of: song), stemsID: id.uuid))
+                        recordingTuningSemitones: detuning(of: song), stemsID: id.uuid,
+                        foundTempoBPM: foundTempo(of: song)))
                 try journal.finish(id)
             }
         }

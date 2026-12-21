@@ -7,7 +7,6 @@ import Metronome
 import Observation
 import Practice
 import PracticeVocabulary
-import SongTempo
 
 /// A guided session as it runs: the steps, the coach for each, the clock,
 /// and the journal records they write to.
@@ -82,9 +81,6 @@ final class SessionModel {
     let rules: PracticeRules
     let journal: Journal
     let problems: PersonProblems
-    /// Song tempos corrected, which the runs the session keeps (its first
-    /// runs, a rep saved on Try Again) move with.
-    let corrector: TempoCorrector
     /// The scale step's scale and gate, when the plan has a scale step.
     let scales: ScaleModel?
     /// A long day's last scale step: the scale the day worked on,
@@ -112,7 +108,7 @@ final class SessionModel {
     var isFocused = false
 
     init(
-        journal: Journal, problems: PersonProblems, corrector: TempoCorrector, person: Person,
+        journal: Journal, problems: PersonProblems, person: Person,
         plan: ApprovedPlan, songID: SongID?, songName: String?, details: [String?],
         targets: PlanTargets, rules: PracticeRules, playableSongs: Set<SongID>,
         stepClick: any StepClick, at date: Date = .now
@@ -120,7 +116,6 @@ final class SessionModel {
         self.stepClick = stepClick
         self.journal = journal
         self.problems = problems
-        self.corrector = corrector
         songsPlayable = SongsPlayable(playable: playableSongs)
         let items = targets.items(of: plan.steps.map(\.step))
         let planned = zip(plan.steps, items).map { planned, item in
@@ -365,16 +360,14 @@ final class SessionModel {
         let keyBack = dropTheTestSetUp(onStep: run.index, as: .runPlayed)
         if played.covering != .wholeSong { hasPlayedALoop = true }
         let tempo = run.step.kind.repTempo(songBPM: played.tempoBPM, clickBPM: clickBPM)
+        // A song's run keeps its share of full speed, so a correction
+        // saved before Try Again saves it reads it anew, as the rest.
+        let kept = played.repTempo(in: run.step.kind, clickBPM: clickBPM)
         tempoHeard.repMarked()
         let date = Date.now
-        let stepSongID = run.step.kind.playsSong ? song(ofStep: run.index)?.song : nil
-        problems.attempt(.notSaved("your rep")) { [journal, corrector] in
-            // Saved on Try Again after a correction, even one saved by the
-            // same Try Again a moment before, it moves as the reps saved
-            // before the correction did.
-            let saved = corrector.tempo(tempo, ofSong: stepSongID, playedAt: date)
+        problems.attempt(.notSaved("your rep")) { [journal] in
             try journal.recordRep(
-                clean: rep == .clean, coldRun: recorded.wasColdRun, tempoBPM: saved,
+                clean: rep == .clean, coldRun: recorded.wasColdRun, tempo: kept,
                 guitar: played.guitar, keyShiftSemitones: played.keyOffTheBands.semitones,
                 covering: played.coverage,
                 over: played.covering.loop, in: step, at: date)

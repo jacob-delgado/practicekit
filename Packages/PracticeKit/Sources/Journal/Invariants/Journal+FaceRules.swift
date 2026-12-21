@@ -24,6 +24,7 @@ extension Journal {
                 "actualSeconds", of: SessionStep.self,
                 [#Predicate { $0.actualSeconds != nil && $0.session.endedAt == nil }]),
             .face("coverage", of: RepRecord.self, repCoverageBroken),
+            .face("tempo", of: RepRecord.self, repTempoBroken),
             .face(
                 "loop", of: RepRecord.self,
                 [
@@ -45,7 +46,7 @@ extension Journal {
                     #Predicate { $0.slippedPartID != nil && $0.slippedPartName == nil },
                 ]),
             .face("rep", of: RunThroughRecord.self, runThroughStepBroken),
-            .face("slowDownBPM", of: HelpTaken.self, slowDownBroken),
+            .face("slowDownShare", of: HelpTaken.self, slowDownBroken),
             .face(
                 "ending", of: QuizDay.self, [#Predicate { $0.endedEarly && $0.endedAt == nil }]),
         ]
@@ -90,6 +91,21 @@ extension Journal {
         ]
     }
 
+    /// A rep keeps one tempo, of the kind its step plays: a song's speed
+    /// in a step that plays a song, a metronome's tempo in one that plays
+    /// none.
+    private static var repTempoBroken: [Predicate<RepRecord>] {
+        let playingASong = MethodStep.allCases.filter(\.kind.playsSong).map(\.rawValue)
+        let both = #Predicate<RepRecord> { $0.songSpeed != nil && $0.metronomeBPM != nil }
+        let speedWithNoSong = #Predicate<RepRecord> {
+            $0.songSpeed != nil && !playingASong.contains($0.step.stepValue)
+        }
+        let metronomeOverASong = #Predicate<RepRecord> {
+            $0.metronomeBPM != nil && playingASong.contains($0.step.stepValue)
+        }
+        return [both, speedWithNoSong, metronomeOverASong]
+    }
+
     /// A run through is a review's, played for a review or a play-through.
     private static var runThroughStepBroken: [Predicate<RunThroughRecord>] {
         let review = MethodStep.review.rawValue
@@ -98,7 +114,7 @@ extension Journal {
 
     private static var slowDownBroken: [Predicate<HelpTaken>] {
         let slowDownBy = CoachSuggestion.slowDownBy.rawValue
-        return [#Predicate { $0.slowDownBPM != nil && $0.suggestionValue != slowDownBy }]
+        return [#Predicate { $0.slowDownShare != nil && $0.suggestionValue != slowDownBy }]
     }
 
     static var itemFaceRules: [InvariantRule] {
@@ -107,27 +123,6 @@ extension Journal {
             .face("days", of: Goal.self, [#Predicate { $0.lastDayValue < $0.dayValue }]),
             .face("item", of: Goal.self, goalItemBroken),
             .face("proposal", of: ReportSuggestion.self, suggestionBroken),
-        ]
-    }
-
-    /// A goal in words has its words, and no number and no item; any
-    /// other has its number and no words; a tempo or streak has its item,
-    /// and minutes none.
-    private static var goalAimBroken: [Predicate<Goal>] {
-        let text = Goal.Kind.text.rawValue
-        let tempo = Goal.Kind.tempo.rawValue
-        let streak = Goal.Kind.streak.rawValue
-        let time = Goal.Kind.time.rawValue
-        return [
-            #Predicate {
-                $0.kindValue == text
-                    && ($0.words == nil || $0.target != nil || $0.itemKindValue != nil)
-            },
-            #Predicate { $0.kindValue != text && ($0.target == nil || $0.words != nil) },
-            #Predicate {
-                ($0.kindValue == tempo || $0.kindValue == streak) && $0.itemKindValue == nil
-            },
-            #Predicate { $0.kindValue == time && $0.itemKindValue != nil },
         ]
     }
 
@@ -166,36 +161,6 @@ extension Journal {
     /// status and its song alone.
     private static var suggestionBroken: [Predicate<ReportSuggestion>] {
         suggestedItemBroken + suggestedKindBroken + suggestedAimBroken
-    }
-
-    /// A suggested goal's aim kept as a goal's: words for a goal in words
-    /// alone, a number for any other, an item for a tempo or streak alone.
-    private static var suggestedAimBroken: [Predicate<ReportSuggestion>] {
-        let text = Goal.Kind.text.rawValue
-        let tempo = Goal.Kind.tempo.rawValue
-        let streak = Goal.Kind.streak.rawValue
-        let time = Goal.Kind.time.rawValue
-        let wordsUnkept = #Predicate<ReportSuggestion> {
-            $0.goalKindValue == text && $0.words == nil
-        }
-        let wordsMeasured = #Predicate<ReportSuggestion> {
-            $0.goalKindValue == text && ($0.target != nil || $0.itemKindValue != nil)
-        }
-        let numberUnkept = #Predicate<ReportSuggestion> {
-            $0.goalKindValue != text && $0.goalKindValue != nil && $0.target == nil
-        }
-        let numberInWords = #Predicate<ReportSuggestion> {
-            $0.goalKindValue != text && $0.words != nil
-        }
-        let itemUnkept = #Predicate<ReportSuggestion> {
-            ($0.goalKindValue == tempo || $0.goalKindValue == streak) && $0.itemKindValue == nil
-        }
-        let minutesOnAnItem = #Predicate<ReportSuggestion> {
-            $0.goalKindValue == time && $0.itemKindValue != nil
-        }
-        return [
-            wordsUnkept, wordsMeasured, numberUnkept, numberInWords, itemUnkept, minutesOnAnItem,
-        ]
     }
 
     private static var suggestedItemBroken: [Predicate<ReportSuggestion>] {
@@ -245,7 +210,9 @@ extension Journal {
                 && ($0.goalKindValue != nil || $0.dayValue != nil || $0.words != nil)
         }
         let statusWithTarget = #Predicate<ReportSuggestion> {
-            $0.kindValue == status && $0.target != nil
+            $0.kindValue == status
+                && ($0.goalTargetSpeed != nil || $0.goalTargetCount != nil
+                    || $0.goalTargetMinutes != nil)
         }
         return [goalUnsaid, goalWithStatus, statusUnsaid, statusWithGoal, statusWithTarget]
     }

@@ -21,9 +21,6 @@ struct TempoSheet: View {
     /// with none leaves the click as it is.
     @Environment(MetronomeModel.self) private var metronome: MetronomeModel?
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openSettings) private var openSettings
-    @AppStorage(AppSettings.settingsPane, store: AppSettings.store)
-    private var settingsPane = SettingsView.Pane.general
     /// The tempo chosen, the person's own, and the tempo field.
     @State private var choice: TempoChoice
     /// What the taps so far came to; nil before there were enough.
@@ -113,7 +110,6 @@ struct TempoSheet: View {
     private var rows: some View {
         Form {
             Section {
-                if !canCorrect { journalNotOpen }
                 if !listed.isEmpty { picker }
                 typeRow
             } header: {
@@ -175,24 +171,6 @@ struct TempoSheet: View {
             .fixedSize()
         }
         .disabled(!canCorrect)
-    }
-
-    /// Why the tempo can't change, with the way to open the journal.
-    private var journalNotOpen: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TintedIconLabel(
-                title: "Your practice journal couldn't open, so "
-                    + (hasTempo
-                        ? "you can confirm this tempo but not change it."
-                        : "a tempo can't be set yet.")
-                    + " Choosing your library folder again usually fixes it.",
-                systemImage: "exclamationmark.triangle.fill", tint: .yellow)
-            Button("Choose Library Folder…") {
-                dismiss()
-                settingsPane = .library
-                openSettings()
-            }
-        }
     }
 
     /// Three lines kept for what a choice does, so the buttons stay put.
@@ -265,10 +243,10 @@ extension TempoSheet {
     private var hasTempo: Bool { songTempo.fullSpeed != nil }
 
     /// The song's tempo and the one found, which corrections are of.
-    private var songTempo: CorrectableTempo { model.song.info.tempo }
+    private var songTempo: CorrectableTempo { model.song.tempo.correctable }
 
-    /// Whether a tempo can be chosen: the journal is open to move the runs.
-    private var canCorrect: Bool { corrector?.canCorrect == true }
+    /// Whether a tempo can be chosen: there is a journal to save it in.
+    private var canCorrect: Bool { corrector != nil }
 
     /// What the sheet says, as things stand.
     private var words: TempoWords {
@@ -510,14 +488,14 @@ extension TempoSheet {
 
 #Preview("Beats found: a tab's tempo near the beats, with runs to move") {
     TempoSheet(
-        model: .withBeats(), before: .typed(88), moves: .init(bestClean: 70, moved: 12)
+        model: .withBeats(), before: .typed(88), moves: .init(bestCleanSpeed: 0.8, moved: 12)
     )
     .environment(TempoCorrector.preview)
     .sizedAsPresented()
 }
 
 #Preview("Half chosen, with runs to move") {
-    TempoSheet(model: .preview(), choice: .halve, moves: .init(bestClean: 90, moved: 38))
+    TempoSheet(model: .preview(), choice: .halve, moves: .init(bestCleanSpeed: 0.98, moved: 38))
         .environment(TempoCorrector.preview)
         .sizedAsPresented()
 }
@@ -553,11 +531,6 @@ extension TempoSheet {
 
 #Preview("No tempo found") {
     TempoSheet(model: .preview(PreviewLibrary.noTempoSong)).environment(TempoCorrector.preview)
-        .sizedAsPresented()
-}
-
-#Preview("The journal not open") {
-    TempoSheet(model: .preview()).environment(TempoCorrector(journal: nil))
         .sizedAsPresented()
 }
 

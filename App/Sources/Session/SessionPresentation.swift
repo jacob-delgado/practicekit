@@ -248,7 +248,7 @@ private struct LoadsTheLeftOffTempo: ViewModifier {
 
     private var leftOff: LeftOff {
         guard let player, let session = flow.session, session.showsTheStepsSong(player),
-            let fullSpeed = player.song.info.fullSpeedBPM,
+            let fullSpeed = player.song.tempo.fullSpeedBPM,
             // On every step, the left-off tempo waits until the session
             // knows this player's full speed: a play-through's is kept under
             // it.

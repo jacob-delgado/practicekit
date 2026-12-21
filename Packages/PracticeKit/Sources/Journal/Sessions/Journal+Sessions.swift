@@ -40,18 +40,20 @@ extension Journal {
         }
     }
 
-    /// Records one rep in `step`, with the song's guitar part as it was
-    /// heard, over what of the song it `covering`, and, over a section or
-    /// a plain loop, the `loop` it was played over.
+    /// Records one rep in `step` at `tempo`, with the song's guitar part
+    /// as it was heard, over what of the song it `covering`, and, over a
+    /// section or a plain loop, the `loop` it was played over. A song's
+    /// speed only in a step that plays a song, and a metronome's tempo
+    /// only in one that plays none (``Failure/wrongKindOfTempo``).
     public func recordRep(
-        clean: Bool, coldRun: Bool, tempoBPM: Int?, guitar: GuitarPart = .heard,
+        clean: Bool, coldRun: Bool, tempo: RepTempo, guitar: GuitarPart = .heard,
         keyShiftSemitones: Int = 0, covering: RepCoverage = .wholeSong,
         over loop: RepLoop? = nil, in step: SessionStep, at date: Date
     ) throws {
         try write {
+            guard step.step.keeps(tempo) else { throw Failure.wrongKindOfTempo }
             let rep = RepRecord(
-                step: step, isClean: clean, isColdRun: coldRun, tempoBPM: tempoBPM,
-                playedAt: date)
+                step: step, isClean: clean, isColdRun: coldRun, tempo: tempo, playedAt: date)
             context.insert(rep)
             rep.isGuitarOff = guitar == .silent
             rep.keyShiftSemitones = keyShiftSemitones

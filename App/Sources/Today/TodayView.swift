@@ -233,9 +233,9 @@ struct TodayView: View {
     }
 
     /// The chosen song's full speed, which the method's steps are a share of.
-    private var fullSpeed: Int? { song?.info.fullSpeedBPM }
+    private var fullSpeed: Int? { song?.tempo.fullSpeedBPM }
 
-    private var rebuildGoal: Goal.Aim { model.rebuildGoal(fullSpeed: fullSpeed) }
+    private var rebuildGoal: Goal.Aim { model.rebuildGoal(songTempo: song?.tempo) }
 
     /// Five practice days without a pass: the method says drop back and
     /// rebuild (docs/design.md, *Struggling help*), and the plateau is

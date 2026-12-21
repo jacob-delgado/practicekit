@@ -269,7 +269,7 @@ private struct ColdRunMilestoneLine: View {
             problems: library.problems.owned(by: nil))
         let journal = library.journal
         if let person = library.person,
-            let fullSpeed = song.info.fullSpeedBPM
+            let fullSpeed = song.tempo.fullSpeedBPM
         {
             library.problems.attempt(.notSaved("the song's earlier days")) {
                 try journal.setStatus(.workingOn, of: song.id, for: person)
@@ -327,7 +327,7 @@ private func savedPreview(
         // The preview's player loads no song, so how it plays is told
         // here, on the step that shows it, as the player tells it: at
         // full speed.
-        let fullSpeed = song?.info.fullSpeedBPM
+        let fullSpeed = song?.tempo.fullSpeedBPM
         session.previewShows(
             HowPlayed(
                 tempoBPM: fullSpeed, fullSpeedBPM: fullSpeed, guitar: guitar))

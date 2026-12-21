@@ -29,7 +29,8 @@ struct LastTempoTests {
         let steps = session.orderedSteps
         for (minute, rep) in tempos.enumerated() {
             try journal.recordRep(
-                clean: true, coldRun: false, tempoBPM: rep.bpm, in: steps[rep.step],
+                clean: true, coldRun: false, tempo: .played(atBPM: rep.bpm, in: steps[rep.step]),
+                in: steps[rep.step],
                 at: monday + Double(minute + 1) * 60)
         }
     }

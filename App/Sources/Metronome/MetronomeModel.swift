@@ -311,7 +311,7 @@ extension MetronomeModel: ClickOwners {
         case .step(let bpm): Double(bpm)
         case .songs:
             song.flatMap { song in
-                song.song.info.fullSpeedBPM.map {
+                song.song.tempo.fullSpeedBPM.map {
                     song.metronomeTempo.tempo(
                         forSong: (Double($0) * song.speed).rounded(),
                         metronomeAt: settings.tempoBPM)

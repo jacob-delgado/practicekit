@@ -2177,44 +2177,33 @@ suggestion the user takes is recorded.
   keeps three lines and
   says what a choice does: "Nothing is lost: your best clean run, 90
   BPM, becomes 45 BPM, still 98% of full speed. All 38 runs and tempo
-  goals on this song change to match." ("still" only when the share is
-  the same), or, with nothing chosen, "Choosing another tempo moves all
-  38 runs and tempo goals on this song to match." With no tempo found,
-  *Not Now*, and *Use Tempo* once one is tapped or typed.
-  A correction moves, for everyone, the tempo of every run of the song
-  (the steps that played it, and reviews of it) and the tempo goals on
-  it or its parts, with the song's `info.json` (`bpm`, `bpm_confirmed`,
-  and `bpm_found`, the tempo found, kept once confirmed), in proportion
-  between the old and new full speeds, and never across full speed: a
-  run below it stays below, one at it stays at it. It is worked out
-  from the song's files as saved (one that can't be read is said, never
-  saved over), every open player takes it, and a session under way in
-  any window moves its first runs played against the old full speed.
-  *Edit › Undo Change Song Tempo* puts the tempo back, estimated again
-  if it was, and the runs and goals exactly as they were (91 halved to
-  46 comes back as 91, not 92), moving any played since back too;
+  goals on this song change to match.", or, with nothing chosen,
+  "Choosing another tempo moves all 38 runs and tempo goals on this
+  song to match." With no tempo found, *Not Now*, and *Use Tempo* once
+  one is tapped or typed.
+  The journal keeps the song's tempo, the one found and the one
+  confirmed (*The data model*), and a run of the song (the steps that
+  played it, and reviews of it), a tempo goal on it or its parts and a
+  slow-down the coach suggested each as a share of its full speed, so a
+  correction is one write, of the tempo confirmed, and every run and
+  goal reads anew at the new full speed, for everyone: a run below full
+  speed stays below, one at it stays at it. Every open player takes it,
+  and a session under way in any window reads its runs anew.
+  *Edit › Undo Change Song Tempo* puts the tempo confirmed before back,
+  estimated again if it was (91 halved to 46 comes back as 91, not 92);
   *Redo* saves it again. Undo steps back through the song's changes made
   in this window one at a time, and Redo forward again. Both go when the
   song closes, when its tempo changes in another window or a session,
   and when an undo or redo can't be saved, since they couldn't step past
-  it; Try Again then finishes it, and offers no Redo. A session's first
-  runs come back exactly too.
-  If the journal can't be saved, the song's tempo is put back; if that
-  fails as well, the person reads that the new tempo was saved but its
-  runs couldn't be moved to match, with Try Again, which moves only the
-  runs from before the new tempo was saved; the next change to that
-  song's tempo first moves those runs to it, as a step of its own, then
-  moves them all (until the app quits). An undo that puts the tempo back
-  but not the runs is said and finished the same way.
-  While the journal isn't open, the warning comes first ("Your practice
-  journal couldn't open, so you can confirm this tempo but not change
-  it. Choosing your library folder again usually fixes it.") with
-  *Choose Library Folder…*; tapping still reads, to check the estimate.
+  it; Try Again then finishes it, and offers no Redo.
+  The sheet opens only while the journal is open: the player's window
+  shows the journal's screen while it isn't.
   Behind the sheet, the Playback menu's keys that change what the song
   plays (Record, the loop, sections, speed, key, Pick Out a Range, the other
   sheets) do nothing. Importing the song again never replaces a
   confirmed tempo with one found afresh; it keeps the new one as the
-  tempo found. Runs to the click keep theirs.
+  tempo found. Runs to the metronome, in a scale or a chord change,
+  keep their BPM.
   The click on the song's beats follows the confirmed tempo (or, while
   the sheet is open, the tempo chosen): when that is about a third,
   half, twice or three times the tempo of the beats found in the drums

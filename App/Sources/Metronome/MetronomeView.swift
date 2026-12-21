@@ -420,7 +420,7 @@ private func besideASong(clicking on: Bool, for preview: String) -> MetronomeMod
     let model = MetronomeModel(offline: true)
     let song = PlayerModel.preview(withFilesIn: "Metronome Window, \(preview)")
     song.beatSearch = .found
-    song.foundBeatsBPM = song.song.info.tempoBPM
+    song.foundBeatsBPM = song.song.tempo.bpm
     if on { Click.setSongsClick(on: true, of: song, beside: model) }
     model.open(song)
     return model
