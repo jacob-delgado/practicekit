@@ -282,6 +282,65 @@ public struct SongReviews: Equatable, Sendable {
     static let none = SongReviews(latest: nil, lastReviewed: nil, stoppedInARow: 0)
 }
 
+/// How a song's whole reviews since it was learned went lately: when it
+/// was last reviewed, and how many of the latest stopped in a row. What
+/// Today orders a person's reviews by.
+public struct WholeReviews: Equatable, Sendable {
+    /// When the whole song was last reviewed, since the date asked; nil if
+    /// it wasn't.
+    public let lastReviewed: Date?
+    /// How many of those latest whole reviews stopped before the end, in
+    /// a row.
+    public let stoppedInARow: Int
+
+    /// The whole song last reviewed at `lastReviewed`, the latest
+    /// `stoppedInARow` of those reviews stopped.
+    public init(lastReviewed: Date?, stoppedInARow: Int) {
+        self.lastReviewed = lastReviewed
+        self.stoppedInARow = stoppedInARow
+    }
+}
+
+/// One song's runs through taken newest first, until nothing older can
+/// change what they say: its first whole review that didn't stop, or one
+/// before `since`.
+private struct ReviewTally {
+    let since: Date?
+    private(set) var latest: ReviewRun?
+    private(set) var lastReviewed: Date?
+    private(set) var stopped = 0
+    private(set) var isSettled = false
+
+    init(since: Date?) {
+        self.since = since
+    }
+
+    /// Takes `run`, older than any taken.
+    mutating func take(_ run: ReviewRun) {
+        guard !isSettled else { return }
+        latest = latest ?? run
+        guard run.isWholeReview else { return }
+        if let since, run.playedAt < since {
+            isSettled = true
+            return
+        }
+        lastReviewed = lastReviewed ?? run.playedAt
+        if run.ending == .stopped { stopped += 1 } else { isSettled = true }
+    }
+
+    /// Whether its whole reviews are settled with every run through
+    /// played at `moment` or later taken: none older counts.
+    func wholeIsSettled(past moment: Date) -> Bool {
+        isSettled || since.map { moment < $0 } == true
+    }
+
+    var song: SongReviews {
+        SongReviews(latest: latest, lastReviewed: lastReviewed, stoppedInARow: stopped)
+    }
+
+    var whole: WholeReviews { WholeReviews(lastReviewed: lastReviewed, stoppedInARow: stopped) }
+}
+
 extension Journal {
     /// How many of a song's run throughs a page of
     /// ``reviews(ofSong:for:since:before:)`` reads: its latest whole
@@ -298,23 +357,44 @@ extension Journal {
     ) throws -> SongReviews {
         guard let wanted = try runThroughs(of: song, for: person, from: .distantPast, to: date)
         else { return .none }
-        var latest: ReviewRun?
-        var lastReviewed: Date?
-        var stopped = 0
+        var tally = ReviewTally(since: since)
         try readNewestFirst(
             Self.reviewsPage, at: \.rep.playedAt, fetch: wanted.newestFirst
         ) { page in
-            for run in page.map(\.run) {
-                latest = latest ?? run
-                guard run.isWholeReview else { continue }
-                if let since, run.playedAt < since { return .done }
-                lastReviewed = lastReviewed ?? run.playedAt
-                guard run.ending == .stopped else { return .done }
-                stopped += 1
-            }
-            return .readOn
+            for run in page.map(\.run) { tally.take(run) }
+            return tally.isSettled ? .done : .readOn
         }
-        return SongReviews(latest: latest, lastReviewed: lastReviewed, stoppedInARow: stopped)
+        return tally.song
+    }
+
+    /// How many run throughs a page of
+    /// ``wholeReviews(ofSongs:for:before:)`` reads.
+    private static let learnedReviewsPage = 25
+
+    /// How `person`'s whole reviews of each of `songs` before `date` went
+    /// lately, each since its date in `songs` (ever, when nil), as
+    /// ``reviews(ofSong:for:since:before:)`` says of one: one read of
+    /// their run throughs newest first, a page at a time, until each song
+    /// has its first whole review that didn't stop, or the read has passed
+    /// its date. A read as long as the review rotation, however many songs
+    /// there are.
+    public func wholeReviews(
+        ofSongs songs: [SongID: Date?], for person: Person, before date: Date
+    ) throws -> [SongID: WholeReviews] {
+        var tallies = songs.mapValues(ReviewTally.init(since:))
+        let wanted = try runThroughs(
+            of: try records(of: Set(songs.keys)), for: person, from: .distantPast, to: date)
+        try readNewestFirst(
+            Self.learnedReviewsPage, at: \.rep.playedAt, fetch: wanted.newestFirst
+        ) { page in
+            for record in page {
+                guard let song = record.rep.step.reviewedSong?.songID else { continue }
+                tallies[song]?.take(record.run)
+            }
+            guard let oldest = page.last?.rep.playedAt else { return .done }
+            return tallies.values.allSatisfy { $0.wholeIsSettled(past: oldest) } ? .done : .readOn
+        }
+        return tallies.mapValues(\.whole)
     }
 
     /// `person`'s runs through `song` played in `interval`, oldest first.
@@ -340,6 +420,21 @@ extension Journal {
             FetchDescriptor<SessionStep>(
                 predicate: #Predicate {
                     $0.reviewedSong?.persistentModelID == recordID
+                        && $0.session.person.persistentModelID == personID
+                }))
+        return RunThroughsWanted(steps: steps, start: start, end: end)
+    }
+
+    /// `person`'s runs through the songs of `records` played from `start`
+    /// until `end`, through the review steps that played them.
+    private func runThroughs(
+        of records: [PersistentIdentifier], for person: Person, from start: Date, to end: Date
+    ) throws -> RunThroughsWanted {
+        let personID = person.persistentModelID
+        let steps = try context.fetchIdentifiers(
+            FetchDescriptor<SessionStep>(
+                predicate: #Predicate {
+                    $0.reviewedSong.flatMap { records.contains($0.persistentModelID) } == true
                         && $0.session.person.persistentModelID == personID
                 }))
         return RunThroughsWanted(steps: steps, start: start, end: end)

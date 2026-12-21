@@ -5,6 +5,8 @@ import Testing
 
 private let songA = SongID()
 private let songB = SongID()
+private let songC = SongID()
+private let songD = SongID()
 
 /// How a person's runs through one song went lately, read from that
 /// song's run throughs newest first: what Today orders reviews by, and a
@@ -143,5 +145,40 @@ struct SongReviewsTests {
             runs.map(\.playedAt) == [
                 Self.monday + 2.25 * Self.day + 60, Self.monday + 2.5 * Self.day + 60,
             ])
+    }
+
+    @Test func eachLearnedSongsWholeReviewsAreItsOwnReadsInOneRead() throws {
+        // Arrange: Sam reviews Songs A and B in turn, A stopping twice at
+        // the end; Song C was learned on day 9 and last reviewed before;
+        // Song D never; Alex's review of D stopped
+        let journal = try Journal.inMemory(knowing: songA, songB, songC, songD)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        try Self.review(songC, Self.stopped, by: sam, day: 0, in: journal)
+        for day in 1...8 {
+            let song = day.isMultiple(of: 2) ? songA : songB
+            let rating = day >= 7 && song == songA ? Self.stopped : Self.clean
+            try Self.review(song, rating, by: sam, day: Double(day), in: journal)
+            try Self.review(song, Self.stopped, by: sam, day: Double(day) + 0.5, in: journal)
+        }
+        try Self.review(songD, Self.stopped, by: alex, day: 8, in: journal)
+        let learned: [SongID: Date?] = [
+            songA: Self.monday, songB: nil, songC: Self.monday + 9 * Self.day, songD: nil,
+        ]
+        let date = Self.monday + 10 * Self.day
+
+        // Act
+        let whole = try journal.wholeReviews(ofSongs: learned, for: sam, before: date)
+
+        // Assert
+        for (song, since) in learned {
+            let alone = try journal.reviews(ofSong: song, for: sam, since: since, before: date)
+            #expect(
+                whole[song]
+                    == WholeReviews(
+                        lastReviewed: alone.lastReviewed, stoppedInARow: alone.stoppedInARow))
+        }
+        #expect(whole[songA]?.stoppedInARow == 3)
+        #expect(whole[songC] == WholeReviews(lastReviewed: nil, stoppedInARow: 0))
     }
 }

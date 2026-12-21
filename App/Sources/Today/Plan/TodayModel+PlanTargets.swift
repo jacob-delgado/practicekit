@@ -85,20 +85,20 @@ extension TodayModel {
 extension TodayModel {
     /// The songs `person` can play, each with its reviews of the whole
     /// song before `now` since it came into Able to Play or Mastered:
-    /// moving from one to the other keeps them. Each song's latest
-    /// reviews alone are read.
+    /// moving from one to the other keeps them. Their latest reviews are
+    /// read together, in one read.
     static func learnedSongs(
         of person: Person, in journal: Journal, now: Date
     ) throws -> [ReviewTarget.LearnedSong] {
         let learnedAt = try journal.canPlayDates(for: person)
-        return try journal.statuses(for: person).filter(\.value.canPlay).keys
-            .sorted { $0.folderName < $1.folderName }
-            .map { song in
-                let reviews = try journal.reviews(
-                    ofSong: song, for: person, since: learnedAt[song], before: now)
-                return ReviewTarget.LearnedSong(
-                    song: song, lastReviewed: reviews.lastReviewed,
-                    stoppedInARow: reviews.stoppedInARow)
-            }
+        let learned = try journal.statuses(for: person).filter(\.value.canPlay).keys
+        let reviews = try journal.wholeReviews(
+            ofSongs: Dictionary(uniqueKeysWithValues: learned.map { ($0, learnedAt[$0]) }),
+            for: person, before: now)
+        return learned.sorted { $0.folderName < $1.folderName }.map { song in
+            ReviewTarget.LearnedSong(
+                song: song, lastReviewed: reviews[song]?.lastReviewed,
+                stoppedInARow: reviews[song]?.stoppedInARow ?? 0)
+        }
     }
 }
