@@ -51,7 +51,7 @@ struct ReplyTakeBackTests {
 
         /// Sends the draft `days` after Monday, and takes it in.
         @discardableResult
-        func send(on days: Double) throws -> PracticeReport.TakenIn {
+        func send(on days: Double) throws -> IncomingReply.TakenIn {
             try draft.reply(
                 to: report, by: "Ms. Lee", at: ReplyTakeBackTests.monday + days * 86_400
             )

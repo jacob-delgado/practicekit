@@ -43,26 +43,7 @@ extension Journal {
     public func receive(
         _ comment: ReportComment.Incoming, for person: Person, sentAt: Date, at date: Date = .now
     ) throws -> Bool {
-        try write {
-            let id = comment.replyItemID
-            guard try !isAnotherPersons(id, besides: person) else { return false }
-            if case .session(let session) = comment.subject {
-                guard try !isAnotherPersonsSession(session, besides: person) else { return false }
-            }
-            let rows = try replyRows(of: id, for: person)
-            let old = rows.state
-            let new = old.receiving(.comment(text: comment.text), sentAt: sentAt)
-            guard new != old, case .held(let sent, .comment(let text)) = new else { return false }
-            if let kept = rows.comment {
-                kept.text = text
-                kept.sentAt = sent
-            } else {
-                rows.takenBack.map(context.delete)
-                rows.suggestion.map(context.delete)
-                context.insert(ReportComment(comment, for: person, sentAt: sent, receivedAt: date))
-            }
-            return new.held != old.held
-        }
+        try write { try take(comment, for: person, sentAt: sentAt, at: date) }
     }
 
     /// Takes in `suggestion` for `person`, waiting for an answer, from a
@@ -76,31 +57,7 @@ extension Journal {
     public func receive(
         _ suggestion: ReportSuggestion.Incoming, for person: Person, sentAt: Date
     ) throws -> Bool {
-        try write {
-            let id = suggestion.replyItemID
-            guard try !isAnotherPersons(id, besides: person) else { return false }
-            let rows = try replyRows(of: id, for: person)
-            let old = rows.state
-            let new = old.receiving(
-                .suggestion(suggestion.proposal, answer: .pending), sentAt: sentAt)
-            guard new != old, case .held(let sent, .suggestion(let proposal, let answer)) = new
-            else { return false }
-            let kept =
-                rows.suggestion
-                ?? {
-                    rows.takenBack.map(context.delete)
-                    rows.comment.map(context.delete)
-                    let new = ReportSuggestion(
-                        replyItemID: id, author: suggestion.author, kind: proposal.kind,
-                        for: person, sentAt: sent)
-                    context.insert(new)
-                    return new
-                }()
-            try keep(proposal, in: kept)
-            kept.answer = answer
-            kept.sentAt = sent
-            return new.held != old.held
-        }
+        try write { try take(suggestion, for: person, sentAt: sentAt) }
     }
 
     /// Takes back `person`'s comment or suggestion `replyItemID`, which a
@@ -111,25 +68,108 @@ extension Journal {
     /// theirs, and stays. Returns whether anything went.
     @discardableResult
     public func takeBack(_ replyItemID: UUID, sentAt: Date, for person: Person) throws -> Bool {
+        try write { try take(back: replyItemID, sentAt: sentAt, for: person) }
+    }
+
+    /// Takes in `reply` for `person`, arriving at `date`, in one write, so
+    /// all of it comes in or none does: its comments and its suggestions,
+    /// each as ``receive(_:for:sentAt:at:)`` and ``receive(_:for:sentAt:)``
+    /// take one in, then what it took back, as ``takeBack(_:sentAt:for:)``
+    /// does. An item the journal refuses leaves the whole reply out, and
+    /// its error is rethrown.
+    public func receive(
+        _ reply: IncomingReply, for person: Person, at date: Date = .now
+    ) throws -> IncomingReply.TakenIn {
         try write {
-            let rows = try replyRows(of: replyItemID, for: person)
-            let old = rows.state
-            switch old.takingBack(sentAt: sentAt) {
-            case .takenBack(let sent):
-                rows.comment.map(context.delete)
-                rows.suggestion.map(context.delete)
-                if let kept = rows.takenBack {
-                    kept.sentAt = sent
-                } else {
-                    context.insert(TakenBackReplyItem(replyItemID, for: person, sentAt: sent))
-                }
-                return old.held != nil
-            case .held(let sent, _) where sent != rows.suggestion?.sentAt:
-                rows.suggestion?.sentAt = sent
-                return false
-            case .held, .absent:
-                return false
+            let comments = try reply.comments.filter {
+                try take($0, for: person, sentAt: reply.sentAt, at: date)
             }
+            let suggestions = try reply.suggestions.filter {
+                try take($0, for: person, sentAt: reply.sentAt)
+            }
+            let takenBack = try reply.takenBack.filter {
+                try take(back: $0, sentAt: reply.sentAt, for: person)
+            }
+            return IncomingReply.TakenIn(
+                brought: comments.count + suggestions.count, takenBack: takenBack.count)
+        }
+    }
+
+    /// Takes in `comment`, as ``receive(_:for:sentAt:at:)`` says, within a
+    /// write; returns whether anything was added or changed.
+    private func take(
+        _ comment: ReportComment.Incoming, for person: Person, sentAt: Date, at date: Date
+    ) throws -> Bool {
+        let id = comment.replyItemID
+        guard try !isAnotherPersons(id, besides: person) else { return false }
+        if case .session(let session) = comment.subject {
+            guard try !isAnotherPersonsSession(session, besides: person) else { return false }
+        }
+        let rows = try replyRows(of: id, for: person)
+        let old = rows.state
+        let new = old.receiving(.comment(text: comment.text), sentAt: sentAt)
+        guard new != old, case .held(let sent, .comment(let text)) = new else { return false }
+        if let kept = rows.comment {
+            kept.text = text
+            kept.sentAt = sent
+        } else {
+            rows.takenBack.map(context.delete)
+            rows.suggestion.map(context.delete)
+            context.insert(ReportComment(comment, for: person, sentAt: sent, receivedAt: date))
+        }
+        return new.held != old.held
+    }
+
+    /// Takes in `suggestion`, as ``receive(_:for:sentAt:)`` says, within a
+    /// write; returns whether anything was added or changed.
+    private func take(
+        _ suggestion: ReportSuggestion.Incoming, for person: Person, sentAt: Date
+    ) throws -> Bool {
+        let id = suggestion.replyItemID
+        guard try !isAnotherPersons(id, besides: person) else { return false }
+        let rows = try replyRows(of: id, for: person)
+        let old = rows.state
+        let new = old.receiving(
+            .suggestion(suggestion.proposal, answer: .pending), sentAt: sentAt)
+        guard new != old, case .held(let sent, .suggestion(let proposal, let answer)) = new
+        else { return false }
+        let kept =
+            rows.suggestion
+            ?? {
+                rows.takenBack.map(context.delete)
+                rows.comment.map(context.delete)
+                let new = ReportSuggestion(
+                    replyItemID: id, author: suggestion.author, kind: proposal.kind,
+                    for: person, sentAt: sent)
+                context.insert(new)
+                return new
+            }()
+        try keep(proposal, in: kept)
+        kept.answer = answer
+        kept.sentAt = sent
+        return new.held != old.held
+    }
+
+    /// Takes back `replyItemID`, as ``takeBack(_:sentAt:for:)`` says,
+    /// within a write; returns whether anything went.
+    private func take(back replyItemID: UUID, sentAt: Date, for person: Person) throws -> Bool {
+        let rows = try replyRows(of: replyItemID, for: person)
+        let old = rows.state
+        switch old.takingBack(sentAt: sentAt) {
+        case .takenBack(let sent):
+            rows.comment.map(context.delete)
+            rows.suggestion.map(context.delete)
+            if let kept = rows.takenBack {
+                kept.sentAt = sent
+            } else {
+                context.insert(TakenBackReplyItem(replyItemID, for: person, sentAt: sent))
+            }
+            return old.held != nil
+        case .held(let sent, _) where sent != rows.suggestion?.sentAt:
+            rows.suggestion?.sentAt = sent
+            return false
+        case .held, .absent:
+            return false
         }
     }
 
