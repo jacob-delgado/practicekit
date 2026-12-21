@@ -21,6 +21,7 @@ private let songE = SongID()
 @MainActor
 struct ReviewRunTests {
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
+    private static let ever = DateInterval(start: .distantPast, end: .distantFuture)
     /// Song B's verse and bridge, as the journal keeps them.
     private static let sections = [
         SongSection(name: "Verse", start: 0, end: 30),
@@ -74,7 +75,7 @@ struct ReviewRunTests {
 
         // Assert: a miss, never read as kept going
         #expect(
-            try journal.reviewRuns(for: sam) == [
+            try journal.reviewRuns(ofSong: songB, for: sam, in: Self.ever) == [
                 ReviewRun(
                     item: PracticeItem.song(songB).key, playedAt: Self.noon + 60,
                     rating: ReviewRun.Rating(kind: .review, ending: .missed))
@@ -96,7 +97,7 @@ struct ReviewRunTests {
         try journal.keepRunThrough(rating, ofRunAt: Self.noon + 60, in: step)
 
         // Assert
-        let runs = try journal.reviewRuns(for: sam)
+        let runs = try journal.reviewRuns(ofSong: songB, for: sam, in: Self.ever)
         #expect(runs.map(\.ending) == [.stopped])
         #expect(runs.map(\.slippedIn) == [Self.bridge])
     }
@@ -113,7 +114,7 @@ struct ReviewRunTests {
             in: step, of: journal)
 
         // Assert
-        let runs = try journal.reviewRuns(for: sam)
+        let runs = try journal.reviewRuns(ofSong: songB, for: sam, in: Self.ever)
         #expect(runs.map(\.kind) == [.playThrough])
         #expect(runs.map(\.part) == [Self.verse])
     }
@@ -135,7 +136,7 @@ struct ReviewRunTests {
 
         // Assert: how it went is kept; where it slipped is gone with the
         // part
-        let runs = try journal.reviewRuns(for: sam)
+        let runs = try journal.reviewRuns(ofSong: songB, for: sam, in: Self.ever)
         #expect(runs.map(\.ending) == [.keptGoing])
         #expect(runs.map(\.slippedIn) == [nil])
     }
@@ -155,7 +156,7 @@ struct ReviewRunTests {
 
         // Assert: never kept as a run through the whole song; the run is
         // still counted
-        #expect(try journal.reviewRuns(for: sam).isEmpty)
+        #expect(try journal.reviewRuns(ofSong: songB, for: sam, in: Self.ever).isEmpty)
         #expect(try journal.tally(of: step).line == "1 clean at 92 BPM, 0 misses")
     }
 
@@ -187,7 +188,7 @@ struct ReviewRunTests {
         }
 
         // Act
-        let runs = try journal.reviewRuns(for: sam)
+        let runs = try journal.reviewRuns(ofSong: songB, for: sam, in: Self.ever)
         let tally = try journal.tally(of: step)
 
         // Assert: its reps are counted as they were
@@ -252,8 +253,9 @@ struct ReviewRunTests {
                 + "100 BPM")
     }
 
-    @Test func reviewsComeOldestFirstAndNotAnotherPersons() throws {
-        // Arrange
+    @Test func aSongsRunsComeOldestFirstAndNotAnotherPersons() throws {
+        // Arrange: Sam's reviews of Song B the next day, then today, Ana's
+        // today, and Sam's review of Song B not played yet
         let journal = try Journal.inMemory(knowing: songA, songB, songC, songD, songE)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -261,21 +263,21 @@ struct ReviewRunTests {
         try Self.runThrough(
             clean: true, clean,
             in: try Self.review(
-                .song(songC), by: sam, in: journal, at: Self.noon + 86_400),
+                .song(songB), by: sam, in: journal, at: Self.noon + 86_400),
             of: journal)
         try Self.runThrough(
             clean: true, clean, in: try Self.review(.song(songB), by: sam, in: journal),
             of: journal)
         try Self.runThrough(
-            clean: true, clean, in: try Self.review(.song(songD), by: ana, in: journal),
+            clean: true, clean, in: try Self.review(.song(songB), by: ana, in: journal),
             of: journal)
-        _ = try Self.review(.song(songE), by: sam, in: journal)
+        _ = try Self.review(.song(songB), by: sam, in: journal, at: Self.noon + 2 * 86_400)
 
         // Act
-        let runs = try journal.reviewRuns(for: sam)
+        let runs = try journal.reviewRuns(ofSong: songB, for: sam, in: Self.ever)
 
         // Assert: a review never played has no run
-        #expect(runs.map(\.item) == [PracticeItem.song(songB).key, PracticeItem.song(songC).key])
+        #expect(runs.map(\.playedAt) == [Self.noon + 60, Self.noon + 86_400 + 60])
     }
 
     @Test func removingAPersonRemovesTheirRunThroughs() async throws {
@@ -298,7 +300,10 @@ struct ReviewRunTests {
         // Assert: Ana's alone is left
         #expect(
             try journal.rowCounts()["RunThroughRecord"] == 1)
-        #expect(try journal.reviewRuns(for: ana).map(\.ending) == [.stopped])
+        #expect(
+            try journal.reviewRuns(ofSong: songB, for: ana, in: Self.ever).map(\.ending) == [
+                .stopped
+            ])
     }
 
     @Test func aRatingWaitsForItsRunToBeSaved() throws {

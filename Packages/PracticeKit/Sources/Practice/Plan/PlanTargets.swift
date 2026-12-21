@@ -54,23 +54,6 @@ public struct ReviewTarget: Hashable, Sendable {
         case playThrough
     }
 
-    /// One past review's run through its song.
-    public struct Run: Equatable, Sendable {
-        /// The song.
-        public let song: SongID
-        /// When it was played.
-        public let playedAt: Date
-        /// Whether it stopped before the end.
-        public let stopped: Bool
-
-        /// The run of `song` at `playedAt`, stopped or not.
-        public init(song: SongID, playedAt: Date, stopped: Bool) {
-            self.song = song
-            self.playedAt = playedAt
-            self.stopped = stopped
-        }
-    }
-
     /// A song the person can play, with how its reviews went.
     public struct LearnedSong: Equatable, Sendable {
         /// The song.
@@ -86,18 +69,6 @@ public struct ReviewTarget: Hashable, Sendable {
             self.song = song
             self.lastReviewed = lastReviewed
             self.stoppedInARow = stoppedInARow
-        }
-
-        /// `song`, with its reviews among `runs` since it was
-        /// learned at `learnedAt`, when known: a song moved back to Working
-        /// On and learned again starts over.
-        public init(song: SongID, runs: [Run], learnedAt: Date? = nil) {
-            let since = learnedAt ?? .distantPast
-            let reviews = runs.filter { $0.song == song && $0.playedAt >= since }
-                .sorted { $0.playedAt < $1.playedAt }
-            self.init(
-                song: song, lastReviewed: reviews.last?.playedAt,
-                stoppedInARow: reviews.reversed().prefix { $0.stopped }.count)
         }
 
         /// Whether its last review stopped before the end.

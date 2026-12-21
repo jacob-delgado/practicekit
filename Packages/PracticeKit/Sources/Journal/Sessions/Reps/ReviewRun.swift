@@ -246,16 +246,6 @@ extension Journal {
             fullSpeedBPM: step.playedSong?.tempo.fullSpeedBPM, isGuitarOff: kept.rep.isGuitarOff,
             onceMore: onceMore)
     }
-
-    /// `person`'s run throughs, oldest first: each review step's first
-    /// rep, with what it played and how it went, in one fetch.
-    public func reviewRuns(for person: Person) throws -> [ReviewRun] {
-        let id = person.persistentModelID
-        let kept = try context.fetch(
-            FetchDescriptor<RunThroughRecord>(
-                predicate: #Predicate { $0.rep.step.session.person.persistentModelID == id }))
-        return kept.map(\.run).sorted { $0.playedAt < $1.playedAt }
-    }
 }
 
 extension SessionStep {
@@ -264,5 +254,101 @@ extension SessionStep {
     var runThrough: RunThroughRecord? {
         guard kind == .review else { return nil }
         return orderedReps.first?.runThrough
+    }
+}
+
+/// How a person's runs through one song went lately: its latest run
+/// through, and its latest whole reviews.
+public struct SongReviews: Equatable, Sendable {
+    /// Its latest run through: a review or a play-through, of the whole
+    /// song or one part; nil with none.
+    public let latest: ReviewRun?
+    /// When its whole song was last reviewed, since the date asked; nil
+    /// if it wasn't.
+    public let lastReviewed: Date?
+    /// How many of those latest whole reviews stopped before the end, in
+    /// a row.
+    public let stoppedInARow: Int
+
+    /// `latest`, with the whole song last reviewed at `lastReviewed`, the
+    /// latest `stoppedInARow` of those reviews stopped.
+    public init(latest: ReviewRun?, lastReviewed: Date?, stoppedInARow: Int) {
+        self.latest = latest
+        self.lastReviewed = lastReviewed
+        self.stoppedInARow = stoppedInARow
+    }
+
+    /// No run through at all.
+    static let none = SongReviews(latest: nil, lastReviewed: nil, stoppedInARow: 0)
+}
+
+extension Journal {
+    /// How many of a song's run throughs a page of
+    /// ``reviews(ofSong:for:since:before:)`` reads: its latest whole
+    /// review usually didn't stop.
+    private static let reviewsPage = 5
+
+    /// How `person`'s runs through `song` before `date` went lately: the
+    /// latest, of any kind, and of its whole reviews since `since` (ever,
+    /// when nil), when it was last reviewed and how many of the latest
+    /// stopped in a row. Reads the song's run throughs newest first, a few
+    /// at a time, back to the first whole review that didn't stop.
+    public func reviews(
+        ofSong song: SongID, for person: Person, since: Date?, before date: Date
+    ) throws -> SongReviews {
+        guard var descriptor = try runThroughs(of: song, for: person, from: .distantPast, to: date)
+        else { return .none }
+        descriptor.fetchLimit = Self.reviewsPage
+        var latest: ReviewRun?
+        var lastReviewed: Date?
+        var stopped = 0
+        reading: while true {
+            let page = try context.fetch(descriptor)
+            for run in page.map(\.run) {
+                latest = latest ?? run
+                guard run.isWholeReview else { continue }
+                if let since, run.playedAt < since { break reading }
+                lastReviewed = lastReviewed ?? run.playedAt
+                guard run.ending == .stopped else { break reading }
+                stopped += 1
+            }
+            guard page.count == Self.reviewsPage else { break }
+            descriptor.fetchOffset = (descriptor.fetchOffset ?? 0) + page.count
+        }
+        return SongReviews(latest: latest, lastReviewed: lastReviewed, stoppedInARow: stopped)
+    }
+
+    /// `person`'s runs through `song` played in `interval`, oldest first.
+    public func reviewRuns(
+        ofSong song: SongID, for person: Person, in interval: DateInterval
+    ) throws -> [ReviewRun] {
+        guard
+            let descriptor = try runThroughs(
+                of: song, for: person, from: interval.start, to: interval.end)
+        else { return [] }
+        return try context.fetch(descriptor).map(\.run).reversed()
+    }
+
+    /// The fetch of `person`'s runs through `song` played from `start`
+    /// until `end`, newest first, through the review steps that played
+    /// the song, by their own link, so only its runs are read; nil for a
+    /// song the journal doesn't know.
+    private func runThroughs(
+        of song: SongID, for person: Person, from start: Date, to end: Date
+    ) throws -> FetchDescriptor<RunThroughRecord>? {
+        guard let recordID = try existingRecord(of: song)?.persistentModelID else { return nil }
+        let personID = person.persistentModelID
+        let steps = try context.fetchIdentifiers(
+            FetchDescriptor<SessionStep>(
+                predicate: #Predicate {
+                    $0.reviewedSong?.persistentModelID == recordID
+                        && $0.session.person.persistentModelID == personID
+                }))
+        return FetchDescriptor<RunThroughRecord>(
+            predicate: #Predicate {
+                steps.contains($0.rep.step.persistentModelID) && $0.rep.playedAt >= start
+                    && $0.rep.playedAt < end
+            },
+            sortBy: [SortDescriptor(\.rep.playedAt, order: .reverse)])
     }
 }

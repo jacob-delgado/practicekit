@@ -347,7 +347,7 @@ final class TodayModel {
         let day = ScalePath.forDay(try journal.scaleHistories(for: person), on: now, rules: rules)
         pathScale = day?.step
         if case .review = day { isPathReview = true } else { isPathReview = false }
-        learnedSongs = try Self.learnedSongs(of: person, in: journal)
+        learnedSongs = try Self.learnedSongs(of: person, in: journal, now: now)
         let recent = try journal.recentSongs(of: person, before: now)
         recentSongs = recent.map(\.song)
         leftOffTempos = try recent.reduce(into: [:]) { tempos, recent in

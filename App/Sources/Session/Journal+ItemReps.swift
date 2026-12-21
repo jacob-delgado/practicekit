@@ -23,18 +23,3 @@ extension Journal {
         }
     }
 }
-
-extension Journal {
-    /// The runs through whole songs `runs` holds that reviewed them, as
-    /// Practice reads them, oldest first: a play-through of a song not
-    /// learned yet, or a run over one part, says nothing of keeping it.
-    static func songReviews(among runs: [ReviewRun]) -> [ReviewTarget.Run] {
-        runs.compactMap { run in
-            guard run.isWholeReview, case .song(let song) = PracticeItem(key: run.item) else {
-                return nil
-            }
-            return ReviewTarget.Run(
-                song: song, playedAt: run.playedAt, stopped: run.ending == .stopped)
-        }
-    }
-}

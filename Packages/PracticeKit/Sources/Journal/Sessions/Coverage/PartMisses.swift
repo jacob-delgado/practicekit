@@ -58,9 +58,7 @@ extension Journal {
                 PartRun(at: $0.playedAt, over: over, isClean: $0.isClean, stretch: number)
             }
         }
-        let item = PracticeItem.song(song.song).key
-        for run in try reviewRuns(for: person) where run.item == item && day.contains(run.playedAt)
-        {
+        for run in try reviewRuns(ofSong: song.song, for: person, in: day) {
             guard let part = run.slippedIn else { continue }
             runs.append(
                 PartRun(at: run.playedAt, over: .part(part.id), isClean: false, stretch: -1))
