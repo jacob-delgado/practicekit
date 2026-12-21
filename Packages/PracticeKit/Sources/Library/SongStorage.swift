@@ -95,6 +95,16 @@ public enum PutBackFailure: Error, Equatable, Sendable {
     case driveNotConnected(String)
     /// The folder couldn't be moved, as the file system refused.
     case couldNotMove
+
+    /// Whether the library's list is out of date: the folder went from
+    /// the Trash, or came back to the library, since the list was read,
+    /// so it should be read again.
+    public var outdatesTheList: Bool {
+        switch self {
+        case .goneFromTrash, .inLibraryAlready: true
+        case .driveNotConnected, .couldNotMove: false
+        }
+    }
 }
 
 extension SongStorage {

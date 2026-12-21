@@ -241,4 +241,18 @@ struct SongStorageTests {
             try SongStorage.putBack(id, from: trashed, in: library.library)
         }
     }
+
+    /// A put back refused because the folder went from the Trash, or
+    /// came back to the library, since the list was read means the list
+    /// is out of date; a drive away or a move refused doesn't.
+    @Test(arguments: [
+        (PutBackFailure.goneFromTrash, true), (.inLibraryAlready, true),
+        (.driveNotConnected("Gig Drive"), false), (.couldNotMove, false),
+    ])
+    func aPutBackRefusedForAFolderMovedSinceOutdatesTheList(
+        failure: PutBackFailure, outdates: Bool
+    ) {
+        // Act & Assert
+        #expect(failure.outdatesTheList == outdates)
+    }
 }

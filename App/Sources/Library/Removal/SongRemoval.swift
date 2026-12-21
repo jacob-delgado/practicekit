@@ -229,6 +229,12 @@ final class SongRemoval {
             try SongStorage.putBack(song.id, from: song.folder, in: location)
         } catch {
             problem = Self.problem(error, puttingBack: song)
+            // The windows read the library again, so a row in the Trash
+            // for a folder gone from it, or back already, goes as the
+            // alert closes, rather than offer Put Back again.
+            if error.outdatesTheList {
+                NotificationCenter.default.post(name: .libraryChanged, object: nil)
+            }
             return false
         }
         do {
