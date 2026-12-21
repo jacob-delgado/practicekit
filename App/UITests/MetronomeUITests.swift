@@ -10,6 +10,9 @@ final class MetronomeUITests: UITestCase {
         return app
     }
 
+    /// Also checks the tempo slider is named "Tempo" once: macOS joins a
+    /// hidden label view and an accessibility label with the same words,
+    /// which VoiceOver read twice and an exact query never found.
     @MainActor
     func testATempoCanBeTyped() throws {
         // Arrange
@@ -29,6 +32,7 @@ final class MetronomeUITests: UITestCase {
         let set = window.buttons.matching(
             NSPredicate(format: "label == 'Tempo' AND value == '132 BPM'"))
         XCTAssertTrue(set.firstMatch.appears(within: 5))
+        XCTAssertTrue(window.sliders["Tempo"].exists, "the tempo slider is named Tempo, once")
     }
 
     @MainActor

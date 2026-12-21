@@ -194,7 +194,6 @@ struct MetronomeView: View {
                 Text("Tempo")
             }
             .labelsHidden()
-            .accessibilityLabel("Tempo")
             // A step a press, as the − and + buttons: the slider has no
             // step of its own (see wholeTempo).
             .accessibilityAdjustableAction { direction in

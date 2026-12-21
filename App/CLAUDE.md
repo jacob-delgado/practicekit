@@ -331,6 +331,10 @@ The root's binding references apply; these are the decisions already made:
 
 - Every control has an accessible name (`.accessibilityLabel` for icon-only
   buttons); decorative images are `.accessibilityHidden(true)`.
+- A label view hidden by `.labelsHidden()` is still the control's name.
+  An `.accessibilityLabel` added to it is joined on, so VoiceOver reads
+  "Song volume, Song volume" and a query for the name finds nothing.
+  SwiftLint's `label_named_twice` refuses the same words twice.
 - A container the user moves through is a labeled container
   (`.accessibilityElement(children: .contain)` plus a label), applied after
   layout modifiers like `.frame`, which otherwise wrap it in an unlabeled

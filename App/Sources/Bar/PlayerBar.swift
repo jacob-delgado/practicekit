@@ -78,7 +78,6 @@ private struct Transport: View {
                     ) { Text("Song volume") }
                     .labelsHidden()
                     .frame(width: 80)
-                    .accessibilityLabel("Song volume")
                     Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
                 }
                 .help("The song's volume against your guitar")

@@ -26,6 +26,9 @@ final class PlayerUITests: UITestCase {
         }
     }
 
+    /// Also checks the bar's song volume slider is named once: macOS
+    /// joins a hidden label view and an accessibility label with the same
+    /// words, which VoiceOver read twice and an exact query never found.
     @MainActor
     func testChoosingASongOpensItsPlayer() throws {
         // Arrange
@@ -37,6 +40,7 @@ final class PlayerUITests: UITestCase {
         // Assert
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         XCTAssertTrue(app.sliders["Speed"].exists)
+        XCTAssertTrue(app.sliders["Song volume"].appears(within: 5), "the song volume, named once")
     }
 
     @MainActor
