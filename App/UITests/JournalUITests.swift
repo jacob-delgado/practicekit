@@ -206,9 +206,11 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(notice.appears(within: 10), "the launch says a new journal started")
         XCTAssertTrue(
             Self.text(
-                startingWith: "This version can't read your earlier practice history", in: app
+                "This version can't read your earlier practice history, "
+                    + Self.startsAgain + "Click Add Again at the bottom of the window to list "
+                    + "your songs. " + Self.addPeople, in: app
             )
-            .exists, "it says why")
+            .exists, "it says why, all that starts again, and what to do")
         XCTAssertTrue(app.buttons["Show in Finder"].exists, "it offers Show in Finder")
         try app.auditAccessibility()
 
@@ -246,9 +248,11 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(notice.appears(within: 10), "the launch says practice starts fresh")
         XCTAssertTrue(
             Self.text(
-                startingWith: "This version keeps practice history and songs in a new way", in: app
+                "This version keeps practice history and songs in a new way, "
+                    + Self.startsAgain + "To practice your songs again, import their original "
+                    + "song files: click Import Songs…. " + Self.addPeople, in: app
             )
-            .exists, "it says why")
+            .exists, "it says why, all that starts again, and what to do")
 
         // Act: OK
         app.buttons["OK"].click()
@@ -257,14 +261,18 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(notice.disappears(within: 5), "OK closes it")
     }
 
-    /// The text that starts with `words` in `element`, by its label or its
-    /// value.
-    @MainActor
-    private static func text(startingWith words: String, in element: XCUIElement) -> XCUIElement {
-        element.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", words, words)
-        ).firstMatch
-    }
+    /// What the started-fresh notices say starts again, and where the
+    /// earlier history is.
+    private static let startsAgain =
+        "so PracticeKit starts a new one today: the people who practice here, their streaks, "
+        + "goals and progress, your setlists, and your songs' sections, chords and lyrics all "
+        + "start again. The earlier history stays on this Mac, but PracticeKit can't show it "
+        + "again. "
+
+    /// How the started-fresh notices say people come back.
+    private static let addPeople =
+        "Anyone else who practices here can be added again: click your name at the top of the "
+        + "sidebar, then Add a Person…."
 
     /// The text `words` in `element`, by its label or its value, as macOS
     /// gives a text either.
