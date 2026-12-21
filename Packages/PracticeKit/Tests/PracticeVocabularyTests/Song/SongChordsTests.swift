@@ -1,5 +1,4 @@
-import Foundation
-import Library
+import PracticeVocabulary
 import Testing
 import Theory
 
@@ -165,41 +164,6 @@ struct SongChordsTests {
         #expect(chords.voicing(for: chordF)?.id != "barre-E")
     }
 
-    @Test func chordsSurviveSavingBesideTheSong() throws {
-        // Arrange
-        let folder = try TemporaryFolder()
-        defer { folder.remove() }
-        var chords = SongChords()
-        chords.append(try Self.chord("Bbmaj7"))
-        chords.choose("barre-A", for: try Self.chord("Bbmaj7"))
-
-        // Act
-        try chords.save(to: folder.url)
-        let loaded = try SongChords.load(from: folder.url)
-
-        // Assert
-        #expect(loaded == chords)
-        let text = try String(
-            contentsOf: folder.url.appending(path: "chords.json"), encoding: .utf8)
-        #expect(text.contains("B♭maj7"))
-    }
-
-    @Test func aShapeChosenUnderAnOlderSpellingIsStillChosen() throws {
-        // Arrange: saved when G♯ minor was written A♭m
-        let folder = try TemporaryFolder()
-        defer { folder.remove() }
-        let json = #"{"chosen":{"A♭m":"barre-E"},"progression":["E","A♭m"]}"#
-        try Data(json.utf8).write(to: folder.url.appending(path: "chords.json"))
-
-        // Act
-        let loaded = try SongChords.load(from: folder.url)
-
-        // Assert
-        let chord = try Self.chord("G♯m")
-        #expect(loaded.progression.last == chord)
-        #expect(loaded.voicing(for: chord)?.id == "barre-E")
-    }
-
     @Test func movingTheKeyMovesTheChordsWithTheirShapes() throws {
         // Arrange: F as an E-shape barre, then C
         var chords = SongChords()
@@ -295,15 +259,6 @@ struct SongChordsTests {
 
         // Assert
         #expect(back == chords)
-    }
-
-    @Test func aSongWithoutChordsHasNone() throws {
-        // Arrange
-        let folder = try TemporaryFolder()
-        defer { folder.remove() }
-
-        // Act & Assert
-        #expect(try SongChords.load(from: folder.url).progression.isEmpty)
     }
 
     @Test func replacingTheProgressionKeepsShapesOfChordsStillInIt() throws {

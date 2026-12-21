@@ -1,6 +1,7 @@
 import Analysis
 import AudioEngine
 import Foundation
+import Journal
 import Library
 import PracticeVocabulary
 import SwiftUI
@@ -80,6 +81,22 @@ extension PlayerModel {
             ChordTimeline.Change(time: $1, chord: progression[$0 % progression.count])
         }
         return ChordTimeline(changes: changes, isCorrected: true)
+    }
+
+    /// Keeps `chords` as the song's in its journal, found, or corrected by
+    /// ear as `chords` says, and reads them into the chord lane, as the
+    /// song opening does; returns the player, for a preview to show.
+    func keepingChords(_ chords: ChordTimeline) -> PlayerModel {
+        let (journal, id) = (journal, song.id)
+        problems.attempt(.couldNot("keep the preview's chords")) {
+            if chords.isCorrected {
+                try journal.correctChords(chords, of: id)
+            } else {
+                try journal.keepFoundChords(chords.changes, of: id)
+            }
+        }
+        chordLane.read()
+        return self
     }
 
     /// The guitar part's first two bars, as the notes found in it: the

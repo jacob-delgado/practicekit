@@ -16,8 +16,7 @@ struct LearnView: View {
     var openSong: (Song) -> Void = { _ in }
     /// Sets Today's scale and opens Today.
     var practice: (Drill) -> Void = { _ in }
-    /// Each song's likely key, read from beside it once per visit, away
-    /// from the main thread.
+    /// Each song's likely key, read from the journal once per visit.
     @State private var songKeys: [Song.ID: ModalScale] = [:]
 
     /// The circle's size: larger for modes, whose names sit round it, than
@@ -87,10 +86,7 @@ struct LearnView: View {
         .task { model.refresh() }
         // A melody or a progression stops with the page.
         .onDisappear { model.stopSounds() }
-        .task(id: songs.map(\.id)) {
-            let keys = await SongKey.likelyKeys(of: songs)
-            if !Task.isCancelled { songKeys = keys }
-        }
+        .task(id: songs.map(\.id)) { songKeys = model.likelyKeys(of: songs) }
     }
 
     private var shownName: String {

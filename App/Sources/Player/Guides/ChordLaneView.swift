@@ -1,4 +1,5 @@
 import Library
+import PracticeVocabulary
 import SwiftUI
 import Theory
 
@@ -320,9 +321,7 @@ struct ChordNameSheet: View {
 }
 
 #Preview("Chords corrected by ear") {
-    let model = PlayerModel.preview(withFilesIn: "Chords") {
-        try PlayerModel.previewChords.save(to: $0)
-    }
+    let model = PlayerModel.preview().keepingChords(PlayerModel.previewChords)
     model.chordLane.beats = PlayerModel.previewBeats
     return ChordLaneView(model: model)
         .frame(width: 720)
@@ -331,9 +330,7 @@ struct ChordNameSheet: View {
 }
 
 #Preview("Chords behind your capo at 2") {
-    let model = PlayerModel.preview(withFilesIn: "Chords") {
-        try PlayerModel.previewChords.save(to: $0)
-    }
+    let model = PlayerModel.preview().keepingChords(PlayerModel.previewChords)
     model.chordLane.beats = PlayerModel.previewBeats
     model.yourCapo = 2
     return ChordLaneView(model: model)

@@ -1,51 +1,58 @@
 import Analysis
 import Audio
 import Foundation
+import Journal
 import Library
 import Observation
+import PracticeVocabulary
 import Theory
 
 /// The song's chords in time, as the player shows and edits them: a first
-/// draft found from the sound, corrected by the person, kept beside the
-/// song.
+/// draft found from the sound, corrected by the person, kept in the
+/// journal for everyone.
 @MainActor
 @Observable
 final class ChordLane {
-    /// The song's folder, where the chords are kept.
-    let folder: URL
-    /// The song's name, as a save that failed is said.
+    /// The song's identity, which the journal keeps its chords by.
+    let song: SongID
+    /// The song's name, as a read or save that failed is said.
     private let name: String
-    /// The chords, once found or loaded.
+    /// The chords, once found or added: nil while there are none yet.
     private(set) var timeline: ChordTimeline?
     /// Whether the lane shows above the waveform (View › Show Chords).
     var isShown = false
     /// Whether a draft is being found now.
     private(set) var isFinding = false
-    /// What went wrong finding or removing the chords, while it says
-    /// something; a save that failed is said in the window's notice.
+    /// What went wrong finding the chords, while it says something; a
+    /// read or save that failed is said in the window's notice.
     private(set) var problem: String?
     /// The song's beats in seconds, once found, which a draft follows.
     @ObservationIgnored var beats: [Double] = []
-    /// The player's reads of the song's files: chords it couldn't read are
-    /// never saved over or removed.
-    private let reads: SongFileReads
+    /// Whether the chords were read: until then none are changed, as
+    /// keeping the rest would remove them.
+    @ObservationIgnored private var isRead = false
+    private let journal: Journal
+    private let problems: LibraryProblems
 
-    init(folder: URL, name: String, reads: SongFileReads) {
-        self.folder = folder
+    init(song: SongID, name: String, journal: Journal, problems: LibraryProblems) {
+        self.song = song
         self.name = name
-        self.reads = reads
+        self.journal = journal
+        self.problems = problems
     }
 
-    /// Whether the chords may be changed: not while they couldn't be read,
-    /// which is said, as a change would erase them.
-    private var mayChange: Bool {
-        reads.allowsChange(to: ChordTimeline.url(in: folder), .isNotMade)
+    /// Reads the chords the journal keeps; whether it could.
+    @discardableResult
+    func read() -> Bool {
+        let (journal, song) = (journal, song)
+        return problems.attempt(.notRead("\(name)'s chords")) { [weak self] in
+            self?.timeline = try journal.chordTimeline(of: song)
+            self?.isRead = true
+        }
     }
 
-    /// Reads the chords kept beside the song.
-    func read() throws(SongFile.Failure) {
-        timeline = try ChordTimeline.load(from: folder)
-    }
+    /// Whether the chords may be changed: once read.
+    private var mayChange: Bool { isRead || read() }
 
     /// Finds a first draft from the guitar and bass, replacing what's here:
     /// a removal from the chords it replaces can't be undone on
@@ -53,7 +60,7 @@ final class ChordLane {
     func findDraft(
         stems: StemFiles, key: KeyEstimate?, tuningOffset: Double, undoManager: UndoManager?
     ) async {
-        guard !isFinding, mayChange else { return }
+        guard !isFinding else { return }
         isFinding = true
         defer { isFinding = false }
         let beats = beats
@@ -70,13 +77,13 @@ final class ChordLane {
             problem = "The song's stems couldn't be read to find its chords."
             return
         }
-        keep(ChordTimeline(changes: guesses.map(Self.change)))
+        keepFound(guesses.map(Self.change))
         undoManager?.removeAllActions(withTarget: self)
     }
 
     /// Names the chord at `index` again.
     func rename(_ index: Int, to chord: Chord) {
-        guard var timeline else { return }
+        guard mayChange, var timeline else { return }
         timeline.rename(index, to: chord)
         keep(timeline)
     }
@@ -85,7 +92,7 @@ final class ChordLane {
     /// `undoManager`, puts back what it took, keeping any change made
     /// since, and Redo removes it again.
     func remove(_ index: Int, undoingWith undoManager: UndoManager?) {
-        guard var timeline, timeline.changes.indices.contains(index) else { return }
+        guard mayChange, var timeline, timeline.changes.indices.contains(index) else { return }
         let removed = timeline.changes[index]
         let gone = timeline.remove(index)
         keep(timeline)
@@ -101,6 +108,7 @@ final class ChordLane {
         _ gone: [ChordTimeline.Change], removing removed: ChordTimeline.Change,
         undoingWith undoManager: UndoManager?
     ) {
+        guard mayChange else { return }
         var timeline = timeline ?? ChordTimeline()
         timeline.putBack(gone)
         keep(timeline)
@@ -122,27 +130,28 @@ final class ChordLane {
         keep(timeline)
     }
 
-    /// Removes every chord.
-    func clear() {
-        guard mayChange else { return }
-        do {
-            try ChordTimeline.remove(from: folder)
-            timeline = nil
-        } catch {
-            problem = "The chords couldn't be removed from beside the song."
+    /// Keeps `found`, the chords found in the sound, in place of those
+    /// here: a draft, no longer corrected.
+    private func keepFound(_ found: [ChordTimeline.Change]) {
+        let (journal, song) = (journal, song)
+        let kept = problems.attempt(.notSaved("\(name)'s chords")) { [weak self] in
+            try journal.keepFoundChords(found, of: song)
+            self?.timeline = ChordTimeline(changes: found)
+            self?.isRead = true
         }
+        if kept { problem = nil }
     }
 
-    /// Keeps `timeline`, saved beside the song through the window's
-    /// notice, which says a save that failed, with Try Again, so Quit asks
-    /// before it is lost.
+    /// Keeps `timeline`, as the person corrected it, in the journal for
+    /// everyone; one that couldn't be saved is said in the window's
+    /// notice, with Try Again.
     private func keep(_ timeline: ChordTimeline) {
         self.timeline = timeline
-        let folder = folder
-        let saved = reads.save("chords", ofSong: name, file: ChordTimeline.url(in: folder)) {
-            try timeline.save(to: folder)
+        let (journal, song) = (journal, song)
+        let kept = problems.attempt(.notSaved("\(name)'s chords")) {
+            try journal.correctChords(timeline, of: song)
         }
-        if saved { problem = nil }
+        if kept { problem = nil }
     }
 
     private static func change(_ guess: ChordGuess) -> ChordTimeline.Change {

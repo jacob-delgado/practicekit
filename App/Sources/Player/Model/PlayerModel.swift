@@ -348,7 +348,8 @@ final class PlayerModel {
         self.people = people
         let reads = SongFileReads(problems: problems)
         self.reads = reads
-        chordLane = ChordLane(folder: song.folder, name: song.name, reads: reads)
+        chordLane = ChordLane(
+            song: song.id, name: song.name, journal: journal, problems: problems)
         tabLane = TabLane(folder: song.folder, name: song.name, reads: reads)
         readFiles()
     }
@@ -362,9 +363,6 @@ final class PlayerModel {
             self?.rigs = try SectionRigs.load(from: folder)
         }
         readLyrics()
-        reads.read("\(name)'s chords", file: ChordTimeline.url(in: folder)) { [weak self] in
-            try self?.chordLane.read()
-        }
         reads.read("\(name)'s tab", file: SongTab.url(in: folder)) { [weak self] in
             try self?.tabLane.read()
         }
@@ -401,6 +399,7 @@ extension PlayerModel {
         guard phase == .loading else { return }
         reads.sayUnread()
         readSections()
+        chordLane.read()
         playSettingsWaiting()
         let stems = stems
         let decoded: Decoded

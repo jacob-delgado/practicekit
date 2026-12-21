@@ -183,9 +183,7 @@ private struct LyricsLines: View {
 }
 
 #Preview("Timed lyrics under their chords") {
-    let model = PlayerModel.preview(withFilesIn: "Lyrics") {
-        try PlayerModel.previewChords.save(to: $0)
-    }
+    let model = PlayerModel.preview().keepingChords(PlayerModel.previewChords)
     model.lyrics = SongLyrics(
         lines: ["Down along the harbor road", "The lanterns swing and the tide rolls in"]
             .enumerated().map { SongLyrics.Line(time: Double($0.offset) * 6, text: $0.element) }

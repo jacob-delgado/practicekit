@@ -6,7 +6,7 @@ extension Journal {
     /// `docs/data-model.md`, *Rules a journal keeps*.
     static var invariantRules: [InvariantRule] {
         keyRules + positionRules + oneWayLinks.map(linkRule) + sessionFaceRules + itemFaceRules
-            + replyFaceRules + songFaceRules + sectionRules
+            + replyFaceRules + songFaceRules + chordRules + sectionRules
             + [commentSessionRule, importingSongRule]
     }
 
@@ -23,6 +23,9 @@ extension Journal {
             .key(RemovedPerson.self, "(id)") { [$0.id] },
             .key(SongRecord.self, "(id)") { [$0.id] },
             .key(SectionRecord.self, "(id)") { [$0.id] },
+            .key(TimelineChord.self, "(song, timeSeconds)") {
+                [$0.song.persistentModelID, $0.timeSeconds]
+            },
             .key(SongProgress.self, "(person, song)") {
                 [$0.person.persistentModelID, $0.song.persistentModelID]
             },
@@ -71,8 +74,12 @@ extension Journal {
         var steps = InvariantRule.positions(
             "order", of: SessionStep.self, in: { $0.session.persistentModelID }, at: \.order)
         steps.keys = [InvariantRule.NaturalKey(model: "SessionStep", columns: "(session, order)")]
+        var chords = InvariantRule.positions(
+            "position", of: SongChord.self, in: { $0.song.persistentModelID }, at: \.position)
+        chords.keys = [InvariantRule.NaturalKey(model: "SongChord", columns: "(song, position)")]
         return [
             steps,
+            chords,
             .positions(
                 "position", of: SetlistEntry.self, in: { $0.setlist.persistentModelID },
                 at: \.position),

@@ -77,6 +77,17 @@ final class LearnModel {
             hearing: ModeHearing.draw(after: PitchClass(9), using: &generator))
     }
 
+    /// Each of `songs`' likely key, by its identity, from what the journal
+    /// keeps of it: its key heard or chosen, and its chords. A song with
+    /// nothing to go on has none.
+    func likelyKeys(of songs: [Song]) -> [Song.ID: ModalScale] {
+        var keys: [Song.ID: ModalScale] = [:]
+        problems.attempt(.notRead("your songs' keys")) { [journal] in
+            keys = try journal.likelyKeys(of: Set(songs.map(\.id)))
+        }
+        return keys
+    }
+
     /// A new home and sound for the next Which Mode card: never the home
     /// just heard, which would give the next answer a head start.
     private func nextHearing() -> ModeHearing {

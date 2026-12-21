@@ -1,4 +1,4 @@
-schema version 20
+schema version 21
 
 model CardAnswer
   -- owner: person's own
@@ -324,6 +324,15 @@ model SetlistEntry
   id: UUID
   position: Int
 
+model SongChord
+  -- owner: a song's fact
+  -- natural key: (song, position)
+  song -> SongRecord, to-one, inverse chords, required
+  -- delete rule: nullify
+  id: UUID
+  position: Int
+  symbol: String
+
 model SongProgress
   -- owner: person's own
   -- natural key: (person, song)
@@ -341,11 +350,17 @@ model SongRecord
   -- owner: a song's fact
   -- natural key: (id)
   index: (binary, id)
+  chords -> SongChord, to-many, inverse song
+  -- delete rule: cascade
   sections -> SectionRecord, to-many, inverse song
+  -- delete rule: cascade
+  timeline -> TimelineChord, to-many, inverse song
   -- delete rule: cascade
   addedAt: Date
   album: String?
   artist: String?
+  chordsCorrectedAt: Date?
+  chordsFoundAt: Date?
   chosenKeyHome: Int?
   chosenKeyModeValue: String?
   confirmedTempoBPM: Double?
@@ -383,6 +398,15 @@ model TheoryLessonDone
   doneAt: Date
   id: UUID
   lessonID: String
+
+model TimelineChord
+  -- owner: a song's fact
+  -- natural key: (song, timeSeconds)
+  song -> SongRecord, to-one, inverse timeline, required
+  -- delete rule: nullify
+  id: UUID
+  symbol: String
+  timeSeconds: Double
 
 enum Goal.itemKindValue: song, section, scale, change
 enum Goal.kindValue: tempo, streak, time, text

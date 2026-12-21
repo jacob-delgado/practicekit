@@ -147,10 +147,15 @@ extension PlayerModel {
     }
 
     /// Reads the song's likely key again: the one a person chose, or else
-    /// the one its chords and sound suggest. Only shown: a chords file
-    /// that can't be read was said as it was read.
+    /// the one its chords, typed or found, and its sound suggest.
     func readKey() {
-        likelyKey = SongKey.likely(of: song)
+        let (journal, id) = (journal, song.id)
+        problems.attempt(.notRead("\(song.name)'s chords")) { [weak self] in
+            let typed = try journal.progression(of: id)
+            let found = try journal.chordTimeline(of: id)?.changes.map(\.chord) ?? []
+            guard let self else { return }
+            likelyKey = song.facts.key.likely(typed: typed, found: found)
+        }
         isKeyChosen = song.facts.key.chosen != nil
     }
 

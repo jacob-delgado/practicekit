@@ -1,13 +1,11 @@
-import Foundation
-import PracticeVocabulary
 import Theory
 
 /// A song's chords in time: each starts at its time and lasts until the
-/// next. A first draft comes from the sound; the person corrects it. Kept
-/// in `chord-timeline.json` beside the song.
-public struct ChordTimeline: Equatable, Sendable, Codable {
+/// next, one at a time. A first draft comes from the sound; the person
+/// corrects it. The journal keeps it, the same for everyone.
+public struct ChordTimeline: Equatable, Sendable {
     /// One chord and when it starts.
-    public struct Change: Equatable, Sendable, Codable {
+    public struct Change: Equatable, Sendable {
         /// When it starts, in seconds.
         public var time: Double
         /// The chord.
@@ -119,39 +117,18 @@ public struct ChordTimeline: Equatable, Sendable, Codable {
         isCorrected = true
     }
 
-    /// By time, with a change to the chord already sounding dropped.
+    /// By time, one at a time, the first given of those at one time, with
+    /// a change to the chord already sounding dropped.
     private static func tidy(_ changes: [Change]) -> [Change] {
         var kept: [Change] = []
-        for change in changes.sorted(by: { $0.time < $1.time })
-        where kept.last?.chord != change.chord {
+        let byTime = changes.enumerated().sorted {
+            ($0.element.time, $0.offset) < ($1.element.time, $1.offset)
+        }
+        for change in byTime.map(\.element)
+        where kept.last?.time != change.time && kept.last?.chord != change.chord {
             kept.append(change)
         }
         return kept
-    }
-
-    /// The file the chords found are kept in, beside the song in
-    /// `songFolder`.
-    public static func url(in songFolder: URL) -> URL {
-        songFolder.appending(path: "chord-timeline.json")
-    }
-
-    /// The timeline saved beside the song, or nil when there is none.
-    public static func load(from songFolder: URL) throws(SongFile.Failure) -> ChordTimeline? {
-        try SongFile.read(ChordTimeline.self, from: url(in: songFolder))
-    }
-
-    /// Saves the timeline beside the song, replacing the file atomically.
-    public func save(to songFolder: URL) throws {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(self).write(to: Self.url(in: songFolder), options: .atomic)
-    }
-
-    /// Removes the timeline saved beside the song, if any.
-    public static func remove(from songFolder: URL) throws {
-        let file = url(in: songFolder)
-        guard FileManager.default.fileExists(atPath: file.path) else { return }
-        try FileManager.default.removeItem(at: file)
     }
 }
 

@@ -139,14 +139,6 @@
             if song.contains("Tabbed") {
                 Self.writeTab(in: songFolder(song, in: folder))
             }
-            // A name ending in "Chorded" has had its chords found, G D
-            // C F three times and an end on G, F being the rock song's
-            // borrowed chord, and its key heard as G major. Opening the
-            // song hears its tones again, as A, at a time a test can't
-            // know; on G at both ends and most often, it stays G major.
-            if song.hasSuffix("Chorded") {
-                Self.writeFoundChords(in: songFolder(song, in: folder))
-            }
             writeSetup(of: song, in: folder)
             writeDamage(to: song, in: folder)
         }
@@ -257,19 +249,30 @@
                 try keepKey(of: song, id: id, in: journal)
                 try keepTuning(of: song, id: id, in: journal)
                 try keepSections(of: song, id: id, in: journal)
+                try keepFoundChords(of: song, id: id, in: journal)
             }
         }
 
-        /// Chords found in the song, G D C F three times and G, two
-        /// seconds each (its key heard as G major: ``keepKey(of:id:in:)``).
-        private static func writeFoundChords(in song: URL) {
+        /// Keeps the chords found in `song` as its name asks: one ending
+        /// in "Chorded" has had its chords found, G D C F three times and
+        /// an end on G, two seconds each, F being the rock song's borrowed
+        /// chord, and its key heard as G major (``keepKey(of:id:in:)``).
+        /// Opening the song hears its tones again, as A, at a time a test
+        /// can't know; on G at both ends and most often, it stays G major.
+        @MainActor
+        private static func keepFoundChords(
+            of song: String, id: SongID, in journal: Journal
+        )
+            throws
+        {
+            guard song.hasSuffix("Chorded") else { return }
             let symbols = Array(repeating: ["G", "D", "C", "F"], count: 3).joined() + ["G"]
             let changes = symbols.enumerated().compactMap { index, symbol in
                 Chord(symbol: symbol).map {
                     ChordTimeline.Change(time: Double(index) * 2, chord: $0)
                 }
             }
-            try? ChordTimeline(changes: changes).save(to: song)
+            try journal.keepFoundChords(changes, of: id)
         }
 
         /// Keeps the sections of `song` its name asks for: one with "Parts"
@@ -304,7 +307,7 @@
 
         /// Keeps the key of `song` as its name asks, as the player and
         /// the person would have: one ending in "Chorded" heard as G
-        /// major, with its chords found (``writeFoundChords(in:)``); one
+        /// major, with its chords found (``keepFoundChords(of:id:in:)``); one
         /// with "Keyed" in it chosen as G Mixolydian.
         @MainActor
         private static func keepKey(of song: String, id: SongID, in journal: Journal) throws {

@@ -15,14 +15,14 @@ extension Journal {
         PracticeSession.self, QuizAnswer.self, QuizDay.self, RemovedPerson.self,
         ReportComment.self, ReportSuggestion.self, RepRecord.self, RunThroughRecord.self,
         ScaleColdRun.self, ScaleProgress.self, SectionRecord.self, SessionStep.self,
-        Setlist.self, SetlistEntry.self, SongProgress.self, SongRecord.self,
-        TakenBackReplyItem.self, TheoryLessonDone.self,
+        Setlist.self, SetlistEntry.self, SongChord.self, SongProgress.self, SongRecord.self,
+        TakenBackReplyItem.self, TheoryLessonDone.self, TimelineChord.self,
     ]
 
     /// The journal's version, which goes up by one exactly when a build
     /// must not read the journals before it: its layout's fingerprint
     /// changed, or a stored enum lost a raw value.
-    public static let schemaVersion = 20
+    public static let schemaVersion = 21
 
     /// The journal's shape, as `just journal-shape` lists it.
     public static var shape: JournalShape {
@@ -44,7 +44,7 @@ extension Journal {
     private static func owner(of name: String) -> JournalShape.Owner {
         switch name {
         case "Person", "RemovedPerson": .macsRecord
-        case "SongRecord", "SectionRecord": .songsFact
+        case "SongRecord", "SectionRecord", "SongChord", "TimelineChord": .songsFact
         default: .personsOwn
         }
     }

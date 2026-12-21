@@ -11,6 +11,24 @@ extension Journal {
         ]
     }
 
+    /// Each chord of a song, typed or in time, is spelled as
+    /// `Chord(symbol:)` spells it now, so one chord is one symbol.
+    static var chordRules: [InvariantRule] {
+        [spelled(SongChord.self, \.symbol), spelled(TimelineChord.self, \.symbol)]
+    }
+
+    /// No row of `Model` has a chord `symbol` reads spelled otherwise than
+    /// `Chord(symbol:)` spells it now.
+    private static func spelled<Model: PersistentModel>(
+        _: Model.Type, _ symbol: @escaping @MainActor (Model) -> String
+    ) -> InvariantRule {
+        InvariantRule(name: "face \(String(describing: Model.self)).chord") { context in
+            try context.fetch(FetchDescriptor<Model>()).count {
+                Chord(symbol: symbol($0))?.symbol != symbol($0)
+            }
+        }
+    }
+
     /// The tuning is one this build names, and the band's capo is on the
     /// neck: none, or a fret up to the 12th.
     private static var tuningBroken: [Predicate<SongRecord>] {

@@ -2,6 +2,7 @@ import Foundation
 @_spi(JournalInvariants) import Journal
 import PracticeVocabulary
 import Testing
+import Theory
 
 /// Removing a person: hidden at once, then everything of theirs deleted a
 /// kind or a range at a time, and the person last; resumed when the
@@ -46,6 +47,10 @@ struct PersonRemovalTests {
         in journal: Journal, for person: Person, at date: Date
     ) throws {
         try journal.setSections(SongSections([verse]), of: song)
+        try journal.setProgression([Chord(root: PitchClass(7), quality: .major)], of: song)
+        try journal.keepFoundChords(
+            [ChordTimeline.Change(time: 0, chord: Chord(root: PitchClass(7), quality: .major))],
+            of: song, at: date)
         let session = try journal.startSession(
             for: person, song: song,
             steps: [
@@ -87,7 +92,7 @@ struct PersonRemovalTests {
 
     /// The models whose rows are a person's own.
     private static let peoplesModels = Set(Journal.schema.entities.map(\.name)).subtracting([
-        "Person", "RemovedPerson", "SongRecord", "SectionRecord",
+        "Person", "RemovedPerson", "SongRecord", "SectionRecord", "SongChord", "TimelineChord",
     ])
 
     /// How many rows of each model a person owns the journal holds.
@@ -134,8 +139,8 @@ struct PersonRemovalTests {
         try journal.beginRemoving(sam)
         try await journal.continueRemoval()
 
-        // Assert: Alex's alone are left, every song's record and its
-        // sections, and the record of Sam's removal, and the journal holds
+        // Assert: Alex's alone are left, every song's record, its sections
+        // and chords, and the record of Sam's removal, and the journal holds
         // together
         let after = try journal.rowCounts()
         #expect(before.filter { $0.value == 0 }.keys.sorted() == ["RemovedPerson"])
@@ -144,6 +149,8 @@ struct PersonRemovalTests {
                 == before.filter { Self.peoplesModels.contains($0.key) }.mapValues { $0 / 2 })
         #expect(after["SongRecord"] == before["SongRecord"])
         #expect(after["SectionRecord"] == before["SectionRecord"])
+        #expect(after["SongChord"] == before["SongChord"])
+        #expect(after["TimelineChord"] == before["TimelineChord"])
         #expect(after["Person"] == 1)
         #expect(after["RemovedPerson"] == 1)
         #expect(try journal.people().map(\.name) == ["Alex"])
