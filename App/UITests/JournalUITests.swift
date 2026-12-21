@@ -148,13 +148,18 @@ final class JournalUITests: UITestCase {
         XCTAssertFalse(cell.label.hasSuffix("lesson day"))
     }
 
+    /// A slow-down taken is kept as a share of the song's full speed,
+    /// read back in BPM at its tempo: on a song whose tempo is known, the
+    /// words the coach offered (`SessionModel.take`). With none known,
+    /// it reads "Slow down." (`SessionHelpTests`).
     @MainActor
     func testWhyTheCoachOfferedHelpIsKeptWithWhatWasTried() throws {
-        // Arrange: three misses bring help; one suggestion is tried
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        // Arrange: on a song whose tempo is known, three misses bring
+        // help; one suggestion is tried
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].appears(within: 10))
-        app.chooseSong("Song A")
+        app.chooseSong("Song 120")
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
         XCTAssertTrue(app.buttons["Miss"].appears(within: 10))
