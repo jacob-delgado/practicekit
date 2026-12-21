@@ -33,7 +33,9 @@ final class RemoveSongUITests: UITestCase {
         }
         return app.staticTexts["Move “Song B” to the Trash?"].appears(within: 5)
             && said("your practice history stays").exists
-            && said("Put it back from the Trash at the end of the sidebar, or with Edit").exists
+            && said(
+                "Put it back from the Trash at the end of the main window's sidebar, or with Edit"
+            ).exists
             && said("Edit\u{00A0}›\u{00A0}Undo").exists
             && said("removes it for good").exists
             && app.buttons["Move to Trash"].exists
@@ -53,6 +55,9 @@ final class RemoveSongUITests: UITestCase {
         XCTAssertTrue(isAskingAboutSongB(app))
     }
 
+    /// A song moved to the Trash from Settings leaves its list and the
+    /// sidebar's songs for the Trash; Edit › Undo there, as the question
+    /// offers, puts it back.
     @MainActor
     func testARemovedSongLeavesTheWindowsList() throws {
         // Arrange
@@ -72,6 +77,13 @@ final class RemoveSongUITests: UITestCase {
         let songs = app.outlines["Songs"]
         XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "it's in the Trash, and only there")
         XCTAssertTrue(songs.staticTexts["Song A"].exists)
+
+        // Act: Edit › Undo in Settings, as the question says
+        app.typeKey("z", modifierFlags: .command)
+
+        // Assert: back in Settings, and among the sidebar's songs
+        XCTAssertTrue(remove.appears(within: 10), "Undo puts it back from Settings")
+        XCTAssertTrue(songs.staticTexts["Song B"].appears(within: 10))
     }
 
     @MainActor

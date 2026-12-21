@@ -170,7 +170,7 @@ final class SongRemoval {
         } catch {
             problem = Problem(
                 title: "Couldn't Move to the Trash",
-                sentence: "\(name) couldn't be moved to the Trash. Check that you can open "
+                sentence: "“\(name)” couldn't be moved to the Trash. Check that you can open "
                     + "its folder in Finder, then try again.", tryAgain: again, folder: folder)
             return
         }
@@ -204,12 +204,14 @@ final class SongRemoval {
         do {
             try FileManager.default.moveItem(at: trashed, to: folder)
             return Problem(
-                title: title, sentence: "PracticeKit couldn't move \(name) to the Trash.",
+                title: title,
+                sentence: "PracticeKit couldn't move “\(name)” to the Trash, so it's still in "
+                    + "your library.",
                 tryAgain: tryAgain)
         } catch {
             return Problem(
                 title: title,
-                sentence: "PracticeKit couldn't move \(name) to the Trash, and couldn't bring "
+                sentence: "PracticeKit couldn't move “\(name)” to the Trash, and couldn't bring "
                     + "its folder back: it's in the Trash, named “\(trashed.lastPathComponent)”. "
                     + "Drag it into the Songs folder in your library to bring the song back.",
                 folder: trashed)
@@ -319,7 +321,8 @@ final class SongRemoval {
         let frees = asked.bytes.formatted(.fileSize)
         let whose = asked.isShared ? "everyone's" : "your"
         // Edit › Undo kept on one line, as the menu names it.
-        return "\(goes) Put it back from the Trash at the end of the sidebar, or with "
+        return
+            "\(goes) Put it back from the Trash at the end of the main window's sidebar, or with "
             + "Edit\u{00A0}›\u{00A0}Undo. Emptying the Trash frees \(frees) and removes it for "
             + "good; \(whose) practice history stays."
     }

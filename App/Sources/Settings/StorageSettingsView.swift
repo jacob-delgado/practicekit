@@ -65,7 +65,7 @@ struct StorageSettingsView: View {
                 Text("Songs")
             } footer: {
                 Text(
-                    "A song's separated tracks are what the player plays: its drums, bass, vocals and everything else, where the guitar is, each apart. Deleting them moves them to the Trash and keeps the song in your library, but it can't play until you import it again from its original song file. Deleting exported mixes removes only files Export can make again. Moving a song to the Trash moves its whole folder there, with every take recorded along with it, whoever recorded it. To bring it back, choose it under Trash at the end of the main window's sidebar and click Put Back. Emptying the Trash removes it for good; everyone's practice history stays."
+                    "A song's separated tracks are what the player plays: its drums, bass, vocals and everything else, where the guitar is, each apart. Deleting them moves them to the Trash in Finder and keeps the song in your library, but it can't play until you import it again from its original song file. Deleting exported mixes removes only files Export can make again. Moving a song to the Trash moves its whole folder there, with every take recorded along with it, whoever recorded it. To bring it back, choose it under Trash at the end of the main window's sidebar and click Put Back. Emptying the Trash removes it for good; everyone's practice history stays."
                 )
                 .foregroundStyle(.primary)
             }
@@ -166,7 +166,7 @@ struct StorageSettingsView: View {
         let storage = deletion.row.storage
         return switch deletion.part {
         case .stems:
-            "They go to the Trash, which frees \(bytes(storage.stems)) once it's emptied. The song stays in your library, but it can't play until you import it again, which needs its original song file."
+            "They go to the Trash in Finder, which frees \(bytes(storage.stems)) once it's emptied. The song stays in your library, but it can't play until you import it again, which needs its original song file."
         case .mixes:
             "This frees \(bytes(storage.mixes)). Export can make them again."
         }

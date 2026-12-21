@@ -230,7 +230,8 @@ extension Journal.Unavailability {
 #Preview("A save that failed as a song moved to the Trash") {
     JournalScreen(
         problem: .saveFailed(nil),
-        afterClose: "PracticeKit couldn't move Harbor Road to the Trash.", actions: .preview
+        afterClose: "PracticeKit couldn't move “Harbor Road” to the Trash, so it's still in your "
+            + "library.", actions: .preview
     )
     .frame(width: 760, height: 560)
 }
